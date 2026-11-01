@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
+import RememberChoice from "@/components/app/RememberChoice";
 import { DOCUMENTS_BUCKET } from "@/lib/admissions/documents";
 import { CLAIM_FILTERS, filterStatus, PAGE_SIZE, type ClaimFilter } from "@/lib/admissions/entry-claim-checks";
 import { readClaimsPage, readEntryScheme } from "@/lib/admissions/entry-scheme";
+import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -38,6 +40,10 @@ const LINK_SECONDS = 600;
  * Class (?class=), the filter (?show=) and the page (?page=) live in the
  * address. Everything is read through the person's own client; only then does
  * the server make ten-minute links to the proofs.
+ *
+ * With no Class in the address it opens on the Class the person chose last,
+ * if the scheme still has it, else the first (habits' remembered choices,
+ * lib/habits/choices.ts); choosing another Class is remembered in its place.
  */
 export default async function ClaimsPage({
   params,
@@ -60,11 +66,12 @@ export default async function ClaimsPage({
   }
 
   const { supabase, schoolId } = actor;
-  const [settings, schoolRow, sessionRows, classRows] = await Promise.all([
+  const [settings, schoolRow, sessionRows, classRows, remembered] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
     supabase.from("academic_sessions").select("id, name, starts_on").eq("school_id", schoolId).is("archived_at", null).order("starts_on"),
     supabase.from("class_levels").select("id, name").eq("school_id", schoolId).order("sort_order").order("name"),
+    readChoice(supabase, schoolId, CONTROLS.claimsClass),
   ]);
   const terms = termsFor(settings);
   const copy = claimsCopy(terms);
@@ -82,7 +89,12 @@ export default async function ClaimsPage({
   const names = new Map((readData(classRows) ?? []).map((c) => [c.id, c.name]));
   const classes = (published?.classes ?? []).map((c) => ({ id: c.classLevelId, name: names.get(c.classLevelId) ?? "" }));
   const askedClass = one(asked.class);
-  const klass = classes.find((c) => askedClass && isUuid(askedClass) && c.id === askedClass) ?? classes[0] ?? null;
+  const chosenClass = classes.find((c) => askedClass && isUuid(askedClass) && c.id === askedClass) ?? null;
+  const lastClass = oneOf(
+    remembered,
+    classes.map((c) => c.id),
+  );
+  const klass = chosenClass ?? classes.find((c) => c.id === lastClass) ?? classes[0] ?? null;
   const filter: ClaimFilter = (CLAIM_FILTERS as readonly string[]).includes(one(asked.show) ?? "") ? (one(asked.show) as ClaimFilter) : "to_check";
   const page = Math.max(0, Math.floor(Number(one(asked.page) ?? 0)) || 0);
 
@@ -168,6 +180,9 @@ export default async function ClaimsPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      {chosenClass ? (
+        <RememberChoice schoolId={schoolId} control={CONTROLS.claimsClass} value={chosenClass.id} remembered={remembered} />
+      ) : null}
       <Link
         href={`/${school}/admissions/entry-level${chosen ? `?session=${chosen.id}` : ""}`}
         className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40"

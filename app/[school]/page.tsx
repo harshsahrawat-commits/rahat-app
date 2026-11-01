@@ -43,6 +43,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
 import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
@@ -125,9 +126,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // Every Section of the current session, for "another class", in the
   // school's order of Classes; and, first, the registers the person opened
-  // last (habits' Recent), of those Sections only.
+  // last (habits' Recent), of those Sections only. It opens on the Section
+  // the person chose there last, if it is still one of them.
   let choices: ClassChoice[] = [];
   let recentChoices: ClassChoice[] = [];
+  let lastChoice: string | null = null;
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
     const sections =
@@ -146,11 +149,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
       )
       .map((s) => ({ id: s.id, label: labelOf(s)!, group: s.class_levels!.name }));
-    const recentIds = await readRecent(supabase, schoolId, "section", {
-      screens: [REGISTER_SCREEN],
-      limit: CHOOSER_RECENT,
-    });
+    const [recentIds, remembered] = await Promise.all([
+      readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
+      readChoice(supabase, schoolId, CONTROLS.anotherClass),
+    ]);
     recentChoices = inRecentOrder(recentIds, new Map(choices.map((c) => [c.id, c] as const)));
+    lastChoice = oneOf(
+      remembered,
+      choices.map((c) => c.id),
+    );
   }
 
   return (
@@ -185,7 +192,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 <div className="mt-1">
                   <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.another.hint}</p>
                   {choices.length > 0 ? (
-                    <AnotherClass slug={school} choices={choices} recent={recentChoices} words={words.another} />
+                    <AnotherClass
+                      slug={school}
+                      choices={choices}
+                      recent={recentChoices}
+                      last={lastChoice}
+                      remember={{ schoolId, control: CONTROLS.anotherClass }}
+                      words={words.another}
+                    />
                   ) : (
                     <p className="mt-4 text-text text-[18px]">{words.another.none}</p>
                   )}

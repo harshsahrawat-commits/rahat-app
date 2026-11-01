@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
+import RememberChoice from "@/components/app/RememberChoice";
 import {
   childName,
   filtersFrom,
@@ -12,6 +13,7 @@ import {
   statusCounts,
   type Status,
 } from "@/lib/admissions/applications";
+import { CONTROLS, readChoice } from "@/lib/habits/choices";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -23,6 +25,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { applicationsCopy } from "./copy";
 import ListFilters from "./ListFilters";
+import { addressChooses, applicationsHref, filtersValue, hasFilter, rememberedFilters } from "./remembered-filters";
 
 export const metadata = { title: "Applications — Rahat" };
 
@@ -40,16 +43,21 @@ export const metadata = { title: "Applications — Rahat" };
  * For the school's admin and whoever holds "admit children" (pupils.admit),
  * the only people row-level security lets read applications. The school is
  * the one in the address (#34).
+ *
+ * The filters are remembered (habits, capability 4): opened with none in the
+ * address, the list shows the person's last ones, and "Clear filters" goes
+ * to the whole list (?all=1), which also resets them (./remembered-filters.ts).
  */
 export default async function ApplicationsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ session?: string | string[]; class?: string | string[]; status?: string | string[] }>;
+  searchParams: Promise<{ session?: string | string[]; class?: string | string[]; status?: string | string[]; all?: string | string[] }>;
 }) {
   const { school } = await params;
-  const filters = filtersFrom(await searchParams);
+  const asked = await searchParams;
+  const filters = filtersFrom(asked);
   const actor = await staffForPage(school);
   if (!actor) notFound();
 
@@ -62,15 +70,26 @@ export default async function ApplicationsPage({
   }
 
   const { supabase, schoolId } = actor;
-  const [settings, applications, sessionRows, classRows] = await Promise.all([
+  const [settings, applications, sessionRows, classRows, remembered] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readApplications(supabase, schoolId),
     supabase.from("academic_sessions").select("id, name, starts_on").eq("school_id", schoolId).order("starts_on", { ascending: false }),
     supabase.from("class_levels").select("id, name, sort_order").eq("school_id", schoolId).order("sort_order"),
+    readChoice(supabase, schoolId, CONTROLS.applicationsFilters),
   ]);
   const copy = applicationsCopy(termsFor(settings));
   const sessions = readData(sessionRows) ?? [];
   const classes = readData(classRows) ?? [];
+  // Opened with no filter in the address: the person's last filters, if any
+  // of them still applies.
+  if (!addressChooses(asked)) {
+    const last = rememberedFilters(
+      remembered,
+      sessions.map((s) => s.id),
+      classes.map((c) => c.id),
+    );
+    if (last) redirect(applicationsHref(school, last));
+  }
   const sessionName = new Map(sessions.map((s) => [s.id, s.name]));
   const className = new Map(classes.map((c) => [c.id, c.name]));
 
@@ -79,14 +98,8 @@ export default async function ApplicationsPage({
   const shown = filters.status ? scoped.filter((r) => r.status === filters.status) : scoped;
   const duplicates = likelyDuplicates(applications);
 
-  const linkFor = (status: Status | null) => {
-    const q = new URLSearchParams();
-    if (filters.session) q.set("session", filters.session);
-    if (filters.klass) q.set("class", filters.klass);
-    if (status) q.set("status", status);
-    const s = q.toString();
-    return s ? `/${school}/admissions?${s}` : `/${school}/admissions`;
-  };
+  const linkFor = (status: Status | null) => applicationsHref(school, { ...filters, status });
+  const showAll = applicationsHref(school, { session: null, klass: null, status: null });
   const chip = (active: boolean) =>
     `inline-flex min-h-[40px] items-center gap-2 rounded-md border px-3 py-1.5 text-[15px] transition-colors ${
       active ? "border-text bg-text text-bg" : "border-edge bg-bg text-text hover:border-muted"
@@ -94,6 +107,7 @@ export default async function ApplicationsPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <RememberChoice schoolId={schoolId} control={CONTROLS.applicationsFilters} value={filtersValue(filters)} remembered={remembered} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
@@ -133,12 +147,19 @@ export default async function ApplicationsPage({
             </nav>
           </div>
 
-          <p className="mt-6 text-muted text-[15px]">{copy.count(shown.length, applications.length)}</p>
+          <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-1 text-muted text-[15px]">
+            <span>{copy.count(shown.length, applications.length)}</span>
+            {hasFilter(filters) ? (
+              <Link href={showAll} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                {copy.clearFilters}
+              </Link>
+            ) : null}
+          </p>
 
           {shown.length === 0 ? (
             <p className="mt-4 text-text text-[18px]">
               {copy.noneMatch}{" "}
-              <Link href={`/${school}/admissions`} className="underline underline-offset-4 decoration-muted/60">
+              <Link href={showAll} className="underline underline-offset-4 decoration-muted/60">
                 {copy.showAll}
               </Link>
             </p>

@@ -753,7 +753,7 @@
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds five kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
-    "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below.",
+    "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it.",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma \u00b7 Published 12 Nov 2026 \u00b7 Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break \u00b7 Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week \u00b7 Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
@@ -784,19 +784,19 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:168"
+     "at": "app/[school]/page.tsx:175"
     },
     {
      "label": "Class (Choose a class)",
      "does": "Picks any Section of the current session",
      "calls": null,
-     "at": "app/[school]/AnotherClass.tsx:59"
+     "at": "app/[school]/AnotherClass.tsx:71"
     },
     {
      "label": "Open the register",
      "does": "Opens the chosen class's register. It ignores presses until a class is picked",
      "calls": null,
-     "at": "app/[school]/AnotherClass.tsx:86"
+     "at": "app/[school]/AnotherClass.tsx:98"
     },
     {
      "label": "Sign out",
@@ -962,19 +962,19 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:298"
+     "at": "app/[school]/page.tsx:312"
     },
     {
      "label": "Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Teacher, after picking a class",
-     "at": "app/[school]/AnotherClass.tsx:52"
+     "at": "app/[school]/AnotherClass.tsx:64"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:260"
+     "at": "app/[school]/page.tsx:274"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1059,7 +1059,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:88",
+     "at": "app/[school]/page.tsx:89",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1071,7 +1071,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:88",
+     "at": "app/[school]/page.tsx:89",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -3633,6 +3633,7 @@
     "Empty list: 'No subjects yet. Add the subjects your school teaches, named as your school names them.'",
     "A fold-away 'No longer offered (2)' list, with a note that these stay in the sessions where they were taught",
     "Right, 'Subjects taught in each Class': session pills (or the one session's name, '(current)'), then each Class as a link with 'To the whole Section: \u2026', 'Second language, chosen by each child: \u2026', or 'None set yet'",
+    "The session shown is the one the admin chose here last, until they choose another; 'Last opened', a small tag beside the Class whose subjects page the admin opened last",
     "Right-hand empty states: 'Subjects are set for each academic session. Add your session first.', 'Add your Classes first.', or 'Add your subjects first.'",
     "After adding: 'Added 3.' with any 'Already on your list: \u2026' or 'under No longer offered' names",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
@@ -3680,20 +3681,20 @@
      "label": "A Class's name",
      "to": "/[school]/admin/subjects/[classId]",
      "when": "there is a session, Classes and subjects",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:98",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:104",
      "toNote": "/[school]/admin/subjects/[classId]?session=<id>"
     },
     {
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:52"
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:58"
     },
     {
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the school has no Classes",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:77"
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:83"
     },
     {
      "label": "Session pill",
@@ -3791,7 +3792,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/subjects/page.tsx:48",
+     "at": "app/[school]/admin/subjects/page.tsx:57",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -4461,8 +4462,8 @@
    "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) see every application and waiting-list entry from the school's QR form, newest first, filtered by session, Class and status.",
    "shows": [
     "The heading 'Applications', 'Every application and waiting-list entry from your school's QR form, newest first.', and links to 'Admissions settings' and 'QR poster'",
-    "'Session' (All sessions, or one) and 'Class' (All Classes, or one); and status buttons with counts: 'All', 'New', 'Waiting list', and any other status an application has ('Under review', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn')",
-    "'5 applications.' or '2 of 5 applications.'",
+    "'Session' (All sessions, or one) and 'Class' (All Classes, or one); and status buttons with counts: 'All', 'New', 'Waiting list', and any other status an application has ('Under review', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn'). The list opens on the person's last filters, shown as chosen, whenever the address names none.",
+    "'5 applications.' or '2 of 5 applications.', with 'Clear filters' beside it while any filter is on",
     "A table across the page: Child (the child's name opens the application's page; with 'Possible duplicate' when another application has the same name and date of birth, and 'Outside the age rule' when the form warned), Class and session, Received ('5 Oct, 10:42 am', in India's time), Status, Main contact (name and mobile), Documents ('None', '1 file', '4 files'), Reference",
     "With no applications: 'No applications yet. Parents apply from your school's QR poster.' With none matching: 'No applications match these filters.' and 'Show all'",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -4472,13 +4473,13 @@
      "label": "Session (menu)",
      "does": "Shows the applications of one session, or all; kept in the address",
      "calls": null,
-     "at": "app/[school]/admissions/ListFilters.tsx:41"
+     "at": "app/[school]/admissions/ListFilters.tsx:44"
     },
     {
      "label": "Class (menu)",
      "does": "Shows the applications of one Class, or all; kept in the address",
      "calls": null,
-     "at": "app/[school]/admissions/ListFilters.tsx:55"
+     "at": "app/[school]/admissions/ListFilters.tsx:58"
     }
    ],
    "leadsTo": [
@@ -4486,32 +4487,54 @@
      "label": "Admissions settings",
      "to": "/[school]/admissions/settings",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:105"
+     "at": "app/[school]/admissions/page.tsx:119"
     },
     {
      "label": "QR poster",
      "to": "/[school]/admissions/poster",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:108"
+     "at": "app/[school]/admissions/page.tsx:122"
     },
     {
      "label": "All / New / Waiting list (status buttons)",
      "to": "/[school]/admissions",
      "when": "Every status button",
-     "at": "app/[school]/admissions/page.tsx:129",
+     "at": "app/[school]/admissions/page.tsx:143",
      "toNote": "/[school]/admissions?status=<status>, keeping the session and Class"
     },
     {
      "label": "Show all",
      "to": "/[school]/admissions",
      "when": "No application matches the filters",
-     "at": "app/[school]/admissions/page.tsx:141"
+     "at": "app/[school]/admissions/page.tsx:162",
+     "toNote": "/[school]/admissions?all=1, the whole list"
+    },
+    {
+     "label": "Clear filters",
+     "to": "/[school]/admissions",
+     "when": "Beside the count, while any filter is on",
+     "at": "app/[school]/admissions/page.tsx:153",
+     "toNote": "/[school]/admissions?all=1, the whole list, which is also what the list opens on next time"
+    },
+    {
+     "label": "Session and Class menus",
+     "to": "/[school]/admissions",
+     "when": "Choosing a session or a Class",
+     "at": "app/[school]/admissions/ListFilters.tsx:35",
+     "toNote": "?session= and ?class=, keeping the status; ?all=1 when every filter is cleared"
+    },
+    {
+     "label": "The person's last filters",
+     "to": "/[school]/admissions",
+     "when": "Opened with no filter in the address (from the side menu or a link) while the person's last filters still apply",
+     "at": "app/[school]/admissions/page.tsx:91",
+     "toNote": "/[school]/admissions with the remembered ?session=, ?class= and ?status="
     },
     {
      "label": "A child's name",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Every application in the table",
-     "at": "app/[school]/admissions/page.tsx:164"
+     "at": "app/[school]/admissions/page.tsx:185"
     },
     {
      "label": "Go to your home",
@@ -4567,7 +4590,7 @@
      ],
      "result": "opens",
      "note": "The admin and whoever holds 'admit children' (the Office kind by default), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/page.tsx:56",
+     "at": "app/[school]/admissions/page.tsx:64",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -4579,7 +4602,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/admissions/page.tsx:61",
+     "at": "app/[school]/admissions/page.tsx:69",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -5298,6 +5321,7 @@
    "shows": [
     "'\u2190 Entry-level admissions', the heading 'Checking claims' and what the page is for: a claim's points count once it is accepted; Rahat settles a girl child, a brother or sister at the school, a parent on its staff and a missing proof; the office reads the proofs; originals are seen when a child is offered a seat",
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no claims to check.' when it has none",
+    "With no Class chosen in the address, the Class the person chose here last is shown, if the scheme still has it; otherwise the first",
     "The counts: 'N claims to check', 'N accepted', 'N refused'",
     "For whoever holds 'admit children': 'Check against Rahat's records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'; for the admin: 'The office checks claims; as the admin you can see them.'",
     "The filters 'To check (N)', 'Refused (N)', 'Accepted (N)', and twenty claims at a time with '\u2190 Earlier' and 'Later \u2192'",
@@ -5338,13 +5362,13 @@
      "label": "\u2190 Entry-level admissions",
      "to": "/[school]/admissions/entry-level",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:172"
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:187"
     },
     {
      "label": "Once every claim is settled, build the lists \u2192",
      "to": "/[school]/admissions/entry-level/lists",
      "when": "The session's scheme is published",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:182"
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:197"
     },
     {
      "label": "Open the application",
@@ -5419,7 +5443,7 @@
      ],
      "result": "opens",
      "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who decides",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:54",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:60",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -5431,7 +5455,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:59",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:65",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],

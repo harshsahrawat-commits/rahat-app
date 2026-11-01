@@ -6748,7 +6748,7 @@
      "kind": "link",
      "written": "/${school}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:52",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:58",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -6758,7 +6758,7 @@
      "kind": "link",
      "written": "/${school}/admin/classes",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:77",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:83",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -6768,7 +6768,7 @@
      "kind": "link",
      "written": "/${school}/admin/subjects/${c.id}?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/subjects/*",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:98",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:104",
      "from": "screen",
      "targets": [
       "/[school]/admin/subjects/[classId]"
@@ -7065,12 +7065,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/subjects/page.tsx:48",
+     "at": "app/[school]/admin/subjects/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/subjects/page.tsx:33",
+     "at": "app/[school]/admin/subjects/page.tsx:42",
      "from": "screen"
     },
     {
@@ -7222,6 +7222,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/choice",
+     "at": "lib/habits/remember.ts:11",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
@@ -8725,7 +8730,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level${chosen ?",
      "pattern": "/*/admissions/entry-level${chosen ",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:172",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:187",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]"
@@ -8735,7 +8740,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level/lists?session=${chosen.id}${klass ?",
      "pattern": "/*/admissions/entry-level/lists",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:182",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:197",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/lists"
@@ -8980,17 +8985,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:52",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:51",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/entry-level/claims/page.tsx:54",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:60",
      "from": "screen"
     },
     {
@@ -9097,6 +9102,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/choice",
+     "at": "lib/habits/remember.ts:11",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
@@ -11554,10 +11564,16 @@
    ],
    "links": [
     {
+     "kind": "push",
+     "computed": "${pathname}?${query || \"all=1\"}",
+     "at": "app/[school]/admissions/ListFilters.tsx:35",
+     "from": "screen"
+    },
+    {
      "kind": "link",
      "written": "/${school}/admissions/settings",
      "pattern": "/*/admissions/settings",
-     "at": "app/[school]/admissions/page.tsx:105",
+     "at": "app/[school]/admissions/page.tsx:119",
      "from": "screen",
      "targets": [
       "/[school]/admissions/settings"
@@ -11567,7 +11583,7 @@
      "kind": "link",
      "written": "/${school}/admissions/poster",
      "pattern": "/*/admissions/poster",
-     "at": "app/[school]/admissions/page.tsx:108",
+     "at": "app/[school]/admissions/page.tsx:122",
      "from": "screen",
      "targets": [
       "/[school]/admissions/poster"
@@ -11575,19 +11591,9 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/admissions",
-     "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/page.tsx:141",
-     "from": "screen",
-     "targets": [
-      "/[school]/admissions"
-     ]
-    },
-    {
-     "kind": "link",
      "written": "/${school}/admissions/${r.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/page.tsx:164",
+     "at": "app/[school]/admissions/page.tsx:185",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -11595,6 +11601,24 @@
       "/[school]/admissions/poster",
       "/[school]/admissions/settings"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "showAll",
+     "at": "app/[school]/admissions/page.tsx:153",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "showAll",
+     "at": "app/[school]/admissions/page.tsx:162",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "computed": "applicationsHref(school, last)",
+     "at": "app/[school]/admissions/page.tsx:91",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -11835,17 +11859,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/page.tsx:54",
+     "at": "app/[school]/admissions/page.tsx:62",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/admissions/page.tsx:91",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/page.tsx:53",
+     "at": "app/[school]/admissions/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/page.tsx:56",
+     "at": "app/[school]/admissions/page.tsx:64",
      "from": "screen"
     },
     {
@@ -11942,6 +11971,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/choice",
+     "at": "lib/habits/remember.ts:11",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
@@ -16769,7 +16803,7 @@
      "kind": "push",
      "written": "/${slug}/sections/${sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/AnotherClass.tsx:52",
+     "at": "app/[school]/AnotherClass.tsx:64",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -16779,7 +16813,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:260",
+     "at": "app/[school]/page.tsx:274",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -16788,7 +16822,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:298",
+     "at": "app/[school]/page.tsx:312",
      "from": "screen"
     },
     {
@@ -17045,27 +17079,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:86",
+     "at": "app/[school]/page.tsx:87",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:113",
+     "at": "app/[school]/page.tsx:114",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:85",
+     "at": "app/[school]/page.tsx:86",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:88",
+     "at": "app/[school]/page.tsx:89",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:256",
+     "at": "app/[school]/page.tsx:270",
      "from": "screen"
     },
     {
@@ -17152,6 +17186,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/choice",
+     "at": "lib/habits/remember.ts:11",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",

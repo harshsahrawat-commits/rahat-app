@@ -8,30 +8,41 @@
  *
  * Its first group, "Recent", holds the Sections whose register the person
  * opened last (habits, capability 4; lib/habits/recent.ts), a copy: every
- * Section stays in its place in the school's order below.
+ * Section stays in its place in the school's order below. It opens on the
+ * Section the person chose here last, shown as chosen; "Choose a class" at
+ * the top clears it in one step (lib/habits/choices.ts).
  */
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { sendChoice } from "@/lib/habits/remember";
 
 export type ClassChoice = { id: string; label: string; group: string };
 
 type Words = { label: string; choose: string; recent: string; open: string };
 
+/** Where the person's choice here is kept: the school and the control's name. */
+type Remember = { schoolId: string; control: string };
+
 export default function AnotherClass({
   slug,
   choices,
   recent = [],
+  last = null,
+  remember,
   words,
 }: {
   slug: string;
   choices: ClassChoice[];
   recent?: ClassChoice[];
+  /** The Section the person chose here last, when it is still offered. */
+  last?: string | null;
+  remember?: Remember;
   words: Words;
 }) {
   const router = useRouter();
-  const [sectionId, setSectionId] = useState("");
+  const [sectionId, setSectionId] = useState(last ?? "");
   const [pending, setPending] = useState(false);
 
   // The school's Classes in their order, each with its Sections.
@@ -49,6 +60,7 @@ export default function AnotherClass({
         e.preventDefault();
         if (!sectionId || pending) return;
         setPending(true);
+        if (remember && sectionId !== last) sendChoice(remember.schoolId, remember.control, sectionId);
         router.push(`/${slug}/sections/${sectionId}/attendance`);
       }}
     >
