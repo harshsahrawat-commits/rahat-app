@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-01 at 9065e17
+verified: 2026-11-01 at 8132bd7
 ---
 
 # Operations
@@ -294,6 +294,24 @@ Read-only check of hosted, over the read-only connection:
 ```sql
 select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'school-guides';
 select count(*) from storage.objects where bucket_id = 'school-guides';
+select policyname from pg_policies where schemaname = 'storage';
+```
+
+## The workspace files bucket
+
+**What it is.** One private Storage bucket, `workspace-files`, holding every file of documents' core (`docs/documents-plan.md`): a member of staff's uploads into their Workspace at `{school_id}/uploads/{user_id}/{file_id}.{ext}`, and the files Rahat's server stores itself, such as an issued document's PDF, an example report card and the school's logo. Each file that arrived is one row in `files`, with its size, type and SHA-256 fingerprint.
+
+**Where it is defined.** Created by a migration (`20261101200000_documents_core.sql`), like `admission-documents`: private, 25 MB a file; PDF, JPEG, PNG, WebP, Word, Excel, PowerPoint (new and old formats), text and CSV.
+
+**Who reads and writes it.** It has no policy on `storage.objects`, on purpose: nobody signed in, and no visitor, reads, lists or writes it directly. A file goes in only through a one-time upload link that Rahat's server makes with the secret key, and `record_upload` then records it from the storage row at the person's own path; the server records its own files with `record_server_file`. Files come out only through short-lived links the server makes after the person's own read of the `files` row (`file_readable`), and a parent's issued documents through `parent_child_documents()`. An issued document's PDF, an example card and the logo are never removed. The one removal path is an upload nothing refers to any more, 30 days after it arrived, which is after its document left the Deleted list (the owner, 1 November 2026): `documents_claim_unused_uploads()` on the clock claims it, the server removes the bytes through the Storage API and calls `documents_uploads_erased()`, and the `files` row stays with its fingerprint. Storage's own tables refuse a delete made in SQL, so the bytes never go any other way. The test-data wipe does not yet empty this bucket either (#248).
+
+**Backups.** A database backup brings back the bucket's entry and the `files` rows, not the files (#7).
+
+Read-only check of hosted, over the read-only connection:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'workspace-files';
+select count(*) from storage.objects where bucket_id = 'workspace-files';
 select policyname from pg_policies where schemaname = 'storage';
 ```
 
