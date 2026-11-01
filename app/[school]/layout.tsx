@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
 import SideMenu from "@/components/app/SideMenu";
+import VisitRecorder from "@/components/app/VisitRecorder";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import { todayInIndia } from "@/lib/attendance/register";
 import { formatIndianMobile } from "@/lib/contact";
@@ -234,6 +235,10 @@ export default async function SchoolLayout({
       <main id="main" className="min-w-0 flex-1">
         {children}
       </main>
+      {/* Habits' recorder: which screen this member of staff opened, once it
+          is on screen (docs/habits-plan.md). Only here, after the check that
+          the person is staff of this school; it draws nothing. */}
+      <VisitRecorder schoolId={found.id} />
     </div>
   );
 }
