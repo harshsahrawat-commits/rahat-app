@@ -109,6 +109,9 @@ export const REMARKS_COPY = {
     noAttendance: "No register has been taken for this child this year yet.",
     earlier: "What you wrote before",
     noEarlier: "Nothing of yours has been shared about this child yet.",
+    notes: "Your notes",
+    notesHint: "Only you see these.",
+    noNotes: (first: string) => `You haven't written any notes about ${first}.`,
     /** The day as it was in India: a remark shared at 1 am belongs to that day, not the one before. */
     sharedOn: (iso: string) => `Shared ${formatDate(istDayOf(iso))}`,
     family: "Brothers and sisters at school",

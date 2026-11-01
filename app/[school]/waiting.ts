@@ -19,7 +19,10 @@
  *   - "Enter marks" for each test of the person's groups that has been held
  *     and is not yet published, due on its "Marks due by" day
  *     (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts), or on
- *     its exam week's date, or a week after the test.
+ *     its exam week's date, or a week after the test;
+ *   - the person's own promises with a date, not yet done and still true,
+ *     from their diary, until they press Done (lib/waiting/promise-items.ts;
+ *     the memory plan, Q1).
  * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
@@ -63,6 +66,7 @@ import {
 } from "@/lib/waiting/admissions-items";
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { enterMarksItem } from "@/lib/waiting/marks-items";
+import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { schoolWords } from "./admin/school-words";
 import { schoolCalendars } from "./calendar-reads";
 import { staffGuesses } from "./guesses";
@@ -85,12 +89,13 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, notices, tests, guesses] = await Promise.all([
+  const [registers, admissions, setup, notices, tests, promises, guesses] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     staffNotices(slug),
     readTestsToMark(actor, today),
+    promiseItems(actor, slug),
     staffGuesses(slug).catch((error: unknown) => {
       console.error("[waiting] couldn't read the person's guesses; the plain order stands:", error);
       return NO_GUESSES;
@@ -98,9 +103,32 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
-  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks], calendars);
+  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises], calendars);
   return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
+
+/**
+ * The person's own promises with a date, not yet done and still true. The
+ * row rule on personal_memory answers only the person's own diary while they
+ * are on the school's staff (migration 20261031120000), so the read names no
+ * person; the partial index on open promises serves it.
+ */
+async function promiseItems(actor: StaffActor, slug: string): Promise<WaitingItem[]> {
+  const rows =
+    readData(
+      await actor.supabase
+        .from("personal_memory")
+        .select("id, body, due_on, noted_at")
+        .eq("school_id", actor.schoolId)
+        .eq("side", "staff")
+        .eq("kind", "commitment")
+        .is("replaced_at", null)
+        .is("done_at", null)
+        .is("until_on", null)
+        .not("due_on", "is", null),
+    ) ?? [];
+  return rows.map((r) => promiseItem(slug, r as OpenPromise));
+}
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */
 async function setupGapItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {

@@ -11,6 +11,7 @@ import PutItBack from "@/components/app/PutItBack";
 import HabitsNotice from "@/components/app/HabitsNotice";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
+import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import { staffWaiting } from "../waiting";
 import { readShowsHabitsNotice } from "../me/habits/read";
 import { calendarCopy } from "./calendar/copy";
@@ -208,7 +209,12 @@ export default async function AdminOverview({
         {waiting.items.length > 0 ? (
           <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
             {waiting.items.map((item) => (
-              <WaitingCard key={item.key} item={item} today={waiting.today} />
+              <WaitingCard
+                key={item.key}
+                item={item}
+                today={waiting.today}
+                clear={item.promise ? <PromiseDoneButton school={school} entryId={item.promise} what={item.what} /> : undefined}
+              />
             ))}
           </ul>
         ) : (
