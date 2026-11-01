@@ -51,12 +51,14 @@ existing Supermemory account, with guard rails (decision 4); the per-person row
 is built with group 1's home page and this plan uses it; the clock is built in
 this plan's operations step, its first user. Nothing else here changes.
 
-**Open since 27 October 2026** (#407): the home page became two sections,
-"Waiting for you" and "For your information" (the build plan, decision 3), so
-where "Coming up" (decision 6) and the parent's "What changed" now go, and
-who hears of a new note on record, are questions put to the owner on 30
-October 2026 (the planning brief for step 3). "Since you last looked" below
-means what "For your information" now shows.
+**Changed on 30 October 2026** (#407): the home page had become two sections,
+"Waiting for you" and "For your information" (the build plan, decision 3), and
+the owner placed this plan's home page pieces in them. "Coming up" (decision
+6) is the person's own promises with a By date in "Waiting for you" and the
+bell, until they press Done (built: `lib/waiting/promise-items.ts`), and is
+"Promises" above the cards on My memory, where the item leads. "Since you last looked" below, and the
+parent's "What changed", mean what "For your information" shows; a new note on
+record is told there to the child's Class teacher and subject teachers.
 
 ## 1. What capability 1 is, for a school in daily use
 

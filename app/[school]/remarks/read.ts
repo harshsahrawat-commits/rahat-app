@@ -16,7 +16,9 @@
  */
 
 import { todayInIndia, compareRoll, isAttendanceStatus } from "@/lib/attendance/register";
-import { resultsByYear, summariseAttendance, type AttendanceSummary, type ResultYear } from "@/lib/remarks/about";
+import { ownNotes, resultsByYear, summariseAttendance, type AttendanceSummary, type ResultYear } from "@/lib/remarks/about";
+import { aboutChild } from "@/lib/memory/operations";
+import type { NoteView } from "@/components/memory/note-views";
 import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -223,6 +225,8 @@ export type AboutChild = {
   /** Null when the person does not see this child's register. */
   attendance: AttendanceSummary | null;
   earlier: EarlierRemark[];
+  /** The teacher's own notes about the child that are still true, newest first; never the notes on record. */
+  notes: NoteView[];
   siblings: { name: string; label: string | null }[];
 };
 
@@ -312,7 +316,7 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
   remarkQuery = chosen.subjectId === null ? remarkQuery.is("subject_id", null) : remarkQuery.eq("subject_id", chosen.subjectId);
   const sees = { attendance: codes.includes("attendance.see") || codes.includes("attendance.mark") };
 
-  const [remarkRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes] = await Promise.all([
+  const [remarkRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
     remarkQuery.maybeSingle(),
     supabase.rpc("remark_child_results", { p_student: studentId }),
     supabase
@@ -326,6 +330,9 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
     supabase.rpc("remark_child_siblings", { p_student: studentId }),
     sees.attendance ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
+    // The teacher's own diary about the child, and the notes on record,
+    // which ownNotes leaves out (the memory plan, Q4).
+    aboutChild(supabase, schoolId, studentId),
   ]);
   const sessionId = schoolRes ? (readData(schoolRes)?.current_session_id ?? null) : null;
   const days =
@@ -362,6 +369,7 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
         body: r.body,
         sharedAt: r.shared_at ?? "",
       })),
+      notes: ownNotes(noteRows),
       siblings: (readData(siblingsRes) ?? []).map((s) => ({ name: s.full_name, label: s.class_label })),
     },
   };
