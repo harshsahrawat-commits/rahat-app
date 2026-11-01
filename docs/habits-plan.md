@@ -15,7 +15,7 @@ each person's habits; documents worked on inside Rahat) gets its own planning
 session, then all five plans are put together, their relations checked, gaps
 found, and only then is anything built. So **nothing here is built**, and
 nothing is built from this plan alone. Four documents are given inputs and are
-not repeated: the [memory plan](memory-plan.md) (capability 1), the
+not repeated: the [memory document](memory.md) (capability 1), the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
 learning, proactive behaviour and the backbone), the [agent plan](agent-plan.md)
 (capability 2) and the [communication plan](communication-plan.md)

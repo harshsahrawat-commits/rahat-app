@@ -15,7 +15,7 @@ an interface that learns each person's habits; documents worked on inside
 Rahat) gets its own planning session, then all five plans are put together,
 their relations checked, gaps found, and only then is anything built. So
 **nothing here is built yet.** Two documents are given inputs and are not
-repeated here: the [memory plan](memory-plan.md) (capability 1, the memory
+repeated here: the [memory document](memory.md) (capability 1, the memory
 the agent reads and writes) and the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory
 arrangement, learning, proactive behaviour and the backbone, decided on

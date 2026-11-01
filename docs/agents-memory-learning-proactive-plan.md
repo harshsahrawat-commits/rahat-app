@@ -10,7 +10,7 @@ verified: 2026-10-25 at 6340e86
 Decided with the owner on 16 October 2026, one sub-point at a time, after a
 research session held on 15 and 16 October at the owner's request. The owner
 is planning five capabilities, each in its own session, before combining them:
-1 persistent temporal memory for every user ([memory plan](memory-plan.md),
+1 persistent temporal memory for every user ([memory document](memory.md),
 agreed, not built); 2 an agent for every user; 3 agents talking to each other
 and acting ahead of time; 4 an interface that learns each person's habits;
 5 documents inside Rahat. While planning capability 2 the owner said that

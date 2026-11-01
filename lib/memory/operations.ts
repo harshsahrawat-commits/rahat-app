@@ -1,5 +1,5 @@
 /**
- * Memory's operations (docs/memory-plan.md, section 4, step 2): what the
+ * Memory's operations (docs/memory.md, section 2; the plan's pull request 2): what the
  * screens, the parent routes and later the Rahat bar call to write and read a
  * person's diary and the shared file on a child, and to keep the copy in
  * Supermemory in step with them.

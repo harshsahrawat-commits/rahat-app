@@ -31,7 +31,7 @@ import { GATE_SEED, keyFrom, planGate, versionsLeft, type GatePerson, type GateP
 import { answered, describeTiming, line, renderReport, summarize, topFive, type Line, type Timing } from "./gate/score";
 
 /**
- * Memory's gate (docs/memory-plan.md, section 3; the build plan, step 3):
+ * Memory's gate (docs/memory.md, section 5; the build plan, step 3):
  * the hypothesis test run before any memory screen is built, on NextGen,
  * the made-up school in its own local stack, with Rahat's own Supermemory
  * key. A bad number changes the foundation before a screen is built on it.

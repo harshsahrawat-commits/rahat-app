@@ -1,6 +1,6 @@
 // scripts/memory/memory-reindex.mjs
 //
-// The re-index command (docs/memory-plan.md, section 2): puts memory's copy in
+// The re-index command (docs/memory.md, section 2): puts memory's copy in
 // Supermemory back in step with Rahat's rows, which are the record. For each
 // school, each namespace: a version with no copy, or one never marked sent,
 // is sent (in the order it was noted); a copy with no version behind it (the
