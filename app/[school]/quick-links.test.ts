@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   readMarkGroups: vi.fn(),
   readRemarkGroups: vi.fn(),
   readMyClassSections: vi.fn(),
+  staffNotices: vi.fn(),
 }));
 const { staffForPage: mockStaffForPage, describeGroups: mockDescribeGroups } = mocks;
 vi.mock("@/lib/school/staff-actor", () => ({
@@ -28,6 +29,7 @@ vi.mock("./remarks/read", () => ({
   writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
 }));
 vi.mock("./your-class/read", () => ({ readMyClassSections: mocks.readMyClassSections }));
+vi.mock("./notices/received", () => ({ staffNotices: mocks.staffNotices }));
 
 import { readQuickLinks } from "./quick-links";
 
@@ -93,6 +95,30 @@ describe("readQuickLinks", () => {
     });
     const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
     expect(links.map((l) => l.title)).toEqual(["School calendar"]);
+  });
+
+  it("names a notice that reached the person as its page does, for someone who writes none", async () => {
+    // A teacher pinned a notice from the Principal: the notices table shows
+    // them only what they sent, and the notice reached them.
+    mocks.staffNotices.mockResolvedValue([
+      { notice_id: id(90), title: "Sports day on Friday" },
+      { notice_id: id(92), title: "Not pinned" },
+    ]);
+    const notice = (n: number, subject: number) => ({
+      id: id(n),
+      kind: "pin",
+      key: "x",
+      value: { screen: "/notices/[noticeId]", subject_kind: "notice", subject_id: id(subject) },
+      started_at: at(n),
+    });
+    const { client } = db({
+      "habit_arrangement.select": { data: [notice(1, 90), notice(2, 91)], error: null },
+      "notices.select": { data: [], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    // The one that reached them; one that neither reached them nor is theirs is set aside.
+    expect(links.map((l) => [l.title, l.href])).toEqual([["Sports day on Friday", `/sunrise/notices/${id(90)}`]]);
+    expect(mocks.staffNotices).toHaveBeenCalledWith("sunrise");
   });
 
   it("names a group as Marks does, and a test by its name and its group's", async () => {
