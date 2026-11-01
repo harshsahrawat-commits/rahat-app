@@ -8,6 +8,7 @@ import { readCount, readData } from "@/lib/supabase/read-guard";
 import { BELL_COPY } from "@/lib/waiting/items";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
+import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import { staffWaiting } from "../waiting";
 import { calendarCopy } from "./calendar/copy";
 import { ADMIN_COPY, setUpAreas } from "./copy";
@@ -191,7 +192,12 @@ export default async function AdminOverview({
         {waiting.items.length > 0 ? (
           <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
             {waiting.items.map((item) => (
-              <WaitingCard key={item.key} item={item} today={waiting.today} />
+              <WaitingCard
+                key={item.key}
+                item={item}
+                today={waiting.today}
+                clear={item.promise ? <PromiseDoneButton school={school} entryId={item.promise} what={item.what} /> : undefined}
+              />
             ))}
           </ul>
         ) : (

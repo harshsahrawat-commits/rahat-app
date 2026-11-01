@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resultsByYear, summariseAttendance, type AttendanceDay, type ResultRow } from "./about";
+import type { NoteRow } from "@/components/memory/note-views";
+import { ownNotes, resultsByYear, summariseAttendance, type AttendanceDay, type ResultRow } from "./about";
 
 function row(over: Partial<ResultRow>): ResultRow {
   return {
@@ -86,5 +87,48 @@ describe("summariseAttendance", () => {
   it("sorts the days itself", () => {
     const s = summariseAttendance([day("2026-07-03", "absent"), day("2026-07-01", "absent"), day("2026-07-02", "absent")]);
     expect(s.stretches).toEqual([{ from: "2026-07-01", to: "2026-07-03", days: 3 }]);
+  });
+});
+
+describe("the teacher's own notes in the panel (the memory plan, Q4)", () => {
+  function note(over: Partial<NoteRow>): NoteRow {
+    return {
+      entry_id: "n",
+      on_record: false,
+      mine: true,
+      kind: "note",
+      body: "Sits in front: weak eyesight.",
+      about_on: "2026-10-29",
+      until_on: null,
+      due_on: null,
+      done_at: null,
+      noted_at: "2026-10-29T06:00:00Z",
+      corrected: false,
+      writer_name: null,
+      ...over,
+    };
+  }
+
+  it("keeps the teacher's own notes and promises that are still true, in the order given (newest first)", () => {
+    const notes = ownNotes([
+      note({ entry_id: "new", noted_at: "2026-10-30T06:00:00Z" }),
+      note({ entry_id: "promise", kind: "commitment", due_on: "2026-11-06" }),
+      note({ entry_id: "old", noted_at: "2026-10-01T06:00:00Z" }),
+    ]);
+    expect(notes.map((n) => n.entryId)).toEqual(["new", "promise", "old"]);
+    expect(notes[1]!.promise).toMatch(/^Promise, by /);
+  });
+
+  it("leaves out the notes on the child's record, a colleague's or the teacher's own", () => {
+    const notes = ownNotes([
+      note({ entry_id: "colleague", on_record: true, mine: false, writer_name: "Ritu Sharma" }),
+      note({ entry_id: "own-on-record", on_record: true, mine: true }),
+      note({ entry_id: "diary" }),
+    ]);
+    expect(notes.map((n) => n.entryId)).toEqual(["diary"]);
+  });
+
+  it("leaves out what the teacher marked no longer true", () => {
+    expect(ownNotes([note({ until_on: "2026-10-31" })])).toEqual([]);
   });
 });
