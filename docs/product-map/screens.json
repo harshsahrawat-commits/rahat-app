@@ -1257,13 +1257,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:311"
+     "at": "app/[school]/memory/page.tsx:314"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:373"
+     "at": "app/[school]/memory/page.tsx:376"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1299,7 +1299,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:78",
+     "at": "app/[school]/memory/page.tsx:79",
      "text": "const actor = await staffForPage(school);"
     },
     {

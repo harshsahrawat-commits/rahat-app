@@ -288,13 +288,6 @@ export async function placeAsOf(db: Db, schoolId: string, studentId: string, on:
 const SEARCH_LIMIT = 30;
 /** How alike an entry must be to count as related (0 to 1; Supermemory's v5 default is 0.3, broad). */
 const RELATED_THRESHOLD = 0.5;
-/**
- * How alike an entry must be for a search to show it. Supermemory's broad
- * default let a search for "WhatsApp" list every open note, ranked (the
- * browser check of 1 November 2026); 0.5 is the balanced point its docs
- * recommend. A note holding the words is shown anyway (searchItems).
- */
-const SEARCH_THRESHOLD = 0.5;
 /** How long a page waits for Supermemory before it does without. */
 const SEARCH_WAIT_MS = 3000;
 
@@ -318,8 +311,8 @@ export async function searchOwnMemory(
   if (!copy || words.trim() === "") return null;
   const [diary, record] = await inTime(
     Promise.all([
-      copy.search(diaryNamespace(who.schoolId, "staff", who.userId), words, { limit: SEARCH_LIMIT, threshold: SEARCH_THRESHOLD }),
-      copy.search(sharedNamespace(who.schoolId), words, { writerStaffId: who.staffId, limit: SEARCH_LIMIT, threshold: SEARCH_THRESHOLD }),
+      copy.search(diaryNamespace(who.schoolId, "staff", who.userId), words, { limit: SEARCH_LIMIT }),
+      copy.search(sharedNamespace(who.schoolId), words, { writerStaffId: who.staffId, limit: SEARCH_LIMIT }),
     ]),
   ).then((answer) => answer ?? [null, null]);
   if (diary === null || record === null) return null;

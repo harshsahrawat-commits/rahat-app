@@ -14,7 +14,7 @@ export const NOTES_COPY = {
   record: "For the record",
   recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families never see it.`,
   recordHintApplication: "For the record: everyone who handles admissions reads it.",
-  privateHint: "Only you read it: not the principal, not the admin, not the next Class teacher.",
+  privateHint: "Only you read it, nobody else at the school.",
   by: "By",
   byHint: "A date makes it a promise.",
   byOnRecord: "A note for the record has no date to be done by.",

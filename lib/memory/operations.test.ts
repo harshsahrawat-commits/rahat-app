@@ -235,14 +235,6 @@ describe("searching by meaning (the memory plan, pull request 8)", () => {
     expect(hits!.map((h) => h.entryId).sort()).toEqual([id(10), id(11), id(20)]);
   });
 
-  it("asks for close matches only, so a search does not list every note it holds", async () => {
-    const copy = await filled();
-    const search = vi.spyOn(copy, "search");
-    await searchOwnMemory(copy, { schoolId: SCHOOL, userId: USER, staffId: STAFF }, "reading");
-    expect(search).toHaveBeenCalledTimes(2);
-    for (const call of search.mock.calls) expect(call[2]).toEqual(expect.objectContaining({ threshold: 0.5 }));
-  });
-
   it("answers null without a copy, without words, or when a search fails, so the page matches the words itself", async () => {
     const who = { schoolId: SCHOOL, userId: USER, staffId: STAFF };
     expect(await searchOwnMemory(null, who, "reading")).toBeNull();

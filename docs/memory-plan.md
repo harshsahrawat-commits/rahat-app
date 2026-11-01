@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at 5617e1c
+verified: 2026-11-01 at c380b65
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -182,8 +182,12 @@ later the agent.
   rule and in the shared rule as reader and remover only. Staff who have left
   get nothing from the next day, as every helper already filters on `left_on`.
   A search result from Supermemory is a pointer; Rahat reads the rows through
-  the rules before showing anything. The agent, when it comes, uses the same
-  operations as the screens.
+  the rules before showing anything. Supermemory scores every entry a little
+  alike (0.51 to 0.68 in a probe on 1 November 2026, its own threshold of 0.5
+  keeping everything), so a search shows by meaning only the entries before
+  the first clear drop in score, then the entries holding the words
+  (`standingOut` in `lib/memory/related.ts`). The agent, when it comes, uses
+  the same operations as the screens.
 
 **What existed** (checked at `e257c50`; since then the home page's "For your
 information" and `person_state` replaced "New in your classes", and the side
