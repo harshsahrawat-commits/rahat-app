@@ -19,6 +19,12 @@ import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
+import WhatChanged from "./WhatChanged";
+import NotesPanel from "@/components/memory/NotesPanel";
+import { NOTES_COPY } from "@/components/memory/copy";
+import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
+import { timelineLines } from "@/lib/memory/timeline";
+import { dayWithWeekday } from "@/lib/school/dates";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -66,6 +72,14 @@ export const metadata = { title: "Student — Rahat" };
  * The school is the one in the address, never the person's first staff
  * record, so a child of another school the person works at is not found here
  * (#209).
+ *
+ * Notes and "What changed" (the memory plan, pull request 6): whoever the
+ * details rule reaches writes a note about the child, only for themselves or
+ * for the record (read by the staff the rule reaches, never by the family),
+ * reads the notes on record, and reads the child's story by date with "See
+ * the child as of" a day. The admin reads the notes on record and removes
+ * one. Both answers come from the database's own reads (memory_about,
+ * child_timeline, place_as_of), which answer only what this reader may see.
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -96,11 +110,12 @@ export default async function StudentRecordPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ signIn?: string | string[] }>;
+  searchParams: Promise<{ signIn?: string | string[]; asOf?: string | string[] }>;
 }) {
   const { school, studentId } = await params;
+  const query = await searchParams;
   // What admitting just did to the parent's sign-in (?signIn=, step 9b).
-  const arrived = arrivalFrom((await searchParams).signIn);
+  const arrived = arrivalFrom(query.signIn);
   // A mistyped or cut-short address names no child: say so, rather than let
   // the look-up fail and offer a "Try again" that can never work (#202).
   if (!isUuid(studentId)) notFound();
@@ -179,6 +194,28 @@ export default async function StudentRecordPage({
   const hidden = !sees.details || !sees.family || !sees.health;
   const terms = termsFor(settings);
 
+  // Memory (the memory plan, pull request 6). Whoever the details rule
+  // reaches writes notes about the child, reads the notes on record and the
+  // child's story by date; the admin reads the notes on record and removes
+  // one. The database answers only what this reader may see.
+  const writes = codes.includes("pupils.details");
+  const memoryShown = writes || isAdmin;
+  const first = student.full_name.trim().split(/\s+/)[0] || student.full_name;
+  const asked = typeof query.asOf === "string" && dayWithWeekday(query.asOf) ? query.asOf : "";
+  const [noteRows, events, placeThen] = memoryShown
+    ? await Promise.all([
+        aboutChild(supabase, schoolId, studentId),
+        writes ? childTimeline(supabase, schoolId, studentId) : Promise.resolve([]),
+        writes && asked ? placeAsOf(supabase, schoolId, studentId, asked) : Promise.resolve(null),
+      ])
+    : [[], [], null];
+  const askedWords = asked ? (dayWithWeekday(asked) ?? asked) : "";
+  const asOfAnswer = asked
+    ? placeThen
+      ? NOTES_COPY.asOfPlace(askedWords, first, placeThen.section, placeThen.class_teacher)
+      : NOTES_COPY.asOfNone(askedWords, first, terms.Section)
+    : null;
+
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <div>
@@ -214,6 +251,34 @@ export default async function StudentRecordPage({
             </div>
           ) : null}
         </dl>
+
+        {memoryShown ? (
+          // Two columns on a laptop and wider: the notes, and the story by date.
+          <div className="mt-12 grid items-start gap-12 xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
+            <NotesPanel
+              slug={school}
+              rows={noteRows}
+              studentId={studentId}
+              applicationId={null}
+              boxLabel={NOTES_COPY.boxLabelChild(first)}
+              recordHint={NOTES_COPY.recordHintChild(first)}
+              recordLead={NOTES_COPY.onRecordLeadChild(first)}
+              sourcePlace="child page"
+              canWrite={writes}
+              isAdmin={isAdmin}
+              today={today}
+            />
+            {writes ? (
+              <WhatChanged
+                action={`/${school}/students/${studentId}`}
+                first={first}
+                lines={timelineLines(events)}
+                asOf={asked}
+                answer={asOfAnswer}
+              />
+            ) : null}
+          </div>
+        ) : null}
 
         {sees.details ? <Panel heading="Personal details" rows={[{ label: "Date of birth", value: details?.date_of_birth ? formatDate(details.date_of_birth) : null }]} /> : null}
         {sees.family ? (

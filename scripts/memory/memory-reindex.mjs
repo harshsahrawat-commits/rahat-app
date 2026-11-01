@@ -124,7 +124,7 @@ export async function runReindex({ db, copy, schoolId = null, dryRun = false, lo
         continue;
       }
       for (const v of plan.toSend) {
-        const answer = await copy.send(plan.namespace, documentFor(v.table, v.row));
+        const answer = await copy.send(plan.namespace, documentFor(v.table, v.row), v.row.copy_document_id ?? null);
         // As the migrations' role: the guard lets the copy's columns change on any version.
         await db.query(
           `update public.${v.table} set copy_state = $2, copy_document_id = coalesce($3, copy_document_id), copy_at = now() where id = $1`,
