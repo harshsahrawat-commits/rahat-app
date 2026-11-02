@@ -27,8 +27,9 @@ export const MAX_QUICK_LINKS = 4;
  * The pages the side menu's own links open (components/app/SideMenu.tsx):
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
- * the same list (migration 20261101230000_habits_links_outside_menu.sql),
- * and the test holds the three together. A person may still pin any of them.
+ * the same list (habits_suggest_links(), last set by migration
+ * 20261102040000_workspace_in_the_menu.sql), and the test holds the three
+ * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
   "/",
@@ -38,6 +39,7 @@ export const MENU_PLACES: readonly string[] = [
   "/remarks",
   "/notices",
   "/calendar",
+  "/workspace",
   "/admissions",
   "/admin",
   "/memory",
@@ -188,7 +190,9 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
 /**
  * What a screen about no record is called in Quick links: the page's own
  * name, as its tab title has it. A screen not here is not one a person can
- * pin (an admin area whose name is in the address, a page not found).
+ * pin (an admin area whose name is in the address, a page not found). One
+ * Workspace document is not pinned either: a visit keeps no record of which
+ * document it was (lib/habits/screens.ts names no kind for it).
  */
 export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class": "Your Class",
@@ -199,6 +203,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/notices": "Notices",
   "/notices/new": "Write a notice",
   "/calendar": "School calendar",
+  "/workspace": "Workspace",
   "/me": "My details",
   "/me/habits": "How Rahat arranges your screens",
   "/memory": "My memory",

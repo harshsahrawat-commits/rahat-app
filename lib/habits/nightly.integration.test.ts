@@ -1,6 +1,7 @@
 // The simulated school year, run through the database's own nightly summary
-// (migrations 20261101120000_habits_nightly.sql and
-// 20261101230000_habits_links_outside_menu.sql): the check habits must pass
+// (migrations 20261101120000_habits_nightly.sql,
+// 20261101230000_habits_links_outside_menu.sql and
+// 20261102040000_workspace_in_the_menu.sql): the check habits must pass
 // before a suggestion is switched on (Harsh's Q4 of the habits brief, 31
 // October 2026; docs/habits-plan.md, section 3, "The gate").
 //
@@ -451,6 +452,29 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     const ended = rows.find((r) => r.id === made)!;
     expect(ended.ended_at).not.toBeNull();
     expect(ended.value.ended).toBe("in the menu");
+  });
+
+  it("never suggests the Workspace, which the menu holds, nor a document's page, which names no document", async () => {
+    // A routine of opening documents, as the night's summary would hand it
+    // over: a visit to a document is kept as /workspace/[documentId] about
+    // nothing (lib/habits/screens.ts).
+    const person = userOf("drifter-4");
+    const night = addDays(lastDay, 3);
+    const suggest = (screen: string) =>
+      db.query("select habits_suggest_links($1, $2, $3, $4, $5)", [
+        person,
+        SCHOOL,
+        night,
+        JSON.stringify([{ key: `${screen}@9`, screen, hour: 9, weekday: null, days: 15 }]),
+        JSON.stringify([{ screen, subject_kind: null, subject_id: null, days: 15, of: 18 }]),
+      ]);
+    await suggest("/workspace");
+    await suggest("/workspace/[documentId]");
+    expect(await suggestionsOf(person)).toEqual([]);
+    // The same routine on a page deeper in is suggested, so the two above were left out for what they are.
+    await suggest("/notices/new");
+    expect((await suggestionsOf(person)).map((r) => r.key)).toEqual(["link:/notices/new"]);
+    await db.query("delete from habit_arrangement where user_id = $1 and kind = 'change'", [person]);
   });
 
   it("leaves a forgotten habit out from the next night, and keeps the person's other habits", async () => {

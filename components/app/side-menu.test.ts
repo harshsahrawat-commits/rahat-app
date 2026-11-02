@@ -50,6 +50,8 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/notices", "dev-school")).toBe("notices");
     expect(currentPlace("/dev-school/notices/new", "dev-school")).toBe("notices");
     expect(currentPlace("/dev-school/calendar", "dev-school")).toBe("calendar");
+    expect(currentPlace("/dev-school/workspace", "dev-school")).toBe("workspace");
+    expect(currentPlace("/dev-school/workspace/9f2a", "dev-school")).toBe("workspace");
     // School set-up's own Calendar belongs to School set-up.
     expect(currentPlace("/dev-school/admin/calendar", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admissions/entry-level/draws", "dev-school")).toBe("admissions");
@@ -160,6 +162,12 @@ describe("what the staff menu holds", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/\) : null\}\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/calendar`\}/);
     expect(menu.indexOf("/calendar`")).toBeGreaterThan(menu.indexOf("/notices`"));
+  });
+
+  it("gives everyone the Workspace, after the School calendar and before Admissions", () => {
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/workspace`\}/);
+    expect(menu.indexOf("/workspace`")).toBeGreaterThan(menu.indexOf("/calendar`"));
+    expect(menu.indexOf("/workspace`")).toBeLessThan(menu.indexOf("/admissions`"));
   });
 
   it("offers the parent side to someone who is both, and never to the admin", () => {

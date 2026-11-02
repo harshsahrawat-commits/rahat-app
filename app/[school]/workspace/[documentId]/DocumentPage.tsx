@@ -1,0 +1,538 @@
+"use client";
+
+/**
+ * A document of the Workspace, open (the documents' core brief, pull request
+ * 4; the owner's answers of 2 November 2026).
+ *
+ * 4a: opening a document the person may edit starts editing at once: the
+ * page takes the two-minute lock, shows the newest version, and saves as
+ * they type (useDocumentSaving.ts). Ten minutes without typing lets go of
+ * the lock and offers Edit again; Done editing lets go at once. Leaving the
+ * page saves what is left and lets go too.
+ *
+ * 3a: while a colleague is editing, the page says who, follows their saves
+ * every 20 seconds, and offers Take over after one question. The colleague
+ * keeps everything they saved; their last unsaved seconds stay on their
+ * screen with Save as a copy.
+ *
+ * 2a: one panel beside the page switches between Comments and Versions
+ * (SidePanel.tsx); the words a comment is about are tinted on the page. An
+ * older version is looked at in place of the page, and brought back by
+ * whoever is editing; the version it replaces stays in Versions.
+ *
+ * Every rule (who may edit, the lock, the version check) is the database's;
+ * the page only asks and says what came back, through
+ * app/actions/documents.ts. An uploaded file is not edited: its page shows
+ * the file and its comments.
+ */
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, File } from "lucide-react";
+import {
+  lockWorkspaceDocument,
+  renameWorkspaceDocument,
+  restoreWorkspaceDocument,
+  saveWorkspaceDocumentAsCopy,
+  unlockWorkspaceDocument,
+  workspaceFileLink,
+  workspaceNewest,
+  workspaceVersion,
+} from "@/app/actions/documents";
+import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
+import SavingStatus from "@/components/documents/editor/SavingStatus";
+import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
+import Button from "@/components/ui/Button";
+import type { DocumentFont } from "@/lib/documents/fonts";
+import type { Highlight } from "@/lib/documents/editor/highlights";
+import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
+import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
+import { WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
+import { fileWords } from "@/lib/documents/workspace-view";
+import ShareDialog from "./ShareDialog";
+import SidePanel from "./SidePanel";
+
+type Body = Parameters<EditorHandle["setBody"]>[0];
+
+/**
+ * reading: not editing (may only view, a colleague is editing, deleted, an
+ * upload, done editing, or let go after ten minutes); opening: taking the
+ * lock; editing: holding it and saving as they type; stopped: saving was
+ * refused for good, and the person's words wait on screen for Save as a copy.
+ */
+type Mode = "reading" | "opening" | "editing" | "stopped";
+
+/** While a colleague edits, the page reads their newest save this often. */
+const FOLLOW_EVERY_MS = 20_000;
+
+/** Who holds the lock, when the database does not say. */
+const SOMEONE = "A colleague";
+
+const QUIET_BUTTON =
+  "inline-flex min-h-[44px] items-center rounded-md px-3 text-[15px] font-medium text-text hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer";
+const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md px-4 py-3 text-[15px] leading-[1.5]";
+
+export default function DocumentPage({
+  school,
+  me,
+  view,
+  versions,
+  candidates,
+  font,
+  openShare,
+}: {
+  school: string;
+  me: string;
+  view: DocumentView;
+  versions: VersionEntry[];
+  candidates: Colleague[];
+  font: DocumentFont;
+  openShare: boolean;
+}) {
+  const documentId = view.id;
+  const isDocument = view.kind === "document";
+  const deleted = view.deletedAt !== null;
+  const mayEdit = view.access === "own" || view.access === "edit";
+  const canEdit = mayEdit && isDocument && !deleted;
+  const firstEditor = view.lock && !view.lock.byMe ? view.lock.name : null;
+
+  const handle = useRef<EditorHandle | null>(null);
+  const [ready, setReady] = useState(false);
+  // The version on screen. A ref, because the saving line reads it when a turn starts.
+  const screen = useRef({ versionNo: view.versionNo, savedAt: view.savedAt });
+  const [onScreen, setOnScreen] = useState(view.versionNo);
+  const [mode, setMode] = useState<Mode>(canEdit && !firstEditor ? "opening" : "reading");
+  const [edited, setEdited] = useState(false);
+  const [otherEditor, setOtherEditor] = useState<string | null>(firstEditor);
+  const [askingTakeOver, setAskingTakeOver] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [news, setNews] = useState<string | null>(null);
+  const [copyId, setCopyId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [looking, setLooking] = useState<{ entry: VersionEntry; body: Body } | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [shareOpen, setShareOpen] = useState(openShare);
+
+  /** Shows this version, if it is not the one on screen already. */
+  const show = useCallback((versionNo: number, savedAt: string | null, body: unknown) => {
+    if (versionNo !== screen.current.versionNo && body) handle.current?.setBody(body as Body);
+    screen.current = { versionNo, savedAt };
+    setOnScreen(versionNo);
+  }, []);
+
+  const saving = useDocumentSaving({
+    slug: school,
+    documentId,
+    versionNo: screen.current.versionNo,
+    savedAt: screen.current.savedAt,
+    active: mode === "editing",
+    body: () => handle.current?.getBody() ?? null,
+    onSaved: (versionNo, at) => {
+      screen.current = { versionNo, savedAt: at.toISOString() };
+      setOnScreen(versionNo);
+    },
+  });
+  const stopReason = saving.state.kind === "stopped" ? saving.state.reason : null;
+
+  /** Takes the lock (taking over after the question), shows the newest version, and starts saving as they type. */
+  async function startEditing(takeOver: boolean) {
+    setMode("opening");
+    setProblem(null);
+    setNews(null);
+    setAskingTakeOver(false);
+    // The last turn's last save and letting go come first.
+    await saving.settled();
+    const lock = await lockWorkspaceDocument(school, { documentId, takeOver });
+    if (!lock.ok) {
+      setMode("reading");
+      if (lock.reason === "locked") {
+        const newest = await workspaceNewest(school, { documentId });
+        if (newest.ok) show(newest.value.versionNo, newest.value.savedAt, newest.value.body);
+        setOtherEditor(newest.ok ? (newest.value.editingBy ?? SOMEONE) : SOMEONE);
+      } else setProblem(lock.error);
+      return;
+    }
+    const newest = await workspaceNewest(school, { documentId });
+    if (!newest.ok) {
+      void unlockWorkspaceDocument(school, { documentId });
+      setMode("reading");
+      setProblem(newest.error);
+      return;
+    }
+    show(newest.value.versionNo, newest.value.savedAt, newest.value.body);
+    setOtherEditor(null);
+    setEdited(true);
+    setMode("editing");
+  }
+  const start = useRef(startEditing);
+  start.current = startEditing;
+
+  // 4a: editing starts on opening, once the page is ready, unless a colleague is editing.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!ready || opened.current) return;
+    opened.current = true;
+    if (canEdit && !firstEditor) void start.current(false);
+  }, [ready, canEdit, firstEditor]);
+
+  // Saving stopped on its own: after ten minutes without typing, back to
+  // reading with Edit; after a refusal, the words wait for Save as a copy.
+  useEffect(() => {
+    if (mode !== "editing" || stopReason === null) return;
+    setMode(stopReason === "idle" ? "reading" : "stopped");
+    if (stopReason === "taken_over" || stopReason === "stale") {
+      void workspaceNewest(school, { documentId }).then((newest) => {
+        if (newest.ok) setOtherEditor(newest.value.editingBy);
+      });
+    }
+  }, [mode, stopReason, school, documentId]);
+
+  // 3a: while a colleague edits, follow their saves, and notice when they finish.
+  useEffect(() => {
+    if (mode !== "reading" || !otherEditor) return;
+    const timer = setInterval(async () => {
+      const newest = await workspaceNewest(school, { documentId });
+      if (!newest.ok) {
+        if (newest.reason === "not_found") setProblem(newest.error);
+        return;
+      }
+      show(newest.value.versionNo, newest.value.savedAt, newest.value.body);
+      setOtherEditor(newest.value.editingBy);
+    }, FOLLOW_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [mode, otherEditor, school, documentId, show]);
+
+  async function run(key: string, work: () => Promise<void>) {
+    setBusy(key);
+    setProblem(null);
+    try {
+      await work();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const keepAsCopy = () =>
+    run("copy", async () => {
+      const made = await saveWorkspaceDocumentAsCopy(school, { documentId, body: handle.current?.getBody() ?? EMPTY_BODY, title: view.title });
+      if (made.ok) setCopyId(made.value);
+      else setProblem(made.error);
+    });
+
+  /** After the person's words are kept as a copy: the newest version in place of them. */
+  const showNewest = () =>
+    run("newest", async () => {
+      const newest = await workspaceNewest(school, { documentId });
+      if (!newest.ok) {
+        setProblem(newest.error);
+        return;
+      }
+      handle.current?.setBody((newest.value.body ?? EMPTY_BODY) as Body);
+      screen.current = { versionNo: newest.value.versionNo, savedAt: newest.value.savedAt };
+      setOnScreen(newest.value.versionNo);
+      setOtherEditor(newest.value.editingBy);
+      setCopyId(null);
+      setMode("reading");
+    });
+
+  const look = (entry: VersionEntry) =>
+    run(`look-${entry.versionNo}`, async () => {
+      const read = await workspaceVersion(school, { documentId, versionNo: entry.versionNo });
+      if (read.ok) setLooking({ entry, body: read.value as Body });
+      else setProblem(read.error);
+    });
+
+  /** The version looked at becomes the newest; the one it replaces stays in Versions. */
+  const bringBack = () =>
+    run("bring", async () => {
+      if (!looking) return;
+      handle.current?.setBody(looking.body);
+      saving.changed();
+      setLooking(null);
+      if (await saving.saveNow()) setNews(w.broughtBack);
+    });
+
+  const putBack = () =>
+    run("restore", async () => {
+      const done = await restoreWorkspaceDocument(school, { documentId });
+      if (!done.ok) setProblem(done.error);
+    });
+
+  const openFile = () =>
+    run("file", async () => {
+      if (!view.file) return;
+      // Opened before the link arrives, so the browser does not take it for a pop-up.
+      const tab = window.open("", "_blank");
+      const link = await workspaceFileLink(school, { fileId: view.file.id });
+      if (link.ok && tab) {
+        tab.opener = null;
+        tab.location.href = link.value;
+      } else {
+        tab?.close();
+        if (!link.ok) setProblem(link.error);
+      }
+    });
+
+  const highlights = useMemo<Highlight[]>(
+    () =>
+      view.comments
+        .filter((c) => c.parentId === null && !c.resolved && c.anchor.quote)
+        .map((c) => ({ id: c.id, quote: c.anchor.quote as string, ...(c.anchor.block ? { block: c.anchor.block } : {}) })),
+    [view.comments],
+  );
+
+  const onReady = useCallback((h: EditorHandle) => {
+    handle.current = h;
+    setReady(true);
+  }, []);
+
+  const closeShare = () => {
+    setShareOpen(false);
+    // The list's Share opened it: the address goes back to the plain page.
+    if (window.location.search) window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Link
+        href={`/${school}/workspace`}
+        className="inline-flex w-fit min-h-[44px] items-center gap-2 text-[15px] font-medium text-primary hover:text-primary-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {w.back}
+      </Link>
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          {renaming ? (
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = String(new FormData(e.currentTarget).get("title") ?? "");
+                void run("rename", async () => {
+                  const done = await renameWorkspaceDocument(school, { documentId, title });
+                  if (done.ok) setRenaming(false);
+                  else setProblem(done.error);
+                });
+              }}
+            >
+              <label htmlFor="document-title" className="sr-only">
+                {w.renameLabel}
+              </label>
+              <input
+                id="document-title"
+                name="title"
+                defaultValue={view.title}
+                maxLength={TITLE_MAX}
+                autoFocus
+                className="min-h-[44px] min-w-[20rem] rounded-md border border-edge bg-bg px-3 text-[22px] font-semibold text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              />
+              <Button type="submit" busy={busy === "rename"}>
+                {w.saveName}
+              </Button>
+              <button type="button" className={QUIET_BUTTON} onClick={() => setRenaming(false)}>
+                {w.cancel}
+              </button>
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <h1 className="font-heading text-[26px] font-semibold leading-[1.2] tracking-tight text-text">{view.title}</h1>
+              {mayEdit && !deleted ? (
+                <button type="button" className={QUIET_BUTTON} onClick={() => setRenaming(true)}>
+                  {w.rename}
+                </button>
+              ) : null}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
+            {mode === "opening" ? <p role="status">{w.opening}</p> : null}
+            {mode === "editing" ? (
+              <>
+                <SavingStatus state={saving.state} />
+                <p>{w.youEdit}</p>
+              </>
+            ) : null}
+            {mode === "reading" && edited ? <SavingStatus state={saving.state} /> : null}
+            {mode === "reading" && isDocument && !mayEdit && !deleted ? <p>{w.viewOnly}</p> : null}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {view.access === "own" && !deleted ? (
+            <Button type="button" variant="secondary" onClick={() => setShareOpen(true)}>
+              {w.share}
+            </Button>
+          ) : null}
+          {mode === "editing" ? (
+            <Button type="button" variant="secondary" onClick={() => setMode("reading")}>
+              {w.doneEditing}
+            </Button>
+          ) : null}
+          {mode === "reading" && canEdit && !otherEditor ? (
+            <Button type="button" onClick={() => void startEditing(false)}>
+              {w.edit}
+            </Button>
+          ) : null}
+          {(mode === "stopped" && !copyId) || (mode === "reading" && isDocument && !mayEdit && !deleted && !copyId) ? (
+            <Button type="button" variant={mode === "stopped" ? "primary" : "secondary"} busy={busy === "copy"} onClick={keepAsCopy}>
+              {w.saveAsCopy}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {mode === "stopped" ? <SavingStatus state={saving.state} /> : null}
+
+      {deleted ? (
+        <div className={`${BANNER} bg-surface text-text`}>
+          <p>{view.access === "own" ? w.deletedBanner : w.deletedNotYours}</p>
+          {view.access === "own" ? (
+            <Button type="button" variant="secondary" busy={busy === "restore"} onClick={putBack}>
+              {w.restore}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {otherEditor && mode !== "editing" && mode !== "opening" ? (
+        <div className={`${BANNER} bg-primary-tint text-text`}>
+          {askingTakeOver ? (
+            <>
+              <p className="min-w-0 flex-1">{w.takeOverSure(otherEditor)}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => void startEditing(true)}>
+                  {w.takeOverYes}
+                </Button>
+                <button type="button" className={QUIET_BUTTON} onClick={() => setAskingTakeOver(false)}>
+                  {w.cancel}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="min-w-0 flex-1">{w.editingNow(otherEditor)}</p>
+              {canEdit && mode === "reading" ? (
+                <Button type="button" variant="secondary" onClick={() => setAskingTakeOver(true)}>
+                  {w.takeOver}
+                </Button>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {copyId ? (
+        <div role="status" className={`${BANNER} bg-surface text-text`}>
+          <p>{w.copySaved}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/${school}/workspace/${copyId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
+              {w.openCopy}
+            </Link>
+            {mode === "stopped" && stopReason !== "gone" ? (
+              <Button type="button" variant="secondary" busy={busy === "newest"} onClick={showNewest}>
+                {w.showNewest}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {problem ? (
+        <p role="alert" className="rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
+          {problem}
+        </p>
+      ) : null}
+      {news ? (
+        <p role="status" className="rounded-md bg-surface px-4 py-3 text-[15px] text-text">
+          {news}
+        </p>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="min-w-0">
+          {isDocument ? (
+            <>
+              {looking ? (
+                <div className="flex flex-col gap-4">
+                  <div className={`${BANNER} bg-primary-tint text-text`}>
+                    <p className="min-w-0 flex-1">{w.lookingAt(whenInWords(looking.entry.savedAt))}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {mode === "editing" ? (
+                        <Button type="button" busy={busy === "bring"} onClick={bringBack}>
+                          {w.bringBack}
+                        </Button>
+                      ) : null}
+                      <Button type="button" variant="secondary" onClick={() => setLooking(null)}>
+                        {w.backToNewest}
+                      </Button>
+                    </div>
+                  </div>
+                  <RahatEditor
+                    key={looking.entry.versionNo}
+                    body={looking.body}
+                    editable={false}
+                    font={font}
+                    label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt))}`}
+                  />
+                </div>
+              ) : null}
+              {/* The page itself stays open under an older version, so saving carries on. */}
+              <div hidden={looking !== null}>
+                <RahatEditor
+                  body={(view.body ?? EMPTY_BODY) as Body}
+                  editable={mode === "editing"}
+                  font={font}
+                  label={view.title}
+                  onChange={saving.changed}
+                  highlights={highlights}
+                  onReady={onReady}
+                />
+              </div>
+            </>
+          ) : view.file ? (
+            <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-6">
+              <File aria-hidden="true" className="size-10 shrink-0 text-muted" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[18px] font-medium text-text">{view.file.name}</p>
+                <p className="text-[15px] text-muted">{fileWords(view.file.contentType, view.file.sizeBytes)}</p>
+                <p className="mt-1 text-[15px] text-muted">{w.fileNote}</p>
+              </div>
+              <Button type="button" busy={busy === "file"} onClick={openFile}>
+                {w.openFile}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+
+        <SidePanel
+          school={school}
+          documentId={documentId}
+          me={me}
+          comments={view.comments}
+          canComment={!deleted}
+          canResolveAny={mayEdit}
+          selection={() => handle.current?.selection() ?? null}
+          versions={isDocument ? versions : null}
+          onScreen={onScreen}
+          lookingAt={looking?.entry.versionNo ?? null}
+          editing={mode === "editing"}
+          onLook={look}
+          nameVersion={(name) => saving.saveNow(name)}
+        />
+      </div>
+
+      {view.access === "own" && !deleted ? (
+        <ShareDialog
+          school={school}
+          documentId={documentId}
+          title={view.title}
+          shares={view.shares}
+          candidates={candidates}
+          open={shareOpen}
+          onClose={closeShare}
+        />
+      ) : null}
+    </div>
+  );
+}

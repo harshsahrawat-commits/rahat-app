@@ -148,6 +148,12 @@ describe("the lock and saving", () => {
     setup({ "workspace_documents.select": { data: null } });
     expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: BODY })).toEqual({ ok: false, error: words.gone });
   });
+
+  it("keeps the words of a document that was deleted or unshared meanwhile, under the title the page showed", async () => {
+    const supabase = setup({ "workspace_documents.select": { data: null }, "rpc.create_document": { data: id(8) } });
+    expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: BODY, title: " PTM letter " })).toEqual({ ok: true, value: id(8) });
+    expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_title: "PTM letter (copy)", p_body: SAVED });
+  });
 });
 
 describe("sharing, comments and deleting", () => {

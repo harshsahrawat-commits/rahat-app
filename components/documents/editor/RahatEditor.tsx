@@ -18,12 +18,16 @@
  */
 
 import "./editor.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { documentExtensions } from "@/lib/documents/editor/schema";
+import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
 import Toolbar from "./Toolbar";
+
+/** An A4 page's width on screen: 210 mm at 96 dots to the inch. */
+const A4_WIDTH_PX = (210 / 25.4) * 96;
 
 /** What the document page may ask of the editor. */
 export type EditorHandle = {
@@ -45,6 +49,8 @@ type Props = {
   label: string;
   /** Called after each change the person makes; the page reads the body through the handle when it saves. */
   onChange?: () => void;
+  /** The open comments' words, tinted on the page. */
+  highlights?: Highlight[];
   onReady?: (handle: EditorHandle) => void;
 };
 
@@ -71,13 +77,13 @@ function handleFor(editor: Editor): EditorHandle {
   };
 }
 
-export default function RahatEditor({ body, editable, font, label, onChange, onReady }: Props) {
+export default function RahatEditor({ body, editable, font, label, onChange, highlights, onReady }: Props) {
   // The latest callbacks, so the editor is made once and still calls the newest.
   const changed = useRef(onChange);
   changed.current = onChange;
 
   const editor = useEditor({
-    extensions: documentExtensions(),
+    extensions: [...documentExtensions(), CommentHighlights],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.
@@ -101,6 +107,25 @@ export default function RahatEditor({ body, editable, font, label, onChange, onR
     if (editor && editor.isEditable !== editable) editor.setEditable(editable, false);
   }, [editor, editable]);
 
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(highlightsKey, highlights ?? []).setMeta("addToHistory", false));
+  }, [editor, highlights]);
+
+  // A laptop beside the menu and the side panel has less room than an A4
+  // page: the page is drawn smaller to fit (never larger), and every line
+  // still breaks where it will print.
+  const desk = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const el = desk.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => setZoom(Math.min(1, Math.max(0.6, (el.clientWidth - 16) / A4_WIDTH_PX)));
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
   const announced = useRef(false);
   useEffect(() => {
     if (editor && onReady && !announced.current) {
@@ -112,8 +137,8 @@ export default function RahatEditor({ body, editable, font, label, onChange, onR
   return (
     <div className="flex flex-col gap-4">
       {editable && editor ? <Toolbar editor={editor} /> : null}
-      <div className="rahat-desk">
-        <div className="rahat-page" style={{ fontFamily: fontStack(font) }}>
+      <div className="rahat-desk" ref={desk}>
+        <div className="rahat-page" style={{ fontFamily: fontStack(font), zoom: zoom < 1 ? zoom : undefined }}>
           <EditorContent editor={editor} />
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { listVersions, listWorkspace, readDocument, shareCandidates } from "./reads";
+import { listVersions, listWorkspace, readDocument, readDocumentFont, shareCandidates } from "./reads";
 
 /**
  * The Workspace's reads with Supabase mocked. What each person may open is
@@ -28,6 +28,7 @@ const doc = (n: number, extra: Record<string, unknown> = {}) => ({
   kind: "document",
   is_template: false,
   owner_id: ME,
+  version_no: 0,
   locked_by: null,
   locked_until: null,
   deleted_at: null,
@@ -60,6 +61,39 @@ describe("listWorkspace", () => {
     expect(w.deleted.map((d) => d.title)).toEqual(["Doc 4", "Doc 3"]);
     expect(w.deleted[0]).toMatchObject({ ownerName: "ritu@x.test", access: "view" });
     expect(supabase.callsFor("document_shares")).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", ME] }));
+  });
+
+  it("says who saved each document last and when, who the person's own are shared with, and puts the newest change first", async () => {
+    const supabase = db({
+      "workspace_documents.select": {
+        data: [
+          doc(1, { version_no: 4, updated_at: "2026-11-02T09:59:00Z" }),
+          doc(2, { version_no: 0, updated_at: "2026-11-01T08:00:00Z" }),
+          doc(3, { owner_id: MEENA, version_no: 2 }),
+        ],
+      },
+      "document_versions.select": {
+        data: [
+          { document_id: id(101), saved_at: "2026-10-30T09:00:00Z", saved_by: MEENA },
+          { document_id: id(103), saved_at: "2026-11-01T07:00:00Z", saved_by: ME },
+        ],
+      },
+      // The person's own shares (by user), then the shares of their own documents (by document).
+      "document_shares.select": (chain) =>
+        chain.some((c) => c.method === "in")
+          ? { data: [{ document_id: id(101), user_id: MEENA, access: "edit", shared_at: "2026-10-29T09:00:00Z" }] }
+          : { data: [{ document_id: id(103), access: "view" }] },
+    });
+    const w = await listWorkspace(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW });
+    // Doc 2 was never saved: its own change (Sunday) is newer than Doc 1's last save (Friday).
+    expect(w.mine.map((d) => d.title)).toEqual(["Doc 2", "Doc 1"]);
+    expect(w.mine[1]).toMatchObject({ savedAt: "2026-10-30T09:00:00Z", savedByName: "Meena Iyer", sharedWith: [{ name: "Meena Iyer", access: "edit" }] });
+    expect(w.mine[0]).toMatchObject({ savedAt: null, savedByName: null, sharedWith: [] });
+    expect(w.shared[0]).toMatchObject({ title: "Doc 3", savedByName: "You", sharedWith: [] });
+    // Only the newest version of each saved document is asked for.
+    expect(supabase.callsFor("document_versions")).toContainEqual(
+      expect.objectContaining({ method: "or", args: [`and(document_id.eq.${id(101)},version_no.eq.4),and(document_id.eq.${id(103)},version_no.eq.2)`] }),
+    );
   });
 
   it("does not show a lock that has run out", async () => {
@@ -158,5 +192,13 @@ describe("listVersions and shareCandidates", () => {
       { userId: RITU, name: "ritu@x.test" },
     ]);
     expect(supabase.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "or", args: ["left_on.is.null,left_on.gte.2026-11-02"] }));
+  });
+});
+
+describe("readDocumentFont", () => {
+  it("is the school's chosen font, and Tinos until one is chosen", async () => {
+    expect(await readDocumentFont(db({ "document_settings.select": { data: { font: "carlito" } } }) as never, SCHOOL)).toBe("carlito");
+    expect(await readDocumentFont(db({ "document_settings.select": { data: null } }) as never, SCHOOL)).toBe("tinos");
+    await expect(readDocumentFont(db({ "document_settings.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
   });
 });

@@ -22,6 +22,7 @@ export const MENU_COPY = {
   remarks: "Remarks",
   notices: "Notices",
   calendar: "School calendar",
+  workspace: "Workspace",
   admissions: "Admissions",
   setUp: "School set-up",
   collapse: "Collapse menu",
@@ -60,6 +61,7 @@ export type MenuPlace =
   | "remarks"
   | "notices"
   | "calendar"
+  | "workspace"
   | "admissions"
   | "setUp"
   | "memory"
@@ -81,6 +83,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("remarks")) return "remarks";
   if (under("notices")) return "notices";
   if (under("calendar")) return "calendar";
+  if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
   if (under("admin")) return "setUp";
   if (under("memory")) return "memory";
@@ -113,7 +116,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * cap tips and Marks' pen writes, added with marks on 30 October 2026;
  * Remarks' speech bubble nods, added with remarks the same day; and the
  * School calendar's page turns, added with the calendar the same day; and
- * My memory's book lifts, added with memory on 1 November 2026. Once,
+ * My memory's book lifts, added with memory on 1 November 2026; and the
+ * Workspace's folder opens, added with documents on 2 November 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -129,6 +133,7 @@ export const ICON_MOVES = {
   turn: "motion-safe:group-hover/row:rotate-90",
   grow: "motion-safe:group-hover/row:scale-112",
   lift: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-110",
+  open: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:-rotate-6 motion-safe:group-hover/row:scale-105",
   slide: "motion-safe:group-hover/row:translate-x-1",
 } as const;
 

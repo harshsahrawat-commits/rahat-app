@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { todayInIndia } from "@/lib/attendance/register";
+import { DEFAULT_DOCUMENT_FONT, isDocumentFont, type DocumentFont } from "./fonts";
 import { DELETED_DAYS, type CommentAnchor, type ShareAccess } from "./rules";
 
 type Db = SupabaseClient<Database>;
@@ -31,6 +32,11 @@ export type WorkspaceItem = {
   /** Someone is editing it now (the lock is live), and who. */
   editingBy: string | null;
   updatedAt: string;
+  /** When its newest version was saved and by whom; null before the first save (and for an upload). */
+  savedAt: string | null;
+  savedByName: string | null;
+  /** Who the person's own document is shared with, by name; empty for others' documents. */
+  sharedWith: { name: string; access: ShareAccess }[];
   deletedAt: string | null;
 };
 
@@ -56,24 +62,54 @@ async function namesFor(db: Db, schoolId: string, userIds: Iterable<string | nul
 
 const isLive = (until: string | null, now: Date) => until !== null && new Date(until).getTime() > now.getTime();
 
+/** How many documents' newest versions one read asks for (each is a pair in the address). */
+const VERSIONS_AT_ONCE = 40;
+
+/** The newest version of each of these documents: when it was saved and by whom. */
+async function newestVersions(
+  db: Db,
+  docs: { id: string; version_no: number }[],
+): Promise<Map<string, { savedAt: string; savedBy: string | null }>> {
+  const saved = docs.filter((d) => d.version_no > 0);
+  const out = new Map<string, { savedAt: string; savedBy: string | null }>();
+  for (let i = 0; i < saved.length; i += VERSIONS_AT_ONCE) {
+    const pairs = saved
+      .slice(i, i + VERSIONS_AT_ONCE)
+      .map((d) => `and(document_id.eq.${d.id},version_no.eq.${d.version_no})`)
+      .join(",");
+    const rows = readData(await db.from("document_versions").select("document_id, saved_at, saved_by").or(pairs)) ?? [];
+    for (const r of rows) out.set(r.document_id, { savedAt: r.saved_at, savedBy: r.saved_by });
+  }
+  return out;
+}
+
 /** The person's Workspace at this school: My documents, Shared with me and Deleted. */
 export async function listWorkspace(db: Db, w: { schoolId: string; userId: string; now?: Date }): Promise<Workspace> {
   const now = w.now ?? new Date();
   const [docs, shares] = await Promise.all([
     db
       .from("workspace_documents")
-      .select("id, title, kind, is_template, owner_id, locked_by, locked_until, deleted_at, updated_at")
+      .select("id, title, kind, is_template, owner_id, version_no, locked_by, locked_until, deleted_at, updated_at")
       .eq("school_id", w.schoolId)
       .order("updated_at", { ascending: false }),
     db.from("document_shares").select("document_id, access").eq("school_id", w.schoolId).eq("user_id", w.userId),
   ]);
   const rows = readData(docs) ?? [];
   const access = new Map((readData(shares) ?? []).map((s) => [s.document_id, s.access as ShareAccess]));
-  const names = await namesFor(
-    db,
-    w.schoolId,
-    rows.flatMap((r) => [r.owner_id, isLive(r.locked_until, now) ? r.locked_by : null]),
-  );
+  const ownIds = rows.filter((r) => r.owner_id === w.userId && !r.deleted_at).map((r) => r.id);
+  const [versions, ownShares] = await Promise.all([
+    newestVersions(db, rows.filter((r) => !r.deleted_at)),
+    ownIds.length > 0
+      ? db.from("document_shares").select("document_id, user_id, access, shared_at").in("document_id", ownIds).order("shared_at")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const shareRows = (readData(ownShares) ?? []) as { document_id: string; user_id: string; access: string }[];
+  const names = await namesFor(db, w.schoolId, [
+    ...rows.flatMap((r) => [r.owner_id, isLive(r.locked_until, now) ? r.locked_by : null]),
+    ...[...versions.values()].map((v) => v.savedBy),
+    ...shareRows.map((s) => s.user_id),
+  ]);
+  const who = (id: string | null) => (id === null ? "A colleague" : id === w.userId ? "You" : (names.get(id) ?? "A colleague"));
   const since = now.getTime() - DELETED_DAYS * 86_400_000;
 
   const workspace: Workspace = { mine: [], shared: [], deleted: [] };
@@ -93,6 +129,11 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
       access: a,
       editingBy: isLive(r.locked_until, now) && r.locked_by ? (r.locked_by === w.userId ? "You" : (names.get(r.locked_by) ?? "A colleague")) : null,
       updatedAt: r.updated_at,
+      savedAt: versions.get(r.id)?.savedAt ?? null,
+      savedByName: versions.has(r.id) ? who(versions.get(r.id)!.savedBy) : null,
+      sharedWith: mine
+        ? shareRows.filter((s) => s.document_id === r.id).map((s) => ({ name: who(s.user_id), access: s.access as ShareAccess }))
+        : [],
       deletedAt: r.deleted_at,
     };
     if (r.deleted_at) {
@@ -101,6 +142,10 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
     } else if (mine) workspace.mine.push(item);
     else workspace.shared.push(item);
   }
+  // Newest change first: the last save, or the last rename or upload for one never saved.
+  const changed = (i: WorkspaceItem) => i.savedAt ?? i.updatedAt;
+  workspace.mine.sort((a, b) => changed(b).localeCompare(changed(a)));
+  workspace.shared.sort((a, b) => changed(b).localeCompare(changed(a)));
   workspace.deleted.sort((a, b) => (b.deletedAt ?? "").localeCompare(a.deletedAt ?? ""));
   return workspace;
 }
@@ -270,4 +315,10 @@ export async function shareCandidates(db: Db, c: { schoolId: string; userId: str
     .filter((r) => r.user_id && r.user_id !== c.userId)
     .map((r) => ({ userId: r.user_id as string, name: nameOf(r) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+}
+
+/** The school's font for its documents (School set-up › Documents), Tinos until the admin picks one. */
+export async function readDocumentFont(db: Db, schoolId: string): Promise<DocumentFont> {
+  const row = readData(await db.from("document_settings").select("font").eq("school_id", schoolId).maybeSingle());
+  return row && isDocumentFont(row.font) ? row.font : DEFAULT_DOCUMENT_FONT;
 }
