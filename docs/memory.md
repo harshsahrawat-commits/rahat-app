@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-01 at 4f28852
+verified: 2026-11-02 at 8c5a5ce
 ---
 # Memory: what Rahat remembers for each person
 
@@ -123,7 +123,8 @@ parents through `/api/parent/memory` and `/api/parent/memory/[entryId]`.
 in Supermemory"):
 
 - In the existing Supermemory account, apart from the coding agents' space, with
-  Rahat's own key, `SUPERMEMORY_PRODUCT_KEY` (decision 4).
+  Rahat's own key, `SUPERMEMORY_PRODUCT_KEY` (decision 4). It has been in
+  Vercel's Production variables, as a Secret, since 2 November 2026.
 - One namespace per person per school for diaries (`school-<id>-staff-<id>`,
   `school-<id>-parent-<id>`) and one per school for notes on record
   (`school-<id>-shared`, the child in metadata), because Supermemory v5 reads
@@ -221,7 +222,8 @@ and 3 (a) of 1 November).
   you", in the note's own words (answer 1 (a)), marked "Rahat picked this up
   from your note", with "Not a promise", which takes it off for good. Each note
   is read once, corrections included (`rahat_promise_reads`).
-- **Only while Rahat has its TypeSafe key** (`TYPESAFE_API_KEY`). The note goes
+- **Only while Rahat has its TypeSafe key** (`TYPESAFE_API_KEY`, in Vercel's
+  Production variables as a Secret since 2 November 2026). The note goes
   to JEV alone: the writer's post and duties beside it were tried in three
   measured runs and never did better.
 - **Measured on 82 made-up notes** before it was switched on (answer 3 (a), up
@@ -341,8 +343,12 @@ sent in time order.
 
 ## 8. Open, and later
 
-- **Switching promises on in production**: the owner adds `TYPESAFE_API_KEY` to
-  Vercel (Production, Secret) and redeploys.
+- **The first live check of both keys**: the owner added `TYPESAFE_API_KEY` and
+  `SUPERMEMORY_PRODUCT_KEY` to Vercel and redeployed on 2 November 2026, but
+  production has had no accounts since the wipe (`docs/school-architecture.md`,
+  section 15). So the first check on app.userahat.com comes once the first
+  school is loaded: a note that names a day becomes a promise, and a search
+  finds a note by meaning (#490).
 - **The credit warning**: Supermemory reports no balance, so the clock cannot
   warn before the credits run out (#452).
 - **A parent's diary after their children leave** (#453).
