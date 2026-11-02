@@ -13,7 +13,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { todayInIndia } from "@/lib/attendance/register";
-import { DEFAULT_DOCUMENT_FONT, isDocumentFont, type DocumentFont } from "./fonts";
 import { DELETED_DAYS, type CommentAnchor, type ShareAccess } from "./rules";
 
 type Db = SupabaseClient<Database>;
@@ -325,8 +324,3 @@ export async function shareCandidates(db: Db, c: { schoolId: string; userId: str
     .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
 }
 
-/** The school's font for its documents (School set-up › Documents), Tinos until the admin picks one. */
-export async function readDocumentFont(db: Db, schoolId: string): Promise<DocumentFont> {
-  const row = readData(await db.from("document_settings").select("font").eq("school_id", schoolId).maybeSingle());
-  return row && isDocumentFont(row.font) ? row.font : DEFAULT_DOCUMENT_FONT;
-}

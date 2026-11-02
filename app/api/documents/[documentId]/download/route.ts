@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
-import { readDocument, readDocumentFont } from "@/lib/documents/reads";
+import { readDocumentLook } from "@/lib/documents/look-read";
+import { readDocument } from "@/lib/documents/reads";
 import { attachmentHeader, DOWNLOAD_KINDS, downloadName, isDownloadKind, type DownloadKind } from "@/lib/documents/print/downloads";
 import { printablePage } from "@/lib/documents/print/page";
 import { printPdf } from "@/lib/documents/print/pdf";
@@ -47,11 +48,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
     return problem(words.tooMany, 429, { "Retry-After": String(Math.max(1, Math.ceil(limit.retryAfterMs / 1000))) });
   }
 
-  let view, font;
+  let view, look;
   try {
-    [view, font] = await Promise.all([
+    [view, look] = await Promise.all([
       readDocument(session.supabase, { schoolId: school, documentId, userId: session.user.id }),
-      readDocumentFont(session.supabase, school),
+      readDocumentLook(session.supabase, school),
     ]);
   } catch (error) {
     limiter.forget(session.user.id);
@@ -63,7 +64,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   if (view.deletedAt) return problem(words.deleted, 409);
 
   try {
-    const bytes = await make(kind, { title: view.title, body: view.body, font });
+    const bytes = await make(kind, { title: view.title, body: view.body, font: look.font, letterhead: look.letterhead });
     return new Response(new Uint8Array(bytes), {
       status: 200,
       headers: {
@@ -81,7 +82,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
 async function make(kind: DownloadKind, d: Parameters<typeof documentWord>[0]): Promise<Uint8Array> {
   if (kind === "pdf") return printPdf(await printablePage(d));
   if (kind === "docx") return documentWord(d);
-  return new TextEncoder().encode(documentPlainText(d.body));
+  return new TextEncoder().encode(documentPlainText(d.body, d.letterhead));
 }
 
 /** A refusal the page shows as it is; about one person's document, so never cached. */

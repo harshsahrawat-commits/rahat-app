@@ -14,7 +14,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { FIXTURES } from "./fixtures";
+import { CREST, FIXTURES } from "./fixtures";
 import { printablePage } from "./page";
 import { closePrinter, printPdf } from "./pdf";
 import { documentPlainText } from "./text";
@@ -116,6 +116,26 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
     expect(gap).toBeGreaterThan(16);
     const table = (middle?: string) => [{ type: "table", content: [row("Name"), row(middle), row("Fee")] }, para("Below")];
     expect(Math.abs((await below(table())) - (await below(table("Ravi"))))).toBeLessThan(1);
+  });
+
+  it.skipIf(!hasPdftotext)("prints the school's letterhead at the top, its logos beside the centred name in the two-logo layout", { timeout: 60_000 }, async () => {
+    const body = { type: "doc", content: [{ type: "letterhead" }, { type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
+    const letterhead = { preset: "two_logos" as const, name: "Dev Public School", lines: ["Sector 4, Rohini, Delhi"], logo: CREST, boardLogo: CREST };
+    const pdf = await printPdf(await printablePage({ title: "Letter", body, font: "tinos", letterhead }));
+    expect((latin1(pdf).match(/\/Subtype\s*\/Image/g) ?? []).length).toBeGreaterThanOrEqual(1);
+    const dir = mkdtempSync(path.join(tmpdir(), "rahat-print-"));
+    writeFileSync(path.join(dir, "out.pdf"), pdf);
+    const html = execFileSync("pdftotext", ["-bbox", path.join(dir, "out.pdf"), "-"], { encoding: "utf8" });
+    const at = (word: string) => {
+      const m = html.match(new RegExp(`xMin="([\\d.]+)" yMin="([\\d.]+)" xMax="([\\d.]+)"[^>]*>${word}<`));
+      expect(m, word).toBeTruthy();
+      return { xMin: Number(m![1]), y: Number(m![2]), xMax: Number(m![3]) };
+    };
+    const name = at("Public");
+    expect(name.y).toBeLessThan(at("Sector").y);
+    expect(at("Sector").y).toBeLessThan(at("Dear").y);
+    // The name sits in the middle of the A4 page's 595 points.
+    expect(Math.abs((name.xMin + name.xMax) / 2 - 595 / 2)).toBeLessThan(40);
   });
 
   it("asks nothing of the network, even for a page that tries", { timeout: 60_000 }, async () => {

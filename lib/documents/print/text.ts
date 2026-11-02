@@ -8,9 +8,12 @@
  * numbered one with its number, and a list inside a list is indented by two
  * spaces. A table is one line per row with its cells separated by tabs, so
  * it pastes into a spreadsheet. A field chip is its label in square
- * brackets, as the PDF prints it. Pictures, dividers, page breaks and the
- * letterhead's and issue footer's places leave nothing.
+ * brackets, as the PDF prints it. The letterhead is the school's name and
+ * its lines (lib/documents/look.ts). Pictures, dividers, page breaks and the
+ * issue footer's place leave nothing.
  */
+
+import { letterheadText, type LetterheadView } from "../look";
 
 type Node = { type?: unknown; text?: unknown; attrs?: Record<string, unknown>; content?: unknown };
 
@@ -28,7 +31,7 @@ function inline(n: Node): string {
     .join("");
 }
 
-function list(n: Node, depth: number): string {
+function list(n: Node, depth: number, lh: LetterheadView | null): string {
   const ordered = n.type === "orderedList";
   const start = Number.isInteger(n.attrs?.start) ? (n.attrs!.start as number) : 1;
   const pad = "  ".repeat(depth);
@@ -39,10 +42,10 @@ function list(n: Node, depth: number): string {
     let first = true;
     for (const b of kids(item)) {
       if (b.type === "bulletList" || b.type === "orderedList") {
-        lines.push(list(b, depth + 1));
+        lines.push(list(b, depth + 1, lh));
         continue;
       }
-      for (const line of block(b, depth + 1).split("\n")) {
+      for (const line of block(b, depth + 1, lh).split("\n")) {
         lines.push((first ? pad + marker : hang) + line);
         first = false;
       }
@@ -51,36 +54,38 @@ function list(n: Node, depth: number): string {
   return lines.join("\n");
 }
 
-function table(n: Node): string {
+function table(n: Node, lh: LetterheadView | null): string {
   return kids(n)
     .map((row) =>
       kids(row)
-        .map((cell) => kids(cell).map((b) => block(b, 0)).filter(Boolean).join(" ").replace(/\s*\n\s*/g, " "))
+        .map((cell) => kids(cell).map((b) => block(b, 0, lh)).filter(Boolean).join(" ").replace(/\s*\n\s*/g, " "))
         .join("\t"),
     )
     .join("\n");
 }
 
-function block(n: Node, depth: number): string {
+function block(n: Node, depth: number, lh: LetterheadView | null): string {
   switch (n.type) {
+    case "letterhead":
+      return lh ? letterheadText(lh) : "";
     case "paragraph":
     case "heading":
       return inline(n);
     case "bulletList":
     case "orderedList":
-      return list(n, depth);
+      return list(n, depth, lh);
     case "table":
-      return table(n);
+      return table(n, lh);
     default:
       return "";
   }
 }
 
 /** The document's plain text; empty when the body is not a document. */
-export function documentPlainText(body: unknown): string {
+export function documentPlainText(body: unknown, letterhead: LetterheadView | null = null): string {
   if (typeof body !== "object" || body === null || (body as Node).type !== "doc") return "";
   const blocks = kids(body as Node)
-    .map((b) => block(b, 0))
+    .map((b) => block(b, 0, letterhead))
     .filter((s) => s.trim() !== "");
   return blocks.length ? `${blocks.join("\n\n")}\n` : "";
 }

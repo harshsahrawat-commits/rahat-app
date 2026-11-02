@@ -1,7 +1,8 @@
 /**
  * One document of the Workspace (the documents' core brief, pull request 4;
  * the owner's answers 2a, 3a and 4a of 2 November 2026): the A4 page in the
- * school's document font, with one panel beside it that switches between
+ * school's document font, with its letterhead where the document places it
+ * (pull request 7), and one panel beside it that switches between
  * Comments and Versions. Editing starts on opening a document the person may
  * edit, unless a colleague is editing it; then the page says who, follows
  * their saves, and offers Take over after one question.
@@ -14,7 +15,8 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { listVersions, readDocument, readDocumentFont, shareCandidates } from "@/lib/documents/reads";
+import { readDocumentLook } from "@/lib/documents/look-read";
+import { listVersions, readDocument, shareCandidates } from "@/lib/documents/reads";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -40,10 +42,10 @@ export default async function WorkspaceDocumentPage({
   if (!user) notFound();
 
   const where = { schoolId: actor.schoolId, documentId, userId: user.id };
-  const [view, versions, font] = await Promise.all([
+  const [view, versions, look] = await Promise.all([
     readDocument(actor.supabase, where),
     listVersions(actor.supabase, where),
-    readDocumentFont(actor.supabase, actor.schoolId),
+    readDocumentLook(actor.supabase, actor.schoolId),
   ]);
   if (!view) notFound();
   const isOwner = view.access === "own";
@@ -59,7 +61,8 @@ export default async function WorkspaceDocumentPage({
         view={view}
         versions={versions}
         candidates={candidates}
-        font={font}
+        font={look.font}
+        letterhead={look.letterhead}
         openShare={isOwner && !view.deletedAt && share === "1"}
       />
     </section>

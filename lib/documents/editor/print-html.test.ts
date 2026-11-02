@@ -36,6 +36,13 @@ describe("documentHtml", () => {
     expect(html).not.toContain("Number, date and verification code");
   });
 
+  it("prints the school's letterhead in its place when one is given", () => {
+    const letterhead = { preset: "logo_left" as const, name: "Dev Public School", lines: ["Sector 4, Rohini"], logo: CREST, boardLogo: null };
+    const html = documentHtml(doc({ type: "letterhead" }, p({ type: "text", text: "Dear parents," })), { letterhead });
+    expect(html.startsWith('<div class="rahat-lh rahat-lh-left"><img class="rahat-lh-logo"')).toBe(true);
+    expect(html.indexOf("Dev Public School")).toBeLessThan(html.indexOf("Dear parents,"));
+  });
+
   it("escapes the words, so typed markup prints as words", () => {
     const html = documentHtml(doc(p({ type: "text", text: '<script>alert("x")</script> & <img src=x>' })));
     expect(html).not.toContain("<script>");

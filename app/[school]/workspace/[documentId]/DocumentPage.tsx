@@ -49,6 +49,7 @@ import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/Savi
 import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
 import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
+import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
@@ -85,6 +86,7 @@ export default function DocumentPage({
   versions,
   candidates,
   font,
+  letterhead,
   openShare,
 }: {
   school: string;
@@ -93,6 +95,8 @@ export default function DocumentPage({
   versions: VersionEntry[];
   candidates: Colleague[];
   font: DocumentFont;
+  /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
+  letterhead: LetterheadView;
   openShare: boolean;
 }) {
   const documentId = view.id;
@@ -498,6 +502,7 @@ export default function DocumentPage({
                     body={looking.body}
                     editable={false}
                     font={font}
+                    letterhead={letterhead}
                     label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
                   />
                 </div>
@@ -508,6 +513,7 @@ export default function DocumentPage({
                   body={(view.body ?? EMPTY_BODY) as Body}
                   editable={mode === "editing"}
                   font={font}
+                  letterhead={letterhead}
                   label={view.title}
                   onChange={saving.changed}
                   highlights={highlights}

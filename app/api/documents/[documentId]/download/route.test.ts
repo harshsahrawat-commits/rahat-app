@@ -9,14 +9,15 @@ import { unzipSync, strFromU8 } from "fflate";
  * tenant-isolation suite.
  */
 
-const { mockResolveApiSession, mockReadDocument, mockReadFont, mockPrintPdf } = vi.hoisted(() => ({
+const { mockResolveApiSession, mockReadDocument, mockReadLook, mockPrintPdf } = vi.hoisted(() => ({
   mockResolveApiSession: vi.fn(),
   mockReadDocument: vi.fn(),
-  mockReadFont: vi.fn(),
+  mockReadLook: vi.fn(),
   mockPrintPdf: vi.fn(),
 }));
 vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
-vi.mock("@/lib/documents/reads", () => ({ readDocument: mockReadDocument, readDocumentFont: mockReadFont }));
+vi.mock("@/lib/documents/reads", () => ({ readDocument: mockReadDocument }));
+vi.mock("@/lib/documents/look-read", () => ({ readDocumentLook: mockReadLook }));
 vi.mock("@/lib/documents/print/pdf", () => ({ printPdf: mockPrintPdf }));
 
 import { GET } from "./route";
@@ -24,6 +25,8 @@ import { GET } from "./route";
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const DOC = "aaaaaaaa-0000-4000-8000-0000000000d1";
 const BODY = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "PTM on 14 November" }] }] };
+const LETTERHEAD = { preset: "centred", name: "Dev Public School", lines: ["Sector 4, Rohini, Delhi"], logo: null, boardLogo: null };
+const WITH_LETTERHEAD = { type: "doc", content: [{ type: "letterhead" }, ...BODY.content] };
 
 function signedIn(userId = `t-${Math.random()}`) {
   mockResolveApiSession.mockResolvedValue({ supabase: { tag: "rls" }, user: { id: userId }, via: "cookie" });
@@ -38,7 +41,7 @@ const call = (query: string, id = DOC) => GET(new Request(`http://localhost/api/
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockReadFont.mockResolvedValue("tinos");
+  mockReadLook.mockResolvedValue({ font: "tinos", letterhead: LETTERHEAD });
   mockPrintPdf.mockResolvedValue(new TextEncoder().encode("%PDF-1.4 made up"));
 });
 
@@ -72,7 +75,7 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(new TextDecoder().decode(await res.arrayBuffer())).toBe("%PDF-1.4 made up");
     expect(mockReadDocument).toHaveBeenCalledWith({ tag: "rls" }, { schoolId: SCHOOL, documentId: DOC, userId });
-    expect(mockReadFont).toHaveBeenCalledWith({ tag: "rls" }, SCHOOL);
+    expect(mockReadLook).toHaveBeenCalledWith({ tag: "rls" }, SCHOOL);
     const page = mockPrintPdf.mock.calls[0]![0] as string;
     expect(page).toContain("<title>PTM letter: Term 2</title>");
     expect(page).toContain("PTM on 14 November");
@@ -89,6 +92,23 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(text.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
     expect(await text.text()).toBe("PTM on 14 November\n");
     expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+
+  it("draws the school's letterhead where the document places it, in the PDF, the Word file and the text", async () => {
+    signedIn();
+    mockReadDocument.mockResolvedValue(view({ body: WITH_LETTERHEAD }));
+    await call(`school=${SCHOOL}&as=pdf`);
+    const page = mockPrintPdf.mock.calls[0]![0] as string;
+    expect(page).toContain('<div class="rahat-lh-name">Dev Public School</div>');
+    expect(page).toContain(".rahat-lh-name { font-size: 18pt;");
+
+    const word = await call(`school=${SCHOOL}&as=docx`);
+    const xml = strFromU8(unzipSync(new Uint8Array(await word.arrayBuffer()))["word/document.xml"]!);
+    expect(xml.indexOf("Dev Public School")).toBeGreaterThan(-1);
+    expect(xml.indexOf("Dev Public School")).toBeLessThan(xml.indexOf("PTM on 14 November"));
+
+    const text = await call(`school=${SCHOOL}&as=txt`);
+    expect(await text.text()).toBe("Dev Public School\nSector 4, Rohini, Delhi\n\nPTM on 14 November\n");
   });
 
   it("answers 404 for a document the person may not open, and sends an upload or a deleted one back in words", async () => {
@@ -110,6 +130,10 @@ describe("GET /api/documents/[documentId]/download", () => {
   it("says so in words when the read or the printing fails", async () => {
     signedIn();
     mockReadDocument.mockRejectedValue(new Error("down"));
+    expect((await call(`school=${SCHOOL}&as=pdf`)).status).toBe(502);
+    // A logo that cannot be fetched fails the download, rather than printing the letterhead without it.
+    mockReadDocument.mockResolvedValue(view());
+    mockReadLook.mockRejectedValueOnce(new Error("the logo could not be fetched"));
     expect((await call(`school=${SCHOOL}&as=pdf`)).status).toBe(502);
     mockReadDocument.mockResolvedValue(view());
     mockPrintPdf.mockRejectedValue(new Error("Chromium did not start"));

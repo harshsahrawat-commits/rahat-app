@@ -22,9 +22,11 @@ import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
+import { openingSelection } from "@/lib/documents/editor/opening";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { plainBody } from "@/lib/documents/editor/plain-body";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
+import { LETTERHEAD_CSS, letterheadHtml, type LetterheadView } from "@/lib/documents/look";
 import Toolbar from "./Toolbar";
 
 /** An A4 page's width on screen: 210 mm at 96 dots to the inch. */
@@ -46,6 +48,8 @@ type Props = {
   body: JSONContent | null;
   editable: boolean;
   font: DocumentFont;
+  /** The school's letterhead, drawn where the document places it (School set-up › Documents). */
+  letterhead?: LetterheadView | null;
   /** The document's title, so a screen reader names the page. */
   label: string;
   /** Called after each change the person makes; the page reads the body through the handle when it saves. */
@@ -55,12 +59,23 @@ type Props = {
   onReady?: (handle: EditorHandle) => void;
 };
 
+/**
+ * The cursor at the start of the page's first line of text, never on the
+ * letterhead: one selected as the page opens is replaced by the first letter
+ * typed before the browser reports a click (lib/documents/editor/opening.ts).
+ */
+function openAtFirstLine(editor: Editor) {
+  const at = openingSelection(editor.state.doc);
+  if (at) editor.view.dispatch(editor.state.tr.setSelection(at).setMeta("addToHistory", false));
+}
+
 function handleFor(editor: Editor): EditorHandle {
   return {
     // A plain copy: ProseMirror's attributes cannot be sent to a server action as they are.
     getBody: () => plainBody(editor.getJSON()),
     setBody: (body) => {
       editor.commands.setContent(body, { emitUpdate: false });
+      openAtFirstLine(editor);
     },
     selection: () => {
       const { from, to, empty } = editor.state.selection;
@@ -79,13 +94,14 @@ function handleFor(editor: Editor): EditorHandle {
   };
 }
 
-export default function RahatEditor({ body, editable, font, label, onChange, highlights, onReady }: Props) {
+export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, onReady }: Props) {
   // The latest callbacks, so the editor is made once and still calls the newest.
   const changed = useRef(onChange);
   changed.current = onChange;
 
   const editor = useEditor({
-    extensions: [...documentExtensions(), CommentHighlights],
+    // The letterhead is drawn as the page opened; a change in School set-up shows on the next opening.
+    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.
@@ -102,6 +118,7 @@ export default function RahatEditor({ body, editable, font, label, onChange, hig
       },
       transformPastedHTML: cleanWordHtml,
     },
+    onCreate: ({ editor: made }) => openAtFirstLine(made),
     onUpdate: () => changed.current?.(),
   });
 
@@ -138,6 +155,7 @@ export default function RahatEditor({ body, editable, font, label, onChange, hig
 
   return (
     <div className="flex flex-col gap-4">
+      <style>{LETTERHEAD_CSS}</style>
       {editable && editor ? <Toolbar editor={editor} /> : null}
       <div className="rahat-desk" ref={desk}>
         <div className="rahat-page" style={{ fontFamily: fontStack(font), zoom: zoom < 1 ? zoom : undefined }}>

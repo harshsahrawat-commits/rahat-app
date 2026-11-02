@@ -15,7 +15,10 @@ import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import { staffWaiting } from "../waiting";
 import { readShowsHabitsNotice } from "../me/habits/read";
 import { calendarCopy } from "./calendar/copy";
+import { DEFAULT_DOCUMENT_FONT, DOCUMENT_FONTS, isDocumentFont } from "@/lib/documents/fonts";
+import { readLetterheadSettings } from "@/lib/documents/look";
 import { ADMIN_COPY, setUpAreas } from "./copy";
+import { documentsCopy } from "./documents/copy";
 import { requireAdminSchool } from "./guard";
 import { schoolWords } from "./school-words";
 import { readSetupGaps } from "./setup-gaps";
@@ -59,7 +62,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -78,6 +81,8 @@ export default async function AdminOverview({
     // The welcome guide (docs/admissions.md, step 10): its parts written, and the Classes with a book list.
     supabase.from("school_welcome_guides").select("timings, first_day, uniform, contacts").eq("school_id", found.id).maybeSingle(),
     supabase.from("class_book_lists").select("class_level_id").eq("school_id", found.id),
+    // Documents (the documents' core, pull request 7): the letterhead's layout, the font and the prefix.
+    supabase.from("document_settings").select("font, number_prefix, letterhead").eq("school_id", found.id).maybeSingle(),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -89,6 +94,9 @@ export default async function AdminOverview({
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
   const current = sessions.find((s) => s.id === currentId) ?? null;
+  const look = readData(lookRes);
+  const lookFont = look && isDocumentFont(look.font) ? look.font : DEFAULT_DOCUMENT_FONT;
+  const lookLayout = documentsCopy().letterhead.presets[readLetterheadSettings(look?.letterhead).preset].label;
 
   let termCount = 0;
   let sectionCount = 0;
@@ -186,6 +194,7 @@ export default async function AdminOverview({
             ],
           },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)] },
+    documents: { parts: [status.letterhead(lookLayout), status.font(DOCUMENT_FONTS[lookFont].name), status.prefix(look?.number_prefix ?? null)] },
     guide: {
       parts: [
         status.guideParts(partsWritten, GUIDE_PARTS.length),
