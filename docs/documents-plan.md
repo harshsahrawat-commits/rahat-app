@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat (the Workspace
 read_when: Planning the other capabilities, combining the five plans, or building capability 5
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-11-02 at b53dcc6
+verified: 2026-11-02 at 3862fbc
 ---
 # Capability 5: documents inside Rahat
 
