@@ -39,6 +39,7 @@ import {
   renameWorkspaceDocument,
   restoreWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
+  saveWorkspaceDocumentAsTemplate,
   unlockWorkspaceDocument,
   workspaceFileLink,
   workspaceNewest,
@@ -118,6 +119,7 @@ export default function DocumentPage({
   const [problem, setProblem] = useState<string | null>(null);
   const [news, setNews] = useState<string | null>(null);
   const [copyId, setCopyId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [looking, setLooking] = useState<{ entry: VersionEntry; body: Body } | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -226,6 +228,15 @@ export default function DocumentPage({
     run("copy", async () => {
       const made = await saveWorkspaceDocumentAsCopy(school, { documentId, body: handle.current?.getBody() ?? EMPTY_BODY, title: view.title });
       if (made.ok) setCopyId(made.value);
+      else setProblem(made.error);
+    });
+
+  /** Save as a template: what is on screen is saved first, then kept as a template in My documents. */
+  const keepAsTemplate = () =>
+    run("template", async () => {
+      if (mode === "editing") await saving.saveNow();
+      const made = await saveWorkspaceDocumentAsTemplate(school, { documentId });
+      if (made.ok) setTemplateId(made.value);
       else setProblem(made.error);
     });
 
@@ -385,6 +396,11 @@ export default function DocumentPage({
               onProblem={setProblem}
             />
           ) : null}
+          {isDocument && !deleted && !view.isTemplate && mode !== "stopped" ? (
+            <Button type="button" variant="secondary" busy={busy === "template"} onClick={keepAsTemplate}>
+              {w.saveAsTemplate}
+            </Button>
+          ) : null}
           {view.access === "own" && !deleted ? (
             <Button type="button" variant="secondary" onClick={() => setShareOpen(true)}>
               {w.share}
@@ -448,6 +464,21 @@ export default function DocumentPage({
               ) : null}
             </>
           )}
+        </div>
+      ) : null}
+
+      {view.isTemplate && !deleted ? (
+        <div className={`${BANNER} bg-surface text-text`}>
+          <p>{w.templateBanner}</p>
+        </div>
+      ) : null}
+
+      {templateId ? (
+        <div role="status" className={`${BANNER} bg-surface text-text`}>
+          <p>{w.templateSaved}</p>
+          <Link href={`/${school}/workspace/${templateId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
+            {w.openTemplate}
+          </Link>
         </div>
       ) : null}
 

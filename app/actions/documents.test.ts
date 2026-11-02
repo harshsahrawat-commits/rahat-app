@@ -28,10 +28,12 @@ import {
   deleteWorkspaceDocument,
   handOverWorkspaceDocuments,
   lockWorkspaceDocument,
+  createWorkspaceDocumentFromTemplate,
   makeDocumentFromUpload,
   recordWorkspaceUploads,
   saveWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
+  saveWorkspaceDocumentAsTemplate,
   shareWorkspaceDocument,
   workspaceFileLink,
   workspaceUploadLinks,
@@ -302,6 +304,67 @@ describe("workspaceFileLink", () => {
     const { bucket } = storage();
     expect(await workspaceFileLink("sunrise", { fileId: id(20) })).toEqual({ ok: false, error: words.fileGone });
     expect(bucket.createSignedUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("templates", () => {
+  const LETTER = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
+  const doc = (over: Record<string, unknown> = {}, access = "own") =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "Trip letter",
+          kind: "document",
+          is_template: false,
+          owner_id: USER,
+          version_no: 3,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: null,
+          ...over,
+        },
+      },
+      "rpc.document_access": { data: access },
+      "document_versions.select": { data: { body: LETTER, saved_at: "2026-11-02T08:00:00Z", saved_by: USER } },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "staff.select": { data: [] },
+      "rpc.create_document": { data: id(41) },
+    });
+  const made = (s: ReturnType<typeof setup>) => s.callsFor("rpc.create_document").map((c) => c.args[0] as Record<string, unknown>);
+
+  it("keeps a document as last saved as a template in the person's own Workspace, even one they may only view", async () => {
+    const supabase = doc({}, "view");
+    expect(await saveWorkspaceDocumentAsTemplate("sunrise", { documentId: DOC })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)).toEqual([{ p_school_id: SCHOOL, p_kind: "document", p_title: "Trip letter", p_body: LETTER, p_is_template: true }]);
+    expect(supabase.callsFor("events")).toContainEqual(expect.objectContaining({ method: "insert" }));
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]/workspace", "layout");
+  });
+
+  it("makes no template of an upload, a deleted document or one the person may not open", async () => {
+    let supabase = doc({ kind: "upload" });
+    expect(await saveWorkspaceDocumentAsTemplate("sunrise", { documentId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    supabase = doc({ deleted_at: "2026-11-01T00:00:00Z" });
+    expect(await saveWorkspaceDocumentAsTemplate("sunrise", { documentId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    supabase = doc({}, "none");
+    expect(await saveWorkspaceDocumentAsTemplate("sunrise", { documentId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    expect(await saveWorkspaceDocumentAsTemplate("sunrise", { documentId: "../x" })).toMatchObject({ ok: false, error: words.gone });
+    expect(made(supabase)).toEqual([]);
+  });
+
+  it("starts a new document from a template with its words, as an ordinary document", async () => {
+    const supabase = doc({ is_template: true, owner_id: id(9) }, "view");
+    expect(await createWorkspaceDocumentFromTemplate("sunrise", { templateId: DOC })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)).toEqual([{ p_school_id: SCHOOL, p_kind: "document", p_title: "Trip letter", p_body: LETTER, p_is_template: false }]);
+  });
+
+  it("starts nothing from a document that is not a template", async () => {
+    const supabase = doc();
+    expect(await createWorkspaceDocumentFromTemplate("sunrise", { templateId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    expect(made(supabase)).toEqual([]);
   });
 });
 

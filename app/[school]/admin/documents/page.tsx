@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { dayInWords, readReportCardLayouts } from "@/lib/documents/layouts";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { PROSE } from "@/lib/page-frame";
 import { createClient } from "@/lib/supabase/server";
@@ -7,13 +8,16 @@ import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { documentsCopy } from "./copy";
 import LookManager from "./LookManager";
+import ReportCards, { type StageCard } from "./ReportCards";
 
 // School set-up › Documents (the documents' core, pull request 7; the
 // owner's choices of 2 November 2026): the school's letterhead, in one of
 // three layouts taken from real school paper, its logos, the font of its
 // documents and the prefix of its issue numbers, with a page beside them
-// that shows the result as it is typed. This server page only reads; the
-// client component saves through app/actions/setup-documents.ts.
+// that shows the result as it is typed; and, below, the report card layout
+// each stage uses (pull request 7, part 2). This server page only reads; the
+// client components save through app/actions/setup-documents.ts and
+// app/actions/setup-layouts.ts.
 export async function generateMetadata({
   params,
 }: {
@@ -31,8 +35,9 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
   const copy = documentsCopy();
   const supabase = await createClient();
 
-  const [look, schoolRes, issuedRes] = await Promise.all([
+  const [look, layouts, schoolRes, issuedRes] = await Promise.all([
     readDocumentLook(supabase, found.id, { bothLogos: true }),
+    readReportCardLayouts(supabase, found.id),
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     // Once anything is issued, the prefix stays (set_document_settings() refuses a new one).
     supabase.from("issued_documents").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -41,6 +46,20 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
   const session = currentId
     ? readData(await supabase.from("academic_sessions").select("name").eq("id", currentId).maybeSingle())
     : null;
+
+  const cards = copy.cards;
+  const stages: StageCard[] = layouts.map((l) => ({
+    stage: l.stage,
+    name: l.name,
+    classes: l.classes,
+    status: [
+      l.active ? cards.inUse(dayInWords(l.active.activatedAt ?? l.active.madeAt)) : cards.notChosen,
+      l.draft ? cards.draftWaiting(dayInWords(l.draft.madeAt)) : null,
+    ]
+      .filter(Boolean)
+      .join(". "),
+    hasActive: l.active !== null,
+  }));
 
   return (
     <div>
@@ -62,6 +81,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
         sessionName={session?.name ?? null}
         prefixFixed={readCount(issuedRes) > 0}
       />
+      <ReportCards school={found.slug} stages={stages} />
     </div>
   );
 }

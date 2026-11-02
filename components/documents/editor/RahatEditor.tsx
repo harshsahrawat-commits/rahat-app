@@ -41,6 +41,8 @@ export type EditorHandle = {
   /** The selected words and the block they start in, for a comment; null when nothing is selected. */
   selection: () => { block?: string; quote: string } | null;
   focus: () => void;
+  /** Puts a field chip (a record a layout names, lib/documents/fields.ts) where the cursor is. */
+  insertField: (field: { key: string; label: string }) => void;
 };
 
 type Props = {
@@ -90,6 +92,9 @@ function handleFor(editor: Editor): EditorHandle {
     },
     focus: () => {
       editor.commands.focus();
+    },
+    insertField: ({ key, label }) => {
+      editor.chain().focus().insertContent({ type: "field", attrs: { key, label } }).run();
     },
   };
 }

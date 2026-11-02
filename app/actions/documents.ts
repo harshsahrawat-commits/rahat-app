@@ -150,6 +150,61 @@ export async function createWorkspaceDocument(
 }
 
 /**
+ * Save as a template: the document as last saved, kept as a working template
+ * in the person's own Workspace, marked Template there, for New document to
+ * offer (the owner's answer 3a, 2 November 2026). Anyone who may open a
+ * Rahat document may keep a template of it, as they may keep a copy.
+ * Answers the template's id.
+ */
+export async function saveWorkspaceDocumentAsTemplate(slug: string, input: { documentId: string }): Promise<{ ok: true; value: string } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+  let view;
+  try {
+    view = await readDocument(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: input.documentId, userId });
+  } catch {
+    return failed("try_again");
+  }
+  if (!view || view.deletedAt || view.kind !== "document") return { ok: false, error: words.gone, reason: "not_found" };
+  const made = answer(
+    await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title: view.title, body: view.body ?? undefined, isTemplate: true }),
+  );
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { template: true, from: input.documentId });
+  refreshWorkspace();
+  return made;
+}
+
+/**
+ * New document from a template: a new document in the person's own
+ * Workspace with the template's words as last saved. The template is one of
+ * theirs or one shared with them (the database decides, through the read).
+ * Answers the new document's id.
+ */
+export async function createWorkspaceDocumentFromTemplate(slug: string, input: { templateId: string }): Promise<{ ok: true; value: string } | Failure> {
+  if (!isUuid(input?.templateId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+  let view;
+  try {
+    view = await readDocument(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: input.templateId, userId });
+  } catch {
+    return failed("try_again");
+  }
+  if (!view || view.deletedAt || view.kind !== "document" || !view.isTemplate) return { ok: false, error: words.gone, reason: "not_found" };
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title: view.title, body: view.body ?? undefined }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { from_template: input.templateId });
+  refreshWorkspace();
+  return made;
+}
+
+/**
  * Takes or renews the lock, for two minutes. A refusal with the reason
  * "locked" means someone else is editing: the screen asks before trying
  * again with takeOver.
