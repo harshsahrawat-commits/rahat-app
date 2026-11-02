@@ -66,9 +66,11 @@ import {
   type ShareAccess,
   type UploadType,
 } from "@/lib/documents/rules";
-import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
 import { listVersions, readDocument, readVersion, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
+import { WORD_TYPE } from "@/lib/documents/reading/kinds";
+import { readWord } from "@/lib/documents/reading/word";
 
 const words = DOCUMENTS_WORDS;
 
@@ -541,4 +543,56 @@ export async function workspaceFileLink(
     console.error("[documents] couldn't make a file link:", e);
     return failed("try_again");
   }
+}
+
+export type MadeDocument = { documentId: string; picturesLeftOut: number };
+
+/**
+ * "Make a Rahat document" from an uploaded Word file (the documents' core,
+ * pull request 6): the file is read into Rahat's own blocks, as its page
+ * shows it (lib/documents/reading/word.ts), and saved as a new document in
+ * the person's own Workspace, with the original kept beside it
+ * (workspace_documents.file_id). The upload stays where it was. Only the
+ * person who uploaded the file may do this, as create_document() holds; a
+ * colleague it was shared with saves the file and uploads their own copy.
+ */
+export async function makeDocumentFromUpload(slug: string, input: { documentId: string }): Promise<{ ok: true; value: MadeDocument } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+  const { schoolId, supabase } = g.actor;
+
+  let view: Awaited<ReturnType<typeof readDocument>>;
+  try {
+    view = await readDocument(supabase, { schoolId, documentId: input.documentId, userId });
+  } catch {
+    return failed("try_again");
+  }
+  if (!view) return { ok: false, error: words.gone };
+  if (view.kind !== "upload" || !view.file || view.file.contentType !== WORD_TYPE) return { ok: false, error: FILE_WORDS.notWord };
+  if (view.deletedAt) return failed("deleted");
+  if (view.access !== "own") return { ok: false, error: FILE_WORDS.notYourUpload };
+
+  const row = await supabase.from("files").select("storage_path").eq("id", view.file.id).eq("school_id", schoolId).maybeSingle();
+  if (row.error) return failed("try_again");
+  if (!row.data) return { ok: false, error: words.fileGone };
+  let bytes: Uint8Array;
+  try {
+    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
+    if (got.error || !got.data) throw got.error ?? new Error("no file");
+    bytes = new Uint8Array(await got.data.arrayBuffer());
+  } catch (e) {
+    console.error("[documents] couldn't fetch the Word file:", e);
+    return failed("try_again");
+  }
+
+  const read = await readWord(bytes);
+  if (!read.ok) return { ok: false, error: read.problem === "too_large" ? FILE_WORDS.wordTooLarge : FILE_WORDS.unreadable };
+  const made = await createDocument(supabase, { schoolId, title: view.title, body: read.body as Json, fileId: view.file.id });
+  if (!made.ok) return failed(made.refusal);
+  await ledger(g.actor, made.value, "document.made_from_upload", { from: view.id });
+  refreshWorkspace();
+  return { ok: true, value: { documentId: made.value, picturesLeftOut: read.picturesLeftOut } };
 }

@@ -48,7 +48,11 @@ const nextConfig: NextConfig = {
   // browser and the document fonts, which no import names, so the build's
   // file tracing would leave them behind. The key is a picomatch pattern of
   // the route's path, so its brackets are escaped (Next.js, "output").
-  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  // An uploaded Word file is read by mammoth into HTML and that HTML by
+  // Tiptap's server reader on happy-dom (lib/documents/reading/word.ts); both
+  // are kept out of the bundle too and loaded from node_modules as they ship,
+  // as the tests run them, rather than rewritten by the bundler.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"],
   outputFileTracingIncludes: {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },

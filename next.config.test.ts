@@ -119,6 +119,6 @@ describe("next.config file tracing — the PDF printer", () => {
     expect(includes).toEqual(["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"]);
     expect(existsSync(path.join(ROOT, "node_modules/@sparticuz/chromium/bin/chromium.br"))).toBe(true);
     expect(existsSync(path.join(ROOT, "fonts/documents/tinos-400.woff2"))).toBe(true);
-    expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(["@sparticuz/chromium", "puppeteer-core"]));
+    expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"]));
   });
 });

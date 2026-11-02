@@ -247,8 +247,9 @@ describe("savedAtWords", () => {
 
 describe("in the browser", () => {
   // The saving line, its words and the Workspace's pages run in the browser, so nothing they
-  // import may reach the server's cookies or the PDF printer; the server actions they call
-  // stay on the server.
+  // import may reach the server's cookies, the PDF printer or the file readers; the server
+  // actions they call stay on the server. The browser's own Supabase client (lib/supabase/client.ts,
+  // for sending an upload straight to storage) is the one part of lib/supabase they may use.
   const files = (start: string, seen = new Set<string>()): Set<string> => {
     if (seen.has(start)) return seen;
     seen.add(start);
@@ -274,9 +275,15 @@ describe("in the browser", () => {
       "components/documents/editor/useDocumentSaving.ts",
       "app/[school]/workspace/WorkspaceList.tsx",
       "app/[school]/workspace/[documentId]/DocumentPage.tsx",
+      "app/[school]/workspace/[documentId]/FileView.tsx",
+      "app/[school]/workspace/[documentId]/PdfView.tsx",
+      "app/[school]/workspace/useUploads.ts",
     ]) {
       const reached = [...files(start)];
-      expect(reached.filter((f) => f === "next/headers" || f.startsWith("lib/supabase/"))).toEqual([]);
+      const browserSupabase = new Set(["lib/supabase/client.ts", "lib/supabase/session-cookies.ts", "lib/supabase/database.types.ts"]);
+      expect(reached.filter((f) => f === "next/headers" || (f.startsWith("lib/supabase/") && !browserSupabase.has(f)))).toEqual([]);
+      // Nor the file readers, which unpack files on the server: only what each kind is shown as.
+      expect(reached.filter((f) => (f.startsWith("lib/documents/reading/") && f !== "lib/documents/reading/kinds.ts") || f === "lib/documents/editor/import-html.ts")).toEqual([]);
       // Nor the printer, which reads the font files and starts Chromium: only the download kinds' names.
       expect(reached.filter((f) => f.startsWith("lib/documents/print/") && f !== "lib/documents/print/downloads.ts")).toEqual([]);
     }

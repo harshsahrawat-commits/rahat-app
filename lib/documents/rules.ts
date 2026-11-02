@@ -48,6 +48,20 @@ export function isUploadType(type: unknown): type is UploadType {
 }
 
 /**
+ * The kind a chosen file is uploaded as. The browser's own word is used when
+ * it is one Rahat takes and agrees with the file's ending; otherwise the
+ * ending decides, because browsers differ (Windows calls a CSV file
+ * "application/vnd.ms-excel", and some files arrive with no type at all).
+ * Null when neither is one Rahat takes.
+ */
+export function uploadTypeOf(file: { name: string; type: string }): UploadType | null {
+  const ending = file.name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1]?.toLowerCase() ?? "";
+  const byEnding = (Object.keys(UPLOAD_TYPES) as UploadType[]).find((t) => UPLOAD_TYPES[t] === (ending === "jpeg" ? "jpg" : ending)) ?? null;
+  if (isUploadType(file.type) && (byEnding === null || byEnding === file.type)) return file.type;
+  return byEnding;
+}
+
+/**
  * Where a person's upload is stored, as record_upload() expects it:
  * <school>/uploads/<user>/<file>.<ending>. Only files under uploads/ are ever
  * erased, 30 days after nothing refers to them (Harsh, 1 November 2026).

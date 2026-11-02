@@ -7,16 +7,20 @@
  * shared with or whose it is. What each row says is worked out on the server
  * (lib/documents/workspace-view.ts); this part only finds, deletes and puts
  * back, through app/actions/documents.ts, whose answers refresh the page.
+ * Upload files, or files dropped on the list, go into My documents
+ * (useUploads.ts, pull request 6).
  */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { File, FileText, Pencil, Plus, Search } from "lucide-react";
+import { useRef, useState, type DragEvent } from "react";
+import { File, FileText, Pencil, Plus, Search, Upload } from "lucide-react";
 import { createWorkspaceDocument, deleteWorkspaceDocument, restoreWorkspaceDocument } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
-import { WORKSPACE_WORDS as w } from "@/lib/documents/words";
+import { UPLOAD_ACCEPT } from "@/lib/documents/rules";
+import { FILE_WORDS, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { findRows, tabHref, WORKSPACE_TABS, type WorkspaceRow, type WorkspaceTab } from "@/lib/documents/workspace-view";
+import { useUploads } from "./useUploads";
 
 const SMALL_BUTTON =
   "inline-flex items-center justify-center min-h-[44px] px-3 rounded-md text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer";
@@ -38,7 +42,28 @@ export default function WorkspaceList({
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const uploads = useUploads(school);
   const shown = findRows(rows, typed);
+
+  // Files dragged from the computer onto the list are uploaded as if chosen.
+  const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  function onDragOver(e: DragEvent<HTMLDivElement>) {
+    if (!carriesFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    setDropping(true);
+  }
+  function onDragLeave(e: DragEvent<HTMLDivElement>) {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+  }
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    if (!carriesFiles(e)) return;
+    e.preventDefault();
+    setDropping(false);
+    void uploads.upload(Array.from(e.dataTransfer.files));
+  }
 
   async function makeDocument() {
     setMaking(true);
@@ -64,7 +89,20 @@ export default function WorkspaceList({
   const peopleColumn = tab === "mine" ? w.columns.sharedWith : w.columns.owner;
 
   return (
-    <div className="mt-8">
+    <div
+      className={`relative mt-8 rounded-md ${dropping ? "outline-2 outline-dashed outline-primary outline-offset-8" : ""}`}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      {dropping ? (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-bg/90">
+          <p className="flex items-center gap-3 text-[18px] font-medium text-text">
+            <Upload aria-hidden="true" className="size-6 text-primary" />
+            {FILE_WORDS.dropHere}
+          </p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <nav aria-label={w.tabsLabel} className="flex flex-wrap gap-2">
           {WORKSPACE_TABS.map((t) => (
@@ -93,12 +131,45 @@ export default function WorkspaceList({
               className="w-full min-h-[44px] rounded-md border border-edge bg-bg py-2 pl-10 pr-3 text-[18px] text-text placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
             />
           </label>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            accept={UPLOAD_ACCEPT}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (files.length > 0) void uploads.upload(files);
+            }}
+          />
+          <Button type="button" variant="secondary" busy={uploads.state.busy} className="gap-2" title={FILE_WORDS.uploadHint} onClick={() => picker.current?.click()}>
+            <Upload aria-hidden="true" className="size-5" />
+            {FILE_WORDS.upload}
+          </Button>
           <Button type="button" onClick={makeDocument} busy={making} className="gap-2">
             <Plus aria-hidden="true" className="size-5" />
             {w.newDocument}
           </Button>
         </div>
       </div>
+
+      {uploads.state.progress || uploads.state.done ? (
+        <p role="status" className="mt-4 rounded-md bg-surface px-4 py-3 text-[15px] text-text">
+          {uploads.state.progress ?? uploads.state.done}
+        </p>
+      ) : null}
+      {uploads.state.problems.length > 0 ? (
+        <div role="alert" className="mt-4 rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
+          <ul className="flex flex-col gap-1">
+            {uploads.state.problems.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {error ? (
         <p role="alert" className="mt-4 rounded-md bg-error px-4 py-3 text-[15px] text-on-error">

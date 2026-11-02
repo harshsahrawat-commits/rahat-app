@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
+import { documentWord } from "@/lib/documents/print/word";
 
 /**
  * The Workspace on the staff side, with Supabase, "who is asking" and the
@@ -27,6 +28,7 @@ import {
   deleteWorkspaceDocument,
   handOverWorkspaceDocuments,
   lockWorkspaceDocument,
+  makeDocumentFromUpload,
   recordWorkspaceUploads,
   saveWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
@@ -300,5 +302,73 @@ describe("workspaceFileLink", () => {
     const { bucket } = storage();
     expect(await workspaceFileLink("sunrise", { fileId: id(20) })).toEqual({ ok: false, error: words.fileGone });
     expect(bucket.createSignedUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("makeDocumentFromUpload", () => {
+  const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const upload = (over: Record<string, unknown> = {}, access = "own", contentType = WORD) =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "PTM letter",
+          kind: "upload",
+          is_template: false,
+          owner_id: USER,
+          version_no: 0,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: id(20),
+          ...over,
+        },
+      },
+      "rpc.document_access": { data: access },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "files.select": { data: { id: id(20), original_name: "PTM letter.docx", content_type: contentType, size_bytes: 9000, storage_path: `${SCHOOL}/uploads/${USER}/${id(20)}.docx` } },
+      "staff.select": { data: [] },
+      "rpc.create_document": { data: id(31) },
+    });
+  const wordFile = async () =>
+    new Blob([
+      new Uint8Array(
+        await documentWord({ title: "PTM", body: { type: "doc", content: [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "PTM on 14 November" }] }] }, font: "tinos" }),
+      ),
+    ]);
+
+  it("reads the person's own Word upload and saves it as a new document with the original beside it", async () => {
+    const supabase = upload();
+    const { bucket } = storage({ download: vi.fn(async () => ({ data: await wordFile(), error: null })) });
+    expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: true, value: { documentId: id(31), picturesLeftOut: 0 } });
+    expect(bucket.download).toHaveBeenCalledWith(`${SCHOOL}/uploads/${USER}/${id(20)}.docx`);
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Record<string, unknown>;
+    expect(made).toMatchObject({ p_school_id: SCHOOL, p_kind: "document", p_title: "PTM letter", p_file_id: id(20), p_is_template: false });
+    expect(JSON.stringify(made.p_body)).toContain('"level":1');
+    expect(JSON.stringify(made.p_body)).toContain("PTM on 14 November");
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a file that is not a Word upload, a deleted one, or one a colleague shared, before fetching anything", async () => {
+    upload({}, "own", "application/pdf");
+    const { bucket } = storage();
+    expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.notWord });
+    upload({ deleted_at: "2026-11-01T10:00:00Z" });
+    expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: words.refusals.deleted, reason: "deleted" });
+    upload({}, "view");
+    expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.notYourUpload });
+    upload({}, "none");
+    expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: words.gone });
+    expect(await makeDocumentFromUpload("sunrise", { documentId: "../x" })).toEqual({ ok: false, error: words.gone });
+    expect(bucket.download).not.toHaveBeenCalled();
+  });
+
+  it("says in words when the file cannot be read as a Word file", async () => {
+    const supabase = upload();
+    storage({ download: vi.fn(async () => ({ data: new Blob(["not a Word file"]), error: null })) });
+    expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 });

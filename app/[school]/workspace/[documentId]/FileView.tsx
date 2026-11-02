@@ -1,0 +1,302 @@
+"use client";
+
+/**
+ * An uploaded file, open in the Workspace (the documents' core, pull request
+ * 6; docs/documents-plan.md, decision 2 and "Reading files"). The file is
+ * shown inside Rahat and never edited: a PDF page after page (PdfView.tsx),
+ * a picture as it is, a Word file as it reads in Rahat, an Excel or CSV file
+ * as a table with its sheets, a PowerPoint file as its slides' words, a text
+ * file as its words. The older Word, Excel and PowerPoint formats are opened
+ * as they are. Open the file and Save a copy are always there, and the
+ * person who uploaded a Word file can make a Rahat document from it, which
+ * opens at once with the file kept beside it.
+ *
+ * A PDF and a picture come from a ten-minute link the person's own read
+ * allows (workspaceFileLink); the rest is read by Rahat's server
+ * (app/api/documents/[documentId]/preview). No model is called.
+ */
+
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { File } from "lucide-react";
+import { makeDocumentFromUpload, workspaceFileLink } from "@/app/actions/documents";
+import RahatEditor from "@/components/documents/editor/RahatEditor";
+import Button from "@/components/ui/Button";
+import type { DocumentFont } from "@/lib/documents/fonts";
+import type { DocumentFile } from "@/lib/documents/reads";
+import { COLUMNS_SHOWN, ROWS_SHOWN, WORD_TYPE, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
+import { FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
+import { fileWords } from "@/lib/documents/workspace-view";
+
+// PDF.js is large; only a PDF's page loads it, and only in the browser.
+const PdfView = dynamic(() => import("./PdfView"), { ssr: false, loading: () => <Note>{words.opening}</Note> });
+
+type Body = Parameters<typeof RahatEditor>[0]["body"];
+
+type Shown = { state: "loading" } | { state: "link"; url: string } | { state: "preview"; preview: FilePreview } | { state: "problem"; message: string };
+
+export default function FileView({
+  school,
+  schoolId,
+  documentId,
+  file,
+  mine,
+  deleted,
+  font,
+  onProblem,
+}: {
+  school: string;
+  schoolId: string;
+  documentId: string;
+  file: DocumentFile;
+  /** The person uploaded it, so may make a Rahat document from it. */
+  mine: boolean;
+  deleted: boolean;
+  font: DocumentFont;
+  onProblem: (message: string | null) => void;
+}) {
+  const router = useRouter();
+  const kind = viewKindOf(file.contentType);
+  const [shown, setShown] = useState<Shown>({ state: "loading" });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (deleted || kind === "old") return;
+    let live = true;
+    setShown({ state: "loading" });
+    (async () => {
+      if (kind === "pdf" || kind === "picture") {
+        const link = await workspaceFileLink(school, { fileId: file.id });
+        if (live) setShown(link.ok ? { state: "link", url: link.value } : { state: "problem", message: link.error });
+        return;
+      }
+      try {
+        const res = await fetch(`/api/documents/${documentId}/preview?school=${schoolId}`, { cache: "no-store" });
+        const answer = (await res.json()) as { ok: true; preview: FilePreview } | { ok: false; error: string };
+        if (live) setShown(answer.ok ? { state: "preview", preview: answer.preview } : { state: "problem", message: answer.error });
+      } catch {
+        if (live) setShown({ state: "problem", message: words.failed });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [school, schoolId, documentId, file.id, kind, deleted, attempt]);
+
+  /** The file itself, in a new tab or saved under its name. */
+  const openFile = (download: boolean) => async () => {
+    setBusy(download ? "save" : "open");
+    onProblem(null);
+    // Opened before the link arrives, so the browser does not take it for a pop-up.
+    const tab = download ? null : window.open("", "_blank");
+    const link = await workspaceFileLink(school, { fileId: file.id, download });
+    setBusy(null);
+    if (!link.ok) {
+      tab?.close();
+      onProblem(link.error);
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = link.value;
+      return;
+    }
+    // The link saves the file under its own name (Content-Disposition), so the page stays where it is.
+    const save = document.createElement("a");
+    save.href = link.value;
+    save.rel = "noopener";
+    save.click();
+  };
+
+  const make = useCallback(async () => {
+    setBusy("make");
+    onProblem(null);
+    const made = await makeDocumentFromUpload(school, { documentId });
+    if (made.ok) {
+      router.push(`/${school}/workspace/${made.value.documentId}`);
+      return;
+    }
+    setBusy(null);
+    onProblem(made.error);
+  }, [school, documentId, router, onProblem]);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-5">
+        <File aria-hidden="true" className="size-9 shrink-0 text-muted" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[18px] font-medium text-text break-words">{file.name}</p>
+          <p className="text-[15px] text-muted">{fileWords(file.contentType, file.sizeBytes)}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {mine && !deleted && file.contentType === WORD_TYPE ? (
+            <Button type="button" busy={busy === "make"} onClick={make} title={words.makeNote}>
+              {words.makeDocument}
+            </Button>
+          ) : null}
+          <Button type="button" variant="secondary" busy={busy === "open"} onClick={openFile(false)}>
+            {words.openFile}
+          </Button>
+          <Button type="button" variant="secondary" busy={busy === "save"} onClick={openFile(true)}>
+            {words.saveCopy}
+          </Button>
+        </div>
+      </div>
+
+      {/* A deleted file's page says so above, with Put it back. */}
+      {deleted ? null : kind === "old" ? (
+        <Note>{words.old}</Note>
+      ) : shown.state === "loading" ? (
+        <Note>{words.opening}</Note>
+      ) : shown.state === "problem" ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
+          <p>{shown.message}</p>
+          <button type="button" className="font-medium underline underline-offset-4" onClick={() => setAttempt((n) => n + 1)}>
+            {words.tryAgain}
+          </button>
+        </div>
+      ) : shown.state === "link" ? (
+        kind === "pdf" ? (
+          <PdfView url={shown.url} name={file.name} />
+        ) : (
+          // A picture from the school's own private file store, through a ten-minute link.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={shown.url} alt={file.name} className="mx-auto h-auto max-w-full rounded-md border border-border" />
+        )
+      ) : (
+        <Preview preview={shown.preview} name={file.name} font={font} mine={mine} />
+      )}
+    </div>
+  );
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">{children}</p>;
+}
+
+function Preview({ preview, name, font, mine }: { preview: FilePreview; name: string; font: DocumentFont; mine: boolean }) {
+  if (preview.kind === "word") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Note>
+          {words.wordNote}
+          {mine ? ` ${words.makeNote}` : ""}
+          {preview.picturesLeftOut > 0 ? ` ${words.picturesLeftOut(preview.picturesLeftOut)}` : ""}
+        </Note>
+        <RahatEditor body={preview.body as Body} editable={false} font={font} label={name} />
+      </div>
+    );
+  }
+  if (preview.kind === "sheet") return <Sheets sheets={preview.sheets} more={preview.moreSheets} />;
+  if (preview.kind === "slides") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Note>{words.slidesNote}</Note>
+        <ol className="flex flex-col gap-4">
+          {preview.slides.map((s) => (
+            <li key={s.number} className="rounded-md border border-border bg-bg p-5">
+              <p className="text-[15px] font-medium text-muted">{words.slide(s.number)}</p>
+              {s.title ? <h2 className="mt-1 font-heading text-[22px] font-semibold leading-[1.3] text-text">{s.title}</h2> : null}
+              {s.lines.length > 0 ? (
+                <ul className="mt-2 flex flex-col gap-1 text-[18px] leading-[1.5] text-text">
+                  {s.lines.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              ) : s.title ? null : (
+                <p className="mt-1 text-[15px] text-muted">{words.emptySlide}</p>
+              )}
+            </li>
+          ))}
+        </ol>
+        {preview.moreSlides > 0 ? <p className="text-[15px] text-muted">{words.moreSlides(preview.moreSlides)}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-bg p-6 font-body text-[18px] leading-[1.55] text-text">{preview.text}</pre>
+      {preview.cut ? <p className="text-[15px] text-muted">{words.textCut}</p> : null}
+    </div>
+  );
+}
+
+/** Spreadsheet column names: A to Z, then AA, AB… */
+function columnName(i: number): string {
+  let n = i + 1;
+  let name = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    name = String.fromCharCode(65 + r) + name;
+    n = Math.floor((n - 1) / 26);
+  }
+  return name;
+}
+
+function Sheets({ sheets, more }: { sheets: SheetView[]; more: number }) {
+  const [at, setAt] = useState(0);
+  const sheet = sheets[at];
+  return (
+    <div className="flex flex-col gap-3">
+      {sheets.length > 1 ? (
+        <div role="tablist" aria-label={words.sheetsLabel} className="flex flex-wrap gap-2">
+          {sheets.map((s, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === at}
+              onClick={() => setAt(i)}
+              className={`min-h-[44px] rounded-md px-4 text-[15px] font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+                i === at ? "bg-text text-bg" : "border border-edge text-text hover:border-muted"
+              }`}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {!sheet || sheet.rows.length === 0 ? (
+        <Note>{words.emptySheet}</Note>
+      ) : (
+        <div className="max-h-[75vh] overflow-auto rounded-md border border-border bg-bg">
+          <table className="border-collapse text-left text-[15px] leading-[1.4] text-text">
+            <thead className="sticky top-0 bg-surface">
+              <tr>
+                <th scope="col" className="sticky left-0 border-b border-r border-border bg-surface px-2 py-1">
+                  <span className="sr-only">{w.columns.name}</span>
+                </th>
+                {sheet.rows[0]!.map((_, c) => (
+                  <th key={c} scope="col" className="border-b border-r border-border px-3 py-1 text-center font-medium text-muted">
+                    {columnName(c)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sheet.rows.map((row, r) => (
+                <tr key={r}>
+                  <th scope="row" className="sticky left-0 border-b border-r border-border bg-surface px-2 py-1 text-right font-medium text-muted">
+                    {r + 1}
+                  </th>
+                  {row.map((cell, c) => (
+                    <td key={c} className="max-w-[24rem] whitespace-pre-wrap border-b border-r border-border px-3 py-1 align-top">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {sheet && sheet.totalRows > ROWS_SHOWN ? (
+        <p className="text-[15px] text-muted">{words.rowsShown(ROWS_SHOWN, sheet.totalRows)}</p>
+      ) : null}
+      {sheet && sheet.totalColumns > COLUMNS_SHOWN ? <p className="text-[15px] text-muted">{words.columnsShown(COLUMNS_SHOWN, sheet.totalColumns)}</p> : null}
+      {more > 0 ? <p className="text-[15px] text-muted">{words.moreSheets(more)}</p> : null}
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import {
   titleFromFileName,
   uploadPath,
   uploadProblem,
+  uploadTypeOf,
 } from "./rules";
 import { readFileSync } from "node:fs";
 
@@ -49,6 +50,17 @@ describe("the upload rules", () => {
     expect(uploadProblem([{ type: "text/csv", size: UPLOAD_MAX_BYTES + 1 }])).toBe("size");
     expect(uploadProblem([pdf, { type: "text/csv", size: UPLOAD_MAX_BYTES }])).toBeNull();
     expect(isUploadType("toString")).toBe(false);
+  });
+
+  it("go by the file's ending where browsers disagree about its kind", () => {
+    expect(uploadTypeOf({ name: "Circular.pdf", type: "application/pdf" })).toBe("application/pdf");
+    // Windows calls a CSV file an Excel file.
+    expect(uploadTypeOf({ name: "fees.csv", type: "application/vnd.ms-excel" })).toBe("text/csv");
+    expect(uploadTypeOf({ name: "Marks 8-B.XLSX", type: "" })).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(uploadTypeOf({ name: "Crest.JPEG", type: "" })).toBe("image/jpeg");
+    expect(uploadTypeOf({ name: "scan", type: "image/png" })).toBe("image/png");
+    expect(uploadTypeOf({ name: "photo.heic", type: "image/heic" })).toBeNull();
+    expect(uploadTypeOf({ name: "page.html", type: "text/html" })).toBeNull();
   });
 });
 
