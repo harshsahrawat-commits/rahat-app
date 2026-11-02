@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { listVersions, listWorkspace, readDocument, shareCandidates } from "./reads";
+
+/**
+ * The Workspace's reads with Supabase mocked. What each person may open is
+ * row-level security's answer, proven in the tenant-isolation suite; here:
+ * how the rows become My documents, Shared with me and Deleted, the names,
+ * the live lock, and a failed read thrown rather than shown as empty.
+ */
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SCHOOL = id(1);
+const ME = id(2);
+const MEENA = id(3);
+const RITU = id(4);
+const NOW = new Date("2026-11-02T10:00:00Z");
+
+const staff = [
+  { user_id: ME, full_name: "Asha Rao", email: "asha@x.test", left_on: null },
+  { user_id: MEENA, full_name: "Meena Iyer", email: "meena@x.test", left_on: null },
+  { user_id: RITU, full_name: null, email: "ritu@x.test", left_on: null },
+];
+
+const doc = (n: number, extra: Record<string, unknown> = {}) => ({
+  id: id(100 + n),
+  title: `Doc ${n}`,
+  kind: "document",
+  is_template: false,
+  owner_id: ME,
+  locked_by: null,
+  locked_until: null,
+  deleted_at: null,
+  updated_at: `2026-11-0${n % 2 ? 1 : 2}T09:00:00Z`,
+  ...extra,
+});
+
+const db = (responses: MockResponses) => createMockSupabase({ user: { id: ME }, responses: { "staff.select": { data: staff }, ...responses } });
+
+describe("listWorkspace", () => {
+  it("puts the person's own in My documents, others' shared ones in Shared with me, and the last 30 days' deleted in Deleted", async () => {
+    const supabase = db({
+      "workspace_documents.select": {
+        data: [
+          doc(1),
+          doc(2, { owner_id: MEENA, locked_by: MEENA, locked_until: "2026-11-02T10:01:00Z" }),
+          doc(3, { deleted_at: "2026-10-20T09:00:00Z", deleted_by: ME }),
+          doc(4, { owner_id: RITU, deleted_at: "2026-11-01T09:00:00Z" }),
+          doc(5, { deleted_at: "2026-09-01T09:00:00Z" }),
+          doc(6, { owner_id: RITU }),
+        ],
+      },
+      "document_shares.select": { data: [{ document_id: id(102), access: "edit" }, { document_id: id(104), access: "view" }] },
+    });
+    const w = await listWorkspace(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW });
+    expect(w.mine.map((d) => d.title)).toEqual(["Doc 1"]);
+    expect(w.mine[0]).toMatchObject({ ownerName: "You", access: "own", editingBy: null });
+    expect(w.shared).toEqual([expect.objectContaining({ title: "Doc 2", ownerName: "Meena Iyer", access: "edit", editingBy: "Meena Iyer" })]);
+    // Ritu's document 6 has no share for the person (taken back meanwhile): left out.
+    expect(w.deleted.map((d) => d.title)).toEqual(["Doc 4", "Doc 3"]);
+    expect(w.deleted[0]).toMatchObject({ ownerName: "ritu@x.test", access: "view" });
+    expect(supabase.callsFor("document_shares")).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", ME] }));
+  });
+
+  it("does not show a lock that has run out", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: [doc(1, { locked_by: MEENA, locked_until: "2026-11-02T09:59:00Z" })] },
+      "document_shares.select": { data: [] },
+    });
+    const w = await listWorkspace(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW });
+    expect(w.mine[0]!.editingBy).toBeNull();
+  });
+
+  it("throws on a failed read rather than showing an empty Workspace", async () => {
+    const supabase = db({ "workspace_documents.select": { error: { message: "down" } }, "document_shares.select": { data: [] } });
+    await expect(listWorkspace(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW })).rejects.toThrow("Supabase read failed");
+  });
+});
+
+describe("readDocument", () => {
+  const row = {
+    id: id(101),
+    school_id: SCHOOL,
+    title: "PTM letter",
+    kind: "document",
+    is_template: false,
+    owner_id: MEENA,
+    version_no: 3,
+    locked_by: MEENA,
+    locked_until: "2026-11-02T10:01:30Z",
+    deleted_at: null,
+    file_id: null,
+  };
+
+  it("answers the newest version, the live lock, the shares and the comments with names", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: row },
+      "rpc.document_access": { data: "edit" },
+      "document_versions.select": { data: { body: { type: "doc", content: [] }, saved_at: "2026-11-02T09:58:00Z", saved_by: MEENA } },
+      "document_shares.select": { data: [{ user_id: ME, access: "edit", shared_at: "2026-11-01T08:00:00Z" }] },
+      "document_comments.select": {
+        data: [{ id: id(7), parent_id: null, author_id: ME, body: "Check the date", anchor: { block: "b1" }, created_at: "2026-11-02T09:00:00Z", resolved_at: null }],
+      },
+    });
+    const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
+    expect(view).toMatchObject({
+      title: "PTM letter",
+      access: "edit",
+      ownerName: "Meena Iyer",
+      versionNo: 3,
+      savedByName: "Meena Iyer",
+      lock: { byMe: false, name: "Meena Iyer", until: "2026-11-02T10:01:30Z" },
+      shares: [{ userId: ME, name: "You", access: "edit" }],
+      comments: [{ id: id(7), authorName: "You", body: "Check the date", anchor: { block: "b1" }, resolved: false }],
+      file: null,
+    });
+    expect(supabase.callsFor("document_versions")).toContainEqual(expect.objectContaining({ method: "eq", args: ["version_no", 3] }));
+  });
+
+  it("answers nothing when row-level security finds no document, or the person has no access", async () => {
+    expect(await readDocument(db({ "workspace_documents.select": { data: null } }) as never, { schoolId: SCHOOL, documentId: id(101), userId: ME })).toBeNull();
+    const noAccess = db({ "workspace_documents.select": { data: row }, "rpc.document_access": { data: null } });
+    expect(await readDocument(noAccess as never, { schoolId: SCHOOL, documentId: id(101), userId: ME })).toBeNull();
+  });
+
+  it("carries an upload's file", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: { ...row, kind: "upload", version_no: 0, locked_by: null, locked_until: null, file_id: id(9), owner_id: ME } },
+      "rpc.document_access": { data: "own" },
+      "files.select": { data: { id: id(9), original_name: "old.docx", content_type: "application/msword", size_bytes: 2048 } },
+    });
+    const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
+    expect(view).toMatchObject({ kind: "upload", body: null, lock: null, file: { id: id(9), name: "old.docx", sizeBytes: 2048 } });
+    expect(supabase.callsFor("document_versions")).toEqual([]);
+  });
+});
+
+describe("listVersions and shareCandidates", () => {
+  it("lists versions newest first with who saved them", async () => {
+    const supabase = db({
+      "document_versions.select": {
+        data: [
+          { version_no: 2, name: "Sent to the principal", saved_at: "2026-11-02T09:00:00Z", saved_by: ME },
+          { version_no: 1, name: null, saved_at: "2026-11-01T09:00:00Z", saved_by: MEENA },
+        ],
+      },
+    });
+    expect(await listVersions(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME })).toEqual([
+      { versionNo: 2, name: "Sent to the principal", savedAt: "2026-11-02T09:00:00Z", savedByName: "You" },
+      { versionNo: 1, name: null, savedAt: "2026-11-01T09:00:00Z", savedByName: "Meena Iyer" },
+    ]);
+  });
+
+  it("offers the school's current staff with a sign-in, by name, without the person", async () => {
+    const supabase = db({});
+    expect(await shareCandidates(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW })).toEqual([
+      { userId: MEENA, name: "Meena Iyer" },
+      { userId: RITU, name: "ritu@x.test" },
+    ]);
+    expect(supabase.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "or", args: ["left_on.is.null,left_on.gte.2026-11-02"] }));
+  });
+});
