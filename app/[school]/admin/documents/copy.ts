@@ -51,7 +51,7 @@ export function documentsCopy() {
     font: {
       heading: "Font",
       note: "Your documents are typed in it. Hindi is always set in Noto Sans Devanagari beside it.",
-      sample: "Report card, Term 1 · रिपोर्ट कार्ड",
+      sample: "Report card, Term 1",
       looksLike: (name: string) => `Looks like ${name}`,
     },
     prefix: {
@@ -69,7 +69,7 @@ export function documentsCopy() {
       label: "A page of a circular with your letterhead and font",
       title: "Circular",
       date: "2 November 2026",
-      text: "Dear parents, the Parent-Teacher Meeting for Term 1 will be held on Saturday, 14 November, from 9 am to 12 noon. अभिभावक-शिक्षक बैठक में आपका स्वागत है।",
+      text: "Dear parents, the Parent-Teacher Meeting for Term 1 will be held on Saturday, 14 November, from 9 am to 12 noon. We look forward to meeting you.",
       number: (number: string) => `Number ${number}`,
     },
     save: "Save",
