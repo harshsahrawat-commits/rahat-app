@@ -8,37 +8,48 @@
  * (lib/documents/workspace-view.ts); this part only finds, deletes and puts
  * back, through app/actions/documents.ts, whose answers refresh the page.
  * Upload files, or files dropped on the list, go into My documents
- * (useUploads.ts, pull request 6).
+ * (useUploads.ts, pull request 6). When the person has templates (their own
+ * or shared with them), New document asks first: a blank page or one of
+ * them (the owner's answer 3a, 2 November 2026; pull request 7).
  */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 import { File, FileImage, FileSpreadsheet, FileText, Pencil, Plus, Presentation, Search, Upload } from "lucide-react";
-import { createWorkspaceDocument, deleteWorkspaceDocument, restoreWorkspaceDocument } from "@/app/actions/documents";
+import { createWorkspaceDocument, createWorkspaceDocumentFromTemplate, deleteWorkspaceDocument, restoreWorkspaceDocument } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import { UPLOAD_ACCEPT } from "@/lib/documents/rules";
 import { FILE_WORDS, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { findRows, tabHref, WORKSPACE_TABS, type WorkspaceRow, type WorkspaceTab } from "@/lib/documents/workspace-view";
 import { useUploads } from "./useUploads";
 
+const CHOICE =
+  "flex h-full w-full min-h-[56px] items-center gap-3 rounded-md border border-edge bg-bg px-4 py-3 text-left text-[15px] text-text hover:border-muted cursor-pointer aria-busy:opacity-70 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+
 const SMALL_BUTTON =
   "inline-flex items-center justify-center min-h-[44px] px-3 rounded-md text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer";
+
+/** A template New document can start from: its owner's name, or null for the person's own. */
+export type TemplateChoice = { id: string; title: string; owner: string | null };
 
 export default function WorkspaceList({
   school,
   tab,
   counts,
   rows,
+  templates = [],
 }: {
   school: string;
   tab: WorkspaceTab;
   counts: Record<WorkspaceTab, number>;
   rows: WorkspaceRow[];
+  templates?: TemplateChoice[];
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useState<string | false>(false);
+  const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,10 +76,13 @@ export default function WorkspaceList({
     void uploads.upload(Array.from(e.dataTransfer.files));
   }
 
-  async function makeDocument() {
-    setMaking(true);
+  /** A blank page, or a new document from one of the person's templates. */
+  async function makeDocument(templateId: string | null = null) {
+    setMaking(templateId ?? "blank");
     setError(null);
-    const made = await createWorkspaceDocument(school, { title: w.untitled });
+    const made = templateId
+      ? await createWorkspaceDocumentFromTemplate(school, { templateId })
+      : await createWorkspaceDocument(school, { title: w.untitled });
     if (made.ok) {
       router.push(`/${school}/workspace/${made.value}`);
       return;
@@ -149,12 +163,47 @@ export default function WorkspaceList({
             <Upload aria-hidden="true" className="size-5" />
             {FILE_WORDS.upload}
           </Button>
-          <Button type="button" onClick={makeDocument} busy={making} className="gap-2">
+          <Button
+            type="button"
+            onClick={() => (templates.length > 0 ? setChoosing((c) => !c) : void makeDocument())}
+            busy={making === "blank" && !choosing}
+            aria-expanded={templates.length > 0 ? choosing : undefined}
+            aria-controls={templates.length > 0 ? "new-document-from" : undefined}
+            className="gap-2"
+          >
             <Plus aria-hidden="true" className="size-5" />
             {w.newDocument}
           </Button>
         </div>
       </div>
+
+      {choosing && templates.length > 0 ? (
+        <section id="new-document-from" aria-labelledby="new-document-from-title" className="mt-4 rounded-md border border-edge bg-bg p-5">
+          <h2 id="new-document-from-title" className="text-[17px] font-semibold text-text">
+            {w.startFrom}
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">{w.startFromHint}</p>
+          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <li>
+              <button type="button" onClick={() => void makeDocument()} aria-busy={making === "blank"} className={CHOICE}>
+                <FileText aria-hidden="true" className="size-5 shrink-0 text-muted" />
+                <span className="font-medium">{w.blankPage}</span>
+              </button>
+            </li>
+            {templates.map((t) => (
+              <li key={t.id}>
+                <button type="button" onClick={() => void makeDocument(t.id)} aria-busy={making === t.id} className={CHOICE}>
+                  <FileText aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{t.title}</span>
+                    <span className="block text-[14px] text-muted">{t.owner ? w.theirTemplate(t.owner) : w.yourTemplate}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {uploads.state.progress || uploads.state.done ? (
         <p role="status" className="mt-4 rounded-md bg-surface px-4 py-3 text-[15px] text-text">

@@ -125,6 +125,7 @@ const SHORT = {
   "/[school]/workspace": "Workspace",
   "/[school]/workspace/[documentId]": "A document",
   "/parent/calendar": "School calendar (parent)",
+  "/[school]/admin/documents/report-cards/[stage]": "A stage's report card",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

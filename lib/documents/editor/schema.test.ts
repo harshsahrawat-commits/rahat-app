@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BLOCKS_WITH_ID, checkDocumentBody, documentExtensions, documentSchema, documentText } from "./schema";
+import { BLOCKS_WITH_ID, checkDocumentBody, documentExtensions, documentSchema, documentText, sameDocument } from "./schema";
 import { DOCUMENT_FONTS, fontStack, isDocumentFont } from "../fonts";
 
 /**
@@ -135,5 +135,35 @@ describe("the document fonts", () => {
     expect(options().html).toBeNull();
     expect(options({ letterheadHtml: '<div class="rahat-lh"></div>' }).html).toBe('<div class="rahat-lh"></div>');
     expect(checkDocumentBody({ type: "doc", content: [{ type: "letterhead" }] })).toMatchObject({ ok: true });
+  });
+});
+
+describe("sameDocument", () => {
+  const card = doc({ type: "letterhead" }, { type: "heading", attrs: { level: 1, textAlign: "center" }, content: [{ type: "text", text: "Holistic Progress Card" }] }, p("Child's name"));
+
+  it("matches a page with its blocks' ids, the schema's own attributes and its keys in another order", () => {
+    const saved = {
+      content: [
+        { attrs: { id: "lh-1" }, type: "letterhead" },
+        { type: "heading", content: [{ text: "Holistic Progress Card", type: "text" }], attrs: { textAlign: "center", id: "h-1", level: 1 } },
+        { type: "paragraph", attrs: { id: "p-1", textAlign: null }, content: [{ type: "text", text: "Child's name" }] },
+      ],
+      type: "doc",
+    };
+    expect(sameDocument(saved, card)).toBe(true);
+  });
+
+  it("matches a page with the empty last line the editor keeps after a final table, but not one with words on that line", () => {
+    const table = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [p("Signature")] }] }] };
+    expect(sameDocument(doc(p("Card"), table, { type: "paragraph", attrs: { id: "x" } }), doc(p("Card"), table))).toBe(true);
+    expect(sameDocument(doc(p("Card"), table), doc(p("Card"), table, { type: "paragraph" }, { type: "paragraph" }))).toBe(true);
+    expect(sameDocument(doc(p("Card"), table, p("Seal")), doc(p("Card"), table))).toBe(false);
+  });
+
+  it("tells a changed word, a moved block or a page the schema refuses", () => {
+    expect(sameDocument(doc({ type: "letterhead" }, p("Child's full name")), doc({ type: "letterhead" }, p("Child's name")))).toBe(false);
+    expect(sameDocument(doc(p("Child's name"), { type: "letterhead" }), doc({ type: "letterhead" }, p("Child's name")))).toBe(false);
+    expect(sameDocument(doc({ type: "nonsense" }), doc({ type: "nonsense" }))).toBe(false);
+    expect(sameDocument(null, null)).toBe(false);
   });
 });

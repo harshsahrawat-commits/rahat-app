@@ -1,0 +1,80 @@
+// The school's report card layouts, read (layouts.ts), with Supabase mocked:
+// each stage's version in use, its newest draft and every version, through
+// the person's own client; a version of another kind or name is never
+// opened; a failed read throws.
+
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { dayInWords, readLayout, readLayoutBodies, readReportCardLayouts } from "./layouts";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const db = (responses: MockResponses) => createMockSupabase({ responses });
+const row = (id: string, name: string, status: string, made: string) => ({
+  id,
+  name,
+  status,
+  source: "cbse_hpc",
+  made_at: made,
+  activated_at: status === "draft" ? null : made,
+  retired_at: status === "retired" ? made : null,
+});
+
+describe("readReportCardLayouts", () => {
+  it("gives each of the four stages its version in use, its draft and every version, newest first", async () => {
+    const client = db({
+      "document_layouts.select": {
+        data: [
+          row("d", "Middle stage", "draft", "2026-11-03T00:00:00Z"),
+          row("a", "Middle stage", "active", "2026-11-02T00:00:00Z"),
+          row("r", "Middle stage", "retired", "2026-11-01T00:00:00Z"),
+        ],
+      },
+    });
+    const stages = await readReportCardLayouts(client as never, SCHOOL);
+    expect(stages.map((s) => s.stage)).toEqual(["foundational", "preparatory", "middle", "secondary"]);
+    const middle = stages[2]!;
+    expect([middle.active?.id, middle.draft?.id, middle.versions.map((v) => v.id)]).toEqual(["a", "d", ["d", "a", "r"]]);
+    expect(stages[0]).toMatchObject({ name: "Foundational stage", classes: "Balvatika to Class 2", active: null, draft: null, versions: [] });
+    expect(client.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "eq", args: ["kind", "report_card"] }));
+    expect(client.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+  });
+
+  it("throws when the read fails, rather than showing no layouts", async () => {
+    await expect(readReportCardLayouts(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
+  });
+});
+
+describe("readLayout", () => {
+  it("opens one of the stages' versions with its body, and nothing else", async () => {
+    const body = { type: "doc", content: [] };
+    const found = await readLayout(db({ "document_layouts.select": { data: { ...row("a", "Middle stage", "active", "2026-11-02T00:00:00Z"), body, example_file_id: null } } }) as never, SCHOOL, "a");
+    expect(found).toMatchObject({ id: "a", stage: "middle", status: "active", body });
+    expect(await readLayout(db({ "document_layouts.select": { data: { ...row("x", "Senior card", "active", "2026-11-02T00:00:00Z"), body } } }) as never, SCHOOL, "x")).toBeNull();
+    expect(await readLayout(db({ "document_layouts.select": { data: null } }) as never, SCHOOL, "y")).toBeNull();
+  });
+});
+
+describe("readLayoutBodies", () => {
+  it("reads the bodies of the school's report card versions asked for, in one read, and none when none is asked for", async () => {
+    const body = { type: "doc", content: [] };
+    const client = db({ "document_layouts.select": { data: [{ id: "a", body }] } });
+    const bodies = await readLayoutBodies(client as never, SCHOOL, ["a", "b"]);
+    expect([bodies.get("a"), bodies.has("b")]).toEqual([body, false]);
+    expect(client.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["a", "b"]] }));
+    expect(client.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "eq", args: ["kind", "report_card"] }));
+    const none = db({});
+    expect((await readLayoutBodies(none as never, SCHOOL, [])).size).toBe(0);
+    expect(none.callsFor("document_layouts")).toEqual([]);
+  });
+
+  it("throws when the read fails", async () => {
+    await expect(readLayoutBodies(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL, ["a"])).rejects.toThrow();
+  });
+});
+
+describe("dayInWords", () => {
+  it("is the day in India's time", () => {
+    expect(dayInWords("2026-11-01T20:00:00Z")).toBe("2 November 2026");
+    expect(dayInWords("not a date")).toBe("");
+  });
+});
