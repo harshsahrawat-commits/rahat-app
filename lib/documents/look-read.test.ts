@@ -1,7 +1,7 @@
 // Reading the school's look (look-read.ts), with Supabase mocked: the
 // settings and the school's name through the person's own client, then the
-// logos with the secret key, only the school's own pictures, and the board's
-// logo only from its logos folder.
+// logos with the secret key, found only in the school's logos folder and
+// never through the files table, which that key may not read.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
@@ -17,8 +17,12 @@ const LOGO = "11111111-0000-4000-8000-000000000001";
 const BOARD = "11111111-0000-4000-8000-000000000002";
 const PNG = Buffer.from("made-up png bytes");
 
-function adminWith(files: unknown[]) {
-  const db = createMockSupabase({ responses: { "files.select": { data: files } } });
+const MISSING = { data: null, error: { name: "StorageApiError", status: 400, statusCode: "404", message: "Object not found" } };
+
+/** The logos folder holding these files; any other path is not found. A table read fails, as it does on the real database. */
+function adminWith(paths: string[]) {
+  const db = createMockSupabase({ responses: { "files.select": { error: { code: "42501", message: "permission denied for table files" } } } });
+  mockDownload.mockImplementation(async (_bucket: string, path: string) => (paths.includes(path) ? { data: new Blob([PNG]), error: null } : MISSING));
   admin.current = { from: db.from, storage: { from: (bucket: string) => ({ download: (path: string) => mockDownload(bucket, path) }) } };
   return db;
 }
@@ -27,7 +31,6 @@ const own = (responses: MockResponses) => createMockSupabase({ responses }) as n
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockDownload.mockResolvedValue({ data: new Blob([PNG]), error: null });
 });
 
 describe("readDocumentLook", () => {
@@ -45,10 +48,7 @@ describe("readDocumentLook", () => {
   });
 
   it("draws the saved letterhead with both logos fetched as pictures inside the page", async () => {
-    adminWith([
-      { id: LOGO, storage_path: `${SCHOOL}/logos/${LOGO}.png`, content_type: "image/png", erasing_since: null },
-      { id: BOARD, storage_path: `${SCHOOL}/logos/${BOARD}.png`, content_type: "image/png", erasing_since: null },
-    ]);
+    const db = adminWith([`${SCHOOL}/logos/${LOGO}.png`, `${SCHOOL}/logos/${BOARD}.jpg`]);
     const look = await readDocumentLook(
       own({
         "document_settings.select": {
@@ -58,16 +58,19 @@ describe("readDocumentLook", () => {
       }),
       SCHOOL,
     );
-    const picture = `data:image/png;base64,${PNG.toString("base64")}`;
+    const png = `data:image/png;base64,${PNG.toString("base64")}`;
+    const jpeg = `data:image/jpeg;base64,${PNG.toString("base64")}`;
     expect(look.font).toBe("carlito");
     expect(look.prefix).toBe("DPSR");
-    expect(look.letterhead).toEqual({ preset: "two_logos", name: "DPS Rohini", lines: ["Sector 4"], logo: picture, boardLogo: picture });
+    expect(look.letterhead).toEqual({ preset: "two_logos", name: "DPS Rohini", lines: ["Sector 4"], logo: png, boardLogo: jpeg });
     expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/logos/${LOGO}.png`);
-    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/logos/${BOARD}.png`);
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/logos/${BOARD}.jpg`);
+    // The secret key never reads the files table, which it has no grant on.
+    expect(db.callsFor("files")).toEqual([]);
   });
 
   it("fetches the board's logo only for the two-logo layout, unless the settings page asks for both", async () => {
-    adminWith([{ id: BOARD, storage_path: `${SCHOOL}/logos/${BOARD}.png`, content_type: "image/png", erasing_since: null }]);
+    adminWith([`${SCHOOL}/logos/${BOARD}.png`]);
     const settings = own({
       "document_settings.select": { data: { font: "tinos", number_prefix: null, logo_file_id: null, letterhead: { preset: "centred", boardLogoFileId: BOARD } } },
       "schools.select": { data: { name: "Dev" } },
@@ -84,37 +87,19 @@ describe("readDocumentLook", () => {
 });
 
 describe("logoPictures", () => {
-  it("answers null for a file that is not one of the school's pictures, or not in its logos folder when that is asked", async () => {
-    const db = adminWith([
-      { id: LOGO, storage_path: `${SCHOOL}/uploads/u/${LOGO}.pdf`, content_type: "application/pdf", erasing_since: null },
-      { id: BOARD, storage_path: `${SCHOOL}/uploads/u/${BOARD}.png`, content_type: "image/png", erasing_since: null },
-    ]);
-    const got = await logoPictures(SCHOOL, [
-      { id: LOGO, logosFolderOnly: false },
-      { id: BOARD, logosFolderOnly: true },
-    ]);
-    expect(got.get(LOGO)).toBeNull();
+  it("finds a logo only in this school's logos folder, as a PNG or a JPEG, and answers null for anything else", async () => {
+    adminWith([`${SCHOOL}/logos/${LOGO}.png`, `${OTHER}/logos/${BOARD}.png`, `${SCHOOL}/uploads/u/${BOARD}.png`]);
+    const got = await logoPictures(SCHOOL, [LOGO, BOARD, "../../x", LOGO]);
+    expect(got.get(LOGO)).toMatch(/^data:image\/png;base64,/);
     expect(got.get(BOARD)).toBeNull();
-    expect(mockDownload).not.toHaveBeenCalled();
-    // Only the school's own files are asked for.
-    expect(db.callsFor("files")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(got.get("../../x")).toBeNull();
+    // Each logo is looked for once, in this school's folder alone; a name that is not an id is never fetched.
+    expect(mockDownload.mock.calls.map((c) => c[1])).toEqual([`${SCHOOL}/logos/${LOGO}.png`, `${SCHOOL}/logos/${BOARD}.png`, `${SCHOOL}/logos/${BOARD}.jpg`]);
   });
 
-  it("answers null for a file being erased, or one whose path is another school's", async () => {
-    adminWith([
-      { id: LOGO, storage_path: `${SCHOOL}/logos/${LOGO}.png`, content_type: "image/png", erasing_since: "2026-11-01T00:00:00Z" },
-      { id: BOARD, storage_path: `${OTHER}/logos/${BOARD}.png`, content_type: "image/png", erasing_since: null },
-    ]);
-    const got = await logoPictures(SCHOOL, [
-      { id: LOGO, logosFolderOnly: false },
-      { id: BOARD, logosFolderOnly: false },
-    ]);
-    expect([got.get(LOGO), got.get(BOARD)]).toEqual([null, null]);
-  });
-
-  it("throws when a logo it should draw cannot be fetched", async () => {
-    adminWith([{ id: LOGO, storage_path: `${SCHOOL}/logos/${LOGO}.png`, content_type: "image/png", erasing_since: null }]);
-    mockDownload.mockResolvedValue({ data: null, error: { message: "gone" } });
-    await expect(logoPictures(SCHOOL, [{ id: LOGO, logosFolderOnly: true }])).rejects.toBeTruthy();
+  it("throws when a logo cannot be fetched for any reason but its absence", async () => {
+    adminWith([]);
+    mockDownload.mockResolvedValue({ data: null, error: { name: "StorageUnknownError", message: "fetch failed", originalError: { status: 503 } } });
+    await expect(logoPictures(SCHOOL, [LOGO])).rejects.toBeTruthy();
   });
 });

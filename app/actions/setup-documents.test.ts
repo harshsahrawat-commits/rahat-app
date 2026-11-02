@@ -6,8 +6,8 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * School set-up › Documents' actions with Supabase mocked, and the admin gate
  * too (its rules are lib/school/admin-action.test.ts's). Here: a logo stored
  * in the school's logos folder and recorded by the service role, the checks
- * before saving, what set_document_settings() is sent, the board's logo
- * checked as one of the school's, the ledger, and each refusal in words. The
+ * before saving, what set_document_settings() is sent, both logos checked
+ * as in the school's logos folder, the ledger, and each refusal in words. The
  * database's own rules (only the admin; a prefix fixed once anything is
  * issued; the logo one of the school's pictures) are the RLS suite's.
  */
@@ -132,12 +132,22 @@ describe("uploadDocumentLogo", () => {
 });
 
 describe("saveDocumentLook", () => {
-  const boardFile = { id: BOARD, storage_path: `${SCHOOL}/logos/${BOARD}.png`, content_type: "image/png", erasing_since: null };
+  const MISSING = { data: null, error: { name: "StorageApiError", status: 400, statusCode: "404", message: "Object not found" } };
+  /** Only these files are in the logos folder. */
+  const logosAre = (...ids: string[]) =>
+    mockDownload.mockImplementation(async (_bucket: string, path: string) =>
+      ids.some((id) => path === `${SCHOOL}/logos/${id}.png`) ? { data: new Blob([Buffer.from("png")]), error: null } : MISSING,
+    );
 
-  it("saves the letterhead, logo, font and prefix in one call, with the board's logo checked first", async () => {
+  it("saves the letterhead, logo, font and prefix in one call, with both logos checked first", async () => {
     const supabase = setup({ "rpc.set_document_settings": { data: null, error: null } });
-    adminWith({ "files.select": { data: [boardFile] } });
+    const db = adminWith();
+    logosAre(LOGO, BOARD);
     expect(await saveDocumentLook("sunrise", look())).toEqual({ ok: true });
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/logos/${LOGO}.png`);
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/logos/${BOARD}.png`);
+    // The secret key never reads the files table, which it has no grant on.
+    expect(db.callsFor("files")).toEqual([]);
     expect(supabase.calls.find((c) => c.table === "rpc.set_document_settings")!.args[0]).toEqual({
       p_school_id: SCHOOL,
       p_number_prefix: "DPSR",
@@ -175,10 +185,21 @@ describe("saveDocumentLook", () => {
     expect(supabase.calls.some((c) => c.table === "rpc.set_document_settings")).toBe(false);
   });
 
-  it("refuses a board's logo that is not one of the school's logos", async () => {
+  it("refuses a logo that is not in the school's logos folder, naming which", async () => {
     const supabase = setup();
-    adminWith({ "files.select": { data: [{ ...boardFile, storage_path: `${SCHOOL}/uploads/u/${BOARD}.png` }] } });
+    adminWith();
+    logosAre(LOGO);
     expect(await saveDocumentLook("sunrise", look())).toEqual({ ok: false, error: "That logo is not there any more. Upload it again.", field: "boardLogo" });
+    logosAre(BOARD);
+    expect(await saveDocumentLook("sunrise", look())).toEqual({ ok: false, error: "That logo is not there any more. Upload it again.", field: "logo" });
+    expect(supabase.calls.some((c) => c.table === "rpc.set_document_settings")).toBe(false);
+  });
+
+  it("says try again when the logos cannot be checked", async () => {
+    const supabase = setup();
+    adminWith();
+    mockDownload.mockResolvedValue({ data: null, error: { name: "StorageUnknownError", message: "fetch failed", originalError: { status: 503 } } });
+    expect(await saveDocumentLook("sunrise", look())).toEqual({ ok: false, error: TRY_AGAIN });
     expect(supabase.calls.some((c) => c.table === "rpc.set_document_settings")).toBe(false);
   });
 
@@ -189,7 +210,7 @@ describe("saveDocumentLook", () => {
         error: { code: "23514", hint: "documents_settings", message: "the number prefix is fixed once documents have been issued with it" },
       },
     });
-    adminWith({ "files.select": { data: [boardFile] } });
+    adminWith();
     expect(await saveDocumentLook("sunrise", look())).toEqual({
       ok: false,
       error: "The prefix can't change now: your school has issued documents with it.",

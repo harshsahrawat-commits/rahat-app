@@ -9,10 +9,10 @@
  * key, as the file viewer fetches a file (app/api/documents/[documentId]/
  * preview/route.ts), and handed to the page as pictures inside it, so the
  * editor's page, the PDF and the Word file draw the same letterhead and ask
- * nothing of the network. A logo is only ever one of this school's pictures;
- * the board's logo, which the letterhead names but the database does not
- * check, must also sit in the school's logos folder. A logo that cannot be
- * fetched is an error, never a letterhead quietly drawn without it.
+ * nothing of the network. A logo is only ever a file in this school's logos
+ * folder, which only Rahat's server writes (logoPictures says why the files
+ * table is not read). A logo that cannot be fetched is an error, never a
+ * letterhead quietly drawn without it.
  *
  * Server only (the secret key's client, lib/supabase/admin.ts, is).
  */
@@ -26,8 +26,6 @@ import { letterheadView, readLetterheadSettings, type LetterheadSettings, type L
 import { WORKSPACE_BUCKET } from "./rules";
 
 type Db = SupabaseClient<Database>;
-
-export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
 /** Where Rahat's server keeps a school's logos in the bucket. */
 export const logoFolder = (schoolId: string) => `${schoolId}/logos/`;
@@ -46,48 +44,53 @@ export type DocumentLook = {
   logos: { logo: string | null; boardLogo: string | null };
 };
 
+/** How a logo is kept (lib/documents/logo.ts): the ending of its name in the logos folder, and its kind. */
+const LOGO_KEPT = [
+  { ext: "png", type: "image/png" },
+  { ext: "jpg", type: "image/jpeg" },
+] as const;
+
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether Storage answered that there is no such file, as storage-js's own exists() reads it. */
+function missing(error: unknown): boolean {
+  const e = error as { status?: unknown; originalError?: { status?: unknown } } | null;
+  const status = e?.status ?? e?.originalError?.status;
+  return status === 400 || status === 404;
+}
+
 /**
- * The pictures of these files, as data addresses, by id: only the school's
- * own PNG, JPEG or WebP files, not being erased, and, where asked, only
- * those in its logos folder. A file that is not one of these answers null;
- * a file that is but cannot be fetched throws.
+ * The pictures of these logos, as data addresses, by id. A logo is a file in
+ * the school's logos folder, kept as {id}.png or {id}.jpg; only Rahat's
+ * server writes that folder (uploadDocumentLogo, after making the picture
+ * ready) and nothing erases it, so a file found there is one of the school's
+ * logos by construction. The folder comes from the school's id and the
+ * file's id, so nothing outside it can be fetched.
+ *
+ * The files table is not read here: the secret key's client has no grant on
+ * it (the Mac check of pull request 7 found the read refused), and a member
+ * of staff's own client may read the school's logo's row but not the board's.
+ * The person's own read of the school's document settings, which names these
+ * ids, is what lets them see the logos. An id with no logo answers null; a
+ * fetch that fails for any other reason throws.
  */
-export async function logoPictures(
-  schoolId: string,
-  files: { id: string; logosFolderOnly: boolean }[],
-): Promise<Map<string, string | null>> {
+export async function logoPictures(schoolId: string, ids: string[]): Promise<Map<string, string | null>> {
   const out = new Map<string, string | null>();
-  const wanted = files.filter((f) => f.id);
+  const wanted = [...new Set(ids.filter(Boolean))];
   if (!wanted.length) return out;
-  const admin = createAdminClient();
-  const rows =
-    readData(
-      await admin
-        .from("files")
-        .select("id, storage_path, content_type, erasing_since")
-        .eq("school_id", schoolId)
-        .in(
-          "id",
-          wanted.map((f) => f.id),
-        ),
-    ) ?? [];
+  const bucket = createAdminClient().storage.from(WORKSPACE_BUCKET);
   await Promise.all(
-    wanted.map(async (f) => {
-      const row = rows.find((r) => r.id === f.id);
-      const fits =
-        row &&
-        !row.erasing_since &&
-        (LOGO_TYPES as readonly string[]).includes(row.content_type) &&
-        row.storage_path.startsWith(`${schoolId}/`) &&
-        (!f.logosFolderOnly || row.storage_path.startsWith(logoFolder(schoolId)));
-      if (!row || !fits) {
-        out.set(f.id, null);
+    wanted.map(async (id) => {
+      out.set(id, null);
+      if (!ID.test(id)) return;
+      for (const kept of LOGO_KEPT) {
+        const got = await bucket.download(`${logoFolder(schoolId)}${id.toLowerCase()}.${kept.ext}`);
+        if (got.error && missing(got.error)) continue;
+        if (got.error || !got.data) throw got.error ?? new Error("the logo could not be fetched");
+        const bytes = Buffer.from(await got.data.arrayBuffer());
+        out.set(id, `data:${kept.type};base64,${bytes.toString("base64")}`);
         return;
       }
-      const got = await admin.storage.from(WORKSPACE_BUCKET).download(row.storage_path);
-      if (got.error || !got.data) throw got.error ?? new Error("the logo could not be fetched");
-      const bytes = Buffer.from(await got.data.arrayBuffer());
-      out.set(f.id, `data:${row.content_type};base64,${bytes.toString("base64")}`);
     }),
   );
   return out;
@@ -107,10 +110,8 @@ export async function readDocumentLook(db: Db, schoolId: string, o: { bothLogos?
   const settings = readLetterheadSettings(row?.letterhead);
   const logoFileId = row?.logo_file_id ?? null;
   const pictures = await logoPictures(schoolId, [
-    ...(logoFileId ? [{ id: logoFileId, logosFolderOnly: false }] : []),
-    ...((settings.preset === "two_logos" || o.bothLogos) && settings.boardLogoFileId
-      ? [{ id: settings.boardLogoFileId, logosFolderOnly: true }]
-      : []),
+    ...(logoFileId ? [logoFileId] : []),
+    ...((settings.preset === "two_logos" || o.bothLogos) && settings.boardLogoFileId ? [settings.boardLogoFileId] : []),
   ]);
   const logo = logoFileId ? (pictures.get(logoFileId) ?? null) : null;
   const boardLogo = settings.boardLogoFileId ? (pictures.get(settings.boardLogoFileId) ?? null) : null;

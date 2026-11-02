@@ -16,9 +16,10 @@
  * Saving writes everything at once through set_document_settings(), as the
  * admin: the database refuses anyone else, a prefix or font outside its
  * rules, a logo that is not one of the school's pictures, and a new prefix
- * once anything has been issued. The board's logo sits inside the
- * letterhead, which the database does not look into, so this action checks
- * it is one of the school's own logos before saving.
+ * once anything has been issued. Before saving, this action checks both
+ * logos are in the school's logos folder, where every page finds them
+ * (lib/documents/look-read.ts): the board's logo sits inside the letterhead,
+ * which the database does not look into.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -121,14 +122,18 @@ export async function saveDocumentLook(slug: string, input: DocumentLookInput): 
     return { ok: false, error: words.errors.logoGone, field: "logo" };
   }
 
-  // The board's logo must be one of this school's logos (the database checks the school's own logo itself).
+  // Both logos must be in this school's logos folder, where pages find them
+  // (look-read.ts). The database also checks the school's own logo is one of
+  // its pictures; the board's logo sits inside the letterhead, which it does
+  // not look into.
   const board = letterhead.value.boardLogoFileId;
-  if (board) {
+  if (logoFileId || board) {
     try {
-      const found = await logoPictures(actor.schoolId, [{ id: board, logosFolderOnly: true }]);
-      if (!found.get(board)) return { ok: false, error: words.errors.logoGone, field: "boardLogo" };
+      const found = await logoPictures(actor.schoolId, [logoFileId, board].filter((id): id is string => !!id));
+      if (logoFileId && !found.get(logoFileId)) return { ok: false, error: words.errors.logoGone, field: "logo" };
+      if (board && !found.get(board)) return { ok: false, error: words.errors.logoGone, field: "boardLogo" };
     } catch (error) {
-      return failed("checking the board's logo", error);
+      return failed("checking the logos", error);
     }
   }
 
