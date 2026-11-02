@@ -307,3 +307,24 @@ export function documentText(body: unknown): string {
     return "";
   }
 }
+
+/**
+ * Whether two bodies hold the same page, setting aside the blocks' ids (the
+ * editor gives each block one) and the attributes the schema fills in by
+ * itself, so a card saved through the editor without a change still matches
+ * the card it came from. A body the schema refuses matches nothing. It tells
+ * the admin which versions of a report card carry the school's changes.
+ */
+export function sameDocument(a: unknown, b: unknown): boolean {
+  const plain = (body: unknown): string | null => {
+    if (typeof body !== "object" || body === null) return null;
+    try {
+      const json = PmNode.fromJSON(documentSchema(), body as Record<string, unknown>).toJSON();
+      return JSON.stringify(json, (key, value) => (key === "id" ? undefined : value));
+    } catch {
+      return null;
+    }
+  };
+  const left = plain(a);
+  return left !== null && left === plain(b);
+}

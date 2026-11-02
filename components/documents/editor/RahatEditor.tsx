@@ -18,7 +18,7 @@
  */
 
 import "./editor.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
@@ -59,6 +59,8 @@ type Props = {
   /** The open comments' words, tinted on the page. */
   highlights?: Highlight[];
   onReady?: (handle: EditorHandle) => void;
+  /** A page's own control at the end of the toolbar's first row, shown while the page can be changed. */
+  toolbarExtra?: ReactNode;
 };
 
 /**
@@ -99,7 +101,7 @@ function handleFor(editor: Editor): EditorHandle {
   };
 }
 
-export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, onReady }: Props) {
+export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, onReady, toolbarExtra }: Props) {
   // The latest callbacks, so the editor is made once and still calls the newest.
   const changed = useRef(onChange);
   changed.current = onChange;
@@ -161,7 +163,7 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
   return (
     <div className="flex flex-col gap-4">
       <style>{LETTERHEAD_CSS}</style>
-      {editable && editor ? <Toolbar editor={editor} /> : null}
+      {editable && editor ? <Toolbar editor={editor} extra={toolbarExtra} /> : null}
       <div className="rahat-desk" ref={desk}>
         <div className="rahat-page" style={{ fontFamily: fontStack(font), zoom: zoom < 1 ? zoom : undefined }}>
           <EditorContent editor={editor} />

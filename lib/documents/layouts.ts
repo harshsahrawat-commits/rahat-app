@@ -101,6 +101,16 @@ export async function readLayout(db: Db, schoolId: string, layoutId: string): Pr
   return { ...versionOf(row), stage, body: row.body, exampleFileId: row.example_file_id };
 }
 
+/** The bodies of some of the school's report card versions, by id, so the page can say which carry the school's changes. A failed read throws. */
+export async function readLayoutBodies(db: Db, schoolId: string, layoutIds: string[]): Promise<Map<string, Json>> {
+  if (layoutIds.length === 0) return new Map();
+  const rows =
+    readData(
+      await db.from("document_layouts").select("id, body").eq("school_id", schoolId).eq("kind", REPORT_CARD_KIND).in("id", layoutIds),
+    ) ?? [];
+  return new Map(rows.map((r) => [r.id, r.body]));
+}
+
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
 
 /** "2 November 2026", in India's time, for when a version was made or put in use. */

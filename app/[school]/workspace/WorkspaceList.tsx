@@ -25,7 +25,7 @@ import { findRows, tabHref, WORKSPACE_TABS, type WorkspaceRow, type WorkspaceTab
 import { useUploads } from "./useUploads";
 
 const CHOICE =
-  "flex w-full min-h-[56px] items-center gap-3 rounded-md border border-edge bg-bg px-4 py-3 text-left text-[15px] text-text hover:border-muted cursor-pointer aria-busy:opacity-70 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+  "flex h-full w-full min-h-[56px] items-center gap-3 rounded-md border border-edge bg-bg px-4 py-3 text-left text-[15px] text-text hover:border-muted cursor-pointer aria-busy:opacity-70 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 const SMALL_BUTTON =
   "inline-flex items-center justify-center min-h-[44px] px-3 rounded-md text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer";

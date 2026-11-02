@@ -4,7 +4,8 @@ import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { isAdminOf, requireAdminSchool } from "@/app/[school]/admin/guard";
 import { HPC_STAGE_INFO, hpcLayoutBody, isHpcStage } from "@/lib/documents/hpc";
-import { dayInWords, readLayout, readReportCardLayouts } from "@/lib/documents/layouts";
+import { sameDocument } from "@/lib/documents/editor/schema";
+import { dayInWords, readLayout, readLayoutBodies, readReportCardLayouts } from "@/lib/documents/layouts";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -14,7 +15,9 @@ import CardEditor, { type CardVersion, type Shown } from "./CardEditor";
 // the A4 page in the school's letterhead and font, with what the admin can
 // do beside it. Without changes in progress it shows the card in use, or
 // Rahat's card until one is chosen; with a draft it opens the draft to
-// change, saved as the admin types; ?version= shows an earlier version.
+// change, saved as the admin types; ?version= shows an earlier version. The
+// Versions list says which versions from Rahat's card carry the school's
+// changes.
 // This server page only reads; CardEditor saves through
 // app/actions/setup-layouts.ts.
 export async function generateMetadata({ params }: { params: Promise<{ school: string; stage: string }> }): Promise<Metadata> {
@@ -60,17 +63,24 @@ export default async function ReportCardPage({
     shown = { kind: "rahat", layoutId: null, label: words.rahats };
   }
 
+  // Which versions from Rahat's card carry the school's changes, so two versions don't read the same.
+  const rahats = hpcLayoutBody(stage);
+  const bodies = await readLayoutBodies(
+    supabase,
+    found.id,
+    mine.versions.filter((v) => v.source === "cbse_hpc").map((v) => v.id),
+  );
   const versions: CardVersion[] = mine.versions.map((v) => ({
     id: v.id,
     status: v.status,
     made: dayInWords(v.madeAt),
     until: v.retiredAt ? dayInWords(v.retiredAt) : null,
     source: v.source,
+    changed: v.source === "cbse_hpc" && !sameDocument(bodies.get(v.id), rahats),
   }));
 
   return (
     <CardEditor
-      key={`${shown.kind}-${shown.layoutId ?? "rahat"}`}
       school={found.slug}
       stage={stage}
       name={mine.name}

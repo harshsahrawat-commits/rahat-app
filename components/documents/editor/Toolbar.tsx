@@ -87,7 +87,8 @@ const Divider = () => <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-bor
 
 const ICON = { size: 20, strokeWidth: 2 } as const;
 
-export default function Toolbar({ editor }: { editor: Editor }) {
+/** The toolbar; `extra` is a page's own control at the end of the first row (a report card's Put a record here). */
+export default function Toolbar({ editor, extra }: { editor: Editor; extra?: ReactNode }) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -188,6 +189,12 @@ export default function Toolbar({ editor }: { editor: Editor }) {
           onClick={() => chain().insertContentAt(0, { type: "letterhead" }, { updateSelection: false }).run()}
           disabled={state.hasLetterhead}
         />
+        {extra ? (
+          <>
+            <Divider />
+            {extra}
+          </>
+        ) : null}
         <input
           ref={pictureInput}
           type="file"

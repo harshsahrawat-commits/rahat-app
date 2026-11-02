@@ -7,14 +7,21 @@
  * - Rahat's card, or the card in use: Make changes opens a draft of it;
  *   Use this card puts Rahat's card in use as it is.
  * - A draft: the page can be changed and is saved as the admin types; Put a
- *   record here puts one of Rahat's records where the cursor is
- *   (lib/documents/fields.ts); Put these changes in use asks once, then
+ *   record here, in the editor's toolbar, puts one of Rahat's records where
+ *   the cursor is (RecordPicker); Put these changes in use asks once, then
  *   makes it the card in use; Start again from Rahat's card asks once.
  * - An earlier version: Use this version again.
  *
  * Every version is kept and listed under Versions (decision 7). The actions
  * refresh School set-up's pages themselves, so the page redraws with the
- * change (useSetupAction).
+ * change (useSetupAction). This component stays on screen through that
+ * redraw, so the line saying what was done stays too; only the editor starts
+ * afresh when another version is shown.
+ *
+ * The panel sits beside the page when there is room for both, and above it
+ * otherwise: on a 1440-pixel laptop, School set-up's own list and the side
+ * menu leave too little room for the page beside a panel (the Mac check of 2
+ * November 2026).
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -26,7 +33,6 @@ import {
   saveReportCardDraft,
   startReportCardChanges,
 } from "@/app/actions/setup-layouts";
-import { FIELD_GROUPS, FIELDS } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
@@ -35,11 +41,13 @@ import type { Json } from "@/lib/supabase/database.types";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../../ui/buttons";
 import { useSetupAction } from "../../../ui/useSetupAction";
 import { documentsCopy } from "../../copy";
+import RecordPicker from "./RecordPicker";
 
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
 export type Shown = { kind: "rahat" | "active" | "draft" | "retired"; layoutId: string | null; label: string };
-export type CardVersion = { id: string; status: LayoutStatus; made: string; until: string | null; source: LayoutSource };
+/** One version for the Versions list; `changed` is whether a version from Rahat's card carries the school's changes. */
+export type CardVersion = { id: string; status: LayoutStatus; made: string; until: string | null; source: LayoutSource; changed: boolean };
 
 type Props = {
   school: string;
@@ -58,7 +66,7 @@ type Props = {
 const SAVE_AFTER_MS = 1200;
 const LINK = "text-[15px] text-primary underline underline-offset-4 decoration-1 hover:text-primary-hover";
 
-/** Asks once before a step that changes which card is in use, or replaces the draft. */
+/** Asks once before a step that changes which card is in use, or replaces the draft; the step closes the question once done. */
 function AskFirst({
   opener,
   question,
@@ -74,7 +82,7 @@ function AskFirst({
   pendingLabel: string;
   pending: boolean;
   primary: boolean;
-  onYes: () => void;
+  onYes: (close: () => void) => void;
 }) {
   const words = documentsCopy().cards;
   const [asking, setAsking] = useState(false);
@@ -96,7 +104,7 @@ function AskFirst({
         <SecondaryButton type="button" busy={pending} onClick={() => setAsking(false)}>
           {words.cancel}
         </SecondaryButton>
-        <PrimaryButton type="button" busy={pending} onClick={onYes}>
+        <PrimaryButton type="button" busy={pending} onClick={() => onYes(() => setAsking(false))}>
           {pending ? pendingLabel : yes}
         </PrimaryButton>
       </div>
@@ -104,9 +112,10 @@ function AskFirst({
   );
 }
 
+// The panel's parts are divided by a line when they stand one above the other beside the page.
 function Panel({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="border-t border-divider pt-5 first:border-t-0 first:pt-0">
+    <section className="@min-[60rem]:border-t @min-[60rem]:border-divider @min-[60rem]:pt-5 @min-[60rem]:first:border-t-0 @min-[60rem]:first:pt-0">
       {title ? <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{title}</h2> : null}
       {children}
     </section>
@@ -163,6 +172,16 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     [],
   );
 
+  // Another version shown (a draft put in use, a new draft opened): nothing of
+  // the last one is waiting to be saved, and its saving line goes.
+  const shownId = shown.layoutId;
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    dirty.current = false;
+    setSaveState("idle");
+    setSaveError(null);
+  }, [shownId]);
+
   // Leaving with changes not yet saved asks the browser to hold the page.
   useEffect(() => {
     if (!editing) return;
@@ -173,34 +192,37 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     return () => window.removeEventListener("beforeunload", hold);
   }, [editing]);
 
-  function activate() {
+  function activate(close: () => void) {
     action.run(
       async () => {
         if (timer.current) clearTimeout(timer.current);
         if (!(await saveNow())) return { ok: false as const, error: saveError ?? words.notSaved };
         return activateReportCard(school, { layoutId: shown.layoutId! });
       },
-      { doneMessage: words.activated },
+      { doneMessage: words.activated, onDone: close },
     );
   }
 
   // Starting again replaces the admin's changes, so none still waiting may be
   // saved over Rahat's card; the page then shows Rahat's card in the editor,
   // which takes a new body only through setBody.
-  function startAgain() {
-    action.run(async () => {
-      if (timer.current) clearTimeout(timer.current);
-      dirty.current = false;
-      if (running.current) await running.current;
-      dirty.current = false;
-      const done = await putRahatsCardBack(school, { layoutId: shown.layoutId! });
-      if (done.ok) {
-        handle.current?.setBody(hpcLayoutBody(stage) as Body);
-        setSaveState("idle");
-        setSaveError(null);
-      }
-      return done;
-    });
+  function startAgain(close: () => void) {
+    action.run(
+      async () => {
+        if (timer.current) clearTimeout(timer.current);
+        dirty.current = false;
+        if (running.current) await running.current;
+        dirty.current = false;
+        const done = await putRahatsCardBack(school, { layoutId: shown.layoutId! });
+        if (done.ok) {
+          handle.current?.setBody(hpcLayoutBody(stage) as Body);
+          setSaveState("idle");
+          setSaveError(null);
+        }
+        return done;
+      },
+      { doneMessage: words.putBackDone, onDone: close },
+    );
   }
 
   // Make changes opens the draft. A page opened at one version (?version=)
@@ -214,7 +236,6 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     });
   }
 
-  const groups = FIELD_GROUPS.map((g) => ({ group: g, fields: FIELDS.filter((f) => f.group === g) }));
   const saveLine = saveState === "saving" ? words.saving : saveState === "saved" ? words.saved : saveState === "failed" ? (saveError ?? words.notSaved) : null;
 
   return (
@@ -229,134 +250,118 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
       </h1>
       <p className="mt-2 text-muted text-[18px]">{classes}</p>
 
-      <div className="mt-8 flex items-start gap-8">
-        <div className="min-w-0 flex-1">
-          <p className="mb-3 text-[15px] font-medium text-text">{shown.label}</p>
-          <RahatEditor
-            body={body as Body}
-            editable={editing}
-            font={font}
-            letterhead={letterhead}
-            label={words.pageLabel(name)}
-            onChange={editing ? changed : undefined}
-            onReady={(h) => {
-              handle.current = h;
-            }}
-          />
-        </div>
-
-        <aside className="sticky top-6 flex w-[340px] shrink-0 flex-col gap-6">
-          <Panel>
-            <div className="flex flex-col items-start gap-3">
-              {editing ? (
-                <>
-                  <p className="text-[15px] leading-[1.5] text-muted">{words.editing}</p>
-                  {saveLine ? (
-                    <p role={saveState === "failed" ? "alert" : "status"} className={`text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
-                      {saveLine}
-                    </p>
-                  ) : null}
-                  <AskFirst
-                    opener={words.activate}
-                    question={words.activateAsk}
-                    yes={words.activateYes}
-                    pendingLabel={words.activating}
-                    pending={action.pending}
-                    primary
-                    onYes={activate}
-                  />
-                  <AskFirst
-                    opener={words.putBack}
-                    question={words.putBackAsk}
-                    yes={words.putBackYes}
-                    pendingLabel={words.starting}
-                    pending={action.pending}
-                    primary={false}
-                    onYes={startAgain}
-                  />
-                </>
-              ) : shown.kind === "retired" ? (
-                <PrimaryButton type="button" busy={action.pending} onClick={() => action.run(() => activateReportCard(school, { layoutId: shown.layoutId! }), { doneMessage: words.activated })}>
-                  {action.pending ? words.activating : words.versionUseAgain}
-                </PrimaryButton>
-              ) : (
-                <>
-                  <PrimaryButton type="button" busy={action.pending} onClick={makeChanges}>
-                    {action.pending ? words.starting : words.makeChanges}
+      <div className="@container mt-8">
+        <div className="flex flex-col gap-8 @min-[60rem]:flex-row-reverse @min-[60rem]:items-start">
+          <aside className="grid gap-6 border-b border-divider pb-8 @min-[36rem]:grid-cols-2 @min-[60rem]:sticky @min-[60rem]:top-6 @min-[60rem]:flex @min-[60rem]:w-[300px] @min-[60rem]:shrink-0 @min-[60rem]:flex-col @min-[60rem]:border-b-0 @min-[60rem]:pb-0">
+            <Panel>
+              <div className="flex flex-col items-start gap-3">
+                {editing ? (
+                  <>
+                    <p className="text-[15px] leading-[1.5] text-muted">{words.editing}</p>
+                    {saveLine ? (
+                      <p role={saveState === "failed" ? "alert" : "status"} className={`text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
+                        {saveLine}
+                      </p>
+                    ) : null}
+                    <AskFirst
+                      opener={words.activate}
+                      question={words.activateAsk}
+                      yes={words.activateYes}
+                      pendingLabel={words.activating}
+                      pending={action.pending}
+                      primary
+                      onYes={activate}
+                    />
+                    <AskFirst
+                      opener={words.putBack}
+                      question={words.putBackAsk}
+                      yes={words.putBackYes}
+                      pendingLabel={words.starting}
+                      pending={action.pending}
+                      primary={false}
+                      onYes={startAgain}
+                    />
+                  </>
+                ) : shown.kind === "retired" ? (
+                  <PrimaryButton type="button" busy={action.pending} onClick={() => action.run(() => activateReportCard(school, { layoutId: shown.layoutId! }), { doneMessage: words.activated })}>
+                    {action.pending ? words.activating : words.versionUseAgain}
                   </PrimaryButton>
-                  {shown.kind === "rahat" && !hasActive ? (
-                    <SecondaryButton type="button" busy={action.pending} onClick={() => action.run(() => chooseRahatsReportCard(school, { stage }), { doneMessage: words.activated })}>
-                      {words.useIt}
-                    </SecondaryButton>
-                  ) : null}
-                  {hasDraft ? <p className="text-[15px] text-muted">{words.shownDraft}</p> : null}
-                </>
-              )}
-              {action.error ? (
-                <p role="alert" className="text-[15px] text-primary-hover">
-                  {action.error}
-                </p>
-              ) : null}
-              {action.done ? (
-                <p role="status" className="text-[15px] text-text">
-                  {action.done}
-                </p>
-              ) : null}
-            </div>
-          </Panel>
-
-          {editing ? (
-            <Panel title={words.records}>
-              <p className="mt-2 text-[15px] leading-[1.5] text-muted">{words.recordsHint}</p>
-              <p className="mt-2 text-[15px] leading-[1.5] text-muted">{words.recordsRepeat}</p>
-              <div className="mt-4 flex max-h-[420px] flex-col gap-4 overflow-y-auto pr-1">
-                {groups.map(({ group, fields }) => (
-                  <div key={group}>
-                    <h3 className="text-[14px] font-semibold text-text">{words.groups[group]}</h3>
-                    <ul className="mt-2 flex flex-wrap gap-2">
-                      {fields.map((f) => (
-                        <li key={f.key}>
-                          <button
-                            type="button"
-                            onClick={() => handle.current?.insertField({ key: f.key, label: f.label })}
-                            className="rahat-field-pick inline-flex min-h-[36px] items-center rounded-full border border-edge bg-surface px-3 text-[14px] text-text hover:border-muted cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
-                          >
-                            {f.label}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                ) : (
+                  <>
+                    <PrimaryButton type="button" busy={action.pending} onClick={makeChanges}>
+                      {action.pending ? words.starting : words.makeChanges}
+                    </PrimaryButton>
+                    {shown.kind === "rahat" && !hasActive ? (
+                      <SecondaryButton type="button" busy={action.pending} onClick={() => action.run(() => chooseRahatsReportCard(school, { stage }), { doneMessage: words.activated })}>
+                        {words.useIt}
+                      </SecondaryButton>
+                    ) : null}
+                    {hasDraft ? <p className="text-[15px] text-muted">{words.shownDraft}</p> : null}
+                  </>
+                )}
+                {action.error ? (
+                  <p role="alert" className="text-[15px] text-primary-hover">
+                    {action.error}
+                  </p>
+                ) : null}
+                {action.done ? (
+                  <p role="status" className="text-[15px] text-text">
+                    {action.done}
+                  </p>
+                ) : null}
               </div>
             </Panel>
-          ) : null}
 
-          <Panel title={words.versions}>
-            {versions.length === 0 ? (
-              <p className="mt-2 text-[15px] leading-[1.5] text-muted">{words.versionsNone}</p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-3">
-                {versions.map((v) => (
-                  <li key={v.id} className={`rounded-md border p-3 ${v.id === shown.layoutId ? "border-primary" : "border-edge"}`}>
-                    <p className="text-[15px] font-medium text-text">
-                      {v.status === "active" ? words.versionInUse : v.status === "draft" ? words.versionDraft : words.versionRetired(v.until ?? v.made)}
-                    </p>
-                    <p className="text-[14px] text-muted">
-                      {words.versionLine(v.made)} ·{" "}
-                      {v.source === "cbse_hpc" ? words.versionFromRahat : v.source === "example" ? words.versionFromExample : words.versionByHand}
-                    </p>
-                    {v.id === shown.layoutId ? null : (
-                      <a href={`/${school}/admin/documents/report-cards/${stage}?version=${v.id}`} className={`mt-1 inline-block ${LINK}`}>
-                        {words.versionLook}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </aside>
+            <Panel title={words.versions}>
+              {versions.length === 0 ? (
+                <p className="mt-2 text-[15px] leading-[1.5] text-muted">{words.versionsNone}</p>
+              ) : (
+                <ul className="mt-3 flex max-h-[22rem] flex-col gap-3 overflow-y-auto pr-1">
+                  {versions.map((v) => (
+                    <li key={v.id} className={`rounded-md border p-3 ${v.id === shown.layoutId ? "border-primary" : "border-edge"}`}>
+                      <p className="text-[15px] font-medium text-text">
+                        {v.status === "active" ? words.versionInUse : v.status === "draft" ? words.versionDraft : words.versionRetired(v.until ?? v.made)}
+                      </p>
+                      <p className="text-[14px] text-muted">
+                        {words.versionLine(v.made)} ·{" "}
+                        {v.source === "cbse_hpc"
+                          ? v.changed
+                            ? words.versionRahatChanged
+                            : words.versionFromRahat
+                          : v.source === "example"
+                            ? words.versionFromExample
+                            : words.versionByHand}
+                      </p>
+                      {v.id === shown.layoutId ? null : (
+                        <a href={`/${school}/admin/documents/report-cards/${stage}?version=${v.id}`} className={`mt-1 inline-block ${LINK}`}>
+                          {words.versionLook}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          </aside>
+
+          <div className="min-w-0 flex-1">
+            <p className="mb-3 text-[15px] font-medium text-text">{shown.label}</p>
+            <RahatEditor
+              // A new editor for another version: it takes a body only as it opens.
+              key={shown.layoutId ?? "rahat"}
+              body={body as Body}
+              editable={editing}
+              font={font}
+              letterhead={letterhead}
+              label={words.pageLabel(name)}
+              onChange={editing ? changed : undefined}
+              onReady={(h) => {
+                handle.current = h;
+              }}
+              toolbarExtra={<RecordPicker onPick={(field) => handle.current?.insertField(field)} />}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

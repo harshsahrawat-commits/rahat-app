@@ -39,31 +39,34 @@ export default function ReportCards({ school, stages }: { school: string; stages
         {words.heading}
       </h2>
       <p className="mt-3 max-w-[72ch] text-muted text-[16px] leading-[1.55]">{words.intro}</p>
-      <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {stages.map((s) => (
-          <li key={s.stage} className="flex flex-col rounded-md border border-edge bg-bg p-5">
-            <h3 className="font-heading font-semibold text-text text-[18px] leading-[1.3]">{s.name}</h3>
-            <p className="mt-1 text-muted text-[15px]">{s.classes}</p>
-            <p className="mt-4 flex-1 text-text text-[15px] leading-[1.5]">{s.status}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              {/* A plain link: Next.js 15.5 can stall an in-app move from a long page (#252). */}
-              <a href={`/${school}/admin/documents/report-cards/${s.stage}`} className={LINK}>
-                {words.look}
-              </a>
-              {s.hasActive ? null : (
-                <PrimaryButton type="button" busy={pending && busy === s.stage} onClick={() => choose(s.stage)}>
-                  {pending && busy === s.stage ? words.using : words.useIt}
-                </PrimaryButton>
-              )}
-            </div>
-            {action.error && busy === s.stage ? (
-              <p role="alert" className="mt-3 text-[15px] text-primary-hover">
-                {action.error}
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {/* Two to a row beside School set-up's list on a laptop, four on a wide screen: the room the cards have, not the screen's width, decides. */}
+      <div className="@container mt-6">
+        <ul className="grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[68rem]:grid-cols-4">
+          {stages.map((s) => (
+            <li key={s.stage} className="flex flex-col rounded-md border border-edge bg-bg p-5">
+              <h3 className="font-heading font-semibold text-text text-[18px] leading-[1.3]">{s.name}</h3>
+              <p className="mt-1 text-muted text-[15px]">{s.classes}</p>
+              <p className="mt-4 flex-1 text-text text-[15px] leading-[1.5]">{s.status}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {/* A plain link: Next.js 15.5 can stall an in-app move from a long page (#252). */}
+                <a href={`/${school}/admin/documents/report-cards/${s.stage}`} className={LINK}>
+                  {words.look}
+                </a>
+                {s.hasActive ? null : (
+                  <PrimaryButton type="button" busy={pending && busy === s.stage} onClick={() => choose(s.stage)}>
+                    {pending && busy === s.stage ? words.using : words.useIt}
+                  </PrimaryButton>
+                )}
+              </div>
+              {action.error && busy === s.stage ? (
+                <p role="alert" className="mt-3 text-[15px] text-primary-hover">
+                  {action.error}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

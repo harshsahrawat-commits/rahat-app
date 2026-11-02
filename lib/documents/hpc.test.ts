@@ -3,7 +3,7 @@
 // only records Rahat knows, and repeats a row only for one list.
 
 import { describe, expect, it } from "vitest";
-import { checkDocumentBody, documentText } from "./editor/schema";
+import { checkDocumentBody, documentText, sameDocument } from "./editor/schema";
 import { FIELDS, fieldChip, fieldFor, fieldList, rowRepeats, unknownFields } from "./fields";
 import { HPC_STAGE_INFO, HPC_STAGES, hpcLayoutBody, isHpcStage, stageNamed } from "./hpc";
 
@@ -78,6 +78,19 @@ describe("the four Holistic Progress Cards", () => {
     // Every row is a header, a row of single records, or a row of one list's chips.
     const lists = rows(body as Node).map(rowRepeats).filter(Boolean);
     expect(lists).toEqual(stage === "foundational" ? ["areas"] : ["subjects", "assessments", "areas"]);
+  });
+
+  it("still reads as Rahat's card once kept by the database (keys reordered) and opened in the editor (each block given an id), and not once a word changes", () => {
+    const sorted = (v: unknown): unknown =>
+      Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.length - b.length || a.localeCompare(b)).map(([k, x]) => [k, sorted(x)])) : v;
+    let n = 0;
+    const withIds = (v: Node): Node => ({ ...v, attrs: { ...v.attrs, id: `b${n++}` }, content: v.content?.map(withIds) });
+    for (const stage of HPC_STAGES) {
+      const card = hpcLayoutBody(stage);
+      expect(sameDocument(sorted(withIds(card as Node)), card)).toBe(true);
+      const other = HPC_STAGES.find((s) => s !== stage)!;
+      expect(sameDocument(hpcLayoutBody(other), card)).toBe(false);
+    }
   });
 
   it("gives marks only after the Foundational stage, which records learning areas on NCERT's three levels", () => {

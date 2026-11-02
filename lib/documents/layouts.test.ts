@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { dayInWords, readLayout, readReportCardLayouts } from "./layouts";
+import { dayInWords, readLayout, readLayoutBodies, readReportCardLayouts } from "./layouts";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const db = (responses: MockResponses) => createMockSupabase({ responses });
@@ -51,6 +51,24 @@ describe("readLayout", () => {
     expect(found).toMatchObject({ id: "a", stage: "middle", status: "active", body });
     expect(await readLayout(db({ "document_layouts.select": { data: { ...row("x", "Senior card", "active", "2026-11-02T00:00:00Z"), body } } }) as never, SCHOOL, "x")).toBeNull();
     expect(await readLayout(db({ "document_layouts.select": { data: null } }) as never, SCHOOL, "y")).toBeNull();
+  });
+});
+
+describe("readLayoutBodies", () => {
+  it("reads the bodies of the school's report card versions asked for, in one read, and none when none is asked for", async () => {
+    const body = { type: "doc", content: [] };
+    const client = db({ "document_layouts.select": { data: [{ id: "a", body }] } });
+    const bodies = await readLayoutBodies(client as never, SCHOOL, ["a", "b"]);
+    expect([bodies.get("a"), bodies.has("b")]).toEqual([body, false]);
+    expect(client.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["a", "b"]] }));
+    expect(client.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "eq", args: ["kind", "report_card"] }));
+    const none = db({});
+    expect((await readLayoutBodies(none as never, SCHOOL, [])).size).toBe(0);
+    expect(none.callsFor("document_layouts")).toEqual([]);
+  });
+
+  it("throws when the read fails", async () => {
+    await expect(readLayoutBodies(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL, ["a"])).rejects.toThrow();
   });
 });
 
