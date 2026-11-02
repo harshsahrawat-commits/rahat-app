@@ -92,6 +92,9 @@ export default function LookManager({
   const [invalid, setInvalid] = useState<SetupField | null>(null);
   // The logos as last saved, so "Uploaded. Press Save to keep it." goes once they are kept.
   const [kept, setKept] = useState({ logo: saved.logo?.fileId ?? null, boardLogo: saved.boardLogo?.fileId ?? null });
+  // A logo still on its way: Save waits for it, or it would keep the logo before.
+  const [uploading, setUploading] = useState({ logo: false, boardLogo: false });
+  const waitingForLogo = uploading.logo || uploading.boardLogo;
   const action = useSetupAction();
   const formError = useId();
 
@@ -106,7 +109,7 @@ export default function LookManager({
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (action.pending) return;
+    if (action.pending || waitingForLogo) return;
     action.run(
       async () => {
         const result = await saveDocumentLook(school, {
@@ -184,6 +187,7 @@ export default function LookManager({
               logo={logo}
               kept={kept.logo}
               onChange={setLogo}
+              onBusy={(busy) => setUploading((u) => ({ ...u, logo: busy }))}
               copy={copy}
               saveError={invalid === "logo" ? action.error : null}
             />
@@ -196,6 +200,7 @@ export default function LookManager({
                 logo={boardLogo}
                 kept={kept.boardLogo}
                 onChange={setBoardLogo}
+                onBusy={(busy) => setUploading((u) => ({ ...u, boardLogo: busy }))}
                 copy={copy}
                 saveError={invalid === "boardLogo" ? action.error : null}
               />
@@ -254,7 +259,7 @@ export default function LookManager({
         </section>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <PrimaryButton type="submit" busy={action.pending} aria-describedby={action.error && !inline ? formError : undefined}>
+          <PrimaryButton type="submit" busy={action.pending || waitingForLogo} aria-describedby={action.error && !inline ? formError : undefined}>
             {action.pending ? copy.saving : copy.save}
           </PrimaryButton>
           <FormMessage id={formError} error={inline ? null : action.error} done={action.done} />
@@ -276,6 +281,7 @@ function LogoField({
   logo,
   kept,
   onChange,
+  onBusy,
   copy,
   saveError,
 }: {
@@ -287,6 +293,8 @@ function LogoField({
   /** The logo's file as last saved; the upload's note shows only until the logo on screen is kept. */
   kept: string | null;
   onChange: (logo: Logo) => void;
+  /** Told when an upload starts and ends, so Save waits for it. */
+  onBusy: (busy: boolean) => void;
   copy: DocumentsCopy;
   saveError: string | null;
 }) {
@@ -303,16 +311,22 @@ function LogoField({
     if (!LOGO_TYPES.includes(file.type)) return setError(copy.errors.logoType);
     if (file.size > LOGO_MAX_BYTES) return setError(copy.errors.logoSize);
     setError(null);
+    onBusy(true);
     startTransition(async () => {
-      const form = new FormData();
-      form.set("logo", file);
-      const result = await uploadDocumentLogo(school, form);
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const form = new FormData();
+        form.set("logo", file);
+        const result = await uploadDocumentLogo(school, form);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        onChange({ fileId: result.fileId, src: result.src });
+        setNote(words.uploaded);
+      } finally {
+        // Told with the new logo, in the same redraw, so Save never sends the old one.
+        onBusy(false);
       }
-      onChange({ fileId: result.fileId, src: result.src });
-      setNote(words.uploaded);
     });
   }
 
