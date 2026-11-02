@@ -121,6 +121,8 @@ const SHORT = {
   "/[school]/remarks/children/[studentId]": "A child's remark",
   "/[school]/admin/calendar": "Calendar",
   "/[school]/calendar": "School calendar",
+  "/[school]/workspace": "Workspace",
+  "/[school]/workspace/[documentId]": "A document",
   "/parent/calendar": "School calendar (parent)",
 };
 const AREAS = [

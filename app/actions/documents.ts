@@ -5,9 +5,9 @@
  * core brief, pull request 2): a member of staff makes a Rahat document,
  * saves it under the lock with the version check, shares it by name, comments,
  * deletes and restores it, uploads files into their Workspace and opens them;
- * the admin hands a leaver's documents to a successor. The screens that call
- * these come next (the editor in pull request 3, the Workspace and the
- * document page in pull request 4).
+ * the admin hands a leaver's documents to a successor. The Workspace and the
+ * document page call them (app/[school]/workspace, pull request 4); the
+ * editor's saving line too (components/documents/editor/useDocumentSaving.ts).
  *
  * The database holds every rule (migration 20261101200000_documents_core.sql);
  * the checks here come first only so a refusal arrives in plain words
@@ -67,6 +67,7 @@ import {
   type UploadType,
 } from "@/lib/documents/rules";
 import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+import { listVersions, readDocument, readVersion, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
 
 const words = DOCUMENTS_WORDS;
@@ -197,11 +198,13 @@ export async function saveWorkspaceDocument(
 /**
  * The person's words kept as a new document in their own Workspace, named
  * "<title> (copy)": after a save was refused because someone saved first,
- * or from a document they may only view. Answers the copy's id.
+ * or from a document they may only view. When the document can no longer be
+ * opened (deleted, or no longer shared), the title the page showed names the
+ * copy, so the words on screen are still kept. Answers the copy's id.
  */
 export async function saveWorkspaceDocumentAsCopy(
   slug: string,
-  input: { documentId: string; body: unknown },
+  input: { documentId: string; body: unknown; title?: string },
 ): Promise<{ ok: true; value: string } | Failure> {
   if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
   const body = bodyToSave(input?.body);
@@ -216,12 +219,65 @@ export async function saveWorkspaceDocumentAsCopy(
     .eq("school_id", g.actor.schoolId)
     .maybeSingle();
   if (doc.error) return failed("try_again");
-  if (!doc.data) return { ok: false, error: words.gone };
-  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title: doc.data.title, body: body.body }));
+  const title = doc.data?.title ?? cleanText(input.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.gone };
+  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title, body: body.body }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { copy_of: input.documentId });
   refreshWorkspace();
   return made;
+}
+
+// ─── Reads the document page makes after it has opened ─────────────────────
+
+/** The newest saved version, for the page about to edit (after taking the lock) or showing a colleague's save. */
+export async function workspaceNewest(
+  slug: string,
+  input: { documentId: string },
+): Promise<{ ok: true; value: { versionNo: number; body: Json | null; savedAt: string | null; editingBy: string | null } } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+  try {
+    const view = await readDocument(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: input.documentId, userId });
+    if (!view || view.deletedAt) return { ok: false, error: words.gone, reason: "not_found" };
+    return {
+      ok: true,
+      value: { versionNo: view.versionNo, body: view.body, savedAt: view.savedAt, editingBy: view.lock && !view.lock.byMe ? view.lock.name : null },
+    };
+  } catch {
+    return failed("try_again");
+  }
+}
+
+/** The document's versions, newest first, for the Versions panel. */
+export async function workspaceVersions(slug: string, input: { documentId: string }): Promise<{ ok: true; value: VersionEntry[] } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+  try {
+    return { ok: true, value: await listVersions(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: input.documentId, userId }) };
+  } catch {
+    return failed("try_again");
+  }
+}
+
+/** One saved version's body, to look at it (row-level security decides who may). */
+export async function workspaceVersion(slug: string, input: { documentId: string; versionNo: number }): Promise<{ ok: true; value: Json } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  if (!Number.isInteger(input?.versionNo) || input.versionNo < 1) return { ok: false, error: words.version };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  try {
+    const body = await readVersion(g.actor.supabase, input.documentId, input.versionNo);
+    return body === null ? { ok: false, error: words.version } : { ok: true, value: body };
+  } catch {
+    return failed("try_again");
+  }
 }
 
 export async function renameWorkspaceDocument(slug: string, input: { documentId: string; title: string }): Promise<{ ok: true } | Failure> {

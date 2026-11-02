@@ -8,7 +8,9 @@
  * the lock; hiding the tab saves at once; closing it with unsaved changes
  * asks first.
  *
- * The page turns it on (`active`) only after its own lock succeeded.
+ * The page turns it on (`active`) only after its own lock succeeded, and
+ * off when the person is done editing or saving stopped; each turn on starts
+ * from the version the page passes then.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -25,29 +27,40 @@ type Options = {
   active: boolean;
   /** The editor's body as it stands (EditorHandle.getBody). */
   body: () => unknown;
+  /** Told after each save, the last one of a turn included: the version now on screen. */
+  onSaved?: (versionNo: number, at: Date) => void;
 };
 
-export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active, body }: Options) {
+export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active, body, onSaved }: Options) {
   const [state, setState] = useState<SavingState>({ kind: "saved", at: savedAt ? new Date(savedAt) : null });
   const saver = useRef<DocumentSaver | null>(null);
+  // The last turn's leaving (its last save and letting go of the lock), so the next turn starts after it.
+  const leaving = useRef<Promise<void>>(Promise.resolve());
   // The latest values, so the line is made once per turn of editing.
-  const latest = useRef({ body, versionNo, savedAt });
-  latest.current = { body, versionNo, savedAt };
+  const latest = useRef({ body, versionNo, savedAt, onSaved });
+  latest.current = { body, versionNo, savedAt, onSaved };
 
   useEffect(() => {
     if (!active) return;
     const start = latest.current;
+    // The words as they stood when this turn ended, read at once: the last save may run after the editor is gone.
+    let last: { body: unknown } | null = null;
     const line = new DocumentSaver(
       {
-        body: () => latest.current.body(),
+        body: () => (last ? last.body : latest.current.body()),
         save: ({ seenVersion, body: next, name }) => saveWorkspaceDocument(slug, { documentId, seenVersion, body: next, name }),
         lock: () => lockWorkspaceDocument(slug, { documentId }),
         unlock: () => unlockWorkspaceDocument(slug, { documentId }),
-        onState: setState,
+        onState: (next) => {
+          if (next.kind === "saved" && next.at) latest.current.onSaved?.(line.seenVersion, next.at);
+          setState(next);
+        },
       },
       { versionNo: start.versionNo, savedAt: start.savedAt ? new Date(start.savedAt) : null },
     );
     saver.current = line;
+    // A new turn starts saved, whatever the last one ended with.
+    setState(line.state);
     void line.renewLock();
     line.keepLock();
 
@@ -63,7 +76,9 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("beforeunload", onClose);
       saver.current = null;
-      void line.leave();
+      // Leaving through a link or the side menu saves what is left, as Done editing does.
+      if (line.hasUnsaved) last = { body: latest.current.body() };
+      leaving.current = line.leave();
     };
   }, [active, slug, documentId]);
 
@@ -75,5 +90,7 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
     saveNow: (name: string | null = null) => saver.current?.saveNow(name) ?? Promise.resolve(false),
     /** The version the next save builds on, for "Save as a copy" and the versions list. */
     seenVersion: () => saver.current?.seenVersion ?? versionNo,
+    /** Settles once the last turn of editing has saved what was left and let go of the lock. */
+    settled: () => leaving.current,
   };
 }

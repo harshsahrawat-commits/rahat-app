@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COULDNT_REACH as SERVER_COULDNT_REACH } from "@/lib/supabase/access";
-import { DocumentSaver, RETRY_AFTER_MS, SAVE_AFTER_PAUSE_MS, SAVE_AT_LEAST_EVERY_MS, type SavingState } from "./saving";
+import { DocumentSaver, IDLE_LET_GO_MS, RETRY_AFTER_MS, SAVE_AFTER_PAUSE_MS, SAVE_AT_LEAST_EVERY_MS, type SavingState } from "./saving";
 import { BODY_MAX_BYTES, LOCK_RENEW_SECONDS } from "./rules";
 import { COULDNT_REACH, DOCUMENTS_WORDS, savedAtWords } from "./words";
 
@@ -125,6 +125,34 @@ describe("saving as you type", () => {
   });
 });
 
+describe("a forgotten tab", () => {
+  it("lets go of the lock after ten minutes without typing, so a colleague can edit", async () => {
+    const t = setUp();
+    t.saver.keepLock();
+    t.saver.changed();
+    await vi.advanceTimersByTimeAsync(IDLE_LET_GO_MS - 60_000);
+    expect(t.unlock).not.toHaveBeenCalled();
+    expect(t.save).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000 + LOCK_RENEW_SECONDS * 1000);
+    expect(t.unlock).toHaveBeenCalledTimes(1);
+    expect(t.last()).toEqual({ kind: "stopped", reason: "idle", error: DOCUMENTS_WORDS.saving.idle });
+    const renewals = t.lock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(LOCK_RENEW_SECONDS * 1000 * 3);
+    expect(t.lock.mock.calls.length).toBe(renewals);
+  });
+
+  it("keeps the lock while typing goes on", async () => {
+    const t = setUp();
+    t.saver.keepLock();
+    for (let i = 0; i < 15; i++) {
+      t.saver.changed();
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+    expect(t.unlock).not.toHaveBeenCalled();
+    expect(t.last()).toMatchObject({ kind: "saved" });
+  });
+});
+
 describe("when a save is refused", () => {
   it("stops when someone saved first, keeping the words to save as a copy", async () => {
     const t = setUp();
@@ -218,8 +246,8 @@ describe("savedAtWords", () => {
 });
 
 describe("in the browser", () => {
-  // The saving line and its words run in the browser (components/documents/editor/useDocumentSaving.ts),
-  // so nothing they import may reach the server's cookies; the server actions they call stay on the server.
+  // The saving line, its words and the Workspace's pages run in the browser, so nothing they
+  // import may reach the server's cookies; the server actions they call stay on the server.
   const files = (start: string, seen = new Set<string>()): Set<string> => {
     if (seen.has(start)) return seen;
     seen.add(start);
@@ -238,7 +266,14 @@ describe("in the browser", () => {
   };
 
   it("imports nothing that reads the server's cookies, and says the same as the server when Rahat can't be reached", () => {
-    for (const start of ["lib/documents/saving.ts", "lib/documents/words.ts", "components/documents/editor/useDocumentSaving.ts"]) {
+    for (const start of [
+      "lib/documents/saving.ts",
+      "lib/documents/words.ts",
+      "lib/documents/workspace-view.ts",
+      "components/documents/editor/useDocumentSaving.ts",
+      "app/[school]/workspace/WorkspaceList.tsx",
+      "app/[school]/workspace/[documentId]/DocumentPage.tsx",
+    ]) {
       const reached = [...files(start)];
       expect(reached.filter((f) => f === "next/headers" || f.startsWith("lib/supabase/"))).toEqual([]);
     }

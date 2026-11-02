@@ -26,6 +26,7 @@ import {
   CalendarDays,
   CircleUserRound,
   ClipboardList,
+  FolderOpen,
   GraduationCap,
   House,
   Megaphone,
@@ -131,6 +132,10 @@ export default function SideMenu({
           {/* Everyone's: the whole school's calendar (the owner, 30 October 2026). */}
           <li>
             <MenuLink href={`/${school}/calendar`} icon={CalendarDays} move="page" label={MENU_COPY.calendar} current={place === "calendar"} />
+          </li>
+          {/* Everyone's: each member of staff's own documents and those shared with them (documents' core, 2 November 2026). */}
+          <li>
+            <MenuLink href={`/${school}/workspace`} icon={FolderOpen} move="open" label={MENU_COPY.workspace} current={place === "workspace"} />
           </li>
           {runsAdmissions ? (
             <li>

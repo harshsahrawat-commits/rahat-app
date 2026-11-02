@@ -94,73 +94,79 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:110"
+     "at": "components/app/SideMenu.tsx:111"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:114"
+     "at": "components/app/SideMenu.tsx:115"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the principal, the office, the counsellor and the admin",
-     "at": "components/app/SideMenu.tsx:118"
+     "at": "components/app/SideMenu.tsx:119"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:123"
+     "at": "components/app/SideMenu.tsx:124"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:128"
+     "at": "components/app/SideMenu.tsx:129"
     },
     {
      "label": "School calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:133"
+     "at": "components/app/SideMenu.tsx:134"
+    },
+    {
+     "label": "Workspace",
+     "to": "/[school]/workspace",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:138"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:137"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:150"
+     "at": "components/app/SideMenu.tsx:155"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:153"
+     "at": "components/app/SideMenu.tsx:158"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:158"
+     "at": "components/app/SideMenu.tsx:163"
     }
    ]
   },
@@ -1087,13 +1093,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:114"
+     "at": "components/app/SideMenu.tsx:115"
     },
     {
      "label": "Sign out on this device",
@@ -1593,13 +1599,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -1846,13 +1852,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     },
     {
      "label": "See what changed (the one-time notice)",
@@ -2003,13 +2009,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -2242,13 +2248,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -2442,13 +2448,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -2660,13 +2666,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -2942,13 +2948,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:86"
+     "at": "components/app/SideMenu.tsx:87"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:75"
+     "at": "components/app/SideMenu.tsx:76"
     }
    ],
    "access": [
@@ -3128,13 +3134,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -3311,13 +3317,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -3642,13 +3648,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -4019,13 +4025,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -4229,13 +4235,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -4457,13 +4463,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     }
    ],
    "access": [
@@ -4610,7 +4616,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     },
     {
      "label": "Back to your home page",
@@ -6593,7 +6599,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Go to your Rahat home",
@@ -6763,13 +6769,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:95"
+     "at": "components/app/SideMenu.tsx:96"
     },
     {
      "label": "Go to your home",
@@ -6946,7 +6952,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:105"
+     "at": "components/app/SideMenu.tsx:106"
     },
     {
      "label": "Back to your home page",
@@ -11604,6 +11610,351 @@
    ],
    "differences": "The calendar is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
    "asBuilt": "The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
+  },
+  {
+   "route": "/[school]/workspace",
+   "name": "Workspace",
+   "area": "Staff",
+   "purpose": "Every member of staff's own documents and uploaded files, those colleagues share with them, and what they deleted in the last 30 days, as one list with three tabs (the owner's answer 1a, 2 November 2026). Only the person and those they share with can open a document.",
+   "shows": [
+    "The heading 'Workspace' and 'Your documents and files, and those colleagues share with you. Only you and the people you share with can open them.'",
+    "Three tabs with their counts: 'My documents', 'Shared with me' and 'Deleted' (?tab=shared, ?tab=deleted); 'Find a document by its name', which keeps the rows whose name holds every word typed; and 'New document'",
+    "A table, newest change first: the name (a document or 'Uploaded file', 'Template' when it is one, and 'Meena Iyer is editing' while someone holds the lock), 'Last changed' ('Today, 10:42 am, by Meena Iyer'), and 'Shared with' ('Meena Iyer, can edit; Anil Kumar, can view', or 'Not shared') on My documents, 'Owner' ('Ritu Sharma; you can view') on Shared with me; on Deleted, when it was deleted and whose it is",
+    "On My documents each row has Share and Delete ('Delete it?' with 'Yes, delete' and 'Keep it'); on Deleted, the owner's rows have 'Put it back'",
+    "With nothing in a tab: 'No documents yet. New document starts one on an A4 page.', 'Nothing shared with you yet. \u2026' or 'Nothing deleted in the last 30 days.'; with nothing found: 'No document has that in its name.'",
+    "'Newest change first. A deleted document waits under Deleted for 30 days, so it can be put back.'",
+    "The side menu, with 'Workspace' marked. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "New document",
+     "does": "Makes an empty A4 document called 'Untitled document' in the person's own Workspace and opens it",
+     "calls": "app/actions/documents.createWorkspaceDocument",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:46"
+    },
+    {
+     "label": "Delete, then Yes, delete",
+     "does": "Moves the person's own document to Deleted, where it waits 30 days",
+     "calls": "app/actions/documents.deleteWorkspaceDocument",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:175"
+    },
+    {
+     "label": "Put it back",
+     "does": "The owner brings a deleted document back to My documents",
+     "calls": "app/actions/documents.restoreWorkspaceDocument",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:200"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:115"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A document's name",
+     "to": "/[school]/workspace/[documentId]",
+     "when": "My documents and Shared with me",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:147"
+    },
+    {
+     "label": "Share",
+     "to": "/[school]/workspace/[documentId]",
+     "when": "The person's own documents",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:185",
+     "toNote": "/[school]/workspace/<id>?share=1, the document with its sharing box open"
+    },
+    {
+     "label": "New document",
+     "to": "/[school]/workspace/[documentId]",
+     "when": "Once the new document is made",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:48"
+    },
+    {
+     "label": "A tab",
+     "to": "/[school]/workspace",
+     "when": null,
+     "at": "app/[school]/workspace/WorkspaceList.tsx:73",
+     "toNote": "/[school]/workspace?tab=shared or ?tab=deleted"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Side menu",
+     "at": "components/app/MenuFrame.tsx:119"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:149"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff has a Workspace; row-level security shows each person only their own documents and those shared with them (document_access(), migration 20261101200000)",
+     "at": "app/[school]/workspace/page.tsx:38",
+     "text": "const actor = await staffForPage(school);"
+    }
+   ],
+   "differences": "The page is the same for every staff kind; what is in it is each person's own. No one, the principal and the admin included, sees another person's documents unless they were shared with them.",
+   "asBuilt": "The list is read with the person's own sign-in (lib/documents/reads.ts, listWorkspace): the documents row-level security lets them open, their shares, the newest version of each (when it was saved and by whom, since renewing the lock also touches a document's row), and the names of the people involved. What each row says is worked out in lib/documents/workspace-view.ts. Uploading files comes with the documents' core pull request 6."
+  },
+  {
+   "route": "/[school]/workspace/[documentId]",
+   "name": "A document",
+   "area": "Staff",
+   "purpose": "One document of the Workspace: the A4 page in the school's document font, edited in place and saved as the person types, with one panel beside it that switches between Comments and Versions (the owner's answers 2a, 3a and 4a, 2 November 2026). An uploaded file shows the file and its comments.",
+   "shows": [
+    "'Workspace' (back), the document's name with Rename for whoever may edit it, and the line beside it: 'Saved at 10:42 am', 'Saving\u2026', 'Not saved yet' with 'You are editing. Colleagues can read and comment.'; 'You can read and comment. Ask the owner if you need to edit.' for someone who may only view",
+    "Editing starts on opening a document the person may edit: 'Opening it for editing\u2026', then the toolbar (Undo, Redo, text styles, Bold, Italic, Underline, Bullets, Numbers, alignment, Table, Picture, Divider, Page break) above the white A4 page",
+    "While a colleague edits: 'Meena Iyer is editing this document. You can read it and comment; it updates as they save.' with 'Take over', which asks 'Take over from Meena Iyer? Everything they saved stays, \u2026' with 'Yes, take over' and 'Cancel'",
+    "After ten minutes without typing: 'You stopped editing after 10 minutes without typing, so a colleague can edit. Edit to carry on.' with 'Edit'; 'Done editing' lets go at once",
+    "When saving is refused for good (someone saved first, someone took over, the document was deleted or unshared): a red line saying so, the person's words kept on the page, and 'Save as a copy'; then 'Saved as a copy in your Workspace.' with 'Open the copy' and 'Show the newest'",
+    "On the right on a wide screen: 'Comments' (with the count of open ones) and 'Versions'. Comments: each open comment with its author, when, 'On \"from 9:30 am\"' (those words tinted on the page), its replies, Reply and Resolve; the resolved ones folded under '2 resolved comments'; 'Add a comment' on the words selected, or on the whole document. Versions: every saved version, newest first, 'Today, 10:42 am, by you' or its name, 'On screen', 'Look at it', and 'Name this version' while editing",
+    "Looking at an older version: 'You are looking at the version of Today, 10:12 am.' over that version's page, with 'Back to the newest' and, while editing, 'Bring this version back'",
+    "A deleted document: 'This document is in the Deleted list. Put it back to edit it.' with 'Put it back' for the owner. An uploaded file: its name, 'PDF, 240 KB', and 'Open the file'",
+    "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'"
+   ],
+   "actions": [
+    {
+     "label": "Editing (on opening, Edit, Take over)",
+     "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
+     "calls": "app/actions/documents.lockWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:145"
+    },
+    {
+     "label": "Typing",
+     "does": "Saves a new version 3 seconds after typing stops and at least every 30 seconds, on top of the version on screen",
+     "calls": "app/actions/documents.saveWorkspaceDocument",
+     "at": "components/documents/editor/useDocumentSaving.ts:51"
+    },
+    {
+     "label": "Done editing, ten minutes without typing, or leaving",
+     "does": "Saves what is left and lets go of the lock",
+     "calls": "app/actions/documents.unlockWorkspaceDocument",
+     "at": "components/documents/editor/useDocumentSaving.ts:53"
+    },
+    {
+     "label": "Following a colleague's saves",
+     "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
+     "calls": "app/actions/documents.workspaceNewest",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:194"
+    },
+    {
+     "label": "Save as a copy",
+     "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
+     "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:217"
+    },
+    {
+     "label": "Rename",
+     "does": "Renames the document",
+     "calls": "app/actions/documents.renameWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:314"
+    },
+    {
+     "label": "Put it back",
+     "does": "The owner brings a deleted document back",
+     "calls": "app/actions/documents.restoreWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:257"
+    },
+    {
+     "label": "Open the file",
+     "does": "Opens an uploaded file through a ten-minute link, in a new tab",
+     "calls": "app/actions/documents.workspaceFileLink",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:266"
+    },
+    {
+     "label": "Comment, Send reply",
+     "does": "Writes a comment on the words selected (or the whole document), or a reply",
+     "calls": "app/actions/documents.commentOnWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:108"
+    },
+    {
+     "label": "Resolve",
+     "does": "Folds a comment away; its author, or anyone who may edit",
+     "calls": "app/actions/documents.resolveWorkspaceComment",
+     "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:117"
+    },
+    {
+     "label": "Versions, Look at it",
+     "does": "Reads the list of versions, and one version's page",
+     "calls": "app/actions/documents.workspaceVersion",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:240"
+    },
+    {
+     "label": "Name this version, Bring this version back",
+     "does": "Saves the page as a new version, named, or with the older version's words",
+     "calls": "app/actions/documents.saveWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:524"
+    },
+    {
+     "label": "Share, access, Remove",
+     "does": "The owner shares with a colleague to view or to edit, changes it, or stops sharing",
+     "calls": "app/actions/documents.shareWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/ShareDialog.tsx:86"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:115"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Workspace (back)",
+     "to": "/[school]/workspace",
+     "when": null,
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:298"
+    },
+    {
+     "label": "Open the copy",
+     "to": "/[school]/workspace/[documentId]",
+     "when": "After Save as a copy",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:432",
+     "toNote": "/[school]/workspace/<the copy's id>"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:10"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Side menu",
+     "at": "components/app/MenuFrame.tsx:119"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:149"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "The document's owner and the colleagues it is shared with (document_access(), migration 20261101200000); who may edit gets the toolbar, Rename and Take over, and only the owner gets Share and Put it back",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:48",
+     "text": "if (!view) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, the principal and the admin included, another school's document, or an address that is not a document's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:48",
+     "text": "if (!view) notFound();"
+    }
+   ],
+   "differences": "The owner edits, renames, shares and puts it back; a colleague it is shared with to edit does all but share and put back; one it is shared with to view reads, comments, looks at versions and saves a copy. Everyone else is told the page doesn't exist.",
+   "asBuilt": "The page is read with the person's own sign-in (lib/documents/reads.ts, readDocument and listVersions; the colleagues to share with from shareCandidates, for the owner only). The lock, the version check and who may do what are the database's (migration 20261101200000): saving goes through app/actions/documents.ts, and the page only says what came back. The saving line is lib/documents/saving.ts; the editor is Rahat's own on Tiptap (components/documents/editor). The words a comment is about are found again on the page by lib/documents/editor/highlights.ts, without changing the document."
   },
   {
    "route": "/parent/calendar",

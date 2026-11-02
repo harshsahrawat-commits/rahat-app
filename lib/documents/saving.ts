@@ -9,7 +9,9 @@
  * screen: someone saved first or took over (the page offers "Save as a
  * copy"), or the document is gone. A lapsed lock, after a laptop slept, is
  * taken again if no one else has it. A failed connection is tried again,
- * and nothing is lost while the page stays open.
+ * and nothing is lost while the page stays open. After ten minutes without
+ * typing, the lock is let go, so a forgotten tab never keeps a colleague out
+ * (the owner's answer 4a, 2 November 2026); the page then offers Edit again.
  *
  * It holds no React and no editor: the page hands it the body, the save and
  * the lock as functions (app/actions/documents.ts), so the tests run it with
@@ -26,12 +28,14 @@ export const SAVE_AFTER_PAUSE_MS = 3_000;
 export const SAVE_AT_LEAST_EVERY_MS = 30_000;
 /** After a failed connection, try again after these waits (the last repeats). */
 export const RETRY_AFTER_MS = [5_000, 15_000, 30_000] as const;
+/** Without typing for this long, the lock is let go. */
+export const IDLE_LET_GO_MS = 10 * 60_000;
 
 type Failure = { ok: false; error: string; reason?: DocumentsRefusal };
 type Answer<T> = { ok: true; value: T } | Failure;
 
 /** Why saving stopped for good on this page. */
-export type StopReason = "stale" | "taken_over" | "gone";
+export type StopReason = "stale" | "taken_over" | "gone" | "idle";
 
 export type SavingState =
   | { kind: "saved"; at: Date | null }
@@ -63,6 +67,7 @@ export class DocumentSaver {
   private savedAt: Date | null;
   private dirty = false;
   private firstChangeAt: number | null = null;
+  private lastTypedAt = Date.now();
   private failures = 0;
   private stopped: StopReason | null = null;
   private closed = false;
@@ -101,6 +106,7 @@ export class DocumentSaver {
       return;
     }
     this.dirty = true;
+    this.lastTypedAt = Date.now();
     this.firstChangeAt ??= Date.now();
     if (this.current.kind === "saved" || this.current.kind === "refused") this.set({ kind: "unsaved" });
     this.schedule(Math.min(SAVE_AFTER_PAUSE_MS, Math.max(0, this.firstChangeAt + SAVE_AT_LEAST_EVERY_MS - Date.now())));
@@ -125,6 +131,7 @@ export class DocumentSaver {
 
   async renewLock(): Promise<void> {
     if (this.closed || this.stopped) return;
+    if (Date.now() - this.lastTypedAt >= IDLE_LET_GO_MS) return this.letGo();
     let answer: Answer<string>;
     try {
       answer = await this.hooks.lock();
@@ -142,6 +149,14 @@ export class DocumentSaver {
     if (this.dirty && !this.stopped) await this.saveNow();
     this.close();
     if (!this.stopped) await this.hooks.unlock?.().catch(() => undefined);
+  }
+
+  /** Ten minutes without typing: saves what is left, lets go of the lock, and says so. */
+  private async letGo(): Promise<void> {
+    if (this.dirty && !(await this.saveNow())) return; // keep the lock until the words are saved
+    if (this.closed || this.stopped) return;
+    this.stop("idle");
+    await this.hooks.unlock?.().catch(() => undefined);
   }
 
   /** Stops every timer; nothing more is saved. */

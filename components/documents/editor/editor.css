@@ -217,3 +217,9 @@
 .rahat-page .ProseMirror-gapcursor:after {
   border-top-color: var(--color-text);
 }
+
+/* The words an open comment is about (lib/documents/editor/highlights.ts). */
+.rahat-page .rahat-commented {
+  background: var(--color-primary-tint);
+  border-bottom: 2px solid var(--color-primary);
+}

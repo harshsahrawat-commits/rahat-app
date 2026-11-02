@@ -1,0 +1,217 @@
+"use client";
+
+/**
+ * The Workspace's list (the owner's answer 1a, 2 November 2026): the three
+ * tabs with their counts, the search by name, New document, and one row per
+ * document with when it last changed, who is editing it, and who it is
+ * shared with or whose it is. What each row says is worked out on the server
+ * (lib/documents/workspace-view.ts); this part only finds, deletes and puts
+ * back, through app/actions/documents.ts, whose answers refresh the page.
+ */
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { File, FileText, Pencil, Plus, Search } from "lucide-react";
+import { createWorkspaceDocument, deleteWorkspaceDocument, restoreWorkspaceDocument } from "@/app/actions/documents";
+import Button from "@/components/ui/Button";
+import { WORKSPACE_WORDS as w } from "@/lib/documents/words";
+import { findRows, tabHref, WORKSPACE_TABS, type WorkspaceRow, type WorkspaceTab } from "@/lib/documents/workspace-view";
+
+const SMALL_BUTTON =
+  "inline-flex items-center justify-center min-h-[44px] px-3 rounded-md text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer";
+
+export default function WorkspaceList({
+  school,
+  tab,
+  counts,
+  rows,
+}: {
+  school: string;
+  tab: WorkspaceTab;
+  counts: Record<WorkspaceTab, number>;
+  rows: WorkspaceRow[];
+}) {
+  const router = useRouter();
+  const [typed, setTyped] = useState("");
+  const [making, setMaking] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const shown = findRows(rows, typed);
+
+  async function makeDocument() {
+    setMaking(true);
+    setError(null);
+    const made = await createWorkspaceDocument(school, { title: w.untitled });
+    if (made.ok) {
+      router.push(`/${school}/workspace/${made.value}`);
+      return;
+    }
+    setMaking(false);
+    setError(made.error);
+  }
+
+  async function act(id: string, action: typeof deleteWorkspaceDocument) {
+    setBusy(id);
+    setError(null);
+    const done = await action(school, { documentId: id });
+    setBusy(null);
+    setAsking(null);
+    if (!done.ok) setError(done.error);
+  }
+
+  const peopleColumn = tab === "mine" ? w.columns.sharedWith : w.columns.owner;
+
+  return (
+    <div className="mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <nav aria-label={w.tabsLabel} className="flex flex-wrap gap-2">
+          {WORKSPACE_TABS.map((t) => (
+            <Link
+              key={t}
+              href={tabHref(school, t)}
+              aria-current={t === tab ? "page" : undefined}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-4 text-[15px] font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+                t === tab ? "bg-text text-bg" : "border border-edge text-text hover:border-muted"
+              }`}
+            >
+              {w.tabs[t]}
+              <span className={t === tab ? "text-bg/80" : "text-muted"}>{counts[t]}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="relative flex min-w-[22rem] items-center">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-5 text-muted" />
+            <input
+              type="search"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={w.find}
+              aria-label={w.find}
+              className="w-full min-h-[44px] rounded-md border border-edge bg-bg py-2 pl-10 pr-3 text-[18px] text-text placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            />
+          </label>
+          <Button type="button" onClick={makeDocument} busy={making} className="gap-2">
+            <Plus aria-hidden="true" className="size-5" />
+            {w.newDocument}
+          </Button>
+        </div>
+      </div>
+
+      {error ? (
+        <p role="alert" className="mt-4 rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
+          {error}
+        </p>
+      ) : null}
+
+      {rows.length === 0 ? (
+        <p className="mt-6 text-[18px] leading-[1.55] text-text">{w.none[tab]}</p>
+      ) : shown.length === 0 ? (
+        <p className="mt-6 text-[18px] leading-[1.55] text-text">{w.none.found}</p>
+      ) : (
+        <div className="mt-6 overflow-x-auto rounded-md border border-border bg-surface">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b border-border text-[15px] text-muted">
+                <th scope="col" className="px-5 py-3 font-medium">
+                  {w.columns.name}
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  {tab === "deleted" ? w.columns.deleted : w.columns.changed}
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  {peopleColumn}
+                </th>
+                <th scope="col" className="px-5 py-3">
+                  <span className="sr-only">{w.columns.actions}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {shown.map((r) => (
+                <tr key={r.id} className="align-middle">
+                  <td className="px-5 py-3">
+                    <div className="flex items-start gap-3">
+                      {r.isUpload ? (
+                        <File aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-muted" />
+                      ) : (
+                        <FileText aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
+                      )}
+                      <div className="min-w-0">
+                        {tab === "deleted" ? (
+                          <span className="text-[18px] font-medium leading-[1.4] text-text">{r.title}</span>
+                        ) : (
+                          <Link
+                            href={`/${school}/workspace/${r.id}`}
+                            className="text-[18px] font-medium leading-[1.4] text-text underline-offset-4 hover:underline focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                          >
+                            {r.title}
+                          </Link>
+                        )}
+                        {r.isUpload || r.isTemplate || r.editing ? (
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[15px] leading-[1.5] text-muted">
+                            {r.isUpload ? <span>{w.upload}</span> : null}
+                            {r.isTemplate ? <span>{w.template}</span> : null}
+                            {r.editing ? (
+                              <span className="inline-flex items-center gap-1 font-medium text-primary">
+                                <Pencil aria-hidden="true" className="size-4" />
+                                {r.editing}
+                              </span>
+                            ) : null}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 text-[15px] leading-[1.5] text-text">{r.when}</td>
+                  <td className={`px-5 py-3 text-[15px] leading-[1.5] ${r.peopleMuted ? "text-muted" : "text-text"}`}>{r.people}</td>
+                  <td className="px-5 py-2">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      {asking === r.id ? (
+                        <>
+                          <span className="px-2 text-[15px] font-medium text-text">{w.deleteSure}</span>
+                          <Button type="button" busy={busy === r.id} onClick={() => act(r.id, deleteWorkspaceDocument)}>
+                            {w.deleteYes}
+                          </Button>
+                          <button type="button" className={SMALL_BUTTON} onClick={() => setAsking(null)}>
+                            {w.keep}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {r.canShare ? (
+                            <Link href={`/${school}/workspace/${r.id}?share=1`} className={SMALL_BUTTON} aria-label={`${w.share} ${r.title}`}>
+                              {w.share}
+                            </Link>
+                          ) : null}
+                          {r.canDelete ? (
+                            <button type="button" className={SMALL_BUTTON} aria-label={`${w.delete} ${r.title}`} onClick={() => setAsking(r.id)}>
+                              {w.delete}
+                            </button>
+                          ) : null}
+                          {r.canRestore ? (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              busy={busy === r.id}
+                              aria-label={`${w.restore}: ${r.title}`}
+                              onClick={() => act(r.id, restoreWorkspaceDocument)}
+                            >
+                              {w.restore}
+                            </Button>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

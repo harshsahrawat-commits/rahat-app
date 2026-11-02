@@ -132,9 +132,10 @@ describe("the pages Quick links can name", () => {
     }
   });
 
-  it("are every page but Home, a page whose name is in the address, and page not found", () => {
+  it("are every page but Home, a page whose name is in the address, page not found, and one Workspace document", () => {
+    // A visit to a document keeps no record of which document it was, so it cannot be pinned.
     const unpinnable = [...pages].filter((screen) => !canPin(screen, screen.includes("Id]") ? id(1) : null)).sort();
-    expect(unpinnable).toEqual(["/", "/[...rest]", "/admin/[area]"]);
+    expect(unpinnable).toEqual(["/", "/[...rest]", "/admin/[area]", "/workspace/[documentId]"]);
   });
 
   it("are named as their pages are", () => {
@@ -166,8 +167,15 @@ describe("MENU_PLACES", () => {
   });
 
   it("are the pages the nightly summary never suggests", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261101230000_habits_links_outside_menu.sql"), "utf8");
-    const list = sql.match(/c_menu constant text\[\] := array\[([^\]]*)\]/);
+    // The newest migration that sets habits_suggest_links()'s list of the menu's places.
+    const dir = join(process.cwd(), "supabase/migrations");
+    const newest = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((f) => readFileSync(join(dir, f), "utf8"))
+      .filter((sql) => sql.includes("c_menu constant text[]"))
+      .at(-1)!;
+    const list = newest.match(/c_menu constant text\[\] := array\[([^\]]*)\]/);
     expect(list).not.toBeNull();
     const pages = [...list![1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]);
     expect([...pages].sort()).toEqual([...MENU_PLACES].sort());

@@ -69,7 +69,7 @@ function ToolButton({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active === undefined ? undefined : active}
-      className={`inline-flex items-center gap-2 rounded-md px-3 min-h-[44px] text-[15px] text-text transition-colors duration-150 cursor-pointer hover:bg-text/6 active:bg-text/12 disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`inline-flex items-center gap-1 rounded-md px-1.5 min-h-[44px] text-[15px] text-text transition-colors duration-150 cursor-pointer hover:bg-text/6 active:bg-text/12 disabled:opacity-50 disabled:cursor-not-allowed ${
         active ? "bg-primary-tint font-medium" : ""
       }`}
     >
@@ -81,7 +81,7 @@ function ToolButton({
   );
 }
 
-const Divider = () => <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />;
+const Divider = () => <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-border" />;
 
 const ICON = { size: 20, strokeWidth: 2 } as const;
 
@@ -132,7 +132,7 @@ export default function Toolbar({ editor }: { editor: Editor }) {
       .run();
   };
 
-  const select = "rounded-md border border-edge bg-bg px-3 min-h-[44px] text-[15px] text-text cursor-pointer";
+  const select = "rounded-md border border-edge bg-bg px-2 min-h-[44px] text-[15px] text-text cursor-pointer";
 
   return (
     <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 flex flex-col gap-1 rounded-xl border border-border bg-surface p-2">
