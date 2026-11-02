@@ -11776,13 +11776,13 @@
      "label": "Typing",
      "does": "Saves a new version 3 seconds after typing stops and at least every 30 seconds, on top of the version on screen",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "components/documents/editor/useDocumentSaving.ts:49"
+     "at": "components/documents/editor/useDocumentSaving.ts:51"
     },
     {
      "label": "Done editing, ten minutes without typing, or leaving",
      "does": "Saves what is left and lets go of the lock",
      "calls": "app/actions/documents.unlockWorkspaceDocument",
-     "at": "components/documents/editor/useDocumentSaving.ts:51"
+     "at": "components/documents/editor/useDocumentSaving.ts:53"
     },
     {
      "label": "Following a colleague's saves",
