@@ -24,6 +24,8 @@ export type WorkspaceItem = {
   id: string;
   title: string;
   kind: "document" | "upload";
+  /** An upload's kind of file (its content type), or null for a Rahat document. */
+  fileType: string | null;
   isTemplate: boolean;
   ownerId: string;
   ownerName: string;
@@ -89,7 +91,7 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
   const [docs, shares] = await Promise.all([
     db
       .from("workspace_documents")
-      .select("id, title, kind, is_template, owner_id, version_no, locked_by, locked_until, deleted_at, updated_at")
+      .select("id, title, kind, is_template, owner_id, version_no, locked_by, locked_until, deleted_at, updated_at, file_id")
       .eq("school_id", w.schoolId)
       .order("updated_at", { ascending: false }),
     db.from("document_shares").select("document_id, access").eq("school_id", w.schoolId).eq("user_id", w.userId),
@@ -97,13 +99,18 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
   const rows = readData(docs) ?? [];
   const access = new Map((readData(shares) ?? []).map((s) => [s.document_id, s.access as ShareAccess]));
   const ownIds = rows.filter((r) => r.owner_id === w.userId && !r.deleted_at).map((r) => r.id);
-  const [versions, ownShares] = await Promise.all([
+  // Each upload's kind of file, so the list can tell fees.xlsx from fees.csv
+  // (both titled "fees"), found in the browser check of pull request 6.
+  const fileIds = [...new Set(rows.filter((r) => r.kind === "upload" && r.file_id).map((r) => r.file_id as string))];
+  const [versions, ownShares, files] = await Promise.all([
     newestVersions(db, rows.filter((r) => !r.deleted_at)),
     ownIds.length > 0
       ? db.from("document_shares").select("document_id, user_id, access, shared_at").in("document_id", ownIds).order("shared_at")
       : Promise.resolve({ data: [], error: null }),
+    fileIds.length > 0 ? db.from("files").select("id, content_type").in("id", fileIds) : Promise.resolve({ data: [], error: null }),
   ]);
   const shareRows = (readData(ownShares) ?? []) as { document_id: string; user_id: string; access: string }[];
+  const fileTypes = new Map(((readData(files) ?? []) as { id: string; content_type: string }[]).map((f) => [f.id, f.content_type]));
   const names = await namesFor(db, w.schoolId, [
     ...rows.flatMap((r) => [r.owner_id, isLive(r.locked_until, now) ? r.locked_by : null]),
     ...[...versions.values()].map((v) => v.savedBy),
@@ -123,6 +130,7 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
       id: r.id,
       title: r.title,
       kind: r.kind === "upload" ? "upload" : "document",
+      fileType: r.kind === "upload" && r.file_id ? (fileTypes.get(r.file_id) ?? null) : null,
       isTemplate: r.is_template,
       ownerId: r.owner_id,
       ownerName: mine ? "You" : (names.get(r.owner_id) ?? "A colleague"),

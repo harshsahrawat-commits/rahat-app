@@ -23243,7 +23243,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:303",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:304",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -23253,7 +23253,17 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:445",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:454",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "push",
+     "written": "/${school}/workspace/${made.value.documentId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:118",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -23632,42 +23642,52 @@
    "actions": [
     {
      "action": "documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.unlockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
      "from": "screen"
     },
     {
      "action": "documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:36",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:37",
+     "from": "screen"
+    },
+    {
+     "action": "documents.makeDocumentFromUpload",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "documents.workspaceFileLink",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:23",
      "from": "screen"
     },
     {
@@ -23748,6 +23768,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/documents/*/preview",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:76",
+     "from": "screen"
+    },
+    {
      "route": "/api/habits/links",
      "at": "components/app/QuickLinks.tsx:63",
      "from": "layout"
@@ -23771,7 +23796,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:147",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:218",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -23781,7 +23806,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}?share=1",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:185",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:256",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -23791,7 +23816,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:48",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:73",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -24160,17 +24185,27 @@
    "actions": [
     {
      "action": "documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:16",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:18",
      "from": "screen"
     },
     {
      "action": "documents.deleteWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:16",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:18",
      "from": "screen"
     },
     {
      "action": "documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:16",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "documents.recordWorkspaceUploads",
+     "at": "app/[school]/workspace/useUploads.ts:16",
+     "from": "screen"
+    },
+    {
+     "action": "documents.workspaceUploadLinks",
+     "at": "app/[school]/workspace/useUploads.ts:16",
      "from": "screen"
     },
     {

@@ -11615,34 +11615,47 @@
    "route": "/[school]/workspace",
    "name": "Workspace",
    "area": "Staff",
-   "purpose": "Every member of staff's own documents and uploaded files, those colleagues share with them, and what they deleted in the last 30 days, as one list with three tabs (the owner's answer 1a, 2 November 2026). Only the person and those they share with can open a document.",
+   "purpose": "Every member of staff's own documents and uploaded files, those colleagues share with them, and what they deleted in the last 30 days, as one list with three tabs (the owner's answer 1a, 2 November 2026), and where files are uploaded. Only the person and those they share with can open a document.",
    "shows": [
     "The heading 'Workspace' and 'Your documents and files, and those colleagues share with you. Only you and the people you share with can open them.'",
-    "Three tabs with their counts: 'My documents', 'Shared with me' and 'Deleted' (?tab=shared, ?tab=deleted); 'Find a document by its name', which keeps the rows whose name holds every word typed; and 'New document'",
+    "Three tabs with their counts: 'My documents', 'Shared with me' and 'Deleted' (?tab=shared, ?tab=deleted); 'Find a document by its name', which keeps the rows whose name holds every word typed; 'Upload files' and 'New document'",
+    "Upload files (PDF, pictures, Word, Excel, PowerPoint, text and CSV files, up to 25 MB each and 10 at a time), or files dropped on the list ('Drop the files here to upload them'): 'Uploading 2 of 5\u2026', then '2 files uploaded. They are in My documents.', and a red line naming any file that failed and why",
     "A table, newest change first: the name (a document or 'Uploaded file', 'Template' when it is one, and 'Meena Iyer is editing' while someone holds the lock), 'Last changed' ('Today, 10:42 am, by Meena Iyer'), and 'Shared with' ('Meena Iyer, can edit; Anil Kumar, can view', or 'Not shared') on My documents, 'Owner' ('Ritu Sharma; you can view') on Shared with me; on Deleted, when it was deleted and whose it is",
     "On My documents each row has Share and Delete ('Delete it?' with 'Yes, delete' and 'Keep it'); on Deleted, the owner's rows have 'Put it back'",
-    "With nothing in a tab: 'No documents yet. New document starts one on an A4 page.', 'Nothing shared with you yet. \u2026' or 'Nothing deleted in the last 30 days.'; with nothing found: 'No document has that in its name.'",
+    "With nothing in a tab: 'No documents yet. New document starts one on an A4 page; Upload files brings in your PDF, Word, Excel and PowerPoint files.', 'Nothing shared with you yet. \u2026' or 'Nothing deleted in the last 30 days.'; with nothing found: 'No document has that in its name.'",
     "'Newest change first. A deleted document waits under Deleted for 30 days, so it can be put back.'",
     "The side menu, with 'Workspace' marked. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
+     "label": "Upload files, or files dropped on the list",
+     "does": "Checks the files, then makes a one-time link for each into the person's own folder of the private file store; the browser sends each file straight there",
+     "calls": "app/actions/documents.workspaceUploadLinks",
+     "at": "app/[school]/workspace/useUploads.ts:47"
+    },
+    {
+     "label": "Upload files (once the files have arrived)",
+     "does": "Rahat's server fingerprints each stored file and puts it in My documents as an 'Uploaded file'; a file that did not arrive is named with the reason",
+     "calls": "app/actions/documents.recordWorkspaceUploads",
+     "at": "app/[school]/workspace/useUploads.ts:71"
+    },
+    {
      "label": "New document",
      "does": "Makes an empty A4 document called 'Untitled document' in the person's own Workspace and opens it",
      "calls": "app/actions/documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:46"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:71"
     },
     {
      "label": "Delete, then Yes, delete",
      "does": "Moves the person's own document to Deleted, where it waits 30 days",
      "calls": "app/actions/documents.deleteWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:175"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:246"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back to My documents",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:200"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:271"
     },
     {
      "label": "Sign out on this device",
@@ -11747,13 +11760,13 @@
     }
    ],
    "differences": "The page is the same for every staff kind; what is in it is each person's own. No one, the principal and the admin included, sees another person's documents unless they were shared with them.",
-   "asBuilt": "The list is read with the person's own sign-in (lib/documents/reads.ts, listWorkspace): the documents row-level security lets them open, their shares, the newest version of each (when it was saved and by whom, since renewing the lock also touches a document's row), and the names of the people involved. What each row says is worked out in lib/documents/workspace-view.ts. Uploading files comes with the documents' core pull request 6."
+   "asBuilt": "The list is read with the person's own sign-in (lib/documents/reads.ts, listWorkspace): the documents row-level security lets them open, their shares, the newest version of each (when it was saved and by whom, since renewing the lock also touches a document's row), and the names of the people involved. What each row says is worked out in lib/documents/workspace-view.ts. Upload files (app/[school]/workspace/useUploads.ts) sends each file from the browser straight to the private bucket workspace-files with a one-time link, so 25 MB never passes through Rahat's server; the kind is taken from the file's ending where browsers disagree (lib/documents/rules.ts, uploadTypeOf). recordWorkspaceUploads then fingerprints the stored bytes and adds the file to My documents."
   },
   {
    "route": "/[school]/workspace/[documentId]",
    "name": "A document",
    "area": "Staff",
-   "purpose": "One document of the Workspace: the A4 page in the school's document font, edited in place and saved as the person types, with one panel beside it that switches between Comments and Versions (the owner's answers 2a, 3a and 4a, 2 November 2026). An uploaded file shows the file and its comments.",
+   "purpose": "One document of the Workspace: the A4 page in the school's document font, edited in place and saved as the person types, with one panel beside it that switches between Comments and Versions (the owner's answers 2a, 3a and 4a, 2 November 2026). An uploaded file is shown inside Rahat, with its comments: a PDF page after page, a picture, a Word file as it reads in Rahat, an Excel or CSV file as a table, a PowerPoint file as its slides' words, a text file as its words.",
    "shows": [
     "'Workspace' (back), the document's name with Rename for whoever may edit it, and the line beside it: 'Saved at 10:42 am', 'Saving\u2026', 'Not saved yet' with 'You are editing. Colleagues can read and comment.'; 'You can read and comment. Ask the owner if you need to edit.' for someone who may only view",
     "Editing starts on opening a document the person may edit: 'Opening it for editing\u2026', then the toolbar (Undo, Redo, text styles, Bold, Italic, Underline, Bullets, Numbers, alignment, Table, Picture, Divider, Page break) above the white A4 page",
@@ -11762,8 +11775,10 @@
     "When saving is refused for good (someone saved first, someone took over, the document was deleted or unshared): a red line saying so, the person's words kept on the page, and 'Save as a copy'; then 'Saved as a copy in your Workspace.' with 'Open the copy' and 'Show the newest'",
     "On the right on a wide screen: 'Comments' (with the count of open ones) and 'Versions'. Comments: each open comment with its author, when, 'On \"from 9:30 am\"' (those words tinted on the page), its replies, Reply and Resolve; the resolved ones folded under '2 resolved comments'; 'Add a comment' on the words selected, or on the whole document. Versions: every saved version, newest first, 'Today, 10:42 am, by you' or its name, 'On screen', 'Look at it', and 'Name this version' while editing",
     "Looking at an older version: 'You are looking at the version of Today, 10:12 am.' over that version's page, with 'Back to the newest' and, while editing, 'Bring this version back'",
-    "A deleted document: 'This document is in the Deleted list. Put it back to edit it.' with 'Put it back' for the owner. An uploaded file: its name, 'PDF, 240 KB', and 'Open the file'",
+    "A deleted document: 'This document is in the Deleted list. Put it back to edit it.' with 'Put it back' for the owner.",
     "'Download' beside Share on a Rahat document opens 'PDF' (To print or send), 'Word' (To edit on a computer) and 'Plain text' (The words only), under 'The newest saved version.'; 'Preparing the file\u2026' while it is made, then the file is saved under the document's name; a refusal is said in words on the page",
+    "An uploaded file: its name and 'PDF, 240 KB' with 'Open the file' (a new tab) and 'Save a copy' (saved under its own name), then the file inside the page: a PDF page after page at the column's width ('Annual Day.pdf, Page 2 of 7'; the first 100 pages, then 'Showing the first 100 of 140 pages. Open the file for the rest.'); a picture as it is; a Word file on the A4 page as it reads in Rahat, under 'How this Word file reads in Rahat. Open the file to see it exactly as Word shows it.' and, when pictures could not be kept, '1 picture in the file couldn't be shown here; it is still in the file.'; an Excel or CSV file as a table with column letters and row numbers, a button per sheet, and 'Showing the first 500 of 3,500 rows. Open the file for all of them.'; a PowerPoint file as 'Slide 1', 'Slide 2'\u2026 with each title and its words under 'The words on each slide. Open the file to see the slides as they look.'; a text file as its words. The older Word, Excel and PowerPoint formats say 'Rahat can't show this older kind of file. Open the file to read it on your computer.', and a damaged file 'Rahat couldn't read this file. \u2026' with 'Try again'",
+    "On the person's own uploaded Word file: 'Make a Rahat document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open the original'",
     "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'"
    ],
    "actions": [
@@ -11771,7 +11786,7 @@
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:150"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:151"
     },
     {
      "label": "Typing",
@@ -11789,25 +11804,25 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:154"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:155"
     },
     {
      "label": "Save as a copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:222"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:223"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:319"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:320"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:262"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:263"
     },
     {
      "label": "Download, then PDF, Word or Plain text",
@@ -11816,10 +11831,28 @@
      "at": "app/[school]/workspace/[documentId]/DownloadMenu.tsx:70"
     },
     {
-     "label": "Open the file",
-     "does": "Opens an uploaded file through a ten-minute link, in a new tab",
+     "label": "Open the file, Save a copy",
+     "does": "Opens an uploaded file through a ten-minute link in a new tab, or saves it under its own name; a PDF or a picture is shown on the page from the same kind of link",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:266"
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:94"
+    },
+    {
+     "label": "Showing an uploaded file",
+     "does": "Reads a Word, Excel, CSV, PowerPoint or text file on Rahat's server and shows it on the page; nothing is stored and no model is called",
+     "calls": "app/api/documents/[documentId]/preview",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:76"
+    },
+    {
+     "label": "Make a Rahat document",
+     "does": "The person who uploaded a Word file makes a Rahat document from it, with the file kept beside it, and opens it",
+     "calls": "app/actions/documents.makeDocumentFromUpload",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:116"
+    },
+    {
+     "label": "Open the original",
+     "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
+     "calls": "app/actions/documents.workspaceFileLink",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:272"
     },
     {
      "label": "Comment, Send reply",
@@ -11837,13 +11870,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:245"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:246"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:537"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:545"
     },
     {
      "label": "Share, access, Remove",
@@ -11875,14 +11908,21 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:303"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:304"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:445",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:454",
      "toNote": "/[school]/workspace/<the copy's id>"
+    },
+    {
+     "label": "Make a Rahat document",
+     "to": "/[school]/workspace/[documentId]",
+     "when": "On the person's own uploaded Word file",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:118",
+     "toNote": "/[school]/workspace/<the new document's id>"
     },
     {
      "label": "Back to your home page",
@@ -11961,7 +12001,7 @@
     }
    ],
    "differences": "The owner edits, renames, shares and puts it back; a colleague it is shared with to edit does all but share and put back; one it is shared with to view reads, comments, looks at versions and saves a copy. Everyone else is told the page doesn't exist.",
-   "asBuilt": "The page is read with the person's own sign-in (lib/documents/reads.ts, readDocument and listVersions; the colleagues to share with from shareCandidates, for the owner only). The lock, the version check and who may do what are the database's (migration 20261101200000): saving goes through app/actions/documents.ts, and the page only says what came back. The saving line is lib/documents/saving.ts; the editor is Rahat's own on Tiptap (components/documents/editor). The words a comment is about are found again on the page by lib/documents/editor/highlights.ts, without changing the document. Download asks app/api/documents/[documentId]/download, which reads the document through the person's own sign-in (so the database decides who may download it, as it decides who may open it) and makes the file from the newest saved version: the PDF from an A4 page styled as the editor's, printed with its scripts off and every network request refused (lib/documents/print/pdf.ts), Word through lib/documents/print/word.ts, plain text through lib/documents/print/text.ts. Nothing is stored."
+   "asBuilt": "The page is read with the person's own sign-in (lib/documents/reads.ts, readDocument and listVersions; the colleagues to share with from shareCandidates, for the owner only). The lock, the version check and who may do what are the database's (migration 20261101200000): saving goes through app/actions/documents.ts, and the page only says what came back. The saving line is lib/documents/saving.ts; the editor is Rahat's own on Tiptap (components/documents/editor). The words a comment is about are found again on the page by lib/documents/editor/highlights.ts, without changing the document. Download asks app/api/documents/[documentId]/download, which reads the document through the person's own sign-in (so the database decides who may download it, as it decides who may open it) and makes the file from the newest saved version: the PDF from an A4 page styled as the editor's, printed with its scripts off and every network request refused (lib/documents/print/pdf.ts), Word through lib/documents/print/word.ts, plain text through lib/documents/print/text.ts. Nothing is stored. An uploaded file's page is FileView.tsx: a PDF is drawn by PDF.js (react-pdf, PdfView.tsx) and a picture shown as it is, both from a ten-minute link the person's own read allows; a Word, Excel, CSV, PowerPoint or text file is read by app/api/documents/[documentId]/preview through the person's own sign-in, then fetched with the secret key and read in memory (lib/documents/reading/: Word through mammoth into Rahat's own blocks, Excel through exceljs, PowerPoint from its slides' XML, each zip unpacked within limits first). Make a Rahat document is app/actions/documents.ts, makeDocumentFromUpload."
   },
   {
    "route": "/parent/calendar",

@@ -27,12 +27,13 @@
  * Every rule (who may edit, the lock, the version check) is the database's;
  * the page only asks and says what came back, through
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
- * the file and its comments.
+ * the file inside Rahat and its comments (FileView.tsx, pull request 6). A
+ * document made from an uploaded Word file names it, with Open the original.
  */
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, File } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
   lockWorkspaceDocument,
   renameWorkspaceDocument,
@@ -51,9 +52,9 @@ import type { DocumentFont } from "@/lib/documents/fonts";
 import type { Highlight } from "@/lib/documents/editor/highlights";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
-import { WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
-import { fileWords } from "@/lib/documents/workspace-view";
+import { FILE_WORDS, WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
 import DownloadMenu from "./DownloadMenu";
+import FileView from "./FileView";
 import ShareDialog from "./ShareDialog";
 import SidePanel from "./SidePanel";
 
@@ -360,6 +361,14 @@ export default function DocumentPage({
             ) : null}
             {mode === "reading" && edited && !savingNeedsYou(saving.state) ? <SavingStatus state={saving.state} /> : null}
             {mode === "reading" && isDocument && !mayEdit && !deleted ? <p>{w.viewOnly}</p> : null}
+            {isDocument && view.file ? (
+              <p className="flex flex-wrap items-center gap-x-2">
+                <span>{FILE_WORDS.madeFrom(view.file.name)}</span>
+                <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={openFile}>
+                  {FILE_WORDS.openOriginal}
+                </button>
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -507,17 +516,16 @@ export default function DocumentPage({
               </div>
             </>
           ) : view.file ? (
-            <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-6">
-              <File aria-hidden="true" className="size-10 shrink-0 text-muted" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[18px] font-medium text-text">{view.file.name}</p>
-                <p className="text-[15px] text-muted">{fileWords(view.file.contentType, view.file.sizeBytes)}</p>
-                <p className="mt-1 text-[15px] text-muted">{w.fileNote}</p>
-              </div>
-              <Button type="button" busy={busy === "file"} onClick={openFile}>
-                {w.openFile}
-              </Button>
-            </div>
+            <FileView
+              school={school}
+              schoolId={view.schoolId}
+              documentId={documentId}
+              file={view.file}
+              mine={view.access === "own"}
+              deleted={deleted}
+              font={font}
+              onProblem={setProblem}
+            />
           ) : null}
         </div>
 

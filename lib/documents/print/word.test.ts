@@ -45,6 +45,7 @@ describe("the Word download", () => {
     expect(document).toContain('<w:vMerge w:val="restart"/>');
     expect(document).toContain('w:fill="F2F2F2"');
     expect(document).toContain("<w:cantSplit/>");
+    expect(document).toContain("<w:tblHeader/>");
     expect(Object.keys(files).some((f) => /^word\/media\/.+\.png$/.test(f))).toBe(true);
     expect(document).toContain('descr="School crest"');
   });

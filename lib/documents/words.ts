@@ -89,7 +89,7 @@ export const WORKSPACE_WORDS = {
   template: "Template",
   notShared: "Not shared",
   none: {
-    mine: "No documents yet. New document starts one on an A4 page.",
+    mine: "No documents yet. New document starts one on an A4 page; Upload files brings in your PDF, Word, Excel and PowerPoint files.",
     shared: "Nothing shared with you yet. When a colleague shares a document with you, it appears here.",
     deleted: `Nothing deleted in the last ${DELETED_DAYS} days.`,
     found: "No document has that in its name.",
@@ -187,6 +187,58 @@ export const DOWNLOAD_WORDS = {
   deleted: "This document is in the Deleted list. Put it back to download it.",
   tooMany: "Too many downloads at once. Wait a moment, then try again.",
   failed: "Rahat could not make the file just now. Try again in a moment.",
+} as const;
+
+/**
+ * Uploading files into the Workspace and reading them there (the documents'
+ * core, pull request 6): the Upload button, the file's page, and what the
+ * preview route answers (app/api/documents/[documentId]/preview/route.ts).
+ */
+export const FILE_WORDS = {
+  upload: "Upload files",
+  uploadHint: `PDF, pictures, Word, Excel, PowerPoint, text and CSV files, up to 25 MB each and ${UPLOADS_AT_ONCE} at a time.`,
+  dropHere: "Drop the files here to upload them",
+  uploading: (done: number, total: number) => `Uploading ${done} of ${total}…`,
+  uploaded: (n: number) => (n === 1 ? "1 file uploaded. It is in My documents." : `${n} files uploaded. They are in My documents.`),
+  failedFile: (name: string, error: string) => `${name}: ${error}`,
+  // The file's page.
+  opening: "Opening the file…",
+  openFile: "Open the file",
+  saveCopy: "Save a copy",
+  old: "Rahat can't show this older kind of file. Open the file to read it on your computer.",
+  unreadable: "Rahat couldn't read this file. It may be damaged, or not the kind its name says. Open the file to try it on your computer.",
+  too_large: "This file is too large to show here. Open the file to read it.",
+  failed: "Couldn't show the file just now. Try again in a moment.",
+  tryAgain: "Try again",
+  page: (n: number, total: number) => `Page ${n} of ${total}`,
+  pagesShown: (shown: number, total: number) => `Showing the first ${shown} of ${total} pages. Open the file for the rest.`,
+  wordNote: "How this Word file reads in Rahat. Open the file to see it exactly as Word shows it.",
+  picturesLeftOut: (n: number) =>
+    n === 1 ? "1 picture in the file couldn't be shown here; it is still in the file." : `${n} pictures in the file couldn't be shown here; they are still in the file.`,
+  sheetsLabel: "Sheets",
+  emptySheet: "This sheet is empty.",
+  rowsShown: (shown: number, total: number) => `Showing the first ${shown.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} rows. Open the file for all of them.`,
+  columnsShown: (shown: number, total: number) => `Showing the first ${shown} of ${total} columns.`,
+  moreSheets: (n: number) => (n === 1 ? "1 more sheet is in the file." : `${n} more sheets are in the file.`),
+  slidesNote: "The words on each slide. Open the file to see the slides as they look.",
+  slide: (n: number) => `Slide ${n}`,
+  emptySlide: "No words on this slide.",
+  moreSlides: (n: number) => (n === 1 ? "1 more slide is in the file." : `${n} more slides are in the file.`),
+  textCut: "Showing the first part of this file. Open the file for the rest.",
+  makeDocument: "Make a Rahat document",
+  makeNote: "Make a Rahat document from this file to edit, share and download it in Rahat. This file stays as it is, beside it.",
+  notWord: "Only a Word file (.docx) can be made into a Rahat document.",
+  notYourUpload: "Only the person who uploaded this file can make a Rahat document from it. Open the file, save it, and upload your own copy.",
+  wordTooLarge: "This Word file is too large for one Rahat document. Split it into two in Word, then upload each part.",
+  madeFrom: (name: string) => `Made from the Word file "${name}", kept beside it.`,
+  openOriginal: "Open the original",
+  // The preview route's refusals.
+  signIn: "Your sign-in has ended. Sign in again, then try once more.",
+  gone: "This file is not there any more, or you cannot open it.",
+  notUpload: "This is a Rahat document. It opens on its own page.",
+  shownAsItIs: "This file is shown on its page as it is.",
+  deleted: "This file is in the Deleted list. Put it back to read it.",
+  tooMany: "Too many files opened at once. Wait a moment, then try again.",
 } as const;
 
 const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });

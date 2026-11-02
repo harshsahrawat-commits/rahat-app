@@ -8,8 +8,8 @@
  * Each row says when the document last changed and by whom, who is editing
  * it now, and who it is shared with (or whose it is). New document makes an
  * empty A4 page and opens it; Share opens the document with its sharing box;
- * Delete asks once; Put it back restores. Uploading files comes with pull
- * request 6.
+ * Delete asks once; Put it back restores. Upload files, or files dropped on
+ * the list, go into My documents (pull request 6).
  *
  * Row-level security decides what the person sees (document_access()); a
  * read that fails reaches the "couldn't load" screen, never an empty list.

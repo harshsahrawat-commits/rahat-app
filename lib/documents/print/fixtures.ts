@@ -9,8 +9,9 @@
  * picture, field chips, a page break), a three-page circular (headings,
  * numbered and bulleted lists, nesting, Hindi, the rupee), and a handbook
  * extract (long running text, a wide table that breaks across a page). The
- * landscape timetable waits for the page's orientation in the editor, and the
- * old Word file for "Make a Rahat document" in pull request 6.
+ * landscape timetable waits for the page's orientation in the editor. Making a
+ * Rahat document from an uploaded Word file reads these same fixtures back
+ * from their Word downloads (lib/documents/reading/word.test.ts).
  */
 
 type J = Record<string, unknown>;
