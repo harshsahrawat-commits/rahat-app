@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-11-01 at 2276079
+verified: 2026-11-02 at 8c5a5ce
 ---
 # How Rahat's screens look
 
@@ -14,7 +14,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 
 - **Light only.** No dark mode and no switch for one, in the product or on the website. The owner's reasoning: build first, then make it beautiful, and most users over 35 are not comfortable with dark mode.
 - **No paper texture in the product.** Product screens use the plain paper colour; texture behind text makes letters harder to read. The texture stays on the website and in slides.
-- **No paper texture on printed school documents either** (the owner, 21 October 2026): a report card, certificate or circular Rahat prints is plain, because texture wastes toner and lowers contrast. Planned with capability 5, not built: a document's page uses the school's chosen document font, and the editor's toolbar and the rest of the screen stay in Lexend ([documents plan](documents-plan.md)).
+- **No paper texture on printed school documents either** (the owner, 21 October 2026): a report card, certificate or circular Rahat prints is plain, because texture wastes toner and lowers contrast. A document's page uses the school's chosen document font on a white A4 sheet, and the editor's toolbar and the rest of the screen stay in Lexend (`components/documents/editor/`, documents' core pull request 3; [documents plan](documents-plan.md)).
 - **Two typefaces, on Rahat's own screens and the website.** Lexend for everything on Rahat's screens, page titles included, and for the website's body text, menus and buttons. Newsreader for the Rahat wordmark and the website's headlines and large figures. There is no third typeface on them: references such as ADM-3f9a-c210 are Lexend with tabular figures. The documents schools write in Rahat are not screens: their pages use the school's chosen document font (the line above; the owner, 21 October 2026).
 - **Five text sizes**, each 1.2 times the one below: 32 (page title), 26 (section), 22 (sub-heading), 18 (body), 15 (small). Nothing a person needs is smaller than 15px. The wordmark is 24.
 - **Three colour families**, in shades: neutrals, wine for what people act on, and deep red only when something needs fixing or is urgent. No green, no yellow, no traffic-light colours; a state is always also a word, an icon or a fill.
@@ -50,6 +50,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 | `primary-tint` | `#F2DBDF` | Something chosen in a list, with ink text |
 | `current-page` | `#E6BFC6` | The current page in a menu, with `shadow-current-page` (edge `current-page-edge`, `#C76D83`) |
 | `error` | `#A61B1B` | Deep red, as a solid fill with white text (7.5 : 1) |
+| `sheet` | `#FFFFFF` | The A4 sheet of a school document in the editor, white like the paper it prints on; the page around it stays `bg` (documents' core, `components/documents/editor/editor.css`) |
 
 ## The side menu
 

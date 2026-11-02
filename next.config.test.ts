@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import nextConfig from "./next.config";
+import { BODY_MAX_BYTES } from "./lib/documents/rules";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const AUTH_ALIASES = new Set(["/login", "/signin", "/log-in", "/signup", "/register"]);
@@ -89,5 +90,15 @@ describe("marketing redirects", () => {
       expect(existsSync(path.join(ROOT, "app/(marketing)", redirect.destination, "page.tsx"))).toBe(true);
       expect(redirect.permanent).toBe(true);
     }
+  });
+});
+
+// A Workspace document is saved through a server action (app/actions/documents.ts).
+describe("next.config server actions — room for a whole document", () => {
+  it("takes a request larger than the biggest document the database keeps, under Vercel's 4.5 MB", () => {
+    const limit = nextConfig.experimental?.serverActions?.bodySizeLimit;
+    expect(limit).toBe("3mb");
+    expect(3 * 1024 * 1024).toBeGreaterThan(BODY_MAX_BYTES * 1.25);
+    expect(3 * 1024 * 1024).toBeLessThan(4.5 * 1000 * 1000);
   });
 });

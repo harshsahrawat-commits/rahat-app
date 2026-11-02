@@ -67,6 +67,7 @@ import {
   type UploadType,
 } from "@/lib/documents/rules";
 import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+import { checkDocumentBody } from "@/lib/documents/editor/schema";
 
 const words = DOCUMENTS_WORDS;
 
@@ -97,6 +98,18 @@ function failed(refusal: DocumentsRefusal): Failure {
 /** An operation's answer as the action's. */
 function answer<T>(result: DocumentsResult<T>): { ok: true; value: T } | Failure {
   return result.ok ? result : failed(result.refusal);
+}
+
+/**
+ * A body the person sent, as the editor's own schema writes it, or why not:
+ * only Rahat's blocks, marks and attributes are ever saved
+ * (lib/documents/editor/schema.ts).
+ */
+function bodyToSave(body: unknown): { ok: true; body: Json } | Failure {
+  if (!isDocumentBody(body)) return { ok: false, error: words.body };
+  const checked = checkDocumentBody(body);
+  if (!checked.ok) return { ok: false, error: checked.problem === "picture" ? words.picture : words.body };
+  return { ok: true, body: checked.body as Json };
 }
 
 /** The Workspace's pages show these lists; refreshed after a change to them. */
@@ -167,7 +180,8 @@ export async function saveWorkspaceDocument(
 ): Promise<{ ok: true; value: number } | Failure> {
   if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
   if (!Number.isInteger(input?.seenVersion) || input.seenVersion < 0) return { ok: false, error: words.body };
-  if (!isDocumentBody(input?.body)) return { ok: false, error: words.body };
+  const body = bodyToSave(input?.body);
+  if (!body.ok) return body;
   let name: string | null = null;
   if (input.name !== undefined && input.name !== null && String(input.name).trim() !== "") {
     name = cleanText(input.name, VERSION_NAME_MAX);
@@ -176,7 +190,7 @@ export async function saveWorkspaceDocument(
   const g = await gate(slug);
   if (!g.ok) return g;
   return answer(
-    await saveDocument(g.actor.supabase, { documentId: input.documentId, seenVersion: input.seenVersion, body: input.body as Json, name }),
+    await saveDocument(g.actor.supabase, { documentId: input.documentId, seenVersion: input.seenVersion, body: body.body, name }),
   );
 }
 
@@ -190,7 +204,8 @@ export async function saveWorkspaceDocumentAsCopy(
   input: { documentId: string; body: unknown },
 ): Promise<{ ok: true; value: string } | Failure> {
   if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
-  if (!isDocumentBody(input?.body)) return { ok: false, error: words.body };
+  const body = bodyToSave(input?.body);
+  if (!body.ok) return body;
   const g = await gate(slug);
   if (!g.ok) return g;
   // The title, read as the person: a document they may open.
@@ -202,7 +217,7 @@ export async function saveWorkspaceDocumentAsCopy(
     .maybeSingle();
   if (doc.error) return failed("try_again");
   if (!doc.data) return { ok: false, error: words.gone };
-  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title: doc.data.title, body: input.body as Json }));
+  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title: doc.data.title, body: body.body }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { copy_of: input.documentId });
   refreshWorkspace();

@@ -16,6 +16,7 @@ export const DOCUMENTS_WORDS = {
   comment: `A comment is 1 to ${COMMENT_MAX.toLocaleString("en-IN")} characters.`,
   anchor: "That comment's place in the document doesn't look right. Select the words again.",
   body: "This document couldn't be read. Reload the page and try again.",
+  picture: "A picture in this document isn't one Rahat can keep. Remove it, then add it again with Picture.",
   person: "Pick a colleague from the list.",
   access: "Choose whether they can view or edit.",
   gone: "That document isn't in your Workspace any more.",
@@ -31,6 +32,15 @@ export const DOCUMENTS_WORDS = {
     size: "A file can be up to 25 MB.",
     empty: "That file is empty.",
   } satisfies Record<UploadProblem, string>,
+  /** The line beside the document's title while it is edited (lib/documents/saving.ts). */
+  saving: {
+    unsaved: "Not saved yet",
+    saving: "Saving…",
+    retrying: "Couldn't reach Rahat. Trying again; keep this page open so nothing is lost.",
+    stale: "Someone saved this document after you opened it. Your changes are still here: save them as a copy, so nothing is lost.",
+    taken_over: "Someone else took over this document. Your changes since the last save are still here: save them as a copy.",
+    gone: "This document was deleted or is no longer shared with you. Your changes are still on this page: save them as a copy.",
+  },
   refusals: {
     not_staff: "Only the school's current staff work with its documents.",
     title: `A title is 1 to ${TITLE_MAX} characters.`,
@@ -49,3 +59,10 @@ export const DOCUMENTS_WORDS = {
     try_again: COULDNT_REACH,
   } satisfies Record<DocumentsRefusal, string>,
 } as const;
+
+/** "Saved at 10:42 am", in India's time. */
+export function savedAtWords(at: Date | null): string {
+  if (!at) return "Saved";
+  const time = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).format(at);
+  return `Saved at ${time.toLowerCase()}`;
+}
