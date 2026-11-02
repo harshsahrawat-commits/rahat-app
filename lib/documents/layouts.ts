@@ -11,6 +11,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { readUnplaced, type Unplaced } from "./example-layout";
 import { HPC_STAGE_INFO, HPC_STAGES, stageNamed, type HpcStage } from "./hpc";
 
 type Db = SupabaseClient<Database>;
@@ -83,14 +84,20 @@ export async function readReportCardLayouts(db: Db, schoolId: string): Promise<S
   });
 }
 
-export type LayoutOpened = LayoutVersion & { stage: HpcStage; body: Json; exampleFileId: string | null };
+export type LayoutOpened = LayoutVersion & {
+  stage: HpcStage;
+  body: Json;
+  exampleFileId: string | null;
+  /** What Rahat could not place on the school's own card, still for the admin to settle (pull request 8). */
+  unplaced: Unplaced[];
+};
 
 /** One version with its body, if it is one of the school's report card layouts the person may read; null otherwise. */
 export async function readLayout(db: Db, schoolId: string, layoutId: string): Promise<LayoutOpened | null> {
   const row = readData(
     await db
       .from("document_layouts")
-      .select(`${COLUMNS}, body, example_file_id`)
+      .select(`${COLUMNS}, body, example_file_id, unplaced`)
       .eq("school_id", schoolId)
       .eq("kind", REPORT_CARD_KIND)
       .eq("id", layoutId)
@@ -98,7 +105,7 @@ export async function readLayout(db: Db, schoolId: string, layoutId: string): Pr
   );
   const stage = row ? stageNamed(row.name) : null;
   if (!row || !stage) return null;
-  return { ...versionOf(row), stage, body: row.body, exampleFileId: row.example_file_id };
+  return { ...versionOf(row), stage, body: row.body, exampleFileId: row.example_file_id, unplaced: readUnplaced(row.unplaced) };
 }
 
 /** The bodies of some of the school's report card versions, by id, so the page can say which carry the school's changes. A failed read throws. */

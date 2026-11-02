@@ -3455,7 +3455,9 @@
     "The A4 page: the school's letterhead, 'Holistic Progress Card', Part A (about the child, and attendance), Part B (the Foundational stage's learning areas with Stream, Mountain and Sky; the other stages' subjects, assessment record and other areas of learning with Beginner, Proficient and Advanced) and Part C (the Class teacher's remarks, the child's own words, the parent's feedback, the result and signatures), each record a tinted chip such as 'Child's name'",
     "Beside the page, or above it when the screen has too little room for both, without a draft: 'Make changes', and 'Use this card' while no card is in use; with a draft: 'Change the words, move or delete what you don't need, and put records where you want them. Rahat saves as you type.', 'Put these changes in use' (asks 'Every report card for this stage is made from this layout from now on. \u2026' with 'Yes, put them in use' and 'Cancel') and 'Start again from Rahat's card' (asks 'Your changes in this draft are replaced by Rahat's card.' with 'Yes, start again'); on an earlier version, 'Use this version again'",
     "With a draft, at the end of the editor's toolbar, which stays at the top of the screen: 'Put a record here', which opens 'Click in the page where it should go, then choose the record. Report cards fill it in for each child.', 'Subjects, assessments and areas: put their records in one row of a table, and the row is repeated for each.', and the records under The card, About the child, Attendance, Each subject, Each assessment, Each area of learning and In words; at the toolbar's right, 'Saving\u2026' and 'Saved'",
-    "'Versions': each version newest first, 'In use', 'Draft' or 'In use until 2 November 2026', 'Made on \u2026 \u00b7 Rahat's card as it is' or '\u2026 \u00b7 Rahat's card with your changes', and 'Look at it'; or 'No versions yet. Rahat's card is used until you choose one.'",
+    "'Your school's own card' (not on an earlier version): 'Upload the card your school uses now. Rahat rebuilds it here as a draft, with Rahat's records in their places, for you to check before it is used.' and 'Show Rahat your card', which opens 'The card', 'One file, up to 10 MB: a PDF of the card, a photo of its page, or a Word file (.docx). \u2026', a file picker, 'Your changes not yet in use stay in Versions. \u2026' when a draft is open, 'Read my card' and 'Cancel'; while it works, 'Uploading\u2026', then 'Reading\u2026' with 'Rahat is reading your card. This takes a minute or two.'; once read, 'Rahat rebuilt your card with 23 records in place, and 2 places for you to settle below.'",
+    "On a draft rebuilt from the school's own card with places left: 'For you to place', 'Rahat left these places empty on the card. \u2026', each place with the card's own words for it, a note on where it is, 'Rahat has no record for this.' or 'It might be Present.', and 'Done'; 'Put these changes in use' gives way to 'Settle each place under For you to place first.' until none is left",
+    "'Versions': each version newest first, 'In use', 'Draft' or 'In use until 2 November 2026', 'Made on \u2026 \u00b7 Rahat's card as it is', '\u2026 \u00b7 Rahat's card with your changes' or '\u2026 \u00b7 From your school's own card', and 'Look at it'; or 'No versions yet. Rahat's card is used until you choose one.'",
     "After putting a card in use: 'In use. Report cards for this stage are made from it now.'; after starting again: 'Started again from Rahat's card.'; a refusal in words, such as 'That version is in use or was used before, so it can't change. Press Make changes to start new changes.'"
    ],
    "actions": [
@@ -3463,19 +3465,19 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:287"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:324"
     },
     {
      "label": "Use this card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:291"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:328"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:146"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:170"
     },
     {
      "label": "Put a record here, then a record",
@@ -3487,19 +3489,31 @@
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:201"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:234"
     },
     {
      "label": "Start again from Rahat's card, then Yes, start again",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:278"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:315"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:282"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320"
+    },
+    {
+     "label": "Show Rahat your card, then a file and Read my card",
+     "does": "Asks for a one-time link and sends the file straight to the private workspace-files bucket, in the school's examples folder; then the server checks the file is the kind it claims, records it, has Rahat read it in one model call and saves the reading as a new draft naming the card and what could not be placed; the page redraws with the draft open",
+     "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolCard",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:101"
+    },
+    {
+     "label": "Done (a place for you to place)",
+     "does": "Takes the place off the list at once and saves the draft straight away without it; the draft can be put in use once no place is left",
+     "calls": "app/actions/setup-layouts.saveReportCardDraft",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:359"
     }
    ],
    "leadsTo": [
@@ -3507,13 +3521,13 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:245"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:278"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:395",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
@@ -3611,7 +3625,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, for one of the four stages.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:38",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:46",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -3620,7 +3634,7 @@
      ],
      "result": "not-found",
      "note": "An address that names no stage: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:39",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:47",
      "text": "if (!isHpcStage(stage)) notFound();"
     },
     {
@@ -3629,7 +3643,7 @@
      ],
      "result": "not-found",
      "note": "A version of another stage's card asked for by its id: the same set-up not-found message.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:53",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:62",
      "text": "if (!opened || opened.stage !== stage) notFound();"
     },
     {
@@ -3665,7 +3679,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The page reads the stage's versions and the one it shows with the admin's own sign-in (lib/documents/layouts.ts), and the school's look for the letterhead (lib/documents/look-read.ts); Rahat's card for each stage is lib/documents/hpc.ts and the records it names are lib/documents/fields.ts. Every change goes through app/actions/setup-layouts.ts to the database's save_layout_draft(), change_layout_draft() and activate_layout() (migration 20261101200000), which admit the admin alone, change only a draft, keep one version in use per stage and keep every version. Each draft and each card put in use writes a ledger entry."
+   "asBuilt": "The page reads the stage's versions and the one it shows with the admin's own sign-in (lib/documents/layouts.ts), and the school's look for the letterhead (lib/documents/look-read.ts); Rahat's card for each stage is lib/documents/hpc.ts and the records it names are lib/documents/fields.ts. Every change goes through app/actions/setup-layouts.ts to the database's save_layout_draft(), change_layout_draft() and activate_layout() (migration 20261101200000), which admit the admin alone, change only a draft, keep one version in use per stage and keep every version. Each draft and each card put in use writes a ledger entry. Show Rahat your card (app/actions/setup-examples.ts) stores the school's card with the secret key in the school's examples folder of the private workspace-files bucket, records it with record_server_file(), and has Rahat read it in one model call (lib/documents/example-reader.ts, on the model lib/ai-models.ts names); lib/documents/example-layout.ts makes the reading Rahat's JSON, which is checked against the editor's schema and Rahat's records and saved by save_layout_draft() with the source example, the card and the places left in document_layouts.unplaced. Each save of such a draft passes the places still to settle back, because change_layout_draft() writes the list it is given; activate_layout() refuses while any is left."
   },
   {
    "route": "/[school]/admin/guide",

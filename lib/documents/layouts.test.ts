@@ -52,6 +52,21 @@ describe("readLayout", () => {
     expect(await readLayout(db({ "document_layouts.select": { data: { ...row("x", "Senior card", "active", "2026-11-02T00:00:00Z"), body } } }) as never, SCHOOL, "x")).toBeNull();
     expect(await readLayout(db({ "document_layouts.select": { data: null } }) as never, SCHOOL, "y")).toBeNull();
   });
+
+  it("brings a draft from the school's own card with its example and the places still to settle", async () => {
+    const body = { type: "doc", content: [] };
+    const place = { id: "u1", label: "House", reason: "no_record", maybe: null, note: "Top right.", blockId: "card-3" };
+    const found = await readLayout(
+      db({
+        "document_layouts.select": {
+          data: { ...row("d", "Middle stage", "draft", "2026-11-02T00:00:00Z"), source: "example", body, example_file_id: "f1", unplaced: [place, "odd"] },
+        },
+      }) as never,
+      SCHOOL,
+      "d",
+    );
+    expect(found).toMatchObject({ id: "d", status: "draft", source: "example", exampleFileId: "f1", unplaced: [place] });
+  });
 });
 
 describe("readLayoutBodies", () => {
