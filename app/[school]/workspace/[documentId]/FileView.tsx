@@ -126,7 +126,8 @@ export default function FileView({
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-5">
         <File aria-hidden="true" className="size-9 shrink-0 text-muted" />
-        <div className="min-w-0 flex-1">
+        {/* At least 20rem for the name, so the buttons move under it rather than squeeze it onto three lines. */}
+        <div className="min-w-0 flex-1 basis-80">
           <p className="text-[18px] font-medium text-text break-words">{file.name}</p>
           <p className="text-[15px] text-muted">{fileWords(file.contentType, file.sizeBytes)}</p>
         </div>

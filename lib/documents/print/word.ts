@@ -161,8 +161,13 @@ async function table(n: Node, w: Work): Promise<Table> {
   const columnWidths = widths.map((v) => v ?? share);
 
   const out: TableRow[] = [];
+  // The table's leading rows of header cells are marked as Word's header rows: Word repeats them on
+  // each page, and a reader of the file (Rahat's own, on upload) knows them as headers again.
+  let leading = true;
   for (const row of rows) {
     const cells: TableCell[] = [];
+    const allHeader = kids(row).length > 0 && kids(row).every((c) => c.type === "tableHeader");
+    leading = leading && allHeader;
     for (const c of kids(row)) {
       const header = c.type === "tableHeader";
       const children: Block[] = [];
@@ -178,7 +183,7 @@ async function table(n: Node, w: Work): Promise<Table> {
         }),
       );
     }
-    out.push(new TableRow({ children: cells, cantSplit: true }));
+    out.push(new TableRow({ children: cells, cantSplit: true, ...(leading ? { tableHeader: true } : {}) }));
   }
   return new Table({ rows: out, columnWidths, width: { size: TEXT_WIDTH, type: WidthType.DXA } });
 }

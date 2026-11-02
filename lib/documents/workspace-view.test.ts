@@ -14,6 +14,7 @@ function item(over: Partial<WorkspaceItem> = {}): WorkspaceItem {
     id: "d1",
     title: "PTM letter, Term 2",
     kind: "document",
+    fileType: null,
     isTemplate: false,
     ownerId: "u1",
     ownerName: "You",
@@ -72,6 +73,16 @@ describe("a row of the list", () => {
 
   it("before its first save (an upload), says when it last changed", () => {
     expect(rowFor(item({ kind: "upload", savedAt: null, savedByName: null }), "mine", NOW)).toMatchObject({ when: "Today, 10:45 am", isUpload: true });
+  });
+
+  // Found in the browser check of pull request 6: fees.xlsx and fees.csv both showed as "fees", "Uploaded file".
+  it("says an upload's kind of file, so two files of the same name can be told apart", () => {
+    const upload = (fileType: string | null) => rowFor(item({ kind: "upload", fileType, savedAt: null, savedByName: null }), "mine", NOW).fileKind;
+    expect(upload("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).toBe("Excel file");
+    expect(upload("text/csv")).toBe("CSV file");
+    expect(upload("application/pdf")).toBe("PDF");
+    expect(upload(null)).toBe("Uploaded file");
+    expect(rowFor(item(), "mine", NOW).fileKind).toBeNull();
   });
 
   it("in Shared with me: whose it is and what the person may do, with no Share or Delete", () => {

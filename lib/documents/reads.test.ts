@@ -63,6 +63,28 @@ describe("listWorkspace", () => {
     expect(supabase.callsFor("document_shares")).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", ME] }));
   });
 
+  it("reads each upload's kind of file, and only the uploads'", async () => {
+    const supabase = db({
+      "workspace_documents.select": {
+        data: [
+          doc(1, { kind: "upload", file_id: id(901) }),
+          doc(2, { kind: "upload", file_id: id(902) }),
+          doc(3, { file_id: id(903) }),
+        ],
+      },
+      "document_shares.select": { data: [] },
+      "files.select": { data: [{ id: id(901), content_type: "text/csv" }, { id: id(902), content_type: "application/pdf" }] },
+    });
+    const w = await listWorkspace(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW });
+    expect(w.mine.map((d) => [d.title, d.fileType])).toEqual([
+      ["Doc 2", "application/pdf"],
+      ["Doc 1", "text/csv"],
+      ["Doc 3", null],
+    ]);
+    // A Rahat document made from a Word file keeps the file beside it, but is no upload: its file is not read.
+    expect(supabase.callsFor("files")).toContainEqual(expect.objectContaining({ method: "in", args: ["id", [id(901), id(902)]] }));
+  });
+
   it("says who saved each document last and when, who the person's own are shared with, and puts the newest change first", async () => {
     const supabase = db({
       "workspace_documents.select": {

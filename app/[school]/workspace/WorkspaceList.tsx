@@ -14,7 +14,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
-import { File, FileText, Pencil, Plus, Search, Upload } from "lucide-react";
+import { File, FileImage, FileSpreadsheet, FileText, Pencil, Plus, Presentation, Search, Upload } from "lucide-react";
 import { createWorkspaceDocument, deleteWorkspaceDocument, restoreWorkspaceDocument } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import { UPLOAD_ACCEPT } from "@/lib/documents/rules";
@@ -206,7 +206,7 @@ export default function WorkspaceList({
                   <td className="px-5 py-3">
                     <div className="flex items-start gap-3">
                       {r.isUpload ? (
-                        <File aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-muted" />
+                        <UploadIcon kind={r.fileKind} />
                       ) : (
                         <FileText aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
                       )}
@@ -223,7 +223,7 @@ export default function WorkspaceList({
                         )}
                         {r.isUpload || r.isTemplate || r.editing ? (
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[15px] leading-[1.5] text-muted">
-                            {r.isUpload ? <span>{w.upload}</span> : null}
+                            {r.fileKind ? <span>{r.fileKind}</span> : null}
                             {r.isTemplate ? <span>{w.template}</span> : null}
                             {r.editing ? (
                               <span className="inline-flex items-center gap-1 font-medium text-primary">
@@ -285,4 +285,10 @@ export default function WorkspaceList({
       )}
     </div>
   );
+}
+
+/** An upload's icon by its kind, so a spreadsheet and a PDF of the same name look different in the list. */
+function UploadIcon({ kind }: { kind: string | null }) {
+  const Icon = kind === "Excel file" || kind === "CSV file" ? FileSpreadsheet : kind === "Picture" ? FileImage : kind === "PowerPoint file" ? Presentation : File;
+  return <Icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-muted" />;
 }

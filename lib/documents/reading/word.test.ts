@@ -63,8 +63,11 @@ describe("reading Rahat's own Word downloads back", () => {
     const read = await roundTrip(reportCard());
     if (!read.ok) throw new Error(read.problem);
     const all = nodes(read.body);
-    expect(all.some((n) => n.type === "tableCell" && n.attrs?.colspan === 3)).toBe(true);
-    expect(all.some((n) => n.type === "tableCell" && n.attrs?.rowspan === 2)).toBe(true);
+    const cell = (n: J) => n.type === "tableCell" || n.type === "tableHeader";
+    expect(all.some((n) => cell(n) && n.attrs?.colspan === 3)).toBe(true);
+    expect(all.some((n) => cell(n) && n.attrs?.rowspan === 2)).toBe(true);
+    // The header row comes back as header cells, so its grey shade is kept (found in the browser check of pull request 6).
+    expect(all.some((n) => n.type === "tableHeader")).toBe(true);
     const pictures = all.filter((n) => n.type === "image");
     expect(pictures).toHaveLength(1);
     expect(String(pictures[0]!.attrs?.src)).toMatch(/^data:image\/(png|jpeg);base64,/);

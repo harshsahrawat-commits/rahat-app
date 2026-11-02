@@ -226,7 +226,7 @@ export const FILE_WORDS = {
   moreSlides: (n: number) => (n === 1 ? "1 more slide is in the file." : `${n} more slides are in the file.`),
   textCut: "Showing the first part of this file. Open the file for the rest.",
   makeDocument: "Make a Rahat document",
-  makeNote: "Makes a Rahat document from this file, to edit, share and download. This file stays as it is, beside it.",
+  makeNote: "Make a Rahat document from this file to edit, share and download it in Rahat. This file stays as it is, beside it.",
   notWord: "Only a Word file (.docx) can be made into a Rahat document.",
   notYourUpload: "Only the person who uploaded this file can make a Rahat document from it. Open the file, save it, and upload your own copy.",
   wordTooLarge: "This Word file is too large for one Rahat document. Split it into two in Word, then upload each part.",
