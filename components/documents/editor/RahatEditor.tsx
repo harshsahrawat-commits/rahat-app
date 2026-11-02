@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
+import { openingSelection } from "@/lib/documents/editor/opening";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { plainBody } from "@/lib/documents/editor/plain-body";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
@@ -58,12 +59,23 @@ type Props = {
   onReady?: (handle: EditorHandle) => void;
 };
 
+/**
+ * The cursor at the start of the page's first line of text, never on the
+ * letterhead: one selected as the page opens is replaced by the first letter
+ * typed before the browser reports a click (lib/documents/editor/opening.ts).
+ */
+function openAtFirstLine(editor: Editor) {
+  const at = openingSelection(editor.state.doc);
+  if (at) editor.view.dispatch(editor.state.tr.setSelection(at).setMeta("addToHistory", false));
+}
+
 function handleFor(editor: Editor): EditorHandle {
   return {
     // A plain copy: ProseMirror's attributes cannot be sent to a server action as they are.
     getBody: () => plainBody(editor.getJSON()),
     setBody: (body) => {
       editor.commands.setContent(body, { emitUpdate: false });
+      openAtFirstLine(editor);
     },
     selection: () => {
       const { from, to, empty } = editor.state.selection;
@@ -106,6 +118,7 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
       },
       transformPastedHTML: cleanWordHtml,
     },
+    onCreate: ({ editor: made }) => openAtFirstLine(made),
     onUpdate: () => changed.current?.(),
   });
 

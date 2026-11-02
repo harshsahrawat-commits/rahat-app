@@ -90,6 +90,8 @@ export default function LookManager({
   const [font, setFont] = useState<DocumentFont>(saved.font);
   const [prefix, setPrefix] = useState(saved.prefix);
   const [invalid, setInvalid] = useState<SetupField | null>(null);
+  // The logos as last saved, so "Uploaded. Press Save to keep it." goes once they are kept.
+  const [kept, setKept] = useState({ logo: saved.logo?.fileId ?? null, boardLogo: saved.boardLogo?.fileId ?? null });
   const action = useSetupAction();
   const formError = useId();
 
@@ -117,6 +119,7 @@ export default function LookManager({
           prefix,
         });
         setInvalid(result.ok ? null : (result.field ?? null));
+        if (result.ok) setKept({ logo: logo?.fileId ?? null, boardLogo: boardLogo?.fileId ?? null });
         return result;
       },
       { doneMessage: copy.saved },
@@ -179,6 +182,7 @@ export default function LookManager({
               label={words.logo}
               hint={words.logoHint}
               logo={logo}
+              kept={kept.logo}
               onChange={setLogo}
               copy={copy}
               saveError={invalid === "logo" ? action.error : null}
@@ -190,6 +194,7 @@ export default function LookManager({
                 label={words.boardLogo}
                 hint={words.boardLogoNote}
                 logo={boardLogo}
+                kept={kept.boardLogo}
                 onChange={setBoardLogo}
                 copy={copy}
                 saveError={invalid === "boardLogo" ? action.error : null}
@@ -269,6 +274,7 @@ function LogoField({
   label,
   hint,
   logo,
+  kept,
   onChange,
   copy,
   saveError,
@@ -278,6 +284,8 @@ function LogoField({
   label: string;
   hint: string;
   logo: Logo;
+  /** The logo's file as last saved; the upload's note shows only until the logo on screen is kept. */
+  kept: string | null;
   onChange: (logo: Logo) => void;
   copy: DocumentsCopy;
   saveError: string | null;
@@ -309,6 +317,7 @@ function LogoField({
   }
 
   const shown = error ?? saveError;
+  const waiting = note !== null && !shown && logo !== null && logo.fileId !== kept;
   return (
     <div className="flex min-w-0 flex-col gap-2" role="group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`}>
       <p id={`${id}-label`} className="text-[15px] font-medium text-text">
@@ -359,8 +368,8 @@ function LogoField({
           {shown}
         </p>
       ) : null}
-      <p role="status" className={note && !shown ? NOTE : "sr-only"}>
-        {note && !shown ? note : ""}
+      <p role="status" className={waiting ? NOTE : "sr-only"}>
+        {waiting ? note : ""}
       </p>
     </div>
   );

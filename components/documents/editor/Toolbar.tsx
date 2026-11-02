@@ -184,7 +184,8 @@ export default function Toolbar({ editor }: { editor: Editor }) {
         <ToolButton
           icon={<Landmark {...ICON} />}
           label="Letterhead"
-          onClick={() => chain().insertContentAt(0, { type: "letterhead" }).run()}
+          // The cursor stays where it was, so the next letter typed is not put in the letterhead's place.
+          onClick={() => chain().insertContentAt(0, { type: "letterhead" }, { updateSelection: false }).run()}
           disabled={state.hasLetterhead}
         />
         <input
