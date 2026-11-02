@@ -95,6 +95,29 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
     }
   });
 
+  // Found in the browser check of pull request 5 (2 November 2026): an empty
+  // table row printed as a sliver. A blank line and an empty row keep one
+  // line's height, as on the editor's page; measured where each word sits.
+  it.skipIf(!hasPdftotext)("keeps a blank line and an empty table row one line tall", { timeout: 60_000 }, async () => {
+    const para = (text?: string) => (text ? { type: "paragraph", content: [{ type: "text", text }] } : { type: "paragraph" });
+    const row = (text?: string) => ({ type: "tableRow", content: [{ type: "tableCell", content: [para(text)] }] });
+    /** How far down the page the word "Below" sits, in points. */
+    const below = async (content: object[]) => {
+      const pdf = await printPdf(await printablePage({ title: "Lines", body: { type: "doc", content }, font: "tinos" }));
+      const dir = mkdtempSync(path.join(tmpdir(), "rahat-print-"));
+      writeFileSync(path.join(dir, "out.pdf"), pdf);
+      const html = execFileSync("pdftotext", ["-bbox", path.join(dir, "out.pdf"), "-"], { encoding: "utf8" });
+      const y = html.match(/yMin="([\d.]+)"[^>]*>Below</)?.[1];
+      expect(y).toBeDefined();
+      return Number(y);
+    };
+    // 12 pt text at a line height of 1.4 is 16.8 points a line.
+    const gap = (await below([para("Above"), para(), para("Below")])) - (await below([para("Above"), para("Below")]));
+    expect(gap).toBeGreaterThan(16);
+    const table = (middle?: string) => [{ type: "table", content: [row("Name"), row(middle), row("Fee")] }, para("Below")];
+    expect(Math.abs((await below(table())) - (await below(table("Ravi"))))).toBeLessThan(1);
+  });
+
   it("asks nothing of the network, even for a page that tries", { timeout: 60_000 }, async () => {
     let asked = 0;
     const server = createServer((_req, res) => {

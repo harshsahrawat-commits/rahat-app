@@ -57,6 +57,10 @@ table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 0 0
 td, th { border: 1px solid currentColor; padding: 4px 6px; vertical-align: top; min-width: 2em; }
 th { font-weight: 700; text-align: left; background: ${PAGE.headerCell}; }
 td > p, th > p { margin: 0; }
+/* An empty line keeps one line's height, as on the editor's page, where
+   ProseMirror puts a line break inside every empty block. Without it a blank
+   line left for spacing, or an empty table row, shrinks to nothing on paper. */
+p:empty, h1:empty, h2:empty, h3:empty { min-height: 1lh; }
 tr { break-inside: avoid; }
 img.rahat-picture { display: block; max-width: 100%; height: auto; margin: 0.4em 0; }
 .rahat-page-break { break-after: page; height: 0; margin: 0; }
