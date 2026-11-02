@@ -124,7 +124,9 @@ describe("the document fonts", () => {
     const migration = readFileSync("supabase/migrations/20261101200000_documents_core.sql", "utf8");
     expect(migration).toContain("font in ('tinos', 'carlito', 'arimo', 'caladea')");
     expect(Object.keys(DOCUMENT_FONTS)).toEqual(["tinos", "carlito", "arimo", "caladea"]);
-    expect(fontStack("tinos")).toBe('"Times New Roman", Tinos, "Liberation Serif", "Noto Sans Devanagari", "Nirmala UI", Mangal, serif');
+    expect(fontStack("tinos")).toBe('"Times New Roman", "Rahat Doc Tinos", "Noto Sans Devanagari", "Rahat Doc Devanagari", "Nirmala UI", Mangal, serif');
+    // Caladea has no rupee sign, so Tinos stands behind it.
+    expect(fontStack("caladea")).toBe('Cambria, "Rahat Doc Caladea", "Rahat Doc Tinos", "Noto Sans Devanagari", "Rahat Doc Devanagari", "Nirmala UI", Mangal, serif');
     expect(isDocumentFont("lexend")).toBe(false);
   });
 });

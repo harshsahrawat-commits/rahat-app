@@ -6,6 +6,144 @@
  * footer) are drawn here; the toolbar is Tailwind in Toolbar.tsx.
  */
 
+/*
+ * The document fonts (lib/documents/fonts.ts): Rahat's fixed-weight cuts of
+ * the metric twins, made by scripts/fonts/build-document-fonts.py. A browser
+ * fetches one only when the computer lacks the real font (Times New Roman,
+ * Calibri, Arial, Cambria) or the page holds Hindi; the PDF printer embeds
+ * the same files (lib/documents/print/print-fonts.ts), so a line breaks in
+ * the same place on screen and on paper.
+ */
+@font-face {
+  font-family: "Rahat Doc Tinos";
+  src: url("../../../fonts/documents/tinos-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Tinos";
+  src: url("../../../fonts/documents/tinos-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Tinos";
+  src: url("../../../fonts/documents/tinos-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Tinos";
+  src: url("../../../fonts/documents/tinos-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Sans C";
+  src: url("../../../fonts/documents/carlito-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Sans C";
+  src: url("../../../fonts/documents/carlito-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Sans C";
+  src: url("../../../fonts/documents/carlito-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Sans C";
+  src: url("../../../fonts/documents/carlito-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Arimo";
+  src: url("../../../fonts/documents/arimo-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Arimo";
+  src: url("../../../fonts/documents/arimo-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Arimo";
+  src: url("../../../fonts/documents/arimo-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Arimo";
+  src: url("../../../fonts/documents/arimo-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Caladea";
+  src: url("../../../fonts/documents/caladea-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Caladea";
+  src: url("../../../fonts/documents/caladea-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Caladea";
+  src: url("../../../fonts/documents/caladea-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Caladea";
+  src: url("../../../fonts/documents/caladea-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Rahat Doc Devanagari";
+  src: url("../../../fonts/documents/devanagari-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: fallback;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Rahat Doc Devanagari";
+  src: url("../../../fonts/documents/devanagari-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: fallback;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF, U+200C-200D, U+25CC;
+}
+
+
 .rahat-desk {
   display: flex;
   justify-content: center;
@@ -109,10 +247,11 @@
   min-width: 2em;
 }
 
+/* The header cell's grey is the printed page's too (lib/documents/print/page.ts). */
 .rahat-page th {
   font-weight: 700;
   text-align: left;
-  background: var(--color-bg);
+  background: #F2F2F2;
 }
 
 .rahat-page td > p,

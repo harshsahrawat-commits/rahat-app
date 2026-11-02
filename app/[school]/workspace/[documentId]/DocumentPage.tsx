@@ -20,6 +20,10 @@
  * older version is looked at in place of the page, and brought back by
  * whoever is editing; the version it replaces stays in Versions.
  *
+ * Download (DownloadMenu.tsx, pull request 5) gives the newest saved
+ * version as a PDF, a Word file or plain text, saving the editor's last
+ * words first.
+ *
  * Every rule (who may edit, the lock, the version check) is the database's;
  * the page only asks and says what came back, through
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
@@ -49,6 +53,7 @@ import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/read
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
 import { WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
 import { fileWords } from "@/lib/documents/workspace-view";
+import DownloadMenu from "./DownloadMenu";
 import ShareDialog from "./ShareDialog";
 import SidePanel from "./SidePanel";
 
@@ -359,6 +364,14 @@ export default function DocumentPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isDocument && !deleted ? (
+            <DownloadMenu
+              schoolId={view.schoolId}
+              documentId={documentId}
+              saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve())}
+              onProblem={setProblem}
+            />
+          ) : null}
           {view.access === "own" && !deleted ? (
             <Button type="button" variant="secondary" onClick={() => setShareOpen(true)}>
               {w.share}

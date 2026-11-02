@@ -41,6 +41,17 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "3mb" },
   },
+  // A Workspace document's PDF is printed by headless Chromium on a Vercel
+  // Function (lib/documents/print/pdf.ts). @sparticuz/chromium finds its
+  // packed browser by its own folder, so it and puppeteer-core stay out of
+  // the server bundle, and the download route's function is given the packed
+  // browser and the document fonts, which no import names, so the build's
+  // file tracing would leave them behind. The key is a picomatch pattern of
+  // the route's path, so its brackets are escaped (Next.js, "output").
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  outputFileTracingIncludes: {
+    "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+  },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as
   // pages of their own. Config redirects run before middleware, so a signed-out

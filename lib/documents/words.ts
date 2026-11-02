@@ -6,6 +6,7 @@
  */
 
 import type { DocumentsRefusal } from "./operations";
+import type { DownloadKind } from "./print/downloads";
 import { COMMENT_MAX, DELETED_DAYS, TITLE_MAX, UPLOADS_AT_ONCE, VERSION_NAME_MAX, type ShareAccess, type UploadProblem } from "./rules";
 
 /**
@@ -107,7 +108,6 @@ export const WORKSPACE_WORDS = {
   renameLabel: "The document's name",
   saveName: "Save name",
   cancel: "Cancel",
-  download: "Download",
   doneEditing: "Done editing",
   edit: "Edit",
   youEdit: "You are editing. Colleagues can read and comment.",
@@ -165,6 +165,28 @@ export const WORKSPACE_WORDS = {
   shareNote: "Only your school's current staff can be added. They find it under Shared with me. No parent, and nobody else, can open it.",
   done: "Done",
   you: "You",
+} as const;
+
+/**
+ * The document page's Download menu and what the download route answers
+ * (app/api/documents/[documentId]/download/route.ts; the documents' core,
+ * pull request 5).
+ */
+export const DOWNLOAD_WORDS = {
+  menu: "Download",
+  kinds: {
+    pdf: { label: "PDF", note: "To print or send" },
+    docx: { label: "Word", note: "To edit on a computer" },
+    txt: { label: "Plain text", note: "The words only" },
+  } satisfies Record<DownloadKind, { label: string; note: string }>,
+  newest: "The newest saved version.",
+  preparing: "Preparing the file…",
+  signIn: "Your sign-in has ended. Sign in again, then try once more.",
+  gone: "This document is not there any more, or you cannot open it.",
+  upload: "An uploaded file is kept as it is. Open the file to read or save it.",
+  deleted: "This document is in the Deleted list. Put it back to download it.",
+  tooMany: "Too many downloads at once. Wait a moment, then try again.",
+  failed: "Rahat could not make the file just now. Try again in a moment.",
 } as const;
 
 const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });

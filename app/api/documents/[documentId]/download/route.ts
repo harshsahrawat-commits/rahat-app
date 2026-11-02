@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import { resolveApiSession } from "@/lib/supabase/api-session";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { readDocument, readDocumentFont } from "@/lib/documents/reads";
+import { attachmentHeader, DOWNLOAD_KINDS, downloadName, isDownloadKind, type DownloadKind } from "@/lib/documents/print/downloads";
+import { printablePage } from "@/lib/documents/print/page";
+import { printPdf } from "@/lib/documents/print/pdf";
+import { documentPlainText } from "@/lib/documents/print/text";
+import { documentWord } from "@/lib/documents/print/word";
+import { DOWNLOAD_WORDS as words } from "@/lib/documents/words";
+import { isUuid } from "@/lib/school/sessions";
+
+export const runtime = "nodejs";
+// A cold function unpacks Chromium (about three seconds) before the first print.
+export const maxDuration = 60;
+
+// Printing starts a browser tab, so one person's downloads are kept to a
+// steady pace: more than anyone clicks, fewer than a script would send.
+const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+
+/**
+ * GET /api/documents/<id>/download?school=<id>&as=pdf|docx|txt — a Workspace
+ * document's newest saved version as a PDF, a Word file or plain text (the
+ * documents' core, pull request 5).
+ *
+ * A read, so a route and not a server action, as /api/notices/reach is. The
+ * document is read through the caller's own client, so the database decides
+ * who may download it, exactly as it decides who may open it: the owner,
+ * the colleagues it is shared with, and nobody else. A deleted document is
+ * put back before it is downloaded, and an uploaded file is opened as it is
+ * ("Open the file"), never remade. Nothing is stored: each download is made
+ * afresh from the saved version, and issuing (pull request 10) is what
+ * prints a document once and keeps it.
+ */
+export async function GET(req: Request, { params }: { params: Promise<{ documentId: string }> }) {
+  const session = await resolveApiSession(req);
+  if (!session) return problem(words.signIn, 401);
+
+  const { documentId } = await params;
+  const url = new URL(req.url);
+  const school = url.searchParams.get("school") ?? "";
+  const kind = url.searchParams.get("as");
+  if (!isUuid(documentId) || !isUuid(school) || !isDownloadKind(kind)) return problem(words.gone, 400);
+
+  const limit = limiter.check(session.user.id);
+  if (!limit.ok) {
+    return problem(words.tooMany, 429, { "Retry-After": String(Math.max(1, Math.ceil(limit.retryAfterMs / 1000))) });
+  }
+
+  let view, font;
+  try {
+    [view, font] = await Promise.all([
+      readDocument(session.supabase, { schoolId: school, documentId, userId: session.user.id }),
+      readDocumentFont(session.supabase, school),
+    ]);
+  } catch (error) {
+    limiter.forget(session.user.id);
+    console.error("[documents/download] read failed:", error);
+    return problem(words.failed, 502);
+  }
+  if (!view) return problem(words.gone, 404);
+  if (view.kind === "upload") return problem(words.upload, 409);
+  if (view.deletedAt) return problem(words.deleted, 409);
+
+  try {
+    const bytes = await make(kind, { title: view.title, body: view.body, font });
+    return new Response(new Uint8Array(bytes), {
+      status: 200,
+      headers: {
+        "Content-Type": DOWNLOAD_KINDS[kind].type,
+        "Content-Disposition": attachmentHeader(downloadName(view.title, kind)),
+        "Cache-Control": "private, no-store",
+      },
+    });
+  } catch (error) {
+    console.error(`[documents/download] making the ${kind} failed:`, error);
+    return problem(words.failed, 502);
+  }
+}
+
+async function make(kind: DownloadKind, d: Parameters<typeof documentWord>[0]): Promise<Uint8Array> {
+  if (kind === "pdf") return printPdf(await printablePage(d));
+  if (kind === "docx") return documentWord(d);
+  return new TextEncoder().encode(documentPlainText(d.body));
+}
+
+/** A refusal the page shows as it is; about one person's document, so never cached. */
+function problem(error: string, status: number, headers: Record<string, string> = {}) {
+  return NextResponse.json({ ok: false, error }, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
+}
