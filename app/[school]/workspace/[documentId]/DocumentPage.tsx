@@ -234,7 +234,8 @@ export default function DocumentPage({
   /** Save as a template: what is on screen is saved first, then kept as a template in My documents. */
   const keepAsTemplate = () =>
     run("template", async () => {
-      if (mode === "editing") await saving.saveNow();
+      // Words that could not be saved would be missing from the template: the saving line says why.
+      if (mode === "editing" && !(await saving.saveNow())) return;
       const made = await saveWorkspaceDocumentAsTemplate(school, { documentId });
       if (made.ok) setTemplateId(made.value);
       else setProblem(made.error);

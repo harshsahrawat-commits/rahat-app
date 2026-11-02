@@ -28,7 +28,7 @@ import {
 } from "@/app/actions/setup-layouts";
 import { FIELD_GROUPS, FIELDS } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
-import type { HpcStage } from "@/lib/documents/hpc";
+import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
 import type { LetterheadView } from "@/lib/documents/look";
 import type { Json } from "@/lib/supabase/database.types";
@@ -184,6 +184,36 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     );
   }
 
+  // Starting again replaces the admin's changes, so none still waiting may be
+  // saved over Rahat's card; the page then shows Rahat's card in the editor,
+  // which takes a new body only through setBody.
+  function startAgain() {
+    action.run(async () => {
+      if (timer.current) clearTimeout(timer.current);
+      dirty.current = false;
+      if (running.current) await running.current;
+      dirty.current = false;
+      const done = await putRahatsCardBack(school, { layoutId: shown.layoutId! });
+      if (done.ok) {
+        handle.current?.setBody(hpcLayoutBody(stage) as Body);
+        setSaveState("idle");
+        setSaveError(null);
+      }
+      return done;
+    });
+  }
+
+  // Make changes opens the draft. A page opened at one version (?version=)
+  // keeps showing that version on a refresh, so it goes to the stage's own
+  // page, which shows the draft.
+  function makeChanges() {
+    action.run(() => startReportCardChanges(school, { stage }), {
+      onDone: () => {
+        if (new URLSearchParams(window.location.search).has("version")) window.location.assign(`/${school}/admin/documents/report-cards/${stage}`);
+      },
+    });
+  }
+
   const groups = FIELD_GROUPS.map((g) => ({ group: g, fields: FIELDS.filter((f) => f.group === g) }));
   const saveLine = saveState === "saving" ? words.saving : saveState === "saved" ? words.saved : saveState === "failed" ? (saveError ?? words.notSaved) : null;
 
@@ -242,7 +272,7 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
                     pendingLabel={words.starting}
                     pending={action.pending}
                     primary={false}
-                    onYes={() => action.run(() => putRahatsCardBack(school, { layoutId: shown.layoutId! }))}
+                    onYes={startAgain}
                   />
                 </>
               ) : shown.kind === "retired" ? (
@@ -251,7 +281,7 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
                 </PrimaryButton>
               ) : (
                 <>
-                  <PrimaryButton type="button" busy={action.pending} onClick={() => action.run(() => startReportCardChanges(school, { stage }))}>
+                  <PrimaryButton type="button" busy={action.pending} onClick={makeChanges}>
                     {action.pending ? words.starting : words.makeChanges}
                   </PrimaryButton>
                   {shown.kind === "rahat" && !hasActive ? (

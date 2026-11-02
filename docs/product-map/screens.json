@@ -3463,13 +3463,13 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:254"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:284"
     },
     {
      "label": "Use this card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:258"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:288"
     },
     {
      "label": "Typing in a draft",
@@ -3481,7 +3481,7 @@
      "label": "Put a record here, then a record",
      "does": "Puts the record's chip where the cursor is; saved with the page",
      "calls": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:291"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:321"
     },
     {
      "label": "Put these changes in use, then Yes, put them in use",
@@ -3493,13 +3493,13 @@
      "label": "Start again from Rahat's card, then Yes, start again",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:245"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:275"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:249"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:279"
     }
    ],
    "leadsTo": [
@@ -3507,13 +3507,13 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:193"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:223"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:350",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
@@ -12324,19 +12324,19 @@
      "label": "Save as a template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:238"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:239"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:335"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:336"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:278"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:279"
     },
     {
      "label": "Download, then PDF, Word or Plain text",
@@ -12366,7 +12366,7 @@
      "label": "Open the original",
      "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:287"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:288"
     },
     {
      "label": "Comment, Send reply",
@@ -12384,13 +12384,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:261"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:262"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:582"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:583"
     },
     {
      "label": "Share, access, Remove",
@@ -12422,20 +12422,20 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:319"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:320"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:489",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:490",
      "toNote": "/[school]/workspace/<the copy's id>"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:479",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:480",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {

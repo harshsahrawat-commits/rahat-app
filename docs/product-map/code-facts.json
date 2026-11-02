@@ -4048,7 +4048,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:193",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:223",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -4058,7 +4058,17 @@
      "kind": "link",
      "written": "/${school}/admin/documents/report-cards/${stage}?version=${v.id}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:350",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/documents/report-cards/[stage]"
+     ]
+    },
+    {
+     "kind": "assign",
+     "written": "/${school}/admin/documents/report-cards/${stage}",
+     "pattern": "/*/admin/documents/report-cards/*",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:212",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
@@ -24294,7 +24304,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:319",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:320",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -24304,7 +24314,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:479",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:480",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -24314,7 +24324,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:489",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:490",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
