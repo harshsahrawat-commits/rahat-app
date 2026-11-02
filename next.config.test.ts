@@ -102,3 +102,23 @@ describe("next.config server actions — room for a whole document", () => {
     expect(3 * 1024 * 1024).toBeLessThan(4.5 * 1000 * 1000);
   });
 });
+
+// The PDF printer's files reach the download route's function (#334; the
+// documents' core, pull request 5): Next.js matches each key with picomatch
+// against the route's path, as next/dist/build/collect-build-traces.js does,
+// so a key with unescaped brackets matches nothing and the function ships
+// without Chromium.
+describe("next.config file tracing — the PDF printer", () => {
+  it("gives the download route the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
+    const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
+    const route = "/api/documents/[documentId]/download";
+    expect(existsSync(path.join(ROOT, "app", route, "route.ts"))).toBe(true);
+    const includes = Object.entries(nextConfig.outputFileTracingIncludes ?? {})
+      .filter(([glob]) => picomatch(glob, { dot: true, contains: true })(route))
+      .flatMap(([, files]) => files);
+    expect(includes).toEqual(["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"]);
+    expect(existsSync(path.join(ROOT, "node_modules/@sparticuz/chromium/bin/chromium.br"))).toBe(true);
+    expect(existsSync(path.join(ROOT, "fonts/documents/tinos-400.woff2"))).toBe(true);
+    expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(["@sparticuz/chromium", "puppeteer-core"]));
+  });
+});

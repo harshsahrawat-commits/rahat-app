@@ -1,0 +1,29 @@
+// The download kinds' file names and the header that saves them (downloads.ts).
+
+import { describe, expect, it } from "vitest";
+import { attachmentHeader, downloadName, isDownloadKind, nameFromHeader } from "./downloads";
+
+describe("the file's name", () => {
+  it("is the document's title without the characters a computer refuses in a name, with its extension", () => {
+    expect(downloadName("PTM letter, Term 2", "pdf")).toBe("PTM letter, Term 2.pdf");
+    expect(downloadName('Fees: 8/B "final" <v2>?', "docx")).toBe("Fees 8 B final v2.docx");
+    expect(downloadName("  ...  ", "txt")).toBe("Document.txt");
+    expect(downloadName("x".repeat(150), "pdf")).toBe(`${"x".repeat(100)}.pdf`);
+    expect(downloadName("वार्षिक खेल दिवस", "pdf")).toBe("वार्षिक खेल दिवस.pdf");
+  });
+
+  it("travels in the header exactly, Hindi included, with an English-letters copy for old browsers", () => {
+    const header = attachmentHeader("वार्षिक खेल दिवस (2026).pdf");
+    expect(header.startsWith('attachment; filename="')).toBe(true);
+    expect(header).not.toMatch(/filename="[^"]*[^\x20-\x7e]/);
+    expect(nameFromHeader(header)).toBe("वार्षिक खेल दिवस (2026).pdf");
+    expect(nameFromHeader('attachment; filename="plain.txt"')).toBe("plain.txt");
+    expect(nameFromHeader(null)).toBeNull();
+  });
+
+  it("knows only the three kinds", () => {
+    expect(["pdf", "docx", "txt"].every(isDownloadKind)).toBe(true);
+    expect(isDownloadKind("exe")).toBe(false);
+    expect(isDownloadKind("toString")).toBe(false);
+  });
+});

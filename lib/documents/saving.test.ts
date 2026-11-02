@@ -247,7 +247,8 @@ describe("savedAtWords", () => {
 
 describe("in the browser", () => {
   // The saving line, its words and the Workspace's pages run in the browser, so nothing they
-  // import may reach the server's cookies; the server actions they call stay on the server.
+  // import may reach the server's cookies or the PDF printer; the server actions they call
+  // stay on the server.
   const files = (start: string, seen = new Set<string>()): Set<string> => {
     if (seen.has(start)) return seen;
     seen.add(start);
@@ -276,6 +277,8 @@ describe("in the browser", () => {
     ]) {
       const reached = [...files(start)];
       expect(reached.filter((f) => f === "next/headers" || f.startsWith("lib/supabase/"))).toEqual([]);
+      // Nor the printer, which reads the font files and starts Chromium: only the download kinds' names.
+      expect(reached.filter((f) => f.startsWith("lib/documents/print/") && f !== "lib/documents/print/downloads.ts")).toEqual([]);
     }
     expect(COULDNT_REACH).toBe(SERVER_COULDNT_REACH);
   });
