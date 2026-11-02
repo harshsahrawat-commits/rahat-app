@@ -1,7 +1,10 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COULDNT_REACH as SERVER_COULDNT_REACH } from "@/lib/supabase/access";
 import { DocumentSaver, RETRY_AFTER_MS, SAVE_AFTER_PAUSE_MS, SAVE_AT_LEAST_EVERY_MS, type SavingState } from "./saving";
 import { BODY_MAX_BYTES, LOCK_RENEW_SECONDS } from "./rules";
-import { DOCUMENTS_WORDS, savedAtWords } from "./words";
+import { COULDNT_REACH, DOCUMENTS_WORDS, savedAtWords } from "./words";
 
 /**
  * Saving as you type: when a save goes, what it builds on, and what each
@@ -211,5 +214,34 @@ describe("savedAtWords", () => {
   it("says the time in India", () => {
     expect(savedAtWords(new Date("2026-11-02T05:12:00Z"))).toBe("Saved at 10:42 am");
     expect(savedAtWords(null)).toBe("Saved");
+  });
+});
+
+describe("in the browser", () => {
+  // The saving line and its words run in the browser (components/documents/editor/useDocumentSaving.ts),
+  // so nothing they import may reach the server's cookies; the server actions they call stay on the server.
+  const files = (start: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(start)) return seen;
+    seen.add(start);
+    const text = readFileSync(start, "utf8");
+    // A server action file reaches the browser only as a reference to call.
+    if (/^\s*["']use server["']/.test(text)) return seen;
+    for (const m of text.matchAll(/^import\s+(?!type\b)[^"']*["']([^"']+)["']/gm)) {
+      const spec = m[1]!;
+      if (spec === "next/headers") seen.add("next/headers");
+      const base = spec.startsWith("@/") ? spec.slice(2) : spec.startsWith(".") ? join(dirname(start), spec) : null;
+      if (!base) continue;
+      const file = [`${base}.ts`, `${base}.tsx`, join(base, "index.ts")].find((f) => existsSync(f));
+      if (file) files(file, seen);
+    }
+    return seen;
+  };
+
+  it("imports nothing that reads the server's cookies, and says the same as the server when Rahat can't be reached", () => {
+    for (const start of ["lib/documents/saving.ts", "lib/documents/words.ts", "components/documents/editor/useDocumentSaving.ts"]) {
+      const reached = [...files(start)];
+      expect(reached.filter((f) => f === "next/headers" || f.startsWith("lib/supabase/"))).toEqual([]);
+    }
+    expect(COULDNT_REACH).toBe(SERVER_COULDNT_REACH);
   });
 });

@@ -5,9 +5,15 @@
  * 4); the words are settled here so every screen says the same thing.
  */
 
-import { COULDNT_REACH } from "@/lib/supabase/access";
 import type { DocumentsRefusal } from "./operations";
 import { COMMENT_MAX, TITLE_MAX, UPLOADS_AT_ONCE, VERSION_NAME_MAX, type UploadProblem } from "./rules";
+
+/**
+ * The same words as COULDNT_REACH in lib/supabase/access.ts, written out
+ * here because the editor's saving line shows them in the browser, and that
+ * file reads the server's cookies (a test keeps the two the same).
+ */
+export const COULDNT_REACH = "Couldn't reach Rahat just now. Try again.";
 
 export const DOCUMENTS_WORDS = {
   signIn: "Your sign-in has ended. Sign in again, then try once more.",
