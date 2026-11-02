@@ -383,7 +383,7 @@ export default function DocumentPage({
       </div>
 
       {/* A refusal sits under the header, full width, so the buttons beside the title keep their place. */}
-      {mode === "stopped" || ((mode === "editing" || (mode === "reading" && edited)) && savingNeedsYou(saving.state)) ? (
+      {(mode === "stopped" && !copyId) || ((mode === "editing" || (mode === "reading" && edited)) && savingNeedsYou(saving.state)) ? (
         <SavingStatus state={saving.state} />
       ) : null}
 
@@ -459,7 +459,7 @@ export default function DocumentPage({
               {looking ? (
                 <div className="flex flex-col gap-4">
                   <div className={`${BANNER} bg-primary-tint text-text`}>
-                    <p className="min-w-0 flex-1">{w.lookingAt(whenInWords(looking.entry.savedAt))}</p>
+                    <p className="min-w-0 flex-1">{w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}</p>
                     <div className="flex flex-wrap gap-2">
                       {mode === "editing" ? (
                         <Button type="button" busy={busy === "bring"} onClick={bringBack}>
@@ -476,7 +476,7 @@ export default function DocumentPage({
                     body={looking.body}
                     editable={false}
                     font={font}
-                    label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt))}`}
+                    label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
                   />
                 </div>
               ) : null}

@@ -136,7 +136,8 @@ export const WORKSPACE_WORDS = {
   named: "Named",
   lookAtIt: "Look at it",
   lookingNow: "Looking at it",
-  lookingAt: (when: string) => `You are looking at the version of ${when}.`,
+  lookingAt: (when: string, name: string | null = null) =>
+    name ? `You are looking at the version "${name}", saved ${when}.` : `You are looking at the version of ${when}.`,
   backToNewest: "Back to the newest",
   bringBack: "Bring this version back",
   broughtBack: "That version is now the newest. The one before it is kept in Versions.",
