@@ -37,7 +37,14 @@ export type SetupField =
   // The school calendar (20261030140000)
   | "saturdays"
   | "classes"
-  | "marksDue";
+  | "marksDue"
+  // School set-up › Documents (the documents' core, pull request 7)
+  | "preset"
+  | "lines"
+  | "logo"
+  | "boardLogo"
+  | "font"
+  | "prefix";
 
 export type SetupResult =
   | { ok: true; id?: string }

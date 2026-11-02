@@ -99,6 +99,7 @@ const SHORT = {
   "/parent/memory": "My memory (parent)",
   "/[school]/admin/teaching": "Who teaches what",
   "/[school]/admin/settings": "Settings",
+  "/[school]/admin/documents": "Document look",
   "/[school]/admin/guide": "Welcome guide",
   "/[school]/admin/[area]": "Any other set-up address",
   // A new screen goes last. Each screen outside the page's first layout (template.html, LAYOUT) has a row of

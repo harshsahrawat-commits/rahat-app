@@ -4,7 +4,8 @@
  * The editor's toolbar (docs/documents-plan.md, decision 6): every icon has
  * its word beside it, as the design system asks (docs/product-look.md,
  * "Icons"). The table's own actions appear in a second row while the cursor
- * is in a table, so the first row stays short.
+ * is in a table, so the first row stays short. Letterhead puts the school's
+ * letterhead (School set-up › Documents) at the top of the page, once.
  */
 
 import { useRef, useState, type ReactNode } from "react";
@@ -16,6 +17,7 @@ import {
   Columns3,
   ImagePlus,
   Italic,
+  Landmark,
   List,
   ListOrdered,
   Minus,
@@ -105,6 +107,14 @@ export default function Toolbar({ editor }: { editor: Editor }) {
             : "paragraph") as Style,
       align: ((["center", "right", "justify"] as const).find((a) => e.isActive({ textAlign: a })) ?? "left") as Align,
       inTable: e.isActive("table"),
+      // The letterhead heads the page once; Rahat puts it at the top.
+      hasLetterhead: (() => {
+        let found = false;
+        e.state.doc.forEach((n) => {
+          if (n.type.name === "letterhead") found = true;
+        });
+        return found;
+      })(),
       canMerge: e.can().mergeCells(),
       canSplit: e.can().splitCell(),
     }),
@@ -171,6 +181,12 @@ export default function Toolbar({ editor }: { editor: Editor }) {
         <ToolButton icon={<ImagePlus {...ICON} />} label="Picture" onClick={() => pictureInput.current?.click()} />
         <ToolButton icon={<Minus {...ICON} />} label="Divider" onClick={() => chain().setHorizontalRule().run()} />
         <ToolButton icon={<SeparatorHorizontal {...ICON} />} label="Page break" onClick={() => chain().insertContent({ type: "pageBreak" }).run()} />
+        <ToolButton
+          icon={<Landmark {...ICON} />}
+          label="Letterhead"
+          onClick={() => chain().insertContentAt(0, { type: "letterhead" }).run()}
+          disabled={state.hasLetterhead}
+        />
         <input
           ref={pictureInput}
           type="file"

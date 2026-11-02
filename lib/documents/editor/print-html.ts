@@ -8,9 +8,10 @@
  * renderer, which needs no browser, so every block prints as the editor
  * draws it, with four exceptions for paper: a page break is an empty mark
  * where the next page starts, not the "Page break" label; a field chip prints
- * its label in square brackets, as the plain-text download writes it; and
- * the letterhead's and the issue footer's places print nothing until the
- * school's look (pull request 7) and issuing (pull request 10) fill them.
+ * its label in square brackets, as the plain-text download writes it; the
+ * letterhead prints the school's (School set-up › Documents, pull request 7;
+ * lib/documents/look.ts), or nothing when none is given; and the issue
+ * footer's place prints nothing until issuing (pull request 10) fills it.
  *
  * The body is checked against the schema first, so only what the editor
  * itself could have saved is printed; a body that fails the check prints as
@@ -20,12 +21,13 @@
  */
 
 import { renderToHTMLString } from "@tiptap/static-renderer/pm/html-string";
+import { letterheadHtml, type LetterheadView } from "../look";
 import { checkDocumentBody, documentExtensions } from "./schema";
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 /** The document's blocks as HTML for an A4 page; empty when the body is not a Rahat document. */
-export function documentHtml(body: unknown): string {
+export function documentHtml(body: unknown, o: { letterhead?: LetterheadView | null } = {}): string {
   const checked = checkDocumentBody(body);
   if (!checked.ok) return "";
   return renderToHTMLString({
@@ -34,7 +36,7 @@ export function documentHtml(body: unknown): string {
     options: {
       nodeMapping: {
         pageBreak: () => '<div class="rahat-page-break"></div>',
-        letterhead: () => "",
+        letterhead: () => (o.letterhead ? letterheadHtml(o.letterhead) : ""),
         issueFooter: () => "",
         field: ({ node }) => `<span class="rahat-field">[${escape(String(node.attrs.label || node.attrs.key))}]</span>`,
       },

@@ -25,6 +25,7 @@ import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/document
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { plainBody } from "@/lib/documents/editor/plain-body";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
+import { LETTERHEAD_CSS, letterheadHtml, type LetterheadView } from "@/lib/documents/look";
 import Toolbar from "./Toolbar";
 
 /** An A4 page's width on screen: 210 mm at 96 dots to the inch. */
@@ -46,6 +47,8 @@ type Props = {
   body: JSONContent | null;
   editable: boolean;
   font: DocumentFont;
+  /** The school's letterhead, drawn where the document places it (School set-up › Documents). */
+  letterhead?: LetterheadView | null;
   /** The document's title, so a screen reader names the page. */
   label: string;
   /** Called after each change the person makes; the page reads the body through the handle when it saves. */
@@ -79,13 +82,14 @@ function handleFor(editor: Editor): EditorHandle {
   };
 }
 
-export default function RahatEditor({ body, editable, font, label, onChange, highlights, onReady }: Props) {
+export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, onReady }: Props) {
   // The latest callbacks, so the editor is made once and still calls the newest.
   const changed = useRef(onChange);
   changed.current = onChange;
 
   const editor = useEditor({
-    extensions: [...documentExtensions(), CommentHighlights],
+    // The letterhead is drawn as the page opened; a change in School set-up shows on the next opening.
+    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.
@@ -138,6 +142,7 @@ export default function RahatEditor({ body, editable, font, label, onChange, hig
 
   return (
     <div className="flex flex-col gap-4">
+      <style>{LETTERHEAD_CSS}</style>
       {editable && editor ? <Toolbar editor={editor} /> : null}
       <div className="rahat-desk" ref={desk}>
         <div className="rahat-page" style={{ fontFamily: fontStack(font), zoom: zoom < 1 ? zoom : undefined }}>

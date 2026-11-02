@@ -67,6 +67,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
     {
+      slug: "documents",
+      title: "Documents",
+      summary: "Your school's letterhead and logo, the font of its documents, and the prefix of the numbers on what it issues.",
+      ready: true,
+    },
+    {
       slug: "guide",
       title: "Welcome guide",
       summary: `What a new family reads after their first sign-in: your timings, the first day, the uniform, whom to contact, and each ${t.Class}'s book list.`,
@@ -121,6 +127,9 @@ export const ADMIN_COPY = {
         n === 0 ? "every subject has a teacher" : n === 1 ? "1 subject without a teacher" : `${n} subjects without a teacher`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
+      letterhead: (layout: string) => `Letterhead: ${layout}`,
+      font: (name: string) => `Font: ${name}`,
+      prefix: (prefix: string | null) => (prefix ? `Numbers begin ${prefix}` : "No number prefix yet"),
       guideParts: (n: number, total: number) => (n === 0 ? "Nothing written yet" : `${n} of ${total} parts written`),
       bookLists: (t: Terms, n: number, total: number) => `book lists for ${n} of ${total} ${total === 1 ? t.Class : t.Classes}`,
       calendarNotStarted: (session: string) => `No calendar for ${session} yet`,

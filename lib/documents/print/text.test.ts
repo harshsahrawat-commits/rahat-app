@@ -50,6 +50,13 @@ describe("documentPlainText", () => {
     expect(text).toBe("4. Fourth\n   More on it\n5. Fifth\n");
   });
 
+  it("writes the school's letterhead as its name and lines, and nothing for its place when there is none", () => {
+    const body = { type: "doc", content: [{ type: "letterhead" }, { type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
+    const letterhead = { preset: "centred" as const, name: "Dev Public School", lines: ["Sector 4, Rohini"], logo: null, boardLogo: null };
+    expect(documentPlainText(body, letterhead)).toBe("Dev Public School\nSector 4, Rohini\n\nDear parents,\n");
+    expect(documentPlainText(body)).toBe("Dear parents,\n");
+  });
+
   it("is empty for a body that is not a document, or holds no words", () => {
     expect(documentPlainText(null)).toBe("");
     expect(documentPlainText({ type: "paragraph" })).toBe("");

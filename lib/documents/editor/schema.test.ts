@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BLOCKS_WITH_ID, checkDocumentBody, documentSchema, documentText } from "./schema";
+import { BLOCKS_WITH_ID, checkDocumentBody, documentExtensions, documentSchema, documentText } from "./schema";
 import { DOCUMENT_FONTS, fontStack, isDocumentFont } from "../fonts";
 
 /**
@@ -128,5 +128,12 @@ describe("the document fonts", () => {
     // Caladea has no rupee sign, so Tinos stands behind it.
     expect(fontStack("caladea")).toBe('Cambria, "Rahat Doc Caladea", "Rahat Doc Tinos", "Noto Sans Devanagari", "Rahat Doc Devanagari", "Nirmala UI", Mangal, serif');
     expect(isDocumentFont("lexend")).toBe(false);
+  });
+  it("hands the editor's page the school's letterhead to draw, which changes nothing the document keeps", () => {
+    const options = (o?: { letterheadHtml?: string | null }) =>
+      (documentExtensions(o).find((e) => e.name === "letterhead") as unknown as { options: { html: string | null } }).options;
+    expect(options().html).toBeNull();
+    expect(options({ letterheadHtml: '<div class="rahat-lh"></div>' }).html).toBe('<div class="rahat-lh"></div>');
+    expect(checkDocumentBody({ type: "doc", content: [{ type: "letterhead" }] })).toMatchObject({ ok: true });
   });
 });

@@ -5,12 +5,13 @@
 
 import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
-import { circular, FIXTURES, handbookExtract, reportCard } from "./fixtures";
+import { circular, CREST, FIXTURES, handbookExtract, reportCard } from "./fixtures";
+import type { LetterheadView } from "../look";
 import { documentPlainText } from "./text";
 import { documentWord } from "./word";
 
-async function open(body: unknown, font: "tinos" | "carlito" | "arimo" | "caladea" = "tinos") {
-  const files = unzipSync(new Uint8Array(await documentWord({ title: "A document", body, font })));
+async function open(body: unknown, font: "tinos" | "carlito" | "arimo" | "caladea" = "tinos", letterhead: LetterheadView | null = null) {
+  const files = unzipSync(new Uint8Array(await documentWord({ title: "A document", body, font, letterhead })));
   const xml = (name: string) => strFromU8(files[name]!);
   return { files, document: xml("word/document.xml"), styles: xml("word/styles.xml"), numbering: xml("word/numbering.xml") };
 }
@@ -64,6 +65,49 @@ describe("the Word download", () => {
     expect(tinos.document).toContain('w:h="16838"');
     expect(tinos.document).toContain('w:top="1134"');
     expect((await open(circular(), "carlito")).styles).toContain('w:ascii="Calibri"');
+  });
+
+  describe("the school's letterhead", () => {
+    const body = { type: "doc", content: [{ type: "letterhead" }, { type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
+    const letterhead = (over: Partial<LetterheadView> = {}): LetterheadView => ({
+      preset: "centred",
+      name: "Dev Public School",
+      lines: ["Sector 4, Rohini"],
+      logo: CREST,
+      boardLogo: CREST,
+      ...over,
+    });
+    const before = (xml: string, a: string, b: string) => xml.indexOf(a) > -1 && xml.indexOf(a) < xml.indexOf(b);
+
+    it("is centred lines above the words, the logo first and the rule beneath, the name bold at 18 pt", async () => {
+      const { document, files } = await open(body, "tinos", letterhead());
+      expect(before(document, "<w:drawing>", "Dev Public School")).toBe(true);
+      expect(before(document, "Sector 4, Rohini", "Dear parents,")).toBe(true);
+      expect(document).toContain('<w:jc w:val="center"/>');
+      expect(document).toMatch(/<w:b\/><w:bCs\/><w:sz w:val="36"\/>/);
+      expect(document).toMatch(/<w:bottom w:val="single" w:color="000000" w:sz="12"/);
+      expect(document).not.toContain("<w:tbl>");
+      expect(Object.keys(files).filter((f) => f.startsWith("word/media/"))).toHaveLength(1);
+    });
+
+    it("is a borderless table with a logo either side in the two-logo layout, and beside the words in the logo-left one", async () => {
+      const two = await open(body, "tinos", letterhead({ preset: "two_logos" }));
+      expect(two.document).toContain("<w:tbl>");
+      expect(two.document).toMatch(/<w:tblBorders><w:top w:val="none"/);
+      expect((two.document.match(/<w:drawing>/g) ?? []).length).toBe(2);
+      expect(two.document).toContain('descr="The board&apos;s logo"');
+
+      const left = await open(body, "tinos", letterhead({ preset: "logo_left" }));
+      expect((left.document.match(/<w:tc>/g) ?? []).length).toBe(2);
+      expect((left.document.match(/<w:drawing>/g) ?? []).length).toBe(1);
+      // With no logo, the logo-left layout is its words alone.
+      expect((await open(body, "tinos", letterhead({ preset: "logo_left", logo: null }))).document).not.toContain("<w:tbl>");
+    });
+
+    it("leaves nothing in the letterhead's place when none is given", async () => {
+      const { document } = await open(body);
+      expect(textOf(document)).toBe("Dear parents,");
+    });
   });
 
   it("writes an empty page for a body that is not a document", async () => {

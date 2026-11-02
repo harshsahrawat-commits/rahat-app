@@ -14,6 +14,7 @@ import { staffCopy } from "./staff/copy";
 import { subjectsCopy } from "./subjects/copy";
 import { teachingCopy } from "./teaching/copy";
 import { welcomeGuideCopy } from "./guide/copy";
+import { documentsCopy } from "./documents/copy";
 
 /**
  * Every word School set-up can show, checked for Rahat's voice and for the
@@ -38,6 +39,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   staff: staffCopy,
   teaching: teachingCopy,
   settings: settingsCopy,
+  documents: documentsCopy,
   guide: welcomeGuideCopy,
 };
 
@@ -204,6 +206,7 @@ describe("the set-up areas", () => {
       "Staff",
       "Who teaches what",
       "Settings",
+      "Documents",
       "Welcome guide",
     ]);
     expect(setUpAreas(termsFor({ termForClass: "Standard", termForSection: "Division" }))[2].title).toBe(
@@ -215,7 +218,7 @@ describe("the set-up areas", () => {
     const ready = setUpAreas(DEFAULT_TERMS)
       .filter((a) => a.ready)
       .map((a) => a.slug);
-    expect(ready).toEqual(["session", "calendar", "classes", "subjects", "staff", "teaching", "settings", "guide"]);
+    expect(ready).toEqual(["session", "calendar", "classes", "subjects", "staff", "teaching", "settings", "documents", "guide"]);
   });
 
   it("gives each a unique, lowercase address and a one-line summary", () => {

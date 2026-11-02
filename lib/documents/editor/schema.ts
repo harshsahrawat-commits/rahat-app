@@ -81,17 +81,45 @@ export const FieldChip = Node.create({
   },
 });
 
-/** The school's letterhead (School set-up › Documents), drawn in its place. */
-export const Letterhead = Node.create({
+/**
+ * The school's letterhead (School set-up › Documents), drawn in its place.
+ * The document keeps only the place; the editor's page draws the school's
+ * letterhead there from `html` (lib/documents/look.ts, letterheadHtml(),
+ * escaped and holding its logos inside it), and the printed page and the
+ * downloads draw it themselves. Without it, the place shows its name.
+ */
+export const Letterhead = Node.create<{ html: string | null }>({
   name: "letterhead",
   group: "block",
   atom: true,
   selectable: true,
+  addOptions() {
+    return { html: null };
+  },
   parseHTML() {
     return [{ tag: "div[data-letterhead]" }];
   },
   renderHTML({ HTMLAttributes }) {
     return ["div", mergeAttributes(HTMLAttributes, { "data-letterhead": "", class: "rahat-letterhead" }), ["span", {}, "The school's letterhead"]];
+  },
+  addNodeView() {
+    const html = this.options.html;
+    return ({ HTMLAttributes }) => {
+      const dom = document.createElement("div");
+      for (const [name, value] of Object.entries(mergeAttributes(HTMLAttributes, { "data-letterhead": "" }))) {
+        if (typeof value === "string") dom.setAttribute(name, value);
+      }
+      dom.contentEditable = "false";
+      if (html) {
+        dom.className = "rahat-letterhead-block";
+        // letterheadHtml() escapes every word, and its pictures are data addresses only.
+        dom.innerHTML = html;
+      } else {
+        dom.className = "rahat-letterhead";
+        dom.append(Object.assign(document.createElement("span"), { textContent: "The school's letterhead" }));
+      }
+      return { dom };
+    };
   },
 });
 
@@ -164,9 +192,11 @@ export const BLOCKS_WITH_ID = [
 
 /**
  * Rahat's document extensions, the same for the editor and the server. The
- * editor adds only its key bindings and history; the schema is this.
+ * editor adds only its key bindings and history; the schema is this. The
+ * editor also hands in the school's letterhead to draw (it changes nothing
+ * the document keeps).
  */
-export function documentExtensions(): AnyExtension[] {
+export function documentExtensions(o: { letterheadHtml?: string | null } = {}): AnyExtension[] {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
@@ -181,7 +211,7 @@ export function documentExtensions(): AnyExtension[] {
     UniqueID.configure({ types: [...BLOCKS_WITH_ID] }),
     PageBreak,
     FieldChip,
-    Letterhead,
+    Letterhead.configure({ html: o.letterheadHtml ?? null }),
     IssueFooter,
     Picture,
   ];

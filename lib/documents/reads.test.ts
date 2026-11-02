@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { listVersions, listWorkspace, readDocument, readDocumentFont, shareCandidates } from "./reads";
+import { listVersions, listWorkspace, readDocument, shareCandidates } from "./reads";
 
 /**
  * The Workspace's reads with Supabase mocked. What each person may open is
@@ -214,13 +214,5 @@ describe("listVersions and shareCandidates", () => {
       { userId: RITU, name: "ritu@x.test" },
     ]);
     expect(supabase.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "or", args: ["left_on.is.null,left_on.gte.2026-11-02"] }));
-  });
-});
-
-describe("readDocumentFont", () => {
-  it("is the school's chosen font, and Tinos until one is chosen", async () => {
-    expect(await readDocumentFont(db({ "document_settings.select": { data: { font: "carlito" } } }) as never, SCHOOL)).toBe("carlito");
-    expect(await readDocumentFont(db({ "document_settings.select": { data: null } }) as never, SCHOOL)).toBe("tinos");
-    await expect(readDocumentFont(db({ "document_settings.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
   });
 });

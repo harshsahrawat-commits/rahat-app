@@ -14,6 +14,7 @@
 
 import { documentHtml } from "../editor/print-html";
 import { printStack, type DocumentFont } from "../fonts";
+import { LETTERHEAD_CSS, type LetterheadView } from "../look";
 import { printFontFaces } from "./print-fonts";
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -67,8 +68,8 @@ img.rahat-picture { display: block; max-width: 100%; height: auto; margin: 0.4em
 `;
 }
 
-/** The whole printable page, ready for the PDF printer. */
-export async function printablePage(d: { title: string; body: unknown; font: DocumentFont }): Promise<string> {
+/** The whole printable page, ready for the PDF printer, with the school's letterhead where the document places it. */
+export async function printablePage(d: { title: string; body: unknown; font: DocumentFont; letterhead?: LetterheadView | null }): Promise<string> {
   const faces = await printFontFaces(d.font);
   return `<!doctype html>
 <html lang="en">
@@ -78,8 +79,9 @@ export async function printablePage(d: { title: string; body: unknown; font: Doc
 <style>
 ${faces}
 ${pageCss(d.font)}
+${LETTERHEAD_CSS}
 </style>
 </head>
-<body><div class="rahat-page-content">${documentHtml(d.body)}</div></body>
+<body><div class="rahat-page-content">${documentHtml(d.body, { letterhead: d.letterhead })}</div></body>
 </html>`;
 }

@@ -1702,49 +1702,49 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Who teaches what (Step 6 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Settings (Step 7 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Welcome guide (Step 8 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:241"
+     "at": "app/[school]/admin/page.tsx:250"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -1837,6 +1837,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
@@ -1883,7 +1889,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:45",
+     "at": "app/[school]/admin/page.tsx:48",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -1990,6 +1996,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2227,6 +2239,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
@@ -2429,6 +2447,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2647,6 +2671,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2933,6 +2963,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
@@ -3119,6 +3155,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
@@ -3196,6 +3238,197 @@
    ],
    "differences": null,
    "asBuilt": "Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code."
+  },
+  {
+   "route": "/[school]/admin/documents",
+   "name": "Documents",
+   "area": "School set-up",
+   "purpose": "How the school's documents look: the letterhead at the top of a page, in one of three layouts, with the school's logo (and the board's, for two logos), the font documents are typed in, and the prefix of the numbers on what the school issues, with an A4 page beside them that shows the result as it is typed.",
+   "shows": [
+    "Heading 'Documents' and an intro",
+    "'Letterhead': 'Layout' with three choices, Centred ('the way NCERT's Holistic Progress Cards open'), Two logos ('as CBSE asked of report cards in 2017') and Logo on the left; 'Name on the letterhead' (empty prints the school's name in Settings); 'Lines under the name', three boxes; 'Your school's logo' and, for Two logos, 'The board's logo' ('Upload the board's logo from your own copy. Rahat does not provide it.'), each with its picture or 'No logo yet'",
+    "'Font': four cards, each set in its own font (Tinos, Carlito, Arimo, Caladea) with what it looks like (Times New Roman, Calibri, Arial, Cambria)",
+    "'Number prefix': a box for two to ten capital letters or digits, then 'The first report card this session will be numbered PREFIX/RC/2026-27/0001.', or 'Rahat can't issue documents until the prefix is set.'; read-only with 'Fixed, because your school has issued documents with it.' once anything is issued",
+    "'Preview': an A4 page with the letterhead, a sample circular in the chosen font, and the circular's first number",
+    "After saving: 'Saved. Documents show it the next time they are opened.'; while it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Layout (Centred, Two logos, Logo on the left)",
+     "does": "Chooses the letterhead's layout; the preview follows; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/documents/LookManager.tsx:145"
+    },
+    {
+     "label": "Name on the letterhead, Lines under the name",
+     "does": "Types the letterhead's words; the preview follows; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/documents/LookManager.tsx:158"
+    },
+    {
+     "label": "Upload a picture / Upload another (each logo)",
+     "does": "Sends the picture, made upright and no larger than 800 pixels, to the school's logos folder and shows it at once; kept only on Save",
+     "calls": "app/actions/setup-documents.uploadDocumentLogo",
+     "at": "app/[school]/admin/documents/LookManager.tsx:347"
+    },
+    {
+     "label": "Remove (each logo)",
+     "does": "Takes the logo off the letterhead; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/documents/LookManager.tsx:354"
+    },
+    {
+     "label": "A font card",
+     "does": "Chooses the documents' font; the preview follows; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/documents/LookManager.tsx:220"
+    },
+    {
+     "label": "Prefix",
+     "does": "Types the number prefix in capitals; the first number follows; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/documents/LookManager.tsx:251"
+    },
+    {
+     "label": "Save",
+     "does": "Saves the letterhead, the logos, the font and the prefix together",
+     "calls": "app/actions/setup-documents.saveDocumentLook",
+     "at": "app/[school]/admin/documents/LookManager.tsx:257"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:119"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:106"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:96"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/documents/page.tsx:30",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The settings are document_settings (migration 20261101200000), written only through set_document_settings(), which admits the admin alone and keeps the prefix once anything is issued. The board's logo sits inside the letterhead, so app/actions/setup-documents.ts checks it is one of the school's logos first. Logos are stored with the secret key in the school's logos folder of the private workspace-files bucket and recorded by record_server_file(); nothing there is erased. The letterhead is drawn by lib/documents/look.ts, the same markup and style on this preview, the editor's page and the PDF, and laid out the same way in the Word download."
   },
   {
    "route": "/[school]/admin/guide",
@@ -3298,6 +3531,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3623,6 +3862,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4010,6 +4255,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
@@ -4216,6 +4467,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4444,6 +4701,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -11786,7 +12049,7 @@
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:151"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:155"
     },
     {
      "label": "Typing",
@@ -11804,25 +12067,25 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:155"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:159"
     },
     {
      "label": "Save as a copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:223"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:227"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:320"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:324"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:263"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:267"
     },
     {
      "label": "Download, then PDF, Word or Plain text",
@@ -11852,7 +12115,7 @@
      "label": "Open the original",
      "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:272"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:276"
     },
     {
      "label": "Comment, Send reply",
@@ -11870,13 +12133,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:246"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:250"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:545"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:551"
     },
     {
      "label": "Share, access, Remove",
@@ -11908,13 +12171,13 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:304"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:308"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:454",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:458",
      "toNote": "/[school]/workspace/<the copy's id>"
     },
     {
@@ -11982,7 +12245,7 @@
      ],
      "result": "opens",
      "note": "The document's owner and the colleagues it is shared with (document_access(), migration 20261101200000); who may edit gets the toolbar, Rename and Take over, and only the owner gets Share and Put it back",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:48",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:50",
      "text": "if (!view) notFound();"
     },
     {
@@ -11996,7 +12259,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, the principal and the admin included, another school's document, or an address that is not a document's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:48",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:50",
      "text": "if (!view) notFound();"
     }
    ],

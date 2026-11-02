@@ -10,8 +10,10 @@
  * (each numbered list counting from its own start), tables with merged cells,
  * column widths and shaded header cells, pictures at their size, dividers and
  * page breaks. A field chip is its label in square brackets, as the PDF
- * prints it; the letterhead's and the issue footer's places leave nothing
- * until pull requests 7 and 10.
+ * prints it. The letterhead is the school's (pull request 7;
+ * lib/documents/look.ts), laid out as on the page: centred lines, or a
+ * borderless table with the logos beside the words, with the rule beneath.
+ * The issue footer's place leaves nothing until pull request 10.
  *
  * The page is A4 with 20 mm margins and the text 12 pt, as on screen. Fonts
  * are named, not embedded: the real font the twin resembles (Times New Roman
@@ -34,14 +36,17 @@ import {
   ShadingType,
   Table,
   TableCell,
+  TableBorders,
   TableRow,
   TextRun,
+  VerticalAlign,
   WidthType,
   type ILevelsOptions,
   type IRunOptions,
   type ParagraphChild,
 } from "docx";
 import { DOCUMENT_FONTS, WORD_DEVANAGARI, type DocumentFont } from "../fonts";
+import { LETTERHEAD_SIZES, type LetterheadView } from "../look";
 import { PAGE } from "./page";
 
 type Node = { type?: unknown; text?: unknown; attrs?: Record<string, unknown>; content?: unknown; marks?: { type?: unknown }[] };
@@ -68,8 +73,8 @@ const THIN = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 // 0.8 em of 12 pt, in twips.
 const TABLE_GAP = Math.round(parseFloat(PAGE.fontSize) * 0.8 * 20);
 
-/** What one conversion has seen: the numbered lists' starts, and a counter to tell lists apart. */
-type Work = { starts: Set<number>; lists: number };
+/** What one conversion has seen: the numbered lists' starts, and a counter to tell lists apart; and the school's letterhead. */
+type Work = { starts: Set<number>; lists: number; letterhead: LetterheadView | null };
 
 function align(n: Node) {
   const a = n.attrs?.textAlign;
@@ -109,6 +114,84 @@ async function picture(n: Node): Promise<Paragraph | null> {
     spacing: { before: 96, after: 96 },
     children: [new ImageRun({ type, data, transformation: { width, height }, altText: { name: alt || "Picture", description: alt, title: alt } })],
   });
+}
+
+// A millimetre in CSS pixels, which Word's pictures are measured in here.
+const MM_PX = 96 / 25.4;
+
+/** A logo as a picture in the letterhead, no larger than the page draws it (LETTERHEAD_CSS). */
+async function logoRun(src: string | null, box: { width: number; height: number }, alt: string): Promise<ImageRun | null> {
+  const m = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(src ?? "");
+  if (!m) return null;
+  let data: Buffer = Buffer.from(m[2]!, "base64");
+  if (m[1] === "webp") data = await sharp(data).png().toBuffer();
+  const meta = await sharp(data).metadata();
+  if (!meta.width || !meta.height) return null;
+  const scale = Math.min(box.width / meta.width, box.height / meta.height, 1);
+  return new ImageRun({
+    type: m[1] === "jpeg" ? "jpg" : "png",
+    data,
+    transformation: { width: Math.max(1, Math.round(meta.width * scale)), height: Math.max(1, Math.round(meta.height * scale)) },
+    altText: { name: alt, description: alt, title: alt },
+  });
+}
+
+/** The letterhead's name and lines, aligned as the layout has them. */
+function letterheadWords(view: LetterheadView, alignment: (typeof AlignmentType)[keyof typeof AlignmentType]): Paragraph[] {
+  return [
+    new Paragraph({ alignment, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: view.name, bold: true, size: pt(LETTERHEAD_SIZES.name) })] }),
+    ...view.lines.map(
+      (line) => new Paragraph({ alignment, spacing: { before: Math.round(MM), after: 0 }, children: [new TextRun({ text: line, size: pt(LETTERHEAD_SIZES.line) })] }),
+    ),
+  ];
+}
+
+/** The school's letterhead, as the page lays it out, with its rule beneath. */
+async function letterhead(view: LetterheadView | null): Promise<Block[]> {
+  if (!view) return [];
+  const side = { width: LETTERHEAD_SIZES.sideLogoWidthMm * MM_PX, height: LETTERHEAD_SIZES.logoHeightMm * MM_PX };
+  const rule = new Paragraph({
+    border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: "000000", space: 4 } },
+    spacing: { before: 0, after: Math.round(6 * MM), line: 40, lineRule: LineRuleType.EXACT },
+  });
+  if (view.preset === "centred") {
+    const logo = await logoRun(view.logo, { width: LETTERHEAD_SIZES.centredLogoWidthMm * MM_PX, height: side.height }, "The school's logo");
+    return [
+      ...(logo ? [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: Math.round(2 * MM) }, children: [logo] })] : []),
+      ...letterheadWords(view, AlignmentType.CENTER),
+      rule,
+    ];
+  }
+  const sideWidth = Math.round(LETTERHEAD_SIZES.sideLogoWidthMm * MM);
+  const logoCell = async (src: string | null, alt: string) => {
+    const run = await logoRun(src, side, alt);
+    return new TableCell({
+      width: { size: sideWidth, type: WidthType.DXA },
+      verticalAlign: VerticalAlign.CENTER,
+      children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: run ? [run] : [] })],
+    });
+  };
+  const two = view.preset === "two_logos";
+  if (!two && !view.logo) return [...letterheadWords(view, AlignmentType.LEFT), rule];
+  const middle = TEXT_WIDTH - (two ? 2 : 1) * sideWidth;
+  const words = new TableCell({
+    width: { size: middle, type: WidthType.DXA },
+    verticalAlign: VerticalAlign.CENTER,
+    margins: { left: 120, right: 120 },
+    children: letterheadWords(view, two ? AlignmentType.CENTER : AlignmentType.LEFT),
+  });
+  const cells = two
+    ? [await logoCell(view.boardLogo, "The board's logo"), words, await logoCell(view.logo, "The school's logo")]
+    : [await logoCell(view.logo, "The school's logo"), words];
+  return [
+    new Table({
+      rows: [new TableRow({ children: cells, cantSplit: true })],
+      columnWidths: two ? [sideWidth, middle, sideWidth] : [sideWidth, middle],
+      width: { size: TEXT_WIDTH, type: WidthType.DXA },
+      borders: TableBorders.NONE,
+    }),
+    rule,
+  ];
 }
 
 async function list(n: Node, level: number, w: Work, extra: Partial<IRunOptions>): Promise<Block[]> {
@@ -211,6 +294,8 @@ async function block(n: Node, w: Work, extra: Partial<IRunOptions> = {}, where: 
       return [new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "000000", space: 1 } }, spacing: { before: 240, after: 240 } })];
     case "pageBreak":
       return [new Paragraph({ children: [new PageBreak()] })];
+    case "letterhead":
+      return letterhead(w.letterhead);
     default:
       return [];
   }
@@ -237,9 +322,9 @@ function numberLevels(start: number): ILevelsOptions[] {
   }));
 }
 
-/** The document as a Word file. */
-export async function documentWord(d: { title: string; body: unknown; font: DocumentFont }): Promise<Buffer> {
-  const w: Work = { starts: new Set([1]), lists: 0 };
+/** The document as a Word file, with the school's letterhead where the document places it. */
+export async function documentWord(d: { title: string; body: unknown; font: DocumentFont; letterhead?: LetterheadView | null }): Promise<Buffer> {
+  const w: Work = { starts: new Set([1]), lists: 0, letterhead: d.letterhead ?? null };
   const children: Block[] = [];
   if (typeof d.body === "object" && d.body !== null && (d.body as Node).type === "doc") {
     for (const b of kids(d.body as Node)) children.push(...(await block(b, w)));

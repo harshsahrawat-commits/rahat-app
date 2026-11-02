@@ -346,8 +346,14 @@
   user-select: none;
 }
 
+/* The school's letterhead, drawn in its place (lib/documents/look.ts, LETTERHEAD_CSS). */
+.rahat-page .rahat-letterhead-block {
+  user-select: none;
+}
+
 .rahat-page .ProseMirror-selectednode.rahat-page-break,
 .rahat-page .ProseMirror-selectednode.rahat-letterhead,
+.rahat-page .ProseMirror-selectednode.rahat-letterhead-block,
 .rahat-page .ProseMirror-selectednode.rahat-issue-footer,
 .rahat-page .ProseMirror-selectednode.rahat-field {
   outline: 2px solid var(--color-primary);
