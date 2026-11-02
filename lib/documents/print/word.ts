@@ -37,6 +37,7 @@ import {
   Table,
   TableCell,
   TableBorders,
+  TableLayoutType,
   TableRow,
   TextRun,
   VerticalAlign,
@@ -188,6 +189,9 @@ async function letterhead(view: LetterheadView | null): Promise<Block[]> {
       rows: [new TableRow({ children: cells, cantSplit: true })],
       columnWidths: two ? [sideWidth, middle, sideWidth] : [sideWidth, middle],
       width: { size: TEXT_WIDTH, type: WidthType.DXA },
+      // Fixed, so a viewer that sizes columns by their content (Apple's Quick
+      // Look) keeps an empty logo cell's width rather than squeezing the row.
+      layout: TableLayoutType.FIXED,
       borders: TableBorders.NONE,
     }),
     rule,

@@ -35,9 +35,8 @@ export function documentsCopy() {
       nameHint: (schoolName: string) => `Leave it empty to print "${schoolName}", the name in Settings.`,
       lines: "Lines under the name",
       linesHint: "Up to three, printed smaller. Leave a line empty to leave it out.",
-      lineLabel: (n: number) => `Line ${n}`,
-      linePlaceholder: (n: number) =>
-        n === 1 ? "The address" : n === 2 ? "The affiliation number, phone and email" : "Anything else, such as your motto",
+      lineLabel: (n: number) =>
+        n === 1 ? "Line 1, such as the address" : n === 2 ? "Line 2, such as the affiliation number, phone and email" : "Line 3, such as your motto",
       logo: "Your school's logo",
       boardLogo: "The board's logo",
       boardLogoNote: "Upload the board's logo from your own copy. Rahat does not provide it.",

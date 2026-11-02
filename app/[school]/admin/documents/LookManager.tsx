@@ -124,7 +124,7 @@ export default function LookManager({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] 2xl:grid-cols-[minmax(0,1fr)_minmax(420px,600px)]">
+    <form onSubmit={submit} noValidate className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] 2xl:grid-cols-[minmax(0,1fr)_minmax(420px,560px)]">
       <div className="flex min-w-0 flex-col gap-4">
         <section aria-labelledby="letterhead" className={CARD}>
           <div>
@@ -147,7 +147,6 @@ export default function LookManager({
             label={words.name}
             hint={words.nameHint(schoolName)}
             value={name}
-            placeholder={schoolName}
             maxLength={LETTERHEAD_LIMITS.name}
             width={WIDTH.wide}
             readOnly={action.pending}
@@ -156,7 +155,7 @@ export default function LookManager({
           />
           <fieldset className="flex min-w-0 flex-col gap-3" aria-describedby="letterhead-lines-hint">
             <legend className="text-[15px] font-medium text-text">{words.lines}</legend>
-            <p id="letterhead-lines-hint" className={`-mt-2 ${NOTE}`}>
+            <p id="letterhead-lines-hint" className={NOTE}>
               {words.linesHint}
             </p>
             {lines.map((line, i) => (
@@ -165,7 +164,6 @@ export default function LookManager({
                 id={`letterhead-line-${i + 1}`}
                 label={words.lineLabel(i + 1)}
                 value={line}
-                placeholder={words.linePlaceholder(i + 1)}
                 maxLength={LETTERHEAD_LIMITS.line}
                 width={WIDTH.wide}
                 readOnly={action.pending}
@@ -174,7 +172,7 @@ export default function LookManager({
               />
             ))}
           </fieldset>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 2xl:grid-cols-2">
             <LogoField
               school={school}
               which="logo"

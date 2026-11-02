@@ -94,6 +94,8 @@ describe("the Word download", () => {
       const two = await open(body, "tinos", letterhead({ preset: "two_logos" }));
       expect(two.document).toContain("<w:tbl>");
       expect(two.document).toMatch(/<w:tblBorders><w:top w:val="none"/);
+      // Fixed widths, so a logo cell keeps its place in viewers that size columns by content.
+      expect(two.document).toContain('<w:tblLayout w:type="fixed"/>');
       expect((two.document.match(/<w:drawing>/g) ?? []).length).toBe(2);
       expect(two.document).toContain('descr="The board&apos;s logo"');
 

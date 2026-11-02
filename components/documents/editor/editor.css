@@ -351,11 +351,13 @@
   user-select: none;
 }
 
-.rahat-page .ProseMirror-selectednode.rahat-page-break,
-.rahat-page .ProseMirror-selectednode.rahat-letterhead,
-.rahat-page .ProseMirror-selectednode.rahat-letterhead-block,
-.rahat-page .ProseMirror-selectednode.rahat-issue-footer,
-.rahat-page .ProseMirror-selectednode.rahat-field {
+/* A selected block is framed only while the page has the focus: a page that
+   opens with its letterhead first has it selected before anyone clicks. */
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-page-break,
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-letterhead,
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-letterhead-block,
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-issue-footer,
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-field {
   outline: 2px solid var(--color-primary);
 }
 
