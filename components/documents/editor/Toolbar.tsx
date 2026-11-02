@@ -69,7 +69,7 @@ function ToolButton({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active === undefined ? undefined : active}
-      className={`inline-flex items-center gap-2 rounded-md px-3 min-h-[44px] text-[15px] text-text transition-colors duration-150 cursor-pointer hover:bg-text/6 active:bg-text/12 disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 min-h-[44px] text-[15px] text-text transition-colors duration-150 cursor-pointer hover:bg-text/6 active:bg-text/12 disabled:opacity-50 disabled:cursor-not-allowed ${
         active ? "bg-primary-tint font-medium" : ""
       }`}
     >

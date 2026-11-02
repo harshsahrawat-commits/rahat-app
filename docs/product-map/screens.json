@@ -11818,13 +11818,13 @@
      "label": "Comment, Send reply",
      "does": "Writes a comment on the words selected (or the whole document), or a reply",
      "calls": "app/actions/documents.commentOnWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:106"
+     "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:108"
     },
     {
      "label": "Resolve",
      "does": "Folds a comment away; its author, or anyone who may edit",
      "calls": "app/actions/documents.resolveWorkspaceComment",
-     "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:115"
+     "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:117"
     },
     {
      "label": "Versions, Look at it",
@@ -11836,7 +11836,7 @@
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:521"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:524"
     },
     {
      "label": "Share, access, Remove",
@@ -11874,7 +11874,7 @@
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:429",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:432",
      "toNote": "/[school]/workspace/<the copy's id>"
     },
     {

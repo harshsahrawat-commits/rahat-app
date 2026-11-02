@@ -82,7 +82,7 @@ export default function WorkspaceList({
           ))}
         </nav>
         <div className="flex flex-wrap items-center gap-3">
-          <label className="relative flex min-w-[18rem] items-center">
+          <label className="relative flex min-w-[22rem] items-center">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-5 text-muted" />
             <input
               type="search"

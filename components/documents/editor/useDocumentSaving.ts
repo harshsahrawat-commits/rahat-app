@@ -43,9 +43,11 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
   useEffect(() => {
     if (!active) return;
     const start = latest.current;
+    // The words as they stood when this turn ended, read at once: the last save may run after the editor is gone.
+    let last: { body: unknown } | null = null;
     const line = new DocumentSaver(
       {
-        body: () => latest.current.body(),
+        body: () => (last ? last.body : latest.current.body()),
         save: ({ seenVersion, body: next, name }) => saveWorkspaceDocument(slug, { documentId, seenVersion, body: next, name }),
         lock: () => lockWorkspaceDocument(slug, { documentId }),
         unlock: () => unlockWorkspaceDocument(slug, { documentId }),
@@ -74,6 +76,8 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("beforeunload", onClose);
       saver.current = null;
+      // Leaving through a link or the side menu saves what is left, as Done editing does.
+      if (line.hasUnsaved) last = { body: latest.current.body() };
       leaving.current = line.leave();
     };
   }, [active, slug, documentId]);

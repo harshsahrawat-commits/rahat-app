@@ -23253,7 +23253,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:429",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:432",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"

@@ -40,7 +40,7 @@ import {
   workspaceVersion,
 } from "@/app/actions/documents";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
-import SavingStatus from "@/components/documents/editor/SavingStatus";
+import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/SavingStatus";
 import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
 import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
@@ -349,11 +349,11 @@ export default function DocumentPage({
             {mode === "opening" ? <p role="status">{w.opening}</p> : null}
             {mode === "editing" ? (
               <>
-                <SavingStatus state={saving.state} />
+                {savingNeedsYou(saving.state) ? null : <SavingStatus state={saving.state} />}
                 <p>{w.youEdit}</p>
               </>
             ) : null}
-            {mode === "reading" && edited ? <SavingStatus state={saving.state} /> : null}
+            {mode === "reading" && edited && !savingNeedsYou(saving.state) ? <SavingStatus state={saving.state} /> : null}
             {mode === "reading" && isDocument && !mayEdit && !deleted ? <p>{w.viewOnly}</p> : null}
           </div>
         </div>
@@ -382,7 +382,10 @@ export default function DocumentPage({
         </div>
       </div>
 
-      {mode === "stopped" ? <SavingStatus state={saving.state} /> : null}
+      {/* A refusal sits under the header, full width, so the buttons beside the title keep their place. */}
+      {mode === "stopped" || ((mode === "editing" || (mode === "reading" && edited)) && savingNeedsYou(saving.state)) ? (
+        <SavingStatus state={saving.state} />
+      ) : null}
 
       {deleted ? (
         <div className={`${BANNER} bg-surface text-text`}>

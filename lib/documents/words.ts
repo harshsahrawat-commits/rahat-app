@@ -141,6 +141,7 @@ export const WORKSPACE_WORDS = {
   bringBack: "Bring this version back",
   broughtBack: "That version is now the newest. The one before it is kept in Versions.",
   noComments: "No comments yet.",
+  noOpenComments: "No open comments.",
   onWords: (quote: string) => `On "${quote}"`,
   wholeDocument: "Comment on the whole document instead",
   addComment: "Add a comment",

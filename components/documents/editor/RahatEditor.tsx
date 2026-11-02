@@ -23,6 +23,7 @@ import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
+import { plainBody } from "@/lib/documents/editor/plain-body";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
 import Toolbar from "./Toolbar";
 
@@ -56,7 +57,8 @@ type Props = {
 
 function handleFor(editor: Editor): EditorHandle {
   return {
-    getBody: () => editor.getJSON(),
+    // A plain copy: ProseMirror's attributes cannot be sent to a server action as they are.
+    getBody: () => plainBody(editor.getJSON()),
     setBody: (body) => {
       editor.commands.setContent(body, { emitUpdate: false });
     },

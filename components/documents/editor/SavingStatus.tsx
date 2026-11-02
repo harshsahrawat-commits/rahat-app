@@ -24,9 +24,13 @@ export function savingWords(state: SavingState): string {
   }
 }
 
+/** A refusal that needs the person: shown as a red line of its own. Letting go after ten minutes without typing is not a problem, only news. */
+export function savingNeedsYou(state: SavingState): boolean {
+  return (state.kind === "stopped" && state.reason !== "idle") || state.kind === "refused";
+}
+
 export default function SavingStatus({ state }: { state: SavingState }) {
-  // Letting go after ten minutes without typing is not a problem, only news.
-  if ((state.kind === "stopped" && state.reason !== "idle") || state.kind === "refused") {
+  if (savingNeedsYou(state)) {
     return (
       <p role="alert" className="rounded-md bg-error px-3 py-2 text-[15px] text-on-error">
         {savingWords(state)}

@@ -92,6 +92,8 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
   const ids = useId();
   const [text, setText] = useState("");
   const [anchor, setAnchor] = useState<{ block?: string; quote: string } | null>(null);
+  // The selection the person chose not to comment on ("the whole document instead"), so focusing the field again does not pick it back up.
+  const [setAside, setSetAside] = useState<{ block?: string; quote: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,7 +126,7 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
           {error}
         </p>
       ) : null}
-      {open.length === 0 ? <p className="text-[15px] text-muted">{w.noComments}</p> : null}
+      {open.length === 0 ? <p className="text-[15px] text-muted">{resolved.length > 0 ? w.noOpenComments : w.noComments}</p> : null}
       {open.map((c) => (
         <Thread
           key={c.id}
@@ -156,6 +158,7 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
             if (await send("new", text, { anchor: anchor ?? undefined })) {
               setText("");
               setAnchor(null);
+              setSetAside(null);
             }
           }}
         >
@@ -165,7 +168,14 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
           {anchor ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-primary-tint px-3 py-1.5">
               <span className="min-w-0 text-[15px] text-text">{w.onWords(shorten(anchor.quote))}</span>
-              <button type="button" className={QUIET_BUTTON} onClick={() => setAnchor(null)}>
+              <button
+                type="button"
+                className={QUIET_BUTTON}
+                onClick={() => {
+                  setSetAside(anchor);
+                  setAnchor(null);
+                }}
+              >
                 {w.wholeDocument}
               </button>
             </div>
@@ -176,10 +186,11 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
             maxLength={COMMENT_MAX}
             value={text}
             placeholder={w.commentHint}
-            // The words selected in the page stay selected when the field takes the focus.
+            // The words selected in the page stay selected when the field takes the focus. Words no
+            // longer selected are not kept, and words set aside for the whole document stay set aside.
             onFocus={() => {
               const picked = selection();
-              if (picked) setAnchor(picked);
+              setAnchor(picked && !sameWords(picked, setAside) ? picked : null);
             }}
             onChange={(e) => setText(e.target.value)}
             className={TEXT_FIELD}
@@ -194,6 +205,9 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
     </>
   );
 }
+
+const sameWords = (a: { block?: string; quote: string }, b: { block?: string; quote: string } | null) =>
+  b !== null && a.quote === b.quote && a.block === b.block;
 
 const shorten = (quote: string) => (quote.length > 80 ? `${quote.slice(0, 79).trimEnd()}…` : quote);
 
