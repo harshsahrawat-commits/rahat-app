@@ -1,0 +1,473 @@
+"use server";
+
+/**
+ * The Workspace on the staff side (docs/documents-plan.md; the documents'
+ * core brief, pull request 2): a member of staff makes a Rahat document,
+ * saves it under the lock with the version check, shares it by name, comments,
+ * deletes and restores it, uploads files into their Workspace and opens them;
+ * the admin hands a leaver's documents to a successor. The screens that call
+ * these come next (the editor in pull request 3, the Workspace and the
+ * document page in pull request 4).
+ *
+ * The database holds every rule (migration 20261101200000_documents_core.sql);
+ * the checks here come first only so a refusal arrives in plain words
+ * (lib/documents/words.ts). The secret key is used for two things only, each
+ * after the person's own check: one-time upload links into the private bucket
+ * workspace-files (the browser sends a file straight to storage, so 25 MB
+ * never passes through Rahat's server), and reading a stored file, either to
+ * fingerprint an upload that arrived or to make a ten-minute link to a file
+ * the person's own read found.
+ *
+ * The school comes from the address (#34). A read that fails while checking
+ * answers "Couldn't reach Rahat just now", never a wrong refusal (#142).
+ */
+
+import { createHash, randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import type { Json } from "@/lib/supabase/database.types";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { recordEvent } from "@/lib/events";
+import { isUuid } from "@/lib/school/sessions";
+import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
+import {
+  commentOnDocument,
+  createDocument,
+  createUploadEntry,
+  deleteDocument,
+  handOverDocuments,
+  lockDocument,
+  recordUpload,
+  renameDocument,
+  resolveComment,
+  restoreDocument,
+  saveAsCopy,
+  saveDocument,
+  shareDocument,
+  unlockDocument,
+  unshareDocument,
+  type DocumentsRefusal,
+  type DocumentsResult,
+} from "@/lib/documents/operations";
+import {
+  COMMENT_MAX,
+  FILE_LINK_SECONDS,
+  TITLE_MAX,
+  VERSION_NAME_MAX,
+  WORKSPACE_BUCKET,
+  cleanAnchor,
+  cleanFileName,
+  cleanText,
+  isDocumentBody,
+  isShareAccess,
+  isUploadType,
+  titleFromFileName,
+  uploadPath,
+  uploadProblem,
+  type ShareAccess,
+  type UploadType,
+} from "@/lib/documents/rules";
+import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+
+const words = DOCUMENTS_WORDS;
+
+type Failure = { ok: false; error: string; reason?: DocumentsRefusal };
+
+/** The person, in the school of the address, or why not. */
+async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | Failure> {
+  const result = await staffForAction(slug);
+  if (result.ok) return result;
+  return {
+    ok: false,
+    error: result.refusal === "sign_in" ? words.signIn : result.refusal === "not_staff" ? words.refusals.not_staff : words.refusals.try_again,
+  };
+}
+
+/** The person's sign-in id, for the upload folder that is theirs alone. */
+async function userIdOf(actor: StaffActor): Promise<string | null> {
+  const {
+    data: { user },
+  } = await actor.supabase.auth.getUser();
+  return user?.id ?? null;
+}
+
+function failed(refusal: DocumentsRefusal): Failure {
+  return { ok: false, error: words.refusals[refusal], reason: refusal };
+}
+
+/** An operation's answer as the action's. */
+function answer<T>(result: DocumentsResult<T>): { ok: true; value: T } | Failure {
+  return result.ok ? result : failed(result.refusal);
+}
+
+/** The Workspace's pages show these lists; refreshed after a change to them. */
+function refreshWorkspace() {
+  revalidatePath("/[school]/workspace", "layout");
+}
+
+async function ledger(actor: StaffActor, documentId: string, action: string, payload: Json = {}) {
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "workspace_document",
+    entityId: documentId,
+    action,
+    payload,
+  });
+}
+
+// ─── Making, saving, the lock ───────────────────────────────────────────────
+
+/** A new, empty Rahat document (or a working template) in the person's own Workspace. */
+export async function createWorkspaceDocument(
+  slug: string,
+  input: { title: string; isTemplate?: boolean },
+): Promise<{ ok: true; value: string } | Failure> {
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title, isTemplate: input?.isTemplate === true }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { template: input?.isTemplate === true });
+  refreshWorkspace();
+  return made;
+}
+
+/**
+ * Takes or renews the lock, for two minutes. A refusal with the reason
+ * "locked" means someone else is editing: the screen asks before trying
+ * again with takeOver.
+ */
+export async function lockWorkspaceDocument(
+  slug: string,
+  input: { documentId: string; takeOver?: boolean },
+): Promise<{ ok: true; value: string } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  return answer(await lockDocument(g.actor.supabase, input.documentId, input.takeOver === true));
+}
+
+export async function unlockWorkspaceDocument(slug: string, input: { documentId: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await unlockDocument(g.actor.supabase, input.documentId));
+  return done.ok ? { ok: true } : done;
+}
+
+/**
+ * Saves a new version on top of the one the person last saw, while they
+ * hold the lock. The reason "stale" means someone saved first: the screen
+ * offers saveWorkspaceDocumentAsCopy. Answers the new version's number.
+ */
+export async function saveWorkspaceDocument(
+  slug: string,
+  input: { documentId: string; seenVersion: number; body: unknown; name?: string | null },
+): Promise<{ ok: true; value: number } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  if (!Number.isInteger(input?.seenVersion) || input.seenVersion < 0) return { ok: false, error: words.body };
+  if (!isDocumentBody(input?.body)) return { ok: false, error: words.body };
+  let name: string | null = null;
+  if (input.name !== undefined && input.name !== null && String(input.name).trim() !== "") {
+    name = cleanText(input.name, VERSION_NAME_MAX);
+    if (!name) return { ok: false, error: words.versionName };
+  }
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  return answer(
+    await saveDocument(g.actor.supabase, { documentId: input.documentId, seenVersion: input.seenVersion, body: input.body as Json, name }),
+  );
+}
+
+/**
+ * The person's words kept as a new document in their own Workspace, named
+ * "<title> (copy)": after a save was refused because someone saved first,
+ * or from a document they may only view. Answers the copy's id.
+ */
+export async function saveWorkspaceDocumentAsCopy(
+  slug: string,
+  input: { documentId: string; body: unknown },
+): Promise<{ ok: true; value: string } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  if (!isDocumentBody(input?.body)) return { ok: false, error: words.body };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  // The title, read as the person: a document they may open.
+  const doc = await g.actor.supabase
+    .from("workspace_documents")
+    .select("title")
+    .eq("id", input.documentId)
+    .eq("school_id", g.actor.schoolId)
+    .maybeSingle();
+  if (doc.error) return failed("try_again");
+  if (!doc.data) return { ok: false, error: words.gone };
+  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title: doc.data.title, body: input.body as Json }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { copy_of: input.documentId });
+  refreshWorkspace();
+  return made;
+}
+
+export async function renameWorkspaceDocument(slug: string, input: { documentId: string; title: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await renameDocument(g.actor.supabase, input.documentId, title));
+  if (!done.ok) return done;
+  refreshWorkspace();
+  return { ok: true };
+}
+
+// ─── Sharing and comments ───────────────────────────────────────────────────
+
+/** The owner shares by name, to view or to edit, with one of the school's current staff. Sharing again changes the access. */
+export async function shareWorkspaceDocument(
+  slug: string,
+  input: { documentId: string; userId: string; access: ShareAccess },
+): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  if (!isUuid(input?.userId)) return { ok: false, error: words.person };
+  if (!isShareAccess(input?.access)) return { ok: false, error: words.access };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await shareDocument(g.actor.supabase, input.documentId, input.userId, input.access));
+  if (!done.ok) return done;
+  await ledger(g.actor, input.documentId, "document.shared", { with: input.userId, access: input.access });
+  refreshWorkspace();
+  return { ok: true };
+}
+
+/** The owner stops sharing with someone, or the person removes a document shared with them from their list. */
+export async function unshareWorkspaceDocument(slug: string, input: { documentId: string; userId: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  if (!isUuid(input?.userId)) return { ok: false, error: words.person };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await unshareDocument(g.actor.supabase, input.documentId, input.userId));
+  if (!done.ok) return done;
+  await ledger(g.actor, input.documentId, "document.unshared", { with: input.userId });
+  refreshWorkspace();
+  return { ok: true };
+}
+
+/** A comment anchored outside the document (the block and the words it quotes), or a reply to one. */
+export async function commentOnWorkspaceDocument(
+  slug: string,
+  input: { documentId: string; body: string; anchor?: unknown; parentId?: string | null },
+): Promise<{ ok: true; value: string } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const body = typeof input?.body === "string" ? input.body.trim() : "";
+  if (body === "" || body.length > COMMENT_MAX) return { ok: false, error: words.comment };
+  const anchor = cleanAnchor(input?.anchor);
+  if (!anchor) return { ok: false, error: words.anchor };
+  if (input.parentId !== undefined && input.parentId !== null && !isUuid(input.parentId)) return { ok: false, error: words.comment };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const made = answer(await commentOnDocument(g.actor.supabase, { documentId: input.documentId, body, anchor, parentId: input.parentId ?? null }));
+  if (!made.ok) return made;
+  refreshWorkspace();
+  return made;
+}
+
+export async function resolveWorkspaceComment(slug: string, input: { commentId: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.commentId)) return failed("comment");
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await resolveComment(g.actor.supabase, input.commentId));
+  if (!done.ok) return done;
+  refreshWorkspace();
+  return { ok: true };
+}
+
+// ─── Deleting, restoring, handing over ──────────────────────────────────────
+
+export async function deleteWorkspaceDocument(slug: string, input: { documentId: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await deleteDocument(g.actor.supabase, input.documentId));
+  if (!done.ok) return done;
+  await ledger(g.actor, input.documentId, "document.deleted");
+  refreshWorkspace();
+  return { ok: true };
+}
+
+export async function restoreWorkspaceDocument(slug: string, input: { documentId: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const done = answer(await restoreDocument(g.actor.supabase, input.documentId));
+  if (!done.ok) return done;
+  await ledger(g.actor, input.documentId, "document.restored");
+  refreshWorkspace();
+  return { ok: true };
+}
+
+/** The admin hands every document of someone who has left to a member of current staff (decision 19). Answers how many moved. */
+export async function handOverWorkspaceDocuments(
+  slug: string,
+  input: { fromUserId: string; toUserId: string },
+): Promise<{ ok: true; value: number } | Failure> {
+  if (!isUuid(input?.fromUserId) || !isUuid(input?.toUserId) || input.fromUserId === input.toUserId) return { ok: false, error: words.person };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const moved = answer(
+    await handOverDocuments(g.actor.supabase, { schoolId: g.actor.schoolId, fromUserId: input.fromUserId, toUserId: input.toUserId }),
+  );
+  if (!moved.ok) return moved;
+  await recordEvent(g.actor.supabase, {
+    schoolId: g.actor.schoolId,
+    actorId: g.actor.staffId,
+    entityType: "school",
+    entityId: g.actor.schoolId,
+    action: "documents.handed_over",
+    payload: { from: input.fromUserId, to: input.toUserId, count: moved.value },
+  });
+  refreshWorkspace();
+  return moved;
+}
+
+// ─── Uploads and stored files ───────────────────────────────────────────────
+
+export type UploadLink = { fileId: string; path: string; token: string };
+
+/**
+ * One-time upload links into the person's own folder of workspace-files,
+ * made with the secret key once the person is found to be current staff
+ * here. The browser sends each file straight to storage with its link
+ * (uploadToSignedUrl), then calls recordWorkspaceUploads.
+ */
+export async function workspaceUploadLinks(
+  slug: string,
+  input: { files: { type: string; size: number }[] },
+): Promise<{ ok: true; value: UploadLink[] } | Failure> {
+  const files = (Array.isArray(input?.files) ? input.files : []).map((f) => ({ type: String(f?.type ?? ""), size: Number(f?.size ?? 0) }));
+  const problem = uploadProblem(files);
+  if (problem) return { ok: false, error: words.upload[problem] };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    console.error("[documents] admin client unavailable:", e);
+    return { ok: false, error: words.unavailable };
+  }
+  try {
+    const links = await Promise.all(
+      files.map(async (f) => {
+        const fileId = randomUUID();
+        const path = uploadPath(g.actor.schoolId, userId, fileId, f.type as UploadType);
+        const signed = await admin.storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+        if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
+        return { fileId, path, token: signed.data.token };
+      }),
+    );
+    return { ok: true, value: links };
+  } catch (e) {
+    console.error("[documents] couldn't make upload links:", e);
+    return { ok: false, error: words.uploadStart };
+  }
+}
+
+export type RecordedUpload = { fileId: string; documentId: string };
+
+/**
+ * Records the files that arrived and puts each in the person's Workspace.
+ * Rahat's server reads each file's bytes from storage to compute its
+ * fingerprint (sha256), so the fingerprint is never the browser's word; the
+ * database then checks the file is in the person's own folder and takes its
+ * size and type from storage, not from the browser. A file that did not
+ * arrive is answered in `failed`, and the rest are kept.
+ */
+export async function recordWorkspaceUploads(
+  slug: string,
+  input: { files: { fileId: string; type: string; name: string }[] },
+): Promise<{ ok: true; value: { added: RecordedUpload[]; failed: { fileId: string; error: string }[] } } | Failure> {
+  const files = Array.isArray(input?.files) ? input.files : [];
+  if (files.length === 0) return { ok: false, error: words.upload.none };
+  if (uploadProblem(files.map((f) => ({ type: String(f?.type ?? ""), size: 1 }))) === "too_many") return { ok: false, error: words.upload.too_many };
+  if (files.some((f) => !isUuid(f?.fileId) || !isUploadType(f?.type))) return { ok: false, error: words.uploadArrived };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    console.error("[documents] admin client unavailable:", e);
+    return { ok: false, error: words.unavailable };
+  }
+
+  const added: RecordedUpload[] = [];
+  const failures: { fileId: string; error: string }[] = [];
+  // One at a time: each file is up to 25 MB in memory while it is fingerprinted.
+  for (const f of files) {
+    const name = cleanFileName(f.name);
+    const path = uploadPath(g.actor.schoolId, userId, f.fileId, f.type as UploadType);
+    const got = await admin.storage.from(WORKSPACE_BUCKET).download(path);
+    if (got.error || !got.data) {
+      failures.push({ fileId: f.fileId, error: words.uploadArrived });
+      continue;
+    }
+    const sha256 = createHash("sha256")
+      .update(Buffer.from(await got.data.arrayBuffer()))
+      .digest("hex");
+    const recorded = await recordUpload(g.actor.supabase, { schoolId: g.actor.schoolId, fileId: f.fileId, originalName: name, sha256 });
+    if (!recorded.ok) {
+      failures.push({ fileId: f.fileId, error: words.refusals[recorded.refusal] });
+      continue;
+    }
+    const entry = await createUploadEntry(g.actor.supabase, { schoolId: g.actor.schoolId, title: titleFromFileName(name), fileId: f.fileId });
+    if (!entry.ok) {
+      failures.push({ fileId: f.fileId, error: words.refusals[entry.refusal] });
+      continue;
+    }
+    added.push({ fileId: f.fileId, documentId: entry.value });
+    await ledger(g.actor, entry.value, "document.uploaded", { type: f.type });
+  }
+  if (added.length > 0) refreshWorkspace();
+  return { ok: true, value: { added, failed: failures } };
+}
+
+/**
+ * A ten-minute link to a stored file the person may read: their own upload,
+ * a file in a document they may open, the school's logo, or an issued PDF
+ * they may read. The person's own read of the file's row decides
+ * (file_readable()); only then is the link made with the secret key. With
+ * download, the link saves the file under its original name.
+ */
+export async function workspaceFileLink(
+  slug: string,
+  input: { fileId: string; download?: boolean },
+): Promise<{ ok: true; value: string } | Failure> {
+  if (!isUuid(input?.fileId)) return { ok: false, error: words.fileGone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const file = await g.actor.supabase
+    .from("files")
+    .select("storage_path, original_name")
+    .eq("id", input.fileId)
+    .eq("school_id", g.actor.schoolId)
+    .maybeSingle();
+  if (file.error) return failed("try_again");
+  if (!file.data) return { ok: false, error: words.fileGone };
+  try {
+    const signed = await createAdminClient()
+      .storage.from(WORKSPACE_BUCKET)
+      .createSignedUrl(file.data.storage_path, FILE_LINK_SECONDS, input.download ? { download: file.data.original_name } : undefined);
+    if (signed.error || !signed.data) throw signed.error ?? new Error("no link");
+    return { ok: true, value: signed.data.signedUrl };
+  } catch (e) {
+    console.error("[documents] couldn't make a file link:", e);
+    return failed("try_again");
+  }
+}

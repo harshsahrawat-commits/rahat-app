@@ -1,0 +1,273 @@
+/**
+ * The Workspace's reads, for the pages that show it (the documents' core,
+ * pull request 4) and for the actions that need a document's title or its
+ * file first. Every read is the signed-in person's own, so row-level
+ * security decides what comes back (document_access(), file_readable());
+ * nothing here uses the secret key.
+ *
+ * A failed read throws (readData), so a page shows "couldn't load" rather
+ * than an empty Workspace (#33).
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/lib/supabase/database.types";
+import { readData } from "@/lib/supabase/read-guard";
+import { todayInIndia } from "@/lib/attendance/register";
+import { DELETED_DAYS, type CommentAnchor, type ShareAccess } from "./rules";
+
+type Db = SupabaseClient<Database>;
+
+export type Access = "own" | ShareAccess;
+
+export type WorkspaceItem = {
+  id: string;
+  title: string;
+  kind: "document" | "upload";
+  isTemplate: boolean;
+  ownerId: string;
+  ownerName: string;
+  /** The person's own access: own, edit or view. */
+  access: Access;
+  /** Someone is editing it now (the lock is live), and who. */
+  editingBy: string | null;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type Workspace = {
+  /** My documents: the person's own, not deleted, newest change first. */
+  mine: WorkspaceItem[];
+  /** Shared with me: others' documents shared with the person, not deleted. */
+  shared: WorkspaceItem[];
+  /** Deleted: in the Deleted list for the last 30 days, the person's own and those shared with them. */
+  deleted: WorkspaceItem[];
+};
+
+/** A colleague's name as the Workspace shows it. */
+const nameOf = (row: { full_name: string | null; email: string | null } | undefined) => row?.full_name?.trim() || row?.email?.trim() || "A colleague";
+
+/** The names of these people at the school, by their sign-in id. */
+async function namesFor(db: Db, schoolId: string, userIds: Iterable<string | null>): Promise<Map<string, string>> {
+  const ids = [...new Set([...userIds].filter((x): x is string => typeof x === "string"))];
+  if (ids.length === 0) return new Map();
+  const rows = readData(await db.from("staff").select("user_id, full_name, email").eq("school_id", schoolId).in("user_id", ids)) ?? [];
+  return new Map(rows.filter((r) => r.user_id).map((r) => [r.user_id as string, nameOf(r)]));
+}
+
+const isLive = (until: string | null, now: Date) => until !== null && new Date(until).getTime() > now.getTime();
+
+/** The person's Workspace at this school: My documents, Shared with me and Deleted. */
+export async function listWorkspace(db: Db, w: { schoolId: string; userId: string; now?: Date }): Promise<Workspace> {
+  const now = w.now ?? new Date();
+  const [docs, shares] = await Promise.all([
+    db
+      .from("workspace_documents")
+      .select("id, title, kind, is_template, owner_id, locked_by, locked_until, deleted_at, updated_at")
+      .eq("school_id", w.schoolId)
+      .order("updated_at", { ascending: false }),
+    db.from("document_shares").select("document_id, access").eq("school_id", w.schoolId).eq("user_id", w.userId),
+  ]);
+  const rows = readData(docs) ?? [];
+  const access = new Map((readData(shares) ?? []).map((s) => [s.document_id, s.access as ShareAccess]));
+  const names = await namesFor(
+    db,
+    w.schoolId,
+    rows.flatMap((r) => [r.owner_id, isLive(r.locked_until, now) ? r.locked_by : null]),
+  );
+  const since = now.getTime() - DELETED_DAYS * 86_400_000;
+
+  const workspace: Workspace = { mine: [], shared: [], deleted: [] };
+  for (const r of rows) {
+    const mine = r.owner_id === w.userId;
+    const a: Access | undefined = mine ? "own" : access.get(r.id);
+    // Row-level security already keeps out what the person may not open;
+    // a row without an access here was shared and taken back meanwhile.
+    if (!a) continue;
+    const item: WorkspaceItem = {
+      id: r.id,
+      title: r.title,
+      kind: r.kind === "upload" ? "upload" : "document",
+      isTemplate: r.is_template,
+      ownerId: r.owner_id,
+      ownerName: mine ? "You" : (names.get(r.owner_id) ?? "A colleague"),
+      access: a,
+      editingBy: isLive(r.locked_until, now) && r.locked_by ? (r.locked_by === w.userId ? "You" : (names.get(r.locked_by) ?? "A colleague")) : null,
+      updatedAt: r.updated_at,
+      deletedAt: r.deleted_at,
+    };
+    if (r.deleted_at) {
+      // A document an issued one came from stays past 30 days; the list shows the last 30.
+      if (new Date(r.deleted_at).getTime() >= since) workspace.deleted.push(item);
+    } else if (mine) workspace.mine.push(item);
+    else workspace.shared.push(item);
+  }
+  workspace.deleted.sort((a, b) => (b.deletedAt ?? "").localeCompare(a.deletedAt ?? ""));
+  return workspace;
+}
+
+export type DocumentShare = { userId: string; name: string; access: ShareAccess; sharedAt: string };
+
+export type DocumentComment = {
+  id: string;
+  parentId: string | null;
+  authorId: string | null;
+  authorName: string;
+  body: string;
+  anchor: CommentAnchor;
+  createdAt: string;
+  resolved: boolean;
+};
+
+export type DocumentFile = { id: string; name: string; contentType: string; sizeBytes: number };
+
+export type DocumentView = {
+  id: string;
+  schoolId: string;
+  title: string;
+  kind: "document" | "upload";
+  isTemplate: boolean;
+  ownerId: string;
+  ownerName: string;
+  access: Access;
+  /** The newest saved version: its number, body and who saved it when. */
+  versionNo: number;
+  body: Json | null;
+  savedAt: string | null;
+  savedByName: string | null;
+  /** The lock, while it is live: who holds it and until when. */
+  lock: { byMe: boolean; name: string; until: string } | null;
+  deletedAt: string | null;
+  /** An upload's file, or the original Word file a document was made from. */
+  file: DocumentFile | null;
+  shares: DocumentShare[];
+  comments: DocumentComment[];
+};
+
+/** One document as the person may open it, or null when they may not (or it is gone). */
+export async function readDocument(
+  db: Db,
+  r: { schoolId: string; documentId: string; userId: string; now?: Date },
+): Promise<DocumentView | null> {
+  const now = r.now ?? new Date();
+  const doc = readData(
+    await db
+      .from("workspace_documents")
+      .select("id, school_id, title, kind, is_template, owner_id, version_no, locked_by, locked_until, deleted_at, file_id")
+      .eq("id", r.documentId)
+      .eq("school_id", r.schoolId)
+      .maybeSingle(),
+  );
+  if (!doc) return null;
+  const [access, version, shares, comments, file] = await Promise.all([
+    db.rpc("document_access", { p_document: doc.id }),
+    doc.version_no > 0
+      ? db.from("document_versions").select("body, saved_at, saved_by").eq("document_id", doc.id).eq("version_no", doc.version_no).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    db.from("document_shares").select("user_id, access, shared_at").eq("document_id", doc.id).order("shared_at"),
+    db
+      .from("document_comments")
+      .select("id, parent_id, author_id, body, anchor, created_at, resolved_at")
+      .eq("document_id", doc.id)
+      .order("created_at"),
+    doc.file_id
+      ? db.from("files").select("id, original_name, content_type, size_bytes").eq("id", doc.file_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const a = readData(access);
+  if (a !== "own" && a !== "edit" && a !== "view") return null;
+  const v = readData(version) as { body: Json; saved_at: string; saved_by: string | null } | null;
+  const shareRows = readData(shares) ?? [];
+  const commentRows = readData(comments) ?? [];
+  const f = readData(file) as { id: string; original_name: string; content_type: string; size_bytes: number } | null;
+  const lockLive = isLive(doc.locked_until, now) && doc.locked_by !== null;
+  const names = await namesFor(db, r.schoolId, [
+    doc.owner_id,
+    v?.saved_by ?? null,
+    lockLive ? doc.locked_by : null,
+    ...shareRows.map((s) => s.user_id),
+    ...commentRows.map((c) => c.author_id),
+  ]);
+  const who = (id: string | null) => (id === null ? "A colleague" : id === r.userId ? "You" : (names.get(id) ?? "A colleague"));
+
+  return {
+    id: doc.id,
+    schoolId: doc.school_id,
+    title: doc.title,
+    kind: doc.kind === "upload" ? "upload" : "document",
+    isTemplate: doc.is_template,
+    ownerId: doc.owner_id,
+    ownerName: who(doc.owner_id),
+    access: a,
+    versionNo: doc.version_no,
+    body: v?.body ?? null,
+    savedAt: v?.saved_at ?? null,
+    savedByName: v ? who(v.saved_by) : null,
+    lock: lockLive ? { byMe: doc.locked_by === r.userId, name: who(doc.locked_by), until: doc.locked_until as string } : null,
+    deletedAt: doc.deleted_at,
+    file: f ? { id: f.id, name: f.original_name, contentType: f.content_type, sizeBytes: f.size_bytes } : null,
+    shares: shareRows.map((s) => ({ userId: s.user_id, name: who(s.user_id), access: s.access as ShareAccess, sharedAt: s.shared_at })),
+    comments: commentRows.map((c) => ({
+      id: c.id,
+      parentId: c.parent_id,
+      authorId: c.author_id,
+      authorName: who(c.author_id),
+      body: c.body,
+      anchor: (c.anchor ?? {}) as CommentAnchor,
+      createdAt: c.created_at,
+      resolved: c.resolved_at !== null,
+    })),
+  };
+}
+
+export type VersionEntry = { versionNo: number; name: string | null; savedAt: string; savedByName: string };
+
+/** A document's saved versions, newest first, without their bodies. */
+export async function listVersions(db: Db, v: { schoolId: string; documentId: string; userId: string }): Promise<VersionEntry[]> {
+  const rows =
+    readData(
+      await db
+        .from("document_versions")
+        .select("version_no, name, saved_at, saved_by")
+        .eq("document_id", v.documentId)
+        .order("version_no", { ascending: false }),
+    ) ?? [];
+  const names = await namesFor(db, v.schoolId, rows.map((r) => r.saved_by));
+  return rows.map((r) => ({
+    versionNo: r.version_no,
+    name: r.name,
+    savedAt: r.saved_at,
+    savedByName: r.saved_by === v.userId ? "You" : r.saved_by ? (names.get(r.saved_by) ?? "A colleague") : "A colleague",
+  }));
+}
+
+/** One saved version's body, or null when the person may not open it (or it is gone). */
+export async function readVersion(db: Db, documentId: string, versionNo: number): Promise<Json | null> {
+  const row = readData(
+    await db.from("document_versions").select("body").eq("document_id", documentId).eq("version_no", versionNo).maybeSingle(),
+  );
+  return row?.body ?? null;
+}
+
+export type Colleague = { userId: string; name: string };
+
+/**
+ * Who a document can be shared with: the school's current staff with a
+ * sign-in, the person left out, by name (decision 5). The database checks
+ * again when the share is made.
+ */
+export async function shareCandidates(db: Db, c: { schoolId: string; userId: string; now?: Date }): Promise<Colleague[]> {
+  const today = todayInIndia(c.now);
+  const rows =
+    readData(
+      await db
+        .from("staff")
+        .select("user_id, full_name, email, left_on")
+        .eq("school_id", c.schoolId)
+        .not("user_id", "is", null)
+        .or(`left_on.is.null,left_on.gte.${today}`),
+    ) ?? [];
+  return rows
+    .filter((r) => r.user_id && r.user_id !== c.userId)
+    .map((r) => ({ userId: r.user_id as string, name: nameOf(r) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+}
