@@ -4048,7 +4048,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:244",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:245",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -4058,7 +4058,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents/report-cards/${stage}?version=${v.id}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
@@ -4068,7 +4068,7 @@
      "kind": "assign",
      "written": "/${school}/admin/documents/report-cards/${stage}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:234",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:235",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
@@ -4518,27 +4518,27 @@
    "actions": [
     {
      "action": "setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:29",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:29",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:29",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:29",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:29",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:30",
      "from": "screen"
     },
     {

@@ -70,6 +70,14 @@ function row(cells: Cell[], o: { header?: boolean; widths?: number[] } = {}): Bl
   };
 }
 
+/**
+ * Every table's columns add up to 636 pixels: the A4 page's text is 170 mm
+ * (about 640 pixels) inside its border, and the cells' own borders need the
+ * rest, or the table's right edge is cut off (the Mac check of 2 November
+ * 2026).
+ */
+export const HPC_TABLE_WIDTH = 636;
+
 /** A table with a header row of words and one row beneath it (chips that repeat, or one record each). */
 function table(headers: string[], cells: Cell[], widths: number[]): Block {
   return { type: "table", content: [row(headers.map((h) => [h]), { header: true, widths }), row(cells, { widths })] };
@@ -77,7 +85,7 @@ function table(headers: string[], cells: Cell[], widths: number[]): Block {
 
 /** Part A's facts about the child: label, record; label, record, in four columns. */
 function details(): Block {
-  const widths = [130, 191, 130, 191];
+  const widths = [128, 190, 128, 190];
   const pairs: [string, string, string, string][] = [
     ["Name", "child.name", "Admission no.", "child.admission_no"],
     ["Class and Section", "child.class_section", "Roll no.", "child.roll_no"],
@@ -96,7 +104,7 @@ function attendance(): Block[] {
     table(
       ["School days", "Present", "On leave", "Absent", "Attendance"],
       [[chip("attendance.school_days")], [chip("attendance.present")], [chip("attendance.leave")], [chip("attendance.absent")], [chip("attendance.percent")]],
-      [128, 128, 128, 128, 130],
+      [127, 127, 127, 127, 128],
     ),
   ];
 }
@@ -105,7 +113,7 @@ function areas(title: string, legend: string): Block[] {
   return [
     heading(3, title),
     paragraph([legend]),
-    table(["Area", "Level"], [[chip("areas.name")], [chip("areas.level")]], [420, 222]),
+    table(["Area", "Level"], [[chip("areas.name")], [chip("areas.level")]], [416, 220]),
   ];
 }
 
@@ -115,13 +123,13 @@ function subjects(): Block[] {
     table(
       ["Subject", "Marks", "Grade", "Teacher's remark"],
       [[chip("subjects.name")], [chip("subjects.marks")], [chip("subjects.grade")], [chip("subjects.remark")]],
-      [160, 100, 80, 302],
+      [160, 100, 80, 296],
     ),
     heading(3, "Assessment record"),
     table(
       ["Subject", "Assessment", "Date", "Marks"],
       [[chip("assessments.subject")], [chip("assessments.name")], [chip("assessments.date")], [chip("assessments.marks")]],
-      [160, 250, 112, 120],
+      [158, 248, 110, 120],
     ),
   ];
 }
@@ -147,7 +155,7 @@ function summary(childHeading: string): Block[] {
             [bold("Principal"), ": ", chip("card.principal")],
             [bold("Parent or guardian")],
           ],
-          { widths: [214, 214, 214] },
+          { widths: [212, 212, 212] },
         ),
       ],
     },

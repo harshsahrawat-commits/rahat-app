@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText, sameDocument } from "./editor/schema";
 import { FIELDS, fieldChip, fieldFor, fieldList, rowRepeats, unknownFields } from "./fields";
-import { HPC_STAGE_INFO, HPC_STAGES, hpcLayoutBody, isHpcStage, stageNamed } from "./hpc";
+import { HPC_STAGE_INFO, HPC_STAGES, HPC_TABLE_WIDTH, hpcLayoutBody, isHpcStage, stageNamed } from "./hpc";
 
 type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[] };
 const rows = (body: Node) => {
@@ -91,6 +91,17 @@ describe("the four Holistic Progress Cards", () => {
       const other = HPC_STAGES.find((s) => s !== stage)!;
       expect(sameDocument(hpcLayoutBody(other), card)).toBe(false);
     }
+  });
+
+  it("keeps every table inside the page's text, so its right edge is never cut off", () => {
+    for (const stage of HPC_STAGES) {
+      for (const r of rows(hpcLayoutBody(stage) as Node)) {
+        const width = (r.content ?? []).reduce((sum, cell) => sum + ((cell.attrs?.colwidth as number[] | null)?.[0] ?? 0), 0);
+        expect(width).toBe(HPC_TABLE_WIDTH);
+      }
+    }
+    // 170 mm of text at 96 pixels an inch, less the page's one-pixel border on each side.
+    expect(HPC_TABLE_WIDTH).toBeLessThan((170 / 25.4) * 96 - 2);
   });
 
   it("gives marks only after the Foundational stage, which records learning areas on NCERT's three levels", () => {

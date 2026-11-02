@@ -153,6 +153,13 @@ describe("sameDocument", () => {
     expect(sameDocument(saved, card)).toBe(true);
   });
 
+  it("matches a page with the empty last line the editor keeps after a final table, but not one with words on that line", () => {
+    const table = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [p("Signature")] }] }] };
+    expect(sameDocument(doc(p("Card"), table, { type: "paragraph", attrs: { id: "x" } }), doc(p("Card"), table))).toBe(true);
+    expect(sameDocument(doc(p("Card"), table), doc(p("Card"), table, { type: "paragraph" }, { type: "paragraph" }))).toBe(true);
+    expect(sameDocument(doc(p("Card"), table, p("Seal")), doc(p("Card"), table))).toBe(false);
+  });
+
   it("tells a changed word, a moved block or a page the schema refuses", () => {
     expect(sameDocument(doc({ type: "letterhead" }, p("Child's full name")), doc({ type: "letterhead" }, p("Child's name")))).toBe(false);
     expect(sameDocument(doc(p("Child's name"), { type: "letterhead" }), doc({ type: "letterhead" }, p("Child's name")))).toBe(false);

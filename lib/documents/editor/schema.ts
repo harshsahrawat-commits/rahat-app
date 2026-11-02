@@ -309,18 +309,22 @@ export function documentText(body: unknown): string {
 }
 
 /**
- * Whether two bodies hold the same page, setting aside the blocks' ids (the
- * editor gives each block one) and the attributes the schema fills in by
- * itself, so a card saved through the editor without a change still matches
- * the card it came from. A body the schema refuses matches nothing. It tells
- * the admin which versions of a report card carry the school's changes.
+ * Whether two bodies hold the same page, setting aside what the editor adds
+ * by itself as a page opens: the blocks' ids, the attributes the schema fills
+ * in, and the empty line it keeps after a table that ends the page. The
+ * editor saves those on its own, so a card nobody changed still matches the
+ * card it came from (the Mac check of 2 November 2026). A body the schema
+ * refuses matches nothing. It tells the admin which versions of a report card
+ * carry the school's changes.
  */
 export function sameDocument(a: unknown, b: unknown): boolean {
   const plain = (body: unknown): string | null => {
     if (typeof body !== "object" || body === null) return null;
     try {
-      const json = PmNode.fromJSON(documentSchema(), body as Record<string, unknown>).toJSON();
-      return JSON.stringify(json, (key, value) => (key === "id" ? undefined : value));
+      const json = PmNode.fromJSON(documentSchema(), body as Record<string, unknown>).toJSON() as { content?: { type: string; content?: unknown[] }[] };
+      const blocks = [...(json.content ?? [])];
+      while (blocks.length > 0 && blocks[blocks.length - 1]!.type === "paragraph" && !blocks[blocks.length - 1]!.content?.length) blocks.pop();
+      return JSON.stringify({ ...json, content: blocks }, (key, value) => (key === "id" ? undefined : value));
     } catch {
       return null;
     }

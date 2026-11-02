@@ -3453,8 +3453,8 @@
     "'School set-up \u203a Documents' (back), the heading 'Report cards: Middle stage' and 'Classes 6 to 8'",
     "Over the page, what it is: 'Rahat's card' until the school chooses one, 'The card in use', 'Your changes, not in use yet', or 'An earlier version, made on 2 November 2026'",
     "The A4 page: the school's letterhead, 'Holistic Progress Card', Part A (about the child, and attendance), Part B (the Foundational stage's learning areas with Stream, Mountain and Sky; the other stages' subjects, assessment record and other areas of learning with Beginner, Proficient and Advanced) and Part C (the Class teacher's remarks, the child's own words, the parent's feedback, the result and signatures), each record a tinted chip such as 'Child's name'",
-    "Beside the page, or above it when the screen has too little room for both, without a draft: 'Make changes', and 'Use this card' while no card is in use; with a draft: 'Change the words, move or delete what you don't need, and put records where you want them. Rahat saves as you type.', 'Saving\u2026' and 'Saved', 'Put these changes in use' (asks 'Every report card for this stage is made from this layout from now on. \u2026' with 'Yes, put them in use' and 'Cancel') and 'Start again from Rahat's card' (asks 'Your changes in this draft are replaced by Rahat's card.' with 'Yes, start again'); on an earlier version, 'Use this version again'",
-    "With a draft, at the end of the editor's toolbar, which stays at the top of the screen: 'Put a record here', which opens 'Click in the page where it should go, then choose the record. Report cards fill it in for each child.', 'Subjects, assessments and areas: put their records in one row of a table, and the row is repeated for each.', and the records under The card, About the child, Attendance, Each subject, Each assessment, Each area of learning and In words",
+    "Beside the page, or above it when the screen has too little room for both, without a draft: 'Make changes', and 'Use this card' while no card is in use; with a draft: 'Change the words, move or delete what you don't need, and put records where you want them. Rahat saves as you type.', 'Put these changes in use' (asks 'Every report card for this stage is made from this layout from now on. \u2026' with 'Yes, put them in use' and 'Cancel') and 'Start again from Rahat's card' (asks 'Your changes in this draft are replaced by Rahat's card.' with 'Yes, start again'); on an earlier version, 'Use this version again'",
+    "With a draft, at the end of the editor's toolbar, which stays at the top of the screen: 'Put a record here', which opens 'Click in the page where it should go, then choose the record. Report cards fill it in for each child.', 'Subjects, assessments and areas: put their records in one row of a table, and the row is repeated for each.', and the records under The card, About the child, Attendance, Each subject, Each assessment, Each area of learning and In words; at the toolbar's right, 'Saving\u2026' and 'Saved'",
     "'Versions': each version newest first, 'In use', 'Draft' or 'In use until 2 November 2026', 'Made on \u2026 \u00b7 Rahat's card as it is' or '\u2026 \u00b7 Rahat's card with your changes', and 'Look at it'; or 'No versions yet. Rahat's card is used until you choose one.'",
     "After putting a card in use: 'In use. Report cards for this stage are made from it now.'; after starting again: 'Started again from Rahat's card.'; a refusal in words, such as 'That version is in use or was used before, so it can't change. Press Make changes to start new changes.'"
    ],
@@ -3463,19 +3463,19 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:291"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:287"
     },
     {
      "label": "Use this card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:295"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:291"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:145"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:146"
     },
     {
      "label": "Put a record here, then a record",
@@ -3487,19 +3487,19 @@
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:200"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:201"
     },
     {
      "label": "Start again from Rahat's card, then Yes, start again",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:282"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:278"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:286"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:282"
     }
    ],
    "leadsTo": [
@@ -3507,13 +3507,13 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:244"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:245"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {

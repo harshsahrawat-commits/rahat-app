@@ -18,10 +18,11 @@
  * redraw, so the line saying what was done stays too; only the editor starts
  * afresh when another version is shown.
  *
- * The panel sits beside the page when there is room for both, and above it
- * otherwise: on a 1440-pixel laptop, School set-up's own list and the side
- * menu leave too little room for the page beside a panel (the Mac check of 2
- * November 2026).
+ * The panel sits beside the page when there is room for both with the page
+ * drawn near its full size, and above it otherwise: on a 1440-pixel laptop,
+ * School set-up's own list and the side menu leave too little room for the
+ * page beside a panel (the Mac check of 2 November 2026). Saving is reported
+ * in the editor's toolbar, which stays on screen.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -115,7 +116,7 @@ function AskFirst({
 // The panel's parts are divided by a line when they stand one above the other beside the page.
 function Panel({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="@min-[60rem]:border-t @min-[60rem]:border-divider @min-[60rem]:pt-5 @min-[60rem]:first:border-t-0 @min-[60rem]:first:pt-0">
+    <section className="@min-[66rem]:border-t @min-[66rem]:border-divider @min-[66rem]:pt-5 @min-[66rem]:first:border-t-0 @min-[66rem]:first:pt-0">
       {title ? <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{title}</h2> : null}
       {children}
     </section>
@@ -251,18 +252,13 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
       <p className="mt-2 text-muted text-[18px]">{classes}</p>
 
       <div className="@container mt-8">
-        <div className="flex flex-col gap-8 @min-[60rem]:flex-row-reverse @min-[60rem]:items-start">
-          <aside className="grid gap-6 border-b border-divider pb-8 @min-[36rem]:grid-cols-2 @min-[60rem]:sticky @min-[60rem]:top-6 @min-[60rem]:flex @min-[60rem]:w-[300px] @min-[60rem]:shrink-0 @min-[60rem]:flex-col @min-[60rem]:border-b-0 @min-[60rem]:pb-0">
+        <div className="flex flex-col gap-8 @min-[66rem]:flex-row-reverse @min-[66rem]:items-start">
+          <aside className="grid gap-6 border-b border-divider pb-8 @min-[36rem]:grid-cols-2 @min-[66rem]:sticky @min-[66rem]:top-6 @min-[66rem]:flex @min-[66rem]:w-[300px] @min-[66rem]:shrink-0 @min-[66rem]:flex-col @min-[66rem]:border-b-0 @min-[66rem]:pb-0">
             <Panel>
               <div className="flex flex-col items-start gap-3">
                 {editing ? (
                   <>
                     <p className="text-[15px] leading-[1.5] text-muted">{words.editing}</p>
-                    {saveLine ? (
-                      <p role={saveState === "failed" ? "alert" : "status"} className={`text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
-                        {saveLine}
-                      </p>
-                    ) : null}
                     <AskFirst
                       opener={words.activate}
                       question={words.activateAsk}
@@ -358,7 +354,17 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
               onReady={(h) => {
                 handle.current = h;
               }}
-              toolbarExtra={<RecordPicker onPick={(field) => handle.current?.insertField(field)} />}
+              toolbarExtra={
+                <>
+                  <RecordPicker onPick={(field) => handle.current?.insertField(field)} />
+                  {/* In the toolbar, which stays on screen, so the admin sees each save wherever they work on the card. */}
+                  {saveLine ? (
+                    <span role={saveState === "failed" ? "alert" : "status"} className={`ml-auto px-2 text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
+                      {saveLine}
+                    </span>
+                  ) : null}
+                </>
+              }
             />
           </div>
         </div>
