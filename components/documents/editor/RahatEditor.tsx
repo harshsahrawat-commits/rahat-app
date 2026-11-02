@@ -1,0 +1,122 @@
+"use client";
+
+/**
+ * Rahat's document editor (docs/documents-plan.md, decisions 3 and 6; the
+ * documents' core brief, pull request 3): an A4 page in the school's
+ * document font, with a toolbar whose icons carry words, on Tiptap's free
+ * core. The page's schema is lib/documents/editor/schema.ts, the same one the
+ * server checks each save against.
+ *
+ * The editor holds no rules of its own about who may edit, the lock or
+ * saving: the document page (pull request 4) passes `editable`, and hands
+ * `onChange` to the saving line (useDocumentSaving.ts), which saves through
+ * app/actions/documents.ts. Paste from Word
+ * keeps its lists (lib/documents/editor/paste.ts); paste from Google Docs and
+ * Hindi typing through Windows' or Google's input tools are the browser's
+ * own and need nothing here. Undo is the editor's own (Ctrl+Z, and the
+ * toolbar's Undo).
+ */
+
+import "./editor.css";
+import { useEffect, useRef } from "react";
+import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
+import { documentExtensions } from "@/lib/documents/editor/schema";
+import { cleanWordHtml } from "@/lib/documents/editor/paste";
+import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
+import Toolbar from "./Toolbar";
+
+/** What the document page may ask of the editor. */
+export type EditorHandle = {
+  /** The document as Rahat's JSON, as it stands. */
+  getBody: () => JSONContent;
+  /** Shows another body (an older version, or the newest after someone else saved), leaving undo empty. */
+  setBody: (body: JSONContent) => void;
+  /** The selected words and the block they start in, for a comment; null when nothing is selected. */
+  selection: () => { block?: string; quote: string } | null;
+  focus: () => void;
+};
+
+type Props = {
+  /** The body the editor opens with. Later changes come through setBody. */
+  body: JSONContent | null;
+  editable: boolean;
+  font: DocumentFont;
+  /** The document's title, so a screen reader names the page. */
+  label: string;
+  /** Called after each change the person makes; the page reads the body through the handle when it saves. */
+  onChange?: () => void;
+  onReady?: (handle: EditorHandle) => void;
+};
+
+function handleFor(editor: Editor): EditorHandle {
+  return {
+    getBody: () => editor.getJSON(),
+    setBody: (body) => {
+      editor.commands.setContent(body, { emitUpdate: false });
+    },
+    selection: () => {
+      const { from, to, empty } = editor.state.selection;
+      if (empty) return null;
+      const quote = editor.state.doc.textBetween(from, to, " ").trim().slice(0, 500);
+      if (!quote) return null;
+      let block: string | undefined;
+      editor.state.doc.nodesBetween(from, from + 1, (node) => {
+        if (block === undefined && typeof node.attrs.id === "string" && node.isBlock) block = node.attrs.id;
+      });
+      return { quote, ...(block ? { block } : {}) };
+    },
+    focus: () => {
+      editor.commands.focus();
+    },
+  };
+}
+
+export default function RahatEditor({ body, editable, font, label, onChange, onReady }: Props) {
+  // The latest callbacks, so the editor is made once and still calls the newest.
+  const changed = useRef(onChange);
+  changed.current = onChange;
+
+  const editor = useEditor({
+    extensions: documentExtensions(),
+    content: body ?? { type: "doc", content: [] },
+    editable,
+    // Next.js renders on the server first; the editor starts in the browser.
+    immediatelyRender: false,
+    // The toolbar follows the selection through useEditorState instead.
+    shouldRerenderOnTransaction: false,
+    editorProps: {
+      attributes: {
+        class: "rahat-page-content",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": label,
+        spellcheck: "true",
+      },
+      transformPastedHTML: cleanWordHtml,
+    },
+    onUpdate: () => changed.current?.(),
+  });
+
+  useEffect(() => {
+    if (editor && editor.isEditable !== editable) editor.setEditable(editable, false);
+  }, [editor, editable]);
+
+  const announced = useRef(false);
+  useEffect(() => {
+    if (editor && onReady && !announced.current) {
+      announced.current = true;
+      onReady(handleFor(editor));
+    }
+  }, [editor, onReady]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {editable && editor ? <Toolbar editor={editor} /> : null}
+      <div className="rahat-desk">
+        <div className="rahat-page" style={{ fontFamily: fontStack(font) }}>
+          <EditorContent editor={editor} />
+        </div>
+      </div>
+    </div>
+  );
+}

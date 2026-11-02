@@ -42,6 +42,8 @@ const DOC = id(3);
 const words = DOCUMENTS_WORDS;
 const PDF = "application/pdf";
 const BODY = { type: "doc", content: [{ type: "paragraph" }] };
+/** BODY as the editor's schema writes it, which is what is saved. */
+const SAVED = { type: "doc", content: [{ type: "paragraph", attrs: { id: null, textAlign: null } }] };
 
 function setup(responses: MockResponses = {}, user: { id: string } | null = { id: USER }) {
   const supabase = createMockSupabase({ user, responses });
@@ -114,7 +116,7 @@ describe("the lock and saving", () => {
   it("saves, and answers a save behind someone else's as stale without refreshing the page", async () => {
     const supabase = setup({ "rpc.save_document": { data: 5 } });
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 4, body: BODY, name: " " })).toEqual({ ok: true, value: 5 });
-    expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toEqual({ p_document: DOC, p_seen_version: 4, p_body: BODY });
+    expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toEqual({ p_document: DOC, p_seen_version: 4, p_body: SAVED });
     setup({ "rpc.save_document": { error: { hint: "documents_stale", code: "40001" } } });
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 4, body: BODY })).toEqual({
       ok: false,
@@ -124,10 +126,25 @@ describe("the lock and saving", () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
+  it("saves only what the editor's schema knows, and refuses a block or picture it doesn't", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 2 } });
+    const sent = { type: "doc", content: [{ type: "paragraph", attrs: { onclick: "alert(1)" }, content: [{ type: "text", text: "Hi" }] }] };
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 1, body: sent })).toEqual({ ok: true, value: 2 });
+    expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toMatchObject({
+      p_body: { type: "doc", content: [{ type: "paragraph", attrs: { id: null, textAlign: null }, content: [{ type: "text", text: "Hi" }] }] },
+    });
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: { type: "doc", content: [{ type: "script" }] } })).toEqual({
+      ok: false,
+      error: words.body,
+    });
+    const web = { type: "doc", content: [{ type: "image", attrs: { src: "https://example.com/x.png" } }] };
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: web })).toEqual({ ok: false, error: words.picture });
+  });
+
   it("keeps the person's words as a copy, titled from the document they may open", async () => {
     const supabase = setup({ "workspace_documents.select": { data: { title: "PTM letter" } }, "rpc.create_document": { data: id(8) } });
     expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: BODY })).toEqual({ ok: true, value: id(8) });
-    expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_title: "PTM letter (copy)", p_body: BODY });
+    expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_title: "PTM letter (copy)", p_body: SAVED });
     setup({ "workspace_documents.select": { data: null } });
     expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: BODY })).toEqual({ ok: false, error: words.gone });
   });

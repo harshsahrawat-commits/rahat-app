@@ -33,6 +33,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first.
   poweredByHeader: false,
+  // A Workspace document is saved through a server action, and the database
+  // takes a body of up to 2 MB (BODY_MAX_BYTES, lib/documents/rules.ts), with
+  // its pictures inside it. Next.js refuses an action's request above 1 MB
+  // unless told otherwise; 3 MB leaves room for the request's own wrapping
+  // and stays under Vercel's 4.5 MB limit on a function's request.
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as
   // pages of their own. Config redirects run before middleware, so a signed-out
