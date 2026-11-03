@@ -1,8 +1,9 @@
 /**
  * The terms of a session to choose from, and the whole session, as chips, on
  * a Section's "How it is doing" page in Classes (Harsh, 3 November 2026; the
- * approved mock-up). The one shown is filled with ink and is not a link; the
- * others are plain links (#252) with the design system's chip edge.
+ * approved mock-up), and the days remarks were shared on its Remarks page.
+ * The one shown is filled with ink and is not a link; the others are plain
+ * links (#252) with the design system's chip edge.
  */
 
 export default function TermChips({ label, items }: { label: string; items: { key: string; text: string; href: string; current: boolean }[] }) {

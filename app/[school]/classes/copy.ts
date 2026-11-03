@@ -19,6 +19,7 @@ const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const subjects = (n: number) => (n === 1 ? "1 subject" : `${n} subjects`);
 const tests = (n: number) => (n === 1 ? "1 test" : `${n} tests`);
 const isAre = (n: number) => (n === 1 ? "is" : "are");
+const remarks = (n: number) => (n === 1 ? "1 remark" : `${n} remarks`);
 /** A list in words: "a", "a and b", "a, b and c". */
 const listInWords = (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** A term as the attendance card and page name it. */
@@ -97,6 +98,17 @@ export function classesWords(terms: Terms) {
     noticesCard: "Notices to families",
     noticesLead: (n: number) => (n === 0 ? "None this month" : `${n} this month`),
     noticesLine: (latest: string | null) => (latest ? `Latest: ${latest}` : "What its families were told, newest first"),
+    // Only remarks shared with the families after a parent-teacher meeting
+    // (Harsh, 3 November 2026: the principal doesn't watch a teacher's work
+    // in progress).
+    remarksCard: "Remarks",
+    remarksLead: (day: string | null) => (day ? `Shared on ${dayInWords(day) ?? day}` : "None shared yet"),
+    remarksLine: (latest: { children: number; remarks: number } | null, next: string | null) =>
+      latest
+        ? `${remarks(latest.remarks)} about ${children(latest.children)}`
+        : next
+          ? `Next meeting: ${next}`
+          : "Shared by the Class teacher after the meeting",
     comingUpCard: "Coming up",
     comingUpLead: (first: { name: string } | null) => (first ? first.name : "Nothing in 30 days"),
     comingUpLine: (first: { datesInWords: string } | null, more: number) =>
@@ -179,6 +191,24 @@ export function classesWords(terms: Terms) {
     noticeReach: (families: number, label: string) => `Reached ${peopleCount(families, true)} in ${label}`,
     noticeDone: (done: number, families: number, due: string) => `${done} of ${families} done · deadline ${due}`,
     urgent: "Urgent",
+
+    // The remarks shared with a Section's families, opened from its card.
+    remarksTitle: (label: string) => `Remarks for ${label}`,
+    remarksTab: (label: string) => `Remarks for ${label} — Rahat`,
+    remarksIntro: (label: string) =>
+      `What teachers wrote about each child in ${label}, as their families read it. Remarks show here once the Class teacher shares them after the parent-teacher meeting.`,
+    remarksNone: (label: string) => `No remarks have been shared with ${label}'s families this session.`,
+    remarksNoneHint: (next: string | null) =>
+      next
+        ? `The next parent-teacher meeting is on ${next}. The Class teacher shares the remarks after it.`
+        : "The Class teacher shares the remarks after each parent-teacher meeting.",
+    meetingChoose: "Shared on",
+    meetingChip: (day: string) => dayInWords(day) ?? day,
+    meetingHeading: (day: string) => `Shared on ${dayInWords(day) ?? day}`,
+    meetingFacts: (count: { children: number; remarks: number }, next: string | null) =>
+      `${remarks(count.remarks)} about ${children(count.children)}${next ? ` · next meeting ${next}` : ""}`,
+    childRemarks: (roll: string | null, n: number) => `${roll ? `Roll ${roll}` : "No roll number"} · ${remarks(n)}`,
+    openChild: (name: string) => `Open ${name}'s page`,
 
     // What is coming up for a Section's Class, opened from its card.
     comingUpTitle: (label: string) => `Coming up for ${label}`,
