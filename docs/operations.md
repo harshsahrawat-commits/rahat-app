@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-03 at 205e355
+verified: 2026-11-03 at 535fe5f
 ---
 
 # Operations
@@ -299,7 +299,7 @@ select policyname from pg_policies where schemaname = 'storage';
 
 ## The workspace files bucket
 
-**What it is.** One private Storage bucket, `workspace-files`, holding every file of documents' core (`docs/documents-plan.md`): a member of staff's uploads into their Workspace at `{school_id}/uploads/{user_id}/{file_id}.{ext}`, and the files Rahat's server stores itself, such as an issued document's PDF, an example report card, and the school's logo and the board's logo at `{school_id}/logos/{file_id}.{png|jpg}` (School set-up › Documents sends the picture to the server, which turns it upright, fits it within 800 pixels and stores it with the secret key). Each file that arrived is one row in `files`, with its size, type and SHA-256 fingerprint.
+**What it is.** One private Storage bucket, `workspace-files`, holding every file of documents' core (`docs/documents.md`): a member of staff's uploads into their Workspace at `{school_id}/uploads/{user_id}/{file_id}.{ext}`, and the files Rahat's server stores itself, such as an issued document's PDF, an example report card, and the school's logo and the board's logo at `{school_id}/logos/{file_id}.{png|jpg}` (School set-up › Documents sends the picture to the server, which turns it upright, fits it within 800 pixels and stores it with the secret key). Each file that arrived is one row in `files`, with its size, type and SHA-256 fingerprint.
 
 **Where it is defined.** Created by a migration (`20261101200000_documents_core.sql`), like `admission-documents`: private, 25 MB a file; PDF, JPEG, PNG, WebP, Word, Excel, PowerPoint (new and old formats), text and CSV.
 

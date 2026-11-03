@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-03 at bc9c6b6
+verified: 2026-11-03 at 535fe5f
 ---
 
 # How Rahat understands a school
@@ -1721,4 +1721,3 @@ Sketches only. Each is confirmed or corrected when it is built.
 | A school's own attendance marks | `vocab` rows in `attendance_status` for the school, each with what it counts as (`present`, `absent` or `leave`); totals and `lib/parent/attendance.ts` fold by that instead of dropping an unknown code |
 | Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes, refused today by `teaching_group_sections_one_class` (hint `group_one_class`, migration `20261001130000_small_rules_before_the_first_school.sql`) and by `createGroup` and `addGroupSection` in `app/actions/setup-teaching.ts` (#188) |
 | Grade scales | `grade_scales` and their bands (label, lowest and highest percentage); tests with `grading = 'grade'`, and a place on `marks` for the grade given |
-| Report cards | `report_templates` for each school, filled from tests, terms, parts of assessment and attendance |

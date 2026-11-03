@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-03 at 3c6fda6
+verified: 2026-11-03 at 535fe5f
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -17,8 +17,8 @@ It puts together:
 3. [Requests](communication-plan.md): one person's Rahat carrying a message to
    another's (planned as "agents talking to each other").
 4. [Habits](habits-plan.md): screens that learn each person's usual work.
-5. [Documents](documents-plan.md): the school's files made, worked on, issued
-   and signed inside Rahat.
+5. [Documents](documents.md): the school's files made, worked on, issued
+   and signed inside Rahat (the core built; the rest in [its plan](documents-plan.md)).
 
 Each capability plan stays the detail for its own capability. This plan says
 what they share, what the everyday school work under them is, what changed on
@@ -26,7 +26,7 @@ what they share, what the everyday school work under them is, what changed on
 a capability's decision, that plan file changed in the same pull request
 (section 9).
 
-**Most of this is not built yet.** Step 0 is done, and so is step 1, group 1's flows, apart from switching JEV on for notices (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader, is under way (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)).
+**Most of this is not built yet.** Step 0 is done, and so is step 1, group 1's flows, apart from switching JEV on for notices (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader, is under way (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)); in step 4, documents' core is built (3 November 2026, [its document](documents.md)), and what it left moved to step 5 and after (section 4.3).
 
 ## 1. The picture
 
@@ -287,15 +287,28 @@ builds, with what changed on 25 October.
   grace period; the spoken door ("pin the register for me") arrives with the
   voice step.
 
-**5. Documents** ([plan](documents-plan.md); about twenty pull requests, one migration)
+**5. Documents** ([its document](documents.md); the core built 1 to 3 November 2026 in about twenty-five pull requests and eight migrations; the rest in [its plan](documents-plan.md))
 
-- Back end: the file store for every upload; documents as Rahat's own JSON
-  with versions; the lock; shares; templates and official layouts; issuing
-  with hashed verification codes; Rahat's own signing; the exports.
-- Front end: the Workspace (My documents, Shared with me, Deleted); the editor;
-  documents on the child's page and the application; the parent's documents and
-  signing card; the verification page.
-- Gate: the plan's fidelity and access banks.
+- Built: the file store for every upload, with unused uploads erased after 30
+  days on the clock; documents as Rahat's own JSON with versions; the lock;
+  shares and comments; the Workspace (My documents, Shared with me, Deleted,
+  emptied after 30 days); the editor; PDF, Word and plain-text downloads;
+  uploads shown inside Rahat and Word files made into Rahat documents; the
+  school's look and formats, read from its own paper and checked by the admin;
+  templates; issuing with hashed check codes, corrections and the public check
+  page; the child's documents for staff and families; a Section's report cards
+  from the Class teacher to the principal and on to families after the meeting.
+- Moved to step 5, with requests: Rahat's own signing, parents' consents, "send
+  for review", the transfer certificate with the "child leaves" screen, an
+  instruction's template attachment, parents' uploads in answer to a request.
+  With the Rahat bar: its four document tools and changing a layout in words.
+  After the bar: the sheet, then slides, with their Excel and PowerPoint
+  exports.
+- Gate: the plan's fidelity and access banks; the access cases run in the
+  tenant-isolation suite, and the checks on NextGen's data and the walkthrough
+  as each kind of person wait for the testing phase with the full data (the
+  owner, 3 November 2026: build the capabilities first, then load the data and
+  test on it).
 - Changed: follow-ups for deadline items are decision 5's; the helper's name is
   settled; documents' per-person markers use the shared row; the second copy of
   files is part of the file store.

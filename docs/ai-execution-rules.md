@@ -59,10 +59,14 @@ This document does not replace either.
   bounded JEV judgement is measured against them at the gate, as section 7 of
   the product architecture requires; if it is measurably better it is used
   from a later version, never in version 1.
-- **Documents inside Rahat are planned, not built** (capability 5, agreed on
-  21 October 2026). Each person's Workspace, the school's templates, issuing
-  with the school's header, Rahat's own signing, the gate and the build order
-  are in the [documents plan](documents-plan.md). The owner's decisions that
+- **Documents inside Rahat: the core is built, signing and the helper's tools
+  are not** (capability 5, agreed on 21 October 2026; the core built 1 to 3
+  November 2026). Each person's Workspace, the school's templates and issuing
+  are described in [documents](documents.md); Rahat's own signing, the helper's
+  document tools and the rest of the gate are in the
+  [documents plan](documents-plan.md). Documents read a school's own paper in
+  three bounded calls (the letterhead, a report card, another document), each
+  checked by the admin before use. The owner's decisions that
   bind AI there: a person's helper drafts and completes that person's own
   working file by itself, because writing into it changes no record;
   submitting, issuing, sharing and signing are always the person's taps; and
