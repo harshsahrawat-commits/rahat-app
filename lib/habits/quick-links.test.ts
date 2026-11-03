@@ -9,6 +9,7 @@ import {
   MAX_QUICK_LINKS,
   MENU_PLACES,
   pinKey,
+  reachesScreen,
   SCREEN_TITLES,
   screenNeeds,
   titleAbout,
@@ -100,6 +101,8 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/admissions/entry-level/claims")).toBe("runsAdmissions");
     expect(screenNeeds("/students/admit")).toBe("runsAdmissions");
     expect(screenNeeds("/your-class")).toBe("isClassTeacher");
+    expect(screenNeeds("/classes")).toBe("seesClasses");
+    expect(screenNeeds("/classes/sections/[sectionId]")).toBe("seesClasses");
     expect(screenNeeds("/marks/tests/[testId]")).toBe("usesMarks");
     expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
     expect(screenNeeds("/notices/new")).toBe("writesNotices");
@@ -109,6 +112,29 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/students/[studentId]")).toBeNull();
     expect(screenNeeds("/sections/[sectionId]/attendance")).toBeNull();
     expect(screenNeeds("/calendar")).toBeNull();
+  });
+});
+
+describe("reachesScreen", () => {
+  const nobody = {
+    isAdmin: false,
+    runsAdmissions: false,
+    isClassTeacher: false,
+    seesClasses: false,
+    usesMarks: false,
+    writesRemarks: false,
+    writesNotices: false,
+  };
+  it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
+    expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, seesClasses: true })).toBe(true);
+    expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, usesMarks: true })).toBe(true);
+    expect(reachesScreen("/marks/sections/[sectionId]", nobody)).toBe(false);
+  });
+  it("leaves the rest of Marks to whoever has Marks in the menu", () => {
+    expect(reachesScreen("/marks", { ...nobody, seesClasses: true })).toBe(false);
+    expect(reachesScreen("/marks/tests/[testId]", { ...nobody, seesClasses: true })).toBe(false);
+    expect(reachesScreen("/marks/tests/[testId]", { ...nobody, usesMarks: true })).toBe(true);
+    expect(reachesScreen("/calendar", nobody)).toBe(true);
   });
 });
 
@@ -153,6 +179,11 @@ describe("the pages Quick links can name", () => {
     expect(titleAbout("/students/[studentId]", "Asha Rao")).toBe("Asha Rao");
     expect(titleAbout("/students", "x")).toBeNull();
     expect(SCREEN_TITLES["/your-class"]).toBe("Your Class");
+    expect(SCREEN_TITLES["/classes"]).toBe("Classes");
+    expect(titleAbout("/classes/[classId]", "Class 4")).toBe("Class 4");
+    expect(titleAbout("/classes/sections/[sectionId]", "4-A")).toBe("4-A");
+    expect(titleAbout("/classes/sections/[sectionId]/children", "4-A")).toBe("Children of 4-A");
+    expect(titleAbout("/classes/sections/[sectionId]/attendance", "4-A")).toBe("Attendance in 4-A");
     expect(SCREEN_TITLES["/admissions"]).toBe("Applications");
   });
 });

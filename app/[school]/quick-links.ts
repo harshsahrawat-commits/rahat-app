@@ -26,8 +26,8 @@ import {
   becauseLine,
   inPlaces,
   linkCandidates,
+  reachesScreen,
   SCREEN_TITLES,
-  screenNeeds,
   titleAbout,
   type QuickLink,
   type QuickLinkReach,
@@ -56,10 +56,7 @@ export async function readQuickLinks(
         .in("kind", ["pin", "change"])
         .is("ended_at", null),
     ) ?? [];
-  const candidates = linkCandidates(rows).filter((c) => {
-    const needs = screenNeeds(c.screen);
-    return needs === null || reach[needs];
-  });
+  const candidates = linkCandidates(rows).filter((c) => reachesScreen(c.screen, reach));
   if (candidates.length === 0) return [];
 
   const [names, opens] = await Promise.all([readNames(supabase, schoolId, slug, candidates), opensNow(slug, candidates)]);

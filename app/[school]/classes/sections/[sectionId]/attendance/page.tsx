@@ -1,0 +1,112 @@
+/**
+ * A Section's attendance today, read-only, opened from the "Today's
+ * attendance" card on its page in Classes. The principal and the admin do not
+ * take attendance (the owner, 1 October 2026), so the register itself turns
+ * them away (#228); here they read what it holds (Harsh, 3 November 2026:
+ * "click on it and view the entire thing inside"): who is absent, on leave,
+ * not yet marked and present, and who took it, each name opening the child's
+ * page. Absent comes first, as the children a principal asks about.
+ *
+ * Only the principal and the admin reach it (seesClasses); a Section that
+ * isn't the school's, or a mistyped address, is "not found". Every read goes
+ * through the person's own sign-in, and one that fails reaches the "couldn't
+ * load" screen (#75). Plain links (#252).
+ */
+
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { todayInIndia } from "@/lib/attendance/register";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { staffForPage } from "@/lib/school/staff-actor";
+import { isUuid } from "@/lib/school/sessions";
+import { schoolWords } from "../../../../admin/school-words";
+import { classesWords } from "../../../copy";
+import Crumbs from "../../../Crumbs";
+import { readSectionView, seesClasses, type SectionChild } from "../../../read";
+
+export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
+  const { school, sectionId } = await params;
+  const actor = await staffForPage(school);
+  if (!actor) return {};
+  const COPY = classesWords((await schoolWords(actor.schoolId)).terms);
+  if (!seesClasses(actor.role) || !isUuid(sectionId)) return { title: COPY.tabTitle };
+  const view = await readSectionView(actor, sectionId.toLowerCase(), todayInIndia());
+  return { title: view ? COPY.attendanceTab(view.label) : COPY.tabTitle };
+}
+
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight";
+
+export default async function SectionAttendancePage({ params }: { params: Promise<{ school: string; sectionId: string }> }) {
+  const { school, sectionId: asked } = await params;
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
+  const COPY = classesWords((await schoolWords(actor.schoolId)).terms);
+
+  if (!seesClasses(actor.role)) {
+    return (
+      <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
+        <h1 className={H1}>{COPY.heading}</h1>
+        <div className={`mt-4 ${PROSE}`}>
+          <p className="text-text text-[18px] leading-[1.55]">{COPY.notForYou}</p>
+          <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.notForYouHint}</p>
+        </div>
+      </section>
+    );
+  }
+  if (!isUuid(asked)) notFound();
+  const sectionId = asked.toLowerCase();
+  const view = await readSectionView(actor, sectionId, todayInIndia());
+  if (!view) notFound();
+
+  const marked = (s: SectionChild["status"]) => view.children.filter((c) => c.status === s);
+  const groups: { heading: string; children: SectionChild[] }[] = [
+    { heading: COPY.groups.absent, children: marked("absent") },
+    { heading: COPY.groups.onLeave, children: view.children.filter((c) => c.status === "approved_leave" || c.status === "medical_leave") },
+    // On a day the calendar closes, an unmarked child is not missing.
+    { heading: COPY.groups.notMarked, children: view.openToday ? marked(null) : [] },
+    { heading: COPY.groups.present, children: marked("present") },
+  ].filter((g) => g.children.length > 0);
+
+  const standing =
+    view.takenBy.length > 0 ? COPY.takenBy(view.takenBy) : view.openToday ? COPY.notTaken : COPY.closedToday;
+
+  return (
+    <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
+      <Crumbs
+        trail={[
+          { label: COPY.heading, href: `/${school}/classes` },
+          { label: view.className, href: `/${school}/classes/${view.classId}` },
+          { label: view.label, href: `/${school}/classes/sections/${sectionId}` },
+          { label: COPY.attendanceCard },
+        ]}
+      />
+      <h1 className={`mt-3 ${H1}`}>{COPY.attendanceTitle(view.label)}</h1>
+      {view.children.length === 0 ? (
+        <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noChildren}</p>
+      ) : (
+        <>
+          <p className="mt-2 text-[18px] text-text tabular-nums">{COPY.today(view.counts, view.openToday)}</p>
+          <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{standing}</p>
+          {groups.map((g) => (
+            <div key={g.heading} className="mt-8 max-w-[88rem]">
+              <h2 className="text-[18px] font-semibold text-text">
+                {g.heading} <span className="font-normal text-muted tabular-nums">· {g.children.length}</span>
+              </h2>
+              <ul className="mt-3 grid gap-x-6 gap-y-2 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] text-[17px]">
+                {g.children.map((c) => (
+                  <li key={c.studentId} className="flex items-baseline gap-3">
+                    <span className="w-8 shrink-0 text-right tabular-nums text-muted">{c.rollNo ?? COPY.dash}</span>
+                    <a href={`/${school}/students/${c.studentId}`} className="text-primary underline-offset-4 hover:underline">
+                      {c.name}
+                    </a>
+                    {c.status === "medical_leave" ? <span className="text-[15px] text-muted">{COPY.medicalLeave}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}

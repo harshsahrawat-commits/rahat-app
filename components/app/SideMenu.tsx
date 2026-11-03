@@ -7,7 +7,8 @@
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, the School calendar, and, for those who use them,
- * Your Class, Marks, Remarks, Notices, Admissions and School set-up. At the
+ * Your Class, Classes, Marks, Remarks, Notices, Admissions and School
+ * set-up. At the
  * foot: My memory (everything the person noted; the memory plan, pull
  * request 5), My details, the parent side for someone who is both (never the
  * admin), then Sign out.
@@ -32,6 +33,7 @@ import {
   Megaphone,
   MessageSquareText,
   NotebookPen,
+  School,
   Settings,
   Users,
 } from "lucide-react";
@@ -56,7 +58,19 @@ type SideMenuProps = {
   runsAdmissions: boolean;
   /** Class teacher of a Section today: Your Class appears, everything about that Section (the owner, 29 October 2026). */
   isClassTeacher: boolean;
-  /** Someone who keeps the marks of a group, or sees published results (groups_i_mark(), groups_i_see_published()): Marks appears. */
+  /**
+   * The school's own word for its Classes ("Classes", "Grades" or
+   * "Standards"; lib/terms.ts), for the principal and the admin: Classes
+   * appears, every Class's live view with its Sections' report cards inside
+   * (Harsh, 3 November 2026). Null for everyone else.
+   */
+  classes: string | null;
+  /**
+   * Someone who keeps the marks of a group, or sees published results
+   * (groups_i_mark(), groups_i_see_published()): Marks appears. Not the
+   * principal or the admin who keeps no group's marks: Classes holds every
+   * Section's results for them (Harsh, 3 November 2026).
+   */
   usesMarks: boolean;
   /**
    * Someone who holds "Write remarks about children" and is a Class teacher
@@ -84,6 +98,7 @@ export default function SideMenu({
   isAdmin,
   runsAdmissions,
   isClassTeacher,
+  classes,
   usesMarks,
   writesRemarks,
   writesNotices,
@@ -92,7 +107,10 @@ export default function SideMenu({
   bell,
   information,
 }: SideMenuProps) {
-  const place = currentPlace(usePathname() ?? "", school);
+  const found = currentPlace(usePathname() ?? "", school);
+  // A Section's results opened from its card in Classes belong to Classes
+  // for someone whose menu has no Marks.
+  const place = found === "marks" && !usesMarks && classes ? "classes" : found;
   return (
     <MenuFrame
       home={`/${school}`}
@@ -109,6 +127,12 @@ export default function SideMenu({
           {isClassTeacher ? (
             <li>
               <MenuLink href={`/${school}/your-class`} icon={GraduationCap} move="tip" label={MENU_COPY.yourClass} current={place === "yourClass"} />
+            </li>
+          ) : null}
+          {/* The principal's and the admin's: every Class, then its Sections, each Section's live view with its report cards inside (Harsh, 3 November 2026). */}
+          {classes ? (
+            <li>
+              <MenuLink href={`/${school}/classes`} icon={School} move="rise" label={classes} current={place === "classes"} />
             </li>
           ) : null}
           <li>

@@ -42,6 +42,9 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/students", "dev-school")).toBe("students");
     expect(currentPlace("/dev-school/students/9f2a", "dev-school")).toBe("students");
     expect(currentPlace("/dev-school/your-class", "dev-school")).toBe("yourClass");
+    expect(currentPlace("/dev-school/classes", "dev-school")).toBe("classes");
+    expect(currentPlace("/dev-school/classes/4c1d", "dev-school")).toBe("classes");
+    expect(currentPlace("/dev-school/classes/sections/4a", "dev-school")).toBe("classes");
     expect(currentPlace("/dev-school/marks", "dev-school")).toBe("marks");
     expect(currentPlace("/dev-school/marks/tests/5c1d", "dev-school")).toBe("marks");
     expect(currentPlace("/dev-school/marks/sections/4a", "dev-school")).toBe("marks");
@@ -59,6 +62,13 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/me", "dev-school")).toBe("me");
     expect(currentPlace("/dev-school/memory", "dev-school")).toBe("memory");
+  });
+
+  it("raises Classes on a Section's report cards for whoever issues them, which Classes holds rather than a row of their own", () => {
+    expect(currentPlace("/dev-school/report-cards", "dev-school")).toBe("classes");
+    expect(currentPlace("/dev-school/report-cards/4a", "dev-school")).toBe("classes");
+    // A Class teacher's own report cards stay in Your Class.
+    expect(currentPlace("/dev-school/your-class/report-cards", "dev-school")).toBe("yourClass");
   });
 
   it("raises nothing for a page that belongs to no place, or an address that only starts like one", () => {
@@ -151,11 +161,25 @@ describe("the name beside an icon when the menu is collapsed", () => {
 describe("what the staff menu holds", () => {
   it("shows only the places a person can use", () => {
     expect(menu).toMatch(/\{isClassTeacher \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/your-class`\}/);
+    expect(menu).toMatch(/\{classes \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/classes`\}[^>]*label=\{classes\}/);
     expect(menu).toMatch(/\{usesMarks \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/marks`\}/);
     expect(menu).toMatch(/\{writesRemarks \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/remarks`\}/);
     expect(menu).toMatch(/\{writesNotices \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/notices`\}/);
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
+  });
+
+  it("gives the principal and the admin Classes, under Home, in the school's own word for its Classes", () => {
+    expect(menu.indexOf("/classes`")).toBeGreaterThan(menu.indexOf("/your-class`"));
+    expect(menu.indexOf("/classes`")).toBeLessThan(menu.indexOf("/students`"));
+    expect(layouts[0]).toMatch(/const seesClasses = classesFor\(role\);/);
+    expect(layouts[0]).toMatch(/classes=\{seesClasses \? \(words\?\.terms\.Classes \?\? DEFAULT_TERMS\.Classes\) : null\}/);
+  });
+
+  it("gives the principal and the admin Marks only when they keep a group's marks, since Classes holds every Section's results", () => {
+    expect(layouts[0]).toMatch(/const usesMarks = keepsMarks \|\| \(seesResults && !seesClasses\);/);
+    // A Section's results opened from Classes raise Classes for someone with no Marks row.
+    expect(menu).toMatch(/const place = found === "marks" && !usesMarks && classes \? "classes" : found;/);
   });
 
   it("gives everyone the School calendar, after Notices", () => {
