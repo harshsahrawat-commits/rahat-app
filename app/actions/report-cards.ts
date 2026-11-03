@@ -11,6 +11,10 @@
  * card, child by child, or send one back with a note (answer 2a), from
  * Report cards › a Section (app/[school]/report-cards/).
  *
+ * "Download all for printing" hands whoever issues a short-lived link to
+ * each card issued for a Section and term, in roll-number order, for the
+ * browser to join into one PDF (answer 3a; lib/documents/cards-to-print.ts).
+ *
  * The database decides who may (migration 20261103180000); the checks here
  * come first only so a refusal arrives in plain words. The work itself is
  * lib/documents/card-journey.ts.
@@ -22,14 +26,21 @@ import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CARD_JOURNEY_WORDS, isTypedField, sendBackCard, sendCards, typeOnCard, type TypedField } from "@/lib/documents/card-journey";
 import { issueReportCard as issueCard } from "@/lib/documents/card-issuing";
+import { PRINT_WORDS, readCardsToPrint } from "@/lib/documents/cards-to-print";
+import { issuesCards } from "@/lib/documents/issuer-cards";
+import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { DOCUMENTS_WORDS } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Answer<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
 const words = DOCUMENTS_WORDS;
 const e = CARD_JOURNEY_WORDS.errors;
+
+/** How long a link to an issued card lasts: long enough for the browser to fetch a Section's cards, too short to pass around. */
+const PRINT_LINK_SECONDS = 300;
 
 /** The member of staff, signed in, at the school in the address; or the reason in words. */
 async function signedIn(slug: string) {
@@ -125,4 +136,32 @@ export async function sendBackReportCard(slug: string, input: { requestId: strin
   const done = await sendBackCard(g.actor.supabase, { requestId: input.requestId.toLowerCase(), reply: input.reply });
   refresh(slug);
   return done;
+}
+
+/**
+ * "Download all for printing": a link to each card issued for the Section and
+ * term, in roll-number order, and the title of the one file the browser joins
+ * them into. Changes nothing, so nothing is refreshed.
+ */
+export async function reportCardsToPrint(slug: string, input: { sectionId: string; termId: string }): Promise<Answer<{ title: string; links: string[] }>> {
+  if (!isUuid(input?.sectionId) || !isUuid(input?.termId)) return { ok: false, error: PRINT_WORDS.gone };
+  const g = await signedIn(slug);
+  if (!g.ok) return g;
+  if (!issuesCards(g.actor)) return { ok: false, error: PRINT_WORDS.notIssuer };
+  try {
+    const found = await readCardsToPrint(g.actor, { sectionId: input.sectionId.toLowerCase(), termId: input.termId.toLowerCase(), today: todayInIndia() });
+    if (!found) return { ok: false, error: PRINT_WORDS.gone };
+    if (found.cards.length === 0) return { ok: false, error: PRINT_WORDS.none };
+    // Only now, with every card the person's to read, are links made with the secret key.
+    const paths = found.cards.map((c) => c.path);
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUrls(paths, PRINT_LINK_SECONDS);
+    if (signed.error) throw signed.error;
+    const linkOf = new Map((signed.data ?? []).flatMap((l) => (l.path && l.signedUrl && !l.error ? [[l.path, l.signedUrl] as const] : [])));
+    const links = paths.map((p) => linkOf.get(p));
+    if (links.some((l) => !l)) throw new Error("A card's link couldn't be made.");
+    return { ok: true, value: { title: found.title, links: links as string[] } };
+  } catch (error) {
+    console.error("[report-cards/print] finding the cards failed:", error);
+    return { ok: false, error: PRINT_WORDS.failed };
+  }
 }

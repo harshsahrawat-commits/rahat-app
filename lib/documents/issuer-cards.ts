@@ -85,17 +85,20 @@ export async function readCardCounts(actor: StaffActor, termId: string): Promise
   return counts;
 }
 
+/** A child's report card standing for a term: its issue, its number and its printed PDF's file. */
+export type StandingCard = { id: string; number: string; pdfFileId: string };
+
 /** Each child's report card standing for the term: printed, and replaced by no printed card. */
 export async function readStandingCards(
   actor: StaffActor,
   termId: string,
   studentIds: readonly string[],
-): Promise<Map<string, { id: string; number: string }>> {
+): Promise<Map<string, StandingCard>> {
   if (studentIds.length === 0) return new Map();
   const rows = await forChildren(studentIds, (piece, from, to) =>
     actor.supabase
       .from("issued_documents")
-      .select("id, number, replaces_id, student_id")
+      .select("id, number, replaces_id, student_id, pdf_file_id")
       .eq("school_id", actor.schoolId)
       .eq("kind", "report_card")
       .eq("term_id", termId)
@@ -109,10 +112,10 @@ export async function readStandingCards(
     if (!r.student_id) continue;
     byChild.set(r.student_id, [...(byChild.get(r.student_id) ?? []), r]);
   }
-  const standing = new Map<string, { id: string; number: string }>();
+  const standing = new Map<string, StandingCard>();
   for (const [child, cards] of byChild) {
     const card = standingCard(cards);
-    if (card) standing.set(child, { id: card.id, number: card.number });
+    if (card?.pdf_file_id) standing.set(child, { id: card.id, number: card.number, pdfFileId: card.pdf_file_id });
   }
   return standing;
 }

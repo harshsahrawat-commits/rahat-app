@@ -14,6 +14,9 @@
  * card per child per term); "Send back" returns a waiting card to the Class
  * teacher with a note on what to change (CardActions). "Issue all the cards
  * waiting" issues every waiting card in roll order, one by one (IssueAll).
+ * Once a card is issued, "Download all for printing" saves every issued card
+ * of the term as one PDF in roll order, for the parent-teacher meeting
+ * (PrintAll; the owner's answer 3a).
  * The principal and the admin open any Section's cards, sent or not (the
  * brief's default), and may issue one the Class teacher hasn't sent.
  *
@@ -42,6 +45,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { ISSUER_CARDS_COPY as COPY } from "../copy";
 import CardActions from "./CardActions";
 import IssueAll from "./IssueAll";
+import PrintAll from "./PrintAll";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -179,6 +183,8 @@ export default async function IssuerSectionCardsPage({
       </p>
 
       <IssueAll key={termId} school={school} sectionId={chosen.id} termId={termId} studentIds={waiting.map((r) => r.studentId)} />
+
+      {issued > 0 ? <PrintAll key={`print:${termId}`} school={school} sectionId={chosen.id} termId={termId} label={chosen.label} /> : null}
 
       {rows.length > 0 ? (
         <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
