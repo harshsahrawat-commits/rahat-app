@@ -61,7 +61,7 @@ function inPieces<T>(list: readonly T[]): T[][] {
  * saved with no term whose date falls inside it (the owner, 3 November 2026:
  * a term the teacher picked always wins, else the date says which term).
  */
-function testsOfTerm(term: { id: string; starts_on: string; ends_on: string }): string {
+export function testsOfTerm(term: { id: string; starts_on: string; ends_on: string }): string {
   return `term_id.eq.${term.id},and(term_id.is.null,conducted_on.gte.${term.starts_on},conducted_on.lte.${term.ends_on})`;
 }
 
@@ -165,8 +165,6 @@ export async function readCardRecords(
   const child = readData(student);
   // The date of birth and the admission's parents, each only when the access rule shows it (the admin sees both).
   const details = (readData(record) ?? [])[0] ?? null;
-  const sessionName = readData(session)?.name ?? "";
-  const schoolName = readData(school)?.name ?? null;
   const joined = (readData(first) ?? [])[0]?.valid_from ?? null;
   // The place the child held during the term, the latest if they moved Section in it.
   const held = (readData(places) ?? []).filter((p) => p.valid_from <= term.ends_on && (p.valid_to === null || p.valid_to >= term.starts_on));
@@ -224,31 +222,10 @@ export async function readCardRecords(
   ]);
 
   const sectionRow = readData(section);
-  const klass = sectionRow?.class_levels as { name: string; short_name: string } | null | undefined;
-  const classTeacher = (readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined;
-  const principalName = (readData(principal) ?? [])[0]?.full_name ?? null;
+  const studyRows = readData(studies) ?? [];
 
-  const parents = parentsOf(details, readData(links) ?? []);
-
-  // Attendance, one answer a day.
-  const days = collapseToDays(readData(marked) ?? []);
-  const present = days.filter((d) => d.status === "present").length;
-  const leave = days.filter((d) => d.status === "approved_leave" || d.status === "medical_leave").length;
-  const absent = days.filter((d) => d.status === "absent").length;
-
-  // The subjects the child studies during the term, and the groups that teach them.
-  const subjects = new Map<string, { name: string; groups: Set<string> }>();
-  for (const s of readData(studies) ?? []) {
-    if (s.valid_from > term.ends_on || (s.valid_to !== null && s.valid_to < term.starts_on)) continue;
-    const subject = s.subjects as { id: string; name: string } | null;
-    if (!subject) continue;
-    const entry = subjects.get(subject.id) ?? { name: subject.name, groups: new Set<string>() };
-    if (s.teaching_group_id) entry.groups.add(s.teaching_group_id);
-    subjects.set(subject.id, entry);
-  }
-
-  // The term's published tests in those groups, and the child's mark in each.
-  const groupIds = [...new Set([...subjects.values()].flatMap((s) => [...s.groups]))];
+  // The term's published tests in the groups that teach the child, and the child's mark in each.
+  const groupIds = groupsOfTerm(studyRows, term);
   const tests = (
     await Promise.all(
       inPieces(groupIds).map(async (ids) =>
@@ -274,13 +251,108 @@ export async function readCardRecords(
       ),
     )
   ).flat();
-  const markOf = new Map(marks.map((m) => [m.assessment_id, m] as const));
+
+  return cardRecordsOf({
+    term,
+    sessionName: readData(session)?.name ?? "",
+    schoolName: readData(school)?.name ?? null,
+    child,
+    details,
+    joined,
+    rollNo: place.roll_no ?? null,
+    section: sectionRow ? { name: sectionRow.name, classLevel: sectionRow.class_levels as ClassLevel | null } : null,
+    classTeacher: ((readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined)?.full_name ?? null,
+    principal: (readData(principal) ?? [])[0]?.full_name ?? null,
+    links: readData(links) ?? [],
+    attendance: readData(marked) ?? [],
+    studies: studyRows,
+    tests,
+    marks,
+    remarks: readData(remarks) ?? [],
+    today: input.today,
+  });
+}
+
+/** The Class a Section belongs to, as a card prints it. */
+type ClassLevel = { name: string; short_name: string };
+
+/** The rows a card is made of, as the reads hand them over. */
+type StudyRow = { teaching_group_id: string | null; valid_from: string; valid_to: string | null; subjects: unknown };
+type TestRow = { id: string; name: string; conducted_on: string | null; max_marks: number | string; teaching_group_id: string };
+type MarkRow = { assessment_id: string; status: string; obtained_marks: number | string | null };
+type RemarkRow = { subject_id: string | null; body: string; written_at: string };
+type ChildDetails = { date_of_birth?: string | null; father_name?: string | null; mother_name?: string | null } | null;
+type TermDates = { name: string; starts_on: string; ends_on: string };
+
+/** The groups that teach the child a subject at some time during the term. */
+export function groupsOfTerm(studies: readonly StudyRow[], term: { starts_on: string; ends_on: string }): string[] {
+  const groups = new Set<string>();
+  for (const s of studies) {
+    if (s.valid_from > term.ends_on || (s.valid_to !== null && s.valid_to < term.starts_on)) continue;
+    if (s.teaching_group_id && s.subjects) groups.add(s.teaching_group_id);
+  }
+  return [...groups];
+}
+
+/**
+ * Everything one child's card is made of, once read: the same for one child
+ * (readCardRecords, the admin's page) and for every child of a Section
+ * (section-cards.ts, a Class teacher's report cards), so the two never print
+ * a child differently. `tests` may hold other children's tests too (a
+ * Section's are read together): only those of the child's own groups count,
+ * and `marks` are the child's own.
+ */
+export type CardParts = {
+  term: TermDates;
+  sessionName: string;
+  schoolName: string | null;
+  child: { full_name: string; admission_no: string | null };
+  details: ChildDetails;
+  joined: string | null;
+  rollNo: string | number | null;
+  section: { name: string | null; classLevel: ClassLevel | null } | null;
+  classTeacher: string | null;
+  principal: string | null;
+  links: GuardianLink[];
+  attendance: ReadonlyArray<{ day: string; status: unknown }>;
+  studies: readonly StudyRow[];
+  tests: readonly TestRow[];
+  marks: readonly MarkRow[];
+  remarks: readonly RemarkRow[];
+  today: string;
+};
+
+/** One child's card records from what was read for them. Pure. */
+export function cardRecordsOf(p: CardParts): CardRecords {
+  const { term } = p;
+  const klass = p.section?.classLevel ?? null;
+  const parents = parentsOf(p.details, p.links);
+
+  // Attendance, one answer a day.
+  const days = collapseToDays(p.attendance);
+  const present = days.filter((d) => d.status === "present").length;
+  const leave = days.filter((d) => d.status === "approved_leave" || d.status === "medical_leave").length;
+  const absent = days.filter((d) => d.status === "absent").length;
+
+  // The subjects the child studies during the term, and the groups that teach them.
+  const subjects = new Map<string, { name: string; groups: Set<string> }>();
+  for (const s of p.studies) {
+    if (s.valid_from > term.ends_on || (s.valid_to !== null && s.valid_to < term.starts_on)) continue;
+    const subject = s.subjects as { id: string; name: string } | null;
+    if (!subject) continue;
+    const entry = subjects.get(subject.id) ?? { name: subject.name, groups: new Set<string>() };
+    if (s.teaching_group_id) entry.groups.add(s.teaching_group_id);
+    subjects.set(subject.id, entry);
+  }
   const subjectOfGroup = new Map<string, string>();
   for (const [id, s] of subjects) for (const g of s.groups) subjectOfGroup.set(g, id);
 
-  const remarkRows = readData(remarks) ?? [];
-  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en");
+  // The term's published tests in those groups, and the child's mark in each.
+  const tests = p.tests.filter((t) => subjectOfGroup.has(t.teaching_group_id));
+  const markOf = new Map(p.marks.map((m) => [m.assessment_id, m] as const));
 
+  const remarkRows = p.remarks;
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en");
   const subjectItems = [...subjects.entries()]
     .map(([id, s]) => ({ id, ...s }))
     .sort(byName)
@@ -318,22 +390,22 @@ export async function readCardRecords(
   return {
     values: {
       "card.report": term.name,
-      "card.session": sessionName || null,
+      "card.session": p.sessionName || null,
       "card.period": term.name,
-      "card.class_teacher": classTeacher?.full_name ?? null,
-      "card.principal": principalName,
-      "card.today": dayInWords(input.today),
-      "card.school": schoolName,
-      "child.name": child.full_name,
-      "child.admission_no": child.admission_no,
-      "child.class_section": klass ? sectionLabel({ name: klass.name, shortName: klass.short_name }, sectionRow?.name ?? null) : null,
-      "child.roll_no": place.roll_no === null || place.roll_no === undefined ? null : String(place.roll_no),
-      "child.date_of_birth": details?.date_of_birth ? dayInWords(details.date_of_birth) : null,
+      "card.class_teacher": p.classTeacher,
+      "card.principal": p.principal,
+      "card.today": dayInWords(p.today),
+      "card.school": p.schoolName,
+      "child.name": p.child.full_name,
+      "child.admission_no": p.child.admission_no,
+      "child.class_section": klass ? sectionLabel({ name: klass.name, shortName: klass.short_name }, p.section?.name ?? null) : null,
+      "child.roll_no": p.rollNo === null ? null : String(p.rollNo),
+      "child.date_of_birth": p.details?.date_of_birth ? dayInWords(p.details.date_of_birth) : null,
       "child.guardians": parents.guardians,
       "child.father": parents.father,
       "child.mother": parents.mother,
       "child.class": klass?.short_name ?? null,
-      "child.joined": joined ? dayInWords(joined) : null,
+      "child.joined": p.joined ? dayInWords(p.joined) : null,
       "attendance.school_days": days.length > 0 ? String(days.length) : null,
       "attendance.present": days.length > 0 ? String(present) : null,
       "attendance.leave": days.length > 0 ? String(leave) : null,

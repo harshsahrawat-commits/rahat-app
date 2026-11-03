@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "./editor/schema";
-import { FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
-import { HPC_STAGES, hpcLayoutBody } from "./hpc";
+import { emptyPlaces, FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
+import { HPC_STAGES, hpcLayoutBody, stageForLevel } from "./hpc";
 
 /**
  * A layout filled for one child: each chip becomes the child's record, a
@@ -195,5 +195,67 @@ describe("the number and date of issue, in a Workspace document", () => {
     expect(documentText(issued)).toContain("No. GVPS/CT/2026-27/0007 Date: 3 November 2026 Aarav Sharma");
     // The document itself is left as it was.
     expect((kept.content[0] as { content: { type: string }[] }).content[1]!.type).toBe("field");
+  });
+});
+
+describe("the places a filled card leaves empty (pull request 11)", () => {
+  const page = (...content: unknown[]) => ({ type: "doc", content });
+  const chip = (key: string) => ({ type: "field", attrs: { key, label: key } });
+  const para = (...content: unknown[]) => ({ type: "paragraph", content });
+  const cell = (key: string) => ({ type: "tableCell", content: [para(chip(key))] });
+  const row = (...keys: string[]) => ({ type: "tableRow", content: keys.map(cell) });
+
+  it("names each record Rahat has nothing for, once, in the page's order, and never the number or date of issue", () => {
+    const body = page(
+      para(chip("card.number"), chip("child.name"), chip("words.parent")),
+      para(chip("words.child"), chip("words.parent"), chip("card.date")),
+    );
+    expect(emptyPlaces(body, AARAV)).toEqual(["Parent's feedback", "In the child's words"]);
+  });
+
+  it("names a subject's missing record by the subject, and a list the child has nothing in by the list", () => {
+    const body = page({
+      type: "table",
+      content: [row("subjects.name", "subjects.marks", "subjects.remark"), row("areas.name", "areas.level")],
+    });
+    // English has no remark, Hindi an empty one; there are no learning areas at all.
+    expect(emptyPlaces(body, AARAV)).toEqual(["English: Teacher's remark", "Hindi: Teacher's remark", "Learning areas"]);
+  });
+
+  it("finds nothing empty on a card whose every place has a record", () => {
+    const full: CardRecords = { ...AARAV, values: { ...AARAV.values, "words.child": "I like maths.", "words.parent": "Thank you.", "words.result": "Promoted" } };
+    expect(emptyPlaces(page(para(chip("words.child"), chip("words.parent"), chip("child.name"))), full)).toEqual([]);
+  });
+
+  it("counts every chip of Rahat's middle-stage card the same way fillLayout prints No record yet", () => {
+    const body = hpcLayoutBody("middle");
+    const filled = documentText(fillLayout(body, AARAV) as never);
+    const empty = emptyPlaces(body, AARAV);
+    // An empty place exactly when the filled page says so somewhere.
+    expect(filled).toContain(FILL_WORDS.none);
+    expect(empty).toContain("Parent's feedback");
+    const full: CardRecords = {
+      values: Object.fromEntries(Object.keys(AARAV.values).map((k) => [k, "x"])),
+      lists: {
+        subjects: [{ "subjects.name": "x", "subjects.marks": "x", "subjects.grade": "x", "subjects.remark": "x" }],
+        assessments: [{ "assessments.subject": "x", "assessments.name": "x", "assessments.date": "x", "assessments.marks": "x" }],
+        areas: [{ "areas.name": "x", "areas.level": "x" }],
+      },
+    };
+    const keys = new Set(JSON.stringify(body).match(/"key":"[a-z_.]+"/g));
+    const values = Object.fromEntries([...keys].map((k) => [k.slice(7, -1), "x"]));
+    const everything: CardRecords = { ...full, values: { ...full.values, ...values } };
+    expect(emptyPlaces(body, everything)).toEqual([]);
+    expect(documentText(fillLayout(body, everything) as never)).not.toContain(FILL_WORDS.none);
+  });
+});
+
+describe("the stage whose card a Class prints", () => {
+  it("follows the four NCERT stages, and has none for a Class off the standard list", () => {
+    expect([-2, 0, 1, 2].map(stageForLevel)).toEqual(["foundational", "foundational", "foundational", "foundational"]);
+    expect([3, 5].map(stageForLevel)).toEqual(["preparatory", "preparatory"]);
+    expect([6, 8].map(stageForLevel)).toEqual(["middle", "middle"]);
+    expect([9, 12].map(stageForLevel)).toEqual(["secondary", "secondary"]);
+    expect([null, 13, 2.5].map(stageForLevel)).toEqual([null, null, null]);
   });
 });

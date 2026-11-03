@@ -10,9 +10,10 @@
  * parent-teacher meeting have got, with the way into the Class's remarks and
  * Share (step 1's remarks flow), and the Section's results: every subject's
  * published tests, child by child (the Class teacher sees them by the 3
- * October rule; #64). Notices to the Section's parents, attendance across the
- * session and the PTM join it as their flows are built (step-1 marks plan,
- * "Later builds").
+ * October rule; #64), and the way into the Section's report cards (the
+ * documents' core, pull request 11; ./report-cards). Notices to the
+ * Section's parents, attendance across the session and the PTM join it as
+ * their flows are built (step-1 marks plan, "Later builds").
  *
  * Only someone who is a Class teacher today has it; a person with two
  * Sections picks one (?section=). The school comes from the address (#34);
@@ -163,6 +164,17 @@ export default async function YourClassPage({
           </Link>
         </section>
       ) : null}
+
+      <section aria-label={COPY.reportCards} className="mt-12">
+        <h2 className={H2}>{COPY.reportCards}</h2>
+        <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{COPY.reportCardsHint}</p>
+        <a
+          href={`/${school}/your-class/report-cards${sections.length > 1 ? `?section=${chosen.id}` : ""}`}
+          className="mt-4 inline-flex items-center justify-center bg-bg text-text border border-edge hover:border-muted font-medium rounded-md transition-colors duration-150 min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+        >
+          {COPY.openReportCards}
+        </a>
+      </section>
 
       <section aria-label={COPY.results} className="mt-12">
         <h2 className={H2}>{COPY.results}</h2>
