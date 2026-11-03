@@ -28,12 +28,13 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261102040000_workspace_in_the_menu.sql), and the test holds the three
+ * 20261103220000_classes_in_the_menu.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
   "/",
   "/your-class",
+  "/classes",
   "/students",
   "/marks",
   "/remarks",
@@ -167,6 +168,8 @@ export type QuickLinkReach = {
   isAdmin: boolean;
   runsAdmissions: boolean;
   isClassTeacher: boolean;
+  /** The principal and the admin: Classes, every Class's live view (Harsh, 3 November 2026). */
+  seesClasses: boolean;
   usesMarks: boolean;
   writesRemarks: boolean;
   writesNotices: boolean;
@@ -178,6 +181,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/admin")) return "isAdmin";
   if (under("/admissions") || screen === "/students/admit") return "runsAdmissions";
   if (under("/your-class")) return "isClassTeacher";
+  if (under("/classes")) return "seesClasses";
   if (under("/marks")) return "usesMarks";
   if (under("/remarks")) return "writesRemarks";
   // A notice's own page opens for whoever it reached, writer or not; the
@@ -198,6 +202,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class": "Your Class",
   "/your-class/report-cards": "Report cards",
   "/report-cards": "Report cards to issue",
+  "/classes": "Classes",
   "/students": "Students",
   "/students/admit": "Admit a child",
   "/marks": "Marks",
@@ -251,6 +256,9 @@ export function titleAbout(screen: string, name: string): string | null {
       return `Remarks, ${name}`;
     case "/report-cards/[sectionId]":
       return `Report cards to issue, ${name}`;
+    case "/classes/[classId]":
+    case "/classes/sections/[sectionId]":
+      return name;
     case "/remarks/children/[studentId]":
       return `Remark about ${name}`;
     case "/students/[studentId]":

@@ -11,10 +11,13 @@ import { formatIndianMobile } from "@/lib/contact";
 import { dayInWords } from "@/lib/school/dates";
 import { refusalWords } from "@/lib/school/refusal";
 import { signedInAs } from "@/lib/school/signed-in-as";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { createClient } from "@/lib/supabase/server";
 import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
+import { schoolWords } from "./admin/school-words";
+import { seesClasses as classesFor } from "./classes/read";
 import { staffInformation } from "./information";
 import { readQuickLinks } from "./quick-links";
 import { staffWaiting } from "./waiting";
@@ -157,6 +160,10 @@ export default async function SchoolLayout({
   // in the side menu.
   const role = await staffRoleIn(found.id);
   const isAdmin = isAdminRole(role);
+  // Classes, every Class's live view with its Sections' report cards inside,
+  // is the principal's and the admin's (Harsh, 3 November 2026), under the
+  // school's own word for its Classes.
+  const seesClasses = classesFor(role);
   // The side menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it.
@@ -211,13 +218,17 @@ export default async function SchoolLayout({
   // bell as "Couldn't load", never as nothing there, and does not stop the
   // page. The person's Quick links too (./quick-links.ts): a failed read only
   // leaves them out of the menu, as with the menu's rows.
-  const [waiting, information, quickLinks] = await Promise.all([
+  const [waiting, information, words, quickLinks] = await Promise.all([
     staffWaiting(school).catch(() => null),
     staffInformation(school).catch(() => null),
+    // The school's words for Class and Section, for Classes' row; a failed
+    // read leaves Rahat's own word, "Classes".
+    seesClasses ? schoolWords(found.id).catch(() => null) : Promise.resolve(null),
     readQuickLinks(supabase, found.id, school, {
       isAdmin,
       runsAdmissions,
       isClassTeacher,
+      seesClasses,
       usesMarks,
       writesRemarks,
       writesNotices,
@@ -239,6 +250,7 @@ export default async function SchoolLayout({
         isAdmin={isAdmin}
         runsAdmissions={runsAdmissions}
         isClassTeacher={isClassTeacher}
+        classes={seesClasses ? (words?.terms.Classes ?? DEFAULT_TERMS.Classes) : null}
         usesMarks={usesMarks}
         writesRemarks={writesRemarks}
         writesNotices={writesNotices}

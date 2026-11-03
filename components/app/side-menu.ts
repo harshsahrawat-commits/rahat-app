@@ -56,6 +56,7 @@ export function menuCookie(collapsed: boolean): string {
 export type MenuPlace =
   | "home"
   | "yourClass"
+  | "classes"
   | "students"
   | "marks"
   | "remarks"
@@ -70,7 +71,9 @@ export type MenuPlace =
 /**
  * Which place in the menu the page at this address belongs to, so the menu
  * can raise it as the current page. A register belongs to Home, where a
- * teacher opens it. A page that belongs to no place raises none.
+ * teacher opens it. A Section's report cards for whoever issues them belong
+ * to Classes, which holds them (Harsh, 3 November 2026: "a nested section",
+ * not a row of their own). A page that belongs to no place raises none.
  */
 export function currentPlace(pathname: string, school: string): MenuPlace | null {
   const base = `/${school}`;
@@ -78,6 +81,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   const under = (part: string) => path === `${base}/${part}` || path.startsWith(`${base}/${part}/`);
   if (path === base || under("sections")) return "home";
   if (under("your-class")) return "yourClass";
+  if (under("classes") || under("report-cards")) return "classes";
   if (under("students")) return "students";
   if (under("marks")) return "marks";
   if (under("remarks")) return "remarks";
@@ -117,7 +121,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * Remarks' speech bubble nods, added with remarks the same day; and the
  * School calendar's page turns, added with the calendar the same day; and
  * My memory's book lifts, added with memory on 1 November 2026; and the
- * Workspace's folder opens, added with documents on 2 November 2026. Once,
+ * Workspace's folder opens, added with documents on 2 November 2026; and
+ * Classes' school rises, added with Classes on 3 November 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -134,6 +139,7 @@ export const ICON_MOVES = {
   grow: "motion-safe:group-hover/row:scale-112",
   lift: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-110",
   open: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:-rotate-6 motion-safe:group-hover/row:scale-105",
+  rise: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-y-110",
   slide: "motion-safe:group-hover/row:translate-x-1",
 } as const;
 

@@ -100,6 +100,8 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/admissions/entry-level/claims")).toBe("runsAdmissions");
     expect(screenNeeds("/students/admit")).toBe("runsAdmissions");
     expect(screenNeeds("/your-class")).toBe("isClassTeacher");
+    expect(screenNeeds("/classes")).toBe("seesClasses");
+    expect(screenNeeds("/classes/sections/[sectionId]")).toBe("seesClasses");
     expect(screenNeeds("/marks/tests/[testId]")).toBe("usesMarks");
     expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
     expect(screenNeeds("/notices/new")).toBe("writesNotices");
@@ -153,6 +155,9 @@ describe("the pages Quick links can name", () => {
     expect(titleAbout("/students/[studentId]", "Asha Rao")).toBe("Asha Rao");
     expect(titleAbout("/students", "x")).toBeNull();
     expect(SCREEN_TITLES["/your-class"]).toBe("Your Class");
+    expect(SCREEN_TITLES["/classes"]).toBe("Classes");
+    expect(titleAbout("/classes/[classId]", "Class 4")).toBe("Class 4");
+    expect(titleAbout("/classes/sections/[sectionId]", "4-A")).toBe("4-A");
     expect(SCREEN_TITLES["/admissions"]).toBe("Applications");
   });
 });

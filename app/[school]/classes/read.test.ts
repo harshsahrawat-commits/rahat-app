@@ -1,0 +1,188 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import type { StaffActor } from "@/lib/school/staff-actor";
+
+/**
+ * What Classes reads (Harsh, 3 November 2026), with the database mocked:
+ * every Class in its order with its Sections this session and the children
+ * placed in them today; one Class's Sections with each one's Class teacher,
+ * children and today's register; and who reaches it. Which rows come back is
+ * the database's, proven in the tenant-isolation suite.
+ */
+
+const mocks = vi.hoisted(() => ({ schoolCalendars: vi.fn() }));
+vi.mock("../calendar-reads", () => ({ schoolCalendars: mocks.schoolCalendars }));
+
+import { classesWords } from "./copy";
+import { readClass, readClasses, seesClasses } from "./read";
+import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const SESSION = "cccccccc-0000-4000-8000-000000000001";
+const NURSERY = "dddddddd-0000-4000-8000-000000000001";
+const CLASS4 = "dddddddd-0000-4000-8000-000000000004";
+const CLASS12 = "dddddddd-0000-4000-8000-000000000012";
+const S4A = "bbbbbbbb-0000-4000-8000-000000000001";
+const S4B = "bbbbbbbb-0000-4000-8000-000000000002";
+const SN = "bbbbbbbb-0000-4000-8000-000000000003";
+const TUESDAY = "2026-11-03";
+const SUNDAY = "2026-11-08";
+
+function actor(responses: MockResponses) {
+  const supabase = createMockSupabase({
+    user: { id: "x" },
+    responses: { "schools.select": { data: { current_session_id: SESSION } }, ...responses },
+  });
+  return {
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s", role: "principal", fullName: "Meera Iyer", codes: [] } as unknown as StaffActor,
+    supabase,
+  };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.schoolCalendars.mockResolvedValue([]);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("seesClasses", () => {
+  it("is the principal's and the admin's, and nobody else's", () => {
+    expect(seesClasses("principal")).toBe(true);
+    expect(seesClasses("admin")).toBe(true);
+    for (const role of ["teacher", "office", "counselor", "custom", null, undefined]) expect(seesClasses(role), String(role)).toBe(false);
+  });
+});
+
+describe("readClasses", () => {
+  it("lists every Class in its order, with its Sections this session and each child placed in them today once", async () => {
+    const { actor: a, supabase } = actor({
+      "class_levels.select": {
+        data: [
+          { id: CLASS12, name: "Class 12", sort_order: 15 },
+          { id: CLASS4, name: "Class 4", sort_order: 7 },
+          { id: NURSERY, name: "Nursery", sort_order: 1 },
+        ],
+      },
+      "sections.select": {
+        data: [
+          { id: S4A, class_level_id: CLASS4 },
+          { id: S4B, class_level_id: CLASS4 },
+          { id: SN, class_level_id: NURSERY },
+        ],
+      },
+      "enrollments.select": {
+        data: [
+          { id: "e1", section_id: S4A, student_id: "c1" },
+          { id: "e2", section_id: S4A, student_id: "c2" },
+          // Two rows for one child the same day count once.
+          { id: "e3", section_id: S4A, student_id: "c2" },
+          { id: "e4", section_id: S4B, student_id: "c3" },
+          { id: "e5", section_id: SN, student_id: "c4" },
+        ],
+      },
+    });
+    expect(await readClasses(a, TUESDAY)).toEqual([
+      { id: NURSERY, name: "Nursery", sections: 1, children: 1 },
+      { id: CLASS4, name: "Class 4", sections: 2, children: 3 },
+      { id: CLASS12, name: "Class 12", sections: 0, children: 0 },
+    ]);
+    // This session's Sections, and the children placed in them today.
+    expect(supabase.callsFor("sections").some((c) => c.method === "eq" && c.args[0] === "session_id" && c.args[1] === SESSION)).toBe(true);
+    const placements = supabase.callsFor("enrollments");
+    expect(placements.some((c) => c.method === "lte" && c.args[0] === "valid_from" && c.args[1] === TUESDAY)).toBe(true);
+    expect(placements.some((c) => c.method === "or" && c.args[0] === `valid_to.is.null,valid_to.gte.${TUESDAY}`)).toBe(true);
+  });
+
+  it("is nothing when the school has no current session, and throws when a read fails", async () => {
+    expect(await readClasses(actor({ "schools.select": { data: { current_session_id: null } } }).actor, TUESDAY)).toBeNull();
+    await expect(
+      readClasses(actor({ "class_levels.select": { data: null, error: { message: "boom" } }, "sections.select": { data: [] } }).actor, TUESDAY),
+    ).rejects.toThrow();
+  });
+});
+
+describe("readClass", () => {
+  const class4 = {
+    "class_levels.select": { data: { id: CLASS4, name: "Class 4", short_name: "4" } },
+    "sections.select": {
+      data: [
+        { id: S4B, name: "B" },
+        { id: S4A, name: "A" },
+      ],
+    },
+    "enrollments.select": {
+      data: [
+        { id: "e1", section_id: S4A, student_id: "c1" },
+        { id: "e2", section_id: S4A, student_id: "c2" },
+        { id: "e3", section_id: S4A, student_id: "c3" },
+        { id: "e4", section_id: S4B, student_id: "c4" },
+      ],
+    },
+    "attendance.select": {
+      data: [
+        { id: "a1", section_id: S4A, student_id: "c1", status: "present" },
+        { id: "a2", section_id: S4A, student_id: "c2", status: "absent" },
+        { id: "a3", section_id: S4A, student_id: "c3", status: "medical_leave" },
+        // A mark for a child no longer placed here counts for nobody.
+        { id: "a4", section_id: S4B, student_id: "c9", status: "present" },
+      ],
+    },
+    "responsibility_assignments.select": {
+      data: [
+        { section_id: S4A, valid_from: "2026-04-01", staff: { full_name: "Anita Rao" } },
+        { section_id: S4A, valid_from: "2026-06-01", staff: { full_name: "Anita Rao" } },
+      ],
+    },
+  };
+
+  it("gives each Section in its name's order with its Class teacher, children and today's register", async () => {
+    const { actor: a, supabase } = actor(class4);
+    expect(await readClass(a, CLASS4, TUESDAY)).toEqual({
+      id: CLASS4,
+      name: "Class 4",
+      openToday: true,
+      sections: [
+        { id: S4A, label: "4-A", classTeachers: ["Anita Rao"], counts: { present: 1, absent: 1, onLeave: 1, notMarked: 0, total: 3 } },
+        { id: S4B, label: "4-B", classTeachers: [], counts: { present: 0, absent: 0, onLeave: 0, notMarked: 1, total: 1 } },
+      ],
+    });
+    expect(supabase.callsFor("attendance").some((c) => c.method === "eq" && c.args[0] === "day" && c.args[1] === TUESDAY)).toBe(true);
+    expect(supabase.callsFor("sections").some((c) => c.method === "eq" && c.args[0] === "class_level_id" && c.args[1] === CLASS4)).toBe(true);
+    expect(supabase.callsFor("responsibility_assignments").some((c) => c.method === "eq" && c.args[0] === "code" && c.args[1] === "class_teacher")).toBe(true);
+  });
+
+  it("knows when today is no school day for the Class", async () => {
+    expect((await readClass(actor(class4).actor, CLASS4, SUNDAY))?.openToday).toBe(false);
+  });
+
+  it("is nothing for a Class that isn't the school's, and has no Sections without a session", async () => {
+    expect(await readClass(actor({ "class_levels.select": { data: null } }).actor, CLASS4, TUESDAY)).toBeNull();
+    const { actor: a, supabase } = actor({ ...class4, "schools.select": { data: { current_session_id: null } } });
+    expect(await readClass(a, CLASS4, TUESDAY)).toEqual({ id: CLASS4, name: "Class 4", openToday: true, sections: [] });
+    expect(supabase.callsFor("enrollments")).toHaveLength(0);
+  });
+});
+
+describe("the words of Classes", () => {
+  const words = classesWords(DEFAULT_TERMS);
+  const counts = (present: number, absent: number, onLeave: number, notMarked: number) => ({ present, absent, onLeave, notMarked, total: present + absent + onLeave + notMarked });
+
+  it("say how a Section's register stands today in a few words", () => {
+    expect(words.today(counts(28, 2, 0, 0), true)).toBe("28 present, 2 absent.");
+    expect(words.today(counts(27, 2, 1, 0), true)).toBe("27 present, 2 absent, 1 on leave.");
+    expect(words.today(counts(10, 0, 0, 22), true)).toBe("Attendance: 10 of 32 marked.");
+    expect(words.today(counts(0, 0, 0, 32), true)).toBe("Attendance not taken yet.");
+    expect(words.today(counts(0, 0, 0, 32), false)).toBe("No school today.");
+    expect(words.today(counts(0, 0, 0, 0), true)).toBe("No children are in this class today.");
+  });
+
+  it("name a Class and a Section in the school's own words", () => {
+    expect(words.tile(3, 96)).toBe("3 Sections · 96 children");
+    expect(words.tile(1, 1)).toBe("1 Section · 1 child");
+    expect(words.tile(0, 0)).toBe("No Sections this session");
+    const grades = classesWords(termsFor({ termForClass: "Grade", termForSection: "Division" }));
+    expect(grades.heading).toBe("Grades");
+    expect(grades.tile(2, 60)).toBe("2 Divisions · 60 children");
+    expect(grades.back).toBe("← Grades");
+  });
+});
