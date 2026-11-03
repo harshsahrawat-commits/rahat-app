@@ -324,7 +324,8 @@ export const ISSUE_WORDS = {
     title: `A title is 1 to ${TITLE_MAX} characters.`,
     empty: "This document has nothing on it yet.",
     editing: (name: string) => `${name} is editing this document. Issue it once they are done, so their newest words are in it.`,
-    noSession: "The school has no current session, so Rahat can't number the document. The school's admin sets it in School set-up › Session.",
+    noSession: "The school has no current session, so Rahat can't number the document. It is set in School set-up › Session, the school admin's page.",
+    notSaved: "Your newest changes couldn't be saved, so nothing was issued. Once they are saved, press Issue again.",
     notPrinted: (number: string) =>
       `Rahat numbered it ${number} but couldn't print it, so nothing was issued. Try Issue again: it will get the next number.`,
     notShown: (number: string) => `Issued as ${number}, but Rahat couldn't show it to the family just now. Press Show it to the family on its line above.`,

@@ -650,7 +650,7 @@ export default function DocumentPage({
             documentId={documentId}
             title={view.title}
             start={issueStart}
-            saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve())}
+            saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve(true))}
             onClose={() => setIssuing(false)}
             onIssued={(done) => {
               setIssuing(false);

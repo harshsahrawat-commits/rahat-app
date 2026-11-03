@@ -12,7 +12,7 @@
  * is about one. "Show it to <child>'s family on Rahat" starts ticked (the
  * owner's answer 2b of 3 November 2026). Issue asks once, because an issued
  * document never changes; the newest words are saved first when the issuer
- * is editing.
+ * is editing, and nothing is issued when they can't be saved.
  */
 
 import { useState } from "react";
@@ -42,8 +42,8 @@ export default function IssuePanel({
   documentId: string;
   title: string;
   start: IssueStart;
-  /** Saves the editor's last words when the issuer is editing. */
-  saveFirst: () => Promise<unknown>;
+  /** Saves the editor's last words when the issuer is editing; answers whether they are saved. */
+  saveFirst: () => Promise<boolean>;
   onClose: () => void;
   onIssued: (issued: Issued) => void;
 }) {
@@ -65,10 +65,13 @@ export default function IssuePanel({
     if (kind === "" || !ready) return;
     setBusy(true);
     setError(null);
-    try {
-      await saveFirst();
-    } catch {
-      // The save line says what went wrong; Issue reads the newest saved version either way.
+    // An issued document never changes, so it must carry the newest words: when they can't be saved, nothing is issued.
+    const saved = await saveFirst().catch(() => false);
+    if (!saved) {
+      setBusy(false);
+      setAsking(false);
+      setError(w.errors.notSaved);
+      return;
     }
     const done = await issueWorkspaceDocument(school, {
       documentId,
