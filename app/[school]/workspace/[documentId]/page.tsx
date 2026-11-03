@@ -14,7 +14,11 @@
  *
  * The principal and the school's admin also see Issue (pull request 10):
  * what Issue already knows, and what has been issued from the document so
- * far, are read here as the person (lib/documents/issued.ts).
+ * far, are read here as the person (lib/documents/issued.ts). Everyone else
+ * who may edit it sees Send to be issued (part b): whether it waits to be
+ * issued, or was sent back and with what note, is read here too
+ * (lib/documents/requests.ts). "Open and issue" in Waiting for you opens
+ * the page with Issue already open (?issue=1).
  */
 
 import type { Metadata } from "next";
@@ -22,6 +26,7 @@ import { notFound } from "next/navigation";
 import { readIssuesOf, readIssueStart } from "@/lib/documents/issued";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { listVersions, readDocument, shareCandidates } from "@/lib/documents/reads";
+import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -39,10 +44,10 @@ export default async function WorkspaceDocumentPage({
   searchParams,
 }: {
   params: Promise<{ school: string; documentId: string }>;
-  searchParams: Promise<{ share?: string | string[] }>;
+  searchParams: Promise<{ share?: string | string[]; issue?: string | string[] }>;
 }) {
   const { school, documentId } = await params;
-  const { share } = await searchParams;
+  const { share, issue } = await searchParams;
   if (!isUuid(documentId)) notFound();
   const actor = await staffForPage(school);
   if (!actor) notFound();
@@ -60,10 +65,19 @@ export default async function WorkspaceDocumentPage({
   if (!view) notFound();
   const isOwner = view.access === "own";
   const isDocument = view.kind === "document";
+  // Read first: a document sent to be issued about a child is issued by whoever may issue for that child.
+  const request =
+    isDocument && !view.deletedAt && !view.isTemplate
+      ? await readRequestState(actor.supabase, { ...where, isOwner })
+      : NO_REQUEST;
   const [candidates, issueStart, issues] = await Promise.all([
     isOwner && !view.deletedAt ? shareCandidates(actor.supabase, { schoolId: actor.schoolId, userId: user.id }) : Promise.resolve([]),
     isDocument && !view.deletedAt
-      ? readIssueStart(actor.supabase, { schoolId: actor.schoolId, layoutId: view.layoutId, studentId: view.studentId })
+      ? readIssueStart(actor.supabase, {
+          schoolId: actor.schoolId,
+          layoutId: view.layoutId,
+          studentId: view.studentId ?? request.open?.child?.id ?? null,
+        })
       : Promise.resolve(null),
     isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
   ]);
@@ -82,7 +96,9 @@ export default async function WorkspaceDocumentPage({
         letterhead={look.letterhead}
         issueStart={issueStart}
         issues={issues}
+        request={request}
         openShare={isOwner && !view.deletedAt && share === "1"}
+        openIssue={issue === "1"}
       />
     </section>
   );

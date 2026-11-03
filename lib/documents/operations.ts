@@ -36,6 +36,7 @@ export type DocumentsRefusal =
   | "deleted"
   | "file"
   | "not_admin"
+  | "waiting"
   | "try_again";
 
 export type DocumentsResult<T> = { ok: true; value: T } | { ok: false; refusal: DocumentsRefusal };
@@ -55,6 +56,7 @@ const HINTS: Record<string, DocumentsRefusal> = {
   documents_deleted: "deleted",
   documents_file: "file",
   documents_not_admin: "not_admin",
+  documents_waiting: "waiting",
 };
 
 type DbError = { code?: string; hint?: string | null; message?: string };

@@ -1724,6 +1724,86 @@ export type Database = {
           },
         ]
       }
+      document_issue_requests: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          document_id: string
+          id: string
+          issued_document_id: string | null
+          kind: string
+          note: string | null
+          outcome: string | null
+          reply: string | null
+          school_id: string
+          sent_at: string
+          sent_by: string | null
+          student_id: string | null
+          title: string
+        }
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          document_id: string
+          id?: string
+          issued_document_id?: string | null
+          kind: string
+          note?: string | null
+          outcome?: string | null
+          reply?: string | null
+          school_id: string
+          sent_at?: string
+          sent_by?: string | null
+          student_id?: string | null
+          title: string
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          document_id?: string
+          id?: string
+          issued_document_id?: string | null
+          kind?: string
+          note?: string | null
+          outcome?: string | null
+          reply?: string | null
+          school_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          student_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_issue_requests_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_issue_requests_issued_document_id_school_id_fkey"
+            columns: ["issued_document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_issue_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_issue_requests_student_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       document_layouts: {
         Row: {
           activated_at: string | null
@@ -6209,6 +6289,19 @@ export type Database = {
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
+      issue_requests_waiting: {
+        Args: { p_school_id: string }
+        Returns: {
+          document_id: string
+          id: string
+          kind: string
+          note: string
+          sent_at: string
+          sent_by: string
+          student_id: string
+          title: string
+        }[]
+      }
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
@@ -6845,6 +6938,20 @@ export type Database = {
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
+      send_back_issue_request: {
+        Args: { p_reply: string; p_request: string }
+        Returns: undefined
+      }
+      send_document_to_be_issued: {
+        Args: {
+          p_document: string
+          p_kind: string
+          p_note?: string
+          p_student: string
+          p_title: string
+        }
+        Returns: string
+      }
       send_for_issue: {
         Args: { p_kind: string; p_note?: string; p_section: string; p_title: string }
         Returns: string
@@ -6971,6 +7078,7 @@ export type Database = {
       }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
+      take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
       // Kept by hand: the class average is empty below five marks.
       test_average: {

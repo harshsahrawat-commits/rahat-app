@@ -32,6 +32,8 @@ export type IssueEntry = {
   childName: string | null;
   /** The PDF is printed and filed: only then is it issued and checkable. */
   printed: boolean;
+  /** When it was printed and filed, as an ISO time. */
+  printedAt: string | null;
   shownToFamily: boolean;
 };
 
@@ -63,6 +65,7 @@ export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: st
     studentId: x.student_id,
     childName: x.student_id ? (childName.get(x.student_id) ?? null) : null,
     printed: x.printed_at !== null,
+    printedAt: x.printed_at,
     shownToFamily: x.family_visible_from !== null,
   }));
 }

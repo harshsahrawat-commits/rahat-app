@@ -6977,8 +6977,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "student_guardians",
           "subject_enrollments",
         ]);
-        // A working document made for the child stays its author's, forgetting the child (20261103120000).
-        expect(fks.rows.filter((r) => r.action === "n").map((r) => r.tbl)).toEqual(["workspace_documents"]);
+        // A working document made for the child stays its author's, forgetting the child (20261103120000),
+        // and so does a request to issue one (20261103140000).
+        expect(fks.rows.filter((r) => r.action === "n").map((r) => r.tbl)).toEqual(["document_issue_requests", "workspace_documents"]);
         // The rest go with a child only the Rahat team removes.
         expect(fks.rows.filter((r) => r.action !== "r" && r.action !== "n").every((r) => r.action === "c")).toBe(true);
 
@@ -16450,6 +16451,214 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("Send to be issued (20261103140000)", () => {
+      const SEND = "select send_document_to_be_issued($1, $2, $3, $4, $5) as id";
+      const send = (doc: string, kind = "certificate", student: string | null = s.stuPriA, title = "Bonafide certificate", note: string | null = "For the bank") =>
+        [doc, kind, student, title, note] as unknown[];
+      /** Inside inTx, signed in: sends and answers the request's id. */
+      const sent = async (doc: string, kind = "certificate", student: string | null = s.stuPriA) =>
+        one(await client.query<{ id: string }>(SEND, send(doc, kind, student))).id;
+      /** Inside inTx, signed in: the requests the person may read, oldest first. */
+      const requestsSeen = async () =>
+        (await client.query<{ id: string }>("select id from document_issue_requests order by sent_at, id")).rows.map((r) => r.id);
+      /** Inside inTx, signed in: the open requests waiting for the person to issue. */
+      const waitingFor = async () =>
+        (await client.query<{ id: string }>("select id from issue_requests_waiting($1)", [S1])).rows.map((r) => r.id);
+      /** On the owner connection inside inTx: how a request stands. */
+      const how = async (id: string) =>
+        one(
+          await client.query<{ outcome: string | null; closed_by: string | null; reply: string | null; issued_document_id: string | null }>(
+            "select outcome, closed_by::text as closed_by, reply, issued_document_id::text as issued_document_id from document_issue_requests where id = $1",
+            [id],
+          ),
+        );
+
+      it("whoever may edit sends a document with its kind, child and note; the kind and child keep Issue's rules", async () => {
+        await inTx(async (as) => {
+          await as(TPRI);
+          const doc = await newDoc("Bonafide certificate");
+          await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+          await client.query("select share_document($1, $2, 'view')", [doc, CNS]);
+          // Never a report card; a certificate names a child, a circular none; only this school's child.
+          expect(await hintFrom(SEND, send(doc, "report_card"))).toBe("documents_issue_kind");
+          expect(await hintFrom(SEND, send(doc, "certificate", null))).toBe("documents_issue_kind");
+          expect(await hintFrom(SEND, send(doc, "circular"))).toBe("documents_issue_kind");
+          expect(await hintFrom(SEND, send(doc, "nonsense"))).toBe("documents_issue_kind");
+          expect(await hintFrom(SEND, send(doc, "certificate", s.stuS2))).toBe("documents_issue_child");
+          expect(await hintFrom(SEND, send(doc, "letter", null, "   "))).toBe("documents_title");
+          expect(await hintFrom(SEND, send(doc, "letter", null, "x", "n".repeat(1001)))).toBe("documents_issue_note");
+          // Not a template; not while a colleague is editing it.
+          const template = one(await client.query<{ id: string }>("select create_document($1, 'document', 'Leave letter', $2::jsonb, null, true) as id", [S1, JSON.stringify(BODY)])).id;
+          expect(await hintFrom(SEND, send(template, "letter", null))).toBe("documents_kind");
+          await as(TSEC);
+          await client.query("select lock_document($1)", [doc]);
+          await as(TPRI);
+          expect(await hintFrom(SEND, send(doc))).toBe("documents_locked");
+          await as(TSEC);
+          await client.query("select unlock_document($1)", [doc]);
+          // A viewer, someone it is not shared with, another school and a parent do not send it.
+          await as(CNS);
+          expect(await hintFrom(SEND, send(doc))).toBe("documents_no_access");
+          for (const uid of [P1, OFF, P2, GPAR]) {
+            await as(uid);
+            expect(await hintFrom(SEND, send(doc)), uid).toBe("documents_not_found");
+          }
+          // The owner's own lock ends with the sending.
+          await as(TPRI);
+          await client.query("select lock_document($1)", [doc]);
+          const id = await sent(doc);
+          await as(null);
+          const row = one(
+            await client.query<{ kind: string; student_id: string; title: string; note: string; sent_by: string; locked_by: string | null }>(
+              `select r.kind, r.student_id::text as student_id, r.title, r.note, r.sent_by::text as sent_by, d.locked_by::text as locked_by
+                 from document_issue_requests r join workspace_documents d on d.id = r.document_id where r.id = $1`,
+              [id],
+            ),
+          );
+          expect(row).toEqual({ kind: "certificate", student_id: s.stuPriA, title: "Bonafide certificate", note: "For the bank", sent_by: TPRI, locked_by: null });
+          // A document made for a child is sent for that child, never another.
+          const FROM = "select create_document_from_layout($1, $2, $3, $4, $5::jsonb) as id";
+          await as(ADM);
+          const cert = one(
+            await client.query<{ id: string }>("select save_layout_draft($1, 'certificate', 'Bonafide', $2::jsonb, 'blank', null, '[]'::jsonb, null) as id", [
+              S1,
+              JSON.stringify({ type: "layout", content: [] }),
+            ]),
+          ).id;
+          await client.query("select activate_layout($1)", [cert]);
+          await as(TPRI);
+          const forPriA = one(await client.query<{ id: string }>(FROM, [S1, cert, s.stuPriA, "Bonafide, Pri A", JSON.stringify(BODY)])).id;
+          expect(await hintFrom(SEND, send(forPriA, "certificate", s.stuPriB))).toBe("documents_issue_child");
+          const second = await sent(forPriA, "certificate", null);
+          await as(null);
+          expect(one(await client.query<{ s: string }>("select student_id::text as s from document_issue_requests where id = $1", [second])).s).toBe(s.stuPriA);
+        });
+      });
+
+      it("while it waits nobody changes it, whoever may issue it reads it, and nobody writes the table directly", async () => {
+        await inTx(async (as) => {
+          await as(TPRI);
+          const doc = await newDoc("Bonafide certificate");
+          await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+          const id = await sent(doc);
+          // Waiting: not sent again, not locked, saved or renamed, by the owner or an editor.
+          expect(await hintFrom(SEND, send(doc))).toBe("documents_waiting");
+          for (const uid of [TPRI, TSEC]) {
+            await as(uid);
+            expect(await hintFrom("select lock_document($1)", [doc]), uid).toBe("documents_waiting");
+            expect(await hintFrom("select save_document($1, 1, $2::jsonb, null)", [doc, JSON.stringify(BODY)]), uid).toBe("documents_waiting");
+            expect(await hintFrom("select rename_document($1, 'x')", [doc]), uid).toBe("documents_waiting");
+          }
+          // Its sender, owner and editors read the request; it waits for none of them.
+          for (const uid of [TPRI, TSEC]) {
+            await as(uid);
+            expect(await requestsSeen(), uid).toEqual([id]);
+            expect(await waitingFor(), uid).toEqual([]);
+          }
+          // The principal and the admin read it, and the document, to issue it.
+          for (const uid of [P1, ADM]) {
+            await as(uid);
+            expect(await requestsSeen(), uid).toEqual([id]);
+            expect(await waitingFor(), uid).toEqual([id]);
+            expect(await access(doc), uid).toBe("view");
+            expect(await docsSeen(), uid).toContain(doc);
+          }
+          // No one else: the office, a counsellor, another school, a parent.
+          for (const uid of [OFF, CNS, P2, GPAR]) {
+            await as(uid);
+            expect(await requestsSeen(), uid).toEqual([]);
+            expect(await waitingFor(), uid).toEqual([]);
+            expect(await access(doc), uid).toBeNull();
+          }
+          await as(P2);
+          expect((await client.query("select id from issue_requests_waiting($1)", [S2])).rowCount).toBe(0);
+          // Every change goes through the functions.
+          await as(TPRI);
+          for (const [sql, params] of [
+            ["insert into document_issue_requests (school_id, document_id, kind, title) values ($1, $2, 'letter', 'x')", [S1, doc]],
+            ["update document_issue_requests set note = 'x' where id = $1", [id]],
+            ["delete from document_issue_requests where id = $1", [id]],
+          ] as [string, unknown[]][]) {
+            expect((await attempt(sql, params))?.code, sql).toBe("42501");
+          }
+        });
+      });
+
+      it("the sender or the owner takes it back, whoever may issue it sends it back with a note, and issuing closes it once the PDF is filed", async () => {
+        await inTx(async (as) => {
+          const TAKE = "select take_back_issue_request($1)";
+          const BACK = "select send_back_issue_request($1, $2)";
+          await as(TPRI);
+          const doc = await newDoc("Bonafide certificate");
+          await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+          // Taken back by its sender: an editor who did not send it, a viewer or the principal cannot.
+          const first = await sent(doc);
+          for (const uid of [TSEC, P1, CNS, P2]) {
+            await as(uid);
+            expect(await hintFrom(TAKE, [first]), uid).toBe("documents_request_gone");
+          }
+          await as(TPRI);
+          expect(await hintFrom(TAKE, [first])).toBe("no error");
+          expect(await hintFrom(TAKE, [first])).toBe("documents_request_gone");
+          expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+          await client.query("select unlock_document($1)", [doc]);
+          // Or by the document's owner, when an editor sent it.
+          await as(TSEC);
+          const second = await sent(doc, "letter", null);
+          await as(TPRI);
+          expect(await hintFrom(TAKE, [second])).toBe("no error");
+          // Sent back by whoever may issue it, with a note; never by its sender, and never empty.
+          const third = await sent(doc);
+          expect(await hintFrom(BACK, [third, "Fix it"])).toBe("documents_request_gone");
+          for (const uid of [TSEC, OFF, P2]) {
+            await as(uid);
+            expect(await hintFrom(BACK, [third, "Fix it"]), uid).toBe("documents_request_gone");
+          }
+          await as(P1);
+          expect(await hintFrom(BACK, [third, "   "])).toBe("documents_issue_reply");
+          expect(await hintFrom(BACK, [third, "n".repeat(1001)])).toBe("documents_issue_reply");
+          expect(await hintFrom(BACK, [third, " Add the date of birth "])).toBe("no error");
+          expect(await waitingFor()).toEqual([]);
+          // The issuer still reads what they were sent; the owner edits again.
+          expect(await access(doc)).toBe("view");
+          await as(TPRI);
+          expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+          await client.query("select unlock_document($1)", [doc]);
+          await as(null);
+          expect(await how(first)).toEqual({ outcome: "taken_back", closed_by: TPRI, reply: null, issued_document_id: null });
+          expect(await how(second)).toEqual({ outcome: "taken_back", closed_by: TPRI, reply: null, issued_document_id: null });
+          expect(await how(third)).toEqual({ outcome: "sent_back", closed_by: P1, reply: "Add the date of birth", issued_document_id: null });
+
+          // Issued: the request waits until the PDF is filed, then closes as issued by whoever issued it.
+          await prefix();
+          await as(TPRI);
+          const fourth = await sent(doc);
+          await as(ADM);
+          const issue = one(
+            await client.query<{ id: string }>(START, [S1, "certificate", "Bonafide certificate", s.stuPriA, null, doc, null, sha(randomUUID())]),
+          );
+          await as(TPRI);
+          expect(await hintFrom("select lock_document($1)", [doc])).toBe("documents_waiting");
+          await as(null);
+          expect((await how(fourth)).outcome).toBeNull();
+          await print(issue.id);
+          expect(await how(fourth)).toEqual({ outcome: "issued", closed_by: ADM, reply: null, issued_document_id: issue.id });
+          await as(TPRI);
+          expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+          await client.query("select unlock_document($1)", [doc]);
+
+          // Deleting a waiting document takes it back.
+          const fifth = await sent(doc);
+          await client.query("select delete_document($1)", [doc]);
+          await as(null);
+          expect(await how(fifth)).toEqual({ outcome: "taken_back", closed_by: TPRI, reply: null, issued_document_id: null });
+          // A closed request keeps its shape: an outcome needs its time, a reply only when sent back.
+          expect((await attempt("update document_issue_requests set reply = 'x' where id = $1", [fifth]))?.code).toBe("23514");
+          expect((await attempt("update document_issue_requests set closed_at = null where id = $1", [fifth]))?.code).toBe("23514");
+        });
+      });
+    });
+
     it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
@@ -16482,6 +16691,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "release_section_report_cards(uuid)",
         "create_document_from_layout(uuid,uuid,uuid,text,jsonb)",
         "release_issued_document(uuid)",
+        "send_document_to_be_issued(uuid,text,uuid,text,text)",
+        "take_back_issue_request(uuid)",
+        "send_back_issue_request(uuid,text)",
+        "issue_requests_waiting(uuid)",
       ];
       const serverOnly = [
         "record_server_file(uuid,uuid,text,text,bigint,text,text,uuid)",

@@ -19,8 +19,10 @@
  * (lib/waiting/calendar-items.ts; every member of staff sees each one), and
  * the notes colleagues added "For the record" about the children in the
  * person's classes (lib/waiting/note-item.ts, read in
- * lib/memory/new-notes.ts; the memory plan, Q3). Remarks add theirs in a
- * later pull request. The items the person cleared are left out.
+ * lib/memory/new-notes.ts; the memory plan, Q3), and the documents the
+ * person sent to be issued that were issued (lib/waiting/issue-request-items.ts,
+ * read in ./workspace/request-reads.ts). Remarks add theirs in a later pull
+ * request. The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is new.
@@ -38,8 +40,10 @@ import { newChildItem } from "@/lib/waiting/new-child-item";
 import { noteItem } from "@/lib/waiting/note-item";
 import { noticeInfoItems, replyInfoItems } from "@/lib/notices/staff-items";
 import { publishedItem } from "@/lib/waiting/marks-items";
+import { myRequestNews } from "@/lib/waiting/issue-request-items";
 import { readPublishedForMyClass } from "./marks/waiting-reads";
 import { readAskedReplies, staffNotices } from "./notices/received";
+import { myIssueRequests } from "./workspace/request-reads";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -58,7 +62,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
 
-  const [visit, children, notes, notices, asked, published, told] = await Promise.all([
+  const [visit, children, notes, notices, asked, published, told, mine] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     readNewNotesInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
@@ -73,6 +77,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
       .eq("school_id", schoolId)
       .gte("created_at", `${addDays(today, -(INFO_DAYS + 1))}T00:00:00+05:30`)
       .order("created_at", { ascending: false }),
+    myIssueRequests(slug),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
@@ -86,6 +91,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
       (readData(told) ?? []).map((a) => ({ id: a.id, what: a.what, createdAt: a.created_at })),
       today,
     ),
+    ...myRequestNews(slug, mine, today).information,
   ];
 
   // What the person cleared, among these items only: cleared_items keeps
