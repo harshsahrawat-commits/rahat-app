@@ -244,6 +244,8 @@ export function documentsCopy() {
         pageLabel: (name: string, child: string) => `The ${name} report card, filled for ${child}`,
         noPlace: "That child wasn't on the school's register during this term. Choose another term or child.",
         notFound: "Rahat couldn't find that child or term. Reload the page and choose again.",
+        // A look-only page: a failed read never says "Couldn't save" (#513).
+        readFailed: "Rahat couldn't read the school's records just now. Try again in a moment.",
       },
       unplaced: {
         heading: "For you to place",

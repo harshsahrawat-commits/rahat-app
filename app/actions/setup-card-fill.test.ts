@@ -25,7 +25,8 @@ import { cardChildSearch, cardRecordsFor } from "./setup-card-fill";
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHILD = "22222222-0000-4000-8000-000000000001";
 const TERM = "11111111-0000-4000-8000-000000000001";
-const TRY_AGAIN = "Couldn't save. Try again in a moment.";
+// A look-only page: a failed read is said as a read, never "Couldn't save" (#513).
+const TRY_AGAIN = "Rahat couldn't read the school's records just now. Try again in a moment.";
 const RECORDS = { values: { "child.name": "Aarav Sharma" }, lists: { subjects: [], assessments: [], areas: [] } };
 
 function setup(user: { id: string } | null = { id: "admin-user" }) {

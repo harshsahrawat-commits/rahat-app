@@ -29,8 +29,19 @@ function responses(overrides: MockResponses = {}): MockResponses {
   return {
     "session_terms.select": { data: TERM_ROW },
     "academic_sessions.select": { data: { name: "2026-27" } },
-    "students.select": {
-      data: { full_name: "Aarav Sharma", admission_no: "NG-2019-0142", date_of_birth: "2014-03-12", father_name: "Rohit Sharma", mother_name: "Meera Sharma" },
+    "students.select": { data: { full_name: "Aarav Sharma", admission_no: "NG-2019-0142" } },
+    // The date of birth and the admission's parents come only through child_record (#64, #513).
+    "rpc.child_record": {
+      data: [
+        {
+          student_id: CHILD,
+          sees_details: true,
+          date_of_birth: "2014-03-12",
+          sees_family: true,
+          father_name: "Rohit Sharma",
+          mother_name: "Meera Sharma",
+        },
+      ],
     },
     "enrollments.select": {
       data: [
@@ -123,6 +134,9 @@ describe("readCardRecords", () => {
       "words.parent": null,
       "words.result": null,
     });
+    // The child's row gives the name and number only; the private columns are child_record's.
+    expect(db.callsFor("students").find((c) => c.method === "select")?.args[0]).toBe("full_name, admission_no");
+    expect(db.callsFor("rpc.child_record").map((c) => c.args[0])).toEqual([{ p_student: CHILD }]);
     // The Section and its Class teacher are the term's, not the next term's.
     expect(filters(db.callsFor("sections"))).toContainEqual(["eq", "id", "sec-6b"]);
     expect(filters(db.callsFor("responsibility_assignments"))).toEqual(
@@ -171,11 +185,12 @@ describe("readCardRecords", () => {
       ["Mathematics", "Half-yearly", "20 September 2026", "66 / 80"],
     ]);
     expect(records.lists.areas).toEqual([]);
-    // Only the term's published, kept tests, in the groups that teach the child.
+    // Only the term's published, kept tests, in the groups that teach the child: those put in
+    // the term, and those saved with no term whose date falls in it (the owner, 3 November 2026).
     const asked = filters(db.callsFor("assessments"));
     expect(asked).toEqual(
       expect.arrayContaining([
-        ["eq", "term_id", TERM],
+        ["or", `term_id.eq.${TERM},and(term_id.is.null,conducted_on.gte.2026-04-01,conducted_on.lte.2026-09-30)`],
         ["not", "published_at", "is", null],
         ["is", "archived_at", null],
         ["in", "teaching_group_id", ["g-maths", "g-english", "g-hindi"]],
@@ -186,6 +201,16 @@ describe("readCardRecords", () => {
   it("names the parents from the admission when the school has confirmed none", async () => {
     const records = (await read(createMockSupabase({ responses: responses({ "student_guardians.select": { data: [] } }) })))!;
     expect(records.values["child.guardians"]).toBe("Rohit Sharma, Meera Sharma");
+  });
+
+  it("leaves the date of birth and the admission's parents empty when the rule shows them to no one", async () => {
+    const hidden = { student_id: CHILD, sees_details: false, date_of_birth: null, sees_family: false, father_name: null, mother_name: null };
+    const records = (await read(
+      createMockSupabase({ responses: responses({ "rpc.child_record": { data: [hidden] }, "student_guardians.select": { data: [] } }) }),
+    ))!;
+    expect(records.values["child.date_of_birth"]).toBeNull();
+    expect(records.values["child.guardians"]).toBeNull();
+    expect(records.values["child.name"]).toBe("Aarav Sharma");
   });
 
   it("gives nothing for a term that isn't the school's, or a child with no place during it", async () => {
@@ -199,21 +224,24 @@ describe("readCardRecords", () => {
 
   it("throws on a failed read rather than fill an empty card", async () => {
     await expect(read(createMockSupabase({ responses: responses({ "marks.select": { error: { message: "boom" } } }) }))).rejects.toThrow();
+    await expect(read(createMockSupabase({ responses: responses({ "rpc.child_record": { error: { message: "boom" } } }) }))).rejects.toThrow();
   });
 });
 
 describe("readCardTerms", () => {
   const TERMS = [
-    { id: "term-1", name: "Term 1", starts_on: "2026-04-01" },
-    { id: "term-2", name: "Term 2", starts_on: "2026-10-01" },
-    { id: "term-3", name: "Term 3", starts_on: "2027-01-05" },
+    { id: "term-1", name: "Term 1", starts_on: "2026-04-01", ends_on: "2026-09-30" },
+    { id: "term-2", name: "Term 2", starts_on: "2026-10-01", ends_on: "2027-01-04" },
+    { id: "term-3", name: "Term 3", starts_on: "2027-01-05", ends_on: "2027-03-31" },
   ];
+  /** The term a count asks about, from its filter: the tests put in it, or dated in it with none. */
+  const termAsked = (chain: CallRecord[]) => /^term_id\.eq\.([^,]+),/.exec(String(chain.find((c) => c.method === "or")?.args[0]))?.[1];
   const terms = (published: Record<string, number>) =>
     createMockSupabase({
       responses: {
         "schools.select": { data: { current_session_id: "sess-1" } },
         "session_terms.select": { data: TERMS },
-        "assessments.select": (chain) => ({ count: published[String(chain.find((c) => c.method === "eq" && c.args[0] === "term_id")?.args[1])] ?? 0 }),
+        "assessments.select": (chain) => ({ count: published[String(termAsked(chain))] ?? 0 }),
       },
     }) as unknown as Db;
 
@@ -228,6 +256,21 @@ describe("readCardTerms", () => {
       first: "term-1",
     });
     expect((await readCardTerms(terms({ "term-1": 12, "term-2": 3 }), SCHOOL, "2026-11-03")).first).toBe("term-2");
+  });
+
+  it("counts a test saved with no term in the term its date falls in", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { current_session_id: "sess-1" } },
+        "session_terms.select": { data: TERMS },
+        "assessments.select": { count: 0 },
+      },
+    });
+    await readCardTerms(db as unknown as Db, SCHOOL, "2026-11-03");
+    expect(filters(db.callsFor("assessments")).filter((f) => f[0] === "or")).toEqual([
+      ["or", "term_id.eq.term-1,and(term_id.is.null,conducted_on.gte.2026-04-01,conducted_on.lte.2026-09-30)"],
+      ["or", "term_id.eq.term-2,and(term_id.is.null,conducted_on.gte.2026-10-01,conducted_on.lte.2027-01-04)"],
+    ]);
   });
 
   it("falls back to the latest term begun, then the first, and gives none without a current session", async () => {

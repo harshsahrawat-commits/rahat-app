@@ -41,9 +41,10 @@ export type CardRecordsResult = { ok: true; records: CardRecords } | Refusal;
 const QUERY_MIN = 2;
 const QUERY_MAX = 80;
 
+/** A read that failed: logged, and said as a read, since this page saves nothing. */
 function failed(where: string, error: unknown): Refusal {
   console.error(`[setup-card-fill] ${where} failed:`, error);
-  return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
+  return { ok: false, error: documentsCopy().cards.fill.readFailed };
 }
 
 /** The admin, signed in, of the school this page belongs to. */
