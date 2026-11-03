@@ -12,7 +12,9 @@
  * is filled here in the browser (lib/documents/fill.ts), from the page as
  * CardEditor hands it over, unsaved changes included. The filled page is
  * shown read-only and is never saved, issued or sent to the family; a record
- * Rahat doesn't keep yet reads "No record yet", in grey.
+ * Rahat doesn't keep yet reads "No record yet", in grey. A read that never
+ * comes back (the connection dropped, Rahat redeployed) says so, with Try
+ * again, rather than leave "Filling in the card…" on screen.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -58,15 +60,15 @@ export default function CardFill({ school, name, terms, firstTerm, layout, font,
     if (child || q.length < 2) return;
     const n = ++asked.current;
     const timer = setTimeout(async () => {
-      const answer = await cardChildSearch(school, { q });
+      const answer = await cardChildSearch(school, { q }).catch(() => null);
       if (n !== asked.current) return;
-      if (answer.ok) {
+      if (answer?.ok) {
         setFound({ q, children: answer.children, more: answer.more });
         setSearchError(null);
-      } else setSearchError(answer.error);
+      } else setSearchError(answer ? answer.error : words.readFailed);
     }, SEARCH_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [school, q, child]);
+  }, [school, q, child, words.readFailed]);
   const searching = !child && q.length >= 2 && found?.q !== q && !searchError;
 
   // The chosen child's records for the chosen term.
@@ -74,16 +76,23 @@ export default function CardFill({ school, name, terms, firstTerm, layout, font,
   const [recordsError, setRecordsError] = useState<{ key: string; error: string } | null>(null);
   const wanted = child && termId ? `${child.id}:${termId}` : null;
   const fetched = useRef(0);
+  // Try again asks once more for the same child and term.
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!child || !termId) return;
     const n = ++fetched.current;
     const key = `${child.id}:${termId}`;
-    void cardRecordsFor(school, { studentId: child.id, termId }).then((answer) => {
-      if (n !== fetched.current) return;
-      if (answer.ok) setRecords({ key, records: answer.records });
-      else setRecordsError({ key, error: answer.error });
-    });
-  }, [school, child, termId]);
+    cardRecordsFor(school, { studentId: child.id, termId }).then(
+      (answer) => {
+        if (n !== fetched.current) return;
+        if (answer.ok) setRecords({ key, records: answer.records });
+        else setRecordsError({ key, error: answer.error });
+      },
+      () => {
+        if (n === fetched.current) setRecordsError({ key, error: words.readFailed });
+      },
+    );
+  }, [school, child, termId, tries, words.readFailed]);
   const current = records && records.key === wanted ? records.records : null;
   const failure = recordsError && recordsError.key === wanted && !current ? recordsError.error : null;
   const filling = wanted !== null && !current && !failure;
@@ -185,8 +194,19 @@ export default function CardFill({ school, name, terms, firstTerm, layout, font,
         </p>
       ) : null}
       {failure ? (
-        <p role="alert" className="text-[15px] text-primary-hover">
-          {failure}
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 text-[15px] text-primary-hover">
+          <span>{failure}</span>
+          {failure === words.readFailed ? (
+            <TextButton
+              type="button"
+              onClick={() => {
+                setRecordsError(null);
+                setTries((t) => t + 1);
+              }}
+            >
+              {words.retry}
+            </TextButton>
+          ) : null}
         </p>
       ) : null}
       {filled && child && term ? (

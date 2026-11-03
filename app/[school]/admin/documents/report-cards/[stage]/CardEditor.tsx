@@ -465,8 +465,21 @@ export default function CardEditor({
           {switchButton("filled", words.fill.filled, "-ml-px rounded-r-md")}
         </div>
       </div>
-      {view === "filled" ? (
-        <CardFill school={school} name={name} terms={terms} firstTerm={firstTerm} layout={copy} font={font} letterhead={letterhead} />
+      {/* Once opened, the filled card stays too, so the child and term chosen are still there after a look at the draft. */}
+      {copy.n > 0 ? (
+        <div hidden={view !== "filled"}>
+          <CardFill
+            // Another version starts with no child chosen.
+            key={shown.layoutId ?? "rahat"}
+            school={school}
+            name={name}
+            terms={terms}
+            firstTerm={firstTerm}
+            layout={copy}
+            font={font}
+            letterhead={letterhead}
+          />
+        </div>
       ) : null}
       {/* The editor stays open while the filled card shows, so nothing typed is lost. */}
       <div hidden={view === "filled"}>

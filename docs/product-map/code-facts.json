@@ -4073,7 +4073,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:505",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:518",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -4568,17 +4568,17 @@
     },
     {
      "action": "setup-card-fill.cardChildSearch",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:20",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.cardRecordsFor",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:20",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.CardChild",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:20",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:22",
      "from": "screen"
     },
     {

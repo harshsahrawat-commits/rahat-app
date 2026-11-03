@@ -56,8 +56,9 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
       l.active ? cards.inUse(dayInWords(l.active.activatedAt ?? l.active.madeAt)) : cards.notChosen,
       l.draft ? cards.draftWaiting(dayInWords(l.draft.madeAt)) : null,
     ]
-      .filter(Boolean)
-      .join(". "),
+      .filter((part): part is string => !!part)
+      // "Not chosen yet. Rahat's card is ready." already ends a sentence: no second full stop.
+      .reduce((said, part) => (said === "" ? part : `${said}${said.endsWith(".") ? "" : "."} ${part}`), ""),
     hasActive: l.active !== null,
   }));
 
