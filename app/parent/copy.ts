@@ -248,4 +248,17 @@ export const PARENT_COPY = {
     /** Under each remark. */
     by: (name: string) => `Written by ${name}`,
   },
+
+  /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */
+  documents: {
+    heading: "Documents",
+    hint: "What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.",
+    none: (first: string) => `Nothing yet. Certificates and letters the school issues for ${first} show here.`,
+    /** Under each document's title: "DPS/CT/2026-27/0001 · Issued 3 Nov 2026". */
+    line: (number: string, day: string) => `${number} · Issued ${day}`,
+    replaces: (number: string) => `Corrects ${number}.`,
+    replacedBy: (number: string) => `Replaced by ${number}. Use the newer copy.`,
+    replacedTag: "Replaced",
+    download: "Download the PDF",
+  },
 } as const;

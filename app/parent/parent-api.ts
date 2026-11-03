@@ -3,6 +3,7 @@ import type { FamilyCalendar } from "@/lib/calendar/parent";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
+import type { ChildDocuments } from "./documents-view";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
@@ -153,6 +154,19 @@ export function fetchRemarks(studentId: string): Promise<Loaded<ChildRemarks>> {
     `/api/parent/children/${encodeURIComponent(studentId)}/remarks`,
     (b) => b.remarks as ChildRemarks,
   );
+}
+
+/** A child's documents: what the school issued and showed the family (DocumentsSection.tsx). */
+export function fetchDocuments(studentId: string): Promise<Loaded<ChildDocuments>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/documents`,
+    (b) => ({ documents: (b.documents ?? []) as ChildDocuments["documents"] }),
+  );
+}
+
+/** Where one of a child's documents downloads from, as the PDF printed on issue. */
+export function documentPdfHref(studentId: string, issueId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/documents/${encodeURIComponent(issueId)}/pdf`;
 }
 
 /** The school's welcome guide for every school where this parent has said yes,

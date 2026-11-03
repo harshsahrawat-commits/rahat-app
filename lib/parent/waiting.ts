@@ -17,8 +17,10 @@
  * the changes to the school calendar the admin told families about
  * (lib/waiting/calendar-items.ts), one item however many of the children it
  * touches, and the changes in each child's class: a move to another Section,
- * a new Class teacher (lib/waiting/child-changes.ts; the memory plan, Q2);
- * these four for their information only. A teacher's questions add
+ * a new Class teacher (lib/waiting/child-changes.ts; the memory plan, Q2),
+ * and each document the school issued for a child and showed the family, or
+ * corrected (lib/waiting/document-items.ts; the documents' core, pull
+ * request 10, part c); these five for their information only. A teacher's questions add
  * theirs as their flow is built (docs/build-plan.md, step 1).
  *
  * Each child's line for today reads the school calendar too: on a day the
@@ -37,6 +39,7 @@ import {
 } from "@/lib/waiting/child-attendance";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
+import { documentItems } from "@/lib/waiting/document-items";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { resultItems } from "@/lib/waiting/marks-items";
@@ -44,6 +47,7 @@ import { remarkItems } from "@/lib/waiting/remarks-items";
 import type { DayAnswer } from "@/lib/calendar/days";
 import type { RemarkMeeting } from "@/lib/parent/remarks";
 import type { ResultRow } from "@/lib/parent/results";
+import type { ChildDocumentRow } from "@/lib/parent/documents";
 
 export type FamilyChild = { id: string; fullName: string; schoolId: string };
 
@@ -85,8 +89,8 @@ const NO_CALENDAR: FamilyCalendarToday = { days: new Map(), news: [] };
 /**
  * The two lists from each child's register, the family's notices, each
  * child's shared results and remarks, the calendar changes the family was
- * told about and the changes in each child's class, leaving out what the
- * parent cleared (named by `clearedName`).
+ * told about, the changes in each child's class and each child's documents,
+ * leaving out what the parent cleared (named by `clearedName`).
  */
 export function familyLists(
   children: readonly FamilyChild[],
@@ -98,6 +102,7 @@ export function familyLists(
   remarks: ReadonlyMap<string, readonly RemarkMeeting[]> = new Map(),
   calendar: FamilyCalendarToday = NO_CALENDAR,
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
+  documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose)[] = [];
   const information: (InfoItem & Whose)[] = [];
@@ -112,6 +117,7 @@ export function familyLists(
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
       ...childChangeItems(child, changes.get(child.id) ?? [], today),
+      ...documentItems(child, documents.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -147,6 +153,7 @@ export function possibleKeys(
   remarks: ReadonlyMap<string, readonly RemarkMeeting[]> = new Map(),
   calendarNews: readonly FamilyCalendarNews[] = [],
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
+  documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -156,6 +163,7 @@ export function possibleKeys(
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
       ...childChangeItems(child, changes.get(child.id) ?? [], today),
+      ...documentItems(child, documents.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

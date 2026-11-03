@@ -18,6 +18,7 @@ import ChildMarks from "../../marks/ChildMarks";
 import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
+import ChildDocuments from "./ChildDocuments";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
 import WhatChanged from "./WhatChanged";
 import NotesPanel from "@/components/memory/NotesPanel";
@@ -26,6 +27,7 @@ import { NOTES_COPY } from "@/components/memory/copy";
 import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
 import { timelineLines } from "@/lib/memory/timeline";
 import { dayWithWeekday } from "@/lib/school/dates";
+import { readChildDocuments } from "@/lib/documents/child-documents";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -139,7 +141,11 @@ export default async function StudentRecordPage({
   if (!student) notFound();
 
   const isAdmin = isAdminRole(actor.role);
-  const [settings, codes, record, place, results, remarks] = await Promise.all([
+  // Who is reading, so a document they issued themselves says "by you".
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const [settings, codes, record, place, results, remarks, issued] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -155,6 +161,7 @@ export default async function StudentRecordPage({
       .maybeSingle(),
     readChildResults(actor, studentId),
     readChildRemarks(actor, studentId),
+    readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -350,6 +357,17 @@ export default async function StudentRecordPage({
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
 
         <ChildRemarks school={school} studentId={studentId} remarks={remarks} writes={codes.includes("remarks.write")} />
+
+        {sees.details || isAdmin || issued.documents.length > 0 ? (
+          <ChildDocuments
+            school={school}
+            schoolId={schoolId}
+            studentId={studentId}
+            first={first}
+            documents={issued.documents}
+            mayIssue={issued.mayIssue}
+          />
+        ) : null}
 
         {hidden ? (
           <p className="mt-10 max-w-[70ch] text-[15px] leading-[1.55] text-muted">

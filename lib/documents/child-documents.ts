@@ -1,0 +1,89 @@
+/**
+ * A child's issued documents, as the staff side's child page lists them
+ * (the documents' core, pull request 10, part c): every printed issue filed
+ * on the child, the newest first, each replaced copy right below the
+ * correction that replaced it (./corrections.ts), with who issued it,
+ * whether the family sees it, and the numbers of the copy it corrects and
+ * of the correction that replaced it.
+ *
+ * Every read is the signed-in person's own, so row-level security decides
+ * which come back (issued_document_readable(): staff who may see the
+ * child's details, the issuer, the admin). A failed read throws (readData),
+ * so the page shows "couldn't load" rather than a child with nothing issued.
+ * An issue still being printed, or whose printing failed, is not listed: it
+ * was never issued.
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { readData } from "@/lib/supabase/read-guard";
+import { correctionsTogether } from "./corrections";
+import { namesFor } from "./reads";
+
+type Db = SupabaseClient<Database>;
+
+export type ChildDocument = {
+  id: string;
+  kind: string;
+  number: string;
+  title: string;
+  issuedOn: string;
+  /** "you" for the person reading, else their colleague's name; null when that account is gone. */
+  issuedByName: string | null;
+  shownToFamily: boolean;
+  /** The Workspace document it was issued from. */
+  sourceDocumentId: string | null;
+  /** The number of the earlier copy it corrects, or null. */
+  replaces: string | null;
+  /** The number of the printed correction that replaced it, or null. */
+  replacedBy: string | null;
+};
+
+export type ChildDocuments = {
+  documents: ChildDocument[];
+  /** Whether the person may issue for this child, so may show a document to the family. */
+  mayIssue: boolean;
+};
+
+/** One child's issued documents, as the person may read them. */
+export async function readChildDocuments(
+  db: Db,
+  r: { schoolId: string; studentId: string; userId: string },
+): Promise<ChildDocuments> {
+  const [issued, may] = await Promise.all([
+    db
+      .from("issued_documents")
+      .select("id, kind, number, title, issued_on, issued_by, family_visible_from, source_document_id, replaces_id")
+      .eq("school_id", r.schoolId)
+      .eq("student_id", r.studentId)
+      .not("pdf_file_id", "is", null)
+      .order("issued_at", { ascending: false })
+      .order("number", { ascending: false }),
+    db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
+  ]);
+  const rows = readData(issued) ?? [];
+  const mayIssue = readData(may) === true;
+  if (rows.length === 0) return { documents: [], mayIssue };
+
+  const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
+  const numberOf = new Map(rows.map((x) => [x.id, x.number]));
+  // Each listed copy's correction: the printed issue naming it (one at most).
+  const correctionOf = new Map(rows.filter((x) => x.replaces_id !== null).map((x) => [x.replaces_id as string, x.number]));
+  return {
+    mayIssue,
+    documents: correctionsTogether(
+      rows.map((x) => ({
+        id: x.id,
+        kind: x.kind,
+        number: x.number,
+        title: x.title,
+        issuedOn: x.issued_on,
+        issuedByName: x.issued_by === null ? null : x.issued_by === r.userId ? "you" : (names.get(x.issued_by) ?? null),
+        shownToFamily: x.family_visible_from !== null,
+        sourceDocumentId: x.source_document_id,
+        replaces: x.replaces_id ? (numberOf.get(x.replaces_id) ?? null) : null,
+        replacedBy: correctionOf.get(x.id) ?? null,
+      })),
+    ),
+  };
+}

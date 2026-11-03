@@ -6569,6 +6569,9 @@ export type Database = {
           section_label: string | null
         }[]
       }
+      // Kept by hand: replaces and replaced_by are empty for a document that
+      // corrects nothing the family saw, or that nothing has replaced;
+      // Postgres records no nullability for a RETURNS TABLE column.
       parent_child_documents: {
         Args: { p_student: string }
         Returns: {
@@ -6576,7 +6579,9 @@ export type Database = {
           issued_on: string
           kind: string
           number: string
-          replaced: boolean
+          replaced_by: string | null
+          replaces: string | null
+          shown_at: string
           storage_path: string
           title: string
         }[]

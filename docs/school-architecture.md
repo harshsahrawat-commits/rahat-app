@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-30 at bcc80cd
+verified: 2026-11-03 at ea779bd
 ---
 
 # How Rahat understands a school
@@ -1191,7 +1191,8 @@ Parents read their child's attendance through a narrow database function that
 first checks the parent's confirmed link to the child (`parent_child_attendance`),
 and reads marks, results and remarks the same way (`parent_child_marks`,
 `parent_child_results`, `parent_child_remarks`, which returns only shared
-remarks). None of these record
+remarks), and the documents the school issued and showed the family
+(`parent_child_documents`, migration 20261103160000). None of these record
 tables gets a rule for parents, so a teacher's own notes never reach a family.
 Since 29 October 2026 the attendance read also says when each mark was made
 (`marked_at`, empty for a mark Rahat itself wrote), never who made it, so a
