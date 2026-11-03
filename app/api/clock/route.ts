@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
@@ -9,7 +10,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Rahat's clock (migration 20261031200000; docs/operations.md, "Rahat's
  * clock"). Once an hour the database's pg_cron job calls this address, and it
  * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
- * habits' nightly summary (lib/habits/clock.ts), each reported on its own.
+ * habits' nightly summary (lib/habits/clock.ts), then the Workspace's
+ * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
+ * each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -24,7 +27,8 @@ export const dynamic = "force-dynamic";
 // Memory stops starting new work after a minute and a half (RUN_BUDGET_MS),
 // habits after 45 seconds more (HABITS_BUDGET_MS) and never later than
 // STOP_STARTING_MS into the run, which leaves half a minute of the three for
-// the last call to finish and the run to be recorded. The database waits four.
+// the last call to finish and the run to be recorded; the Workspace's few
+// calls start only before that moment too. The database waits four.
 export const maxDuration = 180;
 const STOP_STARTING_MS = 150_000;
 
@@ -72,19 +76,21 @@ export async function POST(request: Request) {
   // Habits' night, beside memory's work and not inside it: each keeps its
   // own counts in the run's summary.
   const habits = await runHabitsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
-  const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits));
+  // The Workspace's 30 days: a few capped calls, after habits'.
+  const documents = await runDocumentsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits), documentsOutcome(documents));
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

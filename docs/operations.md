@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-03 at ea779bd
+verified: 2026-11-03 at 205e355
 ---
 
 # Operations
@@ -613,7 +613,7 @@ For each school and namespace it sends every version with no copy or never marke
 
 Some work has to happen when nobody is using Rahat, so one database job calls one Rahat address each hour (migration `20261031200000`; the build plan, "The clock"). The `pg_cron` job `rahat-clock` runs at seven minutes past every hour and calls `public.clock_call()`, which reads the address and a secret from Supabase Vault (`rahat_clock_url`, `rahat_clock_secret`) and posts to the address through `pg_net`, with the secret as its bearer token. While either secret is missing it does nothing. The address, `POST /api/clock` (`app/api/clock/route.ts`), compares the token with `RAHAT_CLOCK_SECRET` (`.env.example`) and answers 503 without one, 401 to a wrong one. Each run is one row in `public.clock_runs`, started before the work and finished after it, with its outcome (`ok`, `partial` or `failed`) and counts only: never a name, a word of a note or a person's id. An admin will see when it last ran through `clock_last_run()` (a set-up gap, still to build).
 
-Its work is memory's (`lib/memory/clock.ts`), then habits' (`lib/habits/clock.ts`). Memory's:
+Its work is memory's (`lib/memory/clock.ts`), then habits' (`lib/habits/clock.ts`), then the Workspace's (`lib/documents/clock.ts`). Memory's:
 
 - **A leaver's diary.** On the seventh day after a member of staff's last day at a school (`staff.left_on`, India's date), their diary there goes for good: its Supermemory space first, then its rows (`memory_leavers_due`, `memory_remove_leaver`). If the space cannot be removed the rows stay, and the next hour tries again. Leavers are taken in a fresh order each hour, so one that keeps failing cannot hold the others back. Their notes on record stay: the shared file belongs to the school. Moving the leaving date later, before the seventh day, keeps the diary.
 - **Unsent copies.** Versions whose copy is waiting or failed, noted at least five minutes earlier, oldest first, at most 200 a run (`memory_unsent_copies`, `memory_copy_recorded`). Sending stops at Supermemory's first 402.
@@ -628,7 +628,12 @@ Habits' is one database function, `habits_nightly()` (migration `20261101120000`
 - **Raw visits after 90 days.** Deleted 5,000 at a time, and only once nobody is behind, so a night is never summarised from half its visits.
 - **A leaver's habits.** Their nights are summarised up to their last day, so its visits reach the counts; on the seventh day after it, every habits row of theirs at that school goes.
 
-The run is `failed` only when both parts failed, and `ok` only when both were; anything between is `partial`. Its summary keeps each part's counts apart: `{ memory, habits }`.
+The Workspace's is three database functions of the documents' core (migration `20261101200000`) and the Storage API, a few capped calls that start only before the same two and a half minutes:
+
+- **The Deleted list after 30 days.** `documents_purge_deleted()` removes up to 500 documents deleted more than 30 days ago, oldest first, with their versions, shares and comments, except one an issued document came from.
+- **Unused uploads after 30 days.** `documents_claim_unused_uploads()` claims up to 200 uploads in a school's `uploads` folder that nothing refers to any more, 30 days after they arrived (so after their document left the Deleted list), and answers every claimed upload not yet confirmed gone. The server removes their bytes from `workspace-files` through the Storage API, 100 paths a request, and confirms the ones removed with `documents_uploads_erased()`; the `files` row stays with its fingerprint. A path already gone counts as removed. A removal that fails is not confirmed, so the next hour tries it again, and the run says `partial` while any claimed upload is waiting.
+
+The run is `failed` only when every part failed, and `ok` only when every part was; anything between is `partial`. Its summary keeps each part's counts apart: `{ memory, habits, documents }`, the Workspace's as `purged`, `erased`, `waiting`, `calls` and `callsFailed`.
 
 **The credit warning, for now.** Supermemory's API reports no credit balance (its v5 SDK, checked 31 October 2026: the organisation call gives only the context and the number of namespaces), so the clock cannot warn before the credits run out. It notices when they have: a 402 is counted as `outOfCredit`, the run is `partial`, and the log says "Supermemory refused a copy for want of credit (402)". The warning to the owner and the reminder before the Scale period ends are still to come (#452).
 
