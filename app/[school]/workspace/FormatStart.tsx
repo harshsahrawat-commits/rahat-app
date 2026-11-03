@@ -11,19 +11,17 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { createWorkspaceDocumentFromFormat, workspaceChildSearch, type FormatChild } from "@/app/actions/documents";
+import { useState } from "react";
+import { createWorkspaceDocumentFromFormat, type FormatChild } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { SchoolFormat } from "@/lib/documents/layouts";
 import { COULDNT_REACH, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { TextButton } from "../admin/ui/buttons";
-import { SelectField, TextField, WIDTH } from "../admin/ui/fields";
+import { SelectField, WIDTH } from "../admin/ui/fields";
+import ChildSearch from "./ChildSearch";
 
 const words = WORKSPACE_WORDS.fromFormat;
-
-/** How long the search waits after a key before it asks. */
-const SEARCH_AFTER_MS = 300;
 
 export default function FormatStart({
   school,
@@ -44,27 +42,6 @@ export default function FormatStart({
   const [child, setChild] = useState<FormatChild | null>(null);
   const [making, setMaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // The search: the newest answer only, so a slow early one never replaces a later one.
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ q: string; children: FormatChild[]; more: boolean } | null>(null);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const asked = useRef(0);
-  const q = query.trim();
-  useEffect(() => {
-    if (child || q.length < 2) return;
-    const n = ++asked.current;
-    const timer = setTimeout(async () => {
-      const answer = await workspaceChildSearch(school, { q }).catch(() => null);
-      if (n !== asked.current) return;
-      if (answer?.ok) {
-        setFound({ q, children: answer.children, more: answer.more });
-        setSearchError(null);
-      } else setSearchError(answer ? answer.error : COULDNT_REACH);
-    }, SEARCH_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [school, q, child]);
-  const searching = !child && q.length >= 2 && found?.q !== q && !searchError;
 
   async function make() {
     if (!child || (askTerm && !termId)) return;
@@ -91,79 +68,17 @@ export default function FormatStart({
         <p className="text-[15px] leading-[1.5] text-text">{words.noTerms}</p>
       ) : (
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
-          {child ? (
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-[15px] font-medium text-text">{words.child}</span>
-              <p className="flex min-h-[44px] flex-wrap items-center gap-x-3 text-[18px] text-text">
-                <span>
-                  {child.name}, {child.where}
-                </span>
-                <TextButton
-                  type="button"
-                  onClick={() => {
-                    setChild(null);
-                    setQuery("");
-                    setFound(null);
-                    setError(null);
-                  }}
-                >
-                  {words.otherChild}
-                </TextButton>
-              </p>
-            </div>
-          ) : (
-            <div className="flex min-w-0 flex-col gap-2">
-              <TextField
-                id="format-start-child"
-                type="search"
-                label={words.child}
-                hint={words.childHint}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setSearchError(null);
-                }}
-                autoComplete="off"
-                autoFocus
-                error={searchError}
-              />
-              {searching ? (
-                <p role="status" className="text-[15px] text-muted">
-                  {words.searching}
-                </p>
-              ) : found && found.q === q && q.length >= 2 ? (
-                found.children.length === 0 ? (
-                  <p role="status" className="text-[15px] text-muted">
-                    {words.noMatch}
-                  </p>
-                ) : (
-                  <>
-                    <ul className={`flex flex-col divide-y divide-divider rounded-md border border-edge ${WIDTH.name}`}>
-                      {found.children.map((c) => (
-                        <li key={c.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setChild(c);
-                              setError(null);
-                            }}
-                            className="flex min-h-[44px] w-full flex-col items-start px-3 py-2 text-left hover:bg-primary-tint focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
-                          >
-                            <span className="text-[16px] font-medium text-text">{c.name}</span>
-                            <span className="text-[14px] text-muted">
-                              {c.where}
-                              {c.admissionNo ? ` · ${c.admissionNo}` : ""}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {found.more ? <p className="text-[14px] text-muted">{words.more}</p> : null}
-                  </>
-                )
-              ) : null}
-            </div>
-          )}
+          <ChildSearch
+            id="format-start-child"
+            school={school}
+            label={words.child}
+            child={child}
+            onChange={(c) => {
+              setChild(c);
+              setError(null);
+            }}
+            autoFocus
+          />
           {askTerm ? (
             <SelectField id="format-start-term" label={words.term} value={termId} onChange={(e) => setTermId(e.target.value)} width={WIDTH.name}>
               {terms.map((t) => (

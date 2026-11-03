@@ -56,8 +56,14 @@ async function openBrowser(): Promise<Browser> {
   return browser;
 }
 
-/** The PDF of a printable page, A4 as the page's own CSS sets it. */
-export async function printPdf(html: string): Promise<Uint8Array> {
+/**
+ * The PDF of a printable page, A4 as the page's own CSS sets it. A footer is
+ * Chromium's footer template, drawn in the bottom margin of every page with
+ * its page number and count filled in: an issued document's strip
+ * (lib/documents/issue-print.ts), which needs the page's bottom margin left
+ * for it (printablePage's strip).
+ */
+export async function printPdf(html: string, o: { footer?: string } = {}): Promise<Uint8Array> {
   const b = await openBrowser();
   const page = await b.newPage();
   try {
@@ -70,7 +76,12 @@ export async function printPdf(html: string): Promise<Uint8Array> {
       else void request.abort("blockedbyclient");
     });
     await page.setContent(html, { waitUntil: "load", timeout: PRINT_TIMEOUT_MS });
-    return await page.pdf({ preferCSSPageSize: true, printBackground: true, timeout: PRINT_TIMEOUT_MS });
+    return await page.pdf({
+      preferCSSPageSize: true,
+      printBackground: true,
+      timeout: PRINT_TIMEOUT_MS,
+      ...(o.footer ? { displayHeaderFooter: true, headerTemplate: "<span></span>", footerTemplate: o.footer } : {}),
+    });
   } finally {
     await page.close().catch(() => undefined);
   }

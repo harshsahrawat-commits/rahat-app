@@ -1145,7 +1145,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to the sign-in page, which keeps this address to return to after signing in",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1315,7 +1315,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1407,7 +1407,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1506,7 +1506,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1615,7 +1615,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1880,7 +1880,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2037,7 +2037,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2282,7 +2282,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2488,7 +2488,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2712,7 +2712,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3000,7 +3000,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3192,7 +3192,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3424,7 +3424,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3650,7 +3650,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3889,7 +3889,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4087,7 +4087,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4424,7 +4424,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4574,7 +4574,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4807,7 +4807,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5023,7 +5023,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5257,7 +5257,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5422,7 +5422,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5598,7 +5598,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5791,7 +5791,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5965,7 +5965,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6154,7 +6154,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6302,7 +6302,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6451,7 +6451,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6608,7 +6608,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6749,7 +6749,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6863,7 +6863,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -6983,7 +6983,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7115,7 +7115,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7217,7 +7217,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7393,7 +7393,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7581,7 +7581,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7752,7 +7752,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7892,7 +7892,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -7999,7 +7999,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8113,7 +8113,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8243,7 +8243,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8353,7 +8353,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8464,7 +8464,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8592,7 +8592,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8711,7 +8711,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -8848,7 +8848,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /app is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -10427,7 +10427,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /parent is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -10515,7 +10515,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -10730,7 +10730,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -10839,7 +10839,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -10939,7 +10939,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -11059,7 +11059,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -11182,7 +11182,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -11414,7 +11414,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:198"
+     "at": "lib/supabase/middleware.ts:202"
     }
    ],
    "access": [
@@ -11440,7 +11440,7 @@
      ],
      "result": "redirect:/app",
      "note": "A signed-in person has no use for this page, so it sends them to /app with any remembered address. /app then sends them to their own home.",
-     "at": "lib/supabase/middleware.ts:201",
+     "at": "lib/supabase/middleware.ts:205",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -11525,7 +11525,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:198"
+     "at": "lib/supabase/middleware.ts:202"
     }
    ],
    "access": [
@@ -11551,7 +11551,7 @@
      ],
      "result": "redirect:/app",
      "note": "It counts as a sign-in page, so a signed-in person is sent to /app with any remembered address, and on to their own home.",
-     "at": "lib/supabase/middleware.ts:201",
+     "at": "lib/supabase/middleware.ts:205",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -11588,7 +11588,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:198"
+     "at": "lib/supabase/middleware.ts:202"
     }
    ],
    "access": [
@@ -11614,7 +11614,7 @@
      ],
      "result": "redirect:/app",
      "note": "It counts as a sign-in page, so a signed-in person is sent to /app and then on to their own home.",
-     "at": "lib/supabase/middleware.ts:201",
+     "at": "lib/supabase/middleware.ts:205",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -11903,7 +11903,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -11999,7 +11999,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -12104,7 +12104,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -12220,7 +12220,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -12350,7 +12350,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -12508,7 +12508,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -12565,14 +12565,16 @@
     "'Save as a template' on a Rahat document that is not one, for anyone who can open it: then 'Saved as a template in My documents. New document offers it to start from.' with 'Open the template'. A template's own page says 'This is a template. New document offers it to start from, and a change here changes the template.'",
     "An uploaded file: its name and 'PDF, 240 KB' with 'Open the file' (a new tab) and 'Save a copy' (saved under its own name), then the file inside the page: a PDF page after page at the column's width ('Annual Day.pdf, Page 2 of 7'; the first 100 pages, then 'Showing the first 100 of 140 pages. Open the file for the rest.'); a picture as it is; a Word file on the A4 page as it reads in Rahat, under 'How this Word file reads in Rahat. Open the file to see it exactly as Word shows it.' and, when pictures could not be kept, '1 picture in the file couldn't be shown here; it is still in the file.'; an Excel or CSV file as a table with column letters and row numbers, a button per sheet, and 'Showing the first 500 of 3,500 rows. Open the file for all of them.'; a PowerPoint file as 'Slide 1', 'Slide 2'\u2026 with each title and its words under 'The words on each slide. Open the file to see the slides as they look.'; a text file as its words. The older Word, Excel and PowerPoint formats say 'Rahat can't show this older kind of file. Open the file to read it on your computer.', and a damaged file 'Rahat couldn't read this file. \u2026' with 'Try again'",
     "On the person's own uploaded Word file: 'Make a Rahat document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open the original'",
-    "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'"
+    "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'",
+    "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Yes, issue it'",
+    "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download the issued PDF', and for the issuer 'Show it to the family' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('The school's admin sets it in School set-up \u203a Documents'), no current session, someone else editing, nothing on the page, or 'Rahat numbered it \u2026 but couldn't print it, so nothing was issued.'"
    ],
    "actions": [
     {
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:157"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:177"
     },
     {
      "label": "Typing",
@@ -12590,31 +12592,31 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:161"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:181"
     },
     {
      "label": "Save as a copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:229"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:249"
     },
     {
      "label": "Save as a template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:239"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:259"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:336"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:364"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:279"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:299"
     },
     {
      "label": "Download, then PDF, Word or Plain text",
@@ -12644,7 +12646,7 @@
      "label": "Open the original",
      "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:288"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:308"
     },
     {
      "label": "Comment, Send reply",
@@ -12662,13 +12664,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:262"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:282"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:583"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:673"
     },
     {
      "label": "Share, access, Remove",
@@ -12693,6 +12695,18 @@
      "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
      "calls": null,
      "at": "app/[school]/error.tsx:45"
+    },
+    {
+     "label": "Issue, then Yes, issue it",
+     "does": "Saves what the issuer typed if they are editing, then issues the newest saved version: the school's next number and today's date filled in, the school's letterhead at the top when the document has none, printed once as a PDF with a strip along the bottom of every page (QR, number, who issued it on which date, the check code, page n of N), kept and filed on the child's record or the school's, and shown to the family when the box was left ticked",
+     "calls": "app/actions/issue.issueWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:73"
+    },
+    {
+     "label": "Show it to the family, then Yes, show it",
+     "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
+     "calls": "app/actions/issue.showIssuedDocumentToFamily",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:530"
     }
    ],
    "leadsTo": [
@@ -12700,20 +12714,20 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:320"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:348"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:490",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:565",
      "toNote": "/[school]/workspace/<the copy's id>"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:480",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:555",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -12740,6 +12754,13 @@
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:149"
+    },
+    {
+     "label": "Download the issued PDF",
+     "to": null,
+     "when": "On each issued copy",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:539",
+     "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     }
    ],
    "access": [
@@ -12749,7 +12770,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:194",
+     "at": "lib/supabase/middleware.ts:198",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -12781,7 +12802,7 @@
      ],
      "result": "opens",
      "note": "The document's owner and the colleagues it is shared with (document_access(), migration 20261101200000); who may edit gets the toolbar, Rename and Take over, and only the owner gets Share and Put it back",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:50",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:60",
      "text": "if (!view) notFound();"
     },
     {
@@ -12795,12 +12816,12 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, the principal and the admin included, another school's document, or an address that is not a document's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:50",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:60",
      "text": "if (!view) notFound();"
     }
    ],
-   "differences": "The owner edits, renames, shares and puts it back; a colleague it is shared with to edit does all but share and put back; one it is shared with to view reads, comments, looks at versions and saves a copy. Everyone else is told the page doesn't exist.",
-   "asBuilt": "The page is read with the person's own sign-in (lib/documents/reads.ts, readDocument and listVersions; the colleagues to share with from shareCandidates, for the owner only). The lock, the version check and who may do what are the database's (migration 20261101200000): saving goes through app/actions/documents.ts, and the page only says what came back. The saving line is lib/documents/saving.ts; the editor is Rahat's own on Tiptap (components/documents/editor). The words a comment is about are found again on the page by lib/documents/editor/highlights.ts, without changing the document. Download asks app/api/documents/[documentId]/download, which reads the document through the person's own sign-in (so the database decides who may download it, as it decides who may open it) and makes the file from the newest saved version: the PDF from an A4 page styled as the editor's, printed with its scripts off and every network request refused (lib/documents/print/pdf.ts), Word through lib/documents/print/word.ts, plain text through lib/documents/print/text.ts. Nothing is stored. An uploaded file's page is FileView.tsx: a PDF is drawn by PDF.js (react-pdf, PdfView.tsx) and a picture shown as it is, both from a ten-minute link the person's own read allows; a Word, Excel, CSV, PowerPoint or text file is read by app/api/documents/[documentId]/preview through the person's own sign-in, then fetched with the secret key and read in memory (lib/documents/reading/: Word through mammoth into Rahat's own blocks, Excel through exceljs, PowerPoint from its slides' XML, each zip unpacked within limits first). Make a Rahat document is app/actions/documents.ts, makeDocumentFromUpload."
+   "differences": "The owner edits, renames, shares and puts it back; a colleague it is shared with to edit does all but share and put back; one it is shared with to view reads, comments, looks at versions and saves a copy. Everyone else is told the page doesn't exist. Issue and Show it to the family are the principal's (whoever holds 'Prepare and issue report cards and certificates' for the child) and the school's admin's; a teacher does not see Issue. Everyone who can read an issued copy (staff who may see the child's details, its issuer, the admin, and all staff for a document about no child) sees its line and Download.",
+   "asBuilt": "The page is read with the person's own sign-in (lib/documents/reads.ts, readDocument and listVersions; the colleagues to share with from shareCandidates, for the owner only). The lock, the version check and who may do what are the database's (migration 20261101200000): saving goes through app/actions/documents.ts, and the page only says what came back. The saving line is lib/documents/saving.ts; the editor is Rahat's own on Tiptap (components/documents/editor). The words a comment is about are found again on the page by lib/documents/editor/highlights.ts, without changing the document. Download asks app/api/documents/[documentId]/download, which reads the document through the person's own sign-in (so the database decides who may download it, as it decides who may open it) and makes the file from the newest saved version: the PDF from an A4 page styled as the editor's, printed with its scripts off and every network request refused (lib/documents/print/pdf.ts), Word through lib/documents/print/word.ts, plain text through lib/documents/print/text.ts. Nothing is stored. An uploaded file's page is FileView.tsx: a PDF is drawn by PDF.js (react-pdf, PdfView.tsx) and a picture shown as it is, both from a ten-minute link the person's own read allows; a Word, Excel, CSV, PowerPoint or text file is read by app/api/documents/[documentId]/preview through the person's own sign-in, then fetched with the secret key and read in memory (lib/documents/reading/: Word through mammoth into Rahat's own blocks, Excel through exceljs, PowerPoint from its slides' XML, each zip unpacked within limits first). Make a Rahat document is app/actions/documents.ts, makeDocumentFromUpload. Issue (pull request 10) is app/actions/issue.ts and lib/documents/issuing.ts: start_issue() numbers and dates it as the person with the sha-256 of a twelve-character check code made on the server (the code itself is never stored), the page is printed by lib/documents/print/pdf.ts with the strip as Chromium's own footer (lib/documents/issue-print.ts), and the PDF is kept in the private bucket and filed with record_server_file() and finish_issue() using the secret key; release_issued_document() shows it to the family (migration 20261103120000). Who may issue is documents_may_issue(): the admin, or whoever holds reports.issue for the child. A document started from one of the school's documents remembers that version and the child (workspace_documents.layout_id and student_id), so Issue knows its kind and child."
   },
   {
    "route": "/parent/calendar",
@@ -12843,7 +12864,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:189",
+     "at": "lib/supabase/middleware.ts:193",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -12890,6 +12911,85 @@
    ],
    "differences": "A parent sees only the days of their own children's Classes, of the sessions the children hold a place in that have not ended, and each day only within the child's place there. A day for the whole school or for a child's Class shows; a day for other Classes does not. An exam week's 'Marks due by' is for staff and is not shown.",
    "asBuilt": "Everything comes from GET /api/parent/calendar, which reads parent_child_calendar() for each confirmed child (migration 20261030140000; the day's id, whole-school flag and Classes added by 20261030160000), self-scoped to the parent's own children, and puts the family's days together once (lib/calendar/parent.ts). 'Coming up' and the grey of a day gone by are counted from the day in India when the endpoint answers. The page is read-only; the school's admin changes the calendar in School set-up."
+  },
+  {
+   "route": "/check",
+   "name": "Check a school document",
+   "area": "Public website",
+   "purpose": "Where anyone, a bank or another school, types the code printed along the bottom of a document a school issued on Rahat, to see whether it is genuine (pull request 10, the owner's answer 1a of 3 November 2026). A code typed here goes on to /check/<code>, the page the QR opens.",
+   "shows": [
+    "'Type the code printed along the bottom of the document, or scan its QR code.'",
+    "'Rahat', the heading 'Check a school document', the box 'Code' with 'Twelve letters and numbers, such as K7P2-9QXM-4DHT.' and 'Check', and 'This page shows only who issued the document and when. It never shows anything about the child.'",
+    "A narrow column made for a phone first, since most people arrive by scanning the QR; no sign-in",
+    "'That is not a code Rahat gives. A code has twelve letters and numbers, such as K7P2-9QXM-4DHT.' for anything else typed"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Check",
+     "to": "/check/[code]",
+     "when": "A code Rahat could give, typed with or without spaces and hyphens",
+     "at": "app/check/page.tsx:23"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Under /check, which is on the public list: anyone can open the page, signed in or not",
+     "at": "lib/supabase/middleware.ts:50",
+     "text": "isUnderPath(path, \"/check\") ||"
+    }
+   ],
+   "differences": "None. The page never asks who is signed in.",
+   "asBuilt": "A plain form with no script that asks /check?code=\u2026; the page reads the code back as typed (capitals, without spaces and hyphens, lib/documents/issue.ts normalizeCheckCode) and sends a code Rahat could give to /check/<code>. 'check' is one of Rahat's own page names, which no school's address may take (migration 20261103120000, lib/school/reserved-slugs.ts). Not indexed by search engines."
+  },
+  {
+   "route": "/check/[code]",
+   "name": "A school document checked",
+   "area": "Public website",
+   "purpose": "What the QR along the bottom of every page of an issued document opens: whether the document is genuine and still valid, with the school, the kind, the number and the date to compare with the paper, and nothing about the child (pull request 10).",
+   "shows": [
+    "'Genuine and valid' with School, Kind, Number and Issued on, and 'Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.'",
+    "'Replaced by a correction' with the same and 'Replaced by' the newer number, and 'Ask the family or the school for the newer document.'",
+    "'Rahat has no issued document with this code. Check that you typed it as printed.'; 'Rahat couldn't check it just now. Try again in a moment.' when the check fails",
+    "The box again, as 'Check another code', with the code filled in",
+    "'Rahat', the heading 'Check a school document', the box 'Code' with 'Twelve letters and numbers, such as K7P2-9QXM-4DHT.' and 'Check', and 'This page shows only who issued the document and when. It never shows anything about the child.'",
+    "A narrow column made for a phone first, since most people arrive by scanning the QR; no sign-in"
+   ],
+   "actions": [],
+   "leadsTo": [],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Under /check, which is on the public list: anyone can open the page, signed in or not; only the code decides what it shows",
+     "at": "lib/supabase/middleware.ts:50",
+     "text": "isUnderPath(path, \"/check\") ||"
+    }
+   ],
+   "differences": "None. The page never asks who is signed in; the code decides what it shows.",
+   "asBuilt": "lib/documents/check.ts calls verify_document() (migration 20261101200000) with Rahat's secret key, as the server alone may; it hashes the code with sha-256 and answers only for an issue whose PDF was printed and filed, with the school's name, the kind, the number, the date, and valid or replaced. An issue whose printing failed checks as nothing. The address is sent nowhere else (no referrer) and is not indexed by search engines."
   }
  ]
 }

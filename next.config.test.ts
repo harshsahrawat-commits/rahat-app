@@ -109,14 +109,21 @@ describe("next.config server actions — room for a whole document", () => {
 // so a key with unescaped brackets matches nothing and the function ships
 // without Chromium.
 describe("next.config file tracing — the PDF printer", () => {
-  it("gives the download route the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
+  it("gives the download route and a Workspace document's page (Issue prints there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
     const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
-    const route = "/api/documents/[documentId]/download";
-    expect(existsSync(path.join(ROOT, "app", route, "route.ts"))).toBe(true);
-    const includes = Object.entries(nextConfig.outputFileTracingIncludes ?? {})
-      .filter(([glob]) => picomatch(glob, { dot: true, contains: true })(route))
-      .flatMap(([, files]) => files);
-    expect(includes).toEqual(["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"]);
+    for (const [route, file] of [
+      ["/api/documents/[documentId]/download", "route.ts"],
+      ["/[school]/workspace/[documentId]", "page.tsx"],
+    ] as const) {
+      expect(existsSync(path.join(ROOT, "app", route, file)), route).toBe(true);
+      const includes = Object.entries(nextConfig.outputFileTracingIncludes ?? {})
+        .filter(([glob]) => picomatch(glob, { dot: true, contains: true })(route))
+        .flatMap(([, files]) => files);
+      expect(includes, route).toEqual(["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"]);
+    }
+    // A page beside it gets nothing it does not print with.
+    const list = Object.keys(nextConfig.outputFileTracingIncludes ?? {}).filter((glob) => picomatch(glob, { dot: true, contains: true })("/[school]/workspace"));
+    expect(list).toEqual([]);
     expect(existsSync(path.join(ROOT, "node_modules/@sparticuz/chromium/bin/chromium.br"))).toBe(true);
     expect(existsSync(path.join(ROOT, "fonts/documents/tinos-400.woff2"))).toBe(true);
     expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"]));

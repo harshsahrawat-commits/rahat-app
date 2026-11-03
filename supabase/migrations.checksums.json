@@ -92,6 +92,7 @@
     "20261101210000_rahat_picks_up_promises.sql": "sha256:519bf2951b0856c33ac15dcb05a03ad2ca9afdd17b2cea65034e6a2d4d0189c0",
     "20261101230000_habits_links_outside_menu.sql": "sha256:579c5256d1f23559fa8c40de4b39c8bc1756cba5c6412d2074c642199bfa55cd",
     "20261102040000_workspace_in_the_menu.sql": "sha256:d720723fa925df59ea7d4925cee5a8fa58296e4ebbb121f4d20c2ad95fdfacd9",
-    "20261103080000_documents_form_and_other_kinds.sql": "sha256:1c1d2399edae0fbe361be72b2c91ab40ae93130c6b05df22d849dfd645365f95"
+    "20261103080000_documents_form_and_other_kinds.sql": "sha256:1c1d2399edae0fbe361be72b2c91ab40ae93130c6b05df22d849dfd645365f95",
+    "20261103120000_documents_issue_from_the_workspace.sql": "sha256:766e96b5d80b2240c52f88838e6425cc9ff66352c02fc37fa8651e27bc443ab4"
   }
 }

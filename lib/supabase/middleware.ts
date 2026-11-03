@@ -27,8 +27,8 @@ export function isUnderPath(pathname: string, prefix: string): boolean {
  * be a school), beside /parent and the /app entry redirector, so we protect by
  * EXCLUSION: everything that isn't a known public surface is protected.
  * Public = marketing pages, the auth pages + callback, schools' admission
- * forms under /apply, and /api (route handlers do their own auth and must
- * never be redirected to an HTML sign-in page).
+ * forms under /apply, issued documents' check page under /check, and /api
+ * (route handlers do their own auth and must never be redirected to sign-in).
  */
 function isPublicPath(path: string): boolean {
   return (
@@ -44,6 +44,10 @@ function isPublicPath(path: string): boolean {
     // A school's public admission form, opened from its QR code
     // (docs/admissions.md, step 3).
     isUnderPath(path, "/apply") ||
+    // The check page for an issued document, opened from the QR along the
+    // bottom of its pages: anyone, a bank or another school, may check it
+    // (docs/documents-plan.md, decision 9's verification page).
+    isUnderPath(path, "/check") ||
     isUnderPath(path, "/auth") ||
     isUnderPath(path, "/api")
   );

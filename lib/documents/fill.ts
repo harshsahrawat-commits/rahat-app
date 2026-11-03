@@ -11,7 +11,10 @@
  * record Rahat does not keep yet (learning area levels, the child's own
  * words, the parent's feedback, the result of the year) prints "No record
  * yet" in italics, and the card's number and date of issue "Given when
- * issued", so the admin sees every place and what will fill it.
+ * issued", so the admin sees every place and what will fill it. A document a
+ * member of staff starts in their Workspace keeps the number and the date as
+ * chips instead (keepOnIssue), named so they say the same, and Issue (pull
+ * request 10) fills them with the real number and date (fillOnIssue).
  *
  * Plain JSON in, plain JSON out, like hpc.ts and fields.ts: the records are
  * read elsewhere (the server), and nothing here reads the database.
@@ -34,6 +37,12 @@ export const FILL_WORDS = { none: "No record yet", onIssue: "Given when issued" 
 /** Records that exist only once a card is issued (pull request 10). */
 const ON_ISSUE = new Set(["card.number", "card.date"]);
 
+/** The names a kept number or date chip carries in a Workspace document until Issue fills it. */
+export const ON_ISSUE_CHIP_LABELS: Record<string, string> = {
+  "card.number": "Number, given when issued",
+  "card.date": "Date of issue, given when issued",
+};
+
 type Mark = { type?: unknown; attrs?: Record<string, unknown> };
 type Node = { type?: unknown; attrs?: Record<string, unknown>; content?: unknown; marks?: unknown; text?: unknown };
 type Item = Record<string, FilledValue>;
@@ -47,16 +56,20 @@ function words(text: string, quiet: boolean, own: Mark[]): Node {
   return marks.length > 0 ? { type: "text", text, marks } : { type: "text", text };
 }
 
+type FillOptions = { keepOnIssue: boolean };
+
 /** The words a chip becomes: its record for this child, inside a repeated row its item's. */
-function valueFor(chip: Node, key: string, records: CardRecords, item: Item | null): Node {
+function valueFor(chip: Node, key: string, records: CardRecords, item: Item | null, o: FillOptions): Node {
   const own = Array.isArray(chip.marks) ? (chip.marks as Mark[]) : [];
-  if (ON_ISSUE.has(key)) return words(FILL_WORDS.onIssue, true, own);
+  if (ON_ISSUE.has(key)) {
+    return o.keepOnIssue ? { ...chip, attrs: { ...chip.attrs, label: ON_ISSUE_CHIP_LABELS[key] } } : words(FILL_WORDS.onIssue, true, own);
+  }
   const value = fieldList(key) ? (item ? item[key] : null) : records.values[key];
   return value === null || value === undefined || value.trim() === "" ? words(FILL_WORDS.none, true, own) : words(value, false, own);
 }
 
-function fill(node: Node, records: CardRecords, item: Item | null): Node {
-  if (node.type === "field" && typeof node.attrs?.key === "string") return valueFor(node, node.attrs.key, records, item);
+function fill(node: Node, records: CardRecords, item: Item | null, o: FillOptions): Node {
+  if (node.type === "field" && typeof node.attrs?.key === "string") return valueFor(node, node.attrs.key, records, item, o);
   if (!Array.isArray(node.content)) return node;
   const content: Node[] = [];
   for (const child of node.content as Node[]) {
@@ -65,16 +78,43 @@ function fill(node: Node, records: CardRecords, item: Item | null): Node {
       if (list) {
         // One row for each of the child's items; a child with none still shows the row, saying so.
         const items = records.lists[list];
-        for (const each of items.length > 0 ? items : [{}]) content.push(fill(child, records, each));
+        for (const each of items.length > 0 ? items : [{}]) content.push(fill(child, records, each, o));
         continue;
       }
     }
-    content.push(fill(child, records, item));
+    content.push(fill(child, records, item, o));
   }
   return { ...node, content };
 }
 
-/** The layout's page with every chip filled from one child's records; the layout itself is left as it was. */
-export function fillLayout<T>(body: T, records: CardRecords): T {
-  return fill(body as Node, records, null) as T;
+/**
+ * The layout's page with every chip filled from one child's records; the
+ * layout itself is left as it was. keepOnIssue keeps the number and date of
+ * issue as chips for Issue to fill (a Workspace document).
+ */
+export function fillLayout<T>(body: T, records: CardRecords, o: { keepOnIssue?: boolean } = {}): T {
+  return fill(body as Node, records, null, { keepOnIssue: o.keepOnIssue === true }) as T;
+}
+
+/** What Issue knows only once it has numbered and dated a document. */
+export type OnIssue = { number: string; date: string };
+
+function issueWords(node: Node, issue: OnIssue): Node {
+  if (node.type === "field" && typeof node.attrs?.key === "string" && ON_ISSUE.has(node.attrs.key)) {
+    const own = Array.isArray(node.marks) ? (node.marks as Mark[]) : [];
+    return words(node.attrs.key === "card.number" ? issue.number : issue.date, false, own);
+  }
+  if (!Array.isArray(node.content)) return node;
+  return { ...node, content: (node.content as Node[]).map((child) => issueWords(child, issue)) };
+}
+
+/**
+ * Issue's own filling (pull request 10): each number or date of issue chip
+ * left in a Workspace document becomes the number and date Rahat just gave
+ * it, keeping what was set on the chip (bold, underlined). Every other chip
+ * is left as it is and prints its name in square brackets, as it would in a
+ * download.
+ */
+export function fillOnIssue<T>(body: T, issue: OnIssue): T {
+  return issueWords(body as Node, issue) as T;
 }

@@ -99,6 +99,27 @@ export async function createDocument(db: Db, d: NewDocument): Promise<DocumentsR
   return { ok: true, value: data as string };
 }
 
+/**
+ * A new Rahat document in the person's own Workspace, started from one of the
+ * school's documents in use and remembering that version and the child it
+ * was made for (create_document_from_layout(); Issue offers both). Answers
+ * its id.
+ */
+export async function createDocumentFromLayout(
+  db: Db,
+  d: { schoolId: string; layoutId: string; studentId: string | null; title: string; body: Json },
+): Promise<DocumentsResult<string>> {
+  const { data, error } = await db.rpc("create_document_from_layout", {
+    p_school_id: d.schoolId,
+    p_layout: d.layoutId,
+    p_student: d.studentId,
+    p_title: d.title,
+    p_body: d.body,
+  });
+  if (error) return refused(error, "create_document_from_layout");
+  return { ok: true, value: data as string };
+}
+
 /** An uploaded file, recorded first, as an entry in the person's own Workspace. Answers its id. */
 export async function createUploadEntry(db: Db, u: { schoolId: string; title: string; fileId: string }): Promise<DocumentsResult<string>> {
   const { data, error } = await db.rpc("create_document", {
