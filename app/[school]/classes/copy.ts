@@ -8,11 +8,16 @@
  */
 
 import type { DayCounts } from "@/lib/attendance/register";
+import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 
 const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
 /** The attendance card's small line when there is nothing to count yet. */
 const attendanceHint = "Who is present, absent or on leave";
+const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+const subjects = (n: number) => (n === 1 ? "1 subject" : `${n} subjects`);
+/** A term as the attendance card and page name it. */
+type TermWords = { name: string; startsOn: string; endsOn: string };
 
 export function classesWords(terms: Terms) {
   return {
@@ -73,6 +78,21 @@ export function classesWords(terms: Terms) {
     resultsLead: (subjects: number, tests: number) =>
       tests === 0 ? "None published yet" : `${subjects === 1 ? "1 subject" : `${subjects} subjects`}, ${tests === 1 ? "1 test" : `${tests} tests`}`,
     resultsLine: (latest: { subject: string; test: string } | null) => (latest ? `Latest: ${latest.subject}, ${latest.test}` : "A test shows once its teacher publishes it"),
+    termCard: "Attendance this term",
+    termLead: (term: TermWords | null, percent: number | null) =>
+      term === null ? "No term yet" : percent === null ? "Not taken yet" : `${percent}% present`,
+    termLine: (term: TermWords | null, next: TermWords | null, taken: number, today: string) => {
+      if (term === null) return next ? `${next.name} starts on ${dayInWords(next.startsOn) ?? next.startsOn}` : "No terms are set for this session yet";
+      return `${term.name}${term.endsOn >= today ? " so far" : ""} · register taken on ${days(taken)}`;
+    },
+    teachersCard: "Teachers",
+    teachersLead: (n: number) => (n === 0 ? "None set yet" : n === 1 ? "1 teacher" : `${n} teachers`),
+    teachersLine: (n: number, without: number) =>
+      n === 0 ? "The admin sets who teaches what in School set-up" : without > 0 ? `${subjects(n)} · ${without} without a teacher` : `${subjects(n)}, each with a teacher`,
+    comingUpCard: "Coming up",
+    comingUpLead: (first: { name: string } | null) => (first ? first.name : "Nothing in 30 days"),
+    comingUpLine: (first: { datesInWords: string } | null, more: number) =>
+      first === null ? "From the school calendar" : more > 0 ? `${first.datesInWords} · ${more} more in 30 days` : first.datesInWords,
     childrenCard: "Children",
     childrenLead: (n: number) => (n === 0 ? "No children" : children(n)),
     childrenLine: "By roll number, each opening the child's page",
@@ -101,7 +121,8 @@ export function classesWords(terms: Terms) {
     attendanceTitle: (label: string) => `Attendance in ${label} today`,
     attendanceTab: (label: string) => `Attendance in ${label} — Rahat`,
     takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,
-    notTaken: "Not taken yet. The staff who take this class's attendance mark it in the register.",
+    // Said under "Attendance not taken yet.", so it gives the reason only.
+    notTaken: "The staff who take this class's attendance mark it in the register.",
     closedToday: `No school today for this ${terms.Class}, by the school calendar.`,
     groups: {
       absent: "Absent",
@@ -110,6 +131,40 @@ export function classesWords(terms: Terms) {
       present: "Present",
     },
     medicalLeave: "medical leave",
+
+    // A Section's attendance this term, opened from its card.
+    termTitle: (label: string, term: string | null) => (term ? `Attendance in ${label}, ${term}` : `Attendance in ${label} this term`),
+    termTab: (label: string) => `Attendance this term in ${label} — Rahat`,
+    termDates: (term: TermWords, until: string) =>
+      `${term.name}: ${rangeInWords(term.startsOn, until)}${term.endsOn > until ? ", so far" : ""}.`,
+    termSummary: (percent: number | null, taken: number) =>
+      percent === null ? "The register has nothing for this term yet." : `${percent}% present, over the ${days(taken)} the register was taken.`,
+    termNone: (next: TermWords | null) =>
+      next ? `${next.name} starts on ${dayInWords(next.startsOn) ?? next.startsOn}. Attendance shows here from then.` : "No terms are set for this session yet. The admin sets them in School set-up.",
+    termChoose: "Term",
+    orderLabel: "Order",
+    byRoll: "By roll number",
+    lowestFirst: "Lowest attendance first",
+    termCols: { roll: "Roll", name: "Name", present: "Present", absent: "Absent", leave: "On leave", days: "Days marked", percent: "Attendance" },
+    termHint: "A day on leave counts as a day not present, as on the report card. Each name opens the child's page.",
+
+    // Who teaches a Section, opened from its card.
+    teachersTitle: (label: string) => `Teachers of ${label}`,
+    teachersTab: (label: string) => `Teachers of ${label} — Rahat`,
+    coClassTeacher: (names: string[]) => `Co-class teacher: ${names.join(" and ")}`,
+    subjectCol: "Subject",
+    taughtByCol: "Taught by",
+    noTeacher: "No teacher yet",
+    noSubjects: `No subjects are set for this ${terms.Section} yet. The admin sets who teaches what in School set-up.`,
+    teachersHint: "Who teaches each subject today. The admin changes this in School set-up.",
+    changeTeaching: "Who teaches what, in School set-up",
+
+    // What is coming up for a Section's Class, opened from its card.
+    comingUpTitle: (label: string) => `Coming up for ${label}`,
+    comingUpTab: (label: string) => `Coming up for ${label} — Rahat`,
+    comingUpHint: (className: string) => `The next 30 days in the school calendar, for ${className} or the whole school.`,
+    comingUpNone: "Nothing in the next 30 days.",
+    wholeCalendar: "The whole school calendar",
   };
 }
 

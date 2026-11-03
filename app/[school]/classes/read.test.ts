@@ -188,7 +188,7 @@ describe("the words of Classes", () => {
 
 describe("readSectionView", () => {
   const section4a = {
-    "sections.select": { data: { id: S4A, name: "A", class_levels: { id: CLASS4, name: "Class 4", short_name: "4" } } },
+    "sections.select": { data: { id: S4A, name: "A", session_id: SESSION, class_levels: { id: CLASS4, name: "Class 4", short_name: "4" } } },
     "enrollments.select": {
       data: [
         { student_id: "c10", roll_no: "10", students: { full_name: "Kabir Shah" } },
@@ -216,6 +216,7 @@ describe("readSectionView", () => {
       label: "4-A",
       classId: CLASS4,
       className: "Class 4",
+      sessionId: SESSION,
       classTeachers: ["Anita Rao"],
       openToday: true,
       children: [
@@ -254,7 +255,9 @@ describe("the words of a Section's page", () => {
   it("say on the read-only attendance page who took the register, or why nobody has", () => {
     expect(words.attendanceTitle("4-A")).toBe("Attendance in 4-A today");
     expect(words.takenBy(["Anita Rao", "Tarun Mehta"])).toBe("Taken by Anita Rao and Tarun Mehta.");
-    expect(words.notTaken).toMatch(/^Not taken yet\. /);
+    // Said under "Attendance not taken yet.", so it doesn't say so again.
+    expect(words.today({ present: 0, absent: 0, onLeave: 0, notMarked: 32, total: 32 }, true)).toBe("Attendance not taken yet.");
+    expect(words.notTaken).toBe("The staff who take this class's attendance mark it in the register.");
     expect(classesWords(termsFor({ termForClass: "Grade", termForSection: "Division" })).closedToday).toBe("No school today for this Grade, by the school calendar.");
   });
 

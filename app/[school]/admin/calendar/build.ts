@@ -16,6 +16,11 @@ import type { CalendarCopy } from "./copy";
 import { classRuns, countGroups, listInWords, monthInWords, type ClassInOrder } from "./helpers";
 import type { DayView } from "./view";
 
+/** A day's dates in words: "14 November 2026", or "6 to 10 November 2026". */
+export function datesInWords(d: { startsOn: string; endsOn: string }): string {
+  return d.startsOn === d.endsOn ? (dayInWords(d.startsOn) ?? d.startsOn) : rangeInWords(d.startsOn, d.endsOn);
+}
+
 /** A day as the pages show it. */
 export function dayView(d: CalendarDay, classes: readonly ClassInOrder[], copy: CalendarCopy): DayView {
   return {
@@ -28,7 +33,7 @@ export function dayView(d: CalendarDay, classes: readonly ClassInOrder[], copy: 
     classLevelIds: [...d.classLevelIds],
     marksDueOn: d.marksDueOn,
     marksDueInWords: d.marksDueOn ? (dayInWords(d.marksDueOn) ?? d.marksDueOn) : null,
-    datesInWords: d.startsOn === d.endsOn ? (dayInWords(d.startsOn) ?? d.startsOn) : rangeInWords(d.startsOn, d.endsOn),
+    datesInWords: datesInWords(d),
     classesInWords: d.wholeSchool ? copy.days.wholeSchool : listInWords(classRuns(new Set(d.classLevelIds), classes)),
   };
 }
