@@ -5,9 +5,9 @@ import { placeDecorations, placeRange } from "./places";
 
 /**
  * The places Rahat left on a rebuilt card, marked on the page: the words the
- * card calls a place, in its block (a paragraph or a table), the whole block
- * when those words were changed, the words anywhere when the block is gone,
- * and nothing when neither is on the page.
+ * card calls a place, in its block (a paragraph or a table) or the few blocks
+ * after it, the whole block when those words were changed, the words anywhere
+ * when the block is gone, and nothing when neither is on the page.
  */
 
 const p = (id: string, ...content: unknown[]) => ({ type: "paragraph", attrs: { id }, content });
@@ -52,5 +52,43 @@ describe("placeDecorations", () => {
     expect(placeRange(doc, { id: "u6", block: "removed", label: "Blood group" })).toBeNull();
     expect(placeRange(doc, { id: "u7", block: null, label: "  " })).toBeNull();
     expect(marked([])).toEqual([]);
+  });
+});
+
+describe("a place named by the block before it", () => {
+  // The Mac check of 3 November 2026: a reading named the signature row's places by the Date of issue line above it.
+  const card = PmNode.fromJSON(documentSchema(), {
+    type: "doc",
+    content: [
+      p("remarks", t("Class Teacher's remarks")),
+      p("issue", t("Date of issue: ")),
+      {
+        type: "table",
+        attrs: { id: "signatures" },
+        content: [{ type: "tableRow", content: [cell("tableCell", "s1", "Class Teacher"), cell("tableCell", "s2", "Principal"), cell("tableCell", "s3", "Parent")] }],
+      },
+      p("a"),
+      p("b"),
+      p("c", t("Stamp")),
+    ],
+  });
+  const at = (place: { id: string; block: string | null; label: string }) => {
+    const range = placeRange(card, place);
+    return range ? { words: card.textBetween(range.from, range.to, " "), whole: range.whole } : null;
+  };
+
+  it("marks the words in the blocks that follow, never in the ones before", () => {
+    expect(at({ id: "u1", block: "issue", label: "Class Teacher" })).toEqual({ words: "Class Teacher", whole: false });
+    expect(at({ id: "u2", block: "issue", label: "Parent" })).toEqual({ words: "Parent", whole: false });
+    const marks = placeDecorations(card, [
+      { id: "u1", block: "issue", label: "Class Teacher" },
+      { id: "u2", block: "issue", label: "Principal" },
+      { id: "u3", block: "issue", label: "Parent" },
+    ]).find();
+    expect(marks.map((d) => card.textBetween(d.from, d.to, " "))).toEqual(["Class Teacher", "Principal", "Parent"]);
+  });
+
+  it("looks only a few blocks on, then marks the place's own block", () => {
+    expect(at({ id: "u4", block: "issue", label: "Stamp" })).toEqual({ words: "Date of issue: ", whole: true });
   });
 });

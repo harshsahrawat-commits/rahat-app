@@ -3,11 +3,13 @@
  * marked on the page (the documents' core, pull request 9, the admin's
  * review). Each place the reading could not give a record keeps what the card
  * calls it and the block it sits in (lib/documents/example-layout.ts,
- * Unplaced): the words are marked where they stand in that block, or the
- * whole block when its words were since changed, and pressing the place in
- * For you to place brings it into view. The marks are decorations, so they
- * never enter the saved page, a download or a print, and a place settled with
- * Done loses its mark at once.
+ * Unplaced): the words are marked where they stand in that block, else in
+ * the few blocks after it (a reading can name the block just before the
+ * place: the Mac check of 3 November 2026 found a card's signature row named
+ * by the Date of issue line above it), else the whole block when its words
+ * were since changed, and pressing the place in For you to place brings it
+ * into view. The marks are decorations, so they never enter the saved page, a
+ * download or a print, and a place settled with Done loses its mark at once.
  */
 
 import { Extension } from "@tiptap/core";
@@ -20,9 +22,23 @@ export type PlaceMark = { id: string; block: string | null; label: string };
 
 type State = { places: PlaceMark[]; set: DecorationSet };
 
+/** The blocks after a place's own that are searched for its words. Not the whole page: a card's "Class Teacher" signature would be found in "Class Teacher's remarks" above it. */
+const BLOCKS_AFTER = 3;
+
+/** The words in one of the few top-level blocks after the one standing at `pos`, or null. */
+function wordsAfter(doc: PmNode, pos: number, label: string): { from: number; to: number } | null {
+  const first = doc.resolve(pos).index(0) + 1;
+  let found: { from: number; to: number } | null = null;
+  doc.forEach((top, offset, index) => {
+    if (found || index < first || index >= first + BLOCKS_AFTER) return;
+    found = top.isTextblock ? findInBlock(top, offset, label) : findIn(top, offset + 1, label);
+  });
+  return found;
+}
+
 export const placesKey = new PluginKey<State>("rahatPlaceMarks");
 
-/** Where a place stands now: the words it is called by, or its whole block; null when neither is on the page. */
+/** Where a place stands now: the words it is called by, in its block or the few after it, or its whole block; null when neither is on the page. */
 export function placeRange(doc: PmNode, place: PlaceMark): { from: number; to: number; whole: boolean } | null {
   const label = place.label.trim();
   let found: { from: number; to: number; whole: boolean } | null = null;
@@ -32,7 +48,7 @@ export function placeRange(doc: PmNode, place: PlaceMark): { from: number; to: n
       if (seen) return false;
       if (node.attrs.id !== place.block) return true;
       seen = true;
-      const words = label ? (node.isTextblock ? findInBlock(node, pos, label) : findIn(node, pos + 1, label)) : null;
+      const words = label ? ((node.isTextblock ? findInBlock(node, pos, label) : findIn(node, pos + 1, label)) ?? wordsAfter(doc, pos, label)) : null;
       found = words ? { ...words, whole: false } : { from: pos, to: pos + node.nodeSize, whole: true };
       return false;
     });
