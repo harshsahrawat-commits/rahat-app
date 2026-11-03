@@ -197,6 +197,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
 export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class": "Your Class",
   "/your-class/report-cards": "Report cards",
+  "/report-cards": "Report cards to issue",
   "/students": "Students",
   "/students/admit": "Admit a child",
   "/marks": "Marks",
@@ -248,6 +249,8 @@ export function titleAbout(screen: string, name: string): string | null {
     case "/remarks/sections/[sectionId]":
     case "/remarks/groups/[groupId]":
       return `Remarks, ${name}`;
+    case "/report-cards/[sectionId]":
+      return `Report cards to issue, ${name}`;
     case "/remarks/children/[studentId]":
       return `Remark about ${name}`;
     case "/students/[studentId]":

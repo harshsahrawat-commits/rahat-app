@@ -346,6 +346,8 @@ export const ISSUE_WORDS = {
     cantShow: "This one can't be shown to the family from here: it is shown already, or it is a report card, which families see after the parent-teacher meeting.",
     replaced: (number: string) =>
       `${number} can't be replaced by this: it was corrected already, or it is of another kind or child. Untick "This replaces ${number}" to issue it as a separate document.`,
+    cardStanding: "This child already has a report card for this term, issued a moment ago. Reload the page: issuing again then replaces it.",
+    cardTerm: "This term isn't one of the current session's, so its report cards can't be issued. Reload the page.",
   },
   strip: {
     issuedBy: (school: string, date: string) => `Issued by ${school} on ${date}`,

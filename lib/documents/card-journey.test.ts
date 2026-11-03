@@ -5,6 +5,7 @@ import {
   mayType,
   maySend,
   readCardStates,
+  sendBackCard,
   sendCards,
   typedFieldsIn,
   typeOnCard,
@@ -32,6 +33,7 @@ const AARAV = "22222222-0000-4000-8000-000000000001";
 const DIYA = "22222222-0000-4000-8000-000000000002";
 const ZOYA = "22222222-0000-4000-8000-000000000003";
 const PRINCIPAL = "33333333-0000-4000-8000-000000000001";
+const TEACHER = "33333333-0000-4000-8000-000000000002";
 const e = CARD_JOURNEY_WORDS.errors;
 
 const refused = (hint: string, code = "23514") => ({ data: null, error: { code, hint, message: "refused" } });
@@ -79,12 +81,13 @@ describe("readCardStates", () => {
       },
       "report_card_requests.select": {
         data: [
-          { id: "q1", student_id: AARAV, status: "waiting", note: "All checked", sent_at: "2026-11-03T09:00:00Z", reply: null, replied_by: null, replied_at: null },
+          { id: "q1", student_id: AARAV, status: "waiting", note: "All checked", sent_by: TEACHER, sent_at: "2026-11-03T09:00:00Z", reply: null, replied_by: null, replied_at: null },
           {
             id: "q2",
             student_id: DIYA,
             status: "sent_back",
             note: null,
+            sent_by: null,
             sent_at: "2026-11-02T09:00:00Z",
             reply: "Add the child's words",
             replied_by: PRINCIPAL,
@@ -92,16 +95,29 @@ describe("readCardStates", () => {
           },
         ],
       },
-      "staff.select": { data: [{ user_id: PRINCIPAL, full_name: "Anita Rao", email: null }] },
+      "staff.select": {
+        data: [
+          { user_id: PRINCIPAL, full_name: "Anita Rao", email: null },
+          { user_id: TEACHER, full_name: "Meena Iyer", email: null },
+        ],
+      },
     });
     const states = await readCardStates(mock as unknown as Db, SCHOOL, TERM, [AARAV, DIYA, ZOYA, AARAV]);
     expect(states.get(AARAV)).toEqual({
       typed: { "words.child": "I like reading.", "words.parent": "Thank you." },
-      request: { id: "q1", status: "waiting", note: "All checked", reply: null, repliedByName: null, at: "2026-11-03T09:00:00Z" },
+      request: { id: "q1", status: "waiting", note: "All checked", sentByName: "Meena Iyer", reply: null, repliedByName: null, at: "2026-11-03T09:00:00Z" },
     });
     expect(states.get(DIYA)).toEqual({
       typed: { "words.result": "Promoted" },
-      request: { id: "q2", status: "sent_back", note: null, reply: "Add the child's words", repliedByName: "Anita Rao", at: "2026-11-03T10:00:00Z" },
+      request: {
+        id: "q2",
+        status: "sent_back",
+        note: null,
+        sentByName: "The Class teacher",
+        reply: "Add the child's words",
+        repliedByName: "Anita Rao",
+        at: "2026-11-03T10:00:00Z",
+      },
     });
     expect(states.get(ZOYA)).toEqual({ typed: {}, request: null });
     for (const table of ["report_card_entries", "report_card_requests"]) {
@@ -124,7 +140,7 @@ describe("readCardStates", () => {
   it("lets a card be sent and typed on only while it is not with the principal or issued", () => {
     const at = (status: "waiting" | "sent_back" | "issued"): CardState => ({
       typed: {},
-      request: { id: "q", status, note: null, reply: null, repliedByName: null, at: "2026-11-03T09:00:00Z" },
+      request: { id: "q", status, note: null, sentByName: "Meena Iyer", reply: null, repliedByName: null, at: "2026-11-03T09:00:00Z" },
     });
     for (const fn of [maySend, mayType]) {
       expect(fn(undefined)).toBe(true);
@@ -207,6 +223,35 @@ describe("sendCards", () => {
         ok: false,
         error: words,
       });
+    }
+  });
+});
+
+describe("sendBackCard", () => {
+  const REQUEST = "44444444-0000-4000-8000-000000000001";
+
+  it("sends the card back with the note, trimmed", async () => {
+    const mock = db();
+    expect(await sendBackCard(mock as unknown as Db, { requestId: REQUEST, reply: " Add the child's words " })).toEqual({ ok: true, value: undefined });
+    expect(mock.callsFor("rpc.send_back_report_card")[0]!.args[0]).toEqual({ p_request: REQUEST, p_reply: "Add the child's words" });
+  });
+
+  it("needs a note no longer than a note may be, before asking the database", async () => {
+    const mock = db();
+    for (const reply of ["", "   ", "n".repeat(1001), 7]) {
+      expect(await sendBackCard(mock as unknown as Db, { requestId: REQUEST, reply }), String(reply)).toEqual({ ok: false, error: e.reply });
+    }
+    expect(mock.callsFor("rpc.send_back_report_card")).toHaveLength(0);
+  });
+
+  it("puts the database's refusals into words", async () => {
+    for (const [hint, words] of [
+      ["report_card_gone", e.gone],
+      ["report_card_reply", e.reply],
+      ["something_new", e.tryAgain],
+    ] as const) {
+      const refusing = db({ "rpc.send_back_report_card": refused(hint) });
+      expect(await sendBackCard(refusing as unknown as Db, { requestId: REQUEST, reply: "Fix it" }), hint).toEqual({ ok: false, error: words });
     }
   });
 });

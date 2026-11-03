@@ -52,8 +52,9 @@ export type CardStatus = "waiting" | "sent_back" | "issued";
 export type CardRequest = {
   id: string;
   status: CardStatus;
-  /** The Class teacher's note with the cards. */
+  /** The Class teacher's note with the cards, and her name. */
   note: string | null;
+  sentByName: string;
   /** The principal's note when it was sent back. */
   reply: string | null;
   repliedByName: string | null;
@@ -67,6 +68,8 @@ const NOTHING: CardState = { typed: {}, request: null };
 
 /** Who sent a card back, when the person's name is gone from the staff list. */
 const SOMEONE = "The principal";
+/** Who sent a card, likewise. */
+const THE_CLASS_TEACHER = "The Class teacher";
 
 /**
  * What is typed on each child's card for the term, and where each card
@@ -89,7 +92,7 @@ export async function readCardStates(db: Db, schoolId: string, termId: string, s
     forChildren(ids, (piece, from, to) =>
       db
         .from("report_card_requests")
-        .select("id, student_id, status, note, sent_at, reply, replied_by, replied_at")
+        .select("id, student_id, status, note, sent_by, sent_at, reply, replied_by, replied_at")
         .eq("school_id", schoolId)
         .eq("term_id", termId)
         .in("student_id", piece)
@@ -97,7 +100,7 @@ export async function readCardStates(db: Db, schoolId: string, termId: string, s
         .range(from, to),
     ),
   ]);
-  const names = await namesFor(db, schoolId, requests.map((r) => r.replied_by));
+  const names = await namesFor(db, schoolId, requests.flatMap((r) => [r.sent_by, r.replied_by]));
   const states = new Map<string, CardState>();
   const stateOf = (id: string) => {
     let s = states.get(id);
@@ -114,6 +117,7 @@ export async function readCardStates(db: Db, schoolId: string, termId: string, s
       id: r.id,
       status: r.status,
       note: r.note,
+      sentByName: (r.sent_by && names.get(r.sent_by)) || THE_CLASS_TEACHER,
       reply: r.status === "sent_back" ? r.reply : null,
       repliedByName: r.status === "sent_back" ? (r.replied_by && names.get(r.replied_by)) || SOMEONE : null,
       at: r.status === "sent_back" && r.replied_at ? r.replied_at : r.sent_at,
@@ -129,6 +133,15 @@ export const maySend = (state: CardState | undefined) => !state?.request || stat
 /** A card she may type on: one not with the principal. An issued card is changed by the principal correcting it. */
 export const mayType = (state: CardState | undefined) => !state?.request || state.request.status === "sent_back";
 
+/** A printed report card for a child and term, as the issuer reads it. */
+export type PrintedCard = { id: string; number: string; replaces_id: string | null };
+
+/** The card standing for the child and term: printed, and replaced by no printed card (one card per child per term). */
+export function standingCard<T extends PrintedCard>(cards: readonly T[]): T | null {
+  const replaced = new Set(cards.map((c) => c.replaces_id).filter(Boolean));
+  return cards.find((c) => !replaced.has(c.id)) ?? null;
+}
+
 // ─── the writes ─────────────────────────────────────────────────────────────
 
 export const CARD_JOURNEY_WORDS = {
@@ -142,6 +155,8 @@ export const CARD_JOURNEY_WORDS = {
     notInSection: "A card can be sent only for a child who is in this class today. Reload the page.",
     note: `A note is up to ${CARD_NOTE_MAX.toLocaleString("en-IN")} characters.`,
     nothing: "There are no cards left to send.",
+    gone: "This card isn't waiting for you any more: it was issued, or sent back, a moment ago. Reload the page.",
+    reply: `Say what should be changed, in up to ${CARD_NOTE_MAX.toLocaleString("en-IN")} characters.`,
     tryAgain: COULDNT_REACH,
   },
 } as const;
@@ -171,6 +186,10 @@ function refusal(error: DbError, where: string): string {
       return e.notInSection;
     case "report_card_note":
       return e.note;
+    case "report_card_gone":
+      return e.gone;
+    case "report_card_reply":
+      return e.reply;
   }
   if (error.code === "42501") return e.notYours;
   console.error(`[documents/card-journey] ${where} failed:`, error);
@@ -217,4 +236,12 @@ export async function sendCards(
   });
   if (error) return { ok: false, error: refusal(error, "send_report_cards") };
   return { ok: true, value: typeof data === "number" ? data : 0 };
+}
+
+/** "Send back": a waiting card returns to the Class teacher with a note on what to change. Whoever may issue it. */
+export async function sendBackCard(db: Db, input: { requestId: string; reply: unknown }): Promise<JourneyAnswer> {
+  const reply = typeof input.reply === "string" ? input.reply.trim() : "";
+  if (!reply || reply.length > CARD_NOTE_MAX) return { ok: false, error: e.reply };
+  const { error } = await db.rpc("send_back_report_card", { p_request: input.requestId, p_reply: reply });
+  return error ? { ok: false, error: refusal(error, "send_back_report_card") } : { ok: true, value: undefined };
 }

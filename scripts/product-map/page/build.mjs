@@ -82,6 +82,8 @@ const SHORT = {
   "/[school]/students/[studentId]": "A child's record",
   "/[school]/your-class": "Your Class",
   "/[school]/your-class/report-cards": "Report cards",
+  "/[school]/report-cards": "Report cards to issue",
+  "/[school]/report-cards/[sectionId]": "A Section's report cards to issue",
   "/[school]/marks": "Marks",
   "/[school]/marks/groups/[groupId]": "A group's tests",
   "/[school]/marks/tests/[testId]": "A test",

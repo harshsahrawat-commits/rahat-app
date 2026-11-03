@@ -34,6 +34,24 @@ export type CardRecords = {
 
 export const FILL_WORDS = { none: "No record yet", onIssue: "Given when issued" } as const;
 
+/**
+ * What an empty place prints as on an issued report card: a line to fill in
+ * by hand at the meeting (the owner's answer 1a of 3 November 2026), where
+ * the screen says "No record yet". A place that is all of its table cell
+ * prints as the empty cell instead, the box itself being the space to write
+ * in: a line in a narrow cell (Marks, Grade, a signature) would break into a
+ * stack of short ones (the Mac check of 3 November 2026).
+ */
+export const BLANK_LINE = "______________________________";
+
+/**
+ * The line for a place that shares its table cell with a label ("Principal:"
+ * in the signature row): shorter, so it fits beside the label in a third of
+ * the page instead of wrapping onto a second line (the Mac re-check of
+ * 3 November 2026).
+ */
+export const CELL_LINE = "____________";
+
 /** Records that exist only once a card is issued (pull request 10). */
 const ON_ISSUE = new Set(["card.number", "card.date"]);
 
@@ -56,7 +74,7 @@ function words(text: string, quiet: boolean, own: Mark[]): Node {
   return marks.length > 0 ? { type: "text", text, marks } : { type: "text", text };
 }
 
-type FillOptions = { keepOnIssue: boolean };
+type FillOptions = { keepOnIssue: boolean; blankLines: boolean; inCell?: boolean };
 
 /** The words a chip becomes: its record for this child, inside a repeated row its item's. */
 function valueFor(chip: Node, key: string, records: CardRecords, item: Item | null, o: FillOptions): Node {
@@ -65,12 +83,28 @@ function valueFor(chip: Node, key: string, records: CardRecords, item: Item | nu
     return o.keepOnIssue ? { ...chip, attrs: { ...chip.attrs, label: ON_ISSUE_CHIP_LABELS[key] } } : words(FILL_WORDS.onIssue, true, own);
   }
   const value = fieldList(key) ? (item ? item[key] : null) : records.values[key];
-  return value === null || value === undefined || value.trim() === "" ? words(FILL_WORDS.none, true, own) : words(value, false, own);
+  if (value === null || value === undefined || value.trim() === "") {
+    return o.blankLines ? words(o.inCell ? CELL_LINE : BLANK_LINE, false, own) : words(FILL_WORDS.none, true, own);
+  }
+  return words(value, false, own);
 }
+
+/** Whether a filled node holds nothing but blank lines and spaces. */
+const onlyBlank = (n: Node): boolean =>
+  n.type === "text"
+    ? typeof n.text === "string" && n.text.replaceAll(BLANK_LINE, "").replaceAll(CELL_LINE, "").trim() === "" && n.text.includes(CELL_LINE)
+    : Array.isArray(n.content) && n.content.length > 0 && (n.content as Node[]).every((c) => onlyBlank(c) || (c.type === "text" && typeof c.text === "string" && c.text.trim() === ""));
 
 function fill(node: Node, records: CardRecords, item: Item | null, o: FillOptions): Node {
   if (node.type === "field" && typeof node.attrs?.key === "string") return valueFor(node, node.attrs.key, records, item, o);
   if (!Array.isArray(node.content)) return node;
+  if (o.blankLines && (node.type === "tableCell" || node.type === "tableHeader")) {
+    // A cell whose places are all empty prints empty: the cell is the space to write in.
+    const filled = (node.content as Node[]).map((child) => fill(child, records, item, { ...o, inCell: true }));
+    const bare = (p: Node) => !Array.isArray(p.content) || p.content.length === 0;
+    if (filled.some(onlyBlank) && filled.every((p) => onlyBlank(p) || bare(p))) return { ...node, content: filled.map((p) => ({ ...p, content: [] })) };
+    return { ...node, content: filled };
+  }
   const content: Node[] = [];
   for (const child of node.content as Node[]) {
     if (node.type === "table" && child.type === "tableRow" && item === null) {
@@ -90,10 +124,11 @@ function fill(node: Node, records: CardRecords, item: Item | null, o: FillOption
 /**
  * The layout's page with every chip filled from one child's records; the
  * layout itself is left as it was. keepOnIssue keeps the number and date of
- * issue as chips for Issue to fill (a Workspace document).
+ * issue as chips for Issue to fill (a Workspace document); blankLines prints
+ * an empty place as a line to write on, as an issued report card does.
  */
-export function fillLayout<T>(body: T, records: CardRecords, o: { keepOnIssue?: boolean } = {}): T {
-  return fill(body as Node, records, null, { keepOnIssue: o.keepOnIssue === true }) as T;
+export function fillLayout<T>(body: T, records: CardRecords, o: { keepOnIssue?: boolean; blankLines?: boolean } = {}): T {
+  return fill(body as Node, records, null, { keepOnIssue: o.keepOnIssue === true, blankLines: o.blankLines === true }) as T;
 }
 
 /** What Issue knows only once it has numbered and dated a document. */
