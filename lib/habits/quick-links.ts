@@ -192,6 +192,18 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
 }
 
 /**
+ * Whether someone's menu holds the place a screen belongs to. A Section's
+ * results are Marks' for whoever keeps or reads marks, and Classes' for the
+ * principal and the admin, whose menu shows Marks only when they keep a
+ * group's marks themselves (Harsh, 3 November 2026).
+ */
+export function reachesScreen(screen: string, reach: QuickLinkReach): boolean {
+  const needs = screenNeeds(screen);
+  if (needs === null || reach[needs]) return true;
+  return screen === "/marks/sections/[sectionId]" && reach.seesClasses;
+}
+
+/**
  * What a screen about no record is called in Quick links: the page's own
  * name, as its tab title has it. A screen not here is not one a person can
  * pin (an admin area whose name is in the address, a page not found). One
@@ -259,6 +271,8 @@ export function titleAbout(screen: string, name: string): string | null {
     case "/classes/[classId]":
     case "/classes/sections/[sectionId]":
       return name;
+    case "/classes/sections/[sectionId]/children":
+      return `Children of ${name}`;
     case "/remarks/children/[studentId]":
       return `Remark about ${name}`;
     case "/students/[studentId]":

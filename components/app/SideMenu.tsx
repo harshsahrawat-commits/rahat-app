@@ -65,7 +65,12 @@ type SideMenuProps = {
    * (Harsh, 3 November 2026). Null for everyone else.
    */
   classes: string | null;
-  /** Someone who keeps the marks of a group, or sees published results (groups_i_mark(), groups_i_see_published()): Marks appears. */
+  /**
+   * Someone who keeps the marks of a group, or sees published results
+   * (groups_i_mark(), groups_i_see_published()): Marks appears. Not the
+   * principal or the admin who keeps no group's marks: Classes holds every
+   * Section's results for them (Harsh, 3 November 2026).
+   */
   usesMarks: boolean;
   /**
    * Someone who holds "Write remarks about children" and is a Class teacher
@@ -102,7 +107,10 @@ export default function SideMenu({
   bell,
   information,
 }: SideMenuProps) {
-  const place = currentPlace(usePathname() ?? "", school);
+  const found = currentPlace(usePathname() ?? "", school);
+  // A Section's results opened from its card in Classes belong to Classes
+  // for someone whose menu has no Marks.
+  const place = found === "marks" && !usesMarks && classes ? "classes" : found;
   return (
     <MenuFrame
       home={`/${school}`}

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({ schoolCalendars: vi.fn() }));
 vi.mock("../calendar-reads", () => ({ schoolCalendars: mocks.schoolCalendars }));
 
 import { classesWords } from "./copy";
-import { readClass, readClasses, seesClasses } from "./read";
+import { readClass, readClasses, readSectionView, seesClasses } from "./read";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -183,6 +183,88 @@ describe("the words of Classes", () => {
     const grades = classesWords(termsFor({ termForClass: "Grade", termForSection: "Division" }));
     expect(grades.heading).toBe("Grades");
     expect(grades.tile(2, 60)).toBe("2 Divisions · 60 children");
-    expect(grades.back).toBe("← Grades");
+  });
+});
+
+describe("readSectionView", () => {
+  const section4a = {
+    "sections.select": { data: { id: S4A, name: "A", class_levels: { id: CLASS4, name: "Class 4", short_name: "4" } } },
+    "enrollments.select": {
+      data: [
+        { student_id: "c10", roll_no: "10", students: { full_name: "Kabir Shah" } },
+        { student_id: "c2", roll_no: "2", students: { full_name: "Aarav Test" } },
+        { student_id: "c2", roll_no: "2", students: { full_name: "Aarav Test" } },
+        { student_id: "c3", roll_no: "3", students: { full_name: "Diya Kapoor" } },
+      ],
+    },
+    "attendance.select": {
+      data: [
+        { student_id: "c3", status: "absent", marked_at: "2026-11-03T03:50:00Z", marker: { full_name: "Meera Nair" } },
+        { student_id: "c2", status: "present", marked_at: "2026-11-03T03:40:00Z", marker: { full_name: "Anita Rao" } },
+        // A mark nobody signed in made names nobody; one for a child placed elsewhere now counts for nobody.
+        { student_id: "c10", status: "present", marked_at: "2026-11-03T03:41:00Z", marker: null },
+        { student_id: "c9", status: "present", marked_at: "2026-11-03T03:30:00Z", marker: { full_name: "Someone Else" } },
+      ],
+    },
+    "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Anita Rao" } }] },
+  };
+
+  it("gives the Section's Class, Class teacher, children by roll number with today's mark, and who took the register", async () => {
+    const { actor: a, supabase } = actor(section4a);
+    expect(await readSectionView(a, S4A, TUESDAY)).toEqual({
+      id: S4A,
+      label: "4-A",
+      classId: CLASS4,
+      className: "Class 4",
+      classTeachers: ["Anita Rao"],
+      openToday: true,
+      children: [
+        { studentId: "c2", name: "Aarav Test", rollNo: "2", status: "present" },
+        { studentId: "c3", name: "Diya Kapoor", rollNo: "3", status: "absent" },
+        { studentId: "c10", name: "Kabir Shah", rollNo: "10", status: "present" },
+      ],
+      counts: { present: 2, absent: 1, onLeave: 0, notMarked: 0, total: 3 },
+      takenBy: ["Anita Rao", "Meera Nair"],
+    });
+    expect(supabase.callsFor("attendance").some((c) => c.method === "eq" && c.args[0] === "day" && c.args[1] === TUESDAY)).toBe(true);
+    expect(supabase.callsFor("enrollments").some((c) => c.method === "eq" && c.args[0] === "section_id" && c.args[1] === S4A)).toBe(true);
+  });
+
+  it("is nothing for a Section that isn't the school's, and throws when a read fails", async () => {
+    expect(await readSectionView(actor({ "sections.select": { data: null } }).actor, S4A, TUESDAY)).toBeNull();
+    await expect(readSectionView(actor({ ...section4a, "attendance.select": { data: null, error: { message: "boom" } } }).actor, S4A, TUESDAY)).rejects.toThrow();
+  });
+});
+
+describe("the words of a Section's page", () => {
+  const words = classesWords(DEFAULT_TERMS);
+  const counts = (present: number, absent: number, onLeave: number, notMarked: number) => ({ present, absent, onLeave, notMarked, total: present + absent + onLeave + notMarked });
+
+  it("sum up today's register in a big line and a small one", () => {
+    expect(words.attendanceLead(counts(28, 2, 2, 0), true)).toBe("28 present");
+    expect(words.attendanceLine(counts(28, 2, 2, 0), true, ["Anita Rao"])).toBe("2 absent, 2 on leave, taken by Anita Rao");
+    expect(words.attendanceLine(counts(32, 0, 0, 0), true, ["Anita Rao"])).toBe("Taken by Anita Rao");
+    expect(words.attendanceLead(counts(10, 0, 0, 22), true)).toBe("10 of 32 marked");
+    expect(words.attendanceLead(counts(0, 0, 0, 32), true)).toBe("Not taken yet");
+    expect(words.attendanceLead(counts(0, 0, 0, 32), false)).toBe("No school today");
+    expect(words.attendanceLine(counts(0, 0, 0, 32), false, [])).toBe("Opens the register");
+  });
+
+  it("put the report cards waiting for her first, and the term beside what else stands", () => {
+    expect(words.reportCardsLead(3, 28)).toBe("3 waiting for you");
+    expect(words.reportCardsLine("Term II", 28, 1, 3)).toBe("Term II · 28 issued · 1 sent back");
+    expect(words.reportCardsLead(0, 28)).toBe("28 issued");
+    expect(words.reportCardsLine("Term II", 28, 0, 0)).toBe("Term II");
+    expect(words.reportCardsLead(0, 0)).toBe("None sent yet");
+    expect(words.reportCardsLine(null, 0, 0, 0)).toBe("No term is set for this session yet");
+  });
+
+  it("count the published results and name the latest test", () => {
+    expect(words.resultsLead(5, 19)).toBe("5 subjects, 19 tests");
+    expect(words.resultsLead(1, 1)).toBe("1 subject, 1 test");
+    expect(words.resultsLead(0, 0)).toBe("None published yet");
+    expect(words.resultsLine({ subject: "Mathematics", test: "Unit test 3" })).toBe("Latest: Mathematics, Unit test 3");
+    expect(words.sectionFacts(["Anita Rao"], 32)).toBe("Class teacher: Anita Rao · 32 children");
+    expect(words.sectionFacts([], 1)).toBe("No Class teacher set · 1 child");
   });
 });

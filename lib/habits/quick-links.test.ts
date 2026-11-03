@@ -9,6 +9,7 @@ import {
   MAX_QUICK_LINKS,
   MENU_PLACES,
   pinKey,
+  reachesScreen,
   SCREEN_TITLES,
   screenNeeds,
   titleAbout,
@@ -114,6 +115,29 @@ describe("screenNeeds", () => {
   });
 });
 
+describe("reachesScreen", () => {
+  const nobody = {
+    isAdmin: false,
+    runsAdmissions: false,
+    isClassTeacher: false,
+    seesClasses: false,
+    usesMarks: false,
+    writesRemarks: false,
+    writesNotices: false,
+  };
+  it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
+    expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, seesClasses: true })).toBe(true);
+    expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, usesMarks: true })).toBe(true);
+    expect(reachesScreen("/marks/sections/[sectionId]", nobody)).toBe(false);
+  });
+  it("leaves the rest of Marks to whoever has Marks in the menu", () => {
+    expect(reachesScreen("/marks", { ...nobody, seesClasses: true })).toBe(false);
+    expect(reachesScreen("/marks/tests/[testId]", { ...nobody, seesClasses: true })).toBe(false);
+    expect(reachesScreen("/marks/tests/[testId]", { ...nobody, usesMarks: true })).toBe(true);
+    expect(reachesScreen("/calendar", nobody)).toBe(true);
+  });
+});
+
 describe("the pages Quick links can name", () => {
   // Every staff page, as its route's own path under app/[school]/.
   function routes(dir: string, base = ""): string[] {
@@ -158,6 +182,7 @@ describe("the pages Quick links can name", () => {
     expect(SCREEN_TITLES["/classes"]).toBe("Classes");
     expect(titleAbout("/classes/[classId]", "Class 4")).toBe("Class 4");
     expect(titleAbout("/classes/sections/[sectionId]", "4-A")).toBe("4-A");
+    expect(titleAbout("/classes/sections/[sectionId]/children", "4-A")).toBe("Children of 4-A");
     expect(SCREEN_TITLES["/admissions"]).toBe("Applications");
   });
 });

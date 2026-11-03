@@ -204,7 +204,12 @@ export default async function SchoolLayout({
   const runsAdmissions = isAdmin || Boolean(codes && !codes.error && (codes.data ?? []).includes("pupils.admit"));
   const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
   const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
-  const usesMarks = [marking, seeing].some((r) => !r.error && (r.data ?? []).length > 0);
+  // The principal and the admin reach every Section's results through
+  // Classes, so Marks is theirs only when they keep a group's marks
+  // themselves (Harsh, 3 November 2026: one way to find results).
+  const keepsMarks = !marking.error && (marking.data ?? []).length > 0;
+  const seesResults = !seeing.error && (seeing.data ?? []).length > 0;
+  const usesMarks = keepsMarks || (seesResults && !seesClasses);
   const writesRemarks =
     Boolean(codes && !codes.error && (codes.data ?? []).includes("remarks.write")) &&
     (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));

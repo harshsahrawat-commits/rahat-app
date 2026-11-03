@@ -176,6 +176,12 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/classes=\{seesClasses \? \(words\?\.terms\.Classes \?\? DEFAULT_TERMS\.Classes\) : null\}/);
   });
 
+  it("gives the principal and the admin Marks only when they keep a group's marks, since Classes holds every Section's results", () => {
+    expect(layouts[0]).toMatch(/const usesMarks = keepsMarks \|\| \(seesResults && !seesClasses\);/);
+    // A Section's results opened from Classes raise Classes for someone with no Marks row.
+    expect(menu).toMatch(/const place = found === "marks" && !usesMarks && classes \? "classes" : found;/);
+  });
+
   it("gives everyone the School calendar, after Notices", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/\) : null\}\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/calendar`\}/);

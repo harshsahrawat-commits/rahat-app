@@ -25,7 +25,6 @@ export function classesWords(terms: Terms) {
       sections === 0 ? `No ${terms.Sections} this session` : `${sections === 1 ? `1 ${terms.Section}` : `${sections} ${terms.Sections}`} · ${children(placed)}`,
 
     // One Class's page.
-    back: `← ${terms.Classes}`,
     classIntro: (name: string) => `Each ${terms.Section} of ${name}, as it stands today.`,
     noSections: (name: string) => `${name} has no ${terms.Sections} this session. The admin adds them in School set-up.`,
     classTeacher: (names: string[]) => `Class teacher: ${names.join(" and ")}`,
@@ -40,6 +39,59 @@ export function classesWords(terms: Terms) {
       return [`${c.present} present`, `${c.absent} absent`, c.onLeave > 0 ? `${c.onLeave} on leave` : null].filter(Boolean).join(", ") + ".";
     },
     open: "Open",
+
+    // One Section's page: a summary card for each part, each opening the whole of it (Harsh, 3 November 2026).
+    sectionFacts: (classTeachers: string[], placed: number) =>
+      [classTeachers.length > 0 ? `Class teacher: ${classTeachers.join(" and ")}` : "No Class teacher set", children(placed)].join(" · "),
+    attendanceCard: "Today's attendance",
+    attendanceLead: (c: DayCounts, openToday: boolean) => {
+      if (c.total === 0) return "No children";
+      if (!openToday) return "No school today";
+      if (c.notMarked === c.total) return "Not taken yet";
+      if (c.notMarked > 0) return `${c.total - c.notMarked} of ${c.total} marked`;
+      return `${c.present} present`;
+    },
+    attendanceLine: (c: DayCounts, openToday: boolean, takenBy: string[]) => {
+      if (c.total === 0 || !openToday) return "Opens the register";
+      const parts = [
+        c.absent > 0 ? `${c.absent} absent` : null,
+        c.onLeave > 0 ? `${c.onLeave} on leave` : null,
+        takenBy.length > 0 ? `taken by ${takenBy.join(" and ")}` : null,
+      ].filter(Boolean);
+      return parts.length > 0 ? parts.join(", ").replace(/^./, (x) => x.toUpperCase()) : "Opens the register";
+    },
+    reportCardsCard: "Report cards",
+    reportCardsLead: (waiting: number, issued: number) =>
+      waiting > 0 ? `${waiting} waiting for you` : issued > 0 ? `${issued} issued` : "None sent yet",
+    reportCardsLine: (term: string | null, issued: number, sentBack: number, waiting: number) =>
+      term === null
+        ? "No term is set for this session yet"
+        : [term, waiting > 0 && issued > 0 ? `${issued} issued` : null, sentBack > 0 ? `${sentBack} sent back` : null].filter(Boolean).join(" · "),
+    resultsCard: "Results",
+    resultsLead: (subjects: number, tests: number) =>
+      tests === 0 ? "None published yet" : `${subjects === 1 ? "1 subject" : `${subjects} subjects`}, ${tests === 1 ? "1 test" : `${tests} tests`}`,
+    resultsLine: (latest: { subject: string; test: string } | null) => (latest ? `Latest: ${latest.subject}, ${latest.test}` : "A test shows once its teacher publishes it"),
+    childrenCard: "Children",
+    childrenLead: (n: number) => (n === 0 ? "No children" : children(n)),
+    childrenLine: "By roll number, each opening the child's page",
+
+    // A Section's children, opened from its card.
+    childrenTitle: (label: string) => `Children of ${label}`,
+    childrenTab: (label: string) => `Children of ${label} — Rahat`,
+    childrenIntro: (n: number) => `${children(n)}, by roll number. Each name opens the child's page.`,
+    noChildren: "No children are in this class today.",
+    roll: "Roll",
+    name: "Name",
+    todayCol: "Today",
+    dash: "—",
+    status: {
+      present: "Present",
+      absent: "Absent",
+      approved_leave: "On leave",
+      medical_leave: "On medical leave",
+    } as Record<string, string>,
+    notMarked: "Not marked",
+    noSchool: "No school today",
   };
 }
 

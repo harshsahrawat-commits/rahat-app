@@ -20,6 +20,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { readData } from "@/lib/supabase/read-guard";
 import { schoolWords } from "../../admin/school-words";
 import { classesWords } from "../copy";
+import Crumbs from "../Crumbs";
 import { readClass, seesClasses } from "../read";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; classId: string }> }): Promise<Metadata> {
@@ -33,7 +34,6 @@ export async function generateMetadata({ params }: { params: Promise<{ school: s
 }
 
 const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight";
-const LINK = "text-primary underline-offset-4 hover:underline";
 
 export default async function ClassPage({ params }: { params: Promise<{ school: string; classId: string }> }) {
   const { school, classId } = await params;
@@ -59,9 +59,7 @@ export default async function ClassPage({ params }: { params: Promise<{ school: 
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
-      <a href={`/${school}/classes`} className={`${LINK} text-[15px]`}>
-        {COPY.back}
-      </a>
+      <Crumbs trail={[{ label: COPY.heading, href: `/${school}/classes` }, { label: view.name }]} />
       <h1 className={`mt-3 ${H1}`}>{view.name}</h1>
       {view.sections.length === 0 ? (
         <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noSections(view.name)}</p>

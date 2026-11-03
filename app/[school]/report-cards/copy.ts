@@ -27,6 +27,7 @@ export const ISSUER_CARDS_COPY = {
 
   // A Section's page.
   back: "← Report cards",
+  backTo: (label: string) => `← ${label}`,
   title: (label: string) => `Report cards for ${label}`,
   summary: (total: number, waiting: number, issued: number) =>
     [

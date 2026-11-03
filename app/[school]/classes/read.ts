@@ -16,7 +16,7 @@
  * school. Server-only.
  */
 
-import { countDay, isAttendanceStatus, type DayCounts } from "@/lib/attendance/register";
+import { compareRoll, countDay, isAttendanceStatus, type AttendanceStatus, type DayCounts } from "@/lib/attendance/register";
 import { schoolDayIn } from "@/lib/calendar/days";
 import { forChildren } from "@/lib/documents/section-cards";
 import { roleSatisfies } from "@/lib/roles";
@@ -178,5 +178,102 @@ export async function readClass(actor: StaffActor, classId: string, today: strin
         ),
       };
     }),
+  };
+}
+
+/** A child of the Section, by roll number, with today's mark (null: not marked). */
+export type SectionChild = { studentId: string; name: string; rollNo: string | null; status: AttendanceStatus | null };
+
+export type SectionView = {
+  id: string;
+  label: string;
+  classId: string;
+  className: string;
+  /** Today's Class teachers, by name (usually one). */
+  classTeachers: string[];
+  /** Whether today is a school day for the Section's Class (the school calendar). */
+  openToday: boolean;
+  children: SectionChild[];
+  counts: DayCounts;
+  /** Who took today's register, earliest first; a mark nobody signed in made names nobody. */
+  takenBy: string[];
+};
+
+/**
+ * One Section of the school, for its page in Classes: its Class, its Class
+ * teachers today, the children placed in it today by roll number with
+ * today's register; null when the Section isn't the school's. A Section of an
+ * earlier session still opens (a pinned page), with whoever is placed in it
+ * today, usually nobody.
+ */
+export async function readSectionView(actor: StaffActor, sectionId: string, today: string): Promise<SectionView | null> {
+  const { supabase: db, schoolId } = actor;
+  const section = readData(
+    await db.from("sections").select("id, name, class_levels(id, name, short_name)").eq("school_id", schoolId).eq("id", sectionId).maybeSingle(),
+  );
+  const level = section?.class_levels as { id: string; name: string; short_name: string } | null | undefined;
+  if (!section || !level) return null;
+
+  const [placesRead, marksRead, teachersRead, calendars] = await Promise.all([
+    db
+      .from("enrollments")
+      .select("student_id, roll_no, students(full_name)")
+      .eq("school_id", schoolId)
+      .eq("section_id", sectionId)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
+    db
+      .from("attendance")
+      .select("student_id, status, marked_at, marker:staff!attendance_marked_by_fkey(full_name)")
+      .eq("school_id", schoolId)
+      .eq("section_id", sectionId)
+      .eq("day", today),
+    db
+      .from("responsibility_assignments")
+      .select("valid_from, staff(full_name)")
+      .eq("school_id", schoolId)
+      .eq("section_id", sectionId)
+      .eq("code", "class_teacher")
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .order("valid_from", { ascending: true }),
+    schoolCalendars(schoolId),
+  ]);
+
+  const marks = readData(marksRead) ?? [];
+  const statusOf = new Map(marks.map((m) => [m.student_id, m.status] as const));
+  const seen = new Set<string>();
+  const children = (readData(placesRead) ?? [])
+    .filter((p) => (seen.has(p.student_id) ? false : (seen.add(p.student_id), true)))
+    .map((p) => {
+      const status = statusOf.get(p.student_id);
+      return {
+        studentId: p.student_id,
+        name: (p.students as { full_name: string } | null)?.full_name ?? "",
+        rollNo: p.roll_no,
+        status: status && isAttendanceStatus(status) ? status : null,
+      };
+    })
+    .sort(compareRoll);
+  const placed = new Set(children.map((c) => c.studentId));
+  const takenBy = marks
+    .filter((m) => placed.has(m.student_id) && m.marked_at && (m.marker as { full_name: string | null } | null)?.full_name)
+    .sort((a, b) => (a.marked_at! < b.marked_at! ? -1 : 1))
+    .map((m) => (m.marker as { full_name: string }).full_name)
+    .filter((name, i, all) => all.indexOf(name) === i);
+  const classTeachers = (readData(teachersRead) ?? [])
+    .map((t) => (t.staff as { full_name: string | null } | null)?.full_name)
+    .filter((name, i, all): name is string => Boolean(name) && all.indexOf(name) === i);
+
+  return {
+    id: section.id,
+    label: sectionLabel({ name: level.name, shortName: level.short_name }, section.name),
+    classId: level.id,
+    className: level.name,
+    classTeachers,
+    openToday: schoolDayIn(calendars, today, level.id).open,
+    children,
+    counts: countDay(children.map((c) => c.status)),
+    takenBy,
   };
 }

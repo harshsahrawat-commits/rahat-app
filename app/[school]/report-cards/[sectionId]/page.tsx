@@ -42,6 +42,7 @@ import { readDocumentLook } from "@/lib/documents/look-read";
 import { readSectionCards } from "@/lib/documents/section-cards";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { seesClasses } from "../../classes/read";
 import { ISSUER_CARDS_COPY as COPY } from "../copy";
 import CardActions from "./CardActions";
 import IssueAll from "./IssueAll";
@@ -92,11 +93,19 @@ export default async function IssuerSectionCardsPage({
   if (!chosen) notFound();
   const termId = terms.find((t) => t.id === one(asked.term))?.id ?? first;
 
-  const back = termId ? `/${school}/report-cards?term=${termId}` : `/${school}/report-cards`;
+  // The principal and the admin came from the Section's page in Classes,
+  // which holds its report cards (Harsh, 3 November 2026), so they go back
+  // there; anyone else who issues goes back to the list of classes.
+  const inClasses = seesClasses(actor.role);
+  const back = inClasses
+    ? `/${school}/classes/sections/${chosen.id}`
+    : termId
+      ? `/${school}/report-cards?term=${termId}`
+      : `/${school}/report-cards`;
   const header = (
     <>
       <a href={back} className={`${LINK} text-[15px]`}>
-        {COPY.back}
+        {inClasses ? COPY.backTo(chosen.label) : COPY.back}
       </a>
       <h1 className={`mt-3 ${H1}`}>{COPY.title(chosen.label)}</h1>
     </>
