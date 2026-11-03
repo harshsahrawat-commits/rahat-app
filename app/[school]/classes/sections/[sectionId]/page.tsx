@@ -10,8 +10,9 @@
  * Section's cards for issuing, results open every child's marks under
  * Marks, and children open their list inside the Section (./children).
  * Attendance this term (./term-attendance), who teaches the Section
- * (./teachers) and what is coming up in the school calendar (./coming-up)
- * open pages of their own inside it too. Remarks, notices to families and
+ * (./teachers), the notices its families were sent (./notices; this
+ * month's count and the latest) and what is coming up in the school
+ * calendar (./coming-up) open pages of their own inside it too. Remarks and
  * how the class is doing join as their cards are built.
  *
  * Only the principal and the admin reach it (seesClasses); a Section that
@@ -34,7 +35,7 @@ import { schoolCalendars } from "../../../calendar-reads";
 import { readSectionResults } from "../../../marks/results";
 import { classesWords } from "../../copy";
 import { readSectionView, seesClasses } from "../../read";
-import { comingUpFor, readSectionTeachers, readTermAttendance } from "../../section-parts";
+import { comingUpFor, readSectionNotices, readSectionTeachers, readTermAttendance } from "../../section-parts";
 import Crumbs from "../../Crumbs";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
@@ -101,9 +102,11 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   if (!view) notFound();
   const termId = cardTerms?.first ?? null;
   const term = cardTerms?.terms.find((t) => t.id === termId)?.name ?? null;
-  const [cards, attendance] = await Promise.all([
+  const [cards, attendance, notices] = await Promise.all([
     termId ? readCardCounts(actor, termId).then((counts) => counts.get(sectionId)) : Promise.resolve(undefined),
     readTermAttendance(actor, view, today, null),
+    // This month's, in India: the card's count and the latest.
+    readSectionNotices(actor, view, `${today.slice(0, 7)}-01`),
   ]);
   const soon = comingUpFor(calendars, view.classId, today);
   const first = soon[0] ? { name: soon[0].name, datesInWords: datesInWords(soon[0]) } : null;
@@ -157,6 +160,12 @@ export default async function SectionPage({ params }: { params: Promise<{ school
           heading={COPY.teachersCard}
           lead={COPY.teachersLead(teachers.teachers)}
           line={COPY.teachersLine(teachers.subjects.length, teachers.withoutTeacher)}
+        />
+        <SummaryCard
+          href={`/${school}/classes/sections/${sectionId}/notices`}
+          heading={COPY.noticesCard}
+          lead={COPY.noticesLead(notices.length)}
+          line={COPY.noticesLine(notices[0]?.title ?? null)}
         />
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/coming-up`}

@@ -8046,7 +8046,7 @@
    "route": "/[school]/classes/sections/[sectionId]",
    "name": "A Section in Classes",
    "area": "Staff",
-   "purpose": "Everything about one Section for the principal and the admin, a summary card for each part, each card opening the whole part (the owner, 3 November 2026: 'just have the heading of the card with a summary of what it is. Then one can click on it and view the entire thing inside'). It holds today's attendance, attendance this term, report cards, results, teachers, what is coming up and the children; remarks, notices to families and how the class is doing follow.",
+   "purpose": "Everything about one Section for the principal and the admin, a summary card for each part, each card opening the whole part (the owner, 3 November 2026: 'just have the heading of the card with a summary of what it is. Then one can click on it and view the entire thing inside'). It holds today's attendance, attendance this term, report cards, results, teachers, the notices its families were sent, what is coming up and the children; remarks and how the class is doing follow.",
    "shows": [
     "The trail 'Classes \u203a Class 4 \u203a 4-A', the heading '4-A' and 'Class teacher: Anita Rao \u00b7 32 children'",
     "Summary cards, each with its heading, one big line and one small line, the whole card a link: 'Today's attendance' ('28 present' and '2 absent, 2 on leave, taken by Anita Rao'; '10 of 32 marked'; 'Not taken yet'; 'No school today'; 'Who is present, absent or on leave')",
@@ -8054,6 +8054,7 @@
     "'Report cards' for whoever issues them: '3 waiting for you' in wine and 'Term II \u00b7 28 issued \u00b7 1 sent back'; '28 issued'; 'None sent yet'; 'No term is set for this session yet'",
     "'Results': '5 subjects, 19 tests' and 'Latest: Mathematics, Unit test 3'; 'None published yet' and 'A test shows once its teacher publishes it'",
     "'Teachers': '7 teachers' and '8 subjects, each with a teacher' or '8 subjects \u00b7 2 without a teacher'; 'None set yet' and 'The admin sets who teaches what in School set-up'",
+    "'Notices to families': how many notices reached the families of the Section's children this month, such as '3 this month' and 'Latest: Science fair on Friday'; 'None this month' and 'What its families were told, newest first'",
     "'Coming up': the next day in the school calendar for the Class or the whole school in the next 30 days, such as 'Diwali break' and '1 to 5 November 2026 \u00b7 2 more in 30 days'; 'Nothing in 30 days' and 'From the school calendar'",
     "'Children': '32 children' and 'By roll number, each opening the child's page'",
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
@@ -8078,50 +8079,56 @@
      "label": "Today's attendance",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:129"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:132"
     },
     {
      "label": "Attendance this term",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:135"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:138"
     },
     {
      "label": "Report cards",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Whoever issues report cards (the principal and the admin)",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:142"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:145"
     },
     {
      "label": "Results",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:150"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:153"
     },
     {
      "label": "Teachers",
      "to": "/[school]/classes/sections/[sectionId]/teachers",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:156"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:159"
+    },
+    {
+     "label": "Notices to families",
+     "to": "/[school]/classes/sections/[sectionId]/notices",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:165"
     },
     {
      "label": "Coming up",
      "to": "/[school]/classes/sections/[sectionId]/coming-up",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:162"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:171"
     },
     {
      "label": "Children",
      "to": "/[school]/classes/sections/[sectionId]/children",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:168"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:177"
     },
     {
      "label": "[a summary card]",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:57",
-     "toNote": "each card opens its part: today's attendance, attendance this term, teachers, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:58",
+     "toNote": "each card opens its part: today's attendance, attendance this term, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
     },
     {
      "label": "Back to your home page",
@@ -8170,8 +8177,8 @@
       "principal"
      ],
      "result": "opens",
-     "note": "The admin and the Principal kind (seesClasses), for any Section of the school. Every card is read through their own sign-in; the report cards' card shows to whoever issues them (issuesCards)",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:95",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school. Every card is read through their own sign-in; the report cards' card shows to whoever issues them (issuesCards), and the notices' card counts every notice, since the principal and the admin read every notice of the school (migration 20261103230000)",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:96",
      "text": "readSectionView(actor, sectionId, today),"
     },
     {
@@ -8183,7 +8190,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:79",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:80",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -8712,6 +8719,111 @@
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
      "at": "app/[school]/classes/sections/[sectionId]/coming-up/page.tsx:52",
+     "text": "if (!seesClasses(actor.role)) {"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/classes/sections/[sectionId]/notices",
+   "name": "The notices a Section's families were sent, in Classes",
+   "area": "Staff",
+   "purpose": "The whole of the 'Notices to families' card on a Section's page in Classes (the owner, 3 November 2026: the principal and the admin read every notice sent to a Section's families, 'Yes, read-only, every notice'), read-only: every notice of the session that reached the families of the children in the Section today, whoever sent it and to whom, month by month, newest first, each opening the notice's own page.",
+   "shows": [
+    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a Notices to families', the heading 'Notices to 4-A's families' and 'Every notice that reached the families of the children in 4-A this session, whoever sent it, newest first. Each opens the notice and how it's going.'",
+    "The notices by month ('November 2026'), each with its title as a link, 'Urgent' for an urgent one, 'From Anita Rao, to Parents of 4-A \u00b7 3 November 2026 at 4:10 pm', and 'Reached 32 families in 4-A', with '\u00b7 20 of 32 done \u00b7 deadline 14 November 2026' when it has a deadline; a notice to the whole school or a whole Class shows with the families it reached in the Section; withdrawn notices are left out",
+    "None: 'No notice has reached 4-A's families this session.' and 'The notices teachers, the principal and the office send to these families show here.'",
+    "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
+    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "The side menu, where 'Classes' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Classes, Class 4, 4-A (the trail)",
+     "to": "/[school]/classes",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Class 4 (the trail)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "4-A (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "[a notice's title]",
+     "to": "/[school]/notices/[noticeId]",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/notices/page.tsx:102",
+     "toNote": "/[school]/notices/[noticeId]?section=<the Section>, which leads back here"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; the principal and the admin read every notice of the school and whom it reached (row-level security, migration 20261103230000)",
+     "at": "app/[school]/classes/sections/[sectionId]/notices/page.tsx:68",
+     "text": "const view = await readSectionView(actor, sectionId, today);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
+     "at": "app/[school]/classes/sections/[sectionId]/notices/page.tsx:54",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -9915,10 +10027,10 @@
    "route": "/[school]/notices/[noticeId]",
    "name": "A notice",
    "area": "Staff",
-   "purpose": "Shows its sender (and the school's admin) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going; and lets the sender withdraw it, or withdraw it and write it again. Shows a member of staff it reached the notice, with Done or 'I know'.",
+   "purpose": "Shows its sender (and the principal and the school's admin, who read every notice) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going; and lets the sender withdraw it, or withdraw it and write it again. Shows a member of staff it reached the notice, with Done or 'I know'.",
    "shows": [
-    "'Notices' (back); just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
-    "The title, 'To Parents of 8-B \u00b7 Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma\u2026' for the admin), and 'Deadline: 14 November 2026, about 3 days of work'",
+    "'Notices' (back), or 'Notices to 4-A's families' when opened from a Section's notices in Classes; just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
+    "The title, 'To Parents of 8-B \u00b7 Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma\u2026' for the principal and the admin), and 'Deadline: 14 November 2026, about 3 days of work'",
     "A withdrawn notice: 'Withdrawn by you on 30 October 2026.'",
     "The text, kept as written ('No text beyond the title.' if none)",
     "Under the text of a notice that asked for a reply, 'Their reply': 'Aarav Sharma's parents replied on 30 October 2026 at 9:10 am.' and the reply as they wrote it; before one comes, 'No reply yet. Replies close on 5 November 2026.'; after replies close with none, 'No reply came. Replies closed on 5 November 2026.'",
@@ -9948,13 +10060,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:75"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:86"
+    },
+    {
+     "label": "Notices to 4-A's families (back)",
+     "to": "/[school]/classes/sections/[sectionId]/notices",
+     "when": "The principal or the admin, opened from a Section's notices in Classes",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:86"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:193"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:202"
     },
     {
      "label": "Withdraw",
@@ -10014,8 +10132,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "The notice's sender, the admin, who reads every notice of the school (row-level security, migration 20261029180000), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:62",
+     "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:67",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -10029,12 +10147,12 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:62",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:67",
      "text": "if (!n && !reached) notFound();"
     }
    ],
-   "differences": "The sender sees Withdraw and Withdraw and correct while the notice stands; the admin sees the same page without them. A member of staff it reached sees its words with Done or 'I know'; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
-   "asBuilt": "The sender's and the admin's view is read from the notices table through the person's own client (row-level security, migration 20261029180000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). No read state is kept."
+   "differences": "The sender sees Withdraw and Withdraw and correct while the notice stands; the principal and the admin see the same page without them. A member of staff it reached sees its words with Done or 'I know'; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
+   "asBuilt": "The sender's, the principal's and the admin's view is read from the notices table through the person's own client (row-level security, migrations 20261029180000 and 20261103230000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). No read state is kept."
   },
   {
    "route": "/app",

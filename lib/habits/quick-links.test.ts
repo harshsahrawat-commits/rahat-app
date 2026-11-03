@@ -187,6 +187,7 @@ describe("the pages Quick links can name", () => {
     expect(titleAbout("/classes/sections/[sectionId]/term-attendance", "4-A")).toBe("Attendance this term, 4-A");
     expect(titleAbout("/classes/sections/[sectionId]/teachers", "4-A")).toBe("Teachers of 4-A");
     expect(titleAbout("/classes/sections/[sectionId]/coming-up", "4-A")).toBe("Coming up for 4-A");
+    expect(titleAbout("/classes/sections/[sectionId]/notices", "4-A")).toBe("Notices to 4-A's families");
     expect(SCREEN_TITLES["/admissions"]).toBe("Applications");
   });
 });
