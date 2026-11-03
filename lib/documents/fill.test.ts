@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "./editor/schema";
-import { BLANK_LINE, emptyPlaces, FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
+import { BLANK_LINE, CELL_LINE, emptyPlaces, FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
 import { HPC_STAGES, hpcLayoutBody, stageForLevel } from "./hpc";
 
 /**
@@ -148,7 +148,7 @@ describe("fillLayout", () => {
     expect(whole).not.toContain(FILL_WORDS.none);
   });
 
-  it("prints a table cell whose places are all empty as the empty cell, and a label's empty place in a cell as a line", () => {
+  it("prints a table cell whose places are all empty as the empty cell, and a label's empty place in a cell as a short line", () => {
     const para = (...content: unknown[]) => ({ type: "paragraph", content });
     const chip = (key: string) => ({ type: "field", attrs: { key, label: key } });
     const cell = (...content: unknown[]) => ({ type: "tableCell", content });
@@ -173,7 +173,8 @@ describe("fillLayout", () => {
     };
     const filled = fillLayout(body, AARAV, { keepOnIssue: true, blankLines: true });
     expect(checkDocumentBody(filled).ok).toBe(true);
-    expect(tableRows(filled)).toEqual([["", "", `Feedback: ${BLANK_LINE}`, "Aarav Sharma"]]);
+    // Beside a label, a shorter line, so it fits a narrow cell without wrapping.
+    expect(tableRows(filled)).toEqual([["", "", `Feedback: ${CELL_LINE}`, "Aarav Sharma"]]);
     // On screen the same cells still say there is no record.
     expect(tableRows(fillLayout(body, AARAV))[0]![0]).toBe(FILL_WORDS.none);
   });

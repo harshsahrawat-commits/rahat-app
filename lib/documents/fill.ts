@@ -44,6 +44,14 @@ export const FILL_WORDS = { none: "No record yet", onIssue: "Given when issued" 
  */
 export const BLANK_LINE = "______________________________";
 
+/**
+ * The line for a place that shares its table cell with a label ("Principal:"
+ * in the signature row): shorter, so it fits beside the label in a third of
+ * the page instead of wrapping onto a second line (the Mac re-check of
+ * 3 November 2026).
+ */
+export const CELL_LINE = "____________";
+
 /** Records that exist only once a card is issued (pull request 10). */
 const ON_ISSUE = new Set(["card.number", "card.date"]);
 
@@ -66,7 +74,7 @@ function words(text: string, quiet: boolean, own: Mark[]): Node {
   return marks.length > 0 ? { type: "text", text, marks } : { type: "text", text };
 }
 
-type FillOptions = { keepOnIssue: boolean; blankLines: boolean };
+type FillOptions = { keepOnIssue: boolean; blankLines: boolean; inCell?: boolean };
 
 /** The words a chip becomes: its record for this child, inside a repeated row its item's. */
 function valueFor(chip: Node, key: string, records: CardRecords, item: Item | null, o: FillOptions): Node {
@@ -75,14 +83,16 @@ function valueFor(chip: Node, key: string, records: CardRecords, item: Item | nu
     return o.keepOnIssue ? { ...chip, attrs: { ...chip.attrs, label: ON_ISSUE_CHIP_LABELS[key] } } : words(FILL_WORDS.onIssue, true, own);
   }
   const value = fieldList(key) ? (item ? item[key] : null) : records.values[key];
-  if (value === null || value === undefined || value.trim() === "") return o.blankLines ? words(BLANK_LINE, false, own) : words(FILL_WORDS.none, true, own);
+  if (value === null || value === undefined || value.trim() === "") {
+    return o.blankLines ? words(o.inCell ? CELL_LINE : BLANK_LINE, false, own) : words(FILL_WORDS.none, true, own);
+  }
   return words(value, false, own);
 }
 
 /** Whether a filled node holds nothing but blank lines and spaces. */
 const onlyBlank = (n: Node): boolean =>
   n.type === "text"
-    ? typeof n.text === "string" && n.text.replaceAll(BLANK_LINE, "").trim() === "" && n.text.includes(BLANK_LINE)
+    ? typeof n.text === "string" && n.text.replaceAll(BLANK_LINE, "").replaceAll(CELL_LINE, "").trim() === "" && n.text.includes(CELL_LINE)
     : Array.isArray(n.content) && n.content.length > 0 && (n.content as Node[]).every((c) => onlyBlank(c) || (c.type === "text" && typeof c.text === "string" && c.text.trim() === ""));
 
 function fill(node: Node, records: CardRecords, item: Item | null, o: FillOptions): Node {
@@ -90,7 +100,7 @@ function fill(node: Node, records: CardRecords, item: Item | null, o: FillOption
   if (!Array.isArray(node.content)) return node;
   if (o.blankLines && (node.type === "tableCell" || node.type === "tableHeader")) {
     // A cell whose places are all empty prints empty: the cell is the space to write in.
-    const filled = (node.content as Node[]).map((child) => fill(child, records, item, o));
+    const filled = (node.content as Node[]).map((child) => fill(child, records, item, { ...o, inCell: true }));
     const bare = (p: Node) => !Array.isArray(p.content) || p.content.length === 0;
     if (filled.some(onlyBlank) && filled.every((p) => onlyBlank(p) || bare(p))) return { ...node, content: filled.map((p) => ({ ...p, content: [] })) };
     return { ...node, content: filled };
