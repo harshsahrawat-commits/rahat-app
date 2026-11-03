@@ -94,9 +94,9 @@ export function termAttendanceOf(children: readonly SectionChild[], rows: readon
 /** Lowest attendance first, for the principal looking for who is missing school; no marked day goes last, then roll order. */
 export function lowestFirst(children: readonly ChildTerm[]): ChildTerm[] {
   return children
-    .map((c, i) => ({ c, i }))
-    .sort((a, b) => (a.c.percent ?? 101) - (b.c.percent ?? 101) || a.i - b.i)
-    .map(({ c }) => c);
+    .map((child, place) => ({ child, place }))
+    .sort((x, y) => (x.child.percent ?? 101) - (y.child.percent ?? 101) || x.place - y.place)
+    .map(({ child }) => child);
 }
 
 export type TermAttendance = TermCounts & {
