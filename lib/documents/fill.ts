@@ -37,7 +37,10 @@ export const FILL_WORDS = { none: "No record yet", onIssue: "Given when issued" 
 /**
  * What an empty place prints as on an issued report card: a line to fill in
  * by hand at the meeting (the owner's answer 1a of 3 November 2026), where
- * the screen says "No record yet".
+ * the screen says "No record yet". A place that is all of its table cell
+ * prints as the empty cell instead, the box itself being the space to write
+ * in: a line in a narrow cell (Marks, Grade, a signature) would break into a
+ * stack of short ones (the Mac check of 3 November 2026).
  */
 export const BLANK_LINE = "______________________________";
 
@@ -76,9 +79,22 @@ function valueFor(chip: Node, key: string, records: CardRecords, item: Item | nu
   return words(value, false, own);
 }
 
+/** Whether a filled node holds nothing but blank lines and spaces. */
+const onlyBlank = (n: Node): boolean =>
+  n.type === "text"
+    ? typeof n.text === "string" && n.text.replaceAll(BLANK_LINE, "").trim() === "" && n.text.includes(BLANK_LINE)
+    : Array.isArray(n.content) && n.content.length > 0 && (n.content as Node[]).every((c) => onlyBlank(c) || (c.type === "text" && typeof c.text === "string" && c.text.trim() === ""));
+
 function fill(node: Node, records: CardRecords, item: Item | null, o: FillOptions): Node {
   if (node.type === "field" && typeof node.attrs?.key === "string") return valueFor(node, node.attrs.key, records, item, o);
   if (!Array.isArray(node.content)) return node;
+  if (o.blankLines && (node.type === "tableCell" || node.type === "tableHeader")) {
+    // A cell whose places are all empty prints empty: the cell is the space to write in.
+    const filled = (node.content as Node[]).map((child) => fill(child, records, item, o));
+    const bare = (p: Node) => !Array.isArray(p.content) || p.content.length === 0;
+    if (filled.some(onlyBlank) && filled.every((p) => onlyBlank(p) || bare(p))) return { ...node, content: filled.map((p) => ({ ...p, content: [] })) };
+    return { ...node, content: filled };
+  }
   const content: Node[] = [];
   for (const child of node.content as Node[]) {
     if (node.type === "table" && child.type === "tableRow" && item === null) {

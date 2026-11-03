@@ -4,7 +4,7 @@
  * 2026: the principal issues child by child). Rahat
  *   1. fills the card the Class prints (card-layout.ts) from the child's
  *      records for the term and what the Class teacher typed on it, an empty
- *      place printed as a line to fill in by hand (answer 1a);
+ *      place printed as a line to fill in by hand, or as its empty cell (answer 1a);
  *   2. numbers, prints and files it as any issue is (numberPrintAndFile(),
  *      through start_issue() with the term, as the person, which decides who
  *      may issue);

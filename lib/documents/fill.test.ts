@@ -148,6 +148,36 @@ describe("fillLayout", () => {
     expect(whole).not.toContain(FILL_WORDS.none);
   });
 
+  it("prints a table cell whose places are all empty as the empty cell, and a label's empty place in a cell as a line", () => {
+    const para = (...content: unknown[]) => ({ type: "paragraph", content });
+    const chip = (key: string) => ({ type: "field", attrs: { key, label: key } });
+    const cell = (...content: unknown[]) => ({ type: "tableCell", content });
+    const body = {
+      type: "doc",
+      content: [
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                cell(para(chip("words.parent"))),
+                cell(para(), para(chip("words.result"))),
+                cell(para({ type: "text", text: "Feedback: " }, chip("words.parent"))),
+                cell(para(chip("child.name"))),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const filled = fillLayout(body, AARAV, { keepOnIssue: true, blankLines: true });
+    expect(checkDocumentBody(filled).ok).toBe(true);
+    expect(tableRows(filled)).toEqual([["", "", `Feedback: ${BLANK_LINE}`, "Aarav Sharma"]]);
+    // On screen the same cells still say there is no record.
+    expect(tableRows(fillLayout(body, AARAV))[0]![0]).toBe(FILL_WORDS.none);
+  });
+
   it("keeps what the admin set on a chip, bold or underlined, on the words that fill it", () => {
     const strong = [{ type: "bold" }, { type: "underline" }];
     const body = {

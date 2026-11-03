@@ -52,7 +52,7 @@ export const ISSUER_CARDS_COPY = {
     notThen: "Not in this class during the term",
   },
   cardOf: (name: string) => `${name}'s card`,
-  emptyHint: "A place in grey has no record in Rahat yet; on the issued card it prints as a blank line.",
+  emptyHint: "A place in grey has no record in Rahat yet; on the issued card it is left blank, to fill in by hand.",
   notThenCard: (name: string) => `${name} wasn't in this class during the term, so there's no card for it.`,
 
   // Issuing and sending back.
