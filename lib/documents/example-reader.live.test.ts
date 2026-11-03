@@ -38,7 +38,11 @@ import { closePrinter, printPdf } from "./print/pdf";
  *
  * EXAMPLE_CARDS_OUT names the folder (default: the system's temporary folder).
  * CARD_READING_MODELS, a comma-separated list, reads with only some of the
- * compared models (default: all of them).
+ * compared models (default: all of them). CARD_READING_FILES, a
+ * comma-separated list of the files it makes (such as
+ * sunrise-blank-photo.jpg), reads only those (default: every file).
+ * report.json is written again after each reading, so a run cut short keeps
+ * the readings already paid for.
  * It asserts only that every card was answered with a page Rahat can keep;
  * the rest is for the owner to judge.
  */
@@ -57,6 +61,9 @@ const OUT = process.env.EXAMPLE_CARDS_OUT || join(tmpdir(), "rahat-example-cards
 const MODELS: string[] = process.env.CARD_READING_MODELS
   ? process.env.CARD_READING_MODELS.split(",").map((m) => m.trim()).filter(Boolean)
   : [...EXAMPLE_CARD_CANDIDATES];
+const FILES: string[] | null = process.env.CARD_READING_FILES
+  ? process.env.CARD_READING_FILES.split(",").map((f) => f.trim()).filter(Boolean)
+  : null;
 const unknownModel = MODELS.find((m) => !(EXAMPLE_CARD_CANDIDATES as readonly string[]).includes(m));
 if (unknownModel) throw new Error(`CARD_READING_MODELS names ${unknownModel}, which is not one of ${EXAMPLE_CARD_CANDIDATES.join(", ")} (lib/ai-models.ts).`);
 const dollarsFor = (model: string, usage: { inputTokens: number; outputTokens: number }) =>
@@ -78,16 +85,34 @@ async function firstPagePicture(html: string): Promise<Buffer> {
     const page = await browser.newPage();
     // An A4 page at about 150 dots to the inch.
     await page.setViewport({ width: 1240, height: 1754, deviceScaleFactor: 1 });
-    await page.setContent(html.replace("@page { size: A4; margin: 14mm; }", "body { margin: 70px; }"), { waitUntil: "load" });
+    // The cards set no background of their own. On the owner's Mac, Chrome drew the page dark (17 out of 255 in
+    // the middle of the paper, 3 November 2026), and every model was handed a photo it could not read, so the
+    // page says it is white paper, in light colours.
+    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+    await page.setContent(
+      html.replace("@page { size: A4; margin: 14mm; }", "html { background: #ffffff; color-scheme: light; } body { margin: 70px; }"),
+      { waitUntil: "load" },
+    );
     return Buffer.from(await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1240, height: 1754 } }));
   } finally {
     await browser.close();
   }
 }
 
-/** A picture made to look like a phone's photo of the printed page: turned a little, on off-white paper, softened. */
+/**
+ * A picture made to look like a phone's photo of the printed page: turned a
+ * little, on off-white paper, softened. Anything see-through in the
+ * screenshot is laid on white first, because JPEG has no see-through and
+ * would make it black.
+ */
 async function asPhoto(picture: Buffer): Promise<Buffer> {
-  return sharp(picture).rotate(1.8, { background: "#efeadf" }).modulate({ brightness: 0.96 }).blur(0.6).jpeg({ quality: 82 }).toBuffer();
+  return sharp(picture)
+    .flatten({ background: "#ffffff" })
+    .rotate(1.8, { background: "#efeadf" })
+    .modulate({ brightness: 0.96 })
+    .blur(0.6)
+    .jpeg({ quality: 82 })
+    .toBuffer();
 }
 
 type Totals = { readings: number; seconds: number; inputTokens: number; outputTokens: number; dollars: number };
@@ -108,9 +133,11 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
     totals: Object.fromEntries(MODELS.map((m) => [m, { readings: 0, seconds: 0, inputTokens: 0, outputTokens: 0, dollars: 0 }])),
   };
 
+  const save = () => writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
+
   afterAll(async () => {
     await closePrinter();
-    writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
+    save();
     const spent = Object.values(report.totals).reduce((sum, t) => sum + t.dollars, 0);
     console.info(`[cards] report and files in ${OUT}: ${report.cards.length} readings by ${MODELS.join(", ")}, US$${spent.toFixed(4)}`);
   });
@@ -128,15 +155,23 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
     const blank = EXAMPLE_FIXTURES.find((f) => f.slug === "sunrise-blank")!;
     const photo = await asPhoto(await firstPagePicture(blank.html));
     writeFileSync(join(OUT, `${blank.slug}-photo.jpg`), photo);
+    // A photo of a white page is mostly light. Stop before any paid call if it is not.
+    const light = (await sharp(photo).stats()).channels.slice(0, 3).map((c) => c.mean);
+    expect(Math.min(...light), `${blank.slug}-photo.jpg should be mostly white paper`).toBeGreaterThan(180);
     runs.push({ slug: blank.slug, kind: "photo", file: `${blank.slug}-photo.jpg`, input: { kind: "image", data: photo }, fixture: blank });
 
-    for (const run of runs) for (const model of MODELS) {
+    const unknownFile = FILES?.find((f) => !runs.some((r) => r.file === f));
+    expect(unknownFile, `CARD_READING_FILES names a file this run does not make: ${runs.map((r) => r.file).join(", ")}`).toBeUndefined();
+    const toRead = FILES ? runs.filter((r) => FILES.includes(r.file)) : runs;
+
+    for (const run of toRead) for (const model of MODELS) {
       const started = Date.now();
       const read = await readExampleCard(run.input, model);
       const seconds = Math.round((Date.now() - started) / 100) / 10;
       expect.soft(read.ok, `${run.file} by ${model}: ${read.ok ? "" : read.reason}`).toBe(true);
       if (!read.ok) {
         report.cards.push({ card: run.fixture.about, file: run.file, kind: run.kind, model, seconds, failed: read.reason });
+        save();
         continue;
       }
       const made = layoutFromReading(read.reading);
@@ -184,6 +219,7 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
           childDetailsCopied: run.fixture.expect.neverCopied.filter((w) => text.includes(w.toLowerCase())),
         },
       });
+      save();
     }
   }, 3_600_000);
 });

@@ -4058,7 +4058,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents/report-cards/${stage}?version=${v.id}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:395",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:397",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"

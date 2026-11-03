@@ -124,9 +124,9 @@ function AskFirst({
 }
 
 // The panel's parts are divided by a line when they stand one above the other beside the page.
-function Panel({ title, children }: { title?: string; children: ReactNode }) {
+function Panel({ title, className = "", children }: { title?: string; className?: string; children: ReactNode }) {
   return (
-    <section className="@min-[66rem]:border-t @min-[66rem]:border-divider @min-[66rem]:pt-5 @min-[66rem]:first:border-t-0 @min-[66rem]:first:pt-0">
+    <section className={`@min-[66rem]:border-t @min-[66rem]:border-divider @min-[66rem]:pt-5 @min-[66rem]:first:border-t-0 @min-[66rem]:first:pt-0 ${className}`}>
       {title ? <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{title}</h2> : null}
       {children}
     </section>
@@ -366,7 +366,9 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
             ) : null}
 
             {shown.kind === "retired" ? null : (
-              <Panel title={words.example.heading}>
+              // Above the page (two columns), the school's own card keeps the right-hand column to itself, so opening it
+              // pushes nothing in the left-hand one down; beside the page the panel is one column again.
+              <Panel title={words.example.heading} className="@min-[36rem]:col-start-2 @min-[36rem]:row-span-3 @min-[36rem]:row-start-1">
                 <SchoolCardUpload school={school} stage={stage} hasDraft={hasDraft} onRead={toTheDraft} />
               </Panel>
             )}
