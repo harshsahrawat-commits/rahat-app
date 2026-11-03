@@ -16,6 +16,7 @@ export const RESERVED_SLUGS = [
   "app",
   "apply",
   "auth",
+  "check",
   "login",
   "log-in",
   "marketing",

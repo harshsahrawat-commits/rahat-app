@@ -11,10 +11,15 @@
  * document that is not the person's to open is "not found", whether or not
  * it exists. The sharing box is the owner's, and opens at once from the
  * list's Share (?share=1).
+ *
+ * The principal and the school's admin also see Issue (pull request 10):
+ * what Issue already knows, and what has been issued from the document so
+ * far, are read here as the person (lib/documents/issued.ts).
  */
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { readIssuesOf, readIssueStart } from "@/lib/documents/issued";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { listVersions, readDocument, shareCandidates } from "@/lib/documents/reads";
 import { isUuid } from "@/lib/school/sessions";
@@ -23,6 +28,11 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
 import DocumentPage from "./DocumentPage";
 
 export const metadata: Metadata = { title: "Workspace — Rahat" };
+
+// Issue runs as a request to this page and prints the PDF with headless
+// Chromium, once more if the first try fails, so it gets more than the
+// default time on Vercel (maxDuration), as the download route does.
+export const maxDuration = 120;
 
 export default async function WorkspaceDocumentPage({
   params,
@@ -49,7 +59,14 @@ export default async function WorkspaceDocumentPage({
   ]);
   if (!view) notFound();
   const isOwner = view.access === "own";
-  const candidates = isOwner && !view.deletedAt ? await shareCandidates(actor.supabase, { schoolId: actor.schoolId, userId: user.id }) : [];
+  const isDocument = view.kind === "document";
+  const [candidates, issueStart, issues] = await Promise.all([
+    isOwner && !view.deletedAt ? shareCandidates(actor.supabase, { schoolId: actor.schoolId, userId: user.id }) : Promise.resolve([]),
+    isDocument && !view.deletedAt
+      ? readIssueStart(actor.supabase, { schoolId: actor.schoolId, layoutId: view.layoutId, studentId: view.studentId })
+      : Promise.resolve(null),
+    isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
+  ]);
 
   return (
     <section className={`${PAGE_GUTTER} py-8 md:py-10`}>
@@ -63,6 +80,8 @@ export default async function WorkspaceDocumentPage({
         candidates={candidates}
         font={look.font}
         letterhead={look.letterhead}
+        issueStart={issueStart}
+        issues={issues}
         openShare={isOwner && !view.deletedAt && share === "1"}
       />
     </section>

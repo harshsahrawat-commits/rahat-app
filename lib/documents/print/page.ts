@@ -68,8 +68,19 @@ img.rahat-picture { display: block; max-width: 100%; height: auto; margin: 0.4em
 `;
 }
 
-/** The whole printable page, ready for the PDF printer, with the school's letterhead where the document places it. */
-export async function printablePage(d: { title: string; body: unknown; font: DocumentFont; letterhead?: LetterheadView | null }): Promise<string> {
+/**
+ * The whole printable page, ready for the PDF printer, with the school's
+ * letterhead where the document places it. An issued document leaves `strip`
+ * (a length) free at the bottom of every page for the strip Chromium prints
+ * there (lib/documents/issue-print.ts).
+ */
+export async function printablePage(d: {
+  title: string;
+  body: unknown;
+  font: DocumentFont;
+  letterhead?: LetterheadView | null;
+  strip?: string;
+}): Promise<string> {
   const faces = await printFontFaces(d.font);
   return `<!doctype html>
 <html lang="en">
@@ -79,6 +90,7 @@ export async function printablePage(d: { title: string; body: unknown; font: Doc
 <style>
 ${faces}
 ${pageCss(d.font)}
+${d.strip ? `@page { margin-bottom: ${d.strip}; }` : ""}
 ${LETTERHEAD_CSS}
 </style>
 </head>

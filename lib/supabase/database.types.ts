@@ -5591,10 +5591,12 @@ export type Database = {
           id: string
           is_template: boolean
           kind: string
+          layout_id: string | null
           locked_by: string | null
           locked_until: string | null
           owner_id: string
           school_id: string
+          student_id: string | null
           title: string
           updated_at: string
           version_no: number
@@ -5607,10 +5609,12 @@ export type Database = {
           id?: string
           is_template?: boolean
           kind: string
+          layout_id?: string | null
           locked_by?: string | null
           locked_until?: string | null
           owner_id: string
           school_id: string
+          student_id?: string | null
           title: string
           updated_at?: string
           version_no?: number
@@ -5623,10 +5627,12 @@ export type Database = {
           id?: string
           is_template?: boolean
           kind?: string
+          layout_id?: string | null
           locked_by?: string | null
           locked_until?: string | null
           owner_id?: string
           school_id?: string
+          student_id?: string | null
           title?: string
           updated_at?: string
           version_no?: number
@@ -5640,11 +5646,25 @@ export type Database = {
             referencedColumns: ["id", "school_id"]
           },
           {
+            foreignKeyName: "workspace_documents_layout_fkey"
+            columns: ["layout_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "document_layouts"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
             foreignKeyName: "workspace_documents_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_documents_student_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -5950,6 +5970,18 @@ export type Database = {
           p_is_template?: boolean
           p_kind: string
           p_school_id: string
+          p_title: string
+        }
+        Returns: string
+      }
+      create_document_from_layout: {
+        Args: {
+          p_body: Json
+          p_layout: string
+          p_school_id: string
+          // Kept by hand as nullable: a document that names no child (a
+          // circular) is made for none (migration 20261103120000).
+          p_student: string | null
           p_title: string
         }
         Returns: string
@@ -6699,6 +6731,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      release_issued_document: { Args: { p_issue: string }; Returns: undefined }
       release_section_report_cards: { Args: { p_section: string }; Returns: number }
       // Kept by hand: a child marked absent has no mark, and a test may have
       // no date and no term; Postgres records no nullability for a RETURNS

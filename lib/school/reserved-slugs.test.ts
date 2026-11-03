@@ -10,7 +10,8 @@ import { RESERVED_SLUGS, isAllowedSlug } from "./reserved-slugs";
 const ROOT = path.resolve(__dirname, "../..");
 // The database's list is the one in the latest migration that pours
 // school_slug_is_allowed() (first 20261001130000; 'apply' joined in
-// 20261005160000, the public admission form).
+// 20261005160000, the public admission form, and 'check' in 20261103120000,
+// the public check page for issued documents).
 const MIGRATIONS_DIR = path.join(ROOT, "supabase/migrations");
 const MIGRATION = readdirSync(MIGRATIONS_DIR)
   .filter((f) => f.endsWith(".sql"))

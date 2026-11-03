@@ -97,7 +97,8 @@ export const PERMISSIONS = [
     sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.",
     notBuilt: "Not in Rahat yet.",
   },
-  { code: "reports.issue", sentence: "Prepare and issue report cards and certificates.", notBuilt: "Not in Rahat yet." },
+  // Built for any document from the Workspace (the documents' core, pull request 10); a Section's report cards follow (pull request 11).
+  { code: "reports.issue", sentence: "Prepare and issue report cards and certificates." },
   { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
   {
     code: "transport.manage",

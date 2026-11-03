@@ -1,0 +1,108 @@
+/**
+ * Issued documents, as a Workspace document's page shows them (the documents'
+ * core, pull request 10, part a): whether the person may issue it, what Issue
+ * already knows (the kind of the school's document it was started from, and
+ * the child it was made for), and what has been issued from it so far.
+ *
+ * Every read is the signed-in person's own, so row-level security decides:
+ * issued_documents shows staff those about children whose details they may
+ * see, those they issued, everything to the admin, and the school's own to
+ * all staff (issued_document_readable() in the database). A failed read
+ * throws (readData), so the page shows "couldn't load" rather than a
+ * document that looks never issued.
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { readData } from "@/lib/supabase/read-guard";
+import { isSchoolDocumentKind } from "./school-documents";
+import type { IssueKind } from "./issue";
+import { namesFor } from "./reads";
+
+type Db = SupabaseClient<Database>;
+
+export type IssueEntry = {
+  id: string;
+  kind: string;
+  number: string;
+  title: string;
+  issuedOn: string;
+  issuedByName: string | null;
+  studentId: string | null;
+  childName: string | null;
+  /** The PDF is printed and filed: only then is it issued and checkable. */
+  printed: boolean;
+  shownToFamily: boolean;
+};
+
+/** What has been issued from one Workspace document, newest first. */
+export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: string; userId: string }): Promise<IssueEntry[]> {
+  const rows =
+    readData(
+      await db
+        .from("issued_documents")
+        .select("id, kind, number, title, issued_on, issued_by, student_id, printed_at, family_visible_from")
+        .eq("school_id", r.schoolId)
+        .eq("source_document_id", r.documentId)
+        .order("issued_at", { ascending: false }),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const childIds = [...new Set(rows.map((x) => x.student_id).filter((x): x is string => x !== null))];
+  const [names, children] = await Promise.all([
+    namesFor(db, r.schoolId, rows.map((x) => x.issued_by)),
+    childIds.length > 0 ? db.from("students").select("id, full_name").in("id", childIds) : Promise.resolve({ data: [], error: null }),
+  ]);
+  const childName = new Map(((readData(children) ?? []) as { id: string; full_name: string }[]).map((c) => [c.id, c.full_name]));
+  return rows.map((x) => ({
+    id: x.id,
+    kind: x.kind,
+    number: x.number,
+    title: x.title,
+    issuedOn: x.issued_on,
+    issuedByName: x.issued_by === null ? null : x.issued_by === r.userId ? "you" : (names.get(x.issued_by) ?? null),
+    studentId: x.student_id,
+    childName: x.student_id ? (childName.get(x.student_id) ?? null) : null,
+    printed: x.printed_at !== null,
+    shownToFamily: x.family_visible_from !== null,
+  }));
+}
+
+export type IssueStart = {
+  /** Whether the person may issue this document (the admin, or whoever holds "Prepare and issue report cards and certificates"). */
+  mayIssue: boolean;
+  /** The kind of the school's document it was started from, while that version is still in use. */
+  kind: IssueKind | null;
+  layoutName: string | null;
+  /** The child it was made for. */
+  child: { id: string; name: string } | null;
+};
+
+/**
+ * What the Issue panel starts from: may the person issue, and the kind and
+ * the child the document already carries. A school's document that has
+ * since been replaced is no longer read by staff (only versions in use are),
+ * so its kind is then left for the issuer to choose.
+ */
+export async function readIssueStart(
+  db: Db,
+  r: { schoolId: string; layoutId: string | null; studentId: string | null },
+): Promise<IssueStart> {
+  const [may, layout, child] = await Promise.all([
+    db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
+    r.layoutId
+      ? db.from("document_layouts").select("name, kind, status").eq("id", r.layoutId).eq("school_id", r.schoolId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    r.studentId
+      ? db.from("students").select("id, full_name").eq("id", r.studentId).eq("school_id", r.schoolId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const l = readData(layout) as { name: string; kind: string; status: string } | null;
+  const c = readData(child) as { id: string; full_name: string } | null;
+  const inUse = l !== null && l.status === "active" && isSchoolDocumentKind(l.kind);
+  return {
+    mayIssue: readData(may) === true,
+    kind: inUse ? (l.kind as IssueKind) : null,
+    layoutName: inUse ? l.name : null,
+    child: c ? { id: c.id, name: c.full_name } : null,
+  };
+}

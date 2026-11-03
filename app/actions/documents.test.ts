@@ -476,11 +476,11 @@ describe("New document from one of the school's documents", () => {
           ...over,
         },
       },
-      "rpc.create_document": { data: id(41) },
+      "rpc.create_document_from_layout": { data: id(41) },
     });
-  const made = (s: ReturnType<typeof setup>) => s.callsFor("rpc.create_document").map((c) => c.args[0] as Record<string, unknown>);
+  const made = (s: ReturnType<typeof setup>) => s.callsFor("rpc.create_document_from_layout").map((c) => c.args[0] as Record<string, unknown>);
 
-  it("fills a certificate for the child chosen, as they stand today, and keeps it in the person's own Workspace", async () => {
+  it("fills a certificate for the child chosen, as they stand today, and keeps it in the person's own Workspace, remembering both for Issue", async () => {
     // A date of birth the access rule keeps from this teacher comes back empty.
     mockRecords.child.mockResolvedValueOnce(records({ "child.name": "Aarav Test", "child.date_of_birth": null }));
     const supabase = layout(CERTIFICATE);
@@ -490,14 +490,22 @@ describe("New document from one of the school's documents", () => {
     expect(made(supabase)).toEqual([
       {
         p_school_id: SCHOOL,
-        p_kind: "document",
+        p_layout: LAYOUT,
+        p_student: STUDENT,
         p_title: "Bonafide certificate, Aarav Test",
         p_body: {
           type: "doc",
           // The editor's schema joins words that sit side by side, as a save would.
-          content: [para(text("This is to certify that Aarav Test, born "), italic("No record yet"), text(". No. "), italic("Given when issued"))],
+          // The number stays a chip, for Issue to fill (pull request 10).
+          content: [
+            para(
+              text("This is to certify that Aarav Test, born "),
+              italic("No record yet"),
+              text(". No. "),
+              { type: "field", attrs: { key: "card.number", label: "Number, given when issued" } },
+            ),
+          ],
         },
-        p_is_template: false,
       },
     ]);
     expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({
@@ -512,6 +520,7 @@ describe("New document from one of the school's documents", () => {
     const supabase = layout(CIRCULAR, { kind: "circular", name: "Winter uniform circular" });
     expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
     expect(made(supabase)[0]).toMatchObject({
+      p_student: null,
       p_title: "Winter uniform circular",
       p_body: { type: "doc", content: [para(text("Date: 3 November 2026 Priya Sharma"))] },
     });

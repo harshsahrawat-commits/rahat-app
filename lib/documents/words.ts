@@ -8,6 +8,7 @@
 import type { DocumentsRefusal } from "./operations";
 import type { DownloadKind } from "./print/downloads";
 import { COMMENT_MAX, DELETED_DAYS, TITLE_MAX, UPLOADS_AT_ONCE, VERSION_NAME_MAX, type ShareAccess, type UploadProblem } from "./rules";
+import { SCHOOL_DOCUMENT_KIND_NAMES } from "./school-documents";
 
 /**
  * The same words as COULDNT_REACH in lib/supabase/access.ts, written out
@@ -279,6 +280,92 @@ export const FILE_WORDS = {
   shownAsItIs: "This file is shown on its page as it is.",
   deleted: "This file is in the Deleted list. Put it back to read it.",
   tooMany: "Too many files opened at once. Wait a moment, then try again.",
+} as const;
+
+/**
+ * Issue on a document's page, and the strip along the bottom of every page of
+ * an issued PDF (the documents' core, pull request 10, part a; the owner's
+ * answers 1a and 2b of 3 November 2026).
+ */
+export const ISSUE_WORDS = {
+  issue: "Issue",
+  heading: "Issue this document",
+  kind: "Kind",
+  chooseKind: "Choose a kind",
+  kinds: SCHOOL_DOCUMENT_KIND_NAMES,
+  about: "About",
+  aboutHint: (layout: string) => `From the school's ${layout} it was made from.`,
+  aboutNone: "No child. It is the school's own.",
+  aboutOptional: "Leave it empty for a document about no child.",
+  child: "About which child",
+  title: "Title",
+  family: (child: string) => `Show it to ${child}'s family on Rahat`,
+  familyHint: "They see it on the child's page. Once shown, it can't be hidden again.",
+  whatHappens: (child: string | null) =>
+    `Rahat gives it the school's next number and today's date, prints it once as a PDF, and files it ${child ? `on ${child}'s record` : "with the school's documents"}. It can't be changed after: a mistake is put right by issuing a correction.`,
+  sure: "Issue it now? Once issued, it can't be changed.",
+  sureYes: "Yes, issue it",
+  notNow: "Not now",
+  cancel: "Cancel",
+  issued: (number: string, date: string, by: string | null) => `Issued as ${number} on ${date}${by ? ` by ${by}` : ""}.`,
+  filedOn: (child: string) => `Filed on ${child}'s record.`,
+  filedSchool: "Filed with the school's documents.",
+  shown: "Shown to the family on Rahat.",
+  notShown: "Not shown to the family.",
+  showFamily: "Show it to the family",
+  showFamilySure: "Show it to the family on Rahat? Once shown, it can't be hidden again.",
+  showFamilyYes: "Yes, show it",
+  download: "Download the issued PDF",
+  errors: {
+    notIssuer: "Only the principal and the school's admin issue documents.",
+    noPrefix: "The school has no number prefix yet. You can issue once it is set in School set-up › Documents, the school admin's page.",
+    kind: "Choose what kind of document it is.",
+    child: "Choose the child it is about.",
+    title: `A title is 1 to ${TITLE_MAX} characters.`,
+    empty: "This document has nothing on it yet.",
+    editing: (name: string) => `${name} is editing this document. Issue it once they are done, so their newest words are in it.`,
+    noSession: "The school has no current session, so Rahat can't number the document. It is set in School set-up › Session, the school admin's page.",
+    notSaved: "Your newest changes couldn't be saved, so nothing was issued. Once they are saved, press Issue again.",
+    notPrinted: (number: string) =>
+      `Rahat numbered it ${number} but couldn't print it, so nothing was issued. Try Issue again: it will get the next number.`,
+    notShown: (number: string) => `Issued as ${number}, but Rahat couldn't show it to the family just now. Press Show it to the family on its line above.`,
+    gone: "This document is not there any more, or you cannot open it.",
+    cantShow: "This one can't be shown to the family from here: it is shown already, or it is a report card, which families see after the parent-teacher meeting.",
+  },
+  strip: {
+    issuedBy: (school: string, date: string) => `Issued by ${school} on ${date}`,
+    check: (page: string) => `Check that it is genuine: scan the code, or open ${page} and type`,
+    page: "Page",
+    of: "of",
+  },
+} as const;
+
+/**
+ * The public check page for an issued document (app/check; docs/documents-plan.md,
+ * decision 9's verification page): only the school, the kind, the number,
+ * the date and whether it is still valid. Never anything about the child.
+ */
+export const CHECK_WORDS = {
+  title: "Check a school document",
+  intro: "Type the code printed along the bottom of the document, or scan its QR code.",
+  code: "Code",
+  codeHint: "Twelve letters and numbers, such as K7P2-9QXM-4DHT.",
+  check: "Check",
+  valid: "Genuine and valid",
+  replaced: "Replaced by a correction",
+  school: "School",
+  kind: "Kind",
+  number: "Number",
+  issuedOn: "Issued on",
+  replacedBy: "Replaced by",
+  kinds: { report_card: "Report card", ...SCHOOL_DOCUMENT_KIND_NAMES } as Record<string, string>,
+  compare: "Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.",
+  askNewer: "Ask the family or the school for the newer document.",
+  notFound: "Rahat has no issued document with this code. Check that you typed it as printed.",
+  notACode: "That is not a code Rahat gives. Check the twelve letters and numbers printed along the bottom of the document.",
+  failed: "Rahat couldn't check it just now. Try again in a moment.",
+  privacy: "This page shows only who issued the document and when. It never shows anything about the child.",
+  another: "Check another code",
 } as const;
 
 const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });

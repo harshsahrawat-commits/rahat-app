@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "./editor/schema";
-import { FILL_WORDS, fillLayout, type CardRecords } from "./fill";
+import { FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
 import { HPC_STAGES, hpcLayoutBody } from "./hpc";
 
 /**
@@ -151,5 +151,49 @@ describe("fillLayout", () => {
       { type: "text", text: FILL_WORDS.onIssue, marks: [{ type: "italic" }] },
     ]);
     expect(checkDocumentBody(filled)).toMatchObject({ ok: true });
+  });
+});
+
+describe("the number and date of issue, in a Workspace document", () => {
+  const chip = (key: string, marks?: unknown[]) => ({ type: "field", attrs: { key, label: "" }, ...(marks ? { marks } : {}) });
+  const page = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "No. " },
+          chip("card.number", [{ type: "bold" }]),
+          { type: "text", text: " Date: " },
+          chip("card.date"),
+          { type: "text", text: " " },
+          chip("child.name"),
+        ],
+      },
+    ],
+  };
+
+  it("stays as chips, named for what they wait for, while everything else is filled (keepOnIssue)", () => {
+    const kept = fillLayout(page, AARAV, { keepOnIssue: true });
+    const para = (kept.content[0] as { content: unknown[] }).content;
+    expect(para[1]).toEqual({ type: "field", attrs: { key: "card.number", label: ON_ISSUE_CHIP_LABELS["card.number"] }, marks: [{ type: "bold" }] });
+    expect(para[3]).toEqual({ type: "field", attrs: { key: "card.date", label: ON_ISSUE_CHIP_LABELS["card.date"] } });
+    expect(documentText(kept)).toContain("Aarav Sharma");
+    expect(documentText(kept)).not.toContain(FILL_WORDS.onIssue);
+    expect(checkDocumentBody(kept)).toMatchObject({ ok: true });
+    // Without it, the words say they wait for the issue, as a preview does.
+    expect(documentText(fillLayout(page, AARAV))).toContain(FILL_WORDS.onIssue);
+  });
+
+  it("is filled on issue with the real number and date, keeping what the admin set on the chip, and nothing else changes", () => {
+    const kept = fillLayout(page, AARAV, { keepOnIssue: true });
+    const issued = fillOnIssue(kept, { number: "GVPS/CT/2026-27/0007", date: "3 November 2026" });
+    const para = (issued.content[0] as { content: unknown[] }).content;
+    expect(para[1]).toEqual({ type: "text", text: "GVPS/CT/2026-27/0007", marks: [{ type: "bold" }] });
+    expect(para[3]).toEqual({ type: "text", text: "3 November 2026" });
+    expect(documentText(issued)).not.toContain("given when issued");
+    expect(documentText(issued)).toContain("No. GVPS/CT/2026-27/0007 Date: 3 November 2026 Aarav Sharma");
+    // The document itself is left as it was.
+    expect((kept.content[0] as { content: { type: string }[] }).content[1]!.type).toBe("field");
   });
 });

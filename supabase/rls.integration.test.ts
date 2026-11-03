@@ -6977,8 +6977,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "student_guardians",
           "subject_enrollments",
         ]);
+        // A working document made for the child stays its author's, forgetting the child (20261103120000).
+        expect(fks.rows.filter((r) => r.action === "n").map((r) => r.tbl)).toEqual(["workspace_documents"]);
         // The rest go with a child only the Rahat team removes.
-        expect(fks.rows.filter((r) => r.action !== "r").every((r) => r.action === "c")).toBe(true);
+        expect(fks.rows.filter((r) => r.action !== "r" && r.action !== "n").every((r) => r.action === "c")).toBe(true);
 
         await inTx(async () => {
           // Even the owner connection is refused for a child with records…
@@ -16350,6 +16352,104 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a document started from one of the school's documents in use remembers that version and the child (20261103120000)", async () => {
+      await inTx(async (as) => {
+        const DRAFT = "select save_layout_draft($1, $2, $3, $4::jsonb, $5, null, '[]'::jsonb, null) as id";
+        const layout = async (kind: string, name: string, source = "blank") =>
+          one(await client.query<{ id: string }>(DRAFT, [S1, kind, name, JSON.stringify({ type: "layout", content: [] }), source])).id;
+        await as(ADM);
+        const cert = await layout("certificate", "Bonafide certificate");
+        await client.query("select activate_layout($1)", [cert]);
+        const draftOnly = await layout("certificate", "Character certificate");
+        const card = await layout("report_card", "Holistic Progress Card", "cbse_hpc");
+        await client.query("select activate_layout($1)", [card]);
+
+        const FROM = "select create_document_from_layout($1, $2, $3, $4, $5::jsonb) as id";
+        const from = (layoutId: string, student: string | null, school = S1) => [school, layoutId, student, "Bonafide certificate, Aarav", JSON.stringify(BODY)];
+        // Any member of staff starts one, in their own Workspace, with or without a child.
+        await as(TPRI);
+        const doc = one(await client.query<{ id: string }>(FROM, from(cert, s.stuPriA))).id;
+        const plain = one(await client.query<{ id: string }>(FROM, from(cert, null))).id;
+        const rows = await client.query<{ id: string; owner_id: string; kind: string; layout_id: string | null; student_id: string | null }>(
+          "select id, owner_id, kind, layout_id, student_id from workspace_documents where id in ($1, $2)",
+          [doc, plain],
+        );
+        expect(Object.fromEntries(rows.rows.map((r) => [r.id, r]))).toEqual({
+          [doc]: { id: doc, owner_id: TPRI, kind: "document", layout_id: cert, student_id: s.stuPriA },
+          [plain]: { id: plain, owner_id: TPRI, kind: "document", layout_id: cert, student_id: null },
+        });
+        expect(one(await client.query<{ body: unknown }>("select body from document_versions where document_id = $1", [doc])).body).toEqual(BODY);
+        // Never from a draft, a report card, a layout that is not there, or for another school's child.
+        expect(await hintFrom(FROM, from(draftOnly, null))).toBe("documents_layout");
+        expect(await hintFrom(FROM, from(card, s.stuPriA))).toBe("documents_layout");
+        expect(await hintFrom(FROM, from(randomUUID(), null))).toBe("documents_layout");
+        expect(await hintFrom(FROM, from(cert, s.stuS2))).toBe("documents_layout");
+        // Only the school's current staff: not another school's principal, not a parent, not in another school's name.
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom(FROM, from(cert, null)), uid).toBe("documents_not_staff");
+        }
+        await as(TPRI);
+        expect(await hintFrom(FROM, from(cert, null, S2))).toBe("documents_not_staff");
+        // The two columns are set by the function alone.
+        expect((await attempt("update workspace_documents set student_id = $2 where id = $1", [plain, s.stuSec]))?.code).toBe("42501");
+      });
+    });
+
+    it("the issuer shows a printed document about a child to the family, once; never a report card, an unprinted one or one about no child (20261103120000)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const cert = await start({ kind: "certificate", title: "Bonafide certificate" });
+        const letter = await start({ kind: "letter", student: null, title: "Letter to the district" });
+        const card = await start();
+        const unprinted = await start({ kind: "certificate", title: "Bonafide certificate, again" });
+        await as(null);
+        await print(cert.id);
+        await print(letter.id);
+        await print(card.id);
+        const RELEASE = "select release_issued_document($1)";
+        const parentSees = async (uid: string, student: string) => {
+          await as(uid);
+          return (await client.query<{ number: string }>("select number from parent_child_documents($1)", [student])).rows.map((r) => r.number);
+        };
+        expect(await parentSees(GPAR, s.stuPriA)).toEqual([]);
+        // A Teacher, the office, another school and the parent do not.
+        for (const uid of [TPRI, OFF, P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom(RELEASE, [cert.id]), uid).toBe("documents_not_issuer");
+        }
+        await as(P1);
+        expect(await hintFrom(RELEASE, [letter.id])).toBe("documents_not_issuer");
+        expect(await hintFrom(RELEASE, [randomUUID()])).toBe("documents_not_issuer");
+        expect(await hintFrom(RELEASE, [card.id])).toBe("documents_issue");
+        expect(await hintFrom(RELEASE, [unprinted.id])).toBe("documents_issue");
+        expect(await hintFrom(RELEASE, [cert.id])).toBe("no error");
+        // Once, and for good.
+        expect(await hintFrom(RELEASE, [cert.id])).toBe("documents_issue");
+        expect(await parentSees(GPAR, s.stuPriA)).toEqual([cert.number]);
+        // An unconfirmed link and another child's family see nothing.
+        expect(await parentSees(GPAR2, s.stuPriA)).toEqual([]);
+        expect(await parentSees(GPAR3, s.stuSec)).toEqual([]);
+        // The admin shows them too.
+        await as(ADM);
+        const other = await start({ kind: "certificate", student: s.stuSec, title: "Bonafide certificate" });
+        await as(null);
+        await print(other.id);
+        await as(ADM);
+        expect(await hintFrom(RELEASE, [other.id])).toBe("no error");
+        await as(null);
+        const ledger = await client.query<{ entity_id: string; payload: { kind: string; number: string } }>(
+          "select entity_id, payload from events where school_id = $1 and action = 'document.released' order by created_at, entity_id",
+          [S1],
+        );
+        expect(ledger.rows.map((r) => r.entity_id).sort()).toEqual([cert.id, other.id].sort());
+        expect(ledger.rows.find((r) => r.entity_id === cert.id)!.payload).toEqual({ kind: "certificate", number: cert.number });
+        expect((await attempt("update issued_documents set family_visible_from = null where id = $1", [cert.id]))?.hint).toBe("documents_issue");
+      });
+    });
+
     it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
@@ -16380,6 +16480,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "send_for_issue(uuid,text,text,text)",
         "close_issue_request(uuid)",
         "release_section_report_cards(uuid)",
+        "create_document_from_layout(uuid,uuid,uuid,text,jsonb)",
+        "release_issued_document(uuid)",
       ];
       const serverOnly = [
         "record_server_file(uuid,uuid,text,text,bigint,text,text,uuid)",

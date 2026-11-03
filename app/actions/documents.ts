@@ -34,6 +34,7 @@ import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import {
   commentOnDocument,
   createDocument,
+  createDocumentFromLayout,
   createUploadEntry,
   deleteDocument,
   handOverDocuments,
@@ -79,6 +80,7 @@ import { readCardRecords, readChildRecords, readSchoolRecords } from "@/lib/docu
 import { layoutNeeds } from "@/lib/documents/fields";
 import { fillLayout } from "@/lib/documents/fill";
 import { readDocumentLayout } from "@/lib/documents/layouts";
+import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
 
 const words = DOCUMENTS_WORDS;
@@ -289,7 +291,8 @@ export async function createWorkspaceDocumentFromFormat(
     return failed("try_again");
   }
   // Only a version in use: the admin reads drafts too, and a draft is not yet the school's.
-  if (!layout || layout.status !== "active") return { ok: false, error: fw.gone };
+  // A report card is made from its Section's cards (pull request 11), never here.
+  if (!layout || layout.status !== "active" || !isSchoolDocumentKind(layout.kind)) return { ok: false, error: fw.gone };
   const needs = layoutNeeds(layout.body);
   if (needs.child && !studentId) return { ok: false, error: fw.child };
   if (needs.term && !termId) return { ok: false, error: fw.term };
@@ -305,11 +308,14 @@ export async function createWorkspaceDocumentFromFormat(
     return failed("try_again");
   }
   if (!records) return { ok: false, error: fw.noPlace };
-  const body = bodyToSave(fillLayout(layout.body, records));
+  // The number and date of issue stay as chips, for Issue to fill (pull request 10).
+  const body = bodyToSave(fillLayout(layout.body, records, { keepOnIssue: true }));
   if (!body.ok) return body;
   const child = needs.child ? (records.values["child.name"] ?? null) : null;
   const title = cleanText(fw.title(layout.name, child), TITLE_MAX) ?? cleanText(layout.name, TITLE_MAX)!;
-  const made = answer(await createDocument(db, { schoolId, title, body: body.body }));
+  const made = answer(
+    await createDocumentFromLayout(db, { schoolId, layoutId: layout.id, studentId: needs.child ? studentId : null, title, body: body.body }),
+  );
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", {
     from_school_document: layout.id,

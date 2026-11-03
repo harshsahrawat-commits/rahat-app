@@ -1,0 +1,244 @@
+// Issue, end to end on the server (issuing.ts), with the reads, the printer
+// and the secret-key client mocked: what is refused before a number is
+// spent, what start_issue() is asked, the page and strip that are printed,
+// where the PDF is kept and filed, and showing it to the family (the owner's
+// answers 1a and 2b of 3 November 2026). Who may issue is the database's,
+// proven in the tenant-isolation suite; the printing itself in
+// issue-print.test.ts.
+
+import { createHash } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockReadDocument, mockReadLook, mockPrintPdf, mockUpload, mockAdminRpc } = vi.hoisted(() => ({
+  mockReadDocument: vi.fn(),
+  mockReadLook: vi.fn(),
+  mockPrintPdf: vi.fn(),
+  mockUpload: vi.fn(),
+  mockAdminRpc: vi.fn(),
+}));
+vi.mock("./reads", () => ({ readDocument: mockReadDocument }));
+vi.mock("./look-read", () => ({ readDocumentLook: mockReadLook }));
+vi.mock("./print/pdf", () => ({ printPdf: mockPrintPdf }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ storage: { from: () => ({ upload: mockUpload }) }, rpc: mockAdminRpc }),
+}));
+
+import { normalizeCheckCode } from "./issue";
+import { issueDocument, issuedPath, type IssueInput } from "./issuing";
+import { ISSUE_WORDS } from "./words";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const USER = "aaaaaaaa-0000-4000-8000-0000000000a1";
+const DOC = "aaaaaaaa-0000-4000-8000-0000000000d1";
+const LAYOUT = "aaaaaaaa-0000-4000-8000-0000000000e1";
+const CHILD = "aaaaaaaa-0000-4000-8000-0000000000c1";
+const ISSUE = "aaaaaaaa-0000-4000-8000-0000000000f1";
+const SESSION = "aaaaaaaa-0000-4000-8000-0000000000b1";
+const NUMBER = "GVPS/CT/2026-27/0007";
+const COULDNT = "Couldn't reach Rahat.";
+const e = ISSUE_WORDS.errors;
+
+const BODY = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "This is to certify that Aarav Test is a student of this school. No. " },
+        { type: "field", attrs: { key: "card.number", label: "Number, given when issued" } },
+      ],
+    },
+  ],
+};
+
+function view(over: Record<string, unknown> = {}) {
+  return { id: DOC, schoolId: SCHOOL, kind: "document", deletedAt: null, lock: null, body: BODY, layoutId: LAYOUT, studentId: CHILD, ...over };
+}
+
+type Answer = { data: unknown; error: unknown };
+
+/** The person's own client: the school's session, the school's document, and the two functions Issue calls as them. */
+function fakeDb(o: { school?: Answer; layout?: Answer; start?: Answer; release?: Answer } = {}) {
+  const rpc = vi.fn(async (name: string, args?: unknown) => {
+    void args; // read back from rpc.mock.calls
+    if (name === "start_issue") return o.start ?? { data: [{ id: ISSUE, number: NUMBER, issued_on: "2026-11-03" }], error: null };
+    if (name === "release_issued_document") return o.release ?? { data: null, error: null };
+    throw new Error(`unexpected rpc ${name}`);
+  });
+  const from = (table: string) => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      maybeSingle: async () =>
+        table === "schools"
+          ? (o.school ?? { data: { current_session_id: SESSION }, error: null })
+          : (o.layout ?? { data: { kind: "certificate", status: "active" }, error: null }),
+    };
+    return q;
+  };
+  return { db: { from, rpc } as never, rpc };
+}
+
+const input = (over: Partial<IssueInput> = {}): IssueInput => ({
+  schoolId: SCHOOL,
+  userId: USER,
+  documentId: DOC,
+  kind: "certificate",
+  studentId: null,
+  title: "Bonafide certificate, Aarav Test",
+  showFamily: true,
+  ...over,
+});
+
+const rpcNames = (rpc: ReturnType<typeof vi.fn>) => rpc.mock.calls.map((c) => c[0]);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  mockReadDocument.mockResolvedValue(view());
+  mockReadLook.mockResolvedValue({ font: "tinos", letterhead: { preset: "centred", name: "Green Valley Public School", lines: [], logo: null, boardLogo: null }, prefix: "GVPS", schoolName: "Green Valley Public School" });
+  mockPrintPdf.mockResolvedValue(new TextEncoder().encode("%PDF-1.4 issued"));
+  mockUpload.mockResolvedValue({ data: { path: "x" }, error: null });
+  mockAdminRpc.mockResolvedValue({ data: null, error: null });
+});
+
+describe("issuing a Workspace document", () => {
+  it("numbers it with the code's hash, prints the page and strip once, keeps and files the PDF, and shows it to the family", async () => {
+    const { db, rpc } = fakeDb();
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: true, issueId: ISSUE, number: NUMBER, issuedOn: "2026-11-03", warning: null });
+
+    const start = rpc.mock.calls.find((c) => c[0] === "start_issue")![1] as Record<string, unknown>;
+    expect(start).toMatchObject({
+      p_school_id: SCHOOL,
+      p_kind: "certificate",
+      p_title: "Bonafide certificate, Aarav Test",
+      // The child the document was made for, and the school's document it came from.
+      p_student: CHILD,
+      p_layout: LAYOUT,
+      p_source_document: DOC,
+      p_replaces: null,
+    });
+    expect(start.p_code_hash).toMatch(/^[0-9a-f]{64}$/);
+
+    const [html, opts] = mockPrintPdf.mock.calls[0]! as [string, { footer: string }];
+    expect(mockPrintPdf).toHaveBeenCalledTimes(1);
+    expect(html).toContain(`No. ${NUMBER}`);
+    expect(html).not.toContain("given when issued");
+    // The document placed no letterhead, so Issue put the school's at the top.
+    expect(html).toContain("Green Valley Public School");
+    expect(html).toContain("@page { margin-bottom: 30mm; }");
+    expect(opts.footer).toContain(NUMBER);
+    expect(opts.footer).toContain("Issued by Green Valley Public School on 3 November 2026");
+    // The code printed on the strip is the one whose hash the database keeps.
+    const printed = opts.footer.match(/<b>([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})<\/b>/)![1]!;
+    expect(createHash("sha256").update(normalizeCheckCode(printed)!).digest("hex")).toBe(start.p_code_hash);
+
+    expect(mockUpload).toHaveBeenCalledWith(issuedPath(SCHOOL, ISSUE), expect.any(Uint8Array), { contentType: "application/pdf", upsert: false });
+    expect(issuedPath(SCHOOL, ISSUE)).toBe(`${SCHOOL}/issued/${ISSUE}.pdf`);
+    const [recordName, record] = mockAdminRpc.mock.calls[0]! as [string, Record<string, unknown>];
+    expect(recordName).toBe("record_server_file");
+    expect(record).toMatchObject({
+      p_school_id: SCHOOL,
+      p_storage_path: `${SCHOOL}/issued/${ISSUE}.pdf`,
+      p_content_type: "application/pdf",
+      p_original_name: "GVPS-CT-2026-27-0007 Bonafide certificate, Aarav Test.pdf",
+      p_uploaded_by: USER,
+      p_sha256: createHash("sha256").update(new TextEncoder().encode("%PDF-1.4 issued")).digest("hex"),
+    });
+    expect(mockAdminRpc.mock.calls[1]).toEqual(["finish_issue", { p_issue: ISSUE, p_file: record.p_file_id }]);
+    expect(rpc).toHaveBeenCalledWith("release_issued_document", { p_issue: ISSUE });
+  });
+
+  it("refuses before spending a number: a kind or title it cannot take, a document gone or held, no session, no prefix, an empty page, the wrong child", async () => {
+    const cases: [string, Partial<IssueInput>, Record<string, unknown> | null, Record<string, unknown>, string][] = [
+      ["kind", { kind: "report_card" }, null, {}, e.kind],
+      ["title", { title: "   " }, null, {}, e.title],
+      ["gone", {}, { gone: true }, {}, e.gone],
+      ["upload", {}, { kind: "upload" }, {}, e.gone],
+      ["deleted", {}, { deletedAt: "2026-11-02T10:00:00Z" }, {}, e.gone],
+      ["held", {}, { lock: { byMe: false, name: "Ritu Sharma" } }, {}, e.editing("Ritu Sharma")],
+      ["empty", {}, { body: { type: "doc", content: [] } }, {}, e.empty],
+      ["no child", {}, { studentId: null }, {}, e.child],
+      ["circular about a child", { kind: "circular" }, {}, {}, e.kind],
+    ];
+    for (const [name, over, viewOver, , said] of cases) {
+      mockReadDocument.mockResolvedValue(viewOver && "gone" in viewOver ? null : view(viewOver ?? {}));
+      const { db, rpc } = fakeDb();
+      expect(await issueDocument(db, input(over), COULDNT), name).toEqual({ ok: false, error: said });
+      expect(rpcNames(rpc), name).not.toContain("start_issue");
+    }
+    mockReadDocument.mockResolvedValue(view());
+
+    let { db, rpc } = fakeDb({ school: { data: { current_session_id: null }, error: null } });
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: false, error: e.noSession });
+    mockReadLook.mockResolvedValueOnce({ font: "tinos", letterhead: null, prefix: null, schoolName: "Green Valley Public School" });
+    ({ db, rpc } = fakeDb());
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: false, error: e.noPrefix });
+    expect(rpcNames(rpc)).not.toContain("start_issue");
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+
+  it("takes the child the issuer chose when the document names none, and leaves out a school's document no longer in use or of another kind", async () => {
+    mockReadDocument.mockResolvedValue(view({ studentId: null }));
+    let { db, rpc } = fakeDb({ layout: { data: { kind: "certificate", status: "retired" }, error: null } });
+    expect(await issueDocument(db, input({ studentId: CHILD }), COULDNT)).toMatchObject({ ok: true });
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_student: CHILD, p_layout: null });
+
+    ({ db, rpc } = fakeDb({ layout: { data: { kind: "letter", status: "active" }, error: null } }));
+    expect(await issueDocument(db, input({ studentId: CHILD }), COULDNT)).toMatchObject({ ok: true });
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_layout: null });
+  });
+
+  it("says the database's refusals in words, and \"couldn't reach\" for anything else", async () => {
+    for (const [error, said] of [
+      [{ code: "42501", hint: "documents_not_issuer", message: "no" }, e.notIssuer],
+      [{ code: "P0001", hint: "documents_no_prefix", message: "no" }, e.noPrefix],
+      [{ code: "XX000", message: "down" }, COULDNT],
+    ] as const) {
+      const { db } = fakeDb({ start: { data: null, error } });
+      expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: false, error: said });
+    }
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+    mockReadDocument.mockRejectedValueOnce(new Error("down"));
+    expect(await issueDocument(fakeDb().db, input(), COULDNT)).toEqual({ ok: false, error: COULDNT });
+  });
+
+  it("prints once more when the first try fails, and when both fail says the number was spent and nothing was issued", async () => {
+    mockPrintPdf.mockRejectedValueOnce(new Error("cold Chromium"));
+    expect(await issueDocument(fakeDb().db, input(), COULDNT)).toMatchObject({ ok: true });
+    expect(mockPrintPdf).toHaveBeenCalledTimes(2);
+
+    vi.clearAllMocks();
+    mockPrintPdf.mockRejectedValue(new Error("no Chromium"));
+    expect(await issueDocument(fakeDb().db, input(), COULDNT)).toEqual({ ok: false, error: e.notPrinted(NUMBER) });
+    expect(mockPrintPdf).toHaveBeenCalledTimes(2);
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+  });
+
+  it("files nothing when keeping the PDF fails, so the issue never checks as valid", async () => {
+    mockUpload.mockResolvedValueOnce({ data: null, error: { message: "bucket down" } });
+    expect(await issueDocument(fakeDb().db, input(), COULDNT)).toEqual({ ok: false, error: e.notPrinted(NUMBER) });
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+
+    mockAdminRpc.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: null, error: { message: "frozen" } });
+    const { db, rpc } = fakeDb();
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: false, error: e.notPrinted(NUMBER) });
+    expect(rpcNames(rpc)).not.toContain("release_issued_document");
+  });
+
+  it("shows it to the family only when the box was left ticked and it names a child, and warns when showing fails", async () => {
+    let { db, rpc } = fakeDb();
+    expect(await issueDocument(db, input({ showFamily: false }), COULDNT)).toMatchObject({ ok: true, warning: null });
+    expect(rpcNames(rpc)).not.toContain("release_issued_document");
+
+    mockReadDocument.mockResolvedValueOnce(view({ studentId: null, layoutId: null }));
+    ({ db, rpc } = fakeDb());
+    expect(await issueDocument(db, input({ kind: "letter" }), COULDNT)).toMatchObject({ ok: true, warning: null });
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_kind: "letter", p_student: null, p_layout: null });
+    expect(rpcNames(rpc)).not.toContain("release_issued_document");
+
+    ({ db } = fakeDb({ release: { data: null, error: { message: "down" } } }));
+    expect(await issueDocument(db, input(), COULDNT)).toMatchObject({ ok: true, number: NUMBER, warning: e.notShown(NUMBER) });
+  });
+});

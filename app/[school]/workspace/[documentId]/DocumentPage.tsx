@@ -29,6 +29,11 @@
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
  * the file inside Rahat and its comments (FileView.tsx, pull request 6). A
  * document made from an uploaded Word file names it, with Open the original.
+ *
+ * Issue (IssuePanel.tsx, pull request 10) is the principal's and the admin's:
+ * it takes the panel's place beside the page, and what has been issued from
+ * the document is listed above the page, each with Download the issued PDF
+ * and, for a child's document not shown yet, Show it to the family.
  */
 
 import Link from "next/link";
@@ -45,6 +50,7 @@ import {
   workspaceNewest,
   workspaceVersion,
 } from "@/app/actions/documents";
+import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
 import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/SavingStatus";
 import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
@@ -52,11 +58,14 @@ import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
+import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
-import { FILE_WORDS, WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
+import { FILE_WORDS, ISSUE_WORDS, WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
+import { dayInWords } from "@/lib/school/dates";
 import DownloadMenu from "./DownloadMenu";
 import FileView from "./FileView";
+import IssuePanel from "./IssuePanel";
 import ShareDialog from "./ShareDialog";
 import SidePanel from "./SidePanel";
 
@@ -88,6 +97,8 @@ export default function DocumentPage({
   candidates,
   font,
   letterhead,
+  issueStart,
+  issues,
   openShare,
 }: {
   school: string;
@@ -98,6 +109,10 @@ export default function DocumentPage({
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
+  /** What Issue starts from; null for an upload or a deleted document. */
+  issueStart: IssueStart | null;
+  /** What has been issued from this document, newest first. */
+  issues: IssueEntry[];
   openShare: boolean;
 }) {
   const documentId = view.id;
@@ -124,6 +139,11 @@ export default function DocumentPage({
   const [looking, setLooking] = useState<{ entry: VersionEntry; body: Body } | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [shareOpen, setShareOpen] = useState(openShare);
+  const [issuing, setIssuing] = useState(false);
+  const [askingShow, setAskingShow] = useState<string | null>(null);
+  const mayIssue = isDocument && !deleted && issueStart?.mayIssue === true;
+  // Only a printed issue is issued: a number whose printing failed is spent and checks as nothing.
+  const issued = issues.filter((x) => x.printed);
 
   /** Shows this version, if it is not the one on screen already. */
   const show = useCallback((versionNo: number, savedAt: string | null, body: unknown) => {
@@ -295,6 +315,14 @@ export default function DocumentPage({
       }
     });
 
+  /** Shows an issued document about a child to the family, after the question. */
+  const showToFamily = (issueId: string) =>
+    run(`show-${issueId}`, async () => {
+      const done = await showIssuedDocumentToFamily(school, { issueId, documentId });
+      setAskingShow(null);
+      if (!done.ok) setProblem(done.error);
+    });
+
   const highlights = useMemo<Highlight[]>(
     () =>
       view.comments
@@ -407,6 +435,21 @@ export default function DocumentPage({
               {w.share}
             </Button>
           ) : null}
+          {/* The button stays while the panel is open, so the row beside the title keeps its place. */}
+          {mayIssue && issueStart && mode !== "stopped" ? (
+            <Button
+              type="button"
+              variant="secondary"
+              aria-expanded={issuing}
+              onClick={() => {
+                setIssuing(true);
+                setLooking(null);
+                setNews(null);
+              }}
+            >
+              {ISSUE_WORDS.issue}
+            </Button>
+          ) : null}
           {mode === "editing" ? (
             <Button type="button" variant="secondary" onClick={() => setMode("reading")}>
               {w.doneEditing}
@@ -473,6 +516,40 @@ export default function DocumentPage({
           <p>{w.templateBanner}</p>
         </div>
       ) : null}
+
+      {issued.map((entry) => (
+        <div key={entry.id} className={`${BANNER} bg-surface text-text`}>
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{ISSUE_WORDS.issued(entry.number, dayInWords(entry.issuedOn) ?? entry.issuedOn, entry.issuedByName)}</p>
+            <p className="text-muted">
+              {entry.childName ? ISSUE_WORDS.filedOn(entry.childName) : ISSUE_WORDS.filedSchool}
+              {entry.studentId ? ` ${entry.shownToFamily ? ISSUE_WORDS.shown : ISSUE_WORDS.notShown}` : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
+              {ISSUE_WORDS.download}
+            </a>
+            {mayIssue && entry.studentId && !entry.shownToFamily && entry.kind !== "report_card" && askingShow !== entry.id ? (
+              <Button type="button" variant="secondary" onClick={() => setAskingShow(entry.id)}>
+                {ISSUE_WORDS.showFamily}
+              </Button>
+            ) : null}
+          </div>
+          {/* The question takes a row of its own, so the line above keeps its width and its Download. */}
+          {askingShow === entry.id ? (
+            <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2">
+              <p className="min-w-0 flex-1">{ISSUE_WORDS.showFamilySure}</p>
+              <Button type="button" busy={busy === `show-${entry.id}`} onClick={() => void showToFamily(entry.id)}>
+                {ISSUE_WORDS.showFamilyYes}
+              </Button>
+              <button type="button" className={QUIET_BUTTON} onClick={() => setAskingShow(null)}>
+                {ISSUE_WORDS.cancel}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ))}
 
       {templateId ? (
         <div role="status" className={`${BANNER} bg-surface text-text`}>
@@ -567,21 +644,37 @@ export default function DocumentPage({
           ) : null}
         </div>
 
-        <SidePanel
-          school={school}
-          documentId={documentId}
-          me={me}
-          comments={view.comments}
-          canComment={!deleted}
-          canResolveAny={mayEdit}
-          selection={() => handle.current?.selection() ?? null}
-          versions={isDocument ? versions : null}
-          onScreen={onScreen}
-          lookingAt={looking?.entry.versionNo ?? null}
-          editing={mode === "editing"}
-          onLook={look}
-          nameVersion={(name) => saving.saveNow(name)}
-        />
+        {issuing && issueStart ? (
+          <IssuePanel
+            school={school}
+            documentId={documentId}
+            title={view.title}
+            start={issueStart}
+            saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve(true))}
+            onClose={() => setIssuing(false)}
+            onIssued={(done) => {
+              setIssuing(false);
+              // The issued line above the page says the rest; it arrives with the refreshed page.
+              if (done.warning) setProblem(done.warning);
+            }}
+          />
+        ) : (
+          <SidePanel
+            school={school}
+            documentId={documentId}
+            me={me}
+            comments={view.comments}
+            canComment={!deleted}
+            canResolveAny={mayEdit}
+            selection={() => handle.current?.selection() ?? null}
+            versions={isDocument ? versions : null}
+            onScreen={onScreen}
+            lookingAt={looking?.entry.versionNo ?? null}
+            editing={mode === "editing"}
+            onLook={look}
+            nameVersion={(name) => saving.saveNow(name)}
+          />
+        )}
       </div>
 
       {view.access === "own" && !deleted ? (
