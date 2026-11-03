@@ -115,13 +115,36 @@ describe("chooseRahatsReportCard", () => {
 
 describe("saveReportCardDraft", () => {
   const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Name: " }, fieldChip("child.name")] }] };
+  const NONE = { "document_layouts.select": { data: { unplaced: [] } } };
+  const HOUSE = { id: "u1", label: "House", reason: "no_record", maybe: null, note: "Top right.", blockId: "card-3" };
+  const DAYS = { id: "u2", label: "Days", reason: "unsure", maybe: "attendance.present", note: "", blockId: null };
+  const PLACES = { "document_layouts.select": { data: { unplaced: [HOUSE, DAYS] } } };
 
   it("saves the page as the editor's schema writes it", async () => {
-    const s = setup();
+    const s = setup(NONE);
     expect(await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page })).toEqual({ ok: true, layoutId: DRAFT });
     const sent = rpc(s, "change_layout_draft")[0]!;
     expect(sent.p_layout).toBe(DRAFT);
     expect(JSON.stringify(sent.p_body)).toContain('"key":"child.name"');
+    expect(sent.p_unplaced).toEqual([]);
+  });
+
+  it("keeps the places still to settle on a draft from the school's own card, which a save can only take away", async () => {
+    const s = setup(PLACES);
+    await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page });
+    await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page, keep: ["u2", "u9", 7] });
+    await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page, keep: [] });
+    expect(rpc(s, "change_layout_draft").map((c) => c.p_unplaced)).toEqual([[HOUSE, DAYS], [DAYS], []]);
+    const read = s.calls.filter((c) => c.table === "document_layouts" && c.method === "eq").map((c) => c.args);
+    expect(read).toEqual(expect.arrayContaining([["id", DRAFT], ["school_id", SCHOOL], ["kind", "report_card"]]));
+  });
+
+  it("refuses a draft it cannot find, and says try again when its places can't be read", async () => {
+    const s = setup({ "document_layouts.select": { data: null } });
+    expect(await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page })).toEqual({ ok: false, error: "That version is not there any more. Reload the page." });
+    setup({ "document_layouts.select": { error: { message: "down" } } });
+    expect(await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(rpc(s, "change_layout_draft")).toEqual([]);
   });
 
   it("refuses a page that is not Rahat's, or names a record Rahat does not know, sending nothing", async () => {
@@ -137,14 +160,14 @@ describe("saveReportCardDraft", () => {
   });
 
   it("says in words that a version in use cannot change", async () => {
-    setup({ "rpc.change_layout_draft": { error: { code: "23514", hint: "documents_layout" } } });
+    setup({ ...NONE, "rpc.change_layout_draft": { error: { code: "23514", hint: "documents_layout" } } });
     expect(await saveReportCardDraft("sunrise", { layoutId: ACTIVE, body: page })).toEqual({
       ok: false,
       error: "That version is in use or was used before, so it can't change. Press Make changes to start new changes.",
     });
-    setup({ "rpc.change_layout_draft": { error: { code: "42501", hint: "documents_not_admin" } } });
+    setup({ ...NONE, "rpc.change_layout_draft": { error: { code: "42501", hint: "documents_not_admin" } } });
     expect(await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page })).toEqual({ ok: false, error: "Only your school's admin can change this." });
-    setup({ "rpc.change_layout_draft": { error: { code: "08006", message: "down" } } });
+    setup({ ...NONE, "rpc.change_layout_draft": { error: { code: "08006", message: "down" } } });
     expect(await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page })).toEqual({ ok: false, error: TRY_AGAIN });
   });
 });
@@ -180,7 +203,7 @@ describe("activateReportCard", () => {
     setup({ "document_layouts.select": layouts([]) });
     expect(await activateReportCard("sunrise", { layoutId: NEW })).toEqual({ ok: false, error: "That version is not there any more. Reload the page." });
     setup({ "document_layouts.select": layouts([row({ id: DRAFT, status: "draft" })]), "rpc.activate_layout": { error: { code: "23514", hint: "documents_layout" } } });
-    expect(await activateReportCard("sunrise", { layoutId: DRAFT })).toEqual({ ok: false, error: "Place everything Rahat could not place before putting the card in use." });
+    expect(await activateReportCard("sunrise", { layoutId: DRAFT })).toEqual({ ok: false, error: "Settle everything under For you to place before putting the card in use." });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

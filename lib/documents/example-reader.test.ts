@@ -1,0 +1,132 @@
+import sharp from "sharp";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The model call that reads a school's own report card ("Show Rahat your
+ * card", pull request 8), with Anthropic's client mocked: what is sent (a PDF
+ * as a document, a photo upright and within Claude's long edge, a Word file's
+ * words as HTML), what the model is told (every record Rahat has, by key),
+ * and that every failure comes back as a reason instead of an exception. Its
+ * answer is made a layout in example-layout.ts.
+ */
+
+const { mockParse, MockAPIError } = vi.hoisted(() => {
+  class MockAPIError extends Error {}
+  return { mockParse: vi.fn(), MockAPIError };
+});
+vi.mock("@anthropic-ai/sdk", () => {
+  class Anthropic {
+    static APIError = MockAPIError;
+    messages = { parse: mockParse };
+  }
+  return { default: Anthropic, AnthropicError: MockAPIError };
+});
+
+import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_MODEL, MODEL_PRICES } from "@/lib/ai-models";
+import { FIELDS } from "./fields";
+import { cardBlocks, PHOTO_LONG_EDGE, readExampleCard, SYSTEM_PROMPT } from "./example-reader";
+
+const PDF = { kind: "pdf" as const, data: Buffer.from("%PDF-1.4 card") };
+const READING = { is_card: true, blocks: [], unplaced: [] };
+const USAGE = { input_tokens: 5200, output_tokens: 6100 };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("the card as the model reads it", () => {
+  it("sends a PDF as a document as it is", async () => {
+    const [doc, ask] = await cardBlocks(PDF);
+    expect(doc).toEqual({ type: "document", source: { type: "base64", media_type: "application/pdf", data: PDF.data.toString("base64") } });
+    expect(ask).toEqual({ type: "text", text: "Rebuild the report card above as a layout." });
+  });
+
+  it("sends a large photo as JPEG within Claude's long edge", async () => {
+    const photo = await sharp({ create: { width: 1000, height: 4000, channels: 4, background: "#ffffff00" } }).png().toBuffer();
+    const [block] = await cardBlocks({ kind: "image", data: photo });
+    expect(block).toMatchObject({ type: "image", source: { type: "base64", media_type: "image/jpeg" } });
+    const out = await sharp(Buffer.from((block as { source: { data: string } }).source.data, "base64")).metadata();
+    expect(out.format).toBe("jpeg");
+    expect(out.height).toBe(PHOTO_LONG_EDGE);
+    expect(out.width).toBe(Math.round((1000 * PHOTO_LONG_EDGE) / 4000));
+  });
+
+  it("sends a Word file's words and tables as HTML, saying its page header is not there", async () => {
+    const [block] = await cardBlocks({ kind: "html", html: "<table><tr><td>Name</td></tr></table>" });
+    expect(block).toMatchObject({ type: "text" });
+    const text = (block as { text: string }).text;
+    expect(text).toContain("<card>\n<table><tr><td>Name</td></tr></table>\n</card>");
+    expect(text).toContain("page header is not included");
+  });
+});
+
+describe("what the model is told", () => {
+  it("names every record Rahat can fill, by its key", () => {
+    for (const f of FIELDS) expect(SYSTEM_PROMPT).toContain(`- ${f.key}: ${f.label}`);
+  });
+
+  it("says never to copy a child's details and never to guess", () => {
+    expect(SYSTEM_PROMPT).toContain("Never copy one child's details into the layout");
+    expect(SYSTEM_PROMPT).toContain("Never guess.");
+  });
+});
+
+describe("reading a card", () => {
+  it("asks nothing without a key", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "no_key" });
+    expect(mockParse).not.toHaveBeenCalled();
+  });
+
+  it("makes one call on the card's model (Opus 5.5, the owner's pick) and effort, and returns the reading with the tokens it used", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    expect(EXAMPLE_CARD_MODEL).toBe("claude-opus-5-5");
+    expect(await readExampleCard(PDF)).toEqual({
+      ok: true,
+      reading: READING,
+      model: "claude-opus-5-5",
+      usage: { inputTokens: 5200, outputTokens: 6100 },
+    });
+    expect(mockParse).toHaveBeenCalledTimes(1);
+    const request = mockParse.mock.calls[0]![0];
+    expect(request.model).toBe("claude-opus-5-5");
+    expect(request.output_config.effort).toBe("low");
+    expect(request.output_config.format).toBeDefined();
+    expect(request.system).toBe(SYSTEM_PROMPT);
+    expect(request.max_tokens).toBeLessThanOrEqual(21000);
+    expect(request.messages[0].content[0].type).toBe("document");
+  });
+
+  it("reads on another of the compared models, or at another effort, when the by-hand check names one", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    for (const model of EXAMPLE_CARD_CANDIDATES) {
+      mockParse.mockClear();
+      expect(await readExampleCard(PDF, model)).toMatchObject({ ok: true, model });
+      expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "low" } });
+    }
+    expect(EXAMPLE_CARD_CANDIDATES).toContain(EXAMPLE_CARD_MODEL);
+    mockParse.mockClear();
+    await readExampleCard(PDF, EXAMPLE_CARD_MODEL, "medium");
+    expect(mockParse.mock.calls[0]![0]).toMatchObject({ model: "claude-opus-5-5", output_config: { effort: "medium" } });
+    for (const model of EXAMPLE_CARD_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
+  });
+
+  it("comes back with a reason when the model declines, the answer doesn't parse, or the call fails", async () => {
+    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "refused" });
+    mockParse.mockResolvedValueOnce({ stop_reason: "max_tokens", parsed_output: null, usage: USAGE });
+    expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
+    mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
+    mockParse.mockRejectedValueOnce(new Error("socket hang up"));
+    expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("comes back with a reason when a photo can't be read", async () => {
+    expect(await readExampleCard({ kind: "image", data: Buffer.from("not a picture") })).toEqual({ ok: false, reason: "failed" });
+    expect(mockParse).not.toHaveBeenCalled();
+  });
+});

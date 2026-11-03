@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { isAdminOf, requireAdminSchool } from "@/app/[school]/admin/guard";
+import type { Unplaced } from "@/lib/documents/example-layout";
 import { HPC_STAGE_INFO, hpcLayoutBody, isHpcStage } from "@/lib/documents/hpc";
 import { sameDocument } from "@/lib/documents/editor/schema";
 import { dayInWords, readLayout, readLayoutBodies, readReportCardLayouts } from "@/lib/documents/layouts";
@@ -19,7 +20,14 @@ import CardEditor, { type CardVersion, type Shown } from "./CardEditor";
 // Versions list says which versions from Rahat's card carry the school's
 // changes.
 // This server page only reads; CardEditor saves through
-// app/actions/setup-layouts.ts.
+// app/actions/setup-layouts.ts, and "Show Rahat your card" reads the
+// school's own card through app/actions/setup-examples.ts.
+
+// Reading a card is one model call that can take a few minutes, and a server
+// action runs within its page's time on Vercel (the route segment config,
+// maxDuration): five minutes, Vercel's default limit, as for the Calendar
+// page's planner.
+export const maxDuration = 300;
 export async function generateMetadata({ params }: { params: Promise<{ school: string; stage: string }> }): Promise<Metadata> {
   const { school, stage } = await params;
   if (!isHpcStage(stage) || !(await isAdminOf(school))) return {};
@@ -47,11 +55,13 @@ export default async function ReportCardPage({
   // What the page shows: the version asked for, the draft, the card in use, or Rahat's card.
   let shown: Shown;
   let body: Json;
+  let unplaced: Unplaced[] = [];
   const open = asked ?? mine.draft ?? mine.active;
   if (open) {
     const opened = await readLayout(supabase, found.id, open.id);
     if (!opened || opened.stage !== stage) notFound();
     body = opened.body;
+    unplaced = opened.status === "draft" ? opened.unplaced : [];
     shown = {
       kind: opened.status === "draft" ? "draft" : opened.status === "active" ? "active" : "retired",
       layoutId: opened.id,
@@ -90,6 +100,7 @@ export default async function ReportCardPage({
       hasActive={mine.active !== null}
       hasDraft={mine.draft !== null}
       versions={versions}
+      unplaced={unplaced}
       font={look.font}
       letterhead={look.letterhead}
     />

@@ -12,6 +12,11 @@
  *   makes it the card in use; Start again from Rahat's card asks once.
  * - An earlier version: Use this version again.
  *
+ * - Any of these: Show Rahat your card reads the school's own card into a
+ *   new draft (pull request 8, SchoolCardUpload). On such a draft, For you
+ *   to place lists what Rahat could not place; each place is settled with
+ *   Done, and the draft can be put in use once none is left.
+ *
  * Every version is kept and listed under Versions (decision 7). The actions
  * refresh School set-up's pages themselves, so the page redraws with the
  * change (useSetupAction). This component stays on screen through that
@@ -34,6 +39,8 @@ import {
   saveReportCardDraft,
   startReportCardChanges,
 } from "@/app/actions/setup-layouts";
+import type { Unplaced } from "@/lib/documents/example-layout";
+import { fieldFor } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
@@ -43,6 +50,7 @@ import { PrimaryButton, SecondaryButton, TextButton } from "../../../ui/buttons"
 import { useSetupAction } from "../../../ui/useSetupAction";
 import { documentsCopy } from "../../copy";
 import RecordPicker from "./RecordPicker";
+import SchoolCardUpload from "./SchoolCardUpload";
 
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
@@ -60,6 +68,8 @@ type Props = {
   hasActive: boolean;
   hasDraft: boolean;
   versions: CardVersion[];
+  /** On a draft rebuilt from the school's own card, the places Rahat left for the admin. */
+  unplaced: Unplaced[];
   font: DocumentFont;
   letterhead: LetterheadView;
 };
@@ -114,16 +124,16 @@ function AskFirst({
 }
 
 // The panel's parts are divided by a line when they stand one above the other beside the page.
-function Panel({ title, children }: { title?: string; children: ReactNode }) {
+function Panel({ title, className = "", children }: { title?: string; className?: string; children: ReactNode }) {
   return (
-    <section className="@min-[66rem]:border-t @min-[66rem]:border-divider @min-[66rem]:pt-5 @min-[66rem]:first:border-t-0 @min-[66rem]:first:pt-0">
+    <section className={`@min-[66rem]:border-t @min-[66rem]:border-divider @min-[66rem]:pt-5 @min-[66rem]:first:border-t-0 @min-[66rem]:first:pt-0 ${className}`}>
       {title ? <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{title}</h2> : null}
       {children}
     </section>
   );
 }
 
-export default function CardEditor({ school, stage, name, classes, shown, body, hasActive, hasDraft, versions, font, letterhead }: Props) {
+export default function CardEditor({ school, stage, name, classes, shown, body, hasActive, hasDraft, versions, unplaced, font, letterhead }: Props) {
   const words = documentsCopy().cards;
   const action = useSetupAction();
   const editing = shown.kind === "draft" && shown.layoutId !== null;
@@ -136,6 +146,20 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
   const dirty = useRef(false);
   const running = useRef<Promise<boolean> | null>(null);
 
+  // The places still to settle on a draft rebuilt from the school's own card.
+  // Each save names them (saveReportCardDraft's keep), so a place settled
+  // here leaves the draft with the next save; a new page from the server
+  // brings its own list.
+  const [places, setPlaces] = useState<Unplaced[]>(unplaced);
+  const keep = useRef<string[]>(unplaced.map((u) => u.id));
+  const placesKey = `${shown.layoutId}:${unplaced.map((u) => u.id).join(",")}`;
+  const [seenKey, setSeenKey] = useState(placesKey);
+  if (seenKey !== placesKey) {
+    setSeenKey(placesKey);
+    setPlaces(unplaced);
+    keep.current = unplaced.map((u) => u.id);
+  }
+
   async function saveNow(): Promise<boolean> {
     if (!editing || !handle.current) return true;
     if (running.current) await running.current;
@@ -143,7 +167,7 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     dirty.current = false;
     setSaveState("saving");
     const attempt = (async () => {
-      const done = await saveReportCardDraft(school, { layoutId: shown.layoutId!, body: handle.current!.getBody() });
+      const done = await saveReportCardDraft(school, { layoutId: shown.layoutId!, body: handle.current!.getBody(), keep: keep.current });
       if (!done.ok) {
         dirty.current = true;
         setSaveState("failed");
@@ -164,6 +188,15 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     dirty.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow(), SAVE_AFTER_MS);
+  }
+
+  // Done on a place: it goes from the list at once and from the draft with a save straight away.
+  function settle(id: string) {
+    keep.current = keep.current.filter((k) => k !== id);
+    setPlaces((all) => all.filter((u) => u.id !== id));
+    dirty.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    void saveNow();
   }
 
   useEffect(
@@ -229,12 +262,12 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
   // Make changes opens the draft. A page opened at one version (?version=)
   // keeps showing that version on a refresh, so it goes to the stage's own
   // page, which shows the draft.
+  function toTheDraft() {
+    if (new URLSearchParams(window.location.search).has("version")) window.location.assign(`/${school}/admin/documents/report-cards/${stage}`);
+  }
+
   function makeChanges() {
-    action.run(() => startReportCardChanges(school, { stage }), {
-      onDone: () => {
-        if (new URLSearchParams(window.location.search).has("version")) window.location.assign(`/${school}/admin/documents/report-cards/${stage}`);
-      },
-    });
+    action.run(() => startReportCardChanges(school, { stage }), { onDone: toTheDraft });
   }
 
   const saveLine = saveState === "saving" ? words.saving : saveState === "saved" ? words.saved : saveState === "failed" ? (saveError ?? words.notSaved) : null;
@@ -259,15 +292,19 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
                 {editing ? (
                   <>
                     <p className="text-[15px] leading-[1.5] text-muted">{words.editing}</p>
-                    <AskFirst
-                      opener={words.activate}
-                      question={words.activateAsk}
-                      yes={words.activateYes}
-                      pendingLabel={words.activating}
-                      pending={action.pending}
-                      primary
-                      onYes={activate}
-                    />
+                    {places.length > 0 ? (
+                      <p className="text-[15px] leading-[1.5] text-text">{words.unplaced.waiting}</p>
+                    ) : (
+                      <AskFirst
+                        opener={words.activate}
+                        question={words.activateAsk}
+                        yes={words.activateYes}
+                        pendingLabel={words.activating}
+                        pending={action.pending}
+                        primary
+                        onYes={activate}
+                      />
+                    )}
                     <AskFirst
                       opener={words.putBack}
                       question={words.putBackAsk}
@@ -307,6 +344,34 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
                 ) : null}
               </div>
             </Panel>
+
+            {editing && places.length > 0 ? (
+              <Panel title={words.unplaced.heading}>
+                <p className="mt-2 text-[15px] leading-[1.5] text-muted">{words.unplaced.intro}</p>
+                <ul className="mt-3 flex flex-col gap-3">
+                  {places.map((u) => (
+                    <li key={u.id} className="rounded-md border border-edge p-3">
+                      <p className="text-[15px] font-medium text-text">{u.label}</p>
+                      {u.note ? <p className="mt-1 text-[14px] leading-[1.45] text-muted">{u.note}</p> : null}
+                      <p className="mt-1 text-[14px] leading-[1.45] text-muted">
+                        {u.reason === "unsure" && u.maybe && fieldFor(u.maybe) ? words.unplaced.maybe(fieldFor(u.maybe)!.label) : words.unplaced.noRecord}
+                      </p>
+                      <TextButton type="button" className="mt-1" onClick={() => settle(u.id)}>
+                        {words.unplaced.done}
+                      </TextButton>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            ) : null}
+
+            {shown.kind === "retired" ? null : (
+              // Above the page (two columns), the school's own card keeps the right-hand column to itself, so opening it
+              // pushes nothing in the left-hand one down; beside the page the panel is one column again.
+              <Panel title={words.example.heading} className="@min-[36rem]:col-start-2 @min-[36rem]:row-span-3 @min-[36rem]:row-start-1">
+                <SchoolCardUpload school={school} stage={stage} hasDraft={hasDraft} onRead={toTheDraft} />
+              </Panel>
+            )}
 
             <Panel title={words.versions}>
               {versions.length === 0 ? (

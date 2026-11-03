@@ -22,6 +22,7 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
+import { readUnplaced } from "@/lib/documents/example-layout";
 import { unknownFields } from "@/lib/documents/fields";
 import { HPC_STAGE_INFO, hpcLayoutBody, isHpcStage, type HpcStage } from "@/lib/documents/hpc";
 import { readLayout, readReportCardLayouts, REPORT_CARD_KIND } from "@/lib/documents/layouts";
@@ -159,19 +160,45 @@ export async function chooseRahatsReportCard(slug: string, input: { stage: strin
   return made;
 }
 
-/** Saves the admin's changes to a draft, as they type. */
-export async function saveReportCardDraft(slug: string, input: { layoutId: string; body: unknown }): Promise<LayoutResult> {
+/**
+ * Saves the admin's changes to a draft, as they type. A draft rebuilt from
+ * the school's own card keeps what Rahat could not place
+ * (document_layouts.unplaced, pull request 8): change_layout_draft() writes
+ * the list it is given, so each save passes the draft's list back, less the
+ * places the admin has settled since. `keep` names the places still to
+ * settle; a save without it keeps them all. A list can only shrink here.
+ */
+export async function saveReportCardDraft(slug: string, input: { layoutId: string; body: unknown; keep?: unknown }): Promise<LayoutResult> {
   if (!UUID.test(String(input?.layoutId ?? ""))) return { ok: false, error: words.errors.gone };
   const page = pageToSave(input.body);
   if (!page.ok) return page;
+  const keep = Array.isArray(input.keep) ? new Set(input.keep.filter((k): k is string => typeof k === "string")) : null;
   const a = await admin(slug);
   if (!a.ok) return a;
-  const changed = await a.actor.supabase.rpc("change_layout_draft", { p_layout: input.layoutId, p_body: page.body });
+  const stored = await a.actor.supabase
+    .from("document_layouts")
+    .select("unplaced")
+    .eq("id", input.layoutId)
+    .eq("school_id", a.actor.schoolId)
+    .eq("kind", REPORT_CARD_KIND)
+    .maybeSingle();
+  if (stored.error) return failed("reading the draft's places", stored.error);
+  if (!stored.data) return { ok: false, error: words.errors.gone };
+  const unplaced = readUnplaced(stored.data.unplaced).filter((u) => !keep || keep.has(u.id));
+  const changed = await a.actor.supabase.rpc("change_layout_draft", {
+    p_layout: input.layoutId,
+    p_body: page.body,
+    p_unplaced: unplaced as unknown as Json,
+  });
   if (changed.error) return refusal("change_layout_draft", changed.error, words.errors.notDraft);
   return { ok: true, layoutId: input.layoutId };
 }
 
-/** Start again from Rahat's card: the draft's page replaced by Rahat's card for its stage. */
+/**
+ * Start again from Rahat's card: the draft's page replaced by Rahat's card
+ * for its stage. Anything still to place from the school's own card goes
+ * with the page it was on (change_layout_draft() is given no list).
+ */
 export async function putRahatsCardBack(slug: string, input: { layoutId: string }): Promise<LayoutResult> {
   if (!UUID.test(String(input?.layoutId ?? ""))) return { ok: false, error: words.errors.gone };
   const a = await admin(slug);

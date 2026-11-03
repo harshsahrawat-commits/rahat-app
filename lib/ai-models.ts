@@ -1,9 +1,11 @@
 /**
  * The Claude model id and the efforts sent with it, in a single place to change
- * them, and TypeSafe's JEV model beside them. Imported by Rahat's two model
- * calls today (the staff-kind proposal, `app/actions/setup-kinds.ts`, and the
- * reading of a school's year planner, `lib/calendar/planner-reader.ts`), so a
- * model bump can't leave a caller silently on the old id.
+ * them, and TypeSafe's JEV model beside them. Imported by every Claude call
+ * Rahat makes (among them the staff-kind proposal, `app/actions/setup-kinds.ts`,
+ * the reading of a school's year planner, `lib/calendar/planner-reader.ts`, and
+ * the rebuilding of a school's own report card,
+ * `lib/documents/example-reader.ts`), so a model bump can't leave a caller
+ * silently on the old id.
  *
  * Never invent a model id here — verify against the claude-api skill /
  * Anthropic docs before changing a value.
@@ -34,6 +36,67 @@ export const DEFAULT_EFFORT = "low";
  * which this one-page extraction does not need. Change it with the model.
  */
 export const PLANNER_EFFORT = "medium";
+
+/**
+ * The model that rebuilds a school's own report card as a layout ("Show Rahat
+ * your card", lib/documents/example-reader.ts): Claude Opus 5.5, the owner's
+ * pick (3 November 2026: "lets go with opus then") after Sonnet 5.5, Opus 5.5
+ * and Fable 5.1 each read the same three made-up cards (`npm run
+ * cards:read`). All three placed every record and copied nothing about the
+ * child; Opus rebuilt the cards most faithfully (the card's own column
+ * widths, the printed year as the session, nothing invented) and read the
+ * phone photo as well as the PDF, at about US$0.10 and half a minute a card.
+ * Fable cost 2.5 times as much and misread a table in the photo; Sonnet
+ * squeezed columns and kept the year as fixed words. A school reads a card
+ * about once per stage, at set-up. Thinking is always on for Opus 5.5:
+ * EXAMPLE_CARD_EFFORT is the one control for how much it thinks (Anthropic's
+ * migration guide for Opus 5.5, read through the claude-api skill on
+ * 3 November 2026).
+ */
+export const EXAMPLE_CARD_MODEL = "claude-opus-5-5";
+
+/**
+ * Sent with EXAMPLE_CARD_MODEL when Rahat rebuilds a school's own report card.
+ * "low": Anthropic's advice for Opus 5.5 is to start at its default, "medium",
+ * and measure the level beside it. On 3 November 2026 Opus read the same three
+ * made-up cards at "low" (`CARD_READING_EFFORT=low npm run cards:read`) and
+ * matched its "medium" readings: the same tables, merged cells, records and
+ * places left for the admin, nothing invented or copied, a column width or
+ * two a point apart. Where they differed, low was the more faithful: it kept
+ * the line under the school's header, and read the photo the way it read the
+ * PDF. It was a third faster (19 s a card against 28 s) and 18% cheaper
+ * (US$0.08 a card against US$0.10). The admin checks every draft before it is
+ * used. Measure again before changing the model or the instructions.
+ */
+export const EXAMPLE_CARD_EFFORT = "low";
+
+/**
+ * The models the by-hand reading of made-up cards compares (`npm run
+ * cards:read`, lib/documents/example-reader.live.test.ts), so the owner can
+ * choose the card's model from what each got right, how long it took and
+ * what it cost (the owner, 3 November 2026: discuss "which model should be
+ * used ... depending on the requirement of the task"). Claude Opus 5.5 is the
+ * current Opus and Claude Fable 5.1 Anthropic's most capable model, strongest
+ * on dense tables in PDFs and blurry or noisy pictures (the claude-api
+ * skill's models overview and migration guide, read 3 November 2026). Each
+ * was sent "medium" in that comparison (`CARD_READING_EFFORT=medium` repeats
+ * it), and all three take an effort. The owner picked
+ * EXAMPLE_CARD_MODEL from the report; the list stays so a later model can be
+ * compared the same way.
+ */
+export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1"] as const;
+
+/**
+ * US dollars per million tokens in and out, for the cost the by-hand checks
+ * report (the same overview, 3 November 2026; Haiku 5.5's price is for
+ * prompts of 100,000 tokens or fewer, which every Rahat reading is).
+ */
+export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
+  "claude-haiku-5-5": { in: 0.1, out: 0.5 },
+  "claude-sonnet-5-5": { in: 2, out: 10 },
+  "claude-opus-5-5": { in: 4, out: 20 },
+  "claude-fable-5-1": { in: 10, out: 50 },
+};
 
 /**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
