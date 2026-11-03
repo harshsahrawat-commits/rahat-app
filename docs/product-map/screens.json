@@ -8054,6 +8054,7 @@
     "'Report cards' for whoever issues them: '3 waiting for you' in wine and 'Term II \u00b7 28 issued \u00b7 1 sent back'; '28 issued'; 'None sent yet'; 'No term is set for this session yet'",
     "'Results': '5 subjects, 19 tests' and 'Latest: Mathematics, Unit test 3'; 'None published yet' and 'A test shows once its teacher publishes it'",
     "'How 4-A is doing': this term's average over every published mark, each a share of its test's full marks, such as '75% on average', and 'Lowest: Mathematics, 64%' when two subjects or more have marks, else 'Term II \u00b7 3 tests'; 'No marks yet' and 'Term II \u00b7 a test counts once it's published'",
+    "'Remarks': only the remarks the Class teacher shared with the families after a parent-teacher meeting, never those still being written (the owner, 3 November 2026): 'Shared on 12 July 2026' and '160 remarks about 28 children'; before any are shared this session, 'None shared yet' and 'Next meeting: 21 November 2026' from the school calendar, or 'Shared by the Class teacher after the meeting' when no meeting is set",
     "'Teachers': '7 teachers' and '8 subjects, each with a teacher' or '8 subjects \u00b7 2 without a teacher'; 'None set yet' and 'The admin sets who teaches what in School set-up'",
     "'Notices to families': how many notices reached the families of the Section's children this month, such as '3 this month' and 'Latest: Science fair on Friday'; 'None this month' and 'What its families were told, newest first'",
     "'Coming up': the next day in the school calendar for the Class or the whole school in the next 30 days, such as 'Diwali break' and '1 to 5 November 2026 \u00b7 2 more in 30 days'; 'Nothing in 30 days' and 'From the school calendar'",
@@ -8080,62 +8081,68 @@
      "label": "Today's attendance",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:139"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:146"
     },
     {
      "label": "Attendance this term",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:145"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:152"
     },
     {
      "label": "Report cards",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Whoever issues report cards (the principal and the admin)",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:152"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:159"
     },
     {
      "label": "Results",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:160"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:167"
     },
     {
      "label": "How 4-A is doing",
      "to": "/[school]/classes/sections/[sectionId]/analytics",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:166"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:173"
+    },
+    {
+     "label": "Remarks",
+     "to": "/[school]/classes/sections/[sectionId]/remarks",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:179"
     },
     {
      "label": "Teachers",
      "to": "/[school]/classes/sections/[sectionId]/teachers",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:172"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:185"
     },
     {
      "label": "Notices to families",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:178"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:191"
     },
     {
      "label": "Coming up",
      "to": "/[school]/classes/sections/[sectionId]/coming-up",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:184"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:197"
     },
     {
      "label": "Children",
      "to": "/[school]/classes/sections/[sectionId]/children",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:190"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:203"
     },
     {
      "label": "[a summary card]",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:61",
-     "toNote": "each card opens its part: today's attendance, attendance this term, how the Section is doing, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:64",
+     "toNote": "each card opens its part: today's attendance, attendance this term, how the Section is doing, the remarks shared with its families, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
     },
     {
      "label": "Back to your home page",
@@ -8185,7 +8192,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school. Every card is read through their own sign-in; the report cards' card shows to whoever issues them (issuesCards), and the notices' card counts every notice, since the principal and the admin read every notice of the school (migration 20261103230000); the marks' cards count the published tests and marks their sign-in reads, every one for both",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:100",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:103",
      "text": "readSectionView(actor, sectionId, today),"
     },
     {
@@ -8197,7 +8204,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:84",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:87",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -8836,6 +8843,118 @@
    ]
   },
   {
+   "route": "/[school]/classes/sections/[sectionId]/remarks",
+   "name": "The remarks shared with a Section's families, in Classes",
+   "area": "Staff",
+   "purpose": "The whole of the 'Remarks' card on a Section's page in Classes, read-only: what teachers wrote about each child of the Section, as their families read it, once the Class teacher shared it after a parent-teacher meeting. Never a remark still being written: the owner chose on 3 November 2026 that the principal doesn't watch a teacher's work in progress ('I don't want to enable the principal to monitor a teacher's work').",
+   "shows": [
+    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a Remarks', the heading 'Remarks for 4-A' and 'What teachers wrote about each child in 4-A, as their families read it. Remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
+    "With more than one meeting this session, chips for the days remarks were shared ('12 July 2026'), the one shown filled; the latest is shown first",
+    "The meeting's heading 'Shared on 12 July 2026' and '160 remarks about 28 children \u00b7 next meeting 21 November 2026'; then each child of the Section today it was about, by roll number, folded: their name and 'Roll 2 \u00b7 6 remarks'. Opened, each remark names its writer and subject ('Ravi Kumar, Mathematics'; 'Anita Rao \u00b7 About the child as a whole', which comes first) and its words, then 'Open Aarav Test's page'",
+    "None shared this session: 'No remarks have been shared with 4-A's families this session.' and 'The next parent-teacher meeting is on 21 November 2026. The Class teacher shares the remarks after it.' (from the school calendar), or 'The Class teacher shares the remarks after each parent-teacher meeting.' with no meeting set",
+    "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
+    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "The side menu, where 'Classes' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Classes, Class 4, 4-A (the trail)",
+     "to": "/[school]/classes",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Class 4 (the trail)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "4-A (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "[another meeting's day] (the chips)",
+     "to": "/[school]/classes/sections/[sectionId]/remarks",
+     "when": "More than one meeting's remarks were shared this session",
+     "at": "app/[school]/classes/TermChips.tsx:23",
+     "toNote": "this page, ?on=<the day the remarks were shared>"
+    },
+    {
+     "label": "Open [the child]'s page",
+     "to": "/[school]/students/[studentId]",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:149"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; the table rule on remarks lets the admin, and whoever sees the child's details, read a shared remark (row-level security, migration 20261030130000), and the page asks for shared ones only",
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:76",
+     "text": "const [view, calendars] = await Promise.all([readSectionView(actor, sectionId, today), schoolCalendars(actor.schoolId)]);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:62",
+     "text": "if (!seesClasses(actor.role)) {"
+    }
+   ]
+  },
+  {
    "route": "/[school]/classes/sections/[sectionId]/analytics",
    "name": "How a Section is doing, across all subjects, in Classes",
    "area": "Staff",
@@ -8875,7 +8994,7 @@
      "label": "Term I, Term II, Whole session (the chips)",
      "to": "/[school]/classes/sections/[sectionId]/analytics",
      "when": null,
-     "at": "app/[school]/classes/TermChips.tsx:22",
+     "at": "app/[school]/classes/TermChips.tsx:23",
      "toNote": "?term=<a term> or ?term=session"
     },
     {

@@ -14,8 +14,10 @@
  * month's count and the latest), what is coming up in the school calendar
  * (./coming-up) and how the Section is doing in its published marks this
  * term (./analytics; the average and the lowest subject, worked out by
- * lib/marks/section-analytics.ts against the school's own pass mark) open
- * pages of their own inside it too. Remarks join as their card is built.
+ * lib/marks/section-analytics.ts against the school's own pass mark) and the
+ * remarks shared with its families after a parent-teacher meeting (./remarks;
+ * never those still being written, Harsh's choice of 3 November 2026) open
+ * pages of their own inside it too.
  *
  * Only the principal and the admin reach it (seesClasses); a Section that
  * isn't the school's, or a mistyped address, is "not found". Every read goes
@@ -38,7 +40,8 @@ import { schoolCalendars } from "../../../calendar-reads";
 import { readSectionResults } from "../../../marks/results";
 import { classesWords } from "../../copy";
 import { readSectionView, seesClasses } from "../../read";
-import { comingUpFor, readSectionNotices, readSectionTeachers, readTermAttendance } from "../../section-parts";
+import { comingUpFor, readSectionNotices, readSectionTeachers, readSessionStart, readTermAttendance } from "../../section-parts";
+import { nextMeeting, readSectionRemarks } from "../../section-remarks";
 import Crumbs from "../../Crumbs";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
@@ -107,14 +110,18 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   if (!view) notFound();
   const termId = cardTerms?.first ?? null;
   const term = cardTerms?.terms.find((t) => t.id === termId)?.name ?? null;
-  const [cards, attendance, notices] = await Promise.all([
+  const [cards, attendance, notices, meetings] = await Promise.all([
     termId ? readCardCounts(actor, termId).then((counts) => counts.get(sectionId)) : Promise.resolve(undefined),
     readTermAttendance(actor, view, today, null),
     // This month's, in India: the card's count and the latest.
     readSectionNotices(actor, view, `${today.slice(0, 7)}-01`),
+    // This session's shared remarks; this month's when the session can't be read.
+    readSessionStart(actor, view.sessionId).then((start) => readSectionRemarks(actor, view, start ?? `${today.slice(0, 7)}-01`)),
   ]);
   const soon = comingUpFor(calendars, view.classId, today);
   const first = soon[0] ? { name: soon[0].name, datesInWords: datesInWords(soon[0]) } : null;
+  const meeting = nextMeeting(calendars, view.classId, today);
+  const shared = meetings[0] ? { children: meetings[0].children.length, remarks: meetings[0].remarks } : null;
 
   const tests = (results?.subjects ?? []).flatMap((s) => s.tests.map((t) => ({ subject: s.subject, test: t.name, on: t.conductedOn ?? "" })));
   const latest = tests.length > 0 ? tests.reduce((a, b) => (b.on > a.on ? b : a)) : null;
@@ -167,6 +174,12 @@ export default async function SectionPage({ params }: { params: Promise<{ school
           heading={COPY.doingCard(view.label)}
           lead={COPY.doingLead(doing?.average ?? null)}
           line={COPY.doingLine(doing?.average ?? null, doing?.lowest ?? null, attendance.term?.name ?? null, doing?.tests ?? 0)}
+        />
+        <SummaryCard
+          href={`/${school}/classes/sections/${sectionId}/remarks`}
+          heading={COPY.remarksCard}
+          lead={COPY.remarksLead(meetings[0]?.day ?? null)}
+          line={COPY.remarksLine(shared, meeting ? datesInWords(meeting) : null)}
         />
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/teachers`}
