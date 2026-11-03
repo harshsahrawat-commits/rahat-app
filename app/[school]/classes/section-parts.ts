@@ -18,6 +18,7 @@ import { addDays } from "@/lib/attendance/register";
 import type { CalendarDay, DatedCalendar } from "@/lib/calendar/days";
 import { forChildren } from "@/lib/documents/section-cards";
 import { collapseToDays } from "@/lib/parent/attendance";
+import { isUuid } from "@/lib/school/sessions";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { COMING_UP_DAYS } from "../admin/calendar/build";
@@ -37,6 +38,31 @@ export function termToShow(terms: readonly Term[], today: string, asked: string 
   const begun = sorted.filter((t) => t.startsOn <= today);
   const term = begun.find((t) => t.id === asked) ?? begun.find((t) => today <= t.endsOn) ?? begun.at(-1) ?? null;
   return { term, begun, next: sorted.find((t) => t.startsOn > today) ?? null };
+}
+
+/**
+ * The stretch of the session "How it is doing" counts: the whole session when
+ * asked for ("session") or when no term has begun, else the term termToShow
+ * picks. `begun` are the terms to choose from.
+ */
+export function analysisScope(terms: readonly Term[], today: string, asked: string | null): { term: Term | null; begun: Term[] } {
+  const { term, begun } = termToShow(terms, today, asked === "session" ? null : asked);
+  return { term: asked === "session" ? null : term, begun };
+}
+
+/** The term asked for in an address: a term's id, "session" for the whole session, or nothing. */
+export function askedTerm(v: string | string[] | undefined): string | null {
+  const asked = (Array.isArray(v) ? v[0] : v) ?? null;
+  if (asked === "session") return asked;
+  return asked && isUuid(asked) ? asked.toLowerCase() : null;
+}
+
+/** The terms of a session, in order. */
+export async function readSessionTerms(actor: StaffActor, sessionId: string): Promise<Term[]> {
+  const { supabase: db, schoolId } = actor;
+  return (
+    readData(await db.from("session_terms").select("id, name, starts_on, ends_on").eq("school_id", schoolId).eq("session_id", sessionId).order("starts_on")) ?? []
+  ).map((t) => ({ id: t.id, name: t.name, startsOn: t.starts_on, endsOn: t.ends_on }));
 }
 
 /** One child's term: the days the register marked them, and how many of each. */
@@ -118,11 +144,7 @@ export type TermAttendance = TermCounts & {
  */
 export async function readTermAttendance(actor: StaffActor, view: SectionView, today: string, asked: string | null): Promise<TermAttendance> {
   const { supabase: db, schoolId } = actor;
-  const terms = (
-    readData(
-      await db.from("session_terms").select("id, name, starts_on, ends_on").eq("school_id", schoolId).eq("session_id", view.sessionId).order("starts_on"),
-    ) ?? []
-  ).map((t) => ({ id: t.id, name: t.name, startsOn: t.starts_on, endsOn: t.ends_on }));
+  const terms = await readSessionTerms(actor, view.sessionId);
   const { term, begun, next } = termToShow(terms, today, asked);
   if (!term) return { terms: begun, term: null, next, until: null, ...termAttendanceOf(view.children, []) };
   const until = term.endsOn < today ? term.endsOn : today;

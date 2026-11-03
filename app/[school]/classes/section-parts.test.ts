@@ -17,12 +17,15 @@ vi.mock("../calendar-reads", () => ({ schoolCalendars: vi.fn() }));
 import { classesWords } from "./copy";
 import type { SectionView } from "./read";
 import {
+  analysisScope,
+  askedTerm,
   byMonth,
   comingUpFor,
   lowestFirst,
   readSectionNotices,
   readSectionTeachers,
   readSessionStart,
+  readSessionTerms,
   readTermAttendance,
   sectionNoticesOf,
   teachersOf,
@@ -294,6 +297,35 @@ describe("sectionNoticesOf, byMonth and readSectionNotices", () => {
   });
 });
 
+describe("analysisScope, askedTerm and readSessionTerms", () => {
+  it("counts the term asked for, else today's, else the whole session when asked or when none has begun", () => {
+    expect(analysisScope([TERM1, TERM2], TODAY, null)).toEqual({ term: TERM2, begun: [TERM1, TERM2] });
+    expect(analysisScope([TERM1, TERM2], TODAY, "t1").term).toEqual(TERM1);
+    expect(analysisScope([TERM1, TERM2], TODAY, "session")).toEqual({ term: null, begun: [TERM1, TERM2] });
+    // A term not begun can't be asked for: today's is counted.
+    expect(analysisScope([TERM1, TERM2, TERM3], TODAY, "t3").term).toEqual(TERM2);
+    expect(analysisScope([TERM3], TODAY, null)).toEqual({ term: null, begun: [] });
+    expect(analysisScope([], TODAY, null)).toEqual({ term: null, begun: [] });
+  });
+
+  it("takes a term's id or the whole session from the address, and nothing else", () => {
+    expect(askedTerm("session")).toBe("session");
+    expect(askedTerm(S4A.toUpperCase())).toBe(S4A);
+    expect(askedTerm(["session", "x"])).toBe("session");
+    expect(askedTerm("Term II")).toBeNull();
+    expect(askedTerm(undefined)).toBeNull();
+  });
+
+  it("reads the session's terms in order", async () => {
+    const { actor: a, supabase } = actor({
+      "session_terms.select": { data: [{ id: "t1", name: "Term I", starts_on: "2026-04-01", ends_on: "2026-09-30" }] },
+    });
+    expect(await readSessionTerms(a, SESSION)).toEqual([TERM1]);
+    expect(supabase.callsFor("session_terms")).toContainEqual({ table: "session_terms", method: "eq", args: ["session_id", SESSION] });
+    await expect(readSessionTerms(actor({ "session_terms.select": { data: null, error: { message: "boom" } } }).actor, SESSION)).rejects.toThrow();
+  });
+});
+
 describe("comingUpFor", () => {
   const day = (id: string, startsOn: string, endsOn: string, more: Partial<CalendarDay> = {}): CalendarDay => ({
     id,
@@ -369,5 +401,52 @@ describe("the words of the new cards and pages", () => {
     expect(words.noticeReach(1, "4-A")).toBe("Reached 1 family in 4-A");
     expect(words.noticeDone(20, 32, "14 November 2026")).toBe("20 of 32 done · deadline 14 November 2026");
     expect(words.noticeFrom("Anita Rao", "Parents of 4-A", "3 November 2026 at 4:10 pm")).toBe("From Anita Rao, to Parents of 4-A · 3 November 2026 at 4:10 pm");
+  });
+
+  it("sum up how the Section is doing, as the approved mock-up words it", () => {
+    expect(words.doingCard("4-A")).toBe("How 4-A is doing");
+    expect(words.doingLead(75)).toBe("75% on average");
+    expect(words.doingLead(null)).toBe("No marks yet");
+    expect(words.doingLine(75, { subject: "Mathematics", average: 64 }, "Term II", 14)).toBe("Lowest: Mathematics, 64%");
+    expect(words.doingLine(75, null, "Term II", 3)).toBe("Term II · 3 tests");
+    expect(words.doingLine(null, null, "Term II", 0)).toBe("Term II · a test counts once it's published");
+    expect(words.doingLine(null, null, null, 0)).toBe("This session · a test counts once it's published");
+    expect(words.passMarkIs(33)).toBe("Pass mark 33%, as set in School set-up.");
+    expect(words.doingScope("Term II", 14, 5, { subject: "Mathematics", average: 64 })).toBe("Term II, across 14 tests in 5 subjects · lowest: Mathematics, 64%");
+    expect(words.doingScope(null, 1, 1, null)).toBe("This session, across 1 test in 1 subject");
+    expect(words.doingBelow(7)).toBe("7 children are below the pass mark in at least one subject.");
+    expect(words.doingBelow(1)).toBe("1 child is below the pass mark in at least one subject.");
+    expect(words.doingBelow(0)).toBe("No child is below the pass mark in any subject.");
+    expect(words.subjectLine(2, 0)).toBe("2 tests · none below the pass mark");
+    expect(words.subjectLine(3, 1)).toBe("3 tests · 1 child below the pass mark");
+    expect(words.subjectLine(3, 6)).toBe("3 tests · 6 children below the pass mark");
+    expect(words.subjectLine(3, null)).toBe("3 tests");
+  });
+
+  it("sum up one subject and one test", () => {
+    expect(words.subjectTitle("Mathematics", "4-A")).toBe("Mathematics in 4-A");
+    expect(words.subjectFacts("Term II", ["Arjun Mehta"], 33)).toBe("Term II · taught by Arjun Mehta · pass mark 33%");
+    expect(words.subjectFacts(null, ["Arjun Mehta", "Neha Sharma"], null)).toBe("Whole session · taught by Arjun Mehta and Neha Sharma");
+    expect(words.subjectScope(3, 71, 58)).toBe("Across 3 tests · 71% in the first, 58% in the latest");
+    expect(words.subjectScope(1, null, null)).toBe("Across 1 test");
+    expect(words.subjectBelow(6)).toBe("6 children are below the pass mark across these tests.");
+    expect(words.heldOn("30 October 2026", "25")).toBe("Held on 30 October 2026 · out of 25");
+    expect(words.testLine("24", "3.5", 5, 2)).toBe("Highest 24, lowest 3.5 · 5 below the pass mark · 2 absent");
+    expect(words.testLine("10", "2", null, 0)).toBe("Highest 10, lowest 2");
+    expect(words.testLine(null, null, 0, 3)).toBe("No marks to count · 3 absent");
+    expect(words.testTitle("Mathematics", "Unit Test 4")).toBe("Mathematics, Unit Test 4");
+    expect(words.testFacts("30 October 2026", "25", 32, 2, 33)).toBe("Held on 30 October 2026 · out of 25 · 32 children marked · 2 absent · pass mark 33%");
+    expect(words.testFacts(null, "10", 1, 0, null)).toBe("Out of 10 · 1 child marked");
+    expect(words.band(0, 20)).toBe("Under 20%");
+    expect(words.band(20, 40)).toBe("20 to 40%");
+    expect(words.band(80, 100)).toBe("80% or more");
+    expect(words.bandMarks("0", "5", true)).toBe("under 5 marks");
+    expect(words.bandMarks("5", "10", false)).toBe("5 to 10 marks");
+    expect(words.belowTestHint(5, 33, "8.25", "25")).toBe("5 children got under 33%, which is under 8.25 of 25. By roll number.");
+    expect(words.belowTestHint(0, 33, "8.25", "25")).toBe("No child got under 33%, which is 8.25 of 25.");
+    expect(words.absentList([words.absentName("Meera Joshi", "18"), words.absentName("Vivaan Singh", "30")])).toBe(
+      "Absent: Meera Joshi (roll 18) and Vivaan Singh (roll 30).",
+    );
+    expect(words.absentList(["A", "B", "C"])).toBe("Absent: A, B and C.");
   });
 });

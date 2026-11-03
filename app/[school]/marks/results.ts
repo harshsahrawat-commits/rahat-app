@@ -30,7 +30,12 @@ export type ResultTest = {
   name: string;
   conductedOn: string | null;
   maxMarks: number;
+  /** The class average from the database (test_average); null below five marks, or when it wasn't asked for. */
   average: number | null;
+  /** The term the teacher put the test in; a test with none counts in the term its date falls in (testInTerm). */
+  termId: string | null;
+  /** The subject of the test's group, which the Section's "How it is doing" pages are addressed by. */
+  subjectId: string | null;
 };
 
 export type ResultSubject = { subject: string; tests: ResultTest[] };
@@ -92,7 +97,7 @@ async function averages(actor: StaffActor, testIds: readonly string[]): Promise<
 }
 
 /** The subject of each group named. */
-async function subjectsOfGroups(actor: StaffActor, groupIds: readonly string[]): Promise<Map<string, string>> {
+async function subjectsOfGroups(actor: StaffActor, groupIds: readonly string[]): Promise<Map<string, { id: string; name: string }>> {
   if (groupIds.length === 0) return new Map();
   const { supabase, schoolId } = actor;
   const [groups, subjectsRes] = await Promise.all([
@@ -104,7 +109,7 @@ async function subjectsOfGroups(actor: StaffActor, groupIds: readonly string[]):
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
   ]);
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
-  return new Map(groups.flat().map((g) => [g.id, subjectName.get(g.subject_id) ?? ""] as const));
+  return new Map(groups.flat().map((g) => [g.id, { id: g.subject_id, name: subjectName.get(g.subject_id) ?? "" }] as const));
 }
 
 /** A Section's label, or null when the address names no Section of the school. */
@@ -121,8 +126,12 @@ export async function readSectionLabel(actor: StaffActor, sectionId: string): Pr
   return sectionLabel({ name: section.class_levels.name, shortName: section.class_levels.short_name }, section.name);
 }
 
-/** A Section's published results, or null when the address names no Section of the school. */
-export async function readSectionResults(actor: StaffActor, sectionId: string): Promise<SectionResults | null> {
+/**
+ * A Section's published results, or null when the address names no Section of
+ * the school. `averages: false` skips the class averages (one call per test)
+ * for a page that works out its own from the marks.
+ */
+export async function readSectionResults(actor: StaffActor, sectionId: string, opts: { averages?: boolean } = {}): Promise<SectionResults | null> {
   const { supabase, schoolId } = actor;
   const label = await readSectionLabel(actor, sectionId);
   if (label === null) return null;
@@ -149,7 +158,7 @@ export async function readSectionResults(actor: StaffActor, sectionId: string): 
       : (readData(
           await supabase
             .from("assessments")
-            .select("id, name, conducted_on, max_marks, teaching_group_id")
+            .select("id, name, conducted_on, max_marks, teaching_group_id, term_id")
             .eq("school_id", schoolId)
             .in("teaching_group_id", groupIds)
             .not("published_at", "is", null)
@@ -176,10 +185,12 @@ export async function readSectionResults(actor: StaffActor, sectionId: string): 
           ),
         ).then((pieces) => pieces.flat()),
     subjectsOfGroups(actor, [...new Set(tests.map((t) => t.teaching_group_id))]),
-    averages(
-      actor,
-      tests.map((t) => t.id),
-    ),
+    opts.averages === false
+      ? Promise.resolve(new Map<string, number | null>())
+      : averages(
+          actor,
+          tests.map((t) => t.id),
+        ),
   ]);
 
   const marks = new Map<string, Map<string, MarkValue>>();
@@ -190,10 +201,19 @@ export async function readSectionResults(actor: StaffActor, sectionId: string): 
   }
   const bySubject = new Map<string, ResultTest[]>();
   for (const t of tests) {
-    const subject = subjectOf.get(t.teaching_group_id) ?? "";
+    const of = subjectOf.get(t.teaching_group_id);
+    const subject = of?.name ?? "";
     bySubject.set(subject, [
       ...(bySubject.get(subject) ?? []),
-      { id: t.id, name: t.name, conductedOn: t.conducted_on, maxMarks: Number(t.max_marks), average: average.get(t.id) ?? null },
+      {
+        id: t.id,
+        name: t.name,
+        conductedOn: t.conducted_on,
+        maxMarks: Number(t.max_marks),
+        average: average.get(t.id) ?? null,
+        termId: t.term_id,
+        subjectId: of?.id ?? null,
+      },
     ]);
   }
   const subjects = [...bySubject.entries()]
@@ -224,7 +244,7 @@ export async function readChildResults(actor: StaffActor, studentId: string): Pr
           readData(
             await supabase
               .from("assessments")
-              .select("id, name, conducted_on, max_marks, teaching_group_id")
+              .select("id, name, conducted_on, max_marks, teaching_group_id, term_id")
               .eq("school_id", schoolId)
               .in("id", ids)
               .not("published_at", "is", null)
@@ -248,7 +268,9 @@ export async function readChildResults(actor: StaffActor, studentId: string): Pr
       conductedOn: t.conducted_on,
       maxMarks: Number(t.max_marks),
       average: average.get(t.id) ?? null,
-      subject: subjectOf.get(t.teaching_group_id) ?? "",
+      termId: t.term_id,
+      subjectId: subjectOf.get(t.teaching_group_id)?.id ?? null,
+      subject: subjectOf.get(t.teaching_group_id)?.name ?? "",
       mark: markValue(markOf.get(t.id)),
     }))
     .sort(

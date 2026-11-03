@@ -158,17 +158,21 @@ describe("the pages Quick links can name", () => {
     }
   });
 
-  it("are every page but Home, a page whose name is in the address, page not found, and one Workspace document", () => {
+  it("are every page but Home, a page whose name is in the address, page not found, one Workspace document, and a page about two records", () => {
     // A visit to a document keeps no record of which document it was, so it cannot be pinned.
     const unpinnable = [...pages].filter((screen) => !canPin(screen, screen.includes("Id]") ? id(1) : null)).sort();
     // A report card stage's page, like an admin area, is named by the part of its address that changes; so is one
     // of the school's documents in School set-up ("Show Rahat your document"), and School set-up is not pinned.
+    // A subject's or a test's page of how a Section is doing names the Section and the subject or test, and a
+    // Quick link holds one record (hrefFor).
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
       "/admin/[area]",
       "/admin/documents/report-cards/[stage]",
       "/admin/documents/school-documents/[layoutId]",
+      "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
+      "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/workspace/[documentId]",
     ]);
   });
@@ -188,6 +192,7 @@ describe("the pages Quick links can name", () => {
     expect(titleAbout("/classes/sections/[sectionId]/teachers", "4-A")).toBe("Teachers of 4-A");
     expect(titleAbout("/classes/sections/[sectionId]/coming-up", "4-A")).toBe("Coming up for 4-A");
     expect(titleAbout("/classes/sections/[sectionId]/notices", "4-A")).toBe("Notices to 4-A's families");
+    expect(titleAbout("/classes/sections/[sectionId]/analytics", "4-A")).toBe("How 4-A is doing");
     expect(SCREEN_TITLES["/admissions"]).toBe("Applications");
   });
 });

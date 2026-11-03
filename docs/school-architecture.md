@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-03 at 4e81771
+verified: 2026-11-03 at 73bc421
 ---
 
 # How Rahat understands a school
@@ -664,8 +664,11 @@ default:
 - the pass mark (none until set).
 
 Step 3 stores all three. The words are used in School set-up at once, and on
-the other staff screens as they are rebuilt from step 5. Nothing uses the pass
-mark until step 6, so until then the results pages keep their own lines.
+the other staff screens as they are rebuilt from step 5. Since 3 November 2026
+the pass mark draws the line on a Section's "How it is doing" pages in Classes
+(`lib/marks/section-analytics.ts`), and no line while none is set; step 6 puts
+the reviewed scheme for the Class, subject and session in its place where one
+applies.
 
 More settings are added as they are needed.
 
@@ -796,7 +799,7 @@ them through dated versions. Current storage and planned enforcement differ.
 | A timeless board subject scheme | CBSE schemes and transitional provisions change by Class, course and session. | Dated requirements constrain Class/session offerings and individual choices; school labels remain separate. |
 | PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
 | Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Since step 5a, parts of assessment come from a list the school can extend. |
-| A universal pass mark | One percentage cannot express all subject components, school promotion criteria and board results. Code still uses 40% and 33% ([part 15](#15-the-transition)). | Reviewed scoped schemes; the existing scalar cannot override mandatory requirements. See the unresolved source interpretation in the configuration model. |
+| A universal pass mark | One percentage cannot express all subject components, school promotion criteria and board results. Until step 6, a Section's "How it is doing" pages draw the school's own single pass mark, and none while it is unset ([part 15](#15-the-transition)). | Reviewed scoped schemes; the existing scalar cannot override mandatory requirements. See the unresolved source interpretation in the configuration model. |
 | A universal attendance threshold for all Classes and years | The checked 4 August 2025 circular reiterates 75% for Class X/XII board eligibility in 2025–26, with a shortage process. | [Configuration foundation F4](school-configuration-model.md#the-five-cbse-foundations): versioned eligibility rules and authority decisions; preserve actual attendance and submitted evidence. |
 | One report-card format | Required content and permitted layouts depend on the applicable scheme. | School templates within applicable requirements, with stable issued versions. |
 | "The next Class is this Class plus one" | Children repeat, and whether a child in Classes I to VIII can be held back depends on the state. The school orders its own Classes. | Chosen for each child at promotion |
@@ -866,7 +869,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, a "Who teaches what" screen, and a Staff screen where the admin adds staff | Yes, with the owner's approval | Done, both on the live system since 30 September 2026. 4a (PR #178): the school's own kinds of account, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere ([staff-kinds.md](staff-kinds.md)). 4b (PR #179): teaching groups made by Rahat for every subject taught to a whole Section and by the admin for the rest, teaching assignments, Class teachers and the school's other responsibilities on the Staff screen, and the "Who teaches what" screen (migration `20260930120000_teaching_groups_and_responsibilities.sql`) |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens, one page at a time, each page with the database change it needs; 5c, the database tidy-up (#47) | 5a done (PR #195, migration `20261001120000_records_on_sections.sql`): admissions, places, subject memberships, attendance and tests on the new model, the old class tables and pages removed. 5b's first page, the attendance register and the home page that leads to it (PR #199, migration `20261001150000_attendance_by_any_teacher.sql`). 5c not started |
-| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace the built-in pass mark (40% in results analysis); the existing scalar alone is insufficient. Exports use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
+| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace the school's single pass mark, which draws the line on a Section's "How it is doing" pages; the existing scalar alone is insufficient. Exports use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
 | 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with six sessions of history (2021-22 through 2026-27; the sixth, the real current session, added by the founder on 15 October 2026, with records stopping on 31 March 2027). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
 | 9 | The first admin account or accounts on the live system | Yes: one data change, with the owner's approval | Not started |
@@ -1100,9 +1103,9 @@ signed-in people, and run Supabase's advisor again (#47).
 
 **Step 6**
 
-- **The applicable pass decision.** Replace both built-in pass marks, including
-  every sentence with "40%" written into it (the analysis heading and empty
-  message), using the reviewed scheme for the Class, subject and session (#82).
+- **The applicable pass decision.** Replace the school's single pass mark on a
+  Section's "How it is doing" pages in Classes with the reviewed scheme for the
+  Class, subject and session (#82).
   A school setting cannot override a mandatory requirement. Do not draw a pass
   line where the required scheme is unresolved; keep raw scores available.
 - **Exported marks files say what they are.** The Excel file gets a title row
@@ -1448,9 +1451,10 @@ brackets, what replaced it.
   test or child that holds records cannot be deleted.)*
 - **Two different pass marks are built in:** 40% on the results-analysis page
   and 33% in the remark drafter. *(Step 3 lets the admin store the school's pass
-  mark; nothing reads it until step 6. Both pages left with the old class
-  pages in step 5a; the results analysis returns in 5b with its line until
-  step 6, and the remark drafter was retired on 30 October 2026.)*
+  mark. Both pages left with the old class pages in step 5a; the results
+  analysis returned on 3 November 2026 as a Section's "How it is doing" pages
+  in Classes, which draw the school's own pass mark and no line while none is
+  set, and the remark drafter was retired on 30 October 2026.)*
 - **The session is assumed to start in April** when Rahat suggests the current
   year. *(Step 3's sessions carry the school's own dates. Step 5a retired the
   old new-class form and the April guess with it.)*

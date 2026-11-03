@@ -126,7 +126,7 @@ export const ADMIN_COPY = {
       subjectsWithoutTeacher: (n: number) =>
         n === 0 ? "every subject has a teacher" : n === 1 ? "1 subject without a teacher" : `${n} subjects without a teacher`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
-      passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
+      passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%`),
       letterhead: (layout: string) => `Letterhead: ${layout}`,
       font: (name: string) => `Font: ${name}`,
       prefix: (prefix: string | null) => (prefix ? `Numbers begin ${prefix}` : "No number prefix yet"),

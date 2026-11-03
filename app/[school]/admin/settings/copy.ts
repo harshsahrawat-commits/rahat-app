@@ -4,12 +4,13 @@
  * pass mark. The actions in app/actions/setup-settings.ts return these too, so
  * a refusal reads the same wherever it is shown.
  *
- * HONEST ABOUT WHAT A SETTING DOES TODAY. In step 3 only School set-up reads
- * the words for Class and Section, and nothing reads the pass mark: the
- * results pages still use their own built-in 40% and 33% until step 6
- * rebuilds them. Nothing reads the board or the UDISE code either; the
- * school's name is shown to parents. The notes below say exactly that, and
- * must change when it stops being true.
+ * HONEST ABOUT WHAT A SETTING DOES TODAY. The words for Class and Section
+ * name them on the staff screens rebuilt since step 5. The pass mark draws
+ * the line on a Section's "How it is doing" pages in Classes, for the
+ * principal and the admin (3 November 2026), and no line while none is set.
+ * Nothing reads the board or the UDISE code; the school's name is shown to
+ * parents. The notes below say exactly that, and must change when it stops
+ * being true.
  */
 
 import type { Terms } from "@/lib/terms";
@@ -99,7 +100,7 @@ export function settingsCopy(t: Terms) {
       hint: "A whole number from 1 to 100, as a percentage.",
       /** Beside the box; hidden from screen readers, as the hint says it. */
       suffix: "%",
-      note: "Rahat does not use this yet. Results pages will use it once they are built, and show no pass line while none is set.",
+      note: `The principal and you see it as the pass line on each ${t.Section}'s "How it is doing" page in ${t.Classes}. While none is set, no pass line is shown.`,
       remove: "Remove the pass mark",
       removing: "Removing…",
       removed: "Pass mark removed.",

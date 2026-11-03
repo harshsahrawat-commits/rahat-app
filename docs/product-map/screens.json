@@ -1698,7 +1698,7 @@
     "Subjects status: 'No subjects yet', or '12 subjects \u00b7 10 of 15 Classes have subjects for 2026-27'",
     "Staff status: '1 staff member' or '24 staff', plus '3 without a sign-in' when any",
     "Who teaches what status: 'No current session chosen', 'no Sections in 2026-27 yet', or '28 of 30 Sections have a Class teacher \u00b7 4 subjects without a teacher' (or 'every subject has a teacher'). Both count today: a Class teacher or teacher whose end date is still ahead counts until that day, and one who has left the school does not",
-    "Settings status: 'Words: Class and Section \u00b7 Pass mark 33%, not used yet' or 'Pass mark not set'",
+    "Settings status: 'Words: Class and Section \u00b7 Pass mark 33%' or 'Pass mark not set'",
     "Welcome guide status: 'Nothing written yet' or '3 of 4 parts written', plus 'book lists for 5 of 15 Classes' once the school has Classes",
     "A closing note: 'Your staff see what you set up here, on their home page and in the attendance register.'",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
@@ -3084,7 +3084,7 @@
     "'Class, Grade or Standard': a choice of the school's word, a preview of how School set-up will read, and 'Also rename \u2026' to rename Classes named with the old word (with a note if unticked)",
     "'Section or Division': a choice of the word, with a preview; labels such as IV-A stay as they are",
     "Both word cards: 'These words show in School set-up and on your staff's home page.'",
-    "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that Rahat does not use it yet",
+    "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that the principal and the admin see it as the pass line on each Section's 'How it is doing' page in Classes, with no pass line while none is set",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -8046,13 +8046,14 @@
    "route": "/[school]/classes/sections/[sectionId]",
    "name": "A Section in Classes",
    "area": "Staff",
-   "purpose": "Everything about one Section for the principal and the admin, a summary card for each part, each card opening the whole part (the owner, 3 November 2026: 'just have the heading of the card with a summary of what it is. Then one can click on it and view the entire thing inside'). It holds today's attendance, attendance this term, report cards, results, teachers, the notices its families were sent, what is coming up and the children; remarks and how the class is doing follow.",
+   "purpose": "Everything about one Section for the principal and the admin, a summary card for each part, each card opening the whole part (the owner, 3 November 2026: 'just have the heading of the card with a summary of what it is. Then one can click on it and view the entire thing inside'). It holds today's attendance, attendance this term, report cards, results, how the Section is doing in its marks, teachers, the notices its families were sent, what is coming up and the children; remarks follow.",
    "shows": [
     "The trail 'Classes \u203a Class 4 \u203a 4-A', the heading '4-A' and 'Class teacher: Anita Rao \u00b7 32 children'",
     "Summary cards, each with its heading, one big line and one small line, the whole card a link: 'Today's attendance' ('28 present' and '2 absent, 2 on leave, taken by Anita Rao'; '10 of 32 marked'; 'Not taken yet'; 'No school today'; 'Who is present, absent or on leave')",
     "'Attendance this term': '94% present' and 'Term II so far \u00b7 register taken on 38 days' ('Term I \u00b7 \u2026' once the term is over); 'Not taken yet'; before the first term begins, 'No term yet' and 'Term III starts on 1 January 2027', or 'No terms are set for this session yet'",
     "'Report cards' for whoever issues them: '3 waiting for you' in wine and 'Term II \u00b7 28 issued \u00b7 1 sent back'; '28 issued'; 'None sent yet'; 'No term is set for this session yet'",
     "'Results': '5 subjects, 19 tests' and 'Latest: Mathematics, Unit test 3'; 'None published yet' and 'A test shows once its teacher publishes it'",
+    "'How 4-A is doing': this term's average over every published mark, each a share of its test's full marks, such as '75% on average', and 'Lowest: Mathematics, 64%' when two subjects or more have marks, else 'Term II \u00b7 3 tests'; 'No marks yet' and 'Term II \u00b7 a test counts once it's published'",
     "'Teachers': '7 teachers' and '8 subjects, each with a teacher' or '8 subjects \u00b7 2 without a teacher'; 'None set yet' and 'The admin sets who teaches what in School set-up'",
     "'Notices to families': how many notices reached the families of the Section's children this month, such as '3 this month' and 'Latest: Science fair on Friday'; 'None this month' and 'What its families were told, newest first'",
     "'Coming up': the next day in the school calendar for the Class or the whole school in the next 30 days, such as 'Diwali break' and '1 to 5 November 2026 \u00b7 2 more in 30 days'; 'Nothing in 30 days' and 'From the school calendar'",
@@ -8079,56 +8080,62 @@
      "label": "Today's attendance",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:132"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:139"
     },
     {
      "label": "Attendance this term",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:138"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:145"
     },
     {
      "label": "Report cards",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Whoever issues report cards (the principal and the admin)",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:145"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:152"
     },
     {
      "label": "Results",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:153"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:160"
+    },
+    {
+     "label": "How 4-A is doing",
+     "to": "/[school]/classes/sections/[sectionId]/analytics",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:166"
     },
     {
      "label": "Teachers",
      "to": "/[school]/classes/sections/[sectionId]/teachers",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:159"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:172"
     },
     {
      "label": "Notices to families",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:165"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:178"
     },
     {
      "label": "Coming up",
      "to": "/[school]/classes/sections/[sectionId]/coming-up",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:171"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:184"
     },
     {
      "label": "Children",
      "to": "/[school]/classes/sections/[sectionId]/children",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:177"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:190"
     },
     {
      "label": "[a summary card]",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:58",
-     "toNote": "each card opens its part: today's attendance, attendance this term, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:61",
+     "toNote": "each card opens its part: today's attendance, attendance this term, how the Section is doing, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
     },
     {
      "label": "Back to your home page",
@@ -8177,8 +8184,8 @@
       "principal"
      ],
      "result": "opens",
-     "note": "The admin and the Principal kind (seesClasses), for any Section of the school. Every card is read through their own sign-in; the report cards' card shows to whoever issues them (issuesCards), and the notices' card counts every notice, since the principal and the admin read every notice of the school (migration 20261103230000)",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:96",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school. Every card is read through their own sign-in; the report cards' card shows to whoever issues them (issuesCards), and the notices' card counts every notice, since the principal and the admin read every notice of the school (migration 20261103230000); the marks' cards count the published tests and marks their sign-in reads, every one for both",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:100",
      "text": "readSectionView(actor, sectionId, today),"
     },
     {
@@ -8190,7 +8197,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:80",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:84",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -8824,6 +8831,365 @@
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
      "at": "app/[school]/classes/sections/[sectionId]/notices/page.tsx:54",
+     "text": "if (!seesClasses(actor.role)) {"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/classes/sections/[sectionId]/analytics",
+   "name": "How a Section is doing, across all subjects, in Classes",
+   "area": "Staff",
+   "purpose": "The whole of the 'How 4-A is doing' card on a Section's page in Classes (the owner, 3 November 2026: 'the class's performance across all subjects, across one subject, or across one particular exam or assignment'; the approved mock-up): the Section's average over the published marks of a term or the whole session, its lowest subject and how many children are below the school's own pass mark, then a card for each subject.",
+   "shows": [
+    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a How 4-A is doing', the heading 'How 4-A is doing' and 'From the marks teachers have published. Each average counts every mark as a share of its test's full marks; a child who was absent isn't counted.' with 'Pass mark 33%, as set in School set-up.', or 'No pass mark is set in School set-up, so no child is counted as below one.'",
+    "Chips for each term begun and 'Whole session', the one shown filled; the term today falls in comes first, or the one just over between two terms, and the whole session when none has begun",
+    "'75% on average', 'Term II, across 14 tests in 5 subjects \u00b7 lowest: Mathematics, 64%' and, with a pass mark set, '7 children are below the pass mark in at least one subject.' (a child is below it in a subject when their marks in it average under it)",
+    "'Subjects': a card for each, such as 'Mathematics', '64% on average' with a wine bar, and '3 tests \u00b7 6 children below the pass mark' ('3 tests' with no pass mark set; 'No marks to count yet' when every child was absent)",
+    "None: 'No tests have been published for Term II yet.' and 'A test counts here once its teacher publishes it.'",
+    "Only the children in the Section today are counted, as on its Results page",
+    "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
+    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "The side menu, where 'Classes' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Classes (the trail)",
+     "to": "/[school]/classes",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Class 4 (the trail)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "4-A (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Term I, Term II, Whole session (the chips)",
+     "to": "/[school]/classes/sections/[sectionId]/analytics",
+     "when": null,
+     "at": "app/[school]/classes/TermChips.tsx:22",
+     "toNote": "?term=<a term> or ?term=session"
+    },
+    {
+     "label": "[a subject's card]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/page.tsx:126",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in: the admin sees every published test and its marks, and so does a principal who leads the whole school (row-level security, #64)",
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/page.tsx:76",
+     "text": "const [view, results] = await Promise.all([readSectionView(actor, sectionId, today), readSectionResults(actor, sectionId, { averages: false })]);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/page.tsx:62",
+     "text": "if (!seesClasses(actor.role)) {"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
+   "name": "How a Section is doing in one subject, in Classes",
+   "area": "Staff",
+   "purpose": "One subject of 'How 4-A is doing', for the term chosen there or the whole session: its average, how it moved from the first test to the latest, each test in the order it was held, and the children whose marks in it average under the school's pass mark.",
+   "shows": [
+    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a How 4-A is doing \u203a Mathematics', the heading 'Mathematics in 4-A' and 'Term II \u00b7 taught by Arjun Mehta \u00b7 pass mark 33%'",
+    "'64% on average', 'Across 3 tests \u00b7 71% in the first, 58% in the latest' ('Across 1 test') and, with a pass mark set, '6 children are below the pass mark across these tests.'",
+    "'Tests, in the order they were held': each test's name as a link, 'Held on 30 October 2026 \u00b7 out of 25', 'Highest 24, lowest 3.5 \u00b7 5 below the pass mark \u00b7 2 absent', and '58% on average' with a wine bar",
+    "With a pass mark set, 'Below the pass mark': 'Children whose Mathematics marks here average under 33%, by roll number.', each with 'Roll 9', their name as a link and '22% on average'; or 'No child's Mathematics marks here average under 33%.'",
+    "None in the term chosen: 'No Mathematics tests have been published for Term II yet.' and 'A test counts here once its teacher publishes it.'",
+    "A subject the Section has no published test of, a Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
+    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "The side menu, where 'Classes' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Classes (the trail)",
+     "to": "/[school]/classes",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Class 4 (the trail)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "4-A (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "How 4-A is doing (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]/analytics",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "[a test's name]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]/page.tsx:130"
+    },
+    {
+     "label": "[a child's name] (below the pass mark)",
+     "to": "/[school]/students/[studentId]",
+     "when": "A pass mark is set",
+     "at": "app/[school]/classes/ChildList.tsx:16"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in: the admin sees every published test and its marks, and so does a principal who leads the whole school (row-level security, #64)",
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]/page.tsx:80",
+     "text": "readSectionView(actor, sectionId, today),"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]/page.tsx:64",
+     "text": "if (!seesClasses(actor.role)) {"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]",
+   "name": "How a Section did in one test, in Classes",
+   "area": "Staff",
+   "purpose": "One test of 'How 4-A is doing' (the owner: 'across one particular exam or assignment'): the class average, the middle mark, the highest and lowest, how the marks spread over five bands, the children under the school's pass mark and who was absent.",
+   "shows": [
+    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a How 4-A is doing \u203a Mathematics \u203a Unit Test 4', the heading 'Mathematics, Unit Test 4' and 'Held on 30 October 2026 \u00b7 out of 25 \u00b7 32 children marked \u00b7 2 absent \u00b7 pass mark 33%'",
+    "'Class average' '14.5 of 25' with '58%', 'Middle mark' '15 of 25' with 'Half the class got 15 or more', 'Highest' '24 of 25' with '96%', 'Lowest' '3.5 of 25' with '14%'",
+    "'How the marks spread': 'Children in each band, out of the 32 who were marked. A mark on the line between two bands counts in the higher one.', a wine bar for each band with its count: 'Under 20%' ('under 5 marks'), '20 to 40%' ('5 to 10 marks'), '40 to 60%', '60 to 80%', '80% or more' ('20 to 25 marks')",
+    "With a pass mark set, 'Below the pass mark': '5 children got under 33%, which is under 8.25 of 25. By roll number.', each with 'Roll 3', their name as a link and '7 of 25'; or 'No child got under 33%, which is 8.25 of 25.'",
+    "'Absent: Meera Joshi (roll 18) and Vivaan Singh (roll 30).' and 'See every child's mark in Results'",
+    "No marks at all: 'This test has no marks to count yet.'",
+    "A test that isn't one of the Section's published tests, a Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
+    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "The side menu, where 'Classes' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Classes (the trail)",
+     "to": "/[school]/classes",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Class 4 (the trail)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "4-A (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "How 4-A is doing (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]/analytics",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Mathematics (the trail)",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
+     "when": "A test of a subject",
+     "at": "app/[school]/classes/Crumbs.tsx:18",
+     "toNote": "the subject's page for the term the test counts in"
+    },
+    {
+     "label": "[a child's name] (below the pass mark)",
+     "to": "/[school]/students/[studentId]",
+     "when": "A pass mark is set",
+     "at": "app/[school]/classes/ChildList.tsx:16"
+    },
+    {
+     "label": "See every child's mark in Results",
+     "to": "/[school]/marks/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:171"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:136",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in: the admin sees every published test and its marks, and so does a principal who leads the whole school (row-level security, #64)",
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:73",
+     "text": "const [view, results] = await Promise.all([readSectionView(actor, sectionId, today), readSectionResults(actor, sectionId, { averages: false })]);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:59",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
