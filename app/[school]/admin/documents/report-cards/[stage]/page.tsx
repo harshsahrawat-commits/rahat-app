@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { isAdminOf, requireAdminSchool } from "@/app/[school]/admin/guard";
+import { todayInIndia } from "@/lib/attendance/register";
+import { readCardTerms } from "@/lib/documents/card-records";
 import type { Unplaced } from "@/lib/documents/example-layout";
 import { HPC_STAGE_INFO, hpcLayoutBody, isHpcStage } from "@/lib/documents/hpc";
 import { sameDocument } from "@/lib/documents/editor/schema";
@@ -18,7 +20,9 @@ import CardEditor, { type CardVersion, type Shown } from "./CardEditor";
 // Rahat's card until one is chosen; with a draft it opens the draft to
 // change, saved as the admin types; ?version= shows an earlier version. The
 // Versions list says which versions from Rahat's card carry the school's
-// changes.
+// changes. The page can also show the card filled in for a child and a term
+// of the current session (pull request 9, part 2), whose records CardFill
+// asks for through app/actions/setup-card-fill.ts.
 // This server page only reads; CardEditor saves through
 // app/actions/setup-layouts.ts, and "Show Rahat your card" reads the
 // school's own card through app/actions/setup-examples.ts.
@@ -48,7 +52,11 @@ export default async function ReportCardPage({
   const words = documentsCopy().cards;
   const supabase = await createClient();
 
-  const [look, layouts] = await Promise.all([readDocumentLook(supabase, found.id), readReportCardLayouts(supabase, found.id)]);
+  const [look, layouts, terms] = await Promise.all([
+    readDocumentLook(supabase, found.id),
+    readReportCardLayouts(supabase, found.id),
+    readCardTerms(supabase, found.id, todayInIndia()),
+  ]);
   const mine = layouts.find((l) => l.stage === stage)!;
   const asked = typeof version === "string" ? mine.versions.find((v) => v.id === version) : undefined;
 
@@ -104,6 +112,8 @@ export default async function ReportCardPage({
       versions={versions}
       unplaced={unplaced}
       example={example}
+      terms={terms.terms}
+      firstTerm={terms.first}
       font={look.font}
       letterhead={look.letterhead}
     />

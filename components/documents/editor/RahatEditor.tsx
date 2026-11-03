@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
+import { NoRecordWords } from "@/lib/documents/editor/no-record";
 import { PlaceMarks, placeRange, placesKey, type PlaceMark } from "@/lib/documents/editor/places";
 import { openingSelection } from "@/lib/documents/editor/opening";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
@@ -123,7 +124,7 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
 
   const editor = useEditor({
     // The letterhead is drawn as the page opened; a change in School set-up shows on the next opening.
-    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights, PlaceMarks],
+    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights, PlaceMarks, NoRecordWords],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.

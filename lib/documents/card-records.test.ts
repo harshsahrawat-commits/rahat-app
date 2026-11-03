@@ -1,0 +1,282 @@
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { readCardRecords, readCardTerms } from "./card-records";
+
+/**
+ * One child's records for a term, as a report card prints them (pull request
+ * 9, part 2), with the database mocked: what each read asks for, and how the
+ * answers become the card's records. The term's place is the one held during
+ * it; attendance counts the days marked until the term's end (or today); a
+ * subject's tests are added up out of their total with CBSE's grade, an
+ * absence counted as nothing; the newest remark of the term is the one
+ * printed; the confirmed parents come first, else the admission's names. Who
+ * may read which records (the admin, every child; published marks only) is
+ * the database's own rule, proven in the RLS suite.
+ */
+
+type Db = Parameters<typeof readCardRecords>[0];
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const TERM = "11111111-0000-4000-8000-000000000001";
+const CHILD = "22222222-0000-4000-8000-000000000001";
+const MATHS = "33333333-0000-4000-8000-000000000001";
+const ENGLISH = "33333333-0000-4000-8000-000000000002";
+const HINDI = "33333333-0000-4000-8000-000000000003";
+
+const TERM_ROW = { id: TERM, name: "Term 1", starts_on: "2026-04-01", ends_on: "2026-09-30", session_id: "sess-1" };
+
+function responses(overrides: MockResponses = {}): MockResponses {
+  return {
+    "session_terms.select": { data: TERM_ROW },
+    "academic_sessions.select": { data: { name: "2026-27" } },
+    "students.select": { data: { full_name: "Aarav Sharma", admission_no: "NG-2019-0142" } },
+    // The date of birth and the admission's parents come only through child_record (#64, #513).
+    "rpc.child_record": {
+      data: [
+        {
+          student_id: CHILD,
+          sees_details: true,
+          date_of_birth: "2014-03-12",
+          sees_family: true,
+          father_name: "Rohit Sharma",
+          mother_name: "Meera Sharma",
+        },
+      ],
+    },
+    "enrollments.select": {
+      data: [
+        // A place in the next term only, and the place held during Term 1.
+        { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
+        { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
+      ],
+    },
+    "sections.select": { data: { name: "B", class_levels: { name: "Class 6", short_name: "6" } } },
+    "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Ritu Sharma" } }] },
+    "staff.select": { data: [{ full_name: "Anita Rao" }] },
+    "student_guardians.select": {
+      data: [
+        { relation: "father", is_primary_contact: false, guardians: { full_name: "Rohit Sharma" } },
+        { relation: "mother", is_primary_contact: true, guardians: { full_name: "Meera Sharma" } },
+      ],
+    },
+    "attendance.select": {
+      data: [
+        { day: "2026-07-01", status: "present" },
+        // Two periods on one day: the day counts once, as present.
+        { day: "2026-07-02", status: "absent" },
+        { day: "2026-07-02", status: "present" },
+        { day: "2026-07-03", status: "medical_leave" },
+        { day: "2026-07-06", status: "absent" },
+      ],
+    },
+    "subject_enrollments.select": {
+      data: [
+        { teaching_group_id: "g-maths", valid_from: "2026-04-01", valid_to: null, subjects: { id: MATHS, name: "Mathematics" } },
+        { teaching_group_id: "g-english", valid_from: "2026-04-01", valid_to: null, subjects: { id: ENGLISH, name: "English" } },
+        { teaching_group_id: "g-hindi", valid_from: "2026-04-01", valid_to: null, subjects: { id: HINDI, name: "Hindi" } },
+        // A subject begun after the term: not on this term's card.
+        { teaching_group_id: "g-art", valid_from: "2026-10-05", valid_to: null, subjects: { id: "art", name: "Art" } },
+      ],
+    },
+    "remarks.select": {
+      data: [
+        { subject_id: MATHS, body: "Earlier remark.", written_at: "2026-07-10T10:00:00+00:00" },
+        { subject_id: MATHS, body: "Strong in fractions.", written_at: "2026-09-01T10:00:00+00:00" },
+        { subject_id: null, body: "Aarav asks good questions.", written_at: "2026-09-20T10:00:00+00:00" },
+      ],
+    },
+    "assessments.select": {
+      data: [
+        { id: "t1", name: "Periodic test 1", conducted_on: "2026-07-14", max_marks: 20, teaching_group_id: "g-maths" },
+        { id: "t2", name: "Periodic test 2", conducted_on: "2026-08-14", max_marks: "20", teaching_group_id: "g-maths" },
+        { id: "t3", name: "Half-yearly", conducted_on: "2026-09-20", max_marks: 80, teaching_group_id: "g-maths" },
+        { id: "t4", name: "Reading test", conducted_on: "2026-07-20", max_marks: 50, teaching_group_id: "g-english" },
+        { id: "t5", name: "Writing test", conducted_on: "2026-08-20", max_marks: 50, teaching_group_id: "g-english" },
+      ],
+    },
+    "marks.select": {
+      data: [
+        { assessment_id: "t1", status: "present", obtained_marks: 17 },
+        { assessment_id: "t2", status: "present", obtained_marks: "15" },
+        { assessment_id: "t3", status: "present", obtained_marks: 66 },
+        { assessment_id: "t4", status: "absent", obtained_marks: null },
+        { assessment_id: "t5", status: "present", obtained_marks: 40 },
+      ],
+    },
+    ...overrides,
+  };
+}
+
+const read = (db: ReturnType<typeof createMockSupabase>, today = "2026-11-03") =>
+  readCardRecords(db as unknown as Db, SCHOOL, { studentId: CHILD, termId: TERM, today });
+
+const filters = (calls: CallRecord[]) => calls.map((c) => [c.method, ...c.args]);
+
+describe("readCardRecords", () => {
+  it("reads the card, the child and the place held during the term", async () => {
+    const db = createMockSupabase({ responses: responses() });
+    const records = (await read(db))!;
+    expect(records.values).toMatchObject({
+      "card.report": "Term 1",
+      "card.session": "2026-27",
+      "card.period": "Term 1",
+      "card.class_teacher": "Ritu Sharma",
+      "card.principal": "Anita Rao",
+      "child.name": "Aarav Sharma",
+      "child.admission_no": "NG-2019-0142",
+      "child.class_section": "6-B",
+      "child.roll_no": "4",
+      "child.date_of_birth": "12 March 2014",
+      // The main contact first.
+      "child.guardians": "Meera Sharma, Rohit Sharma",
+      "words.class_teacher": "Aarav asks good questions.",
+      "words.child": null,
+      "words.parent": null,
+      "words.result": null,
+    });
+    // The child's row gives the name and number only; the private columns are child_record's.
+    expect(db.callsFor("students").find((c) => c.method === "select")?.args[0]).toBe("full_name, admission_no");
+    expect(db.callsFor("rpc.child_record").map((c) => c.args[0])).toEqual([{ p_student: CHILD }]);
+    // The Section and its Class teacher are the term's, not the next term's.
+    expect(filters(db.callsFor("sections"))).toContainEqual(["eq", "id", "sec-6b"]);
+    expect(filters(db.callsFor("responsibility_assignments"))).toEqual(
+      expect.arrayContaining([
+        ["eq", "section_id", "sec-6b"],
+        ["lte", "valid_from", "2026-09-30"],
+        ["or", "valid_to.is.null,valid_to.gte.2026-04-01"],
+      ]),
+    );
+  });
+
+  it("counts the term's days one answer a day, until the term's end or today", async () => {
+    const db = createMockSupabase({ responses: responses() });
+    const records = (await read(db))!;
+    expect(records.values).toMatchObject({
+      "attendance.school_days": "4",
+      "attendance.present": "2",
+      "attendance.leave": "1",
+      "attendance.absent": "1",
+      "attendance.percent": "50%",
+    });
+    expect(filters(db.callsFor("attendance"))).toEqual(expect.arrayContaining([["gte", "day", "2026-04-01"], ["lte", "day", "2026-09-30"]]));
+    // Looked at mid-term, the days so far.
+    const mid = createMockSupabase({ responses: responses() });
+    await read(mid, "2026-07-15");
+    expect(filters(mid.callsFor("attendance"))).toContainEqual(["lte", "day", "2026-07-15"]);
+    // No day marked: nothing to say yet.
+    const none = (await read(createMockSupabase({ responses: responses({ "attendance.select": { data: [] } }) })))!;
+    expect(none.values["attendance.school_days"]).toBeNull();
+    expect(none.values["attendance.percent"]).toBeNull();
+  });
+
+  it("adds each subject's published tests up with its grade, and lists every test", async () => {
+    const db = createMockSupabase({ responses: responses() });
+    const records = (await read(db))!;
+    expect(records.lists.subjects).toEqual([
+      { "subjects.name": "English", "subjects.marks": "40 / 100 (absent in 1 test)", "subjects.grade": "D", "subjects.remark": null },
+      { "subjects.name": "Hindi", "subjects.marks": null, "subjects.grade": null, "subjects.remark": null },
+      { "subjects.name": "Mathematics", "subjects.marks": "98 / 120", "subjects.grade": "A2", "subjects.remark": "Strong in fractions." },
+    ]);
+    expect(records.lists.assessments.map((a) => [a["assessments.subject"], a["assessments.name"], a["assessments.date"], a["assessments.marks"]])).toEqual([
+      ["Mathematics", "Periodic test 1", "14 July 2026", "17 / 20"],
+      ["English", "Reading test", "20 July 2026", "Absent"],
+      ["Mathematics", "Periodic test 2", "14 August 2026", "15 / 20"],
+      ["English", "Writing test", "20 August 2026", "40 / 50"],
+      ["Mathematics", "Half-yearly", "20 September 2026", "66 / 80"],
+    ]);
+    expect(records.lists.areas).toEqual([]);
+    // Only the term's published, kept tests, in the groups that teach the child: those put in
+    // the term, and those saved with no term whose date falls in it (the owner, 3 November 2026).
+    const asked = filters(db.callsFor("assessments"));
+    expect(asked).toEqual(
+      expect.arrayContaining([
+        ["or", `term_id.eq.${TERM},and(term_id.is.null,conducted_on.gte.2026-04-01,conducted_on.lte.2026-09-30)`],
+        ["not", "published_at", "is", null],
+        ["is", "archived_at", null],
+        ["in", "teaching_group_id", ["g-maths", "g-english", "g-hindi"]],
+      ]),
+    );
+  });
+
+  it("names the parents from the admission when the school has confirmed none", async () => {
+    const records = (await read(createMockSupabase({ responses: responses({ "student_guardians.select": { data: [] } }) })))!;
+    expect(records.values["child.guardians"]).toBe("Rohit Sharma, Meera Sharma");
+  });
+
+  it("leaves the date of birth and the admission's parents empty when the rule shows them to no one", async () => {
+    const hidden = { student_id: CHILD, sees_details: false, date_of_birth: null, sees_family: false, father_name: null, mother_name: null };
+    const records = (await read(
+      createMockSupabase({ responses: responses({ "rpc.child_record": { data: [hidden] }, "student_guardians.select": { data: [] } }) }),
+    ))!;
+    expect(records.values["child.date_of_birth"]).toBeNull();
+    expect(records.values["child.guardians"]).toBeNull();
+    expect(records.values["child.name"]).toBe("Aarav Sharma");
+  });
+
+  it("gives nothing for a term that isn't the school's, or a child with no place during it", async () => {
+    expect(await read(createMockSupabase({ responses: responses({ "session_terms.select": { data: null } }) }))).toBeNull();
+    expect(
+      await read(
+        createMockSupabase({ responses: responses({ "enrollments.select": { data: [{ section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null }] } }) }),
+      ),
+    ).toBeNull();
+  });
+
+  it("throws on a failed read rather than fill an empty card", async () => {
+    await expect(read(createMockSupabase({ responses: responses({ "marks.select": { error: { message: "boom" } } }) }))).rejects.toThrow();
+    await expect(read(createMockSupabase({ responses: responses({ "rpc.child_record": { error: { message: "boom" } } }) }))).rejects.toThrow();
+  });
+});
+
+describe("readCardTerms", () => {
+  const TERMS = [
+    { id: "term-1", name: "Term 1", starts_on: "2026-04-01", ends_on: "2026-09-30" },
+    { id: "term-2", name: "Term 2", starts_on: "2026-10-01", ends_on: "2027-01-04" },
+    { id: "term-3", name: "Term 3", starts_on: "2027-01-05", ends_on: "2027-03-31" },
+  ];
+  /** The term a count asks about, from its filter: the tests put in it, or dated in it with none. */
+  const termAsked = (chain: CallRecord[]) => /^term_id\.eq\.([^,]+),/.exec(String(chain.find((c) => c.method === "or")?.args[0]))?.[1];
+  const terms = (published: Record<string, number>) =>
+    createMockSupabase({
+      responses: {
+        "schools.select": { data: { current_session_id: "sess-1" } },
+        "session_terms.select": { data: TERMS },
+        "assessments.select": (chain) => ({ count: published[String(termAsked(chain))] ?? 0 }),
+      },
+    }) as unknown as Db;
+
+  it("starts at the latest term begun that has published marks, and says which terms have them", async () => {
+    const got = await readCardTerms(terms({ "term-1": 12, "term-2": 0 }), SCHOOL, "2026-11-03");
+    expect(got).toEqual({
+      terms: [
+        { id: "term-1", name: "Term 1", marks: true },
+        { id: "term-2", name: "Term 2", marks: false },
+        { id: "term-3", name: "Term 3", marks: false },
+      ],
+      first: "term-1",
+    });
+    expect((await readCardTerms(terms({ "term-1": 12, "term-2": 3 }), SCHOOL, "2026-11-03")).first).toBe("term-2");
+  });
+
+  it("counts a test saved with no term in the term its date falls in", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { current_session_id: "sess-1" } },
+        "session_terms.select": { data: TERMS },
+        "assessments.select": { count: 0 },
+      },
+    });
+    await readCardTerms(db as unknown as Db, SCHOOL, "2026-11-03");
+    expect(filters(db.callsFor("assessments")).filter((f) => f[0] === "or")).toEqual([
+      ["or", "term_id.eq.term-1,and(term_id.is.null,conducted_on.gte.2026-04-01,conducted_on.lte.2026-09-30)"],
+      ["or", "term_id.eq.term-2,and(term_id.is.null,conducted_on.gte.2026-10-01,conducted_on.lte.2027-01-04)"],
+    ]);
+  });
+
+  it("falls back to the latest term begun, then the first, and gives none without a current session", async () => {
+    expect((await readCardTerms(terms({}), SCHOOL, "2026-11-03")).first).toBe("term-2");
+    expect((await readCardTerms(terms({}), SCHOOL, "2026-03-01")).first).toBe("term-1");
+    const none = createMockSupabase({ responses: { "schools.select": { data: { current_session_id: null } } } }) as unknown as Db;
+    expect(await readCardTerms(none, SCHOOL, "2026-11-03")).toEqual({ terms: [], first: null });
+  });
+});

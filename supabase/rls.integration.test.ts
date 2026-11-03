@@ -16296,6 +16296,55 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // The card filled for one child (lib/documents/card-records.ts) reads through
+    // the admin's own sign-in, and its unit tests use a stand-in database, so
+    // a column the admin may not select passed them and failed every child on
+    // the page (#513). Each read below is one of that file's, column for column.
+    it("the admin reads every record a report card prints; the date of birth and parents' names through child_record only (#513)", async () => {
+      const reads: [string, string][] = [
+        ["schools", "select current_session_id from schools where id = $1"],
+        ["session_terms", "select id, name, starts_on, ends_on, session_id from session_terms where school_id = $1"],
+        ["academic_sessions", "select name from academic_sessions where school_id = $1"],
+        ["students", "select full_name, admission_no from students where school_id = $1 and id = $2"],
+        ["enrollments", "select section_id, roll_no, valid_from, valid_to from enrollments where school_id = $1 and student_id = $2"],
+        ["sections", "select s.name, c.name, c.short_name from sections s join class_levels c on c.id = s.class_level_id where s.school_id = $1"],
+        [
+          "responsibility_assignments",
+          "select r.valid_from, r.valid_to, st.full_name from responsibility_assignments r join staff st on st.id = r.staff_id where r.school_id = $1 and r.code = 'class_teacher'",
+        ],
+        ["staff", "select st.full_name, st.left_on, d.built_in_key from staff st join staff_designations d on d.id = st.designation_id where st.school_id = $1"],
+        [
+          "student_guardians",
+          "select sg.relation, sg.is_primary_contact, sg.denied_at, g.full_name from student_guardians sg join guardians g on g.id = sg.guardian_id where sg.school_id = $1 and sg.student_id = $2",
+        ],
+        ["attendance", "select day, status from attendance where school_id = $1 and student_id = $2"],
+        [
+          "subject_enrollments",
+          "select se.teaching_group_id, se.valid_from, se.valid_to, se.status, sub.id, sub.name from subject_enrollments se join subjects sub on sub.id = se.subject_id where se.school_id = $1 and se.student_id = $2",
+        ],
+        ["remarks", "select subject_id, body, written_at from remarks where school_id = $1 and student_id = $2"],
+        [
+          "assessments",
+          "select id, name, conducted_on, max_marks, teaching_group_id, term_id, published_at, archived_at from assessments where school_id = $1",
+        ],
+        ["marks", "select assessment_id, status, obtained_marks from marks where school_id = $1 and student_id = $2"],
+      ];
+      await inTx(async (as) => {
+        await as(ADM);
+        for (const [table, sql] of reads) {
+          const params = sql.includes("$2") ? [S1, s.stuPriA] : [S1];
+          expect(await attempt(sql, params), table).toBeNull();
+        }
+        expect(one(await client.query("select full_name from students where school_id = $1 and id = $2", [S1, s.stuPriA]))).toBeTruthy();
+        // The row's private columns stay out of reach; the card asks child_record, which shows the admin both.
+        expect((await attempt("select date_of_birth, father_name, mother_name from students where id = $1", [s.stuPriA]))?.code).toBe("42501");
+        const record = one(
+          await client.query<{ sees_details: boolean; sees_family: boolean }>("select sees_details, sees_family from child_record($1)", [s.stuPriA]),
+        );
+        expect(record).toEqual({ sees_details: true, sees_family: true });
+      });
+    });
+
     it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;

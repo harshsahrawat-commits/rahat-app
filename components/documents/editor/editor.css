@@ -385,3 +385,8 @@
   outline: 2px dashed var(--color-primary);
   outline-offset: 3px;
 }
+
+/* A filled card's "No record yet" and "Given when issued" (lib/documents/editor/no-record.ts): grey beside the child's records. */
+.rahat-page .rahat-no-record {
+  color: var(--color-muted);
+}
