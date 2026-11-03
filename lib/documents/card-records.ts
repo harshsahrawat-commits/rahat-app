@@ -112,6 +112,32 @@ export async function readCardTerms(db: Db, schoolId: string, today: string): Pr
 }
 
 /** One child's records for a term; null when the term or the child is not this school's, or the child has no place in that session. */
+type GuardianLink = { relation: string | null; is_primary_contact: boolean; guardians: unknown };
+type AdmissionParents = { father_name?: string | null; mother_name?: string | null } | null;
+
+/**
+ * The child's parents or guardians as a page prints them: the ones the
+ * school confirmed, the main contact first, else the admission's names; and
+ * each parent by name, as written on the admission, else the confirmed
+ * parent of that relation.
+ */
+function parentsOf(details: AdmissionParents, links: GuardianLink[]): { guardians: string | null; father: string | null; mother: string | null } {
+  const confirmed = links
+    .slice()
+    .sort((a, b) => Number(b.is_primary_contact) - Number(a.is_primary_contact))
+    .map((l) => ({ relation: l.relation, name: (l.guardians as { full_name: string | null } | null)?.full_name?.trim() }))
+    .filter((g): g is { relation: string | null; name: string } => !!g.name);
+  const fromAdmission = [details?.father_name, details?.mother_name].map((n) => n?.trim()).filter((n): n is string => !!n);
+  const parent = (admission: string | null | undefined, relation: string) =>
+    admission?.trim() || confirmed.find((g) => g.relation === relation)?.name || null;
+  const guardians = confirmed.map((g) => g.name);
+  return {
+    guardians: (guardians.length > 0 ? guardians : fromAdmission).join(", ") || null,
+    father: parent(details?.father_name, "father"),
+    mother: parent(details?.mother_name, "mother"),
+  };
+}
+
 export async function readCardRecords(
   db: Db,
   schoolId: string,
@@ -202,17 +228,7 @@ export async function readCardRecords(
   const classTeacher = (readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined;
   const principalName = (readData(principal) ?? [])[0]?.full_name ?? null;
 
-  // The parents or guardians the school confirmed, the main contact first; else the admission's names.
-  const confirmed = (readData(links) ?? [])
-    .slice()
-    .sort((a, b) => Number(b.is_primary_contact) - Number(a.is_primary_contact))
-    .map((l) => ({ relation: l.relation, name: (l.guardians as { full_name: string | null } | null)?.full_name?.trim() }))
-    .filter((g): g is { relation: string; name: string } => !!g.name);
-  const guardians = confirmed.map((g) => g.name);
-  const fromAdmission = [details?.father_name, details?.mother_name].map((n) => n?.trim()).filter((n): n is string => !!n);
-  // Each parent by name: as written on the admission, else the confirmed parent of that relation.
-  const parent = (admission: string | null | undefined, relation: string) =>
-    admission?.trim() || confirmed.find((g) => g.relation === relation)?.name || null;
+  const parents = parentsOf(details, readData(links) ?? []);
 
   // Attendance, one answer a day.
   const days = collapseToDays(readData(marked) ?? []);
@@ -313,9 +329,9 @@ export async function readCardRecords(
       "child.class_section": klass ? sectionLabel({ name: klass.name, shortName: klass.short_name }, sectionRow?.name ?? null) : null,
       "child.roll_no": place.roll_no === null || place.roll_no === undefined ? null : String(place.roll_no),
       "child.date_of_birth": details?.date_of_birth ? dayInWords(details.date_of_birth) : null,
-      "child.guardians": (guardians.length > 0 ? guardians : fromAdmission).join(", ") || null,
-      "child.father": parent(details?.father_name, "father"),
-      "child.mother": parent(details?.mother_name, "mother"),
+      "child.guardians": parents.guardians,
+      "child.father": parents.father,
+      "child.mother": parents.mother,
       "child.class": klass?.short_name ?? null,
       "child.joined": joined ? dayInWords(joined) : null,
       "attendance.school_days": days.length > 0 ? String(days.length) : null,
@@ -329,6 +345,78 @@ export async function readCardRecords(
       "words.result": null,
     },
     lists: { subjects: subjectItems, assessments: assessmentItems, areas: [] },
+  };
+}
+
+/**
+ * One child's records as they stand today, for one of the school's documents
+ * that names a child but no term (a bonafide or character certificate, a
+ * consent form; "Show Rahat your document"): who the child is, their parents,
+ * the place they hold today, or else their latest place (a child who has
+ * left, for a transfer certificate), the session of that place, the day they
+ * joined, and the school's own records. Nothing depends on a term, so a child
+ * who joined mid-session, or a school with no terms set yet, is filled the
+ * same way. Null when the child is not found or has never had a place.
+ * Through the caller's own sign-in, as readCardRecords.
+ */
+export async function readChildRecords(db: Db, schoolId: string, input: { studentId: string; today: string }): Promise<CardRecords | null> {
+  const [school, student, record, placesRead, links, principal] = await Promise.all([
+    db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
+    db.from("students").select("full_name, admission_no").eq("school_id", schoolId).eq("id", input.studentId).maybeSingle(),
+    db.rpc("child_record", { p_student: input.studentId }),
+    db
+      .from("enrollments")
+      .select("section_id, session_id, roll_no, valid_from, valid_to")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .order("valid_from"),
+    db
+      .from("student_guardians")
+      .select("relation, is_primary_contact, guardians(full_name)")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .is("denied_at", null),
+    db
+      .from("staff")
+      .select("full_name, staff_designations!inner(built_in_key)")
+      .eq("school_id", schoolId)
+      .eq("staff_designations.built_in_key", "principal")
+      .is("left_on", null)
+      .limit(1),
+  ]);
+  const child = readData(student);
+  const places = readData(placesRead) ?? [];
+  // The place held today, else the latest one (a child who has left, or who joins later).
+  const place =
+    places.filter((p) => p.valid_from <= input.today && (p.valid_to === null || p.valid_to >= input.today)).at(-1) ?? places.at(-1);
+  if (!child || !place) return null;
+  const details = (readData(record) ?? [])[0] ?? null;
+  const [section, session] = await Promise.all([
+    db.from("sections").select("name, class_levels(name, short_name)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
+    db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", place.session_id).maybeSingle(),
+  ]);
+  const sectionRow = readData(section);
+  const klass = sectionRow?.class_levels as { name: string; short_name: string } | null | undefined;
+  const parents = parentsOf(details, readData(links) ?? []);
+
+  return {
+    values: {
+      "card.session": readData(session)?.name || null,
+      "card.principal": (readData(principal) ?? [])[0]?.full_name ?? null,
+      "card.today": dayInWords(input.today),
+      "card.school": readData(school)?.name ?? null,
+      "child.name": child.full_name,
+      "child.admission_no": child.admission_no,
+      "child.class_section": klass ? sectionLabel({ name: klass.name, shortName: klass.short_name }, sectionRow?.name ?? null) : null,
+      "child.roll_no": place.roll_no === null || place.roll_no === undefined ? null : String(place.roll_no),
+      "child.date_of_birth": details?.date_of_birth ? dayInWords(details.date_of_birth) : null,
+      "child.guardians": parents.guardians,
+      "child.father": parents.father,
+      "child.mother": parents.mother,
+      "child.class": klass?.short_name ?? null,
+      "child.joined": places[0] ? dayInWords(places[0].valid_from) : null,
+    },
+    lists: { subjects: [], assessments: [], areas: [] },
   };
 }
 

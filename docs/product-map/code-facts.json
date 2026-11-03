@@ -4600,22 +4600,27 @@
     },
     {
      "action": "setup-card-fill.cardChildSearch",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.cardRecordsFor",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.childRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.schoolRecordsFor",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.CardChild",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
@@ -5207,22 +5212,27 @@
     },
     {
      "action": "setup-card-fill.cardChildSearch",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.cardRecordsFor",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.childRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.schoolRecordsFor",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.CardChild",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:28",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {

@@ -239,7 +239,9 @@ export function documentsCopy() {
         headingChild: (child: string) => `Filled for ${child}`,
         headingSchool: "Filled with the school's records",
         pageLabel: (name: string, child: string) => `${name}, filled for ${child}`,
-        noPlace: "That child isn't on the school's register this session. Choose another child.",
+        notFound: "Rahat couldn't find that child. Reload the page and choose again.",
+        // A document that needs no term fills from the place the child holds today, else their latest; this is a child who never had one.
+        noPlace: "That child has no place on the school's register yet. Choose another child.",
       },
       unplaced: {
         ...cards.unplaced,

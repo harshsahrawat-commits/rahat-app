@@ -12,11 +12,13 @@
  *  - cardRecordsFor: one child's records for a term, as the card prints them
  *    (lib/documents/card-records.ts). The page fills the draft with them in
  *    the browser (lib/documents/fill.ts), so unsaved changes show too.
+ *  - childRecordsFor: one child's records as they stand today, for one of
+ *    the school's documents that names a child but no term, such as a
+ *    bonafide certificate ("Show Rahat your document").
  *  - schoolRecordsFor: the school's own records alone, for one of the
- *    school's documents that names no child, such as a circular ("Show Rahat
- *    your document").
+ *    school's documents that names no child, such as a circular.
  *
- * Both re-check the admin and read through the admin's own sign-in, so the
+ * Each re-checks the admin and read through the admin's own sign-in, so the
  * database decides what comes back: every child's records, and only
  * published tests' marks.
  */
@@ -27,7 +29,7 @@ import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
 import { todayInIndia } from "@/lib/attendance/register";
-import { readCardRecords, readSchoolRecords } from "@/lib/documents/card-records";
+import { readCardRecords, readChildRecords, readSchoolRecords } from "@/lib/documents/card-records";
 import type { CardRecords } from "@/lib/documents/fill";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { isUuid } from "@/lib/school/sessions";
@@ -99,6 +101,20 @@ export async function cardRecordsFor(slug: string, input: { studentId: string; t
       termId: input.termId.toLowerCase(),
       today: todayInIndia(),
     });
+    return records ? { ok: true, records } : { ok: false, error: words.noPlace };
+  } catch (error) {
+    return failed("reading the child's records", error);
+  }
+}
+
+/** One child's records as they stand today, for one of the school's documents that names a child but no term. */
+export async function childRecordsFor(slug: string, input: { studentId: string }): Promise<CardRecordsResult> {
+  const words = documentsCopy().schoolDocuments.editor.fill;
+  if (!isUuid(input?.studentId)) return { ok: false, error: words.notFound };
+  const a = await admin(slug);
+  if (!a.ok) return a;
+  try {
+    const records = await readChildRecords(a.actor.supabase, a.actor.schoolId, { studentId: input.studentId.toLowerCase(), today: todayInIndia() });
     return records ? { ok: true, records } : { ok: false, error: words.noPlace };
   } catch (error) {
     return failed("reading the child's records", error);

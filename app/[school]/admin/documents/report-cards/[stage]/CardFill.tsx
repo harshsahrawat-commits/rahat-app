@@ -18,14 +18,16 @@
  *
  * One of the school's other documents ("Show Rahat your document") is filled
  * the same way, asking only for what its page needs (lib/documents/fields.ts,
- * layoutNeeds): a certificate asks for a child and no term (the term the
- * picker would start at is used), and a page naming no child, such as a
- * circular, is filled with the school's own records straight away.
+ * layoutNeeds): a certificate asks for a child and no term, and is filled
+ * from the place the child holds today, or their latest (childRecordsFor), so
+ * a child who joined mid-session, or a school with no terms set yet, is
+ * filled the same way; a page naming no child, such as a circular, is filled
+ * with the school's own records straight away.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
-import { cardChildSearch, cardRecordsFor, schoolRecordsFor, type CardChild } from "@/app/actions/setup-card-fill";
+import { cardChildSearch, cardRecordsFor, childRecordsFor, schoolRecordsFor, type CardChild } from "@/app/actions/setup-card-fill";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import { fillLayout, type CardRecords } from "@/lib/documents/fill";
 import type { DocumentFont } from "@/lib/documents/fonts";
@@ -119,7 +121,7 @@ function SchoolFill({ school, name, layout, font, letterhead, words }: Props & {
   );
 }
 
-/** A page about a child: the child found by name or admission number, and the term when the page needs one. */
+/** A page about a child: the child found by name or admission number, and the term when the page needs one (a term-free page reads the child as they stand today). */
 function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, document }: Props) {
   const words: FillWords = document?.words ?? documentsCopy().cards.fill;
   const askTerm = !document || document.needs.term;
@@ -147,18 +149,18 @@ function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, d
   }, [school, q, child, words.readFailed]);
   const searching = !child && q.length >= 2 && found?.q !== q && !searchError;
 
-  // The chosen child's records for the chosen term.
+  // The chosen child's records: for the chosen term, or as they stand today when the page needs no term.
   const [records, setRecords] = useState<{ key: string; records: CardRecords } | null>(null);
   const [recordsError, setRecordsError] = useState<{ key: string; error: string } | null>(null);
-  const wanted = child && termId ? `${child.id}:${termId}` : null;
+  const wanted = !child ? null : !askTerm ? child.id : termId ? `${child.id}:${termId}` : null;
   const fetched = useRef(0);
   // Try again asks once more for the same child and term.
   const [tries, setTries] = useState(0);
   useEffect(() => {
-    if (!child || !termId) return;
+    if (!child || (askTerm && !termId)) return;
     const n = ++fetched.current;
-    const key = `${child.id}:${termId}`;
-    cardRecordsFor(school, { studentId: child.id, termId }).then(
+    const key = askTerm ? `${child.id}:${termId}` : child.id;
+    (askTerm ? cardRecordsFor(school, { studentId: child.id, termId }) : childRecordsFor(school, { studentId: child.id })).then(
       (answer) => {
         if (n !== fetched.current) return;
         if (answer.ok) setRecords({ key, records: answer.records });
@@ -168,11 +170,9 @@ function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, d
         if (n === fetched.current) setRecordsError({ key, error: words.readFailed });
       },
     );
-  }, [school, child, termId, tries, words.readFailed]);
+  }, [school, child, termId, askTerm, tries, words.readFailed]);
   const current = records && records.key === wanted ? records.records : null;
-  // The server says a child with no place in the card's words ("during this term"); a document says it its own way.
-  const said = recordsError && recordsError.key === wanted && !current ? recordsError.error : null;
-  const failure = document && said === documentsCopy().cards.fill.noPlace ? document.words.noPlace : said;
+  const failure = recordsError && recordsError.key === wanted && !current ? recordsError.error : null;
   const filling = wanted !== null && !current && !failure;
 
   const filled = useMemo(() => (current ? fillLayout(layout.body, current) : null), [layout.body, current]);
@@ -192,7 +192,7 @@ function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, d
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-[60ch] text-[15px] leading-[1.5] text-muted">{words.intro}</p>
-      {terms.length === 0 ? (
+      {askTerm && terms.length === 0 ? (
         <p className="text-[15px] leading-[1.5] text-text">{words.noTerms}</p>
       ) : (
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
@@ -289,9 +289,9 @@ function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, d
           ) : null}
         </p>
       ) : null}
-      {filled && child && term ? (
+      {filled && child && (term || !askTerm) ? (
         <div>
-          <p className="mb-3 text-[15px] font-medium text-text">{document ? document.words.headingChild(child.name) : words.heading(child.name, term.name)}</p>
+          <p className="mb-3 text-[15px] font-medium text-text">{document ? document.words.headingChild(child.name) : words.heading(child.name, term?.name ?? "")}</p>
           <RahatEditor
             // A new page for each child, term and copy of the draft: the editor takes a body only as it opens.
             key={`${wanted}:${layout.n}`}
