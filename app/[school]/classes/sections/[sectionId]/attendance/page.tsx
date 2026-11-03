@@ -85,7 +85,8 @@ export default async function SectionAttendancePage({ params }: { params: Promis
         <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noChildren}</p>
       ) : (
         <>
-          <p className="mt-2 text-[18px] text-text tabular-nums">{COPY.today(view.counts, view.openToday)}</p>
+          {/* On a closed day with nothing marked, the calendar's line says it once. */}
+          {view.openToday || view.takenBy.length > 0 ? <p className="mt-2 text-[18px] text-text tabular-nums">{COPY.today(view.counts, view.openToday)}</p> : null}
           <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{standing}</p>
           {groups.map((g) => (
             <div key={g.heading} className="mt-8 max-w-[88rem]">

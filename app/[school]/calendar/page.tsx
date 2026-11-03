@@ -29,10 +29,10 @@ import { readData } from "@/lib/supabase/read-guard";
 import { schoolWords } from "../admin/school-words";
 import SessionSwitcher from "../admin/ui/SessionSwitcher";
 import { comingUpView, countsView, monthsView } from "../admin/calendar/build";
-import { calendarCopy, type CalendarCopy } from "../admin/calendar/copy";
+import { calendarCopy } from "../admin/calendar/copy";
 import { classRuns, listInWords } from "../admin/calendar/helpers";
-import type { DayView } from "../admin/calendar/view";
 import { SCHOOL_CALENDAR_COPY as COPY } from "./copy";
+import DayLine from "./DayLine";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -203,29 +203,5 @@ export default async function SchoolCalendarPage({
         </div>
       )}
     </section>
-  );
-}
-
-/** One day: its name, then its kind, dates and Classes, and an exam week's marks date. */
-function DayLine({ day, copy }: { day: DayView; copy: CalendarCopy }) {
-  const facts = [copy.kinds[day.kind].label, day.datesInWords, day.classesInWords];
-  return (
-    <li className="py-3">
-      <p className="text-[18px] font-medium leading-[1.4] text-text">{day.name}</p>
-      <p className="text-[15px] leading-[1.5] text-muted">
-        {facts.map((f, i) => (
-          <span key={i}>
-            {i > 0 ? (
-              <>
-                <span aria-hidden="true">{" · "}</span>
-                <span className="sr-only">, </span>
-              </>
-            ) : null}
-            {f}
-          </span>
-        ))}
-      </p>
-      {day.marksDueInWords ? <p className="text-[15px] leading-[1.5] text-text">{copy.days.marksDue(day.marksDueInWords)}</p> : null}
-    </li>
   );
 }

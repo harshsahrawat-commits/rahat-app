@@ -1,0 +1,266 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CalendarDay, DatedCalendar } from "@/lib/calendar/days";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { DEFAULT_TERMS } from "@/lib/terms";
+
+/**
+ * The parts of a Section's page in Classes beyond today (Harsh, 3 November
+ * 2026): attendance this term, who teaches the Section and what is coming up
+ * for its Class, with the database mocked. Which rows come back is the
+ * database's, proven in the tenant-isolation suite.
+ */
+
+vi.mock("../calendar-reads", () => ({ schoolCalendars: vi.fn() }));
+
+import { classesWords } from "./copy";
+import type { SectionView } from "./read";
+import { comingUpFor, lowestFirst, readSectionTeachers, readTermAttendance, teachersOf, termAttendanceOf, termToShow, type Term } from "./section-parts";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const SESSION = "cccccccc-0000-4000-8000-000000000001";
+const CLASS4 = "dddddddd-0000-4000-8000-000000000004";
+const CLASS5 = "dddddddd-0000-4000-8000-000000000005";
+const S4A = "bbbbbbbb-0000-4000-8000-000000000001";
+const TODAY = "2026-11-03";
+
+const TERM1: Term = { id: "t1", name: "Term I", startsOn: "2026-04-01", endsOn: "2026-09-30" };
+const TERM2: Term = { id: "t2", name: "Term II", startsOn: "2026-10-01", endsOn: "2027-03-31" };
+const TERM3: Term = { id: "t3", name: "Term III", startsOn: "2027-01-01", endsOn: "2027-03-31" };
+
+function actor(responses: MockResponses) {
+  const supabase = createMockSupabase({ user: { id: "x" }, responses });
+  return {
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s", role: "principal", fullName: "Meera Iyer", codes: [] } as unknown as StaffActor,
+    supabase,
+  };
+}
+
+const children = [
+  { studentId: "c2", name: "Aarav Test", rollNo: "2", status: null },
+  { studentId: "c3", name: "Diya Kapoor", rollNo: "3", status: null },
+  { studentId: "c10", name: "Kabir Shah", rollNo: "10", status: null },
+];
+const view: SectionView = {
+  id: S4A,
+  label: "4-A",
+  classId: CLASS4,
+  className: "Class 4",
+  sessionId: SESSION,
+  classTeachers: ["Anita Rao"],
+  openToday: true,
+  children,
+  counts: { present: 0, absent: 0, onLeave: 0, notMarked: 3, total: 3 },
+  takenBy: [],
+};
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("termToShow", () => {
+  it("shows the term today falls in, or one asked for that has begun", () => {
+    expect(termToShow([TERM2, TERM1], TODAY, null)).toEqual({ term: TERM2, begun: [TERM1, TERM2], next: null });
+    expect(termToShow([TERM1, TERM2], TODAY, "t1").term).toBe(TERM1);
+    // A term not begun yet, or a stranger's id, falls back to today's.
+    expect(termToShow([TERM1, { ...TERM2, endsOn: "2026-12-31" }, TERM3], TODAY, "t3").term?.id).toBe("t2");
+    expect(termToShow([TERM1, TERM2], TODAY, "nope").term).toBe(TERM2);
+  });
+
+  it("shows the term just over between two terms, and none before the first begins", () => {
+    const gap = [TERM1, { ...TERM2, startsOn: "2026-11-10" }];
+    expect(termToShow(gap, TODAY, null).term).toBe(TERM1);
+    expect(termToShow([TERM1], "2026-03-20", null)).toEqual({ term: null, begun: [], next: TERM1 });
+    expect(termToShow([], TODAY, null)).toEqual({ term: null, begun: [], next: null });
+  });
+});
+
+describe("termAttendanceOf", () => {
+  it("folds each child's term to one answer a day, a leave a day not present, as the report card counts it", () => {
+    const rows = [
+      { student_id: "c2", day: "2026-10-01", status: "present" },
+      { student_id: "c2", day: "2026-10-02", status: "present" },
+      { student_id: "c2", day: "2026-10-03", status: "absent" },
+      { student_id: "c2", day: "2026-10-04", status: "medical_leave" },
+      // Two marks one day: present in either is present.
+      { student_id: "c3", day: "2026-10-01", status: "absent" },
+      { student_id: "c3", day: "2026-10-01", status: "present" },
+      { student_id: "c3", day: "2026-10-02", status: "absent" },
+      // A mark for a child not placed here today counts for nobody.
+      { student_id: "c99", day: "2026-10-05", status: "present" },
+    ];
+    expect(termAttendanceOf(children, rows)).toEqual({
+      children: [
+        { studentId: "c2", name: "Aarav Test", rollNo: "2", days: 4, present: 2, absent: 1, leave: 1, percent: 50 },
+        { studentId: "c3", name: "Diya Kapoor", rollNo: "3", days: 2, present: 1, absent: 1, leave: 0, percent: 50 },
+        { studentId: "c10", name: "Kabir Shah", rollNo: "10", days: 0, present: 0, absent: 0, leave: 0, percent: null },
+      ],
+      days: 4,
+      percent: 50,
+    });
+    expect(termAttendanceOf(children, []).percent).toBeNull();
+  });
+
+  it("orders lowest attendance first, a child with no marked day last", () => {
+    const counted = termAttendanceOf(children, [
+      { student_id: "c2", day: "2026-10-01", status: "present" },
+      { student_id: "c3", day: "2026-10-01", status: "absent" },
+    ]).children;
+    expect(lowestFirst(counted).map((c) => c.studentId)).toEqual(["c3", "c2", "c10"]);
+  });
+});
+
+describe("readTermAttendance", () => {
+  it("counts the children's marks from the term's first day to today, wherever the register was taken", async () => {
+    const { actor: a, supabase } = actor({
+      "session_terms.select": { data: [{ id: "t1", name: "Term I", starts_on: "2026-04-01", ends_on: "2026-09-30" }, { id: "t2", name: "Term II", starts_on: "2026-10-01", ends_on: "2027-03-31" }] },
+      "attendance.select": { data: [{ id: "a1", student_id: "c2", day: "2026-10-01", status: "present" }] },
+    });
+    const t = await readTermAttendance(a, view, TODAY, null);
+    expect(t).toMatchObject({ term: TERM2, until: TODAY, days: 1, percent: 100 });
+    expect(t.terms.map((x) => x.id)).toEqual(["t1", "t2"]);
+    const calls = supabase.callsFor("attendance");
+    expect(calls.some((c) => c.method === "gte" && c.args[0] === "day" && c.args[1] === "2026-10-01")).toBe(true);
+    expect(calls.some((c) => c.method === "lte" && c.args[0] === "day" && c.args[1] === TODAY)).toBe(true);
+    expect(calls.some((c) => c.method === "eq" && c.args[0] === "section_id")).toBe(false);
+    expect(supabase.callsFor("session_terms").some((c) => c.method === "eq" && c.args[0] === "session_id" && c.args[1] === SESSION)).toBe(true);
+  });
+
+  it("counts a term that is over to its last day, reads nothing before a term begins, and throws when a read fails", async () => {
+    const over = actor({
+      "session_terms.select": { data: [{ id: "t1", name: "Term I", starts_on: "2026-04-01", ends_on: "2026-09-30" }] },
+      "attendance.select": { data: [] },
+    });
+    expect((await readTermAttendance(over.actor, view, TODAY, null)).until).toBe("2026-09-30");
+    const early = actor({ "session_terms.select": { data: [{ id: "t3", name: "Term III", starts_on: "2027-01-01", ends_on: "2027-03-31" }] } });
+    expect(await readTermAttendance(early.actor, view, TODAY, null)).toMatchObject({ term: null, next: TERM3, until: null, percent: null });
+    expect(early.supabase.callsFor("attendance")).toEqual([]);
+    const broken = actor({
+      "session_terms.select": { data: [{ id: "t2", name: "Term II", starts_on: "2026-10-01", ends_on: "2027-03-31" }] },
+      "attendance.select": { data: null, error: { message: "boom" } },
+    });
+    await expect(readTermAttendance(broken.actor, view, TODAY, null)).rejects.toThrow();
+  });
+});
+
+describe("teachersOf and readSectionTeachers", () => {
+  const groups = [
+    { id: "g1", kind: "whole_section", name: null, closed_on: null, subjects: { name: "Mathematics" } },
+    { id: "g2", kind: "whole_section", name: null, closed_on: null, subjects: { name: "English" } },
+    { id: "g3", kind: "custom", name: "Sanskrit, 4-A and 4-B", closed_on: null, subjects: { name: "Sanskrit" } },
+    // Closed before today: over, and left out.
+    { id: "g4", kind: "whole_section", name: null, closed_on: "2026-10-31", subjects: { name: "Drawing" } },
+  ];
+  const assignments = [
+    { teaching_group_id: "g1", staff_id: "p1", staff: { full_name: "Anita Rao" } },
+    { teaching_group_id: "g2", staff_id: "p1", staff: { full_name: "Anita Rao" } },
+    { teaching_group_id: "g1", staff_id: "p2", staff: { full_name: "Tarun Mehta" } },
+    { teaching_group_id: "g4", staff_id: "p3", staff: { full_name: "Old Teacher" } },
+  ];
+
+  it("lists each open subject with whoever teaches it today, a named group under its subject, and counts each teacher once", () => {
+    expect(teachersOf(groups, assignments, TODAY)).toEqual({
+      subjects: [
+        { subject: "English", group: null, teachers: ["Anita Rao"] },
+        { subject: "Mathematics", group: null, teachers: ["Anita Rao", "Tarun Mehta"] },
+        { subject: "Sanskrit", group: "Sanskrit, 4-A and 4-B", teachers: [] },
+      ],
+      teachers: 2,
+      withoutTeacher: 1,
+    });
+  });
+
+  it("reads the Section's groups, today's assignments on them and its co-class teacher", async () => {
+    const { actor: a, supabase } = actor({
+      "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }, { teaching_group_id: "g2" }, { teaching_group_id: "g1" }] },
+      "teaching_groups.select": { data: groups.slice(0, 2) },
+      "teaching_assignments.select": { data: assignments.slice(0, 3) },
+      "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Meera Nair" } }] },
+    });
+    expect(await readSectionTeachers(a, S4A, TODAY)).toEqual({
+      coClassTeachers: ["Meera Nair"],
+      subjects: [
+        { subject: "English", group: null, teachers: ["Anita Rao"] },
+        { subject: "Mathematics", group: null, teachers: ["Anita Rao", "Tarun Mehta"] },
+      ],
+      teachers: 2,
+      withoutTeacher: 0,
+    });
+    expect(supabase.callsFor("responsibility_assignments").some((c) => c.method === "eq" && c.args[0] === "code" && c.args[1] === "co_class_teacher")).toBe(true);
+    expect(supabase.callsFor("teaching_assignments").some((c) => c.method === "lte" && c.args[0] === "valid_from" && c.args[1] === TODAY)).toBe(true);
+  });
+
+  it("has nothing to list for a Section no group draws from, and throws when a read fails", async () => {
+    const none = actor({ "teaching_group_sections.select": { data: [] }, "responsibility_assignments.select": { data: [] } });
+    expect(await readSectionTeachers(none.actor, S4A, TODAY)).toEqual({ coClassTeachers: [], subjects: [], teachers: 0, withoutTeacher: 0 });
+    expect(none.supabase.callsFor("teaching_groups")).toEqual([]);
+    const broken = actor({ "teaching_group_sections.select": { data: null, error: { message: "boom" } }, "responsibility_assignments.select": { data: [] } });
+    await expect(readSectionTeachers(broken.actor, S4A, TODAY)).rejects.toThrow();
+  });
+});
+
+describe("comingUpFor", () => {
+  const day = (id: string, startsOn: string, endsOn: string, more: Partial<CalendarDay> = {}): CalendarDay => ({
+    id,
+    kind: "closed",
+    name: id,
+    startsOn,
+    endsOn,
+    wholeSchool: true,
+    classLevelIds: [],
+    marksDueOn: null,
+    createdAt: "2026-04-01T00:00:00Z",
+    ...more,
+  });
+  const calendar = (days: CalendarDay[]): DatedCalendar => ({
+    startsOn: "2026-04-01",
+    endsOn: "2027-03-31",
+    calendar: { saturdays: "all", classSaturdays: new Map(), days },
+  });
+
+  it("gives the days for the Class or the whole school in the next 30 days, a break under way included, in the order they start", () => {
+    const days = [
+      day("Children's Day", "2026-11-14", "2026-11-14", { kind: "event" }),
+      day("Diwali break", "2026-11-01", "2026-11-05"),
+      day("Class 5 trip", "2026-11-20", "2026-11-20", { wholeSchool: false, classLevelIds: [CLASS5] }),
+      day("Class 4 PTM", "2026-11-21", "2026-11-21", { kind: "ptm", wholeSchool: false, classLevelIds: [CLASS4] }),
+      day("Over", "2026-10-01", "2026-10-02"),
+      day("Too far", "2026-12-04", "2026-12-04"),
+    ];
+    expect(comingUpFor([calendar(days)], CLASS4, TODAY).map((d) => d.id)).toEqual(["Diwali break", "Children's Day", "Class 4 PTM"]);
+    // The 30th day on is still in.
+    expect(comingUpFor([calendar([day("Edge", "2026-12-03", "2026-12-03")])], CLASS4, TODAY)).toHaveLength(1);
+    expect(comingUpFor([], CLASS4, TODAY)).toEqual([]);
+  });
+});
+
+describe("the words of the new cards and pages", () => {
+  const words = classesWords(DEFAULT_TERMS);
+
+  it("sum up attendance this term", () => {
+    expect(words.termLead(TERM2, 94)).toBe("94% present");
+    expect(words.termLine(TERM2, null, 38, TODAY)).toBe("Term II so far · register taken on 38 days");
+    expect(words.termLine(TERM1, null, 120, TODAY)).toBe("Term I · register taken on 120 days");
+    expect(words.termLead(TERM2, null)).toBe("Not taken yet");
+    expect(words.termLead(null, null)).toBe("No term yet");
+    expect(words.termLine(null, TERM3, 0, TODAY)).toBe("Term III starts on 1 January 2027");
+    expect(words.termLine(null, null, 0, TODAY)).toBe("No terms are set for this session yet");
+    expect(words.termTitle("4-A", "Term II")).toBe("Attendance in 4-A, Term II");
+    expect(words.termSummary(94, 38)).toBe("94% present, over the 38 days the register was taken.");
+    expect(words.termDates(TERM2, TODAY)).toBe("Term II: 1 October to 3 November 2026, so far.");
+    expect(words.termDates(TERM1, "2026-09-30")).toBe("Term I: 1 April to 30 September 2026.");
+  });
+
+  it("sum up who teaches the Section and what is coming up", () => {
+    expect(words.teachersLead(7)).toBe("7 teachers");
+    expect(words.teachersLead(0)).toBe("None set yet");
+    expect(words.teachersLine(8, 0)).toBe("8 subjects, each with a teacher");
+    expect(words.teachersLine(8, 2)).toBe("8 subjects · 2 without a teacher");
+    expect(words.teachersLine(0, 0)).toBe("The admin sets who teaches what in School set-up");
+    expect(words.comingUpLead({ name: "Diwali break" })).toBe("Diwali break");
+    expect(words.comingUpLine({ datesInWords: "1 to 5 November 2026" }, 2)).toBe("1 to 5 November 2026 · 2 more in 30 days");
+    expect(words.comingUpLine({ datesInWords: "14 November 2026" }, 0)).toBe("14 November 2026");
+    expect(words.comingUpLead(null)).toBe("Nothing in 30 days");
+    expect(words.coClassTeacher(["Meera Nair"])).toBe("Co-class teacher: Meera Nair");
+  });
+});

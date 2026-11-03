@@ -9,8 +9,10 @@
  * who take attendance, #228), report cards open the
  * Section's cards for issuing, results open every child's marks under
  * Marks, and children open their list inside the Section (./children).
- * Attendance this term, remarks, teachers, notices to families, what is
- * coming up and how the class is doing join as their cards are built.
+ * Attendance this term (./term-attendance), who teaches the Section
+ * (./teachers) and what is coming up in the school calendar (./coming-up)
+ * open pages of their own inside it too. Remarks, notices to families and
+ * how the class is doing join as their cards are built.
  *
  * Only the principal and the admin reach it (seesClasses); a Section that
  * isn't the school's, or a mistyped address, is "not found". Every read goes
@@ -26,10 +28,13 @@ import { issuesCards, readCardCounts } from "@/lib/documents/issuer-cards";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { isUuid } from "@/lib/school/sessions";
+import { datesInWords } from "../../../admin/calendar/build";
 import { schoolWords } from "../../../admin/school-words";
+import { schoolCalendars } from "../../../calendar-reads";
 import { readSectionResults } from "../../../marks/results";
 import { classesWords } from "../../copy";
 import { readSectionView, seesClasses } from "../../read";
+import { comingUpFor, readSectionTeachers, readTermAttendance } from "../../section-parts";
 import Crumbs from "../../Crumbs";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
@@ -86,15 +91,22 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   if (!isUuid(asked)) notFound();
   const sectionId = asked.toLowerCase();
   const today = todayInIndia();
-  const [view, results, cardTerms] = await Promise.all([
+  const [view, results, cardTerms, teachers, calendars] = await Promise.all([
     readSectionView(actor, sectionId, today),
     readSectionResults(actor, sectionId),
     issuesCards(actor) ? readCardTerms(actor.supabase, actor.schoolId, today) : Promise.resolve(null),
+    readSectionTeachers(actor, sectionId, today),
+    schoolCalendars(actor.schoolId),
   ]);
   if (!view) notFound();
   const termId = cardTerms?.first ?? null;
   const term = cardTerms?.terms.find((t) => t.id === termId)?.name ?? null;
-  const cards = termId ? (await readCardCounts(actor, termId)).get(sectionId) : undefined;
+  const [cards, attendance] = await Promise.all([
+    termId ? readCardCounts(actor, termId).then((counts) => counts.get(sectionId)) : Promise.resolve(undefined),
+    readTermAttendance(actor, view, today, null),
+  ]);
+  const soon = comingUpFor(calendars, view.classId, today);
+  const first = soon[0] ? { name: soon[0].name, datesInWords: datesInWords(soon[0]) } : null;
 
   const tests = (results?.subjects ?? []).flatMap((s) => s.tests.map((t) => ({ subject: s.subject, test: t.name, on: t.conductedOn ?? "" })));
   const latest = tests.length > 0 ? tests.reduce((a, b) => (b.on > a.on ? b : a)) : null;
@@ -119,6 +131,12 @@ export default async function SectionPage({ params }: { params: Promise<{ school
           lead={COPY.attendanceLead(view.counts, view.openToday)}
           line={COPY.attendanceLine(view.counts, view.openToday, view.takenBy)}
         />
+        <SummaryCard
+          href={`/${school}/classes/sections/${sectionId}/term-attendance`}
+          heading={COPY.termCard}
+          lead={COPY.termLead(attendance.term, attendance.percent)}
+          line={COPY.termLine(attendance.term, attendance.next, attendance.days, today)}
+        />
         {cardTerms ? (
           <SummaryCard
             href={termId ? `/${school}/report-cards/${sectionId}?term=${termId}` : `/${school}/report-cards/${sectionId}`}
@@ -133,6 +151,18 @@ export default async function SectionPage({ params }: { params: Promise<{ school
           heading={COPY.resultsCard}
           lead={COPY.resultsLead(subjects, tests.length)}
           line={COPY.resultsLine(latest)}
+        />
+        <SummaryCard
+          href={`/${school}/classes/sections/${sectionId}/teachers`}
+          heading={COPY.teachersCard}
+          lead={COPY.teachersLead(teachers.teachers)}
+          line={COPY.teachersLine(teachers.subjects.length, teachers.withoutTeacher)}
+        />
+        <SummaryCard
+          href={`/${school}/classes/sections/${sectionId}/coming-up`}
+          heading={COPY.comingUpCard}
+          lead={COPY.comingUpLead(first)}
+          line={COPY.comingUpLine(first, soon.length - 1)}
         />
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/children`}

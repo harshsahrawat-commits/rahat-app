@@ -189,6 +189,8 @@ export type SectionView = {
   label: string;
   classId: string;
   className: string;
+  /** The session the Section belongs to, whose terms its attendance is counted in. */
+  sessionId: string;
   /** Today's Class teachers, by name (usually one). */
   classTeachers: string[];
   /** Whether today is a school day for the Section's Class (the school calendar). */
@@ -209,7 +211,7 @@ export type SectionView = {
 export async function readSectionView(actor: StaffActor, sectionId: string, today: string): Promise<SectionView | null> {
   const { supabase: db, schoolId } = actor;
   const section = readData(
-    await db.from("sections").select("id, name, class_levels(id, name, short_name)").eq("school_id", schoolId).eq("id", sectionId).maybeSingle(),
+    await db.from("sections").select("id, name, session_id, class_levels(id, name, short_name)").eq("school_id", schoolId).eq("id", sectionId).maybeSingle(),
   );
   const level = section?.class_levels as { id: string; name: string; short_name: string } | null | undefined;
   if (!section || !level) return null;
@@ -270,6 +272,7 @@ export async function readSectionView(actor: StaffActor, sectionId: string, toda
     label: sectionLabel({ name: level.name, shortName: level.short_name }, section.name),
     classId: level.id,
     className: level.name,
+    sessionId: section.session_id,
     classTeachers,
     openToday: schoolDayIn(calendars, today, level.id).open,
     children,
