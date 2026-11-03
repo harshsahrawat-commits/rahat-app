@@ -6,7 +6,9 @@
  *
  * firstPagePicture() draws a page's first page as a screenshot, in the same
  * Chrome the PDFs print with; asPhoto() makes it look like a phone's photo of
- * the printed page. logoBox() finds where a page's logos really are, for the
+ * the printed page, and asScan() like a poor office scan of it.
+ * withFontFaces() puts one of Rahat's document fonts in a page, so it draws
+ * the same on the owner's Mac and here. paintedBoxes() finds where a page's logos really are, for the
  * letterhead check to measure each model's box against: the page is drawn a
  * second time with its logos painted one bright colour, put through the same
  * steps, and the colour's extent is the logo's place.
@@ -14,15 +16,25 @@
 
 import { existsSync } from "node:fs";
 import sharp from "sharp";
+import type { DocumentFont } from "./fonts";
+import { printFontFaces } from "./print/print-fonts";
 
 const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 /** The colour a logo is painted to find its place: nothing on the pages is this colour. */
 const MARK = "#ff00ff";
 
-/** Paints every element with this class in MARK, border and words too. */
+/** Paints every element with this class in MARK, border and words too, and a drawn (SVG) emblem's every shape. */
 export const markLogos = (html: string, className: string) =>
-  html.replace("</style>", `.${className}, .${className} * { background: ${MARK} !important; color: ${MARK} !important; border-color: ${MARK} !important; }</style>`);
+  html.replace(
+    "</style>",
+    `.${className}, .${className} * { background: ${MARK} !important; color: ${MARK} !important; border-color: ${MARK} !important; box-shadow: none !important; fill: ${MARK} !important; stroke: ${MARK} !important; }</style>`,
+  );
+
+/** A page with one of Rahat's document fonts in it, as a printed document carries it, where the page asks (FONT_FACES). */
+export async function withFontFaces(html: string, font: DocumentFont | undefined): Promise<string> {
+  return html.replace("/*FONT-FACES*/", font ? await printFontFaces(font) : "");
+}
 
 /** The first page of a page's HTML as a picture, drawn by the same Chrome the PDFs print with, about 150 dots to the inch. */
 export async function firstPagePicture(html: string): Promise<Buffer> {
@@ -65,6 +77,21 @@ export async function asPhoto(picture: Buffer): Promise<Buffer> {
     .modulate({ brightness: 0.96 })
     .blur(0.6)
     .jpeg({ quality: 82 })
+    .toBuffer();
+}
+
+/**
+ * A picture made to look like a poor office scan of the printed page: about
+ * 110 dots to the inch, a little skewed, its colours faded on grey paper,
+ * softened and saved as a rough JPEG.
+ */
+export async function asScan(picture: Buffer): Promise<Buffer> {
+  const small = await sharp(picture).flatten({ background: "#ffffff" }).resize({ width: 900 }).toBuffer();
+  return sharp(small)
+    .rotate(-1.2, { background: "#d6d6d1" })
+    .modulate({ saturation: 0.6, brightness: 0.93 })
+    .blur(0.5)
+    .jpeg({ quality: 40 })
     .toBuffer();
 }
 

@@ -1,12 +1,13 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { cutLogo, LOGO_MIN_SIDE, logoRegion } from "./letterhead-cut";
+import { cutLogo, LOGO_MIN_SIDE, logoPixels, logoRegion } from "./letterhead-cut";
 
 /**
  * A logo cut out of the picture Rahat read a letterhead from ("Read it from
  * your paper", pull request 8, part 2): the region a little larger than the
  * model's box and inside the picture, boxes that cannot hold a logo, and the
- * cut trimmed of the paper around the emblem, keeping an edge the box clipped.
+ * cut trimmed of the paper around the emblem, keeping an edge the box clipped
+ * and leaving out a rule line the emblem touches.
  */
 
 const SIZE = { width: 1400, height: 2000 };
@@ -75,10 +76,120 @@ describe("the logo cut out", () => {
     expect(meta.height).toBeLessThanOrEqual(128);
   });
 
+  // A page with a ring 100 pixels across (600 to 700 by 60 to 160) and lines drawn as asked, in SVG.
+  async function ringPage(lines: string) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE.width}" height="${SIZE.height}"><rect width="100%" height="100%" fill="#ffffff"/><circle cx="650" cy="110" r="48" fill="none" stroke="#7a1f1f" stroke-width="4"/>${lines}</svg>`;
+    const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer();
+    return { jpeg, ...SIZE };
+  }
+
+  it("leaves out the rule under the letterhead when the emblem touches it", async () => {
+    // The rule runs the page's width, 3 pixels thick, its top on the ring's foot (the board's emblem in the paid check).
+    const cut = await cutLogo(await ringPage(`<rect x="0" y="158" width="${SIZE.width}" height="3" fill="#222222"/>`), box(600, 60, 700, 160));
+    const meta = await sharp(cut!).metadata();
+    expect(meta.width).toBeLessThanOrEqual(102);
+    expect(meta.height).toBeLessThanOrEqual(102);
+    expect(meta.height).toBeGreaterThanOrEqual(96);
+  });
+
+  it("leaves out a sliver of a rule that runs in from one side", async () => {
+    // As in the paid check's photo: the rule passes just under the logo's left part, apart from it.
+    const cut = await cutLogo(await ringPage(`<rect x="0" y="163" width="630" height="2" fill="#222222"/>`), box(600, 60, 700, 160));
+    const meta = await sharp(cut!).metadata();
+    expect(meta.height).toBeLessThanOrEqual(102);
+  });
+
+  it("keeps the emblem's own straight edges, which stay inside the box", async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE.width}" height="${SIZE.height}"><rect width="100%" height="100%" fill="#ffffff"/><rect x="602" y="62" width="96" height="96" fill="none" stroke="#2a4d8f" stroke-width="4"/></svg>`;
+    const cut = await cutLogo({ jpeg: await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), ...SIZE }, box(600, 60, 700, 160));
+    const meta = await sharp(cut!).metadata();
+    expect(meta.width).toBeGreaterThanOrEqual(98);
+    expect(meta.height).toBeGreaterThanOrEqual(98);
+  });
+
+  it("is none for a box on nothing but a rule", async () => {
+    expect(await cutLogo(await ringPage(`<rect x="0" y="400" width="${SIZE.width}" height="3" fill="#222222"/>`), box(600, 370, 700, 430))).toBeNull();
+  });
+
+  it("leaves out the name's first letter close beside the logo", async () => {
+    const letter = `<rect x="706" y="80" width="6" height="60" fill="#222222"/>`;
+    const meta = await sharp((await cutLogo(await ringPage(letter), box(600, 60, 700, 160)))!).metadata();
+    expect(meta.width).toBeLessThanOrEqual(102);
+  });
+
   it("is none for a box of plain paper or one that cannot hold a logo", async () => {
     const p = await page();
     expect(await cutLogo(p, box(100, 600, 300, 800))).toBeNull();
     expect(await cutLogo(p, box(0, 0, 0, 0, false))).toBeNull();
     expect(await cutLogo(p, box(0, 0, 1300, 300))).toBeNull();
+  });
+});
+
+describe("the logo among what is drawn in the cut", () => {
+  // A cut given as rows of text, "#" drawn and "." paper.
+  const grid = (rows: string[]) => {
+    const width = rows[0]!.length;
+    return { drawn: Uint8Array.from(rows.join(""), (c) => (c === "#" ? 1 : 0)), width, height: rows.length };
+  };
+  const kept = (g: ReturnType<typeof grid>, p: ReturnType<typeof logoPixels>, x: number, y: number) => p!.keep[y * g.width + x] === 1;
+
+  it("leaves out a rule the logo touches, keeping the bit where the logo crosses it", () => {
+    const g = grid([
+      "........................",
+      "..........####..........",
+      ".........#....#.........",
+      "........#......#........",
+      ".........#....#.........",
+      "..........#..#..........",
+      "...........##...........",
+      "...........##...........",
+      "...#####################",
+      "...#####################",
+      "...........##...........",
+      "........................",
+    ]);
+    const p = logoPixels(g.drawn, g.width, g.height, { left: 4, top: 1, right: 20, bottom: 11 });
+    expect(p).toMatchObject({ left: 8, top: 1, right: 16, bottom: 11 });
+    expect(kept(g, p, 3, 8)).toBe(false);
+    expect(kept(g, p, 20, 9)).toBe(false);
+    expect(kept(g, p, 11, 8)).toBe(true);
+    expect(kept(g, p, 12, 10)).toBe(true);
+  });
+
+  it("leaves out what is drawn outside the box and not joined to the logo", () => {
+    const g = grid([
+      "........................",
+      ".........######.........",
+      ".........#....#.........",
+      ".........######.........",
+      "........................",
+      "........................",
+      "#######.................",
+      "........................",
+    ]);
+    const p = logoPixels(g.drawn, g.width, g.height, { left: 6, top: 1, right: 18, bottom: 5 });
+    expect(p).toMatchObject({ left: 9, top: 1, right: 15, bottom: 4 });
+    expect(kept(g, p, 2, 6)).toBe(false);
+  });
+
+  it("keeps an edge the box clipped, joined to what is inside it", () => {
+    const g = grid([
+      "........................",
+      "........##########......",
+      "........##########......",
+      "........................",
+    ]);
+    expect(logoPixels(g.drawn, g.width, g.height, { left: 6, top: 0, right: 14, bottom: 4 })).toMatchObject({ left: 8, right: 18 });
+  });
+
+  it("keeps a band thicker than a rule, which is a filled emblem the box clipped", () => {
+    const rows = ["........................", ...Array.from({ length: 7 }, () => "###############........."), "........................"];
+    const g = grid(rows);
+    expect(logoPixels(g.drawn, g.width, g.height, { left: 2, top: 1, right: 14, bottom: 8 })).toMatchObject({ left: 0, top: 1, right: 15, bottom: 8 });
+  });
+
+  it("is none when nothing inside the box is drawn, or only a speck", () => {
+    const g = grid(["........................", "#####...................", "..........#.............", "........................"]);
+    expect(logoPixels(g.drawn, g.width, g.height, { left: 8, top: 0, right: 16, bottom: 4 })).toBeNull();
   });
 });
