@@ -11,7 +11,10 @@
  * the name's first letter close beside it is left out, and so is a rule line
  * the logo touches (logoPixels). The paid comparison of 3 November 2026 cut
  * a board's emblem with a strip of the rule under the letterhead across its
- * foot, and a photo's logo with a sliver of it (letterhead-reader.live.test.ts). A box that cannot hold a
+ * foot, and a photo's logo with a sliver of it (letterhead-reader.live.test.ts).
+ * The paper around the logo is made see-through, so a logo read from a
+ * coloured band (the second paid run's green band) prints without the band's
+ * corners on Rahat's white letterhead. A box that cannot hold a
  * logo (outside the picture, a sliver, most of the page) gives no logo, and
  * the admin uploads one as before. What is cut is made ready like an
  * uploaded logo (logo.ts) and kept only when the admin presses Save.
@@ -94,13 +97,67 @@ export async function cutLogo(picture: LetterheadPicture, box: LogoBoxReading): 
         data[i * 3 + 2] = paper[2];
       }
     }
-    return await sharp(data, { raw: { width, height, channels: 3 } })
-      .extract({ left: logo.left, top: logo.top, width: w, height: h })
+    // The paper around the logo is made see-through, so the logo prints clean on the letterhead's white
+    // page: a coloured band's corners or a photo's off-white square would otherwise print around it.
+    // What the logo encloses (a ring's inside, letters within it) is kept as it is.
+    const clear = paperAround(logo, width);
+    const rgba = Buffer.alloc(w * h * 4, 255);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const k = y * w + x;
+        if (clear[k]) {
+          rgba[k * 4 + 3] = 0;
+          continue;
+        }
+        const i = ((logo.top + y) * width + logo.left + x) * 3;
+        rgba[k * 4] = data[i]!;
+        rgba[k * 4 + 1] = data[i + 1]!;
+        rgba[k * 4 + 2] = data[i + 2]!;
+      }
+    }
+    return await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
       .png()
       .toBuffer();
   } catch {
     return null;
   }
+}
+
+/**
+ * Which pixels of the logo's rectangle (row by row, its own width) are paper
+ * around the logo: those reached from the rectangle's edge without crossing
+ * the logo. Spreading only up, down and sideways keeps it from slipping
+ * through the corner where two of the logo's pixels touch.
+ */
+function paperAround(logo: LogoPixels, width: number): Uint8Array {
+  const w = logo.right - logo.left;
+  const h = logo.bottom - logo.top;
+  const clear = new Uint8Array(w * h);
+  const queue: number[] = [];
+  const reach = (x: number, y: number) => {
+    const k = y * w + x;
+    if (clear[k] || logo.keep[(logo.top + y) * width + logo.left + x]) return;
+    clear[k] = 1;
+    queue.push(k);
+  };
+  for (let x = 0; x < w; x++) {
+    reach(x, 0);
+    reach(x, h - 1);
+  }
+  for (let y = 0; y < h; y++) {
+    reach(0, y);
+    reach(w - 1, y);
+  }
+  while (queue.length) {
+    const k = queue.pop()!;
+    const x = k % w;
+    const y = (k - x) / w;
+    if (x > 0) reach(x - 1, y);
+    if (x + 1 < w) reach(x + 1, y);
+    if (y > 0) reach(x, y - 1);
+    if (y + 1 < h) reach(x, y + 1);
+  }
+  return clear;
 }
 
 /** Which of the cut's pixels are the logo, and the rectangle around them. */

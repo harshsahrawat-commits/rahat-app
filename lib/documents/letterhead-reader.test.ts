@@ -11,14 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * form takes them, and every failure as a reason instead of an exception.
  */
 
-const { mockParse, MockAPIError } = vi.hoisted(() => {
+const { mockCreate, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { mockParse: vi.fn(), MockAPIError };
+  return { mockCreate: vi.fn(), MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
-    messages = { parse: mockParse };
+    messages = { create: mockCreate };
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -26,7 +26,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 import { LETTERHEAD_CANDIDATES, LETTERHEAD_EFFORT, LETTERHEAD_MODEL, MODEL_PRICES } from "@/lib/ai-models";
 import { claudePictureSize, HIGH_RES_VISION, visualTokens } from "@/lib/ai-vision";
 import { DOCUMENT_FONTS } from "./fonts";
-import { LETTERHEAD_PROMPT, letterheadBlocks, letterheadPicture, letterheadWords, readLetterhead, type LetterheadReading } from "./letterhead-reader";
+import { LETTERHEAD_PROMPT, letterheadBlocks, letterheadPicture, letterheadWords, NO_LETTERHEAD, readingFromAnswer, readLetterhead, type LetterheadReading } from "./letterhead-reader";
 import { LETTERHEAD_LIMITS, LETTERHEAD_PRESETS } from "./look";
 
 const NO_LOGO = { found: false, left: 0, top: 0, right: 0, bottom: 0 };
@@ -40,6 +40,12 @@ const READING: LetterheadReading = {
   font: "tinos",
 };
 const USAGE = { input_tokens: 3100, output_tokens: 420 };
+/** The model's response, its answer given as the text it would write. */
+const answered = (answer: unknown, stop_reason = "end_turn") => ({
+  stop_reason,
+  content: [{ type: "text", text: typeof answer === "string" ? answer : JSON.stringify(answer) }],
+  usage: USAGE,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -104,11 +110,11 @@ describe("the reading", () => {
   const picture = { jpeg: Buffer.from("jpeg"), width: 1414, height: 2000 };
 
   it("is one call on the letterhead's model and effort, answering the reading and the tokens", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    mockCreate.mockResolvedValue(answered(READING));
     const read = await readLetterhead(picture);
     expect(read).toEqual({ ok: true, reading: READING, model: LETTERHEAD_MODEL, usage: { inputTokens: 3100, outputTokens: 420 } });
-    expect(mockParse).toHaveBeenCalledTimes(1);
-    const request = mockParse.mock.calls[0]![0];
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    const request = mockCreate.mock.calls[0]![0];
     expect(request).toMatchObject({ model: LETTERHEAD_MODEL, system: LETTERHEAD_PROMPT, output_config: { effort: LETTERHEAD_EFFORT } });
     expect(request.output_config.format).toBeDefined();
     expect(request.max_tokens).toBeLessThanOrEqual(16000);
@@ -116,32 +122,60 @@ describe("the reading", () => {
   });
 
   it("reads on another of the compared models, or at another effort, when the by-hand check names one", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    mockCreate.mockResolvedValue(answered(READING));
     expect(LETTERHEAD_CANDIDATES).toContain(LETTERHEAD_MODEL);
     for (const model of LETTERHEAD_CANDIDATES) {
-      mockParse.mockClear();
+      mockCreate.mockClear();
       expect(await readLetterhead(picture, model)).toMatchObject({ ok: true, model });
-      expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: LETTERHEAD_EFFORT } });
+      expect(mockCreate.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: LETTERHEAD_EFFORT } });
       expect(MODEL_PRICES[model], model).toBeDefined();
     }
-    mockParse.mockClear();
+    mockCreate.mockClear();
     await readLetterhead(picture, LETTERHEAD_MODEL, "low");
-    expect(mockParse.mock.calls[0]![0]).toMatchObject({ output_config: { effort: "low" } });
+    expect(mockCreate.mock.calls[0]![0]).toMatchObject({ output_config: { effort: "low" } });
   });
 
   it("answers a reason, never an exception: no key, a refusal, no answer, a failure", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "no_key" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    // A refusal is known before its answer is read, which may not fit the shape.
+    mockCreate.mockResolvedValueOnce(answered({ has_letterhead: true, layout: "" }, "refusal"));
     expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "refused" });
-    mockParse.mockResolvedValueOnce({ stop_reason: "max_tokens", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce(answered(`{"has_letterhead": true, "name": "GREEN`, "max_tokens"));
     expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "failed" });
-    mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    mockCreate.mockResolvedValueOnce(answered({ ...READING, layout: "banner" }));
     expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "failed" });
-    mockParse.mockRejectedValueOnce(new Error("socket"));
+    mockCreate.mockResolvedValueOnce({ stop_reason: "end_turn", content: [], usage: USAGE });
     expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "failed" });
+    mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "failed" });
+    mockCreate.mockRejectedValueOnce(new Error("socket"));
+    expect(await readLetterhead(picture)).toEqual({ ok: false, reason: "failed" });
+  });
+});
+
+describe("a page with no letterhead", () => {
+  const picture = { jpeg: Buffer.from("jpeg"), width: 1294, height: 1792 };
+
+  it("is told what to fill in, since every choice needs an answer", () => {
+    expect(LETTERHEAD_PROMPT).toContain("False otherwise, and then the name is empty, there are no lines, the layout is centred, both logos are not found and the font is tinos.");
+  });
+
+  it("is taken whatever its layout and font say, as the second paid run's Haiku answered one", async () => {
+    const odd = { has_letterhead: false, name: "", lines: [], layout: "", school_logo: { found: false }, board_logo: null, font: "none" };
+    expect(readingFromAnswer(JSON.stringify(odd))).toEqual(NO_LETTERHEAD);
+    mockCreate.mockResolvedValueOnce(answered(odd));
+    expect(await readLetterhead(picture)).toEqual({ ok: true, reading: NO_LETTERHEAD, model: LETTERHEAD_MODEL, usage: { inputTokens: 3100, outputTokens: 420 } });
+  });
+
+  it("is kept as answered when the answer fits, and a letterhead's answer must fit", () => {
+    const fits = { ...NO_LETTERHEAD, font: "arimo" };
+    expect(readingFromAnswer(JSON.stringify(fits))).toEqual(fits);
+    expect(readingFromAnswer(JSON.stringify({ ...READING, font: "none" }))).toBeNull();
+    expect(readingFromAnswer("not an answer")).toBeNull();
+    expect(readingFromAnswer("null")).toBeNull();
   });
 });
 

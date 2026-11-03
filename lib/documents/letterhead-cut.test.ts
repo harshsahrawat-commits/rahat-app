@@ -13,6 +13,12 @@ import { cutLogo, LOGO_MIN_SIDE, logoPixels, logoRegion } from "./letterhead-cut
 const SIZE = { width: 1400, height: 2000 };
 const box = (left: number, top: number, right: number, bottom: number, found = true) => ({ found, left, top, right, bottom });
 
+/** A cut's pixels, read as red, green, blue and how see-through (0 see-through, 255 solid). */
+async function pixelsOf(png: Buffer) {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return (x: number, y: number) => Array.from(data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4));
+}
+
 describe("the region cut for a box", () => {
   it("is a little larger than the box on every side", () => {
     expect(logoRegion(box(600, 50, 800, 250), SIZE)).toEqual({ left: 584, top: 34, width: 232, height: 232 });
@@ -74,6 +80,32 @@ describe("the logo cut out", () => {
     const meta = await sharp(cut!).metadata();
     expect(meta.width).toBeLessThanOrEqual(128);
     expect(meta.height).toBeLessThanOrEqual(128);
+    // The off-white paper in the corners is see-through, so it prints as the letterhead's white.
+    const at = await pixelsOf(cut!);
+    expect(at(0, 0)[3]).toBe(0);
+    expect(at(Math.floor(meta.width! / 2), Math.floor(meta.height! / 2))[3]).toBe(255);
+  });
+
+  it("leaves a coloured band out of the corners, and keeps what the logo encloses", async () => {
+    // As on the second paid run's page: a green band across the top, a white disc with a yellow ring on it,
+    // and the school's initials inside the disc in the band's own green.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE.width}" height="${SIZE.height}"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="20" width="${SIZE.width}" height="200" fill="#1e5c3a"/><circle cx="650" cy="110" r="46" fill="#ffffff" stroke="#e0b020" stroke-width="6"/><rect x="630" y="100" width="40" height="20" fill="#1e5c3a"/></svg>`;
+    const cut = await cutLogo({ jpeg: await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), ...SIZE }, box(600, 60, 700, 160));
+    const meta = await sharp(cut!).metadata();
+    expect(meta.hasAlpha).toBe(true);
+    expect(meta.width).toBeGreaterThanOrEqual(98);
+    expect(meta.width).toBeLessThanOrEqual(104);
+    const at = await pixelsOf(cut!);
+    const mid = Math.floor(meta.width! / 2);
+    // The band's green in each corner is see-through.
+    for (const [x, y] of [[0, 0], [meta.width! - 1, 0], [0, meta.height! - 1], [meta.width! - 1, meta.height! - 1]] as const) expect(at(x, y)[3]).toBe(0);
+    // The disc's white and the green initials inside it stay, as drawn.
+    const white = at(mid, mid - 25);
+    expect(white[3]).toBe(255);
+    expect(white[0]).toBeGreaterThan(230);
+    const initials = at(mid, mid);
+    expect(initials[3]).toBe(255);
+    expect(initials[1]).toBeGreaterThan(initials[0]! + 30);
   });
 
   // A page with a ring 100 pixels across (600 to 700 by 60 to 160) and lines drawn as asked, in SVG.

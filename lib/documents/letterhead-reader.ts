@@ -20,6 +20,12 @@
  *
  * Never throws: a missing key, a refusal or any failure comes back as a
  * reason the form puts in words. The tokens are returned for the ledger line.
+ * The answer is read here rather than by the SDK's parse(), so a refusal is
+ * known before its answer is read (a refusal's answer may not fit the
+ * shape), and a "no letterhead" answer is taken whatever its layout and font
+ * say: in the second paid run (3 November 2026) Haiku 5.5 answered a page
+ * with no letterhead with a layout and a font outside the choices, and the
+ * whole reading failed.
  *
  * For the server only (it reads ANTHROPIC_API_KEY and runs sharp).
  */
@@ -30,7 +36,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { LETTERHEAD_EFFORT, LETTERHEAD_MODEL } from "@/lib/ai-models";
 import { claudePictureSize } from "@/lib/ai-vision";
-import { DOCUMENT_FONTS, type DocumentFont } from "./fonts";
+import { DEFAULT_DOCUMENT_FONT, DOCUMENT_FONTS, type DocumentFont } from "./fonts";
 import { cleanLine, LETTERHEAD_LIMITS, LETTERHEAD_PRESETS, type LetterheadPreset } from "./look";
 import type { CardEffort, ExampleUsage } from "./example-reader";
 
@@ -58,6 +64,33 @@ export const LetterheadReadingSchema = z.object({
 export type LetterheadReading = z.infer<typeof LetterheadReadingSchema>;
 export type LogoBoxReading = z.infer<typeof LogoBox>;
 
+const NO_LOGO: LogoBoxReading = { found: false, left: 0, top: 0, right: 0, bottom: 0 };
+
+/** A page with no letterhead, as Rahat takes it whatever else the answer filled in. */
+export const NO_LETTERHEAD: LetterheadReading = {
+  has_letterhead: false,
+  name: "",
+  lines: [],
+  layout: "centred",
+  school_logo: NO_LOGO,
+  board_logo: NO_LOGO,
+  font: DEFAULT_DOCUMENT_FONT,
+};
+
+/** The model's answer as a reading, or null when it is not one; "no letterhead" counts whatever the rest says. */
+export function readingFromAnswer(text: string): LetterheadReading | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const reading = LetterheadReadingSchema.safeParse(raw);
+  if (reading.success) return reading.data;
+  const noLetterhead = typeof raw === "object" && raw !== null && (raw as { has_letterhead?: unknown }).has_letterhead === false;
+  return noLetterhead ? NO_LETTERHEAD : null;
+}
+
 export type LetterheadReadResult =
   | { ok: true; reading: LetterheadReading; model: string; usage: ExampleUsage }
   | { ok: false; reason: "no_key" | "refused" | "failed" };
@@ -71,7 +104,7 @@ const MAX_TOKENS = 8000;
 export const LETTERHEAD_PROMPT = `You read the letterhead at the top of an Indian school's paper, so that Rahat, the school's software, can print the school's documents under the same letterhead. The school's admin uploaded a picture of one page: a letter, a circular, a report card or the letterhead alone. The admin checks your answer before it is kept.
 
 Answer in the fixed shape:
-- has_letterhead: true when the top of the page carries the school's own letterhead (its name, usually with a logo and lines such as the address). False otherwise, and then leave the rest empty.
+- has_letterhead: true when the top of the page carries the school's own letterhead (its name, usually with a logo and lines such as the address). False otherwise, and then the name is empty, there are no lines, the layout is centred, both logos are not found and the font is tinos.
 - name: the school's name exactly as the letterhead prints it, keeping its capitals.
 - lines: the lines printed with the name, in order, as printed: the address, the board's affiliation number, the phone and email, a motto. At most three: when the letterhead has more, join the shortest neighbours with " · " so nothing is lost. Never include the page's own title (such as "Report Card" or "Circular"), a date, a reference number, or anything written about a child or a person.
 - layout: the nearest of Rahat's three layouts:
@@ -129,7 +162,7 @@ export async function readLetterhead(
   try {
     // One try, within a minute and a half: the look page's actions have Vercel's default of five minutes.
     const client = new Anthropic({ timeout: 90_000, maxRetries: 0 });
-    const response = await client.messages.parse({
+    const response = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS,
       system: LETTERHEAD_PROMPT,
@@ -137,10 +170,15 @@ export async function readLetterhead(
       output_config: { effort, format: zodOutputFormat(LetterheadReadingSchema) },
     });
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused" };
-    if (!response.parsed_output) return { ok: false, reason: "failed" };
+    const answer = response.content.find((block) => block.type === "text");
+    const reading = answer ? readingFromAnswer(answer.text) : null;
+    if (!reading) {
+      console.error("[letterhead] the answer is not a reading; stop reason:", response.stop_reason);
+      return { ok: false, reason: "failed" };
+    }
     return {
       ok: true,
-      reading: response.parsed_output,
+      reading,
       model,
       usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
     };
