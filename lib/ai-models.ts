@@ -92,18 +92,23 @@ export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claud
  * ("Read it from your paper", lib/documents/letterhead-reader.ts): the name
  * and up to three lines, the nearest of three layouts and four fonts, and a
  * box around each logo, which Rahat cuts out of the same picture. A short
- * answer from the top of one page, read about once per school. DEFAULT_MODEL
- * until the owner picks from the by-hand comparison below, as the card's
- * model was picked (the owner, 3 November 2026: "test in reality how each
- * model would play out and then decide").
+ * answer from the top of one page, read about once per school. Sonnet 5.5
+ * (DEFAULT_MODEL), the owner's pick on 3 November 2026 from the by-hand
+ * comparison below ("test in reality how each model would play out and then
+ * decide"): over eight made-up pages in two rounds it was the only model
+ * right on every page, with the closest logo boxes and the quickest answers,
+ * at about US$0.01 a reading. Haiku 5.5 failed the page with no letterhead;
+ * Opus 5.5 took the Hindi page's font and its Hindi name wrongly, at more
+ * than twice the price.
  */
 export const LETTERHEAD_MODEL = DEFAULT_MODEL;
 
 /**
- * Sent with LETTERHEAD_MODEL. "medium" is the default for Haiku 5.5 and Opus
- * 5.5 and below Sonnet 5.5's "high", so the three compared read the
- * letterhead at the same level; the level beside it is measured once the
- * model is chosen, as the card's was.
+ * Sent with LETTERHEAD_MODEL. "medium", below Sonnet 5.5's default "high",
+ * is the level all three models were compared at. "low" is not tried: at
+ * medium Sonnet writes about 190 tokens a reading, and most of a reading's
+ * cost is the page picture it reads, which effort does not change, so low
+ * could save a fifth of a US cent at most.
  */
 export const LETTERHEAD_EFFORT = "medium";
 
