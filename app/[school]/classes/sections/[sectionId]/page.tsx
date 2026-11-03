@@ -4,7 +4,9 @@
  * Each card holds its heading, one big line and one small line, and the
  * whole card opens the full part ("just have the heading of the card with a
  * summary of what it is. Then one can click on it and view the entire thing
- * inside"): today's attendance opens the register, report cards open the
+ * inside"): today's attendance opens who is present, absent or on leave
+ * inside the Section (./attendance; the register itself is for the staff
+ * who take attendance, #228), report cards open the
  * Section's cards for issuing, results open every child's marks under
  * Marks, and children open their list inside the Section (./children).
  * Attendance this term, remarks, teachers, notices to families, what is
@@ -56,7 +58,7 @@ function SummaryCard({ href, heading, lead, line, strong = false }: { href: stri
             <path d="m9 18 6-6-6-6" />
           </svg>
         </span>
-        <span className={`mt-auto text-[24px] font-semibold leading-[1.2] tabular-nums ${strong ? "text-primary" : "text-text"}`}>{lead}</span>
+        <span className={`mt-4 text-[24px] font-semibold leading-[1.2] tabular-nums ${strong ? "text-primary" : "text-text"}`}>{lead}</span>
         <span className="text-[15px] text-muted">{line}</span>
       </a>
     </li>
@@ -112,7 +114,7 @@ export default async function SectionPage({ params }: { params: Promise<{ school
 
       <ul className="mt-8 grid max-w-[88rem] gap-5 grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
         <SummaryCard
-          href={`/${school}/sections/${sectionId}/attendance`}
+          href={`/${school}/classes/sections/${sectionId}/attendance`}
           heading={COPY.attendanceCard}
           lead={COPY.attendanceLead(view.counts, view.openToday)}
           line={COPY.attendanceLine(view.counts, view.openToday, view.takenBy)}

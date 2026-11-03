@@ -247,7 +247,15 @@ describe("the words of a Section's page", () => {
     expect(words.attendanceLead(counts(10, 0, 0, 22), true)).toBe("10 of 32 marked");
     expect(words.attendanceLead(counts(0, 0, 0, 32), true)).toBe("Not taken yet");
     expect(words.attendanceLead(counts(0, 0, 0, 32), false)).toBe("No school today");
-    expect(words.attendanceLine(counts(0, 0, 0, 32), false, [])).toBe("Opens the register");
+    expect(words.attendanceLine(counts(0, 0, 0, 32), false, [])).toBe("Who is present, absent or on leave");
+    expect(words.attendanceLine(counts(0, 0, 0, 32), true, [])).toBe("Who is present, absent or on leave");
+  });
+
+  it("say on the read-only attendance page who took the register, or why nobody has", () => {
+    expect(words.attendanceTitle("4-A")).toBe("Attendance in 4-A today");
+    expect(words.takenBy(["Anita Rao", "Tarun Mehta"])).toBe("Taken by Anita Rao and Tarun Mehta.");
+    expect(words.notTaken).toMatch(/^Not taken yet\. /);
+    expect(classesWords(termsFor({ termForClass: "Grade", termForSection: "Division" })).closedToday).toBe("No school today for this Grade, by the school calendar.");
   });
 
   it("put the report cards waiting for her first, and the term beside what else stands", () => {

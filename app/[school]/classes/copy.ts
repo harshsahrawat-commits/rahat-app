@@ -11,6 +11,8 @@ import type { DayCounts } from "@/lib/attendance/register";
 import type { Terms } from "@/lib/terms";
 
 const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
+/** The attendance card's small line when there is nothing to count yet. */
+const attendanceHint = "Who is present, absent or on leave";
 
 export function classesWords(terms: Terms) {
   return {
@@ -52,13 +54,13 @@ export function classesWords(terms: Terms) {
       return `${c.present} present`;
     },
     attendanceLine: (c: DayCounts, openToday: boolean, takenBy: string[]) => {
-      if (c.total === 0 || !openToday) return "Opens the register";
+      if (c.total === 0 || !openToday) return attendanceHint;
       const parts = [
         c.absent > 0 ? `${c.absent} absent` : null,
         c.onLeave > 0 ? `${c.onLeave} on leave` : null,
         takenBy.length > 0 ? `taken by ${takenBy.join(" and ")}` : null,
       ].filter(Boolean);
-      return parts.length > 0 ? parts.join(", ").replace(/^./, (x) => x.toUpperCase()) : "Opens the register";
+      return parts.length > 0 ? parts.join(", ").replace(/^./, (x) => x.toUpperCase()) : attendanceHint;
     },
     reportCardsCard: "Report cards",
     reportCardsLead: (waiting: number, issued: number) =>
@@ -92,6 +94,22 @@ export function classesWords(terms: Terms) {
     } as Record<string, string>,
     notMarked: "Not marked",
     noSchool: "No school today",
+
+    // A Section's attendance today, read-only, opened from its card. The
+    // principal and the admin do not take attendance (the owner, 1 October
+    // 2026), so they read the register here rather than in the register.
+    attendanceTitle: (label: string) => `Attendance in ${label} today`,
+    attendanceTab: (label: string) => `Attendance in ${label} — Rahat`,
+    takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,
+    notTaken: "Not taken yet. The staff who take this class's attendance mark it in the register.",
+    closedToday: `No school today for this ${terms.Class}, by the school calendar.`,
+    groups: {
+      absent: "Absent",
+      onLeave: "On leave",
+      notMarked: "Not marked yet",
+      present: "Present",
+    },
+    medicalLeave: "medical leave",
   };
 }
 

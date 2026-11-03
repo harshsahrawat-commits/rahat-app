@@ -273,6 +273,8 @@ export function titleAbout(screen: string, name: string): string | null {
       return name;
     case "/classes/sections/[sectionId]/children":
       return `Children of ${name}`;
+    case "/classes/sections/[sectionId]/attendance":
+      return `Attendance in ${name}`;
     case "/remarks/children/[studentId]":
       return `Remark about ${name}`;
     case "/students/[studentId]":
