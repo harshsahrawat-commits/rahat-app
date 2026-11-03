@@ -24135,10 +24135,20 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:94",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:96",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:102",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
      ]
     },
     {
@@ -24535,7 +24545,7 @@
    "actions": [
     {
      "action": "issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:19",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:21",
      "from": "screen"
     },
     {
@@ -25570,7 +25580,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:441",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:460",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -25580,7 +25590,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:724",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:768",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -25590,7 +25600,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:751",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:800",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -25598,9 +25608,9 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/workspace/${copyId}",
-     "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:761",
+     "written": "/${school}/workspace/${copyId}${correctingNow ?",
+     "pattern": "/*/workspace/*${correctingNow ",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:812",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -25878,12 +25888,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:51",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:53",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:55",
      "from": "screen"
     },
     {
@@ -25893,12 +25898,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:65",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:61",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:69",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:52",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:56",
      "from": "screen"
     },
     {
@@ -26085,12 +26095,12 @@
     },
     {
      "action": "issue.issueWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:36",
      "from": "screen"
     },
     {
      "action": "issue-requests.sendDocumentToBeIssued",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:30",
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:37",
      "from": "screen"
     },
     {

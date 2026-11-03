@@ -47,17 +47,33 @@ beforeEach(() => {
 describe("issueWorkspaceDocument", () => {
   it("issues as the person, in the address's school, and refreshes the document's page", async () => {
     const supabase = setup();
-    mockIssueDocument.mockResolvedValue({ ok: true, issueId: ISSUE, number: "GVPS/CT/2026-27/0007", issuedOn: "2026-11-03", warning: null });
+    mockIssueDocument.mockResolvedValue({ ok: true, issueId: ISSUE, number: "GVPS/CT/2026-27/0007", issuedOn: "2026-11-03", studentId: CHILD, warning: null });
     expect(
       await issueWorkspaceDocument("sunrise", { documentId: DOC.toUpperCase(), kind: "certificate", studentId: CHILD, title: "Bonafide certificate", showFamily: true }),
     ).toEqual({ ok: true, number: "GVPS/CT/2026-27/0007", issuedOn: "2026-11-03", warning: null });
     expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
     expect(mockIssueDocument).toHaveBeenCalledWith(
       supabase,
-      { schoolId: SCHOOL, userId: USER, documentId: DOC, kind: "certificate", studentId: CHILD, title: "Bonafide certificate", showFamily: true },
+      { schoolId: SCHOOL, userId: USER, documentId: DOC, kind: "certificate", studentId: CHILD, title: "Bonafide certificate", showFamily: true, replaces: null },
       words.refusals.try_again,
     );
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/workspace/${DOC}`);
+    // The child's page lists it too.
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${CHILD}`);
+  });
+
+  it("passes on the copy a correction replaces, and refuses one it cannot read", async () => {
+    const old = "aaaaaaaa-0000-4000-8000-0000000000f0";
+    setup();
+    mockIssueDocument.mockResolvedValue({ ok: true, issueId: ISSUE, number: "GVPS/CT/2026-27/0007", issuedOn: "2026-11-03", studentId: null, warning: null });
+    await issueWorkspaceDocument("sunrise", { documentId: DOC, kind: "letter", title: "Letter", showFamily: false, replaces: old.toUpperCase() });
+    expect(mockIssueDocument.mock.calls[0]![1]).toMatchObject({ replaces: old });
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+    expect(await issueWorkspaceDocument("sunrise", { documentId: DOC, kind: "letter", title: "Letter", showFamily: false, replaces: "../x" })).toEqual({
+      ok: false,
+      error: ISSUE_WORDS.errors.gone,
+    });
+    expect(mockIssueDocument).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an address it cannot read, or a signed-out person, before issuing anything", async () => {

@@ -41,11 +41,14 @@ function refreshDocument(slug: string, documentId: string) {
 
 export async function issueWorkspaceDocument(
   slug: string,
-  input: { documentId: string; kind: string; studentId?: string | null; title: string; showFamily: boolean },
+  input: { documentId: string; kind: string; studentId?: string | null; title: string; showFamily: boolean; replaces?: string | null },
 ): Promise<{ ok: true; number: string; issuedOn: string; warning: string | null } | Failure> {
   if (!isUuid(input?.documentId)) return { ok: false, error: ISSUE_WORDS.errors.gone };
   const studentId = input.studentId ? String(input.studentId).toLowerCase() : null;
   if (studentId !== null && !isUuid(studentId)) return { ok: false, error: ISSUE_WORDS.errors.child };
+  // The issued copy a correction replaces (part c).
+  const replaces = input.replaces ? String(input.replaces).toLowerCase() : null;
+  if (replaces !== null && !isUuid(replaces)) return { ok: false, error: ISSUE_WORDS.errors.gone };
   const g = await gate(slug);
   if (!g.ok) return g;
   const {
@@ -63,11 +66,14 @@ export async function issueWorkspaceDocument(
       studentId,
       title: input.title,
       showFamily: input.showFamily === true,
+      replaces,
     },
     words.refusals.try_again,
   );
   if (!done.ok) return done;
   refreshDocument(slug, documentId);
+  // The child's page lists it, and the copy it replaces there now reads "Replaced by".
+  if (done.studentId) revalidatePath(`/${slug}/students/${done.studentId}`);
   return { ok: true, number: done.number, issuedOn: done.issuedOn, warning: done.warning };
 }
 

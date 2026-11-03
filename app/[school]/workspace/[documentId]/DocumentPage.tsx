@@ -67,6 +67,7 @@ import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
+import { replaceableOf, type Replaceable } from "@/lib/documents/corrections";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import type { RequestState } from "@/lib/documents/requests";
@@ -121,6 +122,7 @@ export default function DocumentPage({
   request,
   openShare,
   openIssue,
+  correcting,
 }: {
   school: string;
   me: string;
@@ -139,6 +141,8 @@ export default function DocumentPage({
   openShare: boolean;
   /** "Open and issue" from Waiting for you: Issue opens at once for whoever may issue. */
   openIssue: boolean;
+  /** The issued copy "Correct it" named (?correct=), while it can still be replaced. */
+  correcting: Replaceable | null;
 }) {
   const documentId = view.id;
   const isDocument = view.kind === "document";
@@ -175,6 +179,14 @@ export default function DocumentPage({
   const [askingShow, setAskingShow] = useState<string | null>(null);
   // Only a printed issue is issued: a number whose printing failed is spent and checks as nothing.
   const issued = issues.filter((x) => x.printed);
+  // What a new issue can replace (part c): this document's copies still standing, and the one "Correct it" named.
+  const replaceable = useMemo(() => {
+    const own = replaceableOf(issues);
+    return correcting && !own.some((x) => x.id === correcting.id) ? [correcting, ...own] : own;
+  }, [issues, correcting]);
+  const [correctingId, setCorrectingId] = useState<string | null>(correcting?.id ?? null);
+  // Once it is replaced, or no longer the person's to correct, the line about it goes.
+  const correctingNow = mayIssue ? (replaceable.find((x) => x.id === correctingId) ?? null) : null;
   // Everyone else who may edit a document sends it to be issued, unless it waits already.
   const maySend = canEdit && !mayIssue && !view.isTemplate;
   // Whoever may issue it, and did not send it, answers it.
@@ -393,6 +405,13 @@ export default function DocumentPage({
       setReply("");
       closeIssue();
     });
+
+  /** "Correct it" on an issued copy: the next Issue replaces it; editing starts when the person may edit. */
+  const startCorrecting = (issueId: string) => {
+    setCorrectingId(issueId);
+    setProblem(null);
+    if (canEdit && mode === "reading" && !otherEditor) void startEditing(false);
+  };
 
   /** Shows an issued document about a child to the family, after the question. */
   const showToFamily = (issueId: string, studentId: string | null) =>
@@ -711,11 +730,36 @@ export default function DocumentPage({
         </div>
       ) : null}
 
+      {correctingNow ? (
+        <div role="status" className={`${BANNER} bg-primary-tint text-text`}>
+          <p className="min-w-0 flex-1">
+            {canEdit ? ISSUE_WORDS.correcting(correctingNow.number) : ISSUE_WORDS.correctingReadOnly(correctingNow.number)}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit ? (
+              <Button type="button" variant="secondary" onClick={() => setIssuing(true)}>
+                {ISSUE_WORDS.issue}
+              </Button>
+            ) : isDocument && !deleted && !copyId ? (
+              <Button type="button" variant="secondary" busy={busy === "copy"} onClick={keepAsCopy}>
+                {ISSUE_WORDS.saveCopyToCorrect}
+              </Button>
+            ) : null}
+            <button type="button" className={QUIET_BUTTON} onClick={() => setCorrectingId(null)}>
+              {ISSUE_WORDS.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {issued.map((entry) => (
         <div key={entry.id} className={`${BANNER} bg-surface text-text`}>
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{ISSUE_WORDS.issued(entry.number, dayInWords(entry.issuedOn) ?? entry.issuedOn, entry.issuedByName)}</p>
+            <p className={entry.replacedBy ? "font-medium text-muted" : "font-medium"}>
+              {ISSUE_WORDS.issued(entry.number, dayInWords(entry.issuedOn) ?? entry.issuedOn, entry.issuedByName)}
+            </p>
             <p className="text-muted">
+              {entry.replacedBy ? `${ISSUE_WORDS.replacedBy(entry.replacedBy)} ` : ""}
               {entry.childName ? ISSUE_WORDS.filedOn(entry.childName) : ISSUE_WORDS.filedSchool}
               {entry.studentId ? ` ${entry.shownToFamily ? ISSUE_WORDS.shown : ISSUE_WORDS.notShown}` : ""}
             </p>
@@ -724,6 +768,11 @@ export default function DocumentPage({
             <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
               {ISSUE_WORDS.download}
             </a>
+            {mayIssue && !entry.replacedBy && correctingNow?.id !== entry.id ? (
+              <Button type="button" variant="secondary" onClick={() => startCorrecting(entry.id)}>
+                {ISSUE_WORDS.correct}
+              </Button>
+            ) : null}
             {mayIssue && entry.studentId && !entry.shownToFamily && entry.kind !== "report_card" && askingShow !== entry.id ? (
               <Button type="button" variant="secondary" onClick={() => setAskingShow(entry.id)}>
                 {ISSUE_WORDS.showFamily}
@@ -758,7 +807,11 @@ export default function DocumentPage({
         <div role="status" className={`${BANNER} bg-surface text-text`}>
           <p>{w.copySaved}</p>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/${school}/workspace/${copyId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
+            {/* Saved to correct an issued copy: the copy opens with that copy named, so its Issue replaces it. */}
+            <Link
+              href={`/${school}/workspace/${copyId}${correctingNow ? `?correct=${correctingNow.id}` : ""}`}
+              className={`${QUIET_BUTTON} underline underline-offset-4`}
+            >
               {w.openCopy}
             </Link>
             {mode === "stopped" && stopReason !== "gone" ? (
@@ -846,6 +899,8 @@ export default function DocumentPage({
             title={waiting?.title ?? view.title}
             start={issueStart}
             sent={waiting ? { kind: waiting.kind } : null}
+            replaceable={replaceable}
+            correcting={correctingNow?.id ?? null}
             saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve(true))}
             onClose={closeIssue}
             onIssued={(done) => {

@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { replaceableOf } from "./corrections";
+import { readCorrecting, readIssuesOf } from "./issued";
+
+/**
+ * What a Workspace document's page reads of its issued copies, with Supabase
+ * mocked: each copy says which printed correction replaced it, wherever that
+ * was issued from; what a new issue can replace; and the copy "Correct it"
+ * names, only while it can still be replaced. Who may read each issue is
+ * row-level security's answer, proven in the tenant-isolation suite.
+ */
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SCHOOL = id(1);
+const ME = id(2);
+const DOC = id(3);
+const CHILD = id(4);
+
+const row = (n: number, extra: Record<string, unknown> = {}) => ({
+  id: id(100 + n),
+  kind: "certificate",
+  number: `DPS/CT/2026-27/000${n}`,
+  title: "Bonafide certificate",
+  issued_on: "2026-11-03",
+  issued_by: ME,
+  student_id: CHILD,
+  printed_at: "2026-11-03T06:00:00Z",
+  family_visible_from: null,
+  ...extra,
+});
+
+const db = (responses: MockResponses) =>
+  createMockSupabase({ user: { id: ME }, responses: { "staff.select": { data: [] }, "students.select": { data: [{ id: CHILD, full_name: "Aarav Test" }] }, ...responses } });
+
+describe("readIssuesOf", () => {
+  it("says which printed correction replaced each copy, and what a new issue can still replace", async () => {
+    // The first read is this document's copies; the second, the printed corrections naming them.
+    let reads = 0;
+    const supabase = db({
+      "issued_documents.select": () => {
+        reads += 1;
+        return reads === 1
+          ? { data: [row(2, { family_visible_from: "2026-11-03T07:00:00Z" }), row(1), row(3, { printed_at: null })] }
+          : { data: [{ number: "DPS/CT/2026-27/0002", replaces_id: id(101) }] };
+      },
+    });
+    const issues = await readIssuesOf(supabase as never, { schoolId: SCHOOL, documentId: DOC, userId: ME });
+    expect(issues.map((x) => [x.number, x.replacedBy])).toEqual([
+      ["DPS/CT/2026-27/0002", null],
+      ["DPS/CT/2026-27/0001", "DPS/CT/2026-27/0002"],
+      ["DPS/CT/2026-27/0003", null],
+    ]);
+    expect(supabase.callsFor("issued_documents")).toContainEqual(expect.objectContaining({ method: "in", args: ["replaces_id", [id(102), id(101), id(103)]] }));
+    // Only a printed copy no correction replaced: not the replaced one, not the unprinted one.
+    expect(replaceableOf(issues)).toEqual([
+      { id: id(102), number: "DPS/CT/2026-27/0002", kind: "certificate", studentId: CHILD, issuedOn: "2026-11-03", shownToFamily: true },
+    ]);
+  });
+});
+
+describe("readCorrecting", () => {
+  const ask = (responses: MockResponses) => readCorrecting(db(responses) as never, { schoolId: SCHOOL, issueId: id(101) });
+
+  it("names the copy while it is printed and no printed correction replaced it", async () => {
+    let reads = 0;
+    const answer = await ask({
+      "issued_documents.select": () => {
+        reads += 1;
+        return reads === 1 ? { data: { ...row(1), pdf_file_id: id(9) } } : { data: [] };
+      },
+    });
+    expect(answer).toEqual({ id: id(101), number: "DPS/CT/2026-27/0001", kind: "certificate", studentId: CHILD, issuedOn: "2026-11-03", shownToFamily: false });
+  });
+
+  it("names nothing for a copy replaced already, one not printed, or one the person can't read", async () => {
+    let a = 0;
+    expect(
+      await ask({
+        "issued_documents.select": () => {
+          a += 1;
+          return a === 1 ? { data: { ...row(1), pdf_file_id: id(9) } } : { data: [{ id: id(102) }] };
+        },
+      }),
+    ).toBeNull();
+    let b = 0;
+    expect(
+      await ask({
+        "issued_documents.select": () => {
+          b += 1;
+          return b === 1 ? { data: { ...row(1), pdf_file_id: null } } : { data: [] };
+        },
+      }),
+    ).toBeNull();
+    expect(await ask({ "issued_documents.select": { data: null } })).toBeNull();
+  });
+});

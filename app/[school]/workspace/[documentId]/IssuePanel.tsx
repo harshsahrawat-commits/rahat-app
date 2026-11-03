@@ -23,6 +23,13 @@
  * Sending saves the newest words and ends editing first, since a document
  * waiting to be issued stays exactly as sent (the owner's answer of
  * 3 November 2026): nothing is sent when they can't be saved.
+ *
+ * A correction (part c): when an issued copy of the same kind and child can
+ * be replaced (one of this document's, or the one "Correct it" named),
+ * Issue offers "This replaces <number>", already ticked (the owner's answer
+ * of 3 November 2026, "Yes, it replaces it"); unticked, it issues a separate
+ * document. When the family has the copy it replaces, they get the
+ * correction too, so the family box stays ticked.
  */
 
 import { useState } from "react";
@@ -31,7 +38,9 @@ import { sendDocumentToBeIssued } from "@/app/actions/issue-requests";
 import type { FormatChild } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import { childRule, ISSUE_KINDS, type IssueKind } from "@/lib/documents/issue";
+import type { Replaceable } from "@/lib/documents/corrections";
 import type { IssueStart } from "@/lib/documents/issued";
+import { dayInWords } from "@/lib/school/dates";
 import { TITLE_MAX } from "@/lib/documents/rules";
 import { COULDNT_REACH, ISSUE_WORDS as w, REQUEST_NOTE_MAX, REQUEST_WORDS as r } from "@/lib/documents/words";
 import { TextButton } from "../../admin/ui/buttons";
@@ -47,6 +56,8 @@ export default function IssuePanel({
   title: firstTitle,
   start,
   sent,
+  replaceable = [],
+  correcting = null,
   saveFirst,
   onClose,
   onIssued,
@@ -60,6 +71,10 @@ export default function IssuePanel({
   start: IssueStart;
   /** The kind the document was sent to be issued as, when it waits to be issued. */
   sent?: { kind: IssueKind } | null;
+  /** Issued copies a new issue can replace, newest first: this document's, and the one "Correct it" named. */
+  replaceable?: Replaceable[];
+  /** The copy "Correct it" named, offered first when it fits. */
+  correcting?: string | null;
   /**
    * Issue: saves the editor's last words when the issuer is editing. Send:
    * saves them and ends editing. Answers whether they are saved.
@@ -75,6 +90,7 @@ export default function IssuePanel({
   const [title, setTitle] = useState(firstTitle);
   const [note, setNote] = useState("");
   const [showFamily, setShowFamily] = useState(true);
+  const [replacing, setReplacing] = useState(true);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +101,12 @@ export default function IssuePanel({
   const titleOk = title.trim().length > 0 && title.trim().length <= TITLE_MAX;
   const noteOk = note.trim().length <= REQUEST_NOTE_MAX;
   const ready = kind !== "" && titleOk && noteOk && !(rule === "required" && !child) && !(rule === "none" && start.child);
+  // The copy this issue would replace: of the same kind and child, the one "Correct it" named first, else the newest.
+  const fits = kind === "" ? [] : replaceable.filter((x) => x.kind === kind && x.studentId === (child?.id ?? null));
+  const candidate = fits.find((x) => x.id === correcting) ?? fits[0] ?? null;
+  const replaces = candidate && replacing ? candidate : null;
+  // The family has the copy it replaces, so they get the correction too.
+  const familyKeeps = replaces !== null && replaces.shownToFamily;
 
   async function issue() {
     if (kind === "" || !ready) return;
@@ -103,7 +125,8 @@ export default function IssuePanel({
       kind,
       studentId: child?.id ?? null,
       title: title.trim(),
-      showFamily: child !== null && showFamily,
+      showFamily: child !== null && (showFamily || familyKeeps),
+      replaces: replaces?.id ?? null,
     }).catch(() => null);
     setBusy(false);
     setAsking(false);
@@ -215,11 +238,34 @@ export default function IssuePanel({
         />
       ) : null}
 
-      {child && !sending ? (
+      {candidate && !sending ? (
         <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1 text-[15px] leading-[1.45] text-text">
           <input
             type="checkbox"
-            checked={showFamily}
+            checked={replacing}
+            onChange={(e) => {
+              if (!busy) {
+                setReplacing(e.target.checked);
+                setError(null);
+              }
+            }}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          />
+          <span className="min-w-0">
+            {w.replaces(candidate.number, dayInWords(candidate.issuedOn) ?? candidate.issuedOn)}
+            <span className="mt-0.5 block text-[14px] text-muted">{w.replacesHint(candidate.number)}</span>
+          </span>
+        </label>
+      ) : null}
+
+      {child && !sending ? (
+        <label
+          className={`flex min-h-[44px] items-start gap-3 py-1 text-[15px] leading-[1.45] text-text ${familyKeeps ? "cursor-default" : "cursor-pointer"}`}
+        >
+          <input
+            type="checkbox"
+            checked={showFamily || familyKeeps}
+            disabled={familyKeeps}
             onChange={(e) => {
               if (!busy) setShowFamily(e.target.checked);
             }}
@@ -227,7 +273,9 @@ export default function IssuePanel({
           />
           <span className="min-w-0">
             {w.family(child.name)}
-            <span className="mt-0.5 block text-[14px] text-muted">{w.familyHint}</span>
+            <span className="mt-0.5 block text-[14px] text-muted">
+              {familyKeeps && replaces ? w.familyHas(child.name, replaces.number) : w.familyHint}
+            </span>
           </span>
         </label>
       ) : null}
