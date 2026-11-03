@@ -3243,10 +3243,10 @@
    "route": "/[school]/admin/documents",
    "name": "Documents",
    "area": "School set-up",
-   "purpose": "How the school's documents look: the letterhead at the top of a page, in one of three layouts, with the school's logo (and the board's, for two logos), the font documents are typed in, and the prefix of the numbers on what the school issues, with an A4 page beside them that shows the result as it is typed. Under it, 'Report cards': the layout each stage's report cards are made from.",
+   "purpose": "How the school's documents look: the letterhead at the top of a page, in one of three layouts, with the school's logo (and the board's, for two logos), the font documents are typed in, and the prefix of the numbers on what the school issues, with an A4 page beside them that shows the result as it is typed; Rahat can fill in the letterhead and font from a page of the school's own paper. Under it, 'Report cards': the layout each stage's report cards are made from.",
    "shows": [
     "Heading 'Documents' and an intro",
-    "'Letterhead': 'Layout' with three choices, Centred ('the way NCERT's Holistic Progress Cards open'), Two logos ('as CBSE asked of report cards in 2017') and Logo on the left; 'Name on the letterhead' (empty prints the school's name in Settings); 'Lines under the name', three boxes; 'Your school's logo' and, for Two logos, 'The board's logo' ('Upload the board's logo from your own copy. Rahat does not provide it.'), each with its picture or 'No logo yet'",
+    "'Letterhead': 'Rahat can read your letterhead from a page that carries it, such as a letter or a report card, \u2026' and 'Read it from your paper', which opens 'The page', 'One file, up to 10 MB: a PDF, of which Rahat reads the first page, or a photo of the page (JPEG, PNG or WebP).', a file picker, 'Read my letterhead' and 'Cancel'; while it works, 'Opening\u2026' (a PDF), 'Uploading\u2026', then 'Reading\u2026' with 'Rahat is reading your letterhead. This takes up to a minute.'; once read, 'Rahat filled in the layout, the name, 2 lines under it, your logo and the font from your paper. Check each one, then press Save to keep them.'; then 'Layout' with three choices, Centred ('the way NCERT's Holistic Progress Cards open'), Two logos ('as CBSE asked of report cards in 2017') and Logo on the left; 'Name on the letterhead' (empty prints the school's name in Settings); 'Lines under the name', three boxes; 'Your school's logo' and, for Two logos, 'The board's logo' ('Upload the board's logo from your own copy. Rahat does not provide it.'), each with its picture or 'No logo yet'",
     "'Font': four cards, each set in its own font (Tinos, Carlito, Arimo, Caladea) with what it looks like (Times New Roman, Calibri, Arial, Cambria)",
     "'Number prefix': a box for two to ten capital letters or digits, then 'The first report card this session will be numbered PREFIX/RC/2026-27/0001.', or 'Rahat can't issue documents until the prefix is set.'; read-only with 'Fixed, because your school has issued documents with it.' once anything is issued",
     "'Preview': an A4 page with the letterhead, a sample circular in the chosen font, and the circular's first number",
@@ -3255,46 +3255,52 @@
    ],
    "actions": [
     {
+     "label": "Read it from your paper, then a file and Read my letterhead",
+     "does": "Draws a PDF's first page as a picture in the browser (a photo goes as it is), asks for a one-time link and sends the picture to the school's examples folder; the server checks and records it, has Rahat read the letterhead in one model call, cuts each logo out of the same picture and stores it like an uploaded logo; the form is filled in with the layout, name, lines, logos and font, nothing kept until Save",
+     "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolLetterhead",
+     "at": "app/[school]/admin/documents/LetterheadRead.tsx:152"
+    },
+    {
      "label": "Layout (Centred, Two logos, Logo on the left)",
      "does": "Chooses the letterhead's layout; the preview follows; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/documents/LookManager.tsx:145"
+     "at": "app/[school]/admin/documents/LookManager.tsx:161"
     },
     {
      "label": "Name on the letterhead, Lines under the name",
      "does": "Types the letterhead's words; the preview follows; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/documents/LookManager.tsx:158"
+     "at": "app/[school]/admin/documents/LookManager.tsx:174"
     },
     {
      "label": "Upload a picture / Upload another (each logo)",
      "does": "Sends the picture, made upright and no larger than 800 pixels, to the school's logos folder and shows it at once; kept only on Save",
      "calls": "app/actions/setup-documents.uploadDocumentLogo",
-     "at": "app/[school]/admin/documents/LookManager.tsx:347"
+     "at": "app/[school]/admin/documents/LookManager.tsx:363"
     },
     {
      "label": "Remove (each logo)",
      "does": "Takes the logo off the letterhead; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/documents/LookManager.tsx:354"
+     "at": "app/[school]/admin/documents/LookManager.tsx:370"
     },
     {
      "label": "A font card",
      "does": "Chooses the documents' font; the preview follows; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/documents/LookManager.tsx:220"
+     "at": "app/[school]/admin/documents/LookManager.tsx:236"
     },
     {
      "label": "Prefix",
      "does": "Types the number prefix in capitals; the first number follows; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/documents/LookManager.tsx:251"
+     "at": "app/[school]/admin/documents/LookManager.tsx:267"
     },
     {
      "label": "Save",
      "does": "Saves the letterhead, the logos, the font and the prefix together",
      "calls": "app/actions/setup-documents.saveDocumentLook",
-     "at": "app/[school]/admin/documents/LookManager.tsx:257"
+     "at": "app/[school]/admin/documents/LookManager.tsx:273"
     },
     {
      "label": "Use this card (a stage)",

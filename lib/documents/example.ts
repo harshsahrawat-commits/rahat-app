@@ -14,6 +14,11 @@
  * what one model call takes. Nothing in the examples folder is ever erased
  * (the files table's own rule): the draft names its example, and the
  * admin's review (pull request 9) shows the two side by side.
+ *
+ * The letterhead is read from the school's own paper the same way ("Read it
+ * from your paper", pull request 8, part 2), from a picture only: a photo,
+ * or a PDF's first page drawn by the browser, because the logo is cut out of
+ * the very picture Rahat reads.
  */
 
 import { WORD_TYPE } from "./reading/kinds";
@@ -54,6 +59,17 @@ export function exampleTypeOf(file: { name: string; type: string }): ExampleType
   if (isExampleType(file.type) && (byEnding === null || byEnding === file.type)) return file.type;
   return byEnding;
 }
+
+/** The kinds a page read for its letterhead may be when it reaches the server: a picture. */
+export const LETTERHEAD_PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export type LetterheadPictureType = (typeof LETTERHEAD_PICTURE_TYPES)[number];
+
+export function isLetterheadPictureType(type: unknown): type is LetterheadPictureType {
+  return typeof type === "string" && (LETTERHEAD_PICTURE_TYPES as readonly string[]).includes(type);
+}
+
+/** For the letterhead's file picker: a PDF, which the browser draws, or a picture. */
+export const LETTERHEAD_ACCEPT = ["application/pdf", ...LETTERHEAD_PICTURE_TYPES, ".pdf", ".jpg", ".jpeg", ".png", ".webp"].join(",");
 
 export type ExampleProblem = "type" | "size" | "empty";
 

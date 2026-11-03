@@ -8,7 +8,9 @@
  *   - The letterhead: one of three layouts (lib/documents/look.ts), the name
  *     as it prints, up to three lines under it, and the logos. A logo is sent
  *     as soon as it is chosen, made ready on the server and shown at once;
- *     it is kept only when the admin presses Save.
+ *     it is kept only when the admin presses Save. "Read it from your paper"
+ *     (LetterheadRead.tsx, pull request 8) fills all of it, and the font,
+ *     from a page of the school's own paper, kept the same way.
  *   - The font, on four cards, each card set in its own font.
  *   - The number prefix, with the first report card's number as it will be.
  *     Once the school has issued anything the prefix is read-only, as the
@@ -42,6 +44,7 @@ import { PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { documentsCopy, type DocumentsCopy } from "./copy";
+import LetterheadRead, { type LetterheadFound } from "./LetterheadRead";
 
 type Logo = { fileId: string; src: string } | null;
 type Which = "logo" | "boardLogo";
@@ -107,6 +110,18 @@ export default function LookManager({
   const shownPrefix = normalisePrefix(prefix);
   const firstNumber = shownPrefix && sessionName ? sampleNumber(shownPrefix, "RC", sessionName) : null;
 
+  /** What Rahat read from the school's paper, put in the form; a logo it found no box for leaves the one on screen. */
+  function fillFromPaper(found: LetterheadFound) {
+    setPreset(found.preset);
+    // An empty name prints the name in Settings, so the same name is left empty and follows a later change there.
+    setName(cleanLine(found.name) === cleanLine(schoolName) ? "" : found.name);
+    setLines(Array.from({ length: LETTERHEAD_LIMITS.lines }, (_, i) => found.lines[i] ?? ""));
+    if (found.logo) setLogo(found.logo);
+    if (found.boardLogo) setBoardLogo(found.boardLogo);
+    setFont(found.font);
+    setInvalid(null);
+  }
+
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (action.pending || waitingForLogo) return;
@@ -139,6 +154,7 @@ export default function LookManager({
             </h2>
             <p className={`mt-2 ${NOTE}`}>{words.note}</p>
           </div>
+          <LetterheadRead school={school} onRead={fillFromPaper} />
           <ChoiceGroup
             name="preset"
             legend={words.layout}

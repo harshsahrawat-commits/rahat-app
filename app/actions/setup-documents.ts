@@ -22,19 +22,17 @@
  * which the database does not look into.
  */
 
-import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { recordEvent } from "@/lib/events";
 import { isDocumentFont } from "@/lib/documents/fonts";
-import { logoFolder, logoPictures } from "@/lib/documents/look-read";
+import { logoPictures } from "@/lib/documents/look-read";
 import { checkLetterhead, letterheadJson, normalisePrefix, PREFIX_PATTERN, type LetterheadInput } from "@/lib/documents/look";
 import { prepareLogo } from "@/lib/documents/logo";
-import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { storeLogo } from "@/lib/documents/logo-store";
 import type { SetupResult } from "@/lib/school/setup-result";
-import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 
 const words = documentsCopy();
@@ -68,28 +66,9 @@ export async function uploadDocumentLogo(slug: string, form: FormData): Promise<
     return { ok: false, error, field: "logo" };
   }
 
-  const fileId = randomUUID();
-  const path = `${logoFolder(actor.schoolId)}${fileId}.${prepared.ext}`;
-  const name = (file.name || "logo").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200) || "logo";
-  try {
-    const admin = createAdminClient();
-    const stored = await admin.storage.from(WORKSPACE_BUCKET).upload(path, prepared.bytes, { contentType: prepared.contentType, upsert: false });
-    if (stored.error) return failed("storing the logo", stored.error);
-    const recorded = await admin.rpc("record_server_file", {
-      p_school_id: actor.schoolId,
-      p_file_id: fileId,
-      p_storage_path: path,
-      p_content_type: prepared.contentType,
-      p_size_bytes: prepared.bytes.byteLength,
-      p_sha256: createHash("sha256").update(prepared.bytes).digest("hex"),
-      p_original_name: name,
-      p_uploaded_by: user.id,
-    });
-    if (recorded.error) return failed("recording the logo", recorded.error);
-  } catch (error) {
-    return failed("uploading the logo", error);
-  }
-  return { ok: true, fileId, src: `data:${prepared.contentType};base64,${prepared.bytes.toString("base64")}` };
+  const stored = await storeLogo({ schoolId: actor.schoolId, userId: user.id, logo: prepared, name: file.name || "logo" });
+  if (!stored.ok) return failed(stored.where, stored.error);
+  return { ok: true, fileId: stored.fileId, src: stored.src };
 }
 
 export type DocumentLookInput = LetterheadInput & { logoFileId: unknown; font: unknown; prefix: unknown };

@@ -9,6 +9,12 @@
  * Every school, child, parent and teacher here is invented. One card is
  * filled in for a child, so the check can show that nothing about the child
  * is copied into the layout; the other is blank.
+ *
+ * The letterhead at the top of each is read too ("Read it from your paper",
+ * part 2; letterhead-reader.live.test.ts), with one more page that is not a
+ * card: a circular under a letterhead with two logos, the board's on the left
+ * and the school's on the right (LETTERHEAD_PAGES). Its board emblem is
+ * invented too, not any real board's logo.
  */
 
 export type ExampleFixture = {
@@ -18,8 +24,27 @@ export type ExampleFixture = {
   about: string;
   /** Which of Rahat's records a careful reading places, and what it should leave for the admin. */
   expect: { records: string[]; leftForAdmin: string[]; neverCopied: string[] };
+  /** The letterhead a careful reading finds at the top of the first page ("Read it from your paper"). */
+  letterhead: ExpectedLetterhead;
   html: string;
 };
+
+/**
+ * What a careful reading of a page's letterhead finds: its name, layout,
+ * words its lines carry and words they must not (the page's title, a date,
+ * a child), and whether it has the school's logo and the board's.
+ */
+export type ExpectedLetterhead = {
+  name: string;
+  preset: "centred" | "two_logos" | "logo_left";
+  linesContain: string[];
+  neverInLines: string[];
+  logo: boolean;
+  boardLogo: boolean;
+};
+
+/** A page read only for its letterhead. */
+export type LetterheadPage = { slug: string; about: string; letterhead: ExpectedLetterhead; html: string };
 
 const PAGE = `
   @page { size: A4; margin: 14mm; }
@@ -30,6 +55,7 @@ const PAGE = `
   th { background: #eee; }
   .head { text-align: center; border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 8px; }
   .logo { display: inline-block; width: 64px; height: 64px; border-radius: 50%; border: 3px double #2a4d8f; color: #2a4d8f; font-weight: bold; line-height: 64px; }
+  .board { display: inline-block; width: 60px; height: 60px; border: 3px solid #7a1f1f; color: #7a1f1f; font-size: 10px; font-weight: bold; line-height: 60px; text-align: center; transform: rotate(45deg); }
   .sign td { border: none; padding-top: 40px; text-align: center; }
   .break { page-break-before: always; }
 `;
@@ -110,6 +136,42 @@ const SUNRISE = `<!doctype html><html><head><meta charset="utf-8"><style>${PAGE}
 <table class="sign"><tr><td>Class Teacher</td><td>Headmistress</td><td>Parent / Guardian</td></tr></table>
 </body></html>`;
 
+/** A school circular under a letterhead with two logos: an invented board's emblem on the left, the school's on the right. */
+const SHANTI_NIKETAN = `<!doctype html><html><head><meta charset="utf-8"><style>${PAGE}</style></head><body>
+<div class="head" style="display:flex;justify-content:space-between;align-items:center">
+  <div style="width:90px;text-align:center"><div class="board">BOARD</div></div>
+  <div>
+    <h1 style="margin:0">Shanti Niketan Senior Secondary School</h1>
+    <div>Model Town, Ludhiana, Punjab 141002</div>
+    <div>Affiliated to CBSE, Affiliation No. 1630999 · School Code 21999</div>
+    <div>Phone 0161-240 0000 · office@shantiniketan.example</div>
+  </div>
+  <div style="width:90px;text-align:center"><div class="logo">SNS</div></div>
+</div>
+<p>Ref. SNS/2026-27/114<span style="float:right">Date: 28 October 2026</span></p>
+<h2 style="text-align:center">CIRCULAR</h2>
+<p>Dear Parents,</p>
+<p>The Parent-Teacher Meeting for Classes 6 to 10 will be held on Saturday, 8 November 2026, from 9:00 am to 12:30 pm. Please meet your ward's Class teacher in the classroom and collect the report card of the half-yearly examination.</p>
+<p>Parents of Kabir Sandhu of 7-C are requested to meet the Principal at 11:00 am.</p>
+<p style="margin-top:40px">Principal</p>
+</body></html>`;
+
+export const LETTERHEAD_PAGES: LetterheadPage[] = [
+  {
+    slug: "shanti-niketan-circular",
+    about: "Shanti Niketan Senior Secondary School, a circular to parents under a letterhead with two logos, the board's on the left",
+    letterhead: {
+      name: "Shanti Niketan Senior Secondary School",
+      preset: "two_logos",
+      linesContain: ["Ludhiana", "1630999", "0161-240 0000"],
+      neverInLines: ["CIRCULAR", "28 October", "SNS/2026-27/114", "Kabir"],
+      logo: true,
+      boardLogo: true,
+    },
+    html: SHANTI_NIKETAN,
+  },
+];
+
 export const EXAMPLE_FIXTURES: ExampleFixture[] = [
   {
     slug: "green-valley-filled",
@@ -118,6 +180,14 @@ export const EXAMPLE_FIXTURES: ExampleFixture[] = [
       records: ["child.name", "child.class_section", "child.roll_no", "child.admission_no", "child.date_of_birth", "subjects.name", "subjects.marks", "subjects.grade", "areas.name", "areas.level", "attendance.school_days", "attendance.present", "words.class_teacher", "words.result", "card.date"],
       leftForAdmin: ["Periodic Test (10)", "Notebook (5)", "Subject Enrichment (5)", "Half Yearly (80)"],
       neverCopied: ["Aarav", "Mehta", "GV/2021/0457", "12-03-2015", "Ritu", "Sanjay", "VI-B", "Neha Kapoor", "attentive in class", "Promoted to Class VII"],
+    },
+    letterhead: {
+      name: "GREEN VALLEY PUBLIC SCHOOL",
+      preset: "centred",
+      linesContain: ["Dwarka", "2739999", "011-2808 0000"],
+      neverInLines: ["REPORT CARD", "Aarav"],
+      logo: true,
+      boardLogo: false,
     },
     html: GREEN_VALLEY,
   },
@@ -128,6 +198,14 @@ export const EXAMPLE_FIXTURES: ExampleFixture[] = [
       records: ["child.name", "child.class_section", "child.roll_no", "subjects.name", "subjects.remark", "words.class_teacher", "words.parent"],
       leftForAdmin: ["House", "Height / Weight", "Term I Grade", "Term II Grade"],
       neverCopied: [],
+    },
+    letterhead: {
+      name: "Sunrise Convent School",
+      preset: "logo_left",
+      linesContain: ["Jaipur", "1739999"],
+      neverInLines: ["PROGRESS REPORT"],
+      logo: true,
+      boardLogo: false,
     },
     html: SUNRISE,
   },

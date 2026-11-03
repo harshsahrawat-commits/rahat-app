@@ -1,5 +1,4 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -7,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_EFFORT, MODEL_PRICES } from "@/lib/ai-models";
 import { checkDocumentBody } from "./editor/schema";
 import { EXAMPLE_FIXTURES } from "./example-fixtures";
+import { asPhoto, firstPagePicture } from "./example-pictures";
 import { layoutFromReading } from "./example-layout";
 import { cardBlocks, readExampleCard, SYSTEM_PROMPT, type CardEffort, type ExampleInput } from "./example-reader";
 import { unknownFields } from "./fields";
@@ -73,52 +73,6 @@ const unknownModel = MODELS.find((m) => !(EXAMPLE_CARD_CANDIDATES as readonly st
 if (unknownModel) throw new Error(`CARD_READING_MODELS names ${unknownModel}, which is not one of ${EXAMPLE_CARD_CANDIDATES.join(", ")} (lib/ai-models.ts).`);
 const dollarsFor = (model: string, usage: { inputTokens: number; outputTokens: number }) =>
   (usage.inputTokens * MODEL_PRICES[model]!.in + usage.outputTokens * MODEL_PRICES[model]!.out) / 1_000_000;
-
-const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-
-/** The first page of a card as a picture, drawn by the same Chrome the PDFs print with. */
-async function firstPagePicture(html: string): Promise<Buffer> {
-  const { default: puppeteer } = await import("puppeteer-core");
-  const own = process.env.RAHAT_CHROME_PATH || (process.platform === "darwin" && existsSync(MAC_CHROME) ? MAC_CHROME : "");
-  const browser = own
-    ? await puppeteer.launch({ executablePath: own, headless: true })
-    : await (async () => {
-        const { default: chromium } = await import("@sparticuz/chromium");
-        return puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: "shell" });
-      })();
-  try {
-    const page = await browser.newPage();
-    // An A4 page at about 150 dots to the inch.
-    await page.setViewport({ width: 1240, height: 1754, deviceScaleFactor: 1 });
-    // The cards set no background of their own. On the owner's Mac, Chrome drew the page dark (17 out of 255 in
-    // the middle of the paper, 3 November 2026), and every model was handed a photo it could not read, so the
-    // page says it is white paper, in light colours.
-    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
-    await page.setContent(
-      html.replace("@page { size: A4; margin: 14mm; }", "html { background: #ffffff; color-scheme: light; } body { margin: 70px; }"),
-      { waitUntil: "load" },
-    );
-    return Buffer.from(await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1240, height: 1754 } }));
-  } finally {
-    await browser.close();
-  }
-}
-
-/**
- * A picture made to look like a phone's photo of the printed page: turned a
- * little, on off-white paper, softened. Anything see-through in the
- * screenshot is laid on white first, because JPEG has no see-through and
- * would make it black.
- */
-async function asPhoto(picture: Buffer): Promise<Buffer> {
-  return sharp(picture)
-    .flatten({ background: "#ffffff" })
-    .rotate(1.8, { background: "#efeadf" })
-    .modulate({ brightness: 0.96 })
-    .blur(0.6)
-    .jpeg({ quality: 82 })
-    .toBuffer();
-}
 
 type Totals = { readings: number; seconds: number; inputTokens: number; outputTokens: number; dollars: number };
 type Report = {

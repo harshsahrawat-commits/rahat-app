@@ -11,29 +11,37 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * card fetched, checked for its kind and recorded by the service role with
  * its fingerprint; a Word file read as its words; the reading saved as a new
  * draft naming the example, the version in use and what could not be placed;
- * the ledger with the tokens used; and each refusal in words. Who may save a
+ * the ledger with the tokens used; and each refusal in words. Then "Read it
+ * from your paper": a picture only, read for the letterhead, its logos cut
+ * out and stored like an upload, the six readings shared with the cards, and
+ * nothing kept until Save. Who may save a
  * layout (the admin alone) is the database's own rule, proven in the RLS
  * suite.
  */
 
-const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockRead, mockReadWord } = vi.hoisted(() => ({
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockRead, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
   mockGateAdmin: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockRecordEvent: vi.fn(),
   admin: { current: null as unknown },
   mockSigned: vi.fn(),
   mockDownload: vi.fn(),
+  mockUpload: vi.fn(),
   mockRead: vi.fn(),
   mockReadWord: vi.fn(),
+  mockReadLetterhead: vi.fn(),
 }));
 vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin.current }));
-vi.mock("@/lib/documents/example-reader", () => ({ readExampleCard: mockRead }));
+vi.mock("@/lib/documents/example-reader", () => ({ readExampleCard: mockRead, PHOTO_LONG_EDGE: 2576 }));
+// The letterhead's model call is mocked; its picture, its words and the logo's cut are the real ones.
+vi.mock("@/lib/documents/letterhead-reader", async (actual) => ({ ...(await actual<typeof import("@/lib/documents/letterhead-reader")>()), readLetterhead: mockReadLetterhead }));
 vi.mock("@/lib/documents/reading/word", () => ({ readWord: mockReadWord }));
 
-import { exampleUploadLink, readSchoolCard } from "./setup-examples";
+import sharp from "sharp";
+import { exampleUploadLink, readSchoolCard, readSchoolLetterhead } from "./setup-examples";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const STAFF = "staff-admin";
@@ -73,6 +81,7 @@ function adminWith(responses: MockResponses = {}) {
       from: (bucket: string) => ({
         createSignedUploadUrl: (path: string) => mockSigned(bucket, path),
         download: (path: string) => mockDownload(bucket, path),
+        upload: (path: string, bytes: Buffer, options: unknown) => mockUpload(bucket, path, bytes, options),
       }),
     },
   };
@@ -89,6 +98,7 @@ beforeEach(() => {
   mockSigned.mockImplementation(async (_b: string, path: string) => ({ data: { token: `t:${path}`, path }, error: null }));
   mockDownload.mockResolvedValue({ data: new Blob([new Uint8Array(PDF_BYTES)]), error: null });
   mockRead.mockResolvedValue(READ_OK);
+  mockUpload.mockResolvedValue({ data: {}, error: null });
 });
 
 describe("exampleUploadLink", () => {
@@ -267,6 +277,177 @@ describe("readSchoolCard", () => {
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: false, error: TRY_AGAIN });
     setup({ ...LAYOUTS, "rpc.save_layout_draft": { error: { code: "42501", hint: "documents_not_admin" } } });
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("readSchoolLetterhead", () => {
+  // A page of the school's paper: two blue discs as logos, 160 pixels across,
+  // on the left at 80 to 240 and on the right at 1160 to 1320, 60 to 220 down.
+  async function paper() {
+    const disc = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><circle cx="80" cy="80" r="80" fill="#2a4d8f"/></svg>`);
+    return sharp({ create: { width: 1400, height: 1980, channels: 3, background: "#ffffff" } })
+      .composite([
+        { input: disc, left: 80, top: 60 },
+        { input: disc, left: 1160, top: 60 },
+      ])
+      .jpeg({ quality: 92 })
+      .toBuffer();
+  }
+  const NO_LOGO = { found: false, left: 0, top: 0, right: 0, bottom: 0 };
+  const LEFT = { found: true, left: 70, top: 50, right: 250, bottom: 230 };
+  const RIGHT = { found: true, left: 1150, top: 50, right: 1330, bottom: 230 };
+  const reading = (over: Record<string, unknown> = {}) => ({
+    has_letterhead: true,
+    name: "Sunrise Convent School",
+    lines: ["Civil Lines, Jaipur", "CBSE Affiliation No. 1739999"],
+    layout: "logo_left",
+    school_logo: LEFT,
+    board_logo: NO_LOGO,
+    font: "caladea",
+    ...over,
+  });
+  const readOk = (over: Record<string, unknown> = {}) => ({ ok: true, reading: reading(over), model: "claude-sonnet-5-5", usage: { inputTokens: 3000, outputTokens: 400 } });
+  const page = (over: Record<string, unknown> = {}) => ({ fileId: FILE, type: "image/jpeg", name: "Our letter.jpg", ...over });
+
+  beforeEach(async () => {
+    const bytes = await paper();
+    mockDownload.mockResolvedValue({ data: new Blob([new Uint8Array(bytes)]), error: null });
+    mockReadLetterhead.mockResolvedValue(readOk());
+  });
+
+  it("records the page, reads it once, and answers the letterhead with the logo cut out and kept like an upload", async () => {
+    const s = setup();
+    const a = adminWith();
+    const found = await readSchoolLetterhead("sunrise", page());
+    expect(found).toMatchObject({
+      ok: true,
+      preset: "logo_left",
+      name: "Sunrise Convent School",
+      lines: ["Civil Lines, Jaipur", "CBSE Affiliation No. 1739999"],
+      font: "caladea",
+      boardLogo: null,
+    });
+    if (!found.ok) return;
+
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/examples/${FILE}.jpg`);
+    const [picture] = mockReadLetterhead.mock.calls[0]!;
+    expect(picture).toMatchObject({ width: 1400, height: 1980 });
+
+    // The logo: the left disc alone, stored in the logos folder and recorded by the service role.
+    expect(found.logo).not.toBeNull();
+    expect(found.logo!.src).toMatch(/^data:image\/(png|jpeg);base64,/);
+    const [bucket, path, bytes, options] = mockUpload.mock.calls[0]!;
+    expect(bucket).toBe("workspace-files");
+    expect(path).toMatch(new RegExp(`^${SCHOOL}/logos/${found.logo!.fileId}\\.(png|jpg)$`));
+    expect(options).toMatchObject({ upsert: false });
+    const meta = await sharp(bytes as Buffer).metadata();
+    expect(meta.width).toBeGreaterThanOrEqual(150);
+    expect(meta.width).toBeLessThanOrEqual(170);
+    const records = rpc(a, "record_server_file");
+    expect(records.map((r) => r.p_storage_path)).toEqual([`${SCHOOL}/examples/${FILE}.jpg`, path]);
+    expect(records[1]).toMatchObject({ p_school_id: SCHOOL, p_file_id: found.logo!.fileId, p_uploaded_by: "admin-user", p_original_name: "logo from Our letter.jpg" });
+
+    expect(mockRecordEvent).toHaveBeenCalledWith(
+      s,
+      expect.objectContaining({
+        entityType: "document_settings",
+        entityId: SCHOOL,
+        action: "document_settings.read",
+        payload: { file: FILE, preset: "logo_left", font: "caladea", lines: 2, logo: true, board_logo: false, model: "claude-sonnet-5-5", input_tokens: 3000, output_tokens: 400 },
+      }),
+    );
+    // Nothing is kept in the letterhead until the admin presses Save.
+    expect(rpc(s, "set_document_settings")).toEqual([]);
+  });
+
+  it("cuts the board's logo too for the two-logo layout, and only for it", async () => {
+    setup();
+    adminWith();
+    mockReadLetterhead.mockResolvedValueOnce(readOk({ layout: "two_logos", school_logo: RIGHT, board_logo: LEFT }));
+    const both = await readSchoolLetterhead("sunrise", page());
+    expect(both).toMatchObject({ ok: true, preset: "two_logos" });
+    if (!both.ok) return;
+    expect(both.logo).not.toBeNull();
+    expect(both.boardLogo).not.toBeNull();
+    expect(mockUpload).toHaveBeenCalledTimes(2);
+
+    mockUpload.mockClear();
+    mockReadLetterhead.mockResolvedValueOnce(readOk({ layout: "centred", school_logo: RIGHT, board_logo: LEFT }));
+    expect(await readSchoolLetterhead("sunrise", page({ fileId: "33333333-0000-4000-8000-000000000004" }))).toMatchObject({ ok: true, preset: "centred", boardLogo: null });
+    expect(mockUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers no logo when none was found or its box holds plain paper, keeping nothing", async () => {
+    setup();
+    adminWith();
+    mockReadLetterhead.mockResolvedValueOnce(readOk({ school_logo: NO_LOGO }));
+    expect(await readSchoolLetterhead("sunrise", page())).toMatchObject({ ok: true, logo: null, boardLogo: null });
+    mockReadLetterhead.mockResolvedValueOnce(readOk({ school_logo: { found: true, left: 400, top: 900, right: 600, bottom: 1100 } }));
+    expect(await readSchoolLetterhead("sunrise", page())).toMatchObject({ ok: true, logo: null });
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("takes only a picture, refusing a PDF, an unknown file or kind before anything is fetched", async () => {
+    setup();
+    adminWith();
+    expect(await readSchoolLetterhead("sunrise", page({ type: "application/pdf" }))).toEqual({ ok: false, error: "Choose a PDF or a photo of the page (JPEG, PNG or WebP)." });
+    expect(await readSchoolLetterhead("sunrise", page({ fileId: "../x" }))).toMatchObject({ ok: false });
+    expect(await readSchoolLetterhead("sunrise", page({ type: WORD }))).toMatchObject({ ok: false });
+    expect(mockDownload).not.toHaveBeenCalled();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin can change this." });
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it("refuses a page that did not arrive or is not the kind it claims, reading nothing", async () => {
+    setup();
+    adminWith();
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: "The upload didn't arrive. Choose the page and try again." });
+    expect(await readSchoolLetterhead("sunrise", page({ type: "image/png" }))).toEqual({
+      ok: false,
+      error: "That file isn't the kind its name says. Save it again and upload it once more.",
+    });
+    expect(mockReadLetterhead).not.toHaveBeenCalled();
+  });
+
+  it("says in words when Rahat cannot read here, cannot read this page, or finds no letterhead", async () => {
+    setup();
+    adminWith();
+    mockReadLetterhead.mockResolvedValueOnce({ ok: false, reason: "no_key" });
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: "Rahat can't read letterheads here yet." });
+    mockReadLetterhead.mockResolvedValueOnce({ ok: false, reason: "refused" });
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: "Rahat couldn't read your letterhead this time. Try again, or try a clearer photo." });
+    mockReadLetterhead.mockResolvedValueOnce(readOk({ has_letterhead: false }));
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({
+      ok: false,
+      error: "Rahat found no letterhead at the top of that page. Choose a page that opens with your school's name.",
+    });
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("shares the six readings in ten minutes with the cards, not counting readings that failed", async () => {
+    setup({ ...LAYOUTS, "rpc.save_layout_draft": { data: NEW } });
+    adminWith();
+    mockReadLetterhead.mockResolvedValueOnce({ ok: false, reason: "failed" });
+    expect(await readSchoolLetterhead("sunrise", page())).toMatchObject({ ok: false });
+    for (let i = 0; i < 3; i += 1) expect(await readSchoolLetterhead("sunrise", page())).toMatchObject({ ok: true });
+    mockDownload.mockResolvedValue({ data: new Blob([new Uint8Array(PDF_BYTES)]), error: null });
+    for (let i = 0; i < 3; i += 1) expect(await readSchoolCard("sunrise", card())).toMatchObject({ ok: true });
+    mockDownload.mockResolvedValue({ data: new Blob([new Uint8Array(await paper())]), error: null });
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({
+      ok: false,
+      error: "Rahat has read several pages for you in the last few minutes. Wait ten minutes and try again.",
+    });
+  });
+
+  it("says try again when a logo can't be stored", async () => {
+    setup();
+    adminWith();
+    mockUpload.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: TRY_AGAIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

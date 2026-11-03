@@ -4,7 +4,8 @@
  * Rahat makes (among them the staff-kind proposal, `app/actions/setup-kinds.ts`,
  * the reading of a school's year planner, `lib/calendar/planner-reader.ts`, and
  * the rebuilding of a school's own report card,
- * `lib/documents/example-reader.ts`), so a model bump can't leave a caller
+ * `lib/documents/example-reader.ts`, and the reading of its letterhead,
+ * `lib/documents/letterhead-reader.ts`), so a model bump can't leave a caller
  * silently on the old id.
  *
  * Never invent a model id here — verify against the claude-api skill /
@@ -85,6 +86,36 @@ export const EXAMPLE_CARD_EFFORT = "low";
  * compared the same way.
  */
 export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1"] as const;
+
+/**
+ * The model that reads a school's letterhead from a picture of its own paper
+ * ("Read it from your paper", lib/documents/letterhead-reader.ts): the name
+ * and up to three lines, the nearest of three layouts and four fonts, and a
+ * box around each logo, which Rahat cuts out of the same picture. A short
+ * answer from the top of one page, read about once per school. DEFAULT_MODEL
+ * until the owner picks from the by-hand comparison below, as the card's
+ * model was picked (the owner, 3 November 2026: "test in reality how each
+ * model would play out and then decide").
+ */
+export const LETTERHEAD_MODEL = DEFAULT_MODEL;
+
+/**
+ * Sent with LETTERHEAD_MODEL. "medium" is the default for Haiku 5.5 and Opus
+ * 5.5 and below Sonnet 5.5's "high", so the three compared read the
+ * letterhead at the same level; the level beside it is measured once the
+ * model is chosen, as the card's was.
+ */
+export const LETTERHEAD_EFFORT = "medium";
+
+/**
+ * The models the by-hand reading of made-up letterheads compares (`npm run
+ * letterheads:read`, lib/documents/letterhead-reader.live.test.ts): Claude
+ * Haiku 5.5, the fast low-cost model for extraction, Sonnet 5.5 and Opus 5.5,
+ * which reads the school's report cards. All three read pictures on the same
+ * high-resolution tier, so a box each answers is in the picture's own pixels
+ * (lib/ai-vision.ts).
+ */
+export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
 
 /**
  * US dollars per million tokens in and out, for the cost the by-hand checks
