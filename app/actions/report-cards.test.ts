@@ -4,22 +4,25 @@ import { CARD_JOURNEY_WORDS } from "@/lib/documents/card-journey";
 import { DOCUMENTS_WORDS } from "@/lib/documents/words";
 
 /**
- * Typing on a report card and sending a Section's cards to the principal,
- * as server actions, with Supabase and "who is asking" mocked: the address
+ * Typing on a report card, sending a Section's cards to the principal, and
+ * issuing a card or sending it back, as server actions, with Supabase and "who is asking" mocked: the address
  * is checked first, the person is read again before anything is done, each
  * runs as the person through its database function, and the page and the
  * school's pages are refreshed. Who may do each is the database's, proven in
  * the tenant-isolation suite.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockIssueCard } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockIssueCard: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+// Issuing prints with the secret key; what it does is card-issuing.test.ts's.
+vi.mock("@/lib/documents/card-issuing", () => ({ issueReportCard: mockIssueCard }));
 
-import { sendReportCards, typeOnReportCard } from "./report-cards";
+import { issueReportCard, sendBackReportCard, sendReportCards, typeOnReportCard } from "./report-cards";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -98,5 +101,50 @@ describe("sendReportCards", () => {
     setup({ "rpc.send_report_cards": { data: null, error: { code: "42501", hint: "documents_not_class_teacher", message: "refused" } } });
     expect(await sendReportCards("sunrise", { sectionId: SECTION, termId: TERM, studentIds: [CHILD] })).toEqual({ ok: false, error: e.notClassTeacher });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/your-class/report-cards");
+  });
+});
+
+describe("issueReportCard", () => {
+  it("issues as the person who is signed in, today in India, and answers the number and the card it replaced", async () => {
+    const supabase = setup();
+    mockIssueCard.mockResolvedValue({ ok: true, issueId: id(9), number: "DPS/RC/2026-27/0002", replaced: "DPS/RC/2026-27/0001" });
+    expect(await issueReportCard("sunrise", { sectionId: SECTION.toUpperCase(), studentId: CHILD, termId: TERM })).toEqual({
+      ok: true,
+      value: { number: "DPS/RC/2026-27/0002", replaced: "DPS/RC/2026-27/0001" },
+    });
+    const [db, input, couldnt] = mockIssueCard.mock.calls[0]!;
+    expect(db).toBe(supabase);
+    expect(input).toMatchObject({ schoolId: SCHOOL, userId: USER, sectionId: SECTION, studentId: CHILD, termId: TERM });
+    expect(input.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(couldnt).toBe(DOCUMENTS_WORDS.refusals.try_again);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/report-cards", "layout");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise", "layout");
+  });
+
+  it("checks the address before anyone is asked, needs the person signed in, and passes on a refusal", async () => {
+    setup();
+    expect(await issueReportCard("sunrise", { sectionId: SECTION, studentId: "x", termId: TERM })).toEqual({ ok: false, error: e.term });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    setup({}, null);
+    expect(await issueReportCard("sunrise", { sectionId: SECTION, studentId: CHILD, termId: TERM })).toEqual({ ok: false, error: DOCUMENTS_WORDS.signIn });
+    expect(mockIssueCard).not.toHaveBeenCalled();
+    setup();
+    mockIssueCard.mockResolvedValue({ ok: false, error: "Refused." });
+    expect(await issueReportCard("sunrise", { sectionId: SECTION, studentId: CHILD, termId: TERM })).toEqual({ ok: false, error: "Refused." });
+  });
+});
+
+describe("sendBackReportCard", () => {
+  it("sends the card back as the person, with the note, and refreshes the pages", async () => {
+    const supabase = setup();
+    expect(await sendBackReportCard("sunrise", { requestId: OTHER.toUpperCase(), reply: "Add the child's words" })).toEqual({ ok: true, value: undefined });
+    expect(supabase.callsFor("rpc.send_back_report_card")[0]!.args[0]).toEqual({ p_request: OTHER, p_reply: "Add the child's words" });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/your-class/report-cards");
+  });
+
+  it("checks the address before anyone is asked", async () => {
+    setup();
+    expect(await sendBackReportCard("sunrise", { requestId: "x", reply: "Fix it" })).toEqual({ ok: false, error: e.gone });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
   });
 });

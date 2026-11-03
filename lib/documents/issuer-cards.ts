@@ -1,0 +1,118 @@
+/**
+ * What whoever issues report cards reads (the documents' core, pull request
+ * 11, part b, second half): the Sections whose cards they issue, how far
+ * each Section's cards for a term have got, and each child's card standing
+ * for the term.
+ *
+ * The principal (whoever holds reports.issue for the children) and the
+ * school's admin issue (documents_may_issue()). Every read goes through the
+ * person's own sign-in, so row-level security decides what comes back; the
+ * Sections in reach are the access rule's own (sections_in_scope()). A
+ * failed read throws (readData). Server-only.
+ */
+
+import { can } from "@/lib/permissions/check";
+import { isAdminRole } from "@/lib/roles";
+import { sectionLabel } from "@/lib/school/labels";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
+import { standingCard, type CardStatus } from "./card-journey";
+import { forChildren } from "./section-cards";
+
+/** Whether the person issues report cards anywhere in the school. */
+export const issuesCards = (actor: StaffActor) => isAdminRole(actor.role) || can(actor, "reports.issue");
+
+export type IssuerSection = { id: string; label: string };
+
+/**
+ * The current session's Sections whose cards the person issues, in the
+ * Classes' order: every one for the admin, else those in reach for
+ * reports.issue.
+ */
+export async function readIssuerSections(actor: StaffActor): Promise<IssuerSection[]> {
+  const db = actor.supabase;
+  const school = readData(await db.from("schools").select("current_session_id").eq("id", actor.schoolId).maybeSingle());
+  if (!school?.current_session_id) return [];
+  const [rows, reach] = await Promise.all([
+    db
+      .from("sections")
+      .select("id, name, class_levels(name, short_name, sort_order)")
+      .eq("school_id", actor.schoolId)
+      .eq("session_id", school.current_session_id),
+    isAdminRole(actor.role) ? Promise.resolve(null) : db.rpc("sections_in_scope", { p_code: "reports.issue" }),
+  ]);
+  const inReach = reach === null ? null : new Set((readData(reach) ?? []) as string[]);
+  return (readData(rows) ?? [])
+    .filter((s) => inReach === null || inReach.has(s.id))
+    .map((s) => {
+      const level = s.class_levels as { name: string; short_name: string; sort_order: number | null } | null;
+      return {
+        id: s.id,
+        label: level ? sectionLabel({ name: level.name, shortName: level.short_name }, s.name) : (s.name ?? ""),
+        order: level?.sort_order ?? 0,
+      };
+    })
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "en-IN", { numeric: true }))
+    .map(({ id, label }) => ({ id, label }));
+}
+
+export type CardCounts = Record<CardStatus, number>;
+
+/** How many of each Section's cards for the term wait, were sent back or are issued. */
+export async function readCardCounts(actor: StaffActor, termId: string): Promise<Map<string, CardCounts>> {
+  const rows: { id: string; section_id: string; status: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page =
+      readData(
+        await actor.supabase
+          .from("report_card_requests")
+          .select("id, section_id, status")
+          .eq("school_id", actor.schoolId)
+          .eq("term_id", termId)
+          .order("id")
+          .range(from, from + 999),
+      ) ?? [];
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  const counts = new Map<string, CardCounts>();
+  for (const r of rows) {
+    if (r.status !== "waiting" && r.status !== "sent_back" && r.status !== "issued") continue;
+    const c = counts.get(r.section_id) ?? { waiting: 0, sent_back: 0, issued: 0 };
+    c[r.status] += 1;
+    counts.set(r.section_id, c);
+  }
+  return counts;
+}
+
+/** Each child's report card standing for the term: printed, and replaced by no printed card. */
+export async function readStandingCards(
+  actor: StaffActor,
+  termId: string,
+  studentIds: readonly string[],
+): Promise<Map<string, { id: string; number: string }>> {
+  if (studentIds.length === 0) return new Map();
+  const rows = await forChildren(studentIds, (piece, from, to) =>
+    actor.supabase
+      .from("issued_documents")
+      .select("id, number, replaces_id, student_id")
+      .eq("school_id", actor.schoolId)
+      .eq("kind", "report_card")
+      .eq("term_id", termId)
+      .in("student_id", piece)
+      .not("pdf_file_id", "is", null)
+      .order("id")
+      .range(from, to),
+  );
+  const byChild = new Map<string, typeof rows>();
+  for (const r of rows) {
+    if (!r.student_id) continue;
+    byChild.set(r.student_id, [...(byChild.get(r.student_id) ?? []), r]);
+  }
+  const standing = new Map<string, { id: string; number: string }>();
+  for (const [child, cards] of byChild) {
+    const card = standingCard(cards);
+    if (card) standing.set(child, { id: card.id, number: card.number });
+  }
+  return standing;
+}

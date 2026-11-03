@@ -34,6 +34,13 @@ export type CardRecords = {
 
 export const FILL_WORDS = { none: "No record yet", onIssue: "Given when issued" } as const;
 
+/**
+ * What an empty place prints as on an issued report card: a line to fill in
+ * by hand at the meeting (the owner's answer 1a of 3 November 2026), where
+ * the screen says "No record yet".
+ */
+export const BLANK_LINE = "______________________________";
+
 /** Records that exist only once a card is issued (pull request 10). */
 const ON_ISSUE = new Set(["card.number", "card.date"]);
 
@@ -56,7 +63,7 @@ function words(text: string, quiet: boolean, own: Mark[]): Node {
   return marks.length > 0 ? { type: "text", text, marks } : { type: "text", text };
 }
 
-type FillOptions = { keepOnIssue: boolean };
+type FillOptions = { keepOnIssue: boolean; blankLines: boolean };
 
 /** The words a chip becomes: its record for this child, inside a repeated row its item's. */
 function valueFor(chip: Node, key: string, records: CardRecords, item: Item | null, o: FillOptions): Node {
@@ -65,7 +72,8 @@ function valueFor(chip: Node, key: string, records: CardRecords, item: Item | nu
     return o.keepOnIssue ? { ...chip, attrs: { ...chip.attrs, label: ON_ISSUE_CHIP_LABELS[key] } } : words(FILL_WORDS.onIssue, true, own);
   }
   const value = fieldList(key) ? (item ? item[key] : null) : records.values[key];
-  return value === null || value === undefined || value.trim() === "" ? words(FILL_WORDS.none, true, own) : words(value, false, own);
+  if (value === null || value === undefined || value.trim() === "") return o.blankLines ? words(BLANK_LINE, false, own) : words(FILL_WORDS.none, true, own);
+  return words(value, false, own);
 }
 
 function fill(node: Node, records: CardRecords, item: Item | null, o: FillOptions): Node {
@@ -90,10 +98,11 @@ function fill(node: Node, records: CardRecords, item: Item | null, o: FillOption
 /**
  * The layout's page with every chip filled from one child's records; the
  * layout itself is left as it was. keepOnIssue keeps the number and date of
- * issue as chips for Issue to fill (a Workspace document).
+ * issue as chips for Issue to fill (a Workspace document); blankLines prints
+ * an empty place as a line to write on, as an issued report card does.
  */
-export function fillLayout<T>(body: T, records: CardRecords, o: { keepOnIssue?: boolean } = {}): T {
-  return fill(body as Node, records, null, { keepOnIssue: o.keepOnIssue === true }) as T;
+export function fillLayout<T>(body: T, records: CardRecords, o: { keepOnIssue?: boolean; blankLines?: boolean } = {}): T {
+  return fill(body as Node, records, null, { keepOnIssue: o.keepOnIssue === true, blankLines: o.blankLines === true }) as T;
 }
 
 /** What Issue knows only once it has numbered and dated a document. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "./editor/schema";
-import { emptyPlaces, FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
+import { BLANK_LINE, emptyPlaces, FILL_WORDS, fillLayout, fillOnIssue, ON_ISSUE_CHIP_LABELS, type CardRecords } from "./fill";
 import { HPC_STAGES, hpcLayoutBody, stageForLevel } from "./hpc";
 
 /**
@@ -122,6 +122,30 @@ describe("fillLayout", () => {
       { type: "text", text: " " },
       { type: "text", text: FILL_WORDS.none, marks: [{ type: "italic" }] },
     ]);
+  });
+
+  it("prints an empty place as a line to write on for an issued card (blankLines), in the admin's marks and not italic", () => {
+    const body = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "field", attrs: { key: "child.name", label: "Name" } },
+            { type: "field", attrs: { key: "words.parent", label: "Parent's feedback" }, marks: [{ type: "bold" }] },
+            { type: "field", attrs: { key: "card.number", label: "Number" } },
+          ],
+        },
+      ],
+    };
+    const [paragraph] = (fillLayout(body, AARAV, { keepOnIssue: true, blankLines: true }) as typeof body).content;
+    expect(paragraph!.content[0]).toEqual({ type: "text", text: "Aarav Sharma" });
+    expect(paragraph!.content[1]).toEqual({ type: "text", text: BLANK_LINE, marks: [{ type: "bold" }] });
+    // The number of issue still waits for Issue, a chip.
+    expect(paragraph!.content[2]).toMatchObject({ type: "field", attrs: { key: "card.number" } });
+    const whole = documentText(fillLayout(hpcLayoutBody("middle"), AARAV, { keepOnIssue: true, blankLines: true }) as never);
+    expect(whole).toContain(BLANK_LINE);
+    expect(whole).not.toContain(FILL_WORDS.none);
   });
 
   it("keeps what the admin set on a chip, bold or underlined, on the words that fill it", () => {

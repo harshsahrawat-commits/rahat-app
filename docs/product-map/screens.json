@@ -813,6 +813,7 @@
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "Documents sent to be issued (the documents' core, pull request 10, part b), in 'Waiting for you' and the bell for whoever may issue them (the principal, or anyone given 'Prepare and issue report cards and certificates', for the child or the school, and the school's admin): 'Issue: Bonafide certificate, Aarav Test', 'Sent by Priya Sharma \u00b7 \u201cFor the bank by Friday\u201d', 'Sent 2 days ago', with 'Open and issue', which opens the document with Issue already open; it leaves once issued, sent back or taken back. Its sender gets 'Sent back: Bonafide certificate, Aarav Test' with 'Anita Rao: \u201cAdd the date of birth\u201d' and 'Open', until they send it again, delete it, or 30 days pass; and once it is issued, in 'For your information', 'Issued: Bonafide certificate, Aarav Test', 'As NGPS/CT/2026-27/0001, by Anita Rao', with 'Open the document', for 30 days or until cleared",
+    "Report cards (the documents' core, pull request 11, part b), in 'Waiting for you' and the bell: for whoever issues them, one card per class and term, 'Report cards for 4-A: 3 to issue', 'Term II \u00b7 Sent by Meena Iyer \u00b7 \u201cAll checked\u201d', 'Sent today', with 'Open and issue', which opens the class's cards; it leaves once none is waiting. For the Class teacher, when cards came back, 'Sent back: 1 report card for 4-A', 'Term II \u00b7 Anita Rao: \u201cAdd the child's words\u201d', with 'Open', which opens the first of them in Your Class \u203a Report cards; it leaves once she sends them again",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
     "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not a promise' beside Done, which takes it off for good. Nobody else's promises are ever listed",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
@@ -1212,7 +1213,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:100",
+     "at": "app/[school]/waiting.ts:106",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
     }
    ],
@@ -8109,6 +8110,232 @@
    ],
    "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. What fills a card is what the Class teacher's own sign-in reads.",
    "asBuilt": "lib/documents/section-cards.ts reads the Section's records together (in pieces of fifty children and pages of a thousand rows) and makes each card with cardRecordsOf, the code the admin's filled card uses; emptyPlaces() and fillLayout() (lib/documents/fill.ts) count and fill the places; stageForLevel() (lib/documents/hpc.ts) picks the stage from class_levels.standard_level. No database change."
+  },
+  {
+   "route": "/[school]/report-cards",
+   "name": "Report cards to issue",
+   "area": "Staff",
+   "purpose": "Whoever issues report cards (the principal, or anyone given 'Prepare and issue report cards and certificates', and the school's admin) sees every class whose cards they issue, with how many of the term's cards are waiting for them, were sent back or are issued, and opens a class's cards (the documents' core, pull request 11, part b; the owner's answer 2a of 3 November 2026). Reached from 'Report cards for 4-A: 3 to issue' in Waiting for you.",
+   "shows": [
+    "The heading 'Report cards' and 'Each class's report cards for the term. A Class teacher sends her cards here once she has looked them over; you issue them child by child, or send one back with a note.'",
+    "'Term' with a button per term of the current session (when there are two or more), the one shown marked; it starts at the latest term begun with published marks",
+    "'The classes': a table of Class, 'Waiting for you', 'Sent back' and 'Issued', a count or '\u2014' in each (a class with cards waiting in bold), and 'Open' for each class, in the Classes' order: every class of the session for the admin, the classes in their reach for anyone else",
+    "No terms set: 'The school's terms aren't set for this session yet, so there are no report cards to issue. ...'; no classes in reach: 'There are no classes in your reach this session.'",
+    "Anyone who doesn't issue report cards is told 'Report cards are issued by the principal and the school's admin.' and 'A Class teacher looks over and sends her Section's cards from Your Class.'",
+    "The side menu, with no place marked"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "A term's button",
+     "to": "/[school]/report-cards",
+     "when": "Two or more terms in the current session",
+     "at": "app/[school]/report-cards/page.tsx:78"
+    },
+    {
+     "label": "Open",
+     "to": "/[school]/report-cards/[sectionId]",
+     "when": null,
+     "at": "app/[school]/report-cards/page.tsx:127"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin (every class of the session) and whoever holds reports.issue (the classes in their reach, sections_in_scope('reports.issue'); the seeded principal reaches every class). Counts are read through their own sign-in",
+     "at": "app/[school]/report-cards/page.tsx:65",
+     "text": "const [sections, counts] = await Promise.all([readIssuerSections(actor), readCardCounts(actor, termId)]);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff, unless a responsibility gives them reports.issue, is told report cards are issued by the principal and the admin, beside the side menu",
+     "at": "app/[school]/report-cards/page.tsx:43",
+     "text": "if (!issuesCards(actor)) {"
+    }
+   ],
+   "differences": "The admin sees every class of the session; whoever holds reports.issue sees the classes in their reach; everyone else is told who issues report cards.",
+   "asBuilt": "lib/documents/issuer-cards.ts: issuesCards() (the admin or can(reports.issue)), readIssuerSections() (the session's Sections, filtered by sections_in_scope('reports.issue') unless admin) and readCardCounts() (report_card_requests by status, page by page). Reads go through the person's own sign-in. No database change beyond migration 20261103180000."
+  },
+  {
+   "route": "/[school]/report-cards/[sectionId]",
+   "name": "A Section's report cards to issue",
+   "area": "Staff",
+   "purpose": "Whoever issues report cards looks over a Section's cards for a term, as the Class teacher sent them, and issues each child's card (numbered, printed once and frozen, in place of the card standing for the term if there is one) or sends a waiting card back to the Class teacher with a note on what to change; or issues every waiting card at once, one by one (the documents' core, pull request 11, part b; the owner's answer 2a of 3 November 2026). Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks (part c).",
+   "shows": [
+    "'\u2190 Report cards' and the heading 'Report cards for 4-A'",
+    "'Term' with a button per term of the current session (when there are two or more), the one shown marked",
+    "'32 children. 3 cards are waiting for you. 1 is issued.' ('No card is waiting for you.' when none is)",
+    "'Issue all 3 cards waiting', which asks once ('Issue these 3 cards now? Each gets its own number and is printed once. Rahat issues them one by one; keep this page open until it's done.', 'Yes, issue them', Cancel) and then says how far it has got ('Issuing 2 of 3\u2026'), then 'Issued 3 cards.' (and how many couldn't be issued and are still waiting)",
+    "'The children': a table of Roll, Name and The card: 'Waiting for you' (in bold), 'Sent back', 'Issued as DPS/RC/2026-27/0001', 'Not sent yet' or 'Not in this class during the term'; the child on the right marked 'Open on the right'",
+    "On the right, \"Aarav Test's card\": the Class teacher's note ('Meena Iyer's note: \u201cAll checked\u201d') when the card waits with one, or the person's own note when they sent it back ('Anita Rao sent it back: \u201c\u2026\u201d'); 'Issue this card' (or 'Issue again, replacing DPS/RC/2026-27/0001' once one stands; 'The Class teacher hasn't sent this card yet. You can still issue it as it stands.' for one not sent) and, for a waiting card, 'Send back', which asks 'What should the Class teacher change?' ('She sees your note above the card, changes it and sends it again.') with 'Send it back'; after issuing, 'Issued as DPS/RC/2026-27/0001.' and 'Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks.'; then 'A place in grey has no record in Rahat yet; on the issued card it prints as a blank line.' and the stage's card in use filled for the child in the school's letterhead and font, read-only, with what the Class teacher typed",
+    "No terms set, a Class off the usual list ('Rahat can't tell which stage's report card this class prints, ...') and no children today each say so; a Section not in the person's reach is 'This page doesn't exist.'",
+    "Anyone who doesn't issue report cards is told 'Report cards are issued by the principal and the school's admin.'",
+    "The side menu, with no place marked"
+   ],
+   "actions": [
+    {
+     "label": "Issue this card",
+     "does": "Fills the child's card for the term on the layout in use, an empty place printed as a blank line, numbers it, prints it once and files it on the child's record, in place of the card standing for the term (one card per child per term); marks the card issued on its way from the Class teacher. Refused where the database says the person may not issue for the child",
+     "calls": "app/actions/report-cards.issueReportCard",
+     "at": "app/[school]/report-cards/[sectionId]/CardActions.tsx:93"
+    },
+    {
+     "label": "Send it back",
+     "does": "Returns a waiting card to the Class teacher with the note; she sees it above the card and in her Waiting for you",
+     "calls": "app/actions/report-cards.sendBackReportCard",
+     "at": "app/[school]/report-cards/[sectionId]/CardActions.tsx:105"
+    },
+    {
+     "label": "Yes, issue them",
+     "does": "Issues every waiting card of the term in roll order, one at a time, each as 'Issue this card' does; a refusal stops only its own card",
+     "calls": "app/actions/report-cards.issueReportCard",
+     "at": "app/[school]/report-cards/[sectionId]/IssueAll.tsx:99"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Report cards",
+     "to": "/[school]/report-cards",
+     "when": null,
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:94"
+    },
+    {
+     "label": "A term's button",
+     "to": "/[school]/report-cards/[sectionId]",
+     "when": "Two or more terms in the current session",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:165"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/report-cards/[sectionId]",
+     "when": "Opens that child's card on the right",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:211"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin (any Section of the session) and whoever holds reports.issue (the Sections in their reach); every card is read through their own sign-in, so the table rules decide what fills it",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:124",
+     "text": "const [states, standing] = await Promise.all(["
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "not-found",
+     "note": "A Section not in their reach this session, or not this school's: 'This page doesn't exist.' beside the side menu",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:88",
+     "text": "if (!chosen) notFound();"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff, unless a responsibility gives them reports.issue, is told report cards are issued by the principal and the admin, beside the side menu",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:68",
+     "text": "if (!issuesCards(actor)) {"
+    }
+   ],
+   "differences": "Only whoever issues report cards sees the cards and the buttons; the database (start_issue(), send_back_report_card()) decides again for each child.",
+   "asBuilt": "lib/documents/section-cards.ts reads the Section's cards as the Class teacher's page does; lib/documents/card-layout.ts picks the layout; lib/documents/card-journey.ts reads what is typed and where each card stands; lib/documents/issuer-cards.ts reads the standing cards; lib/documents/card-issuing.ts fills with blank lines and issues through numberPrintAndFile() (lib/documents/issuing.ts), start_issue() with the term and finish_issue(). No database change beyond migration 20261103180000."
   },
   {
    "route": "/[school]/marks",

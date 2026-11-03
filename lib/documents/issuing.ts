@@ -75,6 +75,8 @@ function startRefusal(error: { hint?: string | null; code?: string }, replacing:
   if (error.hint === "documents_no_prefix") return e.noPrefix;
   if (error.hint === "documents_kind") return e.kind;
   if (error.hint === "documents_title") return e.title;
+  if (error.hint === "documents_card_standing") return e.cardStanding;
+  if (error.hint === "report_card_term") return e.cardTerm;
   // Most often a colleague corrected it a moment ago.
   if (error.hint === "documents_issue" && replacing) return e.replaced(replacing);
   return null;
@@ -170,20 +172,89 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
   }
   const showFamily = input.showFamily || replacing?.shown === true;
 
-  // 2. The number and the date, with the code's hash.
+  // 2 to 4. Numbered, printed once and filed.
+  const printed = await numberPrintAndFile(
+    db,
+    {
+      schoolId,
+      userId,
+      kind,
+      title,
+      studentId,
+      layoutId,
+      sourceDocumentId: documentId,
+      replaces: replacing,
+      termId: null,
+      body: checked.body,
+      look,
+    },
+    couldntReach,
+  );
+  if (!printed.ok) return printed;
+  const issue = printed.issue;
+
+  // 5. The family, when the box was left ticked.
+  let warning: string | null = null;
+  if (showFamily && studentId) {
+    const { error } = await db.rpc("release_issued_document", { p_issue: issue.id });
+    if (error) {
+      console.error("[documents/issue] showing it to the family failed:", error);
+      warning = e.notShown(issue.number);
+    }
+  }
+  return { ok: true, issueId: issue.id, number: issue.number, issuedOn: issue.issuedOn, studentId, warning };
+}
+
+/** A document numbered, printed and filed: its id, number and day of issue (YYYY-MM-DD). */
+export type PrintedIssue = { id: string; number: string; issuedOn: string };
+
+export type PrintInput = {
+  schoolId: string;
+  userId: string;
+  /** A Workspace document's kind, or a report card (pull request 11). */
+  kind: IssueKind | "report_card";
+  title: string;
+  studentId: string | null;
+  /** The school's document it was made from, while that version is in use. */
+  layoutId: string | null;
+  /** The Workspace document it was issued from; a report card has none. */
+  sourceDocumentId: string | null;
+  /** The printed copy it replaces. */
+  replaces: { id: string; number: string } | null;
+  /** A report card's term (pull request 11). */
+  termId: string | null;
+  /** The page, filled, with places for the number and date of issue. */
+  body: unknown;
+  look: Awaited<ReturnType<typeof readDocumentLook>>;
+};
+
+/**
+ * Issue's steps 2 to 4, shared by a Workspace document and a report card:
+ * numbered and dated with the check code's hash (start_issue(), as the
+ * person), printed once with the strip, and kept and filed with the secret
+ * key (record_server_file(), finish_issue()). From then on the PDF never
+ * changes and the code checks.
+ */
+export async function numberPrintAndFile(
+  db: Db,
+  input: PrintInput,
+  couldntReach: string,
+): Promise<{ ok: true; issue: PrintedIssue } | { ok: false; error: string }> {
+  const { schoolId, userId, title, look } = input;
   const code = makeCheckCode();
   const { data: started, error: startError } = await db.rpc("start_issue", {
     p_school_id: schoolId,
-    p_kind: kind,
+    p_kind: input.kind,
     p_title: title,
-    p_student: studentId,
-    p_layout: layoutId,
-    p_source_document: documentId,
-    p_replaces: replacing?.id ?? null,
+    p_student: input.studentId,
+    p_layout: input.layoutId,
+    p_source_document: input.sourceDocumentId,
+    p_replaces: input.replaces?.id ?? null,
     p_code_hash: hashCheckCode(code),
+    ...(input.termId ? { p_term: input.termId } : {}),
   });
   if (startError) {
-    const said = startRefusal(startError, replacing?.number ?? null);
+    const said = startRefusal(startError, input.replaces?.number ?? null);
     if (!said) console.error("[documents/issue] start_issue failed:", startError);
     return { ok: false, error: said ?? couldntReach };
   }
@@ -199,7 +270,7 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
   try {
     const html = await printablePage({
       title,
-      body: issuedBody(checked.body, { number: issue.number, date: issuedOn }),
+      body: issuedBody(input.body, { number: issue.number, date: issuedOn }),
       font: look.font,
       letterhead: look.letterhead,
       strip: STRIP_MARGIN,
@@ -235,15 +306,5 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
     console.error("[documents/issue] keeping the PDF failed:", error);
     return { ok: false, error: e.notPrinted(issue.number) };
   }
-
-  // 5. The family, when the box was left ticked.
-  let warning: string | null = null;
-  if (showFamily && studentId) {
-    const { error } = await db.rpc("release_issued_document", { p_issue: issue.id });
-    if (error) {
-      console.error("[documents/issue] showing it to the family failed:", error);
-      warning = e.notShown(issue.number);
-    }
-  }
-  return { ok: true, issueId: issue.id, number: issue.number, issuedOn: issue.issued_on, studentId, warning };
+  return { ok: true, issue: { id: issue.id, number: issue.number, issuedOn: issue.issued_on } };
 }
