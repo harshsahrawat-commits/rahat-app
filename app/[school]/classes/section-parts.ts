@@ -1,9 +1,10 @@
 /**
  * The parts of a Section's page in Classes beyond today's register (Harsh, 3
  * November 2026: "everything about that class, categorized into different
- * cards"): attendance this term, who teaches the Section, and what is coming
- * up for its Class in the school calendar. Each card shows a summary and
- * opens the whole part on a page of its own inside the Section.
+ * cards"): attendance this term, who teaches the Section, the notices its
+ * families were sent, and what is coming up for its Class in the school
+ * calendar. Each card shows a summary and opens the whole part on a page of
+ * its own inside the Section.
  *
  * Each part has a plain function that decides what it shows, which a test
  * pins, and a read through the person's own sign-in, so row-level security
@@ -217,6 +218,113 @@ export async function readSectionTeachers(actor: StaffActor, sectionId: string, 
   const groups = (readData(groupsRead) ?? []) as GroupRow[];
   const assignments = (readData(assignmentsRead) ?? []) as AssignmentRow[];
   return { coClassTeachers, ...teachersOf(groups, assignments, today) };
+}
+
+/** A notice that reached the families of the Section's children. */
+export type SectionNotice = {
+  id: string;
+  title: string;
+  senderName: string;
+  sentAt: string;
+  /** The day it was sent, in India. */
+  sentOn: string;
+  dueOn: string | null;
+  /** Whom its sender sent it to: "Parents of 4-A", "Parents of the whole school". */
+  audienceLabel: string;
+  urgent: boolean;
+  /** The Section's children it reached, one family each, as a notice counts its reach. */
+  families: number;
+  /** Of those, the families who pressed Done. */
+  done: number;
+};
+
+type NoticeRow = {
+  id: string;
+  title: string;
+  sender_name: string;
+  sent_at: string;
+  sent_on: string;
+  due_on: string | null;
+  audience_label: string;
+  level: string;
+  notice_recipients: { student_id: string | null; done_at: string | null }[];
+};
+
+/**
+ * The notices that reached the Section's children's families, newest first.
+ * A notice found by more than one piece of ids (a Section of more than 50
+ * children) counts once, with every child it reached in the Section.
+ */
+export function sectionNoticesOf(rows: readonly NoticeRow[]): SectionNotice[] {
+  const found = new Map<string, { row: NoticeRow; reached: Map<string, boolean> }>();
+  for (const row of rows) {
+    const seen = found.get(row.id) ?? { row, reached: new Map<string, boolean>() };
+    for (const r of row.notice_recipients) {
+      if (r.student_id) seen.reached.set(r.student_id, (seen.reached.get(r.student_id) ?? false) || r.done_at !== null);
+    }
+    found.set(row.id, seen);
+  }
+  return [...found.values()]
+    .map(({ row, reached }) => ({
+      id: row.id,
+      title: row.title,
+      senderName: row.sender_name,
+      sentAt: row.sent_at,
+      sentOn: row.sent_on,
+      dueOn: row.due_on,
+      audienceLabel: row.audience_label,
+      urgent: row.level === "urgent",
+      families: reached.size,
+      done: [...reached.values()].filter(Boolean).length,
+    }))
+    .sort((a, b) => b.sentAt.localeCompare(a.sentAt) || a.id.localeCompare(b.id));
+}
+
+/**
+ * The notices sent since a day that reached the families of the children in
+ * the Section today, whoever sent them and to whom (a whole-school notice
+ * included), withdrawn ones left out. The principal and the admin read every
+ * notice of the school (migration 20261103230000); the row rules decide.
+ */
+export async function readSectionNotices(actor: StaffActor, view: SectionView, since: string): Promise<SectionNotice[]> {
+  const { supabase: db, schoolId } = actor;
+  const rows = await forChildren(
+    view.children.map((c) => c.studentId),
+    (piece, from, to) =>
+      db
+        .from("notices")
+        .select("id, title, sender_name, sent_at, sent_on, due_on, audience_label, level, notice_recipients!inner(student_id, done_at)")
+        .eq("school_id", schoolId)
+        .in("notice_recipients.student_id", piece)
+        .is("withdrawn_at", null)
+        .gte("sent_on", since)
+        .order("sent_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+  );
+  return sectionNoticesOf(rows);
+}
+
+/** The first day of the Section's session; null when the session is not the school's. */
+export async function readSessionStart(actor: StaffActor, sessionId: string): Promise<string | null> {
+  const session = readData(
+    await actor.supabase.from("academic_sessions").select("starts_on").eq("school_id", actor.schoolId).eq("id", sessionId).maybeSingle(),
+  );
+  return session?.starts_on ?? null;
+}
+
+const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Notices by the month they were sent, newest month first: "November 2026". */
+export function byMonth(notices: readonly SectionNotice[]): { month: string; notices: SectionNotice[] }[] {
+  const months: { key: string; month: string; notices: SectionNotice[] }[] = [];
+  for (const n of notices) {
+    const key = n.sentOn.slice(0, 7);
+    const last = months.at(-1);
+    if (last?.key === key) last.notices.push(n);
+    else months.push({ key, month: MONTH.format(new Date(`${key}-01T00:00:00Z`)), notices: [n] });
+  }
+  return months.map(({ month, notices: list }) => ({ month, notices: list }));
 }
 
 /**

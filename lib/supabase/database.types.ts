@@ -7138,6 +7138,7 @@ export type Database = {
       }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
+      schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       section_label: {

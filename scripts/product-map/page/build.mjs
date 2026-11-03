@@ -90,6 +90,7 @@ const SHORT = {
   "/[school]/classes/sections/[sectionId]/term-attendance": "A Section's attendance this term",
   "/[school]/classes/sections/[sectionId]/teachers": "A Section's teachers",
   "/[school]/classes/sections/[sectionId]/coming-up": "Coming up for a Section",
+  "/[school]/classes/sections/[sectionId]/notices": "A Section's notices to families",
   "/[school]/report-cards": "Report cards to issue",
   "/[school]/report-cards/[sectionId]": "A Section's report cards to issue",
   "/[school]/marks": "Marks",

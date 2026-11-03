@@ -8,6 +8,7 @@
  */
 
 import type { DayCounts } from "@/lib/attendance/register";
+import { peopleCount } from "@/lib/notices/compose";
 import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 
@@ -89,6 +90,9 @@ export function classesWords(terms: Terms) {
     teachersLead: (n: number) => (n === 0 ? "None set yet" : n === 1 ? "1 teacher" : `${n} teachers`),
     teachersLine: (n: number, without: number) =>
       n === 0 ? "The admin sets who teaches what in School set-up" : without > 0 ? `${subjects(n)} · ${without} without a teacher` : `${subjects(n)}, each with a teacher`,
+    noticesCard: "Notices to families",
+    noticesLead: (n: number) => (n === 0 ? "None this month" : `${n} this month`),
+    noticesLine: (latest: string | null) => (latest ? `Latest: ${latest}` : "What its families were told, newest first"),
     comingUpCard: "Coming up",
     comingUpLead: (first: { name: string } | null) => (first ? first.name : "Nothing in 30 days"),
     comingUpLine: (first: { datesInWords: string } | null, more: number) =>
@@ -158,6 +162,19 @@ export function classesWords(terms: Terms) {
     noSubjects: `No subjects are set for this ${terms.Section} yet. The admin sets who teaches what in School set-up.`,
     teachersHint: "Who teaches each subject today. The admin changes this in School set-up.",
     changeTeaching: "Who teaches what, in School set-up",
+
+    // The notices a Section's families were sent, opened from its card. The
+    // principal and the admin read them; only their sender withdraws one.
+    noticesTitle: (label: string) => `Notices to ${label}'s families`,
+    noticesTab: (label: string) => `Notices to ${label}'s families — Rahat`,
+    noticesIntro: (label: string) =>
+      `Every notice that reached the families of the children in ${label} this session, whoever sent it, newest first. Each opens the notice and how it's going.`,
+    noticesNone: (label: string) => `No notice has reached ${label}'s families this session.`,
+    noticesNoneHint: "The notices teachers, the principal and the office send to these families show here.",
+    noticeFrom: (sender: string, to: string, when: string) => `From ${sender}, to ${to} · ${when}`,
+    noticeReach: (families: number, label: string) => `Reached ${peopleCount(families, true)} in ${label}`,
+    noticeDone: (done: number, families: number, due: string) => `${done} of ${families} done · deadline ${due}`,
+    urgent: "Urgent",
 
     // What is coming up for a Section's Class, opened from its card.
     comingUpTitle: (label: string) => `Coming up for ${label}`,

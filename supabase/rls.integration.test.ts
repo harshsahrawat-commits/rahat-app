@@ -13092,8 +13092,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the sender and the admin read a notice and who it reached; nobody else reads them directly, and nobody writes them", async () => {
+    // 20261103230000: the principal reads every notice too (Harsh, 3
+    // November 2026), for a Section's "Notices to families" in Classes; an
+    // in-charge of only some Classes does not.
+    it("the sender, the principal and the admin read a notice and who it reached; nobody else reads them directly, and nobody writes them", async () => {
       await inTx(async (as) => {
+        await people();
         await as(P1);
         const mine = await send("school", []);
         await as(TPRI);
@@ -13101,15 +13105,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const ids = async (table: string, column: string) =>
           (await client.query<{ id: string }>(`select ${column} as id from ${table}`)).rows.map((r) => r.id);
 
-        await as(P1);
-        expect(await ids("notices", "id")).toContain(mine.notice_id);
-        expect(await ids("notices", "id")).not.toContain(theirs.notice_id);
-        expect((await ids("notice_recipients", "notice_id")).filter((id) => id === mine.notice_id).length).toBe(mine.recipient_count);
-        expect(await ids("notice_recipients", "notice_id")).not.toContain(theirs.notice_id);
-        await as(ADM);
-        expect(await ids("notices", "id")).toEqual(expect.arrayContaining([mine.notice_id, theirs.notice_id]));
-        expect(await ids("notice_recipients", "notice_id")).toEqual(expect.arrayContaining([mine.notice_id, theirs.notice_id]));
-        for (const uid of [TSEC, CNS, OFF, GPAR, P2]) {
+        for (const uid of [P1, ADM]) {
+          await as(uid);
+          expect(await ids("notices", "id"), uid).toEqual(expect.arrayContaining([mine.notice_id, theirs.notice_id]));
+          const reached = await ids("notice_recipients", "notice_id");
+          expect(reached.filter((id) => id === mine.notice_id).length, uid).toBe(mine.recipient_count);
+          expect(reached.filter((id) => id === theirs.notice_id).length, uid).toBe(1);
+        }
+        await as(TPRI);
+        expect(await ids("notices", "id")).toEqual([theirs.notice_id]);
+        expect(await ids("notice_recipients", "notice_id")).toEqual([theirs.notice_id]);
+        // The Principal kind in charge of Class VII only, a teacher, the
+        // counsellor, the office, a parent and another school's principal.
+        for (const uid of [NIC, TSEC, CNS, OFF, GPAR, P2]) {
           await as(uid);
           expect(await ids("notices", "id"), uid).toEqual([]);
           expect(await ids("notice_recipients", "notice_id"), uid).toEqual([]);
@@ -13125,12 +13133,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const params = sql.includes("$1") ? [S1] : [];
           expect(await attempt(sql, params), sql).toMatchObject({ message: expect.stringMatching(/permission denied/i) });
         }
-        // Past their last day, the sender reads nothing of theirs.
+        // Past their last day, the principal reads nothing, theirs or anyone's.
         await as(null);
         await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [P1, S1]);
         await as(P1);
         expect(await ids("notices", "id")).toEqual([]);
         expect(await ids("notice_recipients", "notice_id")).toEqual([]);
+      });
+    });
+
+    it("schools_i_principal: the Principal kind leading the whole school, not an in-charge of some Classes, a teacher or the admin's account", async () => {
+      await inTx(async (as) => {
+        await people();
+        const mine = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ s: string }>("select schools_i_principal() as s")).rows.map((r) => r.s);
+        };
+        expect(await mine(P1)).toEqual([S1]);
+        expect(await mine(P2)).toEqual([S2]);
+        for (const uid of [NIC, ADM, TPRI, OFF, CNS, GPAR]) expect(await mine(uid), uid).toEqual([]);
+        // In charge of the whole school (no Classes named) is still the whole school.
+        const VP = "00000000-7070-7070-7070-000000000004";
+        await as(null);
+        await addStaff(VP, S1, "principal", "vp");
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'in_charge', '2026-04-01')`,
+          [S1, await staffOf(VP)],
+        );
+        expect(await mine(VP)).toEqual([S1]);
       });
     });
 
@@ -13360,10 +13390,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows[0]?.sent_by_me;
 
         await as(P1);
-        for (const list of [await read(), await reached(), await iSent(), await sentList()]) {
+        for (const list of [await iSent(), await sentList()]) {
           expect(list).toContain(byP1);
           expect(list).not.toContain(byTpri);
         }
+        // The principal reads every notice (20261103230000), and sent only their own.
+        for (const list of [await read(), await reached()]) expect(list).toEqual(expect.arrayContaining([byP1, byTpri]));
         expect(await sentByMe(byP1)).toBe(true);
         await as(TPRI);
         expect(await read()).toEqual([byTpri]);

@@ -6,8 +6,9 @@ import { DEFAULT_TERMS } from "@/lib/terms";
 
 /**
  * The parts of a Section's page in Classes beyond today (Harsh, 3 November
- * 2026): attendance this term, who teaches the Section and what is coming up
- * for its Class, with the database mocked. Which rows come back is the
+ * 2026): attendance this term, who teaches the Section, the notices its
+ * families were sent and what is coming up for its Class, with the database
+ * mocked. Which rows come back is the
  * database's, proven in the tenant-isolation suite.
  */
 
@@ -15,7 +16,20 @@ vi.mock("../calendar-reads", () => ({ schoolCalendars: vi.fn() }));
 
 import { classesWords } from "./copy";
 import type { SectionView } from "./read";
-import { comingUpFor, lowestFirst, readSectionTeachers, readTermAttendance, teachersOf, termAttendanceOf, termToShow, type Term } from "./section-parts";
+import {
+  byMonth,
+  comingUpFor,
+  lowestFirst,
+  readSectionNotices,
+  readSectionTeachers,
+  readSessionStart,
+  readTermAttendance,
+  sectionNoticesOf,
+  teachersOf,
+  termAttendanceOf,
+  termToShow,
+  type Term,
+} from "./section-parts";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const SESSION = "cccccccc-0000-4000-8000-000000000001";
@@ -199,6 +213,87 @@ describe("teachersOf and readSectionTeachers", () => {
   });
 });
 
+describe("sectionNoticesOf, byMonth and readSectionNotices", () => {
+  const notice = (id: string, sentAt: string, reached: { student_id: string | null; done_at: string | null }[], extra: Record<string, unknown> = {}) => ({
+    id,
+    title: `Notice ${id}`,
+    sender_name: "Anita Rao",
+    sent_at: sentAt,
+    sent_on: sentAt.slice(0, 10),
+    due_on: null,
+    audience_label: "Parents of 4-A",
+    level: "information",
+    notice_recipients: reached,
+    ...extra,
+  });
+
+  it("counts each notice once, newest first, with the Section's families it reached and how many did it", () => {
+    const list = sectionNoticesOf([
+      notice("n1", "2026-10-28T05:00:00+00:00", [
+        { student_id: "c2", done_at: null },
+        { student_id: "c3", done_at: "2026-10-29T05:00:00+00:00" },
+      ]),
+      notice("n2", "2026-11-02T05:00:00+00:00", [{ student_id: "c2", done_at: null }], { level: "urgent", due_on: "2026-11-14" }),
+      // The same notice found again by a second piece of ids, with another child of the Section.
+      notice("n1", "2026-10-28T05:00:00+00:00", [{ student_id: "c10", done_at: "2026-10-30T05:00:00+00:00" }]),
+    ]);
+    expect(list.map((n) => n.id)).toEqual(["n2", "n1"]);
+    expect(list[0]).toMatchObject({ urgent: true, dueOn: "2026-11-14", families: 1, done: 0, sentOn: "2026-11-02", audienceLabel: "Parents of 4-A" });
+    expect(list[1]).toMatchObject({ urgent: false, families: 3, done: 2, senderName: "Anita Rao" });
+  });
+
+  it("groups notices by the month they were sent, newest month first", () => {
+    const list = sectionNoticesOf([
+      notice("a", "2026-11-02T05:00:00+00:00", [{ student_id: "c2", done_at: null }]),
+      notice("b", "2026-11-01T05:00:00+00:00", [{ student_id: "c2", done_at: null }]),
+      notice("c", "2026-10-15T05:00:00+00:00", [{ student_id: "c2", done_at: null }]),
+    ]);
+    expect(byMonth(list).map((m) => [m.month, m.notices.map((n) => n.id)])).toEqual([
+      ["November 2026", ["a", "b"]],
+      ["October 2026", ["c"]],
+    ]);
+    expect(byMonth([])).toEqual([]);
+  });
+
+  it("reads the notices since a day that reached the Section's children, withdrawn ones left out", async () => {
+    const { actor: a, supabase } = actor({
+      "notices.select": { data: [notice("n1", "2026-11-02T05:00:00+00:00", [{ student_id: "c2", done_at: null }])] },
+    });
+    expect((await readSectionNotices(a, view, "2026-11-01")).map((n) => n.id)).toEqual(["n1"]);
+    const calls = supabase.callsFor("notices");
+    expect(String(calls.find((c) => c.method === "select")?.args[0])).toContain("notice_recipients!inner(student_id, done_at)");
+    expect(calls).toContainEqual({ table: "notices", method: "in", args: ["notice_recipients.student_id", ["c2", "c3", "c10"]] });
+    expect(calls).toContainEqual({ table: "notices", method: "gte", args: ["sent_on", "2026-11-01"] });
+    expect(calls).toContainEqual({ table: "notices", method: "is", args: ["withdrawn_at", null] });
+    expect(calls).toContainEqual({ table: "notices", method: "eq", args: ["school_id", SCHOOL] });
+  });
+
+  it("reads a Section of more than 50 children in pieces and counts a notice found twice once; nothing to read for no children; throws when a read fails", async () => {
+    const many = Array.from({ length: 51 }, (_, i) => ({ studentId: `k${i}`, name: `Child ${i}`, rollNo: String(i + 1), status: null }));
+    const { actor: a } = actor({
+      "notices.select": (chain) => {
+        const piece = chain.find((c) => c.method === "in")?.args[1] as string[];
+        return { data: [notice("school", "2026-11-02T05:00:00+00:00", piece.map((id) => ({ student_id: id, done_at: null })), { audience_label: "Parents of the whole school" })] };
+      },
+    });
+    const list = await readSectionNotices(a, { ...view, children: many }, "2026-04-01");
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: "school", families: 51 });
+    const none = actor({});
+    expect(await readSectionNotices(none.actor, { ...view, children: [] }, "2026-04-01")).toEqual([]);
+    expect(none.supabase.callsFor("notices")).toEqual([]);
+    const broken = actor({ "notices.select": { data: null, error: { message: "boom" } } });
+    await expect(readSectionNotices(broken.actor, view, "2026-04-01")).rejects.toThrow();
+  });
+
+  it("reads the session's first day", async () => {
+    const { actor: a, supabase } = actor({ "academic_sessions.select": { data: { starts_on: "2026-04-01" } } });
+    expect(await readSessionStart(a, SESSION)).toBe("2026-04-01");
+    expect(supabase.callsFor("academic_sessions")).toContainEqual({ table: "academic_sessions", method: "eq", args: ["id", SESSION] });
+    expect(await readSessionStart(actor({ "academic_sessions.select": { data: null } }).actor, SESSION)).toBeNull();
+  });
+});
+
 describe("comingUpFor", () => {
   const day = (id: string, startsOn: string, endsOn: string, more: Partial<CalendarDay> = {}): CalendarDay => ({
     id,
@@ -262,5 +357,17 @@ describe("the words of the new cards and pages", () => {
     expect(words.comingUpLine({ datesInWords: "14 November 2026" }, 0)).toBe("14 November 2026");
     expect(words.comingUpLead(null)).toBe("Nothing in 30 days");
     expect(words.coClassTeacher(["Meera Nair"])).toBe("Co-class teacher: Meera Nair");
+  });
+
+  it("sum up the notices a Section's families were sent", () => {
+    expect(words.noticesLead(3)).toBe("3 this month");
+    expect(words.noticesLead(0)).toBe("None this month");
+    expect(words.noticesLine("Science fair on Friday")).toBe("Latest: Science fair on Friday");
+    expect(words.noticesLine(null)).toBe("What its families were told, newest first");
+    expect(words.noticesTitle("4-A")).toBe("Notices to 4-A's families");
+    expect(words.noticeReach(32, "4-A")).toBe("Reached 32 families in 4-A");
+    expect(words.noticeReach(1, "4-A")).toBe("Reached 1 family in 4-A");
+    expect(words.noticeDone(20, 32, "14 November 2026")).toBe("20 of 32 done · deadline 14 November 2026");
+    expect(words.noticeFrom("Anita Rao", "Parents of 4-A", "3 November 2026 at 4:10 pm")).toBe("From Anita Rao, to Parents of 4-A · 3 November 2026 at 4:10 pm");
   });
 });

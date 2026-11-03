@@ -9,6 +9,9 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor, type Terms } from "@/lib/terms";
 import type { StaffNoticeRow } from "@/lib/notices/staff-items";
+import { classesWords } from "../../classes/copy";
+import { seesClasses } from "../../classes/read";
+import { readSectionLabel } from "../../marks/results";
 import { readNotice } from "../read";
 import { staffNotices } from "../received";
 import NoticeDone from "./NoticeDone";
@@ -17,8 +20,9 @@ import WithdrawNotice from "./WithdrawNotice";
 export const metadata = { title: "Notice — Rahat" };
 
 /**
- * One notice, for the person who sent it (and the school's admin, who reads
- * every notice of the school): its words, whom it went to and when, its
+ * One notice, for the person who sent it (and the principal and the school's
+ * admin, who read every notice of the school, migration 20261103230000): its
+ * words, whom it went to and when, its
  * deadline, how urgent it is, and how it is going ("Sent to 34 families. 2 of
  * them have no parent on Rahat yet. 30 of 34 done."). Never who has read it.
  *
@@ -29,7 +33,8 @@ export const metadata = { title: "Notice — Rahat" };
  * Its sender may withdraw it, or withdraw it and write it again ("Withdraw
  * and correct", Q4): a notice is never edited. A withdrawn notice says so,
  * with the day. Just after sending, the page says how many it was sent to
- * (?sent=).
+ * (?sent=). Opened from a Section's notices in Classes (?section=), it leads
+ * back there rather than to Notices.
  *
  * A member of staff it reached sees it too, from their home page or their
  * bell: its words, from whom, to whom and when, the deadline, and Done (with
@@ -47,10 +52,10 @@ export default async function NoticePage({
   searchParams,
 }: {
   params: Promise<{ school: string; noticeId: string }>;
-  searchParams: Promise<{ sent?: string | string[] }>;
+  searchParams: Promise<{ sent?: string | string[]; section?: string | string[] }>;
 }) {
   const { school, noticeId } = await params;
-  const { sent } = await searchParams;
+  const { sent, section } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const {
@@ -68,14 +73,18 @@ export default async function NoticePage({
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
   const withdrawnDay = n.withdrawnAt ? sentInWords(n.withdrawnAt).replace(/ at .*$/, "") : null;
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
+  // Opened from a Section's notices in Classes: back to them, for the principal and the admin.
+  const fromSection = typeof section === "string" && isUuid(section) && seesClasses(actor.role) ? section.toLowerCase() : null;
+  const sectionLabel = fromSection ? await readSectionLabel(actor, fromSection) : null;
+  const back =
+    fromSection && sectionLabel
+      ? { href: `/${school}/classes/sections/${fromSection}/notices`, label: classesWords(terms).noticesTitle(sectionLabel) }
+      : { href: `/${school}/notices`, label: copy.form.back };
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
-      <Link
-        href={`/${school}/notices`}
-        className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40"
-      >
-        {copy.form.back}
+      <Link href={back.href} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+        {back.label}
       </Link>
 
       {justSent ? (
