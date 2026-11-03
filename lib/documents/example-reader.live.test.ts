@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
-import { DEFAULT_MODEL, EXAMPLE_CARD_EFFORT } from "@/lib/ai-models";
+import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_EFFORT, MODEL_PRICES } from "@/lib/ai-models";
 import { checkDocumentBody } from "./editor/schema";
 import { EXAMPLE_FIXTURES } from "./example-fixtures";
 import { layoutFromReading } from "./example-layout";
@@ -16,13 +16,17 @@ import { closePrinter, printPdf } from "./print/pdf";
  * Rahat reading made-up school cards for real ("Show Rahat your card", pull
  * request 8), for the browser check and the owner's report: each card in
  * ./example-fixtures.ts is printed to a PDF, and one to a photo-like picture
- * (a little turned, on off-white paper, as a phone would take it), and Rahat
- * reads each kind once with the model and effort lib/ai-models.ts names.
+ * (a little turned, on off-white paper, as a phone would take it), and each
+ * is read once by each model the owner compares (EXAMPLE_CARD_CANDIDATES in
+ * lib/ai-models.ts, at EXAMPLE_CARD_EFFORT), so the owner can choose the
+ * card's model from what each got right, how long it took and what it cost
+ * (the owner, 3 November 2026: "test in reality how each model would play
+ * out and then decide").
  *
  * It writes, to one folder: the files it made (the browser check uploads the
  * same files), and report.json with everything sent and answered for each
- * card (the exact instructions and words sent, the model's whole answer, the
- * layout made from it, what was left for the admin, which records a careful
+ * card and model (the exact instructions and words sent, the model's whole
+ * answer, the layout made from it, what was left for the admin, which records a careful
  * reading places and which it missed, any detail of the invented child that
  * reached the layout, the tokens and the cost). The owner asked for that
  * full report after every paid test (1 November 2026).
@@ -33,6 +37,8 @@ import { closePrinter, printPdf } from "./print/pdf";
  *   npm run cards:read
  *
  * EXAMPLE_CARDS_OUT names the folder (default: the system's temporary folder).
+ * CARD_READING_MODELS, a comma-separated list, reads with only some of the
+ * compared models (default: all of them).
  * It asserts only that every card was answered with a page Rahat can keep;
  * the rest is for the owner to judge.
  */
@@ -48,9 +54,13 @@ if (!process.env.ANTHROPIC_API_KEY) {
 
 const SKIP = process.env.SKIP_CARD_READING !== "0" || !process.env.ANTHROPIC_API_KEY;
 const OUT = process.env.EXAMPLE_CARDS_OUT || join(tmpdir(), "rahat-example-cards");
-// Claude Sonnet 5.5's price per token (Anthropic's pricing, read through the claude-api skill on 2 November 2026): US$2 per million in, US$10 per million out.
-const DOLLARS_IN = 2 / 1_000_000;
-const DOLLARS_OUT = 10 / 1_000_000;
+const MODELS: string[] = process.env.CARD_READING_MODELS
+  ? process.env.CARD_READING_MODELS.split(",").map((m) => m.trim()).filter(Boolean)
+  : [...EXAMPLE_CARD_CANDIDATES];
+const unknownModel = MODELS.find((m) => !(EXAMPLE_CARD_CANDIDATES as readonly string[]).includes(m));
+if (unknownModel) throw new Error(`CARD_READING_MODELS names ${unknownModel}, which is not one of ${EXAMPLE_CARD_CANDIDATES.join(", ")} (lib/ai-models.ts).`);
+const dollarsFor = (model: string, usage: { inputTokens: number; outputTokens: number }) =>
+  (usage.inputTokens * MODEL_PRICES[model]!.in + usage.outputTokens * MODEL_PRICES[model]!.out) / 1_000_000;
 
 const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -80,24 +90,32 @@ async function asPhoto(picture: Buffer): Promise<Buffer> {
   return sharp(picture).rotate(1.8, { background: "#efeadf" }).modulate({ brightness: 0.96 }).blur(0.6).jpeg({ quality: 82 }).toBuffer();
 }
 
+type Totals = { readings: number; seconds: number; inputTokens: number; outputTokens: number; dollars: number };
 type Report = {
-  model: string;
+  models: string[];
   effort: string;
   instructions: string;
   cards: unknown[];
-  totals: { inputTokens: number; outputTokens: number; dollars: number };
+  totals: Record<string, Totals>;
 };
 
 describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)", () => {
-  const report: Report = { model: DEFAULT_MODEL, effort: EXAMPLE_CARD_EFFORT, instructions: SYSTEM_PROMPT, cards: [], totals: { inputTokens: 0, outputTokens: 0, dollars: 0 } };
+  const report: Report = {
+    models: MODELS,
+    effort: EXAMPLE_CARD_EFFORT,
+    instructions: SYSTEM_PROMPT,
+    cards: [],
+    totals: Object.fromEntries(MODELS.map((m) => [m, { readings: 0, seconds: 0, inputTokens: 0, outputTokens: 0, dollars: 0 }])),
+  };
 
   afterAll(async () => {
     await closePrinter();
     writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
-    console.info(`[cards] report and files in ${OUT}: ${report.cards.length} readings, US$${report.totals.dollars.toFixed(4)}`);
+    const spent = Object.values(report.totals).reduce((sum, t) => sum + t.dollars, 0);
+    console.info(`[cards] report and files in ${OUT}: ${report.cards.length} readings by ${MODELS.join(", ")}, US$${spent.toFixed(4)}`);
   });
 
-  it("prints each card, reads it once as a PDF (and one as a photo), and reports what came back", async () => {
+  it("prints each card, has each model read it once as a PDF (and one as a photo), and reports what came back", async () => {
     mkdirSync(OUT, { recursive: true });
     const runs: { slug: string; kind: "pdf" | "photo"; file: string; input: ExampleInput; fixture: (typeof EXAMPLE_FIXTURES)[number] }[] = [];
     for (const fixture of EXAMPLE_FIXTURES) {
@@ -112,16 +130,19 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
     writeFileSync(join(OUT, `${blank.slug}-photo.jpg`), photo);
     runs.push({ slug: blank.slug, kind: "photo", file: `${blank.slug}-photo.jpg`, input: { kind: "image", data: photo }, fixture: blank });
 
-    for (const run of runs) {
+    for (const run of runs) for (const model of MODELS) {
       const started = Date.now();
-      const read = await readExampleCard(run.input);
+      const read = await readExampleCard(run.input, model);
       const seconds = Math.round((Date.now() - started) / 100) / 10;
-      expect(read.ok, `${run.file}: ${read.ok ? "" : read.reason}`).toBe(true);
-      if (!read.ok) continue;
+      expect.soft(read.ok, `${run.file} by ${model}: ${read.ok ? "" : read.reason}`).toBe(true);
+      if (!read.ok) {
+        report.cards.push({ card: run.fixture.about, file: run.file, kind: run.kind, model, seconds, failed: read.reason });
+        continue;
+      }
       const made = layoutFromReading(read.reading);
       const checked = checkDocumentBody(made.body);
-      expect(checked.ok, run.file).toBe(true);
-      expect(unknownFields(made.body), run.file).toEqual([]);
+      expect.soft(checked.ok, `${run.file} by ${model}`).toBe(true);
+      expect.soft(unknownFields(made.body), `${run.file} by ${model}`).toEqual([]);
 
       const keys = new Set<string>();
       const walk = (node: unknown) => {
@@ -132,15 +153,19 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
       walk(made.body);
       const text = JSON.stringify(made.body).toLowerCase();
       const left = made.unplaced.map((u) => u.label.toLowerCase());
-      const dollars = read.usage.inputTokens * DOLLARS_IN + read.usage.outputTokens * DOLLARS_OUT;
-      report.totals.inputTokens += read.usage.inputTokens;
-      report.totals.outputTokens += read.usage.outputTokens;
-      report.totals.dollars += dollars;
+      const dollars = dollarsFor(model, read.usage);
+      const totals = report.totals[model]!;
+      totals.readings += 1;
+      totals.seconds += seconds;
+      totals.inputTokens += read.usage.inputTokens;
+      totals.outputTokens += read.usage.outputTokens;
+      totals.dollars += dollars;
       const sent = (await cardBlocks(run.input)).map((b) => (b.type === "text" ? { type: "text", text: b.text } : { type: b.type, file: run.file }));
       report.cards.push({
         card: run.fixture.about,
         file: run.file,
         kind: run.kind,
+        model,
         bytes: run.input.kind === "html" ? run.input.html.length : run.input.data.byteLength,
         sent,
         seconds,
@@ -160,5 +185,5 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
         },
       });
     }
-  }, 900_000);
+  }, 3_600_000);
 });

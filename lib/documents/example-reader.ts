@@ -124,8 +124,12 @@ export async function cardBlocks(input: ExampleInput): Promise<Anthropic.Content
   ];
 }
 
-/** Reads one uploaded card. Never throws. */
-export async function readExampleCard(input: ExampleInput): Promise<CardReadResult> {
+/**
+ * Reads one uploaded card. Never throws. The model is DEFAULT_MODEL; the
+ * by-hand comparison (example-reader.live.test.ts) names one of
+ * EXAMPLE_CARD_CANDIDATES instead.
+ */
+export async function readExampleCard(input: ExampleInput, model: string = DEFAULT_MODEL): Promise<CardReadResult> {
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key" };
   try {
     const content = await cardBlocks(input);
@@ -133,7 +137,7 @@ export async function readExampleCard(input: ExampleInput): Promise<CardReadResu
     // five (its maxDuration): a long card's layout takes a while to write.
     const client = new Anthropic({ timeout: 270_000, maxRetries: 0 });
     const response = await client.messages.parse({
-      model: DEFAULT_MODEL,
+      model,
       max_tokens: MAX_TOKENS,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
@@ -144,7 +148,7 @@ export async function readExampleCard(input: ExampleInput): Promise<CardReadResu
     return {
       ok: true,
       reading: response.parsed_output,
-      model: DEFAULT_MODEL,
+      model,
       usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
     };
   } catch (e) {

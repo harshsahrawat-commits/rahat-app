@@ -22,6 +22,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
 
+import { EXAMPLE_CARD_CANDIDATES, MODEL_PRICES } from "@/lib/ai-models";
 import { FIELDS } from "./fields";
 import { cardBlocks, PHOTO_LONG_EDGE, readExampleCard, SYSTEM_PROMPT } from "./example-reader";
 
@@ -96,6 +97,17 @@ describe("reading a card", () => {
     expect(request.system).toBe(SYSTEM_PROMPT);
     expect(request.max_tokens).toBeLessThanOrEqual(21000);
     expect(request.messages[0].content[0].type).toBe("document");
+  });
+
+  it("reads on another of the compared models when the by-hand check names one, with the same effort", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    for (const model of EXAMPLE_CARD_CANDIDATES) {
+      mockParse.mockClear();
+      expect(await readExampleCard(PDF, model)).toMatchObject({ ok: true, model });
+      expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "medium" } });
+    }
+    expect(EXAMPLE_CARD_CANDIDATES[0]).toBe("claude-sonnet-5-5");
+    for (const model of EXAMPLE_CARD_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
   });
 
   it("comes back with a reason when the model declines, the answer doesn't parse, or the call fails", async () => {

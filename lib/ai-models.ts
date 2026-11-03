@@ -49,6 +49,32 @@ export const PLANNER_EFFORT = "medium";
 export const EXAMPLE_CARD_EFFORT = "medium";
 
 /**
+ * The models the by-hand reading of made-up cards compares (`npm run
+ * cards:read`, lib/documents/example-reader.live.test.ts), so the owner can
+ * choose the card's model from what each got right, how long it took and
+ * what it cost (the owner, 3 November 2026: discuss "which model should be
+ * used ... depending on the requirement of the task"). Claude Opus 5.5 is the
+ * current Opus and Claude Fable 5.1 Anthropic's most capable model, strongest
+ * on dense tables in PDFs and blurry or noisy pictures (the claude-api
+ * skill's models overview and migration guide, read 3 November 2026). Each is
+ * sent EXAMPLE_CARD_EFFORT, which all three take. The app reads cards with
+ * DEFAULT_MODEL until the owner picks from the report.
+ */
+export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1"] as const;
+
+/**
+ * US dollars per million tokens in and out, for the cost the by-hand checks
+ * report (the same overview, 3 November 2026; Haiku 5.5's price is for
+ * prompts of 100,000 tokens or fewer, which every Rahat reading is).
+ */
+export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
+  "claude-haiku-5-5": { in: 0.1, out: 0.5 },
+  "claude-sonnet-5-5": { in: 2, out: 10 },
+  "claude-opus-5-5": { in: 4, out: 20 },
+  "claude-fable-5-1": { in: 10, out: 50 },
+};
+
+/**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
  * system-one.ts). "jev-latest" is TypeSafe's own alias for its newest model
  * (API reference, read through Context7 on 29 October 2026). A confidence
