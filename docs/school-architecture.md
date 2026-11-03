@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-03 at ea779bd
+verified: 2026-11-03 at 4e81771
 ---
 
 # How Rahat understands a school
@@ -1169,7 +1169,10 @@ The owner's decisions:
   October 2026). Before that a remark can be changed or deleted, and only its
   writer and the child's Class teacher read it. Once shared it is never
   edited, withdrawn or un-shared, and the database enforces this (migration
-  `20261030130000`, `remarks_guard`).
+  `20261030130000`, `remarks_guard`). The same tap shows the families the
+  term's issued report cards, which carry the Class teacher's remark, and a
+  card of that term issued afterwards reaches them at once (migration
+  `20261103200000`, `share_with_families()`).
 - **Notices** (the owner, 25 October 2026, replacing "at first only the admin
   posts them, to the whole school"). One tick, "Send notices to parents", whose
   reach follows responsibility: the whole school for the Principal kind (the

@@ -61,7 +61,8 @@ export default function CardActions({
         setError(result.error);
         return;
       }
-      setDone(`${COPY.issued(result.value.number, result.value.replaced)} ${COPY.issuedHint}`);
+      const { number, replaced, shown } = result.value;
+      setDone([COPY.issued(number, replaced), shown === true ? COPY.issuedShown : shown === false ? COPY.issuedHint : null].filter(Boolean).join(" "));
       router.refresh();
     });
   }

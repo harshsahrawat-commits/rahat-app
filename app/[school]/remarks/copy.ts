@@ -61,15 +61,30 @@ export const REMARKS_COPY = {
     ready: (remarks: number, children: number) =>
       `${count(remarks, "remark", "remarks")} about ${count(children, "child", "children")} ready to share.`,
     none: "No remarks are waiting to be shared.",
-    hint: "Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty.",
+    cardsReady: (cards: number, term: string) =>
+      `${count(cards, "report card", "report cards")} for ${term} issued and not yet shown to families.`,
+    hint: "Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.",
     button: "Share this meeting's remarks with families",
+    buttonWithCards: "Share this meeting's remarks and report cards with families",
+    buttonCardsOnly: "Show the report cards to families",
+    termLabel: "Report cards for",
+    termOption: (term: string, cards: number) => `${term} (${count(cards, "card", "cards")})`,
     question: (remarks: number) =>
       `Share ${count(remarks, "remark", "remarks")} with families? Once shared, these remarks can't be changed or taken back.`,
+    questionWithCards: (remarks: number, cards: number, term: string) =>
+      `Share ${count(remarks, "remark", "remarks")} and ${count(cards, "report card", "report cards")} for ${term} with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.`,
+    questionCardsOnly: (cards: number, term: string) =>
+      `Show ${count(cards, "report card", "report cards")} for ${term} to families? Once shown, they can't be taken back.`,
+    later: (term: string) => `Report cards for ${term} issued later for children of your Class reach their families at once.`,
     confirm: "Share them",
     sharing: "Sharing…",
     cancel: "Cancel",
     done: (n: number) =>
       n === 0 ? "There was nothing left to share." : `${count(n, "remark", "remarks")} shared. They're kept as they are from now on, and the next round starts empty.`,
+    doneWithCards: (remarks: number, cards: number, term: string) =>
+      remarks === 0
+        ? `${count(cards, "report card", "report cards")} for ${term} shown to families.`
+        : `${count(remarks, "remark", "remarks")} and ${count(cards, "report card", "report cards")} for ${term} shared. The remarks are kept as they are from now on, and the next round starts empty.`,
   },
 
   writer: {
@@ -150,6 +165,7 @@ export const REMARKS_COPY = {
     exists: "You've already written this remark. Open it from the list to change it.",
     shared: "This remark has been shared, so it can't be changed or deleted.",
     notClassTeacher: "Only the Class teacher of this class shares its remarks.",
+    cardTerm: "This term isn't one of the current session's. Reload the page.",
     couldntSave: "Couldn't save just now. Try again.",
   },
 } as const;

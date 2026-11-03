@@ -9,7 +9,7 @@
  *
  * The children are those placed in the Section today, by roll number: the
  * same children the share after the parent-teacher meeting reaches
- * (share_section_remarks(), release_section_report_cards()). Each card
+ * (share_with_families(), report_cards_to_show()). Each card
  * prints the place the child held during the term, the latest if they moved
  * Section in it, as readCardRecords does; a child with no place during the
  * term (one who joined after it) has no card for it.

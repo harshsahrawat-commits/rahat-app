@@ -93,11 +93,11 @@ export async function sendReportCards(
   return done;
 }
 
-/** Issues one child's report card for a term, in place of the card standing for that term, if any. Answers its number. */
+/** Issues one child's report card for a term, in place of the card standing for that term, if any. Answers its number, and whether the family sees it already. */
 export async function issueReportCard(
   slug: string,
   input: { sectionId: string; studentId: string; termId: string },
-): Promise<Answer<{ number: string; replaced: string | null }>> {
+): Promise<Answer<{ number: string; replaced: string | null; shown: boolean | null }>> {
   if (!isUuid(input?.sectionId) || !isUuid(input?.studentId) || !isUuid(input?.termId)) return { ok: false, error: e.term };
   const g = await signedIn(slug);
   if (!g.ok) return g;
@@ -114,7 +114,7 @@ export async function issueReportCard(
     words.refusals.try_again,
   );
   refresh(slug);
-  return done.ok ? { ok: true, value: { number: done.number, replaced: done.replaced } } : done;
+  return done.ok ? { ok: true, value: { number: done.number, replaced: done.replaced, shown: done.shown } } : done;
 }
 
 /** "Send back": a waiting card returns to the Class teacher with a note on what to change. */

@@ -5,12 +5,13 @@
  * parent-teacher meeting is done, "Share this meeting's remarks with
  * families", which shares every open remark about the Section's children,
  * whoever wrote it. From then they are kept as they were, and the next round
- * starts empty.
+ * starts empty. The same tap shows the families the term's issued report
+ * cards (pull request 11, part c; report_cards_to_show() says how many).
  *
  * Only the Section's Class teacher today opens it (readMyClassSections); for
  * anyone else, and for an address that names no such Section, the page
  * doesn't exist. Sharing is the database's own check too
- * (share_section_remarks()). The school comes from the address (#34); every
+ * (share_with_families()). The school comes from the address (#34); every
  * read that fails reaches the "couldn't load" screen (#75).
  */
 
@@ -20,6 +21,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { readMyClassSections } from "../../../your-class/read";
 import { REMARKS_COPY as COPY } from "../../copy";
@@ -47,7 +49,13 @@ export default async function SectionRemarksPage({ params }: { params: Promise<{
   const found = await mySection(school, sectionId);
   if (!found) notFound();
   const { actor, section, sections } = found;
-  const [roster, groups] = await Promise.all([readSectionRoster(actor, section.id), readRemarkGroups(actor)]);
+  const [roster, groups, cardsRes] = await Promise.all([
+    readSectionRoster(actor, section.id),
+    readRemarkGroups(actor),
+    actor.supabase.rpc("report_cards_to_show", { p_section: section.id }),
+  ]);
+  // Each term's issued cards of the Section's children not yet shown to the families, in the terms' order.
+  const cards = (readData(cardsRes) ?? []).map((t) => ({ termId: t.term_id, termName: t.term_name, count: t.cards }));
   const here = `/${school}/remarks/sections/${section.id}`;
   const done = roster.rows.filter((r) => r.remarkId).length;
 
@@ -92,7 +100,7 @@ export default async function SectionRemarksPage({ params }: { params: Promise<{
       <section aria-label={COPY.share.heading} className="mt-12">
         <h2 className="font-heading font-semibold text-text text-[24px]">{COPY.share.heading}</h2>
         <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{COPY.share.hint}</p>
-        <ShareRemarks slug={school} sectionId={section.id} open={roster.open} openChildren={roster.openChildren} />
+        <ShareRemarks slug={school} sectionId={section.id} open={roster.open} openChildren={roster.openChildren} cards={cards} />
       </section>
     </section>
   );

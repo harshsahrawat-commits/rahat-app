@@ -17,7 +17,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { deleteRemark, saveRemark, shareSectionRemarks } from "./remarks";
+import { deleteRemark, saveRemark, shareWithFamilies } from "./remarks";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -131,15 +131,28 @@ describe("deleteRemark", () => {
   });
 });
 
-describe("shareSectionRemarks", () => {
-  it("shares the Section's remarks and says how many", async () => {
-    const supabase = setup({ "rpc.share_section_remarks": { data: 54 } });
-    expect(await shareSectionRemarks("sunrise", SECTION)).toEqual({ ok: true, shared: 54 });
-    expect(supabase.callsFor("rpc.share_section_remarks")[0]!.args[0]).toEqual({ p_section: SECTION });
+describe("shareWithFamilies", () => {
+  const TERM = "11111111-0000-4000-8000-000000000001";
+
+  it("shares the Section's remarks and the term's report cards, and says how many of each", async () => {
+    const supabase = setup({ "rpc.share_with_families": { data: [{ shared_remarks: 54, shown_cards: 32 }] } });
+    expect(await shareWithFamilies("sunrise", SECTION, TERM)).toEqual({ ok: true, shared: 54, shown: 32 });
+    expect(supabase.callsFor("rpc.share_with_families")[0]!.args[0]).toEqual({ p_section: SECTION, p_term: TERM });
   });
 
-  it("refuses anyone but the Section's Class teacher, in words", async () => {
-    setup({ "rpc.share_section_remarks": { error: { code: "42501", hint: "remark_not_class_teacher", message: "x" } } });
-    expect(await shareSectionRemarks("sunrise", SECTION)).toEqual({ ok: false, error: "Only the Class teacher of this class shares its remarks." });
+  it("shares only the remarks when no term is named", async () => {
+    const supabase = setup({ "rpc.share_with_families": { data: [{ shared_remarks: 3, shown_cards: 0 }] } });
+    expect(await shareWithFamilies("sunrise", SECTION, null)).toEqual({ ok: true, shared: 3, shown: 0 });
+    expect(supabase.callsFor("rpc.share_with_families")[0]!.args[0]).toEqual({ p_section: SECTION });
+  });
+
+  it("refuses anyone but the Section's Class teacher, and a term not of this session, in words", async () => {
+    setup({ "rpc.share_with_families": { error: { code: "42501", hint: "remark_not_class_teacher", message: "x" } } });
+    expect(await shareWithFamilies("sunrise", SECTION, TERM)).toEqual({ ok: false, error: "Only the Class teacher of this class shares its remarks." });
+    setup({ "rpc.share_with_families": { error: { code: "23514", hint: "report_card_term", message: "x" } } });
+    expect(await shareWithFamilies("sunrise", SECTION, TERM)).toEqual({ ok: false, error: "This term isn't one of the current session's. Reload the page." });
+    const supabase = setup();
+    expect(await shareWithFamilies("sunrise", SECTION, "not-a-term")).toEqual({ ok: false, error: "This term isn't one of the current session's. Reload the page." });
+    expect(supabase.callsFor("rpc.share_with_families")).toHaveLength(0);
   });
 });

@@ -11,6 +11,10 @@
  * simply new to them. The earlier copy stays on the child's page, marked
  * Replaced (the owner's answer of 3 November 2026).
  *
+ * A report card says so with its term, "Aarav's report card for Term II is
+ * ready" (the brief's Q3 a): it reaches the family when the Class teacher
+ * shares the meeting's remarks (pull request 11, part c).
+ *
  * Pure: no Supabase, no React.
  */
 
@@ -23,12 +27,20 @@ import { INFO_DAYS, type InfoItem } from "./information";
 export const DOCUMENT_ITEM_COPY = {
   issued: (child: string, title: string) => `A document for ${child}: ${title}`,
   corrected: (child: string, title: string) => `A corrected document for ${child}: ${title}`,
+  card: (child: string, term: string) => `${child}'s report card for ${term} is ready`,
+  cardCorrected: (child: string, term: string) => `${child}'s corrected report card for ${term} is ready`,
   issuedDetail: (number: string, day: string) => `${number} · Issued ${day}`,
   correctedDetail: (number: string, old: string) => `${number} replaces ${old}`,
   open: "See the document",
 } as const;
 
 const COPY = DOCUMENT_ITEM_COPY;
+
+/** What the note says: a report card by its term, anything else by its title. */
+function what(child: string, d: ChildDocumentRow): string {
+  if (d.kind === "report_card" && d.term) return d.replaces ? COPY.cardCorrected(child, d.term) : COPY.card(child, d.term);
+  return d.replaces ? COPY.corrected(child, d.title) : COPY.issued(child, d.title);
+}
 
 /** A parent's notes about one child's documents: one for each shown to the family in the last 30 days. */
 export function documentItems(
@@ -42,7 +54,7 @@ export function documentItems(
     return [
       {
         key: `document:${d.id}`,
-        what: d.replaces ? COPY.corrected(child.fullName, d.title) : COPY.issued(child.fullName, d.title),
+        what: what(child.fullName, d),
         detail: d.replaces ? COPY.correctedDetail(d.number, d.replaces) : COPY.issuedDetail(d.number, formatDate(d.issuedOn)),
         arrivedAt: d.shownAt,
         href: `/parent/children/${encodeURIComponent(child.id)}#documents`,

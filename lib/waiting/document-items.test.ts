@@ -16,6 +16,7 @@ const doc = (o: Partial<ChildDocumentRow> = {}): ChildDocumentRow => ({
   shownAt: "2026-11-03T06:00:00Z",
   replaces: null,
   replacedBy: null,
+  term: null,
   ...o,
 });
 
@@ -40,6 +41,16 @@ describe("documentItems", () => {
       what: "A corrected document for Aarav Test: Bonafide certificate",
       detail: "DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001",
     });
+  });
+
+  it("names a report card by its child and term, corrected or not", () => {
+    const card = { kind: "report_card", title: "Report card, Term II", number: "DPS/RC/2026-27/0002", term: "Term II" };
+    const [first] = documentItems(CHILD, [doc(card)], TODAY);
+    expect(first).toMatchObject({ what: "Aarav Test's report card for Term II is ready", detail: "DPS/RC/2026-27/0002 · Issued 3 Nov 2026" });
+    const [again] = documentItems(CHILD, [doc({ ...card, id: "i2", number: "DPS/RC/2026-27/0004", replaces: "DPS/RC/2026-27/0002" })], TODAY);
+    expect(again).toMatchObject({ what: "Aarav Test's corrected report card for Term II is ready", detail: "DPS/RC/2026-27/0004 replaces DPS/RC/2026-27/0002" });
+    // A card with no term (none is issued so) falls back to its title.
+    expect(documentItems(CHILD, [doc({ ...card, term: null })], TODAY)[0]!.what).toBe("A document for Aarav Test: Report card, Term II");
   });
 
   it("keeps each for 30 days from when the family first saw it", () => {

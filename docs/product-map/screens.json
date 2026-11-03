@@ -8209,14 +8209,14 @@
    "route": "/[school]/report-cards/[sectionId]",
    "name": "A Section's report cards to issue",
    "area": "Staff",
-   "purpose": "Whoever issues report cards looks over a Section's cards for a term, as the Class teacher sent them, and issues each child's card (numbered, printed once and frozen, in place of the card standing for the term if there is one) or sends a waiting card back to the Class teacher with a note on what to change; or issues every waiting card at once, one by one (the documents' core, pull request 11, part b; the owner's answer 2a of 3 November 2026). Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks (part c).",
+   "purpose": "Whoever issues report cards looks over a Section's cards for a term, as the Class teacher sent them, and issues each child's card (numbered, printed once and frozen, in place of the card standing for the term if there is one) or sends a waiting card back to the Class teacher with a note on what to change; or issues every waiting card at once, one by one (the documents' core, pull request 11, part b; the owner's answer 2a of 3 November 2026). Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks (part c); a card issued after that share, or replacing one the family saw, reaches the family at once.",
    "shows": [
     "'\u2190 Report cards' and the heading 'Report cards for 4-A'",
     "'Term' with a button per term of the current session (when there are two or more), the one shown marked",
     "'32 children. 3 cards are waiting for you. 1 is issued.' ('No card is waiting for you.' when none is)",
     "'Issue all 3 cards waiting', which asks once ('Issue these 3 cards now? Each gets its own number and is printed once. Rahat issues them one by one; keep this page open until it's done.', 'Yes, issue them', Cancel) and then says how far it has got ('Issuing 2 of 3\u2026'), then 'Issued 3 cards.' (and how many couldn't be issued and are still waiting)",
     "'The children': a table of Roll, Name and The card: 'Waiting for you' (in bold), 'Sent back', 'Issued as DPS/RC/2026-27/0001', 'Not sent yet' or 'Not in this class during the term'; the child on the right marked 'Open on the right'",
-    "On the right, \"Aarav Test's card\": the Class teacher's note ('Meena Iyer's note: \u201cAll checked\u201d') when the card waits with one, or the person's own note when they sent it back ('Anita Rao sent it back: \u201c\u2026\u201d'); 'Issue this card' (or 'Issue again, replacing DPS/RC/2026-27/0001' once one stands; 'The Class teacher hasn't sent this card yet. You can still issue it as it stands.' for one not sent) and, for a waiting card, 'Send back', which asks 'What should the Class teacher change?' ('She sees your note above the card, changes it and sends it again.') with 'Send it back'; after issuing, 'Issued as DPS/RC/2026-27/0001.' and 'Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks.'; then 'A place in grey has no record in Rahat yet; on the issued card it is left blank, to fill in by hand.' and the stage's card in use filled for the child in the school's letterhead and font, read-only, with what the Class teacher typed",
+    "On the right, \"Aarav Test's card\": the Class teacher's note ('Meena Iyer's note: \u201cAll checked\u201d') when the card waits with one, or the person's own note when they sent it back ('Anita Rao sent it back: \u201c\u2026\u201d'); 'Issue this card' (or 'Issue again, replacing DPS/RC/2026-27/0001' once one stands; 'The Class teacher hasn't sent this card yet. You can still issue it as it stands.' for one not sent) and, for a waiting card, 'Send back', which asks 'What should the Class teacher change?' ('She sees your note above the card, changes it and sends it again.') with 'Send it back'; after issuing, 'Issued as DPS/RC/2026-27/0001.' and 'Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks.' (or, once the term's cards were shared, 'The family sees it now: this class's cards for the term were already shared after the parent-teacher meeting.'); then 'A place in grey has no record in Rahat yet; on the issued card it is left blank, to fill in by hand.' and the stage's card in use filled for the child in the school's letterhead and font, read-only, with what the Class teacher typed",
     "No terms set, a Class off the usual list ('Rahat can't tell which stage's report card this class prints, ...') and no children today each say so; a Section not in the person's reach is 'This page doesn't exist.'",
     "Anyone who doesn't issue report cards is told 'Report cards are issued by the principal and the school's admin.'",
     "The side menu, with no place marked"
@@ -8226,13 +8226,13 @@
      "label": "Issue this card",
      "does": "Fills the child's card for the term on the layout in use, an empty place left blank (a line after a label; an empty table cell where the place is all of its cell), numbers it, prints it once and files it on the child's record, in place of the card standing for the term (one card per child per term); marks the card issued on its way from the Class teacher. Refused where the database says the person may not issue for the child",
      "calls": "app/actions/report-cards.issueReportCard",
-     "at": "app/[school]/report-cards/[sectionId]/CardActions.tsx:93"
+     "at": "app/[school]/report-cards/[sectionId]/CardActions.tsx:94"
     },
     {
      "label": "Send it back",
      "does": "Returns a waiting card to the Class teacher with the note; she sees it above the card and in her Waiting for you",
      "calls": "app/actions/report-cards.sendBackReportCard",
-     "at": "app/[school]/report-cards/[sectionId]/CardActions.tsx:105"
+     "at": "app/[school]/report-cards/[sectionId]/CardActions.tsx:106"
     },
     {
      "label": "Yes, issue them",
@@ -10945,7 +10945,7 @@
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 \u00b7 Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001', with 'See the document', which opens this page at the documents (#documents)",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 \u00b7 Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'See the document', which opens this page at the documents (#documents)",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -12454,19 +12454,19 @@
    "route": "/[school]/remarks/sections/[sectionId]",
    "name": "Your Class's remarks",
    "area": "Staff",
-   "purpose": "The Class teacher's remarks for her own Section (the owner, 30 October 2026, answers 1 and 5): her remark about each child as a whole, which subjects' teachers have written, and, after the parent-teacher meeting, sharing every remark about the Section's children with their families.",
+   "purpose": "The Class teacher's remarks for her own Section (the owner, 30 October 2026, answers 1 and 5): her remark about each child as a whole, which subjects' teachers have written, and, after the parent-teacher meeting, sharing every remark about the Section's children with their families, and in the same tap the term's issued report cards (the documents' core, pull request 11, part c).",
    "shows": [
     "'\u2190 Remarks' when the person has more than one class, the heading 'Remarks, 4-A (your Class)' and 'Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.'",
     "'18 of 32 written', then a table: Roll no., Child, 'Your remark' ('Written' or 'Not written yet' with 'Write' or 'Change') and 'Subject teachers': 'Written: English, Hindi' and 'Not yet: EVS, Mathematics' (another writer's remark about the child as a whole by their name), or 'None yet'",
-    "'After the parent-teacher meeting': 'Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty.', '54 remarks about 30 children ready to share.' (or 'No remarks are waiting to be shared.') and 'Share this meeting's remarks with families'",
-    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.'",
+    "'After the parent-teacher meeting': 'Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.', '54 remarks about 30 children ready to share.' (or 'No remarks are waiting to be shared.'), for each term with issued cards not yet shown '32 report cards for Term II issued and not yet shown to families.', and 'Share this meeting's remarks with families' ('Share this meeting's remarks and report cards with families' with cards too; 'Show the report cards to families' with cards alone)",
+    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' (with cards, 'Share 54 remarks and 32 report cards for Term II with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.', a 'Report cards for' choice of term when more than one term's cards wait, and 'Report cards for Term II issued later for children of your Class reach their families at once.') with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.' (or '54 remarks and 32 report cards for Term II shared. …')",
     "The side menu, with 'Remarks' as the current place"
    ],
    "actions": [
     {
      "label": "Share them",
-     "does": "Shares every open remark about the children placed in the Section today, by every writer; from then they are kept as they were, and the next round starts empty",
-     "calls": "app/actions/remarks.shareSectionRemarks",
+     "does": "Shares every open remark about the children placed in the Section today, by every writer, and shows their families the chosen term's issued report cards, each child's newest; from then the remarks are kept as they were, the next round starts empty, and a card of that term issued later reaches the family at once",
+     "calls": "app/actions/remarks.shareWithFamilies",
      "at": "app/[school]/remarks/ShareRemarks.tsx:40"
     }
    ],
@@ -12475,7 +12475,7 @@
      "label": "\u2190 Remarks",
      "to": "/[school]/remarks",
      "when": "Someone with more than one class",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:58"
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:66"
     },
     {
      "label": "A child's name",
@@ -12536,7 +12536,7 @@
      ],
      "result": "opens",
      "note": "The Section's Class teacher today who holds 'Write remarks about children': the seeded teacher's 4-A",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:36",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:38",
      "text": "return section ? { actor, section, sections } : null;"
     },
     {
@@ -12550,7 +12550,7 @@
      ],
      "result": "not-found",
      "note": "Anyone but the Section's Class teacher, a Section of another school, or an address that is not a Section's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:48",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:50",
      "text": "if (!found) notFound();"
     }
    ]

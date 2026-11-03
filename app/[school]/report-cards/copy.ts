@@ -62,6 +62,7 @@ export const ISSUER_CARDS_COPY = {
   issuing: "Issuing…",
   issued: (number: string, replaced: string | null) => (replaced ? `Issued as ${number}, replacing ${replaced}.` : `Issued as ${number}.`),
   issuedHint: "Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks.",
+  issuedShown: "The family sees it now: this class's cards for the term were already shared after the parent-teacher meeting.",
   sendBack: "Send back",
   sendBackLabel: "What should the Class teacher change?",
   sendBackHint: "She sees your note above the card, changes it and sends it again.",

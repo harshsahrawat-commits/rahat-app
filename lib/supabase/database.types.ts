@@ -4257,6 +4257,55 @@ export type Database = {
           },
         ]
       }
+      report_card_releases: {
+        Row: {
+          id: string
+          released_at: string
+          released_by: string | null
+          school_id: string
+          section_id: string
+          term_id: string
+        }
+        Insert: {
+          id?: string
+          released_at?: string
+          released_by?: string | null
+          school_id: string
+          section_id: string
+          term_id: string
+        }
+        Update: {
+          id?: string
+          released_at?: string
+          released_by?: string | null
+          school_id?: string
+          section_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_card_releases_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_card_releases_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "report_card_releases_term_id_school_id_fkey"
+            columns: ["term_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       report_card_requests: {
         Row: {
           id: string
@@ -6719,8 +6768,9 @@ export type Database = {
         }[]
       }
       // Kept by hand: replaces and replaced_by are empty for a document that
-      // corrects nothing the family saw, or that nothing has replaced;
-      // Postgres records no nullability for a RETURNS TABLE column.
+      // corrects nothing the family saw, or that nothing has replaced, and
+      // term for anything but a report card; Postgres records no nullability
+      // for a RETURNS TABLE column.
       parent_child_documents: {
         Args: { p_student: string }
         Returns: {
@@ -6732,6 +6782,7 @@ export type Database = {
           replaces: string | null
           shown_at: string
           storage_path: string
+          term: string | null
           title: string
         }[]
       }
@@ -6979,7 +7030,6 @@ export type Database = {
         Returns: boolean
       }
       release_issued_document: { Args: { p_issue: string }; Returns: undefined }
-      release_section_report_cards: { Args: { p_section: string }; Returns: number }
       // Kept by hand: a child marked absent has no mark, and a test may have
       // no date and no term; Postgres records no nullability for a RETURNS
       // TABLE column.
@@ -7038,6 +7088,10 @@ export type Database = {
       }
       report_card_term_ok: { Args: { p_term: string; s: string }; Returns: boolean }
       report_cards_may_prepare: { Args: { p_student: string; s: string }; Returns: boolean }
+      report_cards_to_show: {
+        Args: { p_section: string }
+        Returns: { cards: number; term_id: string; term_name: string }[]
+      }
       resolve_comment: { Args: { p_comment: string }; Returns: undefined }
       restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
@@ -7193,6 +7247,10 @@ export type Database = {
       }
       // Kept by hand, for the same reason as parent_notices.
       share_section_remarks: { Args: { p_section: string }; Returns: number }
+      share_with_families: {
+        Args: { p_section: string; p_term?: string }
+        Returns: { shared_remarks: number; shown_cards: number }[]
+      }
       staff_notices: {
         Args: { s: string }
         Returns: {
