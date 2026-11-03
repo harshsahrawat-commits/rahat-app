@@ -116,6 +116,11 @@ export function rowRepeats(row: unknown): FieldList | null {
   return list ?? null;
 }
 
+/** Every key a body names, once each, in page order. */
+export function fieldsIn(body: unknown): string[] {
+  return [...new Set(chipsIn((body ?? {}) as Json, []))];
+}
+
 /** Every key a body names that Rahat does not know, for a layout to be refused or marked. */
 export function unknownFields(body: unknown): string[] {
   return [...new Set(chipsIn((body ?? {}) as Json, []).filter((k) => !BY_KEY.has(k)))];

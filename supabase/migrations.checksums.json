@@ -95,6 +95,7 @@
     "20261103080000_documents_form_and_other_kinds.sql": "sha256:1c1d2399edae0fbe361be72b2c91ab40ae93130c6b05df22d849dfd645365f95",
     "20261103120000_documents_issue_from_the_workspace.sql": "sha256:766e96b5d80b2240c52f88838e6425cc9ff66352c02fc37fa8651e27bc443ab4",
     "20261103140000_documents_send_to_be_issued.sql": "sha256:28fb8fd8b2db664e75a60e687cc64081bc5b2d5330e51b3772eea903082ba49b",
-    "20261103160000_documents_child_documents.sql": "sha256:01fa746f4af07abdc31c9b21c9319a64147688c8c780e885ea04d153f27532f8"
+    "20261103160000_documents_child_documents.sql": "sha256:01fa746f4af07abdc31c9b21c9319a64147688c8c780e885ea04d153f27532f8",
+    "20261103180000_documents_section_report_cards.sql": "sha256:0864b38e8537edf3af44e6bfbad04dc0bea96123bc8623a3cd20a0acd3f99a7c"
   }
 }

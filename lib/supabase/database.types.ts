@@ -3423,6 +3423,7 @@ export type Database = {
           session_id: string
           source_document_id: string | null
           student_id: string | null
+          term_id: string | null
           title: string
           verification_hash: string
         }
@@ -3443,6 +3444,7 @@ export type Database = {
           session_id: string
           source_document_id?: string | null
           student_id?: string | null
+          term_id?: string | null
           title: string
           verification_hash: string
         }
@@ -3463,6 +3465,7 @@ export type Database = {
           session_id?: string
           source_document_id?: string | null
           student_id?: string | null
+          term_id?: string | null
           title?: string
           verification_hash?: string
         }
@@ -3514,6 +3517,13 @@ export type Database = {
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "issued_documents_term_fkey"
+            columns: ["term_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -4188,6 +4198,145 @@ export type Database = {
             columns: ["writer_staff_id", "school_id"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      report_card_entries: {
+        Row: {
+          body: string
+          field: string
+          id: string
+          school_id: string
+          student_id: string
+          term_id: string
+          written_at: string
+          written_by: string | null
+        }
+        Insert: {
+          body: string
+          field: string
+          id?: string
+          school_id: string
+          student_id: string
+          term_id: string
+          written_at?: string
+          written_by?: string | null
+        }
+        Update: {
+          body?: string
+          field?: string
+          id?: string
+          school_id?: string
+          student_id?: string
+          term_id?: string
+          written_at?: string
+          written_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_card_entries_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_card_entries_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "report_card_entries_term_id_school_id_fkey"
+            columns: ["term_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      report_card_requests: {
+        Row: {
+          id: string
+          issued_document_id: string | null
+          note: string | null
+          replied_at: string | null
+          replied_by: string | null
+          reply: string | null
+          school_id: string
+          section_id: string
+          sent_at: string
+          sent_by: string | null
+          status: string
+          student_id: string
+          term_id: string
+        }
+        Insert: {
+          id?: string
+          issued_document_id?: string | null
+          note?: string | null
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          school_id: string
+          section_id: string
+          sent_at?: string
+          sent_by?: string | null
+          status: string
+          student_id: string
+          term_id: string
+        }
+        Update: {
+          id?: string
+          issued_document_id?: string | null
+          note?: string | null
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          school_id?: string
+          section_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          student_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_card_requests_issued_document_id_school_id_fkey"
+            columns: ["issued_document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "report_card_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_card_requests_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "report_card_requests_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "report_card_requests_term_id_school_id_fkey"
+            columns: ["term_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -6887,6 +7036,8 @@ export type Database = {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
       }
+      report_card_term_ok: { Args: { p_term: string; s: string }; Returns: boolean }
+      report_cards_may_prepare: { Args: { p_student: string; s: string }; Returns: boolean }
       resolve_comment: { Args: { p_comment: string }; Returns: undefined }
       restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
@@ -6947,6 +7098,10 @@ export type Database = {
         Args: { p_reply: string; p_request: string }
         Returns: undefined
       }
+      send_back_report_card: {
+        Args: { p_reply: string; p_request: string }
+        Returns: undefined
+      }
       send_document_to_be_issued: {
         Args: {
           p_document: string
@@ -6979,6 +7134,10 @@ export type Database = {
           notice_id: string
           recipient_count: number
         }[]
+      }
+      send_report_cards: {
+        Args: { p_note?: string; p_section: string; p_students: string[]; p_term: string }
+        Returns: number
       }
       // Kept by hand as nullable: a notice may have no deadline and is
       // rarely withdrawn.
@@ -7068,6 +7227,7 @@ export type Database = {
           p_school_id: string
           p_source_document: string | null
           p_student: string | null
+          p_term?: string
           p_title: string
         }
         Returns: {
@@ -7119,6 +7279,10 @@ export type Database = {
       write_remark: {
         Args: { p_body: string; p_key: string; p_student: string; p_subject: string; s: string }
         Returns: string
+      }
+      write_report_card_entry: {
+        Args: { p_body: string; p_field: string; p_student: string; p_term: string }
+        Returns: undefined
       }
     }
     Enums: {

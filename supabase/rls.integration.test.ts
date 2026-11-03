@@ -16713,6 +16713,252 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("a Section's report cards (20261103180000)", () => {
+      const WRITE = "select write_report_card_entry($1, $2, $3, $4)";
+      const SEND = "select send_report_cards($1, $2, $3::uuid[], $4) as n";
+      const BACK = "select send_back_report_card($1, $2)";
+      const START_T = "select id, number, issued_on::text as issued_on from start_issue($1, $2, $3, $4, $5, $6, $7, $8, $9)";
+      /** Issue, part one, for a report card naming its term. */
+      const startT = (term: string | null, o: IssueOpts = {}) => [...startParams(o), term];
+      /** On the owner connection inside inTx: two terms of School 1's current session, and one of School 2's. */
+      async function cardTerms(): Promise<{ t1: string; t2: string; other: string }> {
+        const ensure = (school: string, name: string, from: string, to: string) =>
+          client.query(
+            `insert into session_terms (school_id, session_id, name, starts_on, ends_on)
+             select $1, sch.current_session_id, $2, $3::date, $4::date from schools sch
+              where sch.id = $1 and not exists (
+                select 1 from session_terms t where t.school_id = $1 and t.session_id = sch.current_session_id
+                   and t.starts_on <= $4::date and t.ends_on >= $3::date)`,
+            [school, name, from, to],
+          );
+        await ensure(S1, "Card term A", "2026-04-01", "2026-09-30");
+        await ensure(S1, "Card term B", "2026-10-01", "2027-03-31");
+        await ensure(S2, "Card term A", "2026-04-01", "2026-09-30");
+        const ids = async (school: string) =>
+          (
+            await client.query<{ id: string }>(
+              `select t.id from session_terms t join schools sch on sch.id = t.school_id and sch.current_session_id = t.session_id
+                where t.school_id = $1 order by t.starts_on`,
+              [school],
+            )
+          ).rows.map((r) => r.id);
+        const [t1, t2] = await ids(S1);
+        const [other] = await ids(S2);
+        expect([t1, t2, other].every(Boolean)).toBe(true);
+        return { t1: t1!, t2: t2!, other: other! };
+      }
+      /** Inside inTx, signed in: the places typed on cards that the person may read, as field=body. */
+      const entriesSeen = async () =>
+        (await client.query<{ e: string }>("select field || '=' || body as e from report_card_entries order by field")).rows.map((r) => r.e);
+      /** Inside inTx, signed in: the cards on their way that the person may read. */
+      const requestsSeen = async () =>
+        (await client.query<{ id: string }>("select id from report_card_requests order by sent_at, id")).rows.map((r) => r.id);
+      /** On the owner connection inside inTx: how a child's card for a term stands. */
+      const how = async (student: string, term: string) =>
+        (
+          await client.query<{ id: string; status: string; note: string | null; reply: string | null; replied_by: string | null; issued_document_id: string | null }>(
+            `select id, status, note, reply, replied_by::text as replied_by, issued_document_id::text as issued_document_id
+               from report_card_requests where student_id = $1 and term_id = $2`,
+            [student, term],
+          )
+        ).rows[0] ?? null;
+
+      it("the Class teacher, whoever may issue and the admin type the child's words, the parent's feedback and the result on a card; nobody else", async () => {
+        await inTx(async (as) => {
+          const { t1, other } = await cardTerms();
+          // Not yet a Class teacher: teaching the Section's English is not enough.
+          await as(TPRI);
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "I like reading."])).toBe("report_card_not_yours");
+          await as(null);
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "I like reading."])).toBe("no error");
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.parent", "  Thank you.  "])).toBe("no error");
+          // Only the three places Rahat keeps no record of, up to 2,000 characters, for a term of this school's current session.
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.class_teacher", "x"])).toBe("report_card_field");
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "nonsense", "x"])).toBe("report_card_field");
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "x".repeat(2001)])).toBe("report_card_body");
+          expect(await hintFrom(WRITE, [s.stuPriA, other, "words.child", "x"])).toBe("report_card_term");
+          expect(await hintFrom(WRITE, [s.stuPriA, randomUUID(), "words.child", "x"])).toBe("report_card_term");
+          // Only the children of her own Section, of her own school.
+          expect(await hintFrom(WRITE, [s.stuPriB, t1, "words.child", "x"])).toBe("report_card_not_yours");
+          expect(await hintFrom(WRITE, [s.stuS2, t1, "words.child", "x"])).toBe("report_card_not_yours");
+          // Typing again replaces; an empty place clears it.
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "I like stories."])).toBe("no error");
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.parent", "   "])).toBe("no error");
+          // Whoever may issue for the child, and the admin, type too.
+          await as(P1);
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.result", "Promoted to Class IV"])).toBe("no error");
+          await as(ADM);
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.result", "Promoted to Class IV."])).toBe("no error");
+          // Nobody else: another teacher, the counsellor, the office, another school, a parent.
+          for (const uid of [TSEC, CNS, OFF, P2, GPAR]) {
+            await as(uid);
+            expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "x"]), uid).toBe("report_card_not_yours");
+          }
+          // Read by those who prepare the card, and by nobody else.
+          for (const uid of [TPRI, P1, ADM]) {
+            await as(uid);
+            expect(await entriesSeen(), uid).toEqual(["words.child=I like stories.", "words.result=Promoted to Class IV."]);
+          }
+          for (const uid of [TSEC, CNS, OFF, P2, GPAR]) {
+            await as(uid);
+            expect(await entriesSeen(), uid).toEqual([]);
+          }
+          await as(null);
+          const rows = (
+            await client.query<{ field: string; written_by: string }>(
+              "select field, written_by::text as written_by from report_card_entries where student_id = $1 and term_id = $2 order by field",
+              [s.stuPriA, t1],
+            )
+          ).rows;
+          expect(rows).toEqual([
+            { field: "words.child", written_by: TPRI },
+            { field: "words.result", written_by: ADM },
+          ]);
+          // Every change goes through the function.
+          await as(TPRI);
+          for (const [sql, params] of [
+            ["insert into report_card_entries (school_id, student_id, term_id, field, body) values ($1, $2, $3, 'words.parent', 'x')", [S1, s.stuPriA, t1]],
+            ["update report_card_entries set body = 'x' where student_id = $1", [s.stuPriA]],
+            ["delete from report_card_entries where student_id = $1", [s.stuPriA]],
+          ] as [string, unknown[]][]) {
+            expect((await attempt(sql, params))?.code, sql).toBe("42501");
+          }
+          // The table keeps its shape even for its owner.
+          await as(null);
+          expect((await attempt("update report_card_entries set body = ' x' where student_id = $1", [s.stuPriA]))?.code).toBe("23514");
+          expect((await attempt("update report_card_entries set field = 'words.class_teacher' where student_id = $1", [s.stuPriA]))?.code).toBe("23514");
+        });
+      });
+
+      it("the Class teacher sends her Section's cards; a waiting card is not typed on, and whoever may issue it sends it back with a note", async () => {
+        await inTx(async (as) => {
+          const { t1, other } = await cardTerms();
+          // Only the Class teacher of the Section sends its cards: not a subject teacher, the principal or the admin.
+          for (const uid of [TPRI, P1, ADM, P2]) {
+            await as(uid);
+            expect(await hintFrom(SEND, [s.secPriA, t1, [s.stuPriA], null]), uid).toBe("documents_not_class_teacher");
+          }
+          await as(null);
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          expect(await hintFrom(SEND, [s.secPriB, t1, [s.stuPriB], null])).toBe("documents_not_class_teacher");
+          // Each card is of a child placed in the Section today; a term of the current session; a note up to 1,000 characters.
+          expect(await hintFrom(SEND, [s.secPriA, t1, [s.stuPriA, s.stuPriB], null])).toBe("report_card_not_in_section");
+          expect(await hintFrom(SEND, [s.secPriA, t1, [], null])).toBe("report_card_not_in_section");
+          expect(await hintFrom(SEND, [s.secPriA, other, [s.stuPriA], null])).toBe("report_card_term");
+          expect(await hintFrom(SEND, [s.secPriA, t1, [s.stuPriA], "n".repeat(1001)])).toBe("report_card_note");
+          // Sent once, however often named; a waiting card is not sent again.
+          expect(one(await client.query<{ n: number }>(SEND, [s.secPriA, t1, [s.stuPriA, s.stuPriA], " All checked "])).n).toBe(1);
+          expect(one(await client.query<{ n: number }>(SEND, [s.secPriA, t1, [s.stuPriA], null])).n).toBe(0);
+          await as(null);
+          const waiting = (await how(s.stuPriA, t1))!;
+          expect(waiting).toMatchObject({ status: "waiting", note: "All checked", reply: null, issued_document_id: null });
+          // While it waits, nobody types on it, so whoever issues it reads what was sent.
+          for (const uid of [TPRI, P1, ADM]) {
+            await as(uid);
+            expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "x"]), uid).toBe("report_card_waiting");
+          }
+          // Its sender, whoever may issue it and the admin read it; nobody else.
+          for (const uid of [TPRI, P1, ADM]) {
+            await as(uid);
+            expect(await requestsSeen(), uid).toEqual([waiting.id]);
+          }
+          for (const uid of [TSEC, CNS, OFF, P2, GPAR]) {
+            await as(uid);
+            expect(await requestsSeen(), uid).toEqual([]);
+          }
+          // Sent back by whoever may issue it, with a note; never by the Class teacher, another school or the office.
+          for (const uid of [TPRI, TSEC, OFF, P2]) {
+            await as(uid);
+            expect(await hintFrom(BACK, [waiting.id, "Fix it"]), uid).toBe("report_card_gone");
+          }
+          await as(P1);
+          expect(await hintFrom(BACK, [waiting.id, "   "])).toBe("report_card_reply");
+          expect(await hintFrom(BACK, [waiting.id, "n".repeat(1001)])).toBe("report_card_reply");
+          expect(await hintFrom(BACK, [waiting.id, " Add the child's words "])).toBe("no error");
+          expect(await hintFrom(BACK, [waiting.id, "Again"])).toBe("report_card_gone");
+          await as(null);
+          expect(await how(s.stuPriA, t1)).toMatchObject({ status: "sent_back", reply: "Add the child's words", replied_by: P1 });
+          // Sent back, it is typed on again and sent again, the note cleared.
+          await as(TPRI);
+          expect(await hintFrom(WRITE, [s.stuPriA, t1, "words.child", "I like stories."])).toBe("no error");
+          expect(one(await client.query<{ n: number }>(SEND, [s.secPriA, t1, [s.stuPriA], null])).n).toBe(1);
+          await as(null);
+          expect(await how(s.stuPriA, t1)).toMatchObject({ id: waiting.id, status: "waiting", note: null, reply: null, replied_by: null });
+          const events = (
+            await client.query<{ action: string }>(
+              "select action from events where school_id = $1 and action in ('report_cards.sent', 'report_card.sent_back') order by created_at, action",
+              [S1],
+            )
+          ).rows.map((r) => r.action);
+          expect(events.filter((a) => a === "report_cards.sent")).toHaveLength(2);
+          expect(events.filter((a) => a === "report_card.sent_back")).toHaveLength(1);
+          // Every change goes through the functions, and the table keeps its shape.
+          await as(TPRI);
+          for (const [sql, params] of [
+            ["insert into report_card_requests (school_id, student_id, term_id, section_id, status) values ($1, $2, $3, $4, 'waiting')", [S1, s.stuPriB, t1, s.secPriB]],
+            ["update report_card_requests set status = 'sent_back' where id = $1", [waiting.id]],
+            ["delete from report_card_requests where id = $1", [waiting.id]],
+          ] as [string, unknown[]][]) {
+            expect((await attempt(sql, params))?.code, sql).toBe("42501");
+          }
+          await as(null);
+          expect((await attempt("update report_card_requests set status = 'sent_back' where id = $1", [waiting.id]))?.code).toBe("23514");
+          expect((await attempt("update report_card_requests set status = 'issued' where id = $1", [waiting.id]))?.code).toBe("23514");
+        });
+      });
+
+      it("a report card names its term; while one stands for the child and term a new one replaces it, and printing it marks the child's card issued", async () => {
+        await inTx(async (as) => {
+          const { t1, t2, other } = await cardTerms();
+          await prefix();
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          await client.query(SEND, [s.secPriA, t1, [s.stuPriA], null]);
+          // Only a report card names a term, and only one of this school's current session.
+          await as(P1);
+          expect(await hintFrom(START_T, startT(t1, { kind: "certificate" }))).toBe("report_card_term");
+          expect(await hintFrom(START_T, startT(other))).toBe("report_card_term");
+          // The Class teacher does not issue.
+          await as(TPRI);
+          expect(await hintFrom(START_T, startT(t1))).toBe("documents_not_issuer");
+          await as(P1);
+          const first = one(await client.query<{ id: string }>(START_T, startT(t1)));
+          // Until it is printed it does not stand, and the child's card still waits.
+          const unprinted = one(await client.query<{ id: string }>(START_T, startT(t1)));
+          await as(null);
+          expect((await how(s.stuPriA, t1))?.status).toBe("waiting");
+          await print(first.id);
+          expect(await how(s.stuPriA, t1)).toMatchObject({ status: "issued", issued_document_id: first.id });
+          expect(one(await client.query<{ t: string }>("select term_id::text as t from issued_documents where id = $1", [first.id])).t).toBe(t1);
+          // Printed, it stands: the next card for the child and term replaces it; another term does not.
+          await as(P1);
+          expect(await hintFrom(START_T, startT(t1))).toBe("documents_card_standing");
+          expect(await hintFrom(START_T, startT(t2))).toBe("no error");
+          const replacement = one(await client.query<{ id: string }>(START_T, startT(t1, { replaces: first.id })));
+          await as(null);
+          await print(replacement.id);
+          expect(await how(s.stuPriA, t1)).toMatchObject({ status: "issued", issued_document_id: replacement.id });
+          // The replacement stands in its turn.
+          await as(P1);
+          expect(await hintFrom(START_T, startT(t1))).toBe("documents_card_standing");
+          expect(await hintFrom(START_T, startT(t1, { replaces: replacement.id }))).toBe("no error");
+          // An issued card is not sent again; the eight-argument call issues as before, with no term.
+          await as(TPRI);
+          expect(one(await client.query<{ n: number }>(SEND, [s.secPriA, t1, [s.stuPriA], null])).n).toBe(0);
+          await as(ADM);
+          const plain = await start();
+          await as(null);
+          expect(one(await client.query<{ t: string | null }>("select term_id::text as t from issued_documents where id = $1", [plain.id])).t).toBeNull();
+          // The term is frozen with the rest of the issue.
+          expect((await attempt("update issued_documents set term_id = $2 where id = $1", [first.id, t2]))?.hint).toBe("documents_issue");
+          expect((await attempt("update issued_documents set term_id = $2 where id = $1", [unprinted.id, t2]))?.hint).toBe("documents_issue");
+        });
+      });
+    });
+
     it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
@@ -16739,7 +16985,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "change_layout_draft(uuid,jsonb,jsonb)",
         "activate_layout(uuid)",
         "documents_may_issue(uuid,uuid)",
-        "start_issue(uuid,text,text,uuid,uuid,uuid,uuid,text)",
+        "start_issue(uuid,text,text,uuid,uuid,uuid,uuid,text,uuid)",
         "send_for_issue(uuid,text,text,text)",
         "close_issue_request(uuid)",
         "release_section_report_cards(uuid)",
@@ -16749,6 +16995,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "take_back_issue_request(uuid)",
         "send_back_issue_request(uuid,text)",
         "issue_requests_waiting(uuid)",
+        "report_cards_may_prepare(uuid,uuid)",
+        "write_report_card_entry(uuid,uuid,text,text)",
+        "send_report_cards(uuid,uuid,uuid[],text)",
+        "send_back_report_card(uuid,text)",
       ];
       const serverOnly = [
         "record_server_file(uuid,uuid,text,text,bigint,text,text,uuid)",
@@ -16767,6 +17017,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "documents_layout_body_ok(jsonb,jsonb)",
         "documents_file_in_use(uuid)",
         "issued_documents_guard()",
+        "report_card_term_ok(uuid,uuid)",
       ];
       for (const fn of signedIn) {
         expect(await can("authenticated", fn), fn).toBe(true);

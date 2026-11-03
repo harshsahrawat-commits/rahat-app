@@ -14,6 +14,16 @@
  * Rahat doesn't keep reads "No record yet", in grey; a missing mark or
  * remark is put right where it lives, in Marks or Remarks.
  *
+ * Part b (the owner's answers 1a and 2a of 3 November 2026): above the
+ * card she types the places Rahat keeps no record of, as the card's layout
+ * has them (the child's words, the parent's feedback, the result of the
+ * year; CardTyping), and a place left empty prints as a blank line. She
+ * sends every ready card to the principal with a note (SendCards); each
+ * row then says where its card stands: with the principal, sent back (the
+ * principal's note shown above the card), or issued. While a card is with
+ * the principal, or once it is issued, what is typed on it is not changed
+ * here (lib/documents/card-journey.ts).
+ *
  * Every card is read through the Class teacher's own sign-in
  * (lib/documents/section-cards.ts), so she sees only what she may already
  * see. Only someone who is a Class teacher today reaches it, and a person
@@ -25,16 +35,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import RahatEditor from "@/components/documents/editor/RahatEditor";
 import { todayInIndia } from "@/lib/attendance/register";
+import { maySend, readCardStates, typedFieldsIn, withTyped } from "@/lib/documents/card-journey";
 import { readCardTerms } from "@/lib/documents/card-records";
+import { fieldFor } from "@/lib/documents/fields";
 import { emptyPlaces, fillLayout } from "@/lib/documents/fill";
 import { hpcLayoutBody, stageForLevel } from "@/lib/documents/hpc";
 import { readLayoutBodies, readReportCardLayouts } from "@/lib/documents/layouts";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { readSectionCards } from "@/lib/documents/section-cards";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { REPORT_CARDS_COPY as COPY, YOUR_CLASS_COPY } from "../copy";
 import { readMyClassSections } from "../read";
+import CardTyping from "./CardTyping";
+import SendCards from "./SendCards";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -45,6 +60,9 @@ const LINK = "text-primary underline-offset-4 hover:underline";
 type Search = { section?: string | string[]; term?: string | string[]; child?: string | string[] };
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/** "3 November 2026", the day in India a moment fell on. */
+const dayOf = (moment: string) => dayInWords(todayInIndia(new Date(moment)));
 
 export default async function ReportCardsPage({ params, searchParams }: { params: Promise<{ school: string }>; searchParams: Promise<Search> }) {
   const { school } = await params;
@@ -133,7 +151,20 @@ export default async function ReportCardsPage({ params, searchParams }: { params
   const bodies = active ? await readLayoutBodies(supabase, schoolId, [active.id]) : new Map();
   const layout = (active ? bodies.get(active.id) : null) ?? hpcLayoutBody(stage);
 
-  const rows = cards.children.map((c) => ({ ...c, empty: c.records ? emptyPlaces(layout, c.records) : null }));
+  // What is typed on each card and where it stands; the typed places fill the card like any record.
+  const states = await readCardStates(
+    supabase,
+    schoolId,
+    termId,
+    cards.children.filter((c) => c.records !== null).map((c) => c.studentId),
+  );
+  const rows = cards.children.map((c) => {
+    const state = states.get(c.studentId) ?? null;
+    const records = c.records ? withTyped(c.records, state?.typed ?? {}) : null;
+    return { ...c, records, state, empty: records ? emptyPlaces(layout, records) : null };
+  });
+  const ready = rows.filter((r) => r.records !== null && maySend(r.state ?? undefined));
+  const typedPlaces = typedFieldsIn(layout);
   const complete = rows.filter((r) => r.empty?.length === 0).length;
   const withEmpty = rows.filter((r) => r.empty !== null && r.empty.length > 0).length;
   const notThen = rows.filter((r) => r.empty === null).length;
@@ -168,6 +199,18 @@ export default async function ReportCardsPage({ params, searchParams }: { params
         {rows.length === 0 ? COPY.noChildren : COPY.summary(rows.length, complete, withEmpty, notThen)}
       </p>
       {!active ? <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{COPY.rahatsCard}</p> : null}
+
+      {rows.some((r) => r.records !== null) ? (
+        <SendCards
+          key={termId}
+          school={school}
+          sectionId={chosen.id}
+          termId={termId}
+          studentIds={ready.map((r) => r.studentId)}
+          empty={ready.filter((r) => (r.empty?.length ?? 0) > 0).length}
+          again={ready.filter((r) => r.state?.request?.status === "sent_back").length}
+        />
+      ) : null}
 
       {rows.length > 0 ? (
         <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -209,6 +252,9 @@ export default async function ReportCardsPage({ params, searchParams }: { params
                           COPY.empty(r.empty)
                         )}
                         {here ? <span className="text-muted"> · {COPY.open}</span> : null}
+                        {r.state?.request ? (
+                          <span className="mt-1 block text-[14px] font-medium text-muted">{COPY.status[r.state.request.status]}</span>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -225,6 +271,26 @@ export default async function ReportCardsPage({ params, searchParams }: { params
               </h2>
               {filled ? (
                 <>
+                  {open.state?.request?.status === "sent_back" && open.state.request.reply ? (
+                    <div className="mt-3 rounded-md bg-primary-tint px-4 py-3 text-[16px] leading-[1.5] text-text">
+                      <p className="font-medium">{COPY.sentBack(open.state.request.repliedByName ?? "", dayOf(open.state.request.at))}</p>
+                      <p className="whitespace-pre-line">{COPY.quoted(open.state.request.reply)}</p>
+                    </div>
+                  ) : null}
+                  {typedPlaces.length > 0 ? (
+                    <div className="mt-3">
+                      <CardTyping
+                        key={`${termId}:${open.studentId}`}
+                        school={school}
+                        studentId={open.studentId}
+                        termId={termId}
+                        places={typedPlaces.map((field) => ({ field, label: fieldFor(field)?.label ?? field, body: open.state?.typed[field] ?? "" }))}
+                        locked={
+                          open.state?.request?.status === "waiting" ? "waiting" : open.state?.request?.status === "issued" ? "issued" : null
+                        }
+                      />
+                    </div>
+                  ) : null}
                   <p className="mt-1 mb-3 text-muted text-[15px]">{COPY.emptyHint}</p>
                   <RahatEditor
                     key={`${termId}:${open.studentId}`}

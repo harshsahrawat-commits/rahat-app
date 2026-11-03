@@ -7991,42 +7991,56 @@
    "route": "/[school]/your-class/report-cards",
    "name": "Your Class's report cards",
    "area": "Staff",
-   "purpose": "The Class teacher looks over every child's report card for a term, each filled from the register, the published marks and the remarks, before the cards go to the principal (the documents' core, pull request 11, first part; the mock-up of 3 November 2026). Looking only: nothing is typed, sent or issued here yet.",
+   "purpose": "The Class teacher looks over every child's report card for a term, each filled from the register, the published marks and the remarks; types the places Rahat keeps no record of (the child's words, the parent's feedback, the result of the year); and sends the cards to the principal with a note (the documents' core, pull request 11, parts a and b; the owner's answers 1a and 2a of 3 November 2026). The principal issues them or sends one back.",
    "shows": [
     "'\u2190 Your Class' and the heading 'Report cards for 4-A'",
     "'Term' with a button per term of the current session (when there are two or more), the one shown marked; it starts at the latest term begun with published marks",
     "'32 children. 30 cards are complete. 2 have a place left empty.' (and '1 child wasn't in this class during the term.' for a child who joined after it); 'The school hasn't chosen its own report card for this stage yet, so these are filled on Rahat's card. ...' while the admin has chosen none",
-    "'The children': a table of Roll, Name and The card: 'Complete', '2 places left empty: In the child's words, Parent's feedback' (a subject's missing remark as 'EVS: Teacher's remark', no learning areas as 'Learning areas'), or 'Not in this class during the term'; the child on the right marked 'open on the right'. Below: 'A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.'",
-    "On the right, \"Diya Kapoor's card\" and 'A place in grey has no record in Rahat yet.': the stage's card in use (Balvatika to Class 2, Classes 3 to 5, 6 to 8, 9 to 12) filled for the child in the school's letterhead and font, read-only; a record Rahat doesn't keep reads 'No record yet' in grey italics, and the number and date 'Given when issued'",
+    "'Send to the principal': '30 cards are ready to send. 1 of them was sent back and goes again. 2 have a place left empty, which prints as a blank line.', 'A note for the principal' (optional) and 'Send 30 cards to the principal', which asks once before sending; 'Every card is with the principal or issued.' when none is left",
+    "'The children': a table of Roll, Name and The card: 'Complete', '2 places left empty: In the child's words, Parent's feedback' (a subject's missing remark as 'EVS: Teacher's remark', no learning areas as 'Learning areas'), or 'Not in this class during the term'; the child on the right marked 'open on the right'; under it, where the card stands: 'With the principal', 'Sent back' or 'Issued'. Below: 'A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.'",
+    "On the right, \"Diya Kapoor's card\": for a card sent back, 'Sent back by Anita Rao on 3 November 2026:' and the principal's note; 'Typed on this card' with a box for each of 'In the child's words', 'Parent's feedback' and 'Result of the year' the card has, and 'Save' (shown, not changed, while the card is with the principal or once it is issued); then 'A place in grey has no record in Rahat yet.' and the stage's card in use (Balvatika to Class 2, Classes 3 to 5, 6 to 8, 9 to 12) filled for the child in the school's letterhead and font, read-only; a record Rahat doesn't keep reads 'No record yet' in grey italics, and the number and date 'Given when issued'",
     "No terms set: 'The school's terms aren't set for this session yet, ...'; a Class off the usual list: 'Rahat can't tell which stage's report card 4-A prints, ...'; no children today: 'No children are in this class today.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section; someone who is not a Class teacher today is told the page is for Class teachers",
     "The side menu, with 'Your Class' as the current place"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "Save",
+     "does": "Saves what is typed in the card's places for the child and term; an empty place is cleared and prints as a blank line. Refused while the card is with the principal",
+     "calls": "app/actions/report-cards.typeOnReportCard",
+     "at": "app/[school]/your-class/report-cards/CardTyping.tsx:53"
+    },
+    {
+     "label": "Send 30 cards to the principal",
+     "does": "After asking once, sends every ready card of the term (not with the principal, not issued; a card sent back goes again) to the principal with the note",
+     "calls": "app/actions/report-cards.sendReportCards",
+     "at": "app/[school]/your-class/report-cards/SendCards.tsx:57"
+    }
+   ],
    "leadsTo": [
     {
      "label": "\u2190 Your Class",
      "to": "/[school]/your-class",
      "when": null,
-     "at": "app/[school]/your-class/report-cards/page.tsx:103"
+     "at": "app/[school]/your-class/report-cards/page.tsx:121"
     },
     {
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class/report-cards",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/report-cards/page.tsx:78"
+     "at": "app/[school]/your-class/report-cards/page.tsx:96"
     },
     {
      "label": "A term's button",
      "to": "/[school]/your-class/report-cards",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/your-class/report-cards/page.tsx:155"
+     "at": "app/[school]/your-class/report-cards/page.tsx:186"
     },
     {
      "label": "A child's name",
      "to": "/[school]/your-class/report-cards",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/your-class/report-cards/page.tsx:199"
+     "at": "app/[school]/your-class/report-cards/page.tsx:242"
     },
     {
      "label": "Back to your home page",
@@ -8075,7 +8089,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): every child's card, read through her own sign-in, so the table rules decide what fills it (her Section's children's details, family, attendance, published results and every remark about them; #64)",
-     "at": "app/[school]/your-class/report-cards/page.tsx:69",
+     "at": "app/[school]/your-class/report-cards/page.tsx:87",
      "text": "if (!chosen) {"
     },
     {
@@ -8089,7 +8103,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told the page is for Class teachers, beside the side menu",
-     "at": "app/[school]/your-class/report-cards/page.tsx:56",
+     "at": "app/[school]/your-class/report-cards/page.tsx:74",
      "text": "if (sections.length === 0) {"
     }
    ],

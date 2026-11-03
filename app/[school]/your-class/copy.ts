@@ -66,4 +66,40 @@ export const REPORT_CARDS_COPY = {
   cardOf: (name: string) => `${name}'s card`,
   emptyHint: "A place in grey has no record in Rahat yet.",
   notThenCard: (name: string) => `${name} wasn't in this class during the term, so there's no card for it.`,
+
+  // Typing on a card (pull request 11, part b; the owner's answer 1a).
+  typedHeading: "Typed on this card",
+  typedHint: "Rahat keeps no record of these, so you type them. A place left empty prints as a blank line, to fill in by hand at the meeting.",
+  typedEmpty: "Left empty: it prints as a blank line.",
+  save: "Save",
+  saving: "Saving…",
+  saved: "Saved. The card shows it.",
+  lockedWaiting: "This card is with the principal, so what's typed on it can't be changed until it's issued or sent back.",
+  lockedIssued: "This card has been issued. An issued card is changed by the principal correcting it.",
+
+  // Where each card stands (answer 2a).
+  status: { waiting: "With the principal", sent_back: "Sent back", issued: "Issued" },
+  sentBack: (name: string, when: string | null) => `Sent back by ${name}${when ? ` on ${when}` : ""}:`,
+  quoted: (text: string) => `“${text}”`,
+
+  // Sending the cards to the principal.
+  sendHeading: "Send to the principal",
+  sendReady: (n: number, empty: number, again: number) =>
+    [
+      n === 1 ? "1 card is ready to send." : `${n} cards are ready to send.`,
+      again === 0 ? null : again === 1 ? "1 of them was sent back and goes again." : `${again} of them were sent back and go again.`,
+      empty === 0 ? null : empty === 1 ? "1 has a place left empty, which prints as a blank line." : `${empty} have a place left empty, which prints as a blank line.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  allSent: "Every card is with the principal or issued.",
+  noteLabel: "A note for the principal",
+  noteHint: "Optional. It goes with every card you send now.",
+  sendButton: (n: number) => (n === 1 ? "Send 1 card to the principal" : `Send ${n} cards to the principal`),
+  sendSure: (n: number) =>
+    `Send ${n === 1 ? "this card" : `these ${n} cards`} to the principal? While ${n === 1 ? "it's" : "they're"} with the principal, what's typed on ${n === 1 ? "it" : "them"} can't be changed. The principal issues each card, or sends it back to you with a note.`,
+  sendYes: "Yes, send them",
+  sending: "Sending…",
+  cancel: "Cancel",
+  sent: (n: number) => (n === 1 ? "Sent 1 card to the principal." : `Sent ${n} cards to the principal.`),
 } as const;
