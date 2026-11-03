@@ -5,24 +5,38 @@ import { DOCUMENTS_WORDS } from "@/lib/documents/words";
 
 /**
  * Typing on a report card, sending a Section's cards to the principal, and
- * issuing a card or sending it back, as server actions, with Supabase and "who is asking" mocked: the address
+ * issuing a card or sending it back, and finding the issued cards to print,
+ * as server actions, with Supabase and "who is asking" mocked: the address
  * is checked first, the person is read again before anything is done, each
  * runs as the person through its database function, and the page and the
  * school's pages are refreshed. Who may do each is the database's, proven in
  * the tenant-isolation suite.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockIssueCard } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockIssueCard, mockReadCardsToPrint, mockSign, mockBucket } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockIssueCard: vi.fn(),
+  mockReadCardsToPrint: vi.fn(),
+  mockSign: vi.fn(),
+  mockBucket: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 // Issuing prints with the secret key; what it does is card-issuing.test.ts's.
 vi.mock("@/lib/documents/card-issuing", () => ({ issueReportCard: mockIssueCard }));
+// Finding the cards to print is cards-to-print.test.ts's; links are made with the secret key.
+vi.mock("@/lib/documents/cards-to-print", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/documents/cards-to-print")>()),
+  readCardsToPrint: mockReadCardsToPrint,
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ storage: { from: (bucket: string) => (mockBucket(bucket), { createSignedUrls: mockSign }) } }),
+}));
 
-import { issueReportCard, sendBackReportCard, sendReportCards, typeOnReportCard } from "./report-cards";
+import { PRINT_WORDS } from "@/lib/documents/cards-to-print";
+import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { issueReportCard, reportCardsToPrint, sendBackReportCard, sendReportCards, typeOnReportCard } from "./report-cards";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -146,5 +160,89 @@ describe("sendBackReportCard", () => {
     setup();
     expect(await sendBackReportCard("sunrise", { requestId: "x", reply: "Fix it" })).toEqual({ ok: false, error: e.gone });
     expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("reportCardsToPrint", () => {
+  const found = {
+    title: "Report cards for 4-A, Term II",
+    cards: [
+      { number: "DPS/RC/2026-27/0005", path: "s/issued/c5.pdf" },
+      { number: "DPS/RC/2026-27/0003", path: "s/issued/c3.pdf" },
+    ],
+  };
+
+  function issuer(role = "principal", codes = ["reports.issue"], user: { id: string } | null = { id: USER }) {
+    const supabase = createMockSupabase({ user, responses: {} });
+    mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: id(7), role, fullName: "Anita Rao", codes } });
+    return supabase;
+  }
+
+  it("links each card in roll-number order, for five minutes, and changes nothing", async () => {
+    issuer();
+    mockReadCardsToPrint.mockResolvedValue(found);
+    // The links come back in any order; each is matched to its card by its path.
+    mockSign.mockResolvedValue({
+      data: [
+        { path: "s/issued/c3.pdf", signedUrl: "https://x/c3", error: null },
+        { path: "s/issued/c5.pdf", signedUrl: "https://x/c5", error: null },
+      ],
+      error: null,
+    });
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION.toUpperCase(), termId: TERM.toUpperCase() })).toEqual({
+      ok: true,
+      value: { title: "Report cards for 4-A, Term II", links: ["https://x/c5", "https://x/c3"] },
+    });
+    expect(mockReadCardsToPrint.mock.calls[0]![1]).toEqual({ sectionId: SECTION, termId: TERM, today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(mockBucket).toHaveBeenCalledWith(WORKSPACE_BUCKET);
+    expect(mockSign).toHaveBeenCalledWith(["s/issued/c5.pdf", "s/issued/c3.pdf"], 300);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("is the admin's too, and nobody else's", async () => {
+    issuer("admin", []);
+    mockReadCardsToPrint.mockResolvedValue({ ...found, cards: [found.cards[0]!] });
+    mockSign.mockResolvedValue({ data: [{ path: "s/issued/c5.pdf", signedUrl: "https://x/c5", error: null }], error: null });
+    expect((await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).ok).toBe(true);
+    vi.clearAllMocks();
+    issuer("teacher", ["pupils.view"]);
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.notIssuer });
+    expect(mockReadCardsToPrint).not.toHaveBeenCalled();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("checks the address before anyone is asked, and needs the person signed in", async () => {
+    issuer();
+    expect(await reportCardsToPrint("sunrise", { sectionId: "nope", termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.gone });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    issuer("principal", ["reports.issue"], null);
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: DOCUMENTS_WORDS.signIn });
+    expect(mockReadCardsToPrint).not.toHaveBeenCalled();
+  });
+
+  it("says so when the class is out of reach or has no card issued, and makes no links", async () => {
+    issuer();
+    mockReadCardsToPrint.mockResolvedValueOnce(null);
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.gone });
+    mockReadCardsToPrint.mockResolvedValueOnce({ ...found, cards: [] });
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.none });
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("gives nothing when a read fails or a card's link can't be made", async () => {
+    issuer();
+    mockReadCardsToPrint.mockRejectedValueOnce(new Error("boom"));
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.failed });
+    mockReadCardsToPrint.mockResolvedValue(found);
+    mockSign.mockResolvedValueOnce({ data: null, error: { message: "storage down" } });
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.failed });
+    mockSign.mockResolvedValueOnce({
+      data: [
+        { path: "s/issued/c5.pdf", signedUrl: "https://x/c5", error: null },
+        { path: "s/issued/c3.pdf", signedUrl: "", error: "Object not found" },
+      ],
+      error: null,
+    });
+    expect(await reportCardsToPrint("sunrise", { sectionId: SECTION, termId: TERM })).toEqual({ ok: false, error: PRINT_WORDS.failed });
   });
 });

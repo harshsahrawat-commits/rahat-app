@@ -3,7 +3,9 @@
  * pull request 11, part b, second half): the principal (whoever holds
  * reports.issue for the children) and the school's admin look at each
  * Section's cards for a term, issue them child by child, or send one back to
- * the Class teacher with a note (the owner's answer 2a of 3 November 2026).
+ * the Class teacher with a note (the owner's answer 2a of 3 November 2026),
+ * and download every issued card as one PDF to print for the parent-teacher
+ * meeting (answer 3a).
  */
 
 export const ISSUER_CARDS_COPY = {
@@ -79,4 +81,13 @@ export const ISSUER_CARDS_COPY = {
     [done === 1 ? "Issued 1 card." : `Issued ${done} cards.`, failed === 0 ? null : failed === 1 ? "1 couldn't be issued; it is still waiting." : `${failed} couldn't be issued; they are still waiting.`]
       .filter(Boolean)
       .join(" "),
+
+  // Download all for printing.
+  printHeading: "For the meeting",
+  printHint: (label: string) => `One PDF with every issued card of ${label}, in roll-number order, to print and hand over at the parent-teacher meeting.`,
+  print: "Download all for printing",
+  finding: "Finding the cards…",
+  joining: (done: number, n: number) => `Putting the cards together… ${done} of ${n}`,
+  printed: (n: number) => (n === 1 ? "Downloaded 1 card." : `Downloaded ${n} cards in one PDF, in roll-number order.`),
+  printFailed: "A card couldn't be fetched, so nothing was downloaded. Try again.",
 } as const;

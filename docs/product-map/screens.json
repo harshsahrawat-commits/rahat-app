@@ -8209,12 +8209,13 @@
    "route": "/[school]/report-cards/[sectionId]",
    "name": "A Section's report cards to issue",
    "area": "Staff",
-   "purpose": "Whoever issues report cards looks over a Section's cards for a term, as the Class teacher sent them, and issues each child's card (numbered, printed once and frozen, in place of the card standing for the term if there is one) or sends a waiting card back to the Class teacher with a note on what to change; or issues every waiting card at once, one by one (the documents' core, pull request 11, part b; the owner's answer 2a of 3 November 2026). Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks (part c); a card issued after that share, or replacing one the family saw, reaches the family at once.",
+   "purpose": "Whoever issues report cards looks over a Section's cards for a term, as the Class teacher sent them, and issues each child's card (numbered, printed once and frozen, in place of the card standing for the term if there is one) or sends a waiting card back to the Class teacher with a note on what to change; or issues every waiting card at once, one by one (the documents' core, pull request 11, part b; the owner's answer 2a of 3 November 2026); and downloads every issued card of the term as one PDF in roll-number order, to print for the parent-teacher meeting (part c; answer 3a). Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks (part c); a card issued after that share, or replacing one the family saw, reaches the family at once.",
    "shows": [
     "'\u2190 Report cards' and the heading 'Report cards for 4-A'",
     "'Term' with a button per term of the current session (when there are two or more), the one shown marked",
     "'32 children. 3 cards are waiting for you. 1 is issued.' ('No card is waiting for you.' when none is)",
     "'Issue all 3 cards waiting', which asks once ('Issue these 3 cards now? Each gets its own number and is printed once. Rahat issues them one by one; keep this page open until it's done.', 'Yes, issue them', Cancel) and then says how far it has got ('Issuing 2 of 3\u2026'), then 'Issued 3 cards.' (and how many couldn't be issued and are still waiting)",
+    "Once a card is issued, 'For the meeting': 'One PDF with every issued card of 4-A, in roll-number order, to print and hand over at the parent-teacher meeting.' and 'Download all for printing', which reads 'Finding the cards\u2026' then 'Putting the cards together\u2026 3 of 32' and saves 'Report cards for 4-A, Term II.pdf', then says 'Downloaded 32 cards in one PDF, in roll-number order.' ('No card of this class is issued for the term yet, so there's nothing to print.' when none is; 'A card couldn't be fetched, so nothing was downloaded. Try again.' when one fails)",
     "'The children': a table of Roll, Name and The card: 'Waiting for you' (in bold), 'Sent back', 'Issued as DPS/RC/2026-27/0001', 'Not sent yet' or 'Not in this class during the term'; the child on the right marked 'Open on the right'",
     "On the right, \"Aarav Test's card\": the Class teacher's note ('Meena Iyer's note: \u201cAll checked\u201d') when the card waits with one, or the person's own note when they sent it back ('Anita Rao sent it back: \u201c\u2026\u201d'); 'Issue this card' (or 'Issue again, replacing DPS/RC/2026-27/0001' once one stands; 'The Class teacher hasn't sent this card yet. You can still issue it as it stands.' for one not sent) and, for a waiting card, 'Send back', which asks 'What should the Class teacher change?' ('She sees your note above the card, changes it and sends it again.') with 'Send it back'; after issuing, 'Issued as DPS/RC/2026-27/0001.' and 'Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks.' (or, once the term's cards were shared, 'The family sees it now: this class's cards for the term were already shared after the parent-teacher meeting.'); then 'A place in grey has no record in Rahat yet; on the issued card it is left blank, to fill in by hand.' and the stage's card in use filled for the child in the school's letterhead and font, read-only, with what the Class teacher typed",
     "No terms set, a Class off the usual list ('Rahat can't tell which stage's report card this class prints, ...') and no children today each say so; a Section not in the person's reach is 'This page doesn't exist.'",
@@ -8239,6 +8240,12 @@
      "does": "Issues every waiting card of the term in roll order, one at a time, each as 'Issue this card' does; a refusal stops only its own card",
      "calls": "app/actions/report-cards.issueReportCard",
      "at": "app/[school]/report-cards/[sectionId]/IssueAll.tsx:99"
+    },
+    {
+     "label": "Download all for printing",
+     "does": "Finds each child placed in the Section today with a card standing for the term, in roll-number order, gets a five-minute link to each issued PDF, and joins them in the browser into one file, page for page as each was printed. Nothing is stored and nothing changes; if any card can't be fetched nothing is saved",
+     "calls": "app/actions/report-cards.reportCardsToPrint",
+     "at": "app/[school]/report-cards/[sectionId]/PrintAll.tsx:106"
     }
    ],
    "leadsTo": [
@@ -8246,19 +8253,19 @@
      "label": "\u2190 Report cards",
      "to": "/[school]/report-cards",
      "when": null,
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:94"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:98"
     },
     {
      "label": "A term's button",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:165"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:169"
     },
     {
      "label": "A child's name",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:211"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:217"
     },
     {
      "label": "Back to your home page",
@@ -8308,7 +8315,7 @@
      ],
      "result": "opens",
      "note": "The admin (any Section of the session) and whoever holds reports.issue (the Sections in their reach); every card is read through their own sign-in, so the table rules decide what fills it",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:124",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:128",
      "text": "const [states, standing] = await Promise.all(["
     },
     {
@@ -8318,7 +8325,7 @@
      ],
      "result": "not-found",
      "note": "A Section not in their reach this session, or not this school's: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:88",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:92",
      "text": "if (!chosen) notFound();"
     },
     {
@@ -8330,12 +8337,12 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff, unless a responsibility gives them reports.issue, is told report cards are issued by the principal and the admin, beside the side menu",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:68",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:72",
      "text": "if (!issuesCards(actor)) {"
     }
    ],
    "differences": "Only whoever issues report cards sees the cards and the buttons; the database (start_issue(), send_back_report_card()) decides again for each child.",
-   "asBuilt": "lib/documents/section-cards.ts reads the Section's cards as the Class teacher's page does; lib/documents/card-layout.ts picks the layout; lib/documents/card-journey.ts reads what is typed and where each card stands; lib/documents/issuer-cards.ts reads the standing cards; lib/documents/card-issuing.ts fills with blank lines and issues through numberPrintAndFile() (lib/documents/issuing.ts), start_issue() with the term and finish_issue(). No database change beyond migration 20261103180000."
+   "asBuilt": "lib/documents/section-cards.ts reads the Section's cards as the Class teacher's page does; lib/documents/card-layout.ts picks the layout; lib/documents/card-journey.ts reads what is typed and where each card stands; lib/documents/issuer-cards.ts reads the standing cards; lib/documents/card-issuing.ts fills with blank lines and issues through numberPrintAndFile() (lib/documents/issuing.ts), start_issue() with the term and finish_issue(). lib/documents/cards-to-print.ts finds the cards to print, and lib/documents/print/join.ts joins them in the browser with @cantoo/pdf-lib. No database change beyond migration 20261103180000."
   },
   {
    "route": "/[school]/marks",
@@ -12459,7 +12466,7 @@
     "'\u2190 Remarks' when the person has more than one class, the heading 'Remarks, 4-A (your Class)' and 'Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.'",
     "'18 of 32 written', then a table: Roll no., Child, 'Your remark' ('Written' or 'Not written yet' with 'Write' or 'Change') and 'Subject teachers': 'Written: English, Hindi' and 'Not yet: EVS, Mathematics' (another writer's remark about the child as a whole by their name), or 'None yet'",
     "'After the parent-teacher meeting': 'Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.', '54 remarks about 30 children ready to share.' (or 'No remarks are waiting to be shared.'), for each term with issued cards not yet shown '32 report cards for Term II issued and not yet shown to families.', and 'Share this meeting's remarks with families' ('Share this meeting's remarks and report cards with families' with cards too; 'Show the report cards to families' with cards alone)",
-    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' (with cards, 'Share 54 remarks and 32 report cards for Term II with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.', a 'Report cards for' choice of term when more than one term's cards wait, and 'Report cards for Term II issued later for children of your Class reach their families at once.') with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.' (or '54 remarks and 32 report cards for Term II shared. …')",
+    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' (with cards, 'Share 54 remarks and 32 report cards for Term II with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.', a 'Report cards for' choice of term when more than one term's cards wait, and 'Report cards for Term II issued later for children of your Class reach their families at once.') with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.' (or '54 remarks and 32 report cards for Term II shared. \u2026')",
     "The side menu, with 'Remarks' as the current place"
    ],
    "actions": [

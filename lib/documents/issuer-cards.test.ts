@@ -108,15 +108,15 @@ describe("readStandingCards", () => {
     const { actor: a, supabase } = actor("principal", ["reports.issue"], {
       "issued_documents.select": {
         data: [
-          { id: "c1", number: "DPS/RC/2026-27/0001", replaces_id: null, student_id: AARAV },
-          { id: "c2", number: "DPS/RC/2026-27/0004", replaces_id: "c1", student_id: AARAV },
-          { id: "c3", number: "DPS/RC/2026-27/0002", replaces_id: null, student_id: DIYA },
+          { id: "c1", number: "DPS/RC/2026-27/0001", replaces_id: null, student_id: AARAV, pdf_file_id: "f1" },
+          { id: "c2", number: "DPS/RC/2026-27/0004", replaces_id: "c1", student_id: AARAV, pdf_file_id: "f2" },
+          { id: "c3", number: "DPS/RC/2026-27/0002", replaces_id: null, student_id: DIYA, pdf_file_id: "f3" },
         ],
       },
     });
     const standing = await readStandingCards(a, TERM, [AARAV, DIYA]);
-    expect(standing.get(AARAV)).toEqual({ id: "c2", number: "DPS/RC/2026-27/0004" });
-    expect(standing.get(DIYA)).toEqual({ id: "c3", number: "DPS/RC/2026-27/0002" });
+    expect(standing.get(AARAV)).toEqual({ id: "c2", number: "DPS/RC/2026-27/0004", pdfFileId: "f2" });
+    expect(standing.get(DIYA)).toEqual({ id: "c3", number: "DPS/RC/2026-27/0002", pdfFileId: "f3" });
     const calls = supabase.callsFor("issued_documents");
     expect(calls.some((c) => c.method === "eq" && c.args[0] === "kind" && c.args[1] === "report_card")).toBe(true);
     expect(calls.some((c) => c.method === "not" && c.args[0] === "pdf_file_id")).toBe(true);
