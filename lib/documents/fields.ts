@@ -2,8 +2,12 @@
  * The records a layout can name (the documents' core, pull request 7): each
  * field chip in a report card's layout carries one of these keys, and the
  * report cards (pull request 11) fill it from Rahat's own records for one
- * child. The admin puts them on the page with "Put a record here" while
- * changing a layout; the label is what the chip shows until it is filled.
+ * child. The school's other documents (certificates, letters: "Show Rahat
+ * your document", after pull request 9) name the same records, and the six
+ * added for them (today's date, the school's name, each parent's name, the
+ * Class alone, the day the child joined) serve report cards too. The admin
+ * puts them on the page with "Put a record here" while changing a layout;
+ * the label is what the chip shows until it is filled.
  *
  * Three of the groups are lists (a child has several subjects, assessments
  * and learning areas). A table row whose chips all name one list is repeated
@@ -31,6 +35,8 @@ export const FIELDS: readonly FieldDef[] = [
   { key: "card.date", label: "Date of issue", group: "card" },
   { key: "card.class_teacher", label: "Class teacher", group: "card" },
   { key: "card.principal", label: "Principal", group: "card" },
+  { key: "card.today", label: "Today's date", group: "card" },
+  { key: "card.school", label: "School's name", group: "card" },
 
   { key: "child.name", label: "Name", group: "child" },
   { key: "child.admission_no", label: "Admission no.", group: "child" },
@@ -38,6 +44,10 @@ export const FIELDS: readonly FieldDef[] = [
   { key: "child.roll_no", label: "Roll no.", group: "child" },
   { key: "child.date_of_birth", label: "Date of birth", group: "child" },
   { key: "child.guardians", label: "Parents or guardians", group: "child" },
+  { key: "child.father", label: "Father's name", group: "child" },
+  { key: "child.mother", label: "Mother's name", group: "child" },
+  { key: "child.class", label: "Class", group: "child" },
+  { key: "child.joined", label: "Joined the school", group: "child" },
 
   { key: "attendance.school_days", label: "School days", group: "attendance" },
   { key: "attendance.present", label: "Present", group: "attendance" },

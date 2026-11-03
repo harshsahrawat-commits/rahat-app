@@ -16,9 +16,12 @@
  *
  * - The card: the session, the term, the Section's Class teacher during the
  *   term, and the principal.
- * - The child: name, admission number, Class and Section, roll number, date
- *   of birth, and the parents or guardians the school confirmed (else the
- *   father's and mother's names on the admission).
+ * - The child: name, admission number, Class and Section (and the Class
+ *   alone), roll number, date of birth, the day they joined the school (their
+ *   first place), the parents or guardians the school confirmed (else the
+ *   father's and mother's names on the admission), and each parent by name
+ *   (the admission's, else the confirmed parent of that relation).
+ * - Today's date and the school's name, for a certificate or a letter.
  * - Attendance: the term's school days so far, folded to one answer a day as
  *   the parents' page folds it (lib/parent/attendance.ts).
  * - Subjects: every subject the child studies in the session, its term's
@@ -118,10 +121,13 @@ export async function readCardRecords(
     await db.from("session_terms").select("id, name, starts_on, ends_on, session_id").eq("school_id", schoolId).eq("id", input.termId).maybeSingle(),
   );
   if (!term) return null;
-  const [session, student, record, places] = await Promise.all([
+  const [session, school, student, record, first, places] = await Promise.all([
     db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", term.session_id).maybeSingle(),
+    db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
     db.from("students").select("full_name, admission_no").eq("school_id", schoolId).eq("id", input.studentId).maybeSingle(),
     db.rpc("child_record", { p_student: input.studentId }),
+    // The child's first place in any session: the day they joined the school.
+    db.from("enrollments").select("valid_from").eq("school_id", schoolId).eq("student_id", input.studentId).order("valid_from").limit(1),
     db
       .from("enrollments")
       .select("section_id, roll_no, valid_from, valid_to")
@@ -134,6 +140,8 @@ export async function readCardRecords(
   // The date of birth and the admission's parents, each only when the access rule shows it (the admin sees both).
   const details = (readData(record) ?? [])[0] ?? null;
   const sessionName = readData(session)?.name ?? "";
+  const schoolName = readData(school)?.name ?? null;
+  const joined = (readData(first) ?? [])[0]?.valid_from ?? null;
   // The place the child held during the term, the latest if they moved Section in it.
   const held = (readData(places) ?? []).filter((p) => p.valid_from <= term.ends_on && (p.valid_to === null || p.valid_to >= term.starts_on));
   const place = held[0];
@@ -195,12 +203,16 @@ export async function readCardRecords(
   const principalName = (readData(principal) ?? [])[0]?.full_name ?? null;
 
   // The parents or guardians the school confirmed, the main contact first; else the admission's names.
-  const guardians = (readData(links) ?? [])
+  const confirmed = (readData(links) ?? [])
     .slice()
     .sort((a, b) => Number(b.is_primary_contact) - Number(a.is_primary_contact))
-    .map((l) => (l.guardians as { full_name: string | null } | null)?.full_name?.trim())
-    .filter((n): n is string => !!n);
+    .map((l) => ({ relation: l.relation, name: (l.guardians as { full_name: string | null } | null)?.full_name?.trim() }))
+    .filter((g): g is { relation: string; name: string } => !!g.name);
+  const guardians = confirmed.map((g) => g.name);
   const fromAdmission = [details?.father_name, details?.mother_name].map((n) => n?.trim()).filter((n): n is string => !!n);
+  // Each parent by name: as written on the admission, else the confirmed parent of that relation.
+  const parent = (admission: string | null | undefined, relation: string) =>
+    admission?.trim() || confirmed.find((g) => g.relation === relation)?.name || null;
 
   // Attendance, one answer a day.
   const days = collapseToDays(readData(marked) ?? []);
@@ -294,12 +306,18 @@ export async function readCardRecords(
       "card.period": term.name,
       "card.class_teacher": classTeacher?.full_name ?? null,
       "card.principal": principalName,
+      "card.today": dayInWords(input.today),
+      "card.school": schoolName,
       "child.name": child.full_name,
       "child.admission_no": child.admission_no,
       "child.class_section": klass ? sectionLabel({ name: klass.name, shortName: klass.short_name }, sectionRow?.name ?? null) : null,
       "child.roll_no": place.roll_no === null || place.roll_no === undefined ? null : String(place.roll_no),
       "child.date_of_birth": details?.date_of_birth ? dayInWords(details.date_of_birth) : null,
       "child.guardians": (guardians.length > 0 ? guardians : fromAdmission).join(", ") || null,
+      "child.father": parent(details?.father_name, "father"),
+      "child.mother": parent(details?.mother_name, "mother"),
+      "child.class": klass?.short_name ?? null,
+      "child.joined": joined ? dayInWords(joined) : null,
       "attendance.school_days": days.length > 0 ? String(days.length) : null,
       "attendance.present": days.length > 0 ? String(present) : null,
       "attendance.leave": days.length > 0 ? String(leave) : null,

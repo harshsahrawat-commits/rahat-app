@@ -43,13 +43,18 @@ function responses(overrides: MockResponses = {}): MockResponses {
         },
       ],
     },
-    "enrollments.select": {
-      data: [
-        // A place in the next term only, and the place held during Term 1.
-        { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
-        { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
-      ],
-    },
+    "schools.select": { data: { name: "NextGen Public School" } },
+    // The child's first place in any session (one row, asked with a limit), and the session's places.
+    "enrollments.select": (chain) =>
+      chain.some((c) => c.method === "limit")
+        ? { data: [{ valid_from: "2019-04-01" }] }
+        : {
+            data: [
+              // A place in the next term only, and the place held during Term 1.
+              { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
+              { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
+            ],
+          },
     "sections.select": { data: { name: "B", class_levels: { name: "Class 6", short_name: "6" } } },
     "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Ritu Sharma" } }] },
     "staff.select": { data: [{ full_name: "Anita Rao" }] },
@@ -129,6 +134,13 @@ describe("readCardRecords", () => {
       "child.date_of_birth": "12 March 2014",
       // The main contact first.
       "child.guardians": "Meera Sharma, Rohit Sharma",
+      // For a certificate or a letter: each parent, the Class alone, the day the child joined, today, the school.
+      "child.father": "Rohit Sharma",
+      "child.mother": "Meera Sharma",
+      "child.class": "6",
+      "child.joined": "1 April 2019",
+      "card.today": "3 November 2026",
+      "card.school": "NextGen Public School",
       "words.class_teacher": "Aarav asks good questions.",
       "words.child": null,
       "words.parent": null,
@@ -201,6 +213,18 @@ describe("readCardRecords", () => {
   it("names the parents from the admission when the school has confirmed none", async () => {
     const records = (await read(createMockSupabase({ responses: responses({ "student_guardians.select": { data: [] } }) })))!;
     expect(records.values["child.guardians"]).toBe("Rohit Sharma, Meera Sharma");
+  });
+
+  it("names each parent from the admission, else the confirmed parent of that relation", async () => {
+    const noAdmission = { student_id: CHILD, sees_details: true, date_of_birth: null, sees_family: true, father_name: null, mother_name: " " };
+    const records = (await read(createMockSupabase({ responses: responses({ "rpc.child_record": { data: [noAdmission] } }) })))!;
+    expect(records.values["child.father"]).toBe("Rohit Sharma");
+    expect(records.values["child.mother"]).toBe("Meera Sharma");
+    const none = (await read(
+      createMockSupabase({ responses: responses({ "rpc.child_record": { data: [noAdmission] }, "student_guardians.select": { data: [] } }) }),
+    ))!;
+    expect(none.values["child.father"]).toBeNull();
+    expect(none.values["child.mother"]).toBeNull();
   });
 
   it("leaves the date of birth and the admission's parents empty when the rule shows them to no one", async () => {
