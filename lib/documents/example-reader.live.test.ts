@@ -8,7 +8,7 @@ import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_EFFORT, MODEL_PRICES } from "@/li
 import { checkDocumentBody } from "./editor/schema";
 import { EXAMPLE_FIXTURES } from "./example-fixtures";
 import { layoutFromReading } from "./example-layout";
-import { cardBlocks, readExampleCard, SYSTEM_PROMPT, type ExampleInput } from "./example-reader";
+import { cardBlocks, readExampleCard, SYSTEM_PROMPT, type CardEffort, type ExampleInput } from "./example-reader";
 import { unknownFields } from "./fields";
 import { closePrinter, printPdf } from "./print/pdf";
 
@@ -42,7 +42,9 @@ import { closePrinter, printPdf } from "./print/pdf";
  * comma-separated list of the files it makes (such as
  * sunrise-blank-photo.jpg), reads only those (default: every file).
  * report.json is written again after each reading, so a run cut short keeps
- * the readings already paid for.
+ * the readings already paid for. CARD_READING_EFFORT (low, medium or high)
+ * tries another effort than EXAMPLE_CARD_EFFORT, to choose the card's effort
+ * the same way its model was chosen.
  * It asserts only that every card was answered with a page Rahat can keep;
  * the rest is for the owner to judge.
  */
@@ -61,6 +63,9 @@ const OUT = process.env.EXAMPLE_CARDS_OUT || join(tmpdir(), "rahat-example-cards
 const MODELS: string[] = process.env.CARD_READING_MODELS
   ? process.env.CARD_READING_MODELS.split(",").map((m) => m.trim()).filter(Boolean)
   : [...EXAMPLE_CARD_CANDIDATES];
+const EFFORTS: readonly CardEffort[] = ["low", "medium", "high"];
+const EFFORT = (process.env.CARD_READING_EFFORT || EXAMPLE_CARD_EFFORT) as CardEffort;
+if (!EFFORTS.includes(EFFORT)) throw new Error(`CARD_READING_EFFORT is ${EFFORT}; it can be ${EFFORTS.join(", ")}.`);
 const FILES: string[] | null = process.env.CARD_READING_FILES
   ? process.env.CARD_READING_FILES.split(",").map((f) => f.trim()).filter(Boolean)
   : null;
@@ -127,7 +132,7 @@ type Report = {
 describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)", () => {
   const report: Report = {
     models: MODELS,
-    effort: EXAMPLE_CARD_EFFORT,
+    effort: EFFORT,
     instructions: SYSTEM_PROMPT,
     cards: [],
     totals: Object.fromEntries(MODELS.map((m) => [m, { readings: 0, seconds: 0, inputTokens: 0, outputTokens: 0, dollars: 0 }])),
@@ -139,7 +144,7 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
     await closePrinter();
     save();
     const spent = Object.values(report.totals).reduce((sum, t) => sum + t.dollars, 0);
-    console.info(`[cards] report and files in ${OUT}: ${report.cards.length} readings by ${MODELS.join(", ")}, US$${spent.toFixed(4)}`);
+    console.info(`[cards] report and files in ${OUT}: ${report.cards.length} readings by ${MODELS.join(", ")} at ${EFFORT}, US$${spent.toFixed(4)}`);
   });
 
   it("prints each card, has each model read it once as a PDF (and one as a photo), and reports what came back", async () => {
@@ -166,7 +171,7 @@ describe.skipIf(SKIP)("Rahat reading made-up school cards (live, costs a little)
 
     for (const run of toRead) for (const model of MODELS) {
       const started = Date.now();
-      const read = await readExampleCard(run.input, model);
+      const read = await readExampleCard(run.input, model, EFFORT);
       const seconds = Math.round((Date.now() - started) / 100) / 10;
       expect.soft(read.ok, `${run.file} by ${model}: ${read.ok ? "" : read.reason}`).toBe(true);
       if (!read.ok) {

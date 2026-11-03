@@ -29,7 +29,7 @@
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
-import { DEFAULT_MODEL, EXAMPLE_CARD_EFFORT } from "@/lib/ai-models";
+import { EXAMPLE_CARD_EFFORT, EXAMPLE_CARD_MODEL } from "@/lib/ai-models";
 import { CardReadingSchema, type CardReading } from "./example-layout";
 import { FIELD_GROUPS, FIELDS } from "./fields";
 
@@ -124,12 +124,19 @@ export async function cardBlocks(input: ExampleInput): Promise<Anthropic.Content
   ];
 }
 
+/** The efforts a reading may be sent with. The app always sends EXAMPLE_CARD_EFFORT; the by-hand check may try a neighbour. */
+export type CardEffort = "low" | "medium" | "high";
+
 /**
- * Reads one uploaded card. Never throws. The model is DEFAULT_MODEL; the
- * by-hand comparison (example-reader.live.test.ts) names one of
- * EXAMPLE_CARD_CANDIDATES instead.
+ * Reads one uploaded card. Never throws. The model is EXAMPLE_CARD_MODEL at
+ * EXAMPLE_CARD_EFFORT; the by-hand comparison (example-reader.live.test.ts)
+ * may name one of EXAMPLE_CARD_CANDIDATES or another effort instead.
  */
-export async function readExampleCard(input: ExampleInput, model: string = DEFAULT_MODEL): Promise<CardReadResult> {
+export async function readExampleCard(
+  input: ExampleInput,
+  model: string = EXAMPLE_CARD_MODEL,
+  effort: CardEffort = EXAMPLE_CARD_EFFORT,
+): Promise<CardReadResult> {
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key" };
   try {
     const content = await cardBlocks(input);
@@ -141,7 +148,7 @@ export async function readExampleCard(input: ExampleInput, model: string = DEFAU
       max_tokens: MAX_TOKENS,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
-      output_config: { effort: EXAMPLE_CARD_EFFORT, format: zodOutputFormat(CardReadingSchema) },
+      output_config: { effort, format: zodOutputFormat(CardReadingSchema) },
     });
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused" };
     if (!response.parsed_output) return { ok: false, reason: "failed" };

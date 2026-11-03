@@ -38,13 +38,27 @@ export const DEFAULT_EFFORT = "low";
 export const PLANNER_EFFORT = "medium";
 
 /**
- * Sent with DEFAULT_MODEL when Rahat rebuilds a school's own report card as a
- * layout ("Show Rahat your card", lib/documents/example-reader.ts): a page or
- * a few of tables, merged cells and labels to match against Rahat's records,
- * where a wrong record costs the admin a correction and an unsure one must be
- * marked rather than guessed. "medium", as for the planner, leaves room to
- * think the card through below Sonnet 5.5's default "high". Change it with
- * the model.
+ * The model that rebuilds a school's own report card as a layout ("Show Rahat
+ * your card", lib/documents/example-reader.ts): Claude Opus 5.5, the owner's
+ * pick (3 November 2026: "lets go with opus then") after Sonnet 5.5, Opus 5.5
+ * and Fable 5.1 each read the same three made-up cards (`npm run
+ * cards:read`). All three placed every record and copied nothing about the
+ * child; Opus rebuilt the cards most faithfully (the card's own column
+ * widths, the printed year as the session, nothing invented) and read the
+ * phone photo as well as the PDF, at about US$0.10 and half a minute a card.
+ * Fable cost 2.5 times as much and misread a table in the photo; Sonnet
+ * squeezed columns and kept the year as fixed words. A school reads a card
+ * about once per stage, at set-up.
+ */
+export const EXAMPLE_CARD_MODEL = "claude-opus-5-5";
+
+/**
+ * Sent with EXAMPLE_CARD_MODEL when Rahat rebuilds a school's own report card:
+ * a page or a few of tables, merged cells and labels to match against Rahat's
+ * records, where a wrong record costs the admin a correction and an unsure
+ * one must be marked rather than guessed. "medium", as for the planner,
+ * leaves room to think the card through below the model's default "high";
+ * the comparison above ran at it. Change it with the model.
  */
 export const EXAMPLE_CARD_EFFORT = "medium";
 
@@ -57,8 +71,9 @@ export const EXAMPLE_CARD_EFFORT = "medium";
  * current Opus and Claude Fable 5.1 Anthropic's most capable model, strongest
  * on dense tables in PDFs and blurry or noisy pictures (the claude-api
  * skill's models overview and migration guide, read 3 November 2026). Each is
- * sent EXAMPLE_CARD_EFFORT, which all three take. The app reads cards with
- * DEFAULT_MODEL until the owner picks from the report.
+ * sent EXAMPLE_CARD_EFFORT, which all three take. The owner picked
+ * EXAMPLE_CARD_MODEL from the report; the list stays so a later model can be
+ * compared the same way.
  */
 export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1"] as const;
 

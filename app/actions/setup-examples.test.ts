@@ -53,7 +53,7 @@ const READING = {
   ],
   unplaced: [{ label: "House", block: 1, reason: "no_record", maybe: "none", note: "Beside the name." }],
 };
-const READ_OK = { ok: true, reading: READING, model: "claude-sonnet-5-5", usage: { inputTokens: 4100, outputTokens: 2300 } };
+const READ_OK = { ok: true, reading: READING, model: "claude-opus-5-5", usage: { inputTokens: 4100, outputTokens: 2300 } };
 
 // Each setup is another admin, so the readings one test makes don't count against the next (the limit is per admin).
 let admins = 0;
@@ -163,7 +163,7 @@ describe("readSchoolCard", () => {
         entityType: "document_layout",
         entityId: NEW,
         action: "document_layout.drafted",
-        payload: { stage: "middle", from: "example", file: FILE, placed: 1, unplaced: 1, model: "claude-sonnet-5-5", input_tokens: 4100, output_tokens: 2300 },
+        payload: { stage: "middle", from: "example", file: FILE, placed: 1, unplaced: 1, model: "claude-opus-5-5", input_tokens: 4100, output_tokens: 2300 },
       }),
     );
     expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/admin", "layout");

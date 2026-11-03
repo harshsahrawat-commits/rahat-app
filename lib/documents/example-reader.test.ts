@@ -22,7 +22,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
 
-import { EXAMPLE_CARD_CANDIDATES, MODEL_PRICES } from "@/lib/ai-models";
+import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_MODEL, MODEL_PRICES } from "@/lib/ai-models";
 import { FIELDS } from "./fields";
 import { cardBlocks, PHOTO_LONG_EDGE, readExampleCard, SYSTEM_PROMPT } from "./example-reader";
 
@@ -81,17 +81,18 @@ describe("reading a card", () => {
     expect(mockParse).not.toHaveBeenCalled();
   });
 
-  it("makes one call on Rahat's model and effort, and returns the reading with the tokens it used", async () => {
+  it("makes one call on the card's model (Opus 5.5, the owner's pick) and effort, and returns the reading with the tokens it used", async () => {
     mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    expect(EXAMPLE_CARD_MODEL).toBe("claude-opus-5-5");
     expect(await readExampleCard(PDF)).toEqual({
       ok: true,
       reading: READING,
-      model: "claude-sonnet-5-5",
+      model: "claude-opus-5-5",
       usage: { inputTokens: 5200, outputTokens: 6100 },
     });
     expect(mockParse).toHaveBeenCalledTimes(1);
     const request = mockParse.mock.calls[0]![0];
-    expect(request.model).toBe("claude-sonnet-5-5");
+    expect(request.model).toBe("claude-opus-5-5");
     expect(request.output_config.effort).toBe("medium");
     expect(request.output_config.format).toBeDefined();
     expect(request.system).toBe(SYSTEM_PROMPT);
@@ -99,14 +100,17 @@ describe("reading a card", () => {
     expect(request.messages[0].content[0].type).toBe("document");
   });
 
-  it("reads on another of the compared models when the by-hand check names one, with the same effort", async () => {
+  it("reads on another of the compared models, or at another effort, when the by-hand check names one", async () => {
     mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
     for (const model of EXAMPLE_CARD_CANDIDATES) {
       mockParse.mockClear();
       expect(await readExampleCard(PDF, model)).toMatchObject({ ok: true, model });
       expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "medium" } });
     }
-    expect(EXAMPLE_CARD_CANDIDATES[0]).toBe("claude-sonnet-5-5");
+    expect(EXAMPLE_CARD_CANDIDATES).toContain(EXAMPLE_CARD_MODEL);
+    mockParse.mockClear();
+    await readExampleCard(PDF, EXAMPLE_CARD_MODEL, "low");
+    expect(mockParse.mock.calls[0]![0]).toMatchObject({ model: "claude-opus-5-5", output_config: { effort: "low" } });
     for (const model of EXAMPLE_CARD_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
   });
 
