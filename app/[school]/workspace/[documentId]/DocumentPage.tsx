@@ -421,11 +421,17 @@ export default function DocumentPage({
     if (window.location.search) window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
   };
 
-  function closeIssue() {
-    setIssuing(false);
-    // "Open and issue" opened it: the address goes back to the plain page.
-    if (window.location.search) window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
-  }
+  // "Open and issue" opened Issue at once: the address goes back to the plain
+  // page straight away. Not when Issue closes: changing the address while an
+  // action's refreshed page is on its way kept the page from redrawing after
+  // Send back and Issue.
+  useEffect(() => {
+    if (openIssue && new URLSearchParams(window.location.search).get("issue") === "1") {
+      window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
+    }
+  }, [openIssue, school, documentId]);
+
+  const closeIssue = () => setIssuing(false);
 
   const reqWhen = (iso: string) => inSentence(whenInWords(iso));
 

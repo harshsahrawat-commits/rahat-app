@@ -26,15 +26,7 @@ const SOMEONE = "A colleague";
 export const requestsToIssue = cache(async (slug: string): Promise<RequestToIssue[]> => {
   const actor = await staffForPage(slug);
   if (!actor) return [];
-  const rows = (readData(await actor.supabase.rpc("issue_requests_waiting", { p_school_id: actor.schoolId })) ?? []) as {
-    id: string;
-    document_id: string;
-    title: string;
-    // A RETURNS TABLE column carries no nullability, so the generated types say string.
-    note: string | null;
-    sent_by: string | null;
-    sent_at: string;
-  }[];
+  const rows = readData(await actor.supabase.rpc("issue_requests_waiting", { p_school_id: actor.schoolId })) ?? [];
   if (rows.length === 0) return [];
   const names = await namesFor(actor.supabase, actor.schoolId, rows.map((r) => r.sent_by));
   return rows.map((r) => ({

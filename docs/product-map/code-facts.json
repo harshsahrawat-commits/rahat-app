@@ -1319,7 +1319,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -1825,7 +1825,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -2343,7 +2343,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -2926,7 +2926,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -3486,7 +3486,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -4042,7 +4042,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -4615,7 +4615,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -5238,7 +5238,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -5820,7 +5820,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -6300,7 +6300,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "screen"
     },
     {
@@ -6861,7 +6861,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -7397,7 +7397,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -7963,7 +7963,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -8561,7 +8561,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -9240,7 +9240,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -9782,7 +9782,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -10354,7 +10354,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -10884,7 +10884,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -11410,7 +11410,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -11949,7 +11949,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -12416,7 +12416,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -12876,7 +12876,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -13325,7 +13325,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -13792,7 +13792,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -14301,7 +14301,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -14778,7 +14778,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -15269,7 +15269,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -15713,7 +15713,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -16182,7 +16182,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -16647,7 +16647,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -17096,7 +17096,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -17580,7 +17580,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -18030,7 +18030,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -18459,7 +18459,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -18924,7 +18924,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -19373,7 +19373,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -19846,7 +19846,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -20366,7 +20366,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -20839,7 +20839,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -21290,7 +21290,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -21720,7 +21720,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "screen"
     },
     {
@@ -22202,7 +22202,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -22658,7 +22658,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -23127,7 +23127,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -23573,7 +23573,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -24037,7 +24037,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -24508,7 +24508,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -25028,7 +25028,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     }
    ],
@@ -25479,7 +25479,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -25555,7 +25555,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:435",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:441",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -25565,7 +25565,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:718",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:724",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -25575,7 +25575,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:745",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:751",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -25585,7 +25585,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:755",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:761",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -25973,7 +25973,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -26582,7 +26582,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -27124,7 +27124,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:56",
+     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {

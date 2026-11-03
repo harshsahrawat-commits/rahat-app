@@ -12630,7 +12630,7 @@
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:451"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:457"
     },
     {
      "label": "Put it back",
@@ -12690,7 +12690,7 @@
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:878"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:884"
     },
     {
      "label": "Share, access, Remove",
@@ -12726,7 +12726,7 @@
      "label": "Show it to the family, then Yes, show it",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:731"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:737"
     },
     {
      "label": "Send to be issued, then Send it",
@@ -12752,20 +12752,20 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:435"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:441"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:755",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:761",
      "toNote": "/[school]/workspace/<the copy's id>"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:745",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:751",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -12797,7 +12797,7 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:718",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:724",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     }
    ],

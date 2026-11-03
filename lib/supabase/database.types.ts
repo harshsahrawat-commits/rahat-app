@@ -6295,10 +6295,10 @@ export type Database = {
           document_id: string
           id: string
           kind: string
-          note: string
+          note: string | null
           sent_at: string
-          sent_by: string
-          student_id: string
+          sent_by: string | null
+          student_id: string | null
           title: string
         }[]
       }
