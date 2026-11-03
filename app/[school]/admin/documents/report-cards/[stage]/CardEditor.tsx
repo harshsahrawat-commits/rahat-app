@@ -491,13 +491,16 @@ export default function CardEditor({
     </button>
   );
 
+  // A school document that names no child is filled with the school's records, and its switch says so (#519).
+  const namesNoChild = !isStage && !layoutNeeds(view === "filled" ? copy.body : body).child;
+
   const page = (
     <div className="min-w-0 flex-1">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-[15px] font-medium text-text">{shown.label}</p>
         <div role="group" aria-label={words.fill.show} className="inline-flex">
           {switchButton("layout", editing ? words.fill.draft : words.fill.layout, "rounded-l-md")}
-          {switchButton("filled", words.fill.filled, "-ml-px rounded-r-md")}
+          {switchButton("filled", namesNoChild ? documentsCopy().schoolDocuments.editor.fill.headingSchool : words.fill.filled, "-ml-px rounded-r-md")}
         </div>
       </div>
       {/* Once opened, the filled card stays too, so the child and term chosen are still there after a look at the draft. */}

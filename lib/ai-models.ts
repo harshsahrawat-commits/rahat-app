@@ -90,16 +90,18 @@ export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claud
 /**
  * The model that rebuilds the school's other documents as layouts ("Show
  * Rahat your document", lib/documents/example-reader.ts): a certificate, a
- * letter, a circular or a form, read the way a report card is read, so it
- * starts on the card's model and effort. It stays so until the paid
- * comparison on made-up documents (EXAMPLE_DOCUMENT_CANDIDATES) lets the
- * owner choose: these pages are shorter than a card, mostly sentences with a
- * few blanks, so the cheaper Sonnet 5.5 may read them as well (the owner,
- * 3 November 2026: test each model "in reality" and then decide).
+ * letter, a circular or a form, read the way a report card is read, on the
+ * card's model and effort. The owner chose it from the paid comparison on
+ * six made-up documents (EXAMPLE_DOCUMENT_CANDIDATES) on 3 November 2026:
+ * both models placed every record, Opus 5.5 at low made no mistakes where
+ * Sonnet 5.5 at medium made two (a letter's date, the date beside a
+ * parent's signature), at about 6 US cents a document against 3, and a
+ * school reads each of its documents once (report:
+ * https://claude.ai/artifact/NJFGjNfNkQqQ6ZHKQMHyto).
  */
 export const EXAMPLE_DOCUMENT_MODEL: string = EXAMPLE_CARD_MODEL;
 
-/** Sent with EXAMPLE_DOCUMENT_MODEL: the card's effort, until the comparison says otherwise. */
+/** Sent with EXAMPLE_DOCUMENT_MODEL: the card's effort, as compared. */
 export const EXAMPLE_DOCUMENT_EFFORT = EXAMPLE_CARD_EFFORT;
 
 /**

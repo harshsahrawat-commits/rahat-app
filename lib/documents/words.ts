@@ -32,6 +32,16 @@ export const DOCUMENTS_WORDS = {
   uploadArrived: "That file didn't finish uploading. Try it again.",
   unavailable: "Uploads are switched off just now. Try again later.",
   fileGone: "That file isn't there any more.",
+  /** New document from one of the school's documents in use (the owner's answer 2a, 3 November 2026). */
+  format: {
+    gone: "That document isn't in use any more. Reload the page and choose again.",
+    child: "Choose a child first.",
+    term: "Choose a term first.",
+    childGone: "Rahat couldn't find that child. Choose again.",
+    noPlace: "That child has no place on the school's register yet. Choose another child.",
+    /** The new document's name: the school's document, and the child it is filled for. */
+    title: (name: string, child: string | null) => (child ? `${name}, ${child}` : name),
+  },
   upload: {
     none: "Choose a file first.",
     too_many: `Upload up to ${UPLOADS_AT_ONCE} files at a time.`,
@@ -120,10 +130,31 @@ export const WORKSPACE_WORDS = {
   openTemplate: "Open the template",
   templateBanner: "This is a template. New document offers it to start from, and a change here changes the template.",
   startFrom: "Start from",
-  startFromHint: "A blank page, or one of your templates and those shared with you.",
+  startFromHint: "A blank page, one of your templates and those shared with you, or one of the school's documents.",
   blankPage: "A blank page",
   yourTemplate: "Your template",
   theirTemplate: (name: string) => `${name}'s template`,
+  templates: "Templates",
+  schoolDocuments: "The school's documents",
+  /** Starting from one of the school's documents that names a child: which child, and which term when the page needs one. */
+  fromFormat: {
+    heading: (name: string) => `${name}: for which child?`,
+    headingTerm: (name: string) => `${name}: for which child and term?`,
+    intro:
+      "Rahat fills in the child's details you can already see, and the school's own. Anything Rahat doesn't keep, or you can't see, says No record yet, for you to fill in. The document opens in My documents.",
+    child: "Child",
+    childHint: "Type part of a name, or an admission number.",
+    searching: "Looking…",
+    noMatch: "No child matches that.",
+    more: "More children match. Type more of the name.",
+    otherChild: "Choose another child",
+    where: { never: "Not placed yet", joins: (label: string) => `Joins ${label}`, last: (label: string) => `Last in ${label}` },
+    term: "Term",
+    termNoMarks: (name: string) => `${name} (no marks yet)`,
+    noTerms: "This document needs a term, and the current session has none yet. Ask the school's admin to add them in School set-up › Session.",
+    make: "Make it",
+    cancel: "Cancel",
+  },
   takeOver: "Take over",
   takeOverSure: (name: string) =>
     `Take over from ${name}? Everything they saved stays, and they will see that you took over. Anything they typed in the last few seconds stays on their screen for them to keep as a copy.`,

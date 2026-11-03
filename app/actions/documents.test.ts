@@ -13,12 +13,20 @@ import { documentWord } from "@/lib/documents/print/word";
  * person's own read, and "couldn't reach" when the person can't be read.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockCreateAdminClient } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockCreateAdminClient, mockRecords, mockSearchChildren } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockCreateAdminClient: vi.fn(),
+  mockRecords: { card: vi.fn(), child: vi.fn(), school: vi.fn() },
+  mockSearchChildren: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("@/lib/documents/card-records", () => ({
+  readCardRecords: mockRecords.card,
+  readChildRecords: mockRecords.child,
+  readSchoolRecords: mockRecords.school,
+}));
+vi.mock("@/app/[school]/students/read", () => ({ searchChildren: mockSearchChildren }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClient }));
 
@@ -28,8 +36,10 @@ import {
   deleteWorkspaceDocument,
   handOverWorkspaceDocuments,
   lockWorkspaceDocument,
+  createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
   makeDocumentFromUpload,
+  workspaceChildSearch,
   recordWorkspaceUploads,
   saveWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
@@ -433,5 +443,136 @@ describe("makeDocumentFromUpload", () => {
     storage({ download: vi.fn(async () => ({ data: new Blob(["not a Word file"]), error: null })) });
     expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
     expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+});
+
+describe("New document from one of the school's documents", () => {
+  const LAYOUT = id(60);
+  const STUDENT = id(61);
+  const TERM = id(62);
+  const chip = (key: string) => ({ type: "field", attrs: { key, label: "" } });
+  const para = (...content: unknown[]) => ({ type: "paragraph", attrs: { id: null, textAlign: null }, content });
+  const text = (t: string) => ({ type: "text", text: t });
+  const italic = (t: string) => ({ type: "text", text: t, marks: [{ type: "italic" }] });
+  const CERTIFICATE = { type: "doc", content: [para(text("This is to certify that "), chip("child.name"), text(", born "), chip("child.date_of_birth"), text(". No. "), chip("card.number"))] };
+  const CIRCULAR = { type: "doc", content: [para(text("Date: "), chip("card.today"), text(" "), chip("card.principal"))] };
+  const TC = { type: "doc", content: [para(chip("child.name"), text(" attended "), chip("attendance.present"))] };
+  const records = (values: Record<string, string | null>) => ({ values, lists: { subjects: [], assessments: [], areas: [] } });
+  const layout = (body: unknown, over: Record<string, unknown> = {}) =>
+    setup({
+      "document_layouts.select": {
+        data: {
+          id: LAYOUT,
+          name: "Bonafide certificate",
+          status: "active",
+          source: "example",
+          made_at: "2026-11-03T08:00:00Z",
+          activated_at: "2026-11-03T08:10:00Z",
+          retired_at: null,
+          kind: "certificate",
+          body,
+          example_file_id: id(63),
+          unplaced: [],
+          ...over,
+        },
+      },
+      "rpc.create_document": { data: id(41) },
+    });
+  const made = (s: ReturnType<typeof setup>) => s.callsFor("rpc.create_document").map((c) => c.args[0] as Record<string, unknown>);
+
+  it("fills a certificate for the child chosen, as they stand today, and keeps it in the person's own Workspace", async () => {
+    // A date of birth the access rule keeps from this teacher comes back empty.
+    mockRecords.child.mockResolvedValueOnce(records({ "child.name": "Aarav Test", "child.date_of_birth": null }));
+    const supabase = layout(CERTIFICATE);
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toEqual({ ok: true, value: id(41) });
+    expect(mockRecords.child).toHaveBeenCalledWith(supabase, SCHOOL, { studentId: STUDENT, today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(mockRecords.card).not.toHaveBeenCalled();
+    expect(made(supabase)).toEqual([
+      {
+        p_school_id: SCHOOL,
+        p_kind: "document",
+        p_title: "Bonafide certificate, Aarav Test",
+        p_body: {
+          type: "doc",
+          // The editor's schema joins words that sit side by side, as a save would.
+          content: [para(text("This is to certify that Aarav Test, born "), italic("No record yet"), text(". No. "), italic("Given when issued"))],
+        },
+        p_is_template: false,
+      },
+    ]);
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({
+      action: "document.created",
+      payload: { from_school_document: LAYOUT, student_id: STUDENT },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]/workspace", "layout");
+  });
+
+  it("fills a page naming no child with the school's records, without asking for one", async () => {
+    mockRecords.school.mockResolvedValueOnce(records({ "card.today": "3 November 2026", "card.principal": "Priya Sharma" }));
+    const supabase = layout(CIRCULAR, { kind: "circular", name: "Winter uniform circular" });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({
+      p_title: "Winter uniform circular",
+      p_body: { type: "doc", content: [para(text("Date: 3 November 2026 Priya Sharma"))] },
+    });
+    expect(mockRecords.child).not.toHaveBeenCalled();
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ payload: { from_school_document: LAYOUT } });
+  });
+
+  it("reads a term's records when the page names them, and asks for the term first", async () => {
+    let supabase = layout(TC, { name: "Transfer certificate" });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toMatchObject({ ok: false, error: words.format.term });
+    expect(made(supabase)).toEqual([]);
+    mockRecords.card.mockResolvedValueOnce(records({ "child.name": "Aarav Test", "attendance.present": "180" }));
+    supabase = layout(TC, { name: "Transfer certificate" });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT, termId: TERM })).toEqual({ ok: true, value: id(41) });
+    expect(mockRecords.card).toHaveBeenCalledWith(supabase, SCHOOL, expect.objectContaining({ studentId: STUDENT, termId: TERM }));
+    expect(made(supabase)[0]).toMatchObject({ p_title: "Transfer certificate, Aarav Test" });
+  });
+
+  it("makes nothing from a draft, a document no longer in use, or without the child its page names", async () => {
+    let supabase = layout(CERTIFICATE, { status: "draft", activated_at: null });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toMatchObject({ ok: false, error: words.format.gone });
+    supabase = setup({ "document_layouts.select": { data: null } });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toMatchObject({ ok: false, error: words.format.gone });
+    supabase = layout(CERTIFICATE);
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT })).toMatchObject({ ok: false, error: words.format.child });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: "../x", studentId: STUDENT })).toMatchObject({ ok: false, error: words.format.gone });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: "nope" })).toMatchObject({ ok: false, error: words.format.childGone });
+    expect(made(supabase)).toEqual([]);
+    expect(mockRecords.child).not.toHaveBeenCalled();
+  });
+
+  it("says so when the child has no place, and \"couldn't reach\" when a read fails", async () => {
+    mockRecords.child.mockResolvedValueOnce(null);
+    let supabase = layout(CERTIFICATE);
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toMatchObject({ ok: false, error: words.format.noPlace });
+    mockRecords.child.mockRejectedValueOnce(new Error("down"));
+    supabase = layout(CERTIFICATE);
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toMatchObject({ ok: false, reason: "try_again" });
+    supabase = setup({ "document_layouts.select": { error: { message: "down" } } });
+    expect(await createWorkspaceDocumentFromFormat("sunrise", { layoutId: LAYOUT, studentId: STUDENT })).toMatchObject({ ok: false, reason: "try_again" });
+    expect(made(supabase)).toEqual([]);
+  });
+
+  it("finds children by name for any member of staff, each with where they are today", async () => {
+    setup();
+    mockSearchChildren.mockResolvedValueOnce({
+      children: [
+        { id: STUDENT, name: "Aarav Test", admissionNo: "DEV-001", place: { kind: "in", label: "4-A" } },
+        { id: id(64), name: "Ishaan Test", admissionNo: null, place: { kind: "never" } },
+      ],
+      more: false,
+    });
+    expect(await workspaceChildSearch("sunrise", { q: "Aa" })).toEqual({
+      ok: true,
+      children: [
+        { id: STUDENT, name: "Aarav Test", admissionNo: "DEV-001", where: "4-A" },
+        { id: id(64), name: "Ishaan Test", admissionNo: null, where: "Not placed yet" },
+      ],
+      more: false,
+    });
+    expect(await workspaceChildSearch("sunrise", { q: "A" })).toEqual({ ok: true, children: [], more: false });
+    expect(mockSearchChildren).toHaveBeenCalledTimes(1);
   });
 });
