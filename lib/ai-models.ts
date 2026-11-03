@@ -102,8 +102,16 @@ export const EXAMPLE_DOCUMENT_MODEL: string = EXAMPLE_CARD_MODEL;
 /** Sent with EXAMPLE_DOCUMENT_MODEL: the card's effort, until the comparison says otherwise. */
 export const EXAMPLE_DOCUMENT_EFFORT = EXAMPLE_CARD_EFFORT;
 
-/** The models the by-hand reading of made-up documents compares, each at EXAMPLE_DOCUMENT_EFFORT. */
-export const EXAMPLE_DOCUMENT_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5"] as const;
+/**
+ * The models the by-hand reading of made-up documents compares, each at its
+ * own effort (document-reader.live.test.ts): Opus 5.5 at the low effort it
+ * reads cards at, and Sonnet 5.5 at the medium effort it reads letterheads
+ * at (the owner's answer 3a of 3 November 2026).
+ */
+export const EXAMPLE_DOCUMENT_CANDIDATES = [
+  { model: DEFAULT_MODEL, effort: "medium" },
+  { model: "claude-opus-5-5", effort: "low" },
+] as const;
 
 /**
  * The model that reads a school's letterhead from a picture of its own paper

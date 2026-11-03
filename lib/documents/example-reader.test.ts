@@ -183,7 +183,7 @@ describe("reading one of the school's other documents", () => {
     expect(request.output_config.effort).toBe(EXAMPLE_DOCUMENT_EFFORT);
     expect(request.system).toBe(documentPrompt("letter"));
     expect(request.messages[0].content[1]).toEqual({ type: "text", text: "Rebuild the document above as a layout." });
-    for (const model of EXAMPLE_DOCUMENT_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
+    for (const { model } of EXAMPLE_DOCUMENT_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
   });
 
   it("comes back with a reason, never an exception", async () => {
