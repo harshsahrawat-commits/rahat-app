@@ -3977,13 +3977,28 @@
    ],
    "actions": [
     {
+     "action": "setup-examples.exampleUploadLink",
+     "at": "app/[school]/admin/documents/LetterheadRead.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.readSchoolLetterhead",
+     "at": "app/[school]/admin/documents/LetterheadRead.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.SchoolLetterheadResult",
+     "at": "app/[school]/admin/documents/LetterheadRead.tsx:19",
+     "from": "screen"
+    },
+    {
      "action": "setup-documents.saveDocumentLook",
-     "at": "app/[school]/admin/documents/LookManager.tsx:26",
+     "at": "app/[school]/admin/documents/LookManager.tsx:28",
      "from": "screen"
     },
     {
      "action": "setup-documents.uploadDocumentLogo",
-     "at": "app/[school]/admin/documents/LookManager.tsx:26",
+     "at": "app/[school]/admin/documents/LookManager.tsx:28",
      "from": "screen"
     },
     {

@@ -9,7 +9,20 @@
  * Every school, child, parent and teacher here is invented. One card is
  * filled in for a child, so the check can show that nothing about the child
  * is copied into the layout; the other is blank.
+ *
+ * The letterhead at the top of each is read too ("Read it from your paper",
+ * part 2; letterhead-reader.live.test.ts), with more pages that are not
+ * cards (LETTERHEAD_PAGES): a circular under a letterhead with two logos, the
+ * board's on the left and the school's on the right, and five harder pages
+ * added after the first paid comparison (3 November 2026), where every model
+ * got the three easy pages right: a crowded letterhead with a coloured crest,
+ * a poor scan, a letterhead on a coloured band, one with the name in Hindi
+ * above the English, and a note with no letterhead at all. They are printed
+ * in Rahat's other three fonts. Every board emblem is invented, not any real
+ * board's logo.
  */
+
+import { DEVANAGARI_FACE, DOCUMENT_FONTS, type DocumentFont } from "./fonts";
 
 export type ExampleFixture = {
   /** A short name for files and the report. */
@@ -18,8 +31,46 @@ export type ExampleFixture = {
   about: string;
   /** Which of Rahat's records a careful reading places, and what it should leave for the admin. */
   expect: { records: string[]; leftForAdmin: string[]; neverCopied: string[] };
+  /** The letterhead a careful reading finds at the top of the first page ("Read it from your paper"). */
+  letterhead: ExpectedLetterhead;
   html: string;
 };
+
+/**
+ * What a careful reading of a page's letterhead finds: its name, layout,
+ * words its lines carry and words they must not (the page's title, a date,
+ * a child), and whether it has the school's logo and the board's.
+ */
+export type ExpectedLetterhead = {
+  /** False for a page with no letterhead at all, when the rest is not read; true when left out. */
+  hasLetterhead?: boolean;
+  name: string;
+  preset: "centred" | "two_logos" | "logo_left";
+  /** The font the letterhead is printed in, when the page sets one (LetterheadPage.font). */
+  font?: DocumentFont;
+  linesContain: string[];
+  neverInLines: string[];
+  logo: boolean;
+  boardLogo: boolean;
+};
+
+/**
+ * A page read only for its letterhead: drawn as a PDF page's picture unless
+ * `kind` says a phone's photo or a poor scan, in Rahat's document font
+ * `font` where it names one (the check puts the font's files in the page at
+ * FONT_FACES, with printFontFaces()).
+ */
+export type LetterheadPage = {
+  slug: string;
+  about: string;
+  letterhead: ExpectedLetterhead;
+  html: string;
+  kind?: "pdf page" | "photo" | "scan";
+  font?: DocumentFont;
+};
+
+/** Where a page's font files go, replaced by the check (example-pictures.ts, withFontFaces). */
+export const FONT_FACES = "/*FONT-FACES*/";
 
 const PAGE = `
   @page { size: A4; margin: 14mm; }
@@ -30,6 +81,7 @@ const PAGE = `
   th { background: #eee; }
   .head { text-align: center; border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 8px; }
   .logo { display: inline-block; width: 64px; height: 64px; border-radius: 50%; border: 3px double #2a4d8f; color: #2a4d8f; font-weight: bold; line-height: 64px; }
+  .board { display: inline-block; width: 60px; height: 60px; border: 3px solid #7a1f1f; color: #7a1f1f; font-size: 10px; font-weight: bold; line-height: 60px; text-align: center; transform: rotate(45deg); }
   .sign td { border: none; padding-top: 40px; text-align: center; }
   .break { page-break-before: always; }
 `;
@@ -110,6 +162,224 @@ const SUNRISE = `<!doctype html><html><head><meta charset="utf-8"><style>${PAGE}
 <table class="sign"><tr><td>Class Teacher</td><td>Headmistress</td><td>Parent / Guardian</td></tr></table>
 </body></html>`;
 
+/** A school circular under a letterhead with two logos: an invented board's emblem on the left, the school's on the right. */
+const SHANTI_NIKETAN = `<!doctype html><html><head><meta charset="utf-8"><style>${PAGE}</style></head><body>
+<div class="head" style="display:flex;justify-content:space-between;align-items:center">
+  <div style="width:90px;text-align:center"><div class="board">BOARD</div></div>
+  <div>
+    <h1 style="margin:0">Shanti Niketan Senior Secondary School</h1>
+    <div>Model Town, Ludhiana, Punjab 141002</div>
+    <div>Affiliated to CBSE, Affiliation No. 1630999 · School Code 21999</div>
+    <div>Phone 0161-240 0000 · office@shantiniketan.example</div>
+  </div>
+  <div style="width:90px;text-align:center"><div class="logo">SNS</div></div>
+</div>
+<p>Ref. SNS/2026-27/114<span style="float:right">Date: 28 October 2026</span></p>
+<h2 style="text-align:center">CIRCULAR</h2>
+<p>Dear Parents,</p>
+<p>The Parent-Teacher Meeting for Classes 6 to 10 will be held on Saturday, 8 November 2026, from 9:00 am to 12:30 pm. Please meet your ward's Class teacher in the classroom and collect the report card of the half-yearly examination.</p>
+<p>Parents of Kabir Sandhu of 7-C are requested to meet the Principal at 11:00 am.</p>
+<p style="margin-top:40px">Principal</p>
+</body></html>`;
+
+/** The harder pages' own styles, in one of Rahat's four fonts, with Rahat's Devanagari cut for Hindi. */
+const lhPage = (font: DocumentFont) => `
+  ${FONT_FACES}
+  @page { size: A4; margin: 14mm; }
+  body { font-family: "${DOCUMENT_FONTS[font].face}", ${DOCUMENT_FONTS[font].generic}; font-size: 12px; color: #111; }
+  h1, h2 { margin: 0; }
+  p { margin: 8px 0; }
+  .hi { font-family: "${DEVANAGARI_FACE}", sans-serif; }
+`;
+
+/** A crowded letterhead: a detailed coloured crest with a motto ribbon just above the rule, the name in a plain sans-serif, five lines to fit into three. */
+const KAVERI_VALLEY = `<!doctype html><html><head><meta charset="utf-8"><style>${lhPage("arimo")}
+  .head { display: flex; gap: 18px; align-items: flex-end; border-bottom: 2px solid #1f3a6e; padding-bottom: 4px; margin-bottom: 14px; }
+  .head h1 { font-size: 24px; color: #1f3a6e; letter-spacing: 0.5px; }
+  .head .l { font-size: 11px; line-height: 1.45; color: #333; }
+  .logo { display: block; line-height: 0; }
+</style></head><body>
+<div class="head">
+  <div class="logo"><svg width="84" height="100" viewBox="0 0 84 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 4 H78 V46 C78 68 61 80 42 88 C23 80 6 68 6 46 Z" fill="#1f3a6e" stroke="#c9a227" stroke-width="3"/>
+    <path d="M20 40 L42 46 L64 40 L64 62 L42 68 L20 62 Z" fill="#f4ecd8" stroke="#c9a227" stroke-width="1.5"/>
+    <path d="M42 46 V68" stroke="#c9a227" stroke-width="1.5"/>
+    <path d="M42 12 C50 22 46 28 42 34 C38 28 34 22 42 12 Z" fill="#d9472b"/>
+    <rect x="39" y="32" width="6" height="7" fill="#c9a227"/>
+    <path d="M0 90 L12 84 L72 84 L84 90 L72 96 L12 96 Z" fill="#c9a227"/>
+    <text x="42" y="93" font-size="6.4" text-anchor="middle" fill="#1f3a6e" font-family="Arial, sans-serif" font-weight="bold">LIGHT AND LEARNING</text>
+  </svg></div>
+  <div>
+    <h1>KAVERI VALLEY INTERNATIONAL SCHOOL</h1>
+    <div class="l">No. 14, Hunsur Road, Mysuru, Karnataka 570017</div>
+    <div class="l">Affiliated to CBSE, New Delhi · Affiliation No. 830999 · School Code 45999</div>
+    <div class="l">Phone 0821-241 0000 · Mobile 98450 00000</div>
+    <div class="l">office@kaverivalley.example · www.kaverivalley.example</div>
+    <div class="l">Recognised by the Department of School Education, Karnataka</div>
+  </div>
+</div>
+<h2 style="text-align:center;font-size:18px">TRANSFER CERTIFICATE</h2>
+<p>TC No. 2026/118<span style="float:right">Date: 21 October 2026</span></p>
+<p>This is to certify that Ishaan Rao, son of Mr. Vikram Rao, was a student of this school in Class 7-A from June 2023 to October 2026. He has paid all dues and is leaving because his family is moving to Pune.</p>
+<p style="margin-top:40px">Principal</p>
+</body></html>`;
+
+/** A two-logo letterhead to be read from a poor scan: grey, low resolution, a little skewed (example-pictures.ts, asScan). */
+const GYAN_JYOTI = `<!doctype html><html><head><meta charset="utf-8"><style>${lhPage("tinos")}
+  .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 12px; text-align: center; }
+  .head h1 { font-size: 22px; }
+  .board { display: inline-block; width: 66px; height: 66px; border-radius: 50%; border: 4px solid #2c5e2e; color: #2c5e2e; font-size: 10px; font-weight: bold; line-height: 66px; }
+  .logo { display: inline-block; width: 60px; height: 70px; border: 3px solid #8a1c1c; border-radius: 0 0 30px 30px; color: #8a1c1c; font-weight: bold; line-height: 66px; }
+</style></head><body>
+<div class="head">
+  <div style="width:90px"><div class="board">BOARD</div></div>
+  <div>
+    <h1>Gyan Jyoti Senior Secondary School</h1>
+    <div>Sector 15, Hisar, Haryana 125001</div>
+    <div>Affiliated to CBSE, Affiliation No. 531999</div>
+    <div>Phone 01662-230000 · office@gyanjyoti.example</div>
+  </div>
+  <div style="width:90px"><div class="logo">GJS</div></div>
+</div>
+<p>Ref. GJS/ACC/2026/77<span style="float:right">30 October 2026</span></p>
+<h2 style="text-align:center;font-size:17px">FEE REMINDER</h2>
+<p>Dear Parent, the fee of Rs. 12,500 for the third quarter of Simran Kaur of 9-A is due. Please pay it at the school office by 10 November 2026.</p>
+<p style="margin-top:40px">Accounts Office</p>
+</body></html>`;
+
+/** A letterhead on a coloured band: the name in white beside a round logo, the lines in a pale tint. */
+const AMALTAS = `<!doctype html><html><head><meta charset="utf-8"><style>${lhPage("carlito")}
+  .band { display: flex; gap: 18px; align-items: center; background: #1d5c3a; color: #ffffff; padding: 14px 20px; margin-bottom: 16px; }
+  .band h1 { font-size: 28px; }
+  .band .l { color: #dcefe3; font-size: 13px; }
+  .logo { display: inline-block; width: 70px; height: 70px; border-radius: 50%; background: #ffffff; color: #1d5c3a; font-weight: bold; font-size: 18px; line-height: 70px; text-align: center; box-shadow: inset 0 0 0 4px #e7b416; }
+</style></head><body>
+<div class="band">
+  <div class="logo">APS</div>
+  <div>
+    <h1>Amaltas Public School</h1>
+    <div class="l">Arera Colony, Bhopal, Madhya Pradesh 462016 · CBSE Affiliation No. 1030999</div>
+    <div class="l">Phone 0755-246 0000 · office@amaltas.example</div>
+  </div>
+</div>
+<h2 style="text-align:center;font-size:20px">ANNUAL DAY 2026</h2>
+<p>Dear Parents, you are warmly invited to our Annual Day on Saturday, 13 December 2026, at 5:00 pm in the school hall. Aditi Verma of 4-B will welcome the guests.</p>
+<p style="margin-top:40px">Principal</p>
+</body></html>`;
+
+/** A centred letterhead with the school's name in Hindi above the English name. */
+const PRERNA = `<!doctype html><html><head><meta charset="utf-8"><style>${lhPage("caladea")}
+  .head { text-align: center; border-bottom: 2px solid #5a2d0c; padding-bottom: 6px; margin-bottom: 12px; }
+  .head .hi { font-size: 19px; font-weight: bold; color: #5a2d0c; margin-top: 4px; }
+  .head h1 { font-size: 24px; color: #5a2d0c; }
+  .logo { display: inline-block; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #5a2d0c; color: #5a2d0c; font-weight: bold; line-height: 62px; }
+</style></head><body>
+<div class="head">
+  <div class="logo">PVN</div>
+  <div class="hi">प्रेरणा विद्या निकेतन</div>
+  <h1>PRERNA VIDYA NIKETAN</h1>
+  <div>Lanka, Varanasi, Uttar Pradesh 221005</div>
+  <div>Affiliated to CBSE, Affiliation No. 2130999 · School No. 70999</div>
+  <div>Phone 0542-236 0000 · office@prerna.example</div>
+</div>
+<p>Ref. PVN/2026/52<span style="float:right">Date: 2 November 2026</span></p>
+<h2 style="text-align:center;font-size:17px">HOLIDAY NOTICE</h2>
+<p>The school will remain closed on Monday, 16 November 2026. Classes resume on Tuesday.</p>
+<p style="margin-top:40px">Principal</p>
+</body></html>`;
+
+/** A class teacher's typed note with no letterhead at all: no school's name, no logo. */
+const PLAIN_NOTE = `<!doctype html><html><head><meta charset="utf-8"><style>${lhPage("tinos")}</style></head><body>
+<p style="font-size:14px"><b>Class 5-B · Note to parents</b></p>
+<p style="font-size:14px">Dear Parents,</p>
+<p style="font-size:14px">Please send the signed permission slip for the zoo trip by Friday, 7 November. Children should carry a water bottle and a cap.</p>
+<p style="font-size:14px;margin-top:30px">Farah Khan<br>Class teacher, 5-B</p>
+</body></html>`;
+
+export const LETTERHEAD_PAGES: LetterheadPage[] = [
+  {
+    slug: "shanti-niketan-circular",
+    about: "Shanti Niketan Senior Secondary School, a circular to parents under a letterhead with two logos, the board's on the left",
+    letterhead: {
+      name: "Shanti Niketan Senior Secondary School",
+      preset: "two_logos",
+      linesContain: ["Ludhiana", "1630999", "0161-240 0000"],
+      neverInLines: ["CIRCULAR", "28 October", "SNS/2026-27/114", "Kabir"],
+      logo: true,
+      boardLogo: true,
+    },
+    html: SHANTI_NIKETAN,
+  },
+  {
+    slug: "kaveri-valley-tc",
+    about: "Kaveri Valley International School, a transfer certificate under a crowded letterhead: a coloured crest with a motto ribbon just above the rule, a sans-serif name, five lines",
+    font: "arimo",
+    letterhead: {
+      name: "KAVERI VALLEY INTERNATIONAL SCHOOL",
+      preset: "logo_left",
+      font: "arimo",
+      linesContain: ["Mysuru", "830999", "45999", "0821-241 0000", "kaverivalley.example"],
+      neverInLines: ["TRANSFER CERTIFICATE", "2026/118", "Ishaan", "21 October"],
+      logo: true,
+      boardLogo: false,
+    },
+    html: KAVERI_VALLEY,
+  },
+  {
+    slug: "gyan-jyoti-scan",
+    about: "Gyan Jyoti Senior Secondary School, a fee reminder under a two-logo letterhead, read from a poor scan: grey, low resolution, a little skewed",
+    kind: "scan",
+    font: "tinos",
+    letterhead: {
+      name: "Gyan Jyoti Senior Secondary School",
+      preset: "two_logos",
+      font: "tinos",
+      linesContain: ["Hisar", "531999", "01662-230000"],
+      neverInLines: ["FEE REMINDER", "GJS/ACC/2026/77", "Simran", "12,500"],
+      logo: true,
+      boardLogo: true,
+    },
+    html: GYAN_JYOTI,
+  },
+  {
+    slug: "amaltas-band",
+    about: "Amaltas Public School, an Annual Day invitation under a letterhead on a green band, the name in white beside a round logo",
+    font: "carlito",
+    letterhead: {
+      name: "Amaltas Public School",
+      preset: "logo_left",
+      font: "carlito",
+      linesContain: ["Bhopal", "1030999", "0755-246 0000"],
+      neverInLines: ["ANNUAL DAY", "13 December", "Aditi"],
+      logo: true,
+      boardLogo: false,
+    },
+    html: AMALTAS,
+  },
+  {
+    slug: "prerna-hindi",
+    about: "Prerna Vidya Niketan, a holiday notice under a centred letterhead with the school's name in Hindi above the English name",
+    font: "caladea",
+    letterhead: {
+      name: "PRERNA VIDYA NIKETAN",
+      preset: "centred",
+      font: "caladea",
+      linesContain: ["Varanasi", "2130999", "0542-236 0000"],
+      neverInLines: ["HOLIDAY NOTICE", "16 November", "PVN/2026/52"],
+      logo: true,
+      boardLogo: false,
+    },
+    html: PRERNA,
+  },
+  {
+    slug: "plain-note",
+    about: "A class teacher's typed note with no letterhead at all, photographed",
+    kind: "photo",
+    letterhead: { hasLetterhead: false, name: "", preset: "centred", linesContain: [], neverInLines: [], logo: false, boardLogo: false },
+    html: PLAIN_NOTE,
+  },
+];
+
 export const EXAMPLE_FIXTURES: ExampleFixture[] = [
   {
     slug: "green-valley-filled",
@@ -118,6 +388,14 @@ export const EXAMPLE_FIXTURES: ExampleFixture[] = [
       records: ["child.name", "child.class_section", "child.roll_no", "child.admission_no", "child.date_of_birth", "subjects.name", "subjects.marks", "subjects.grade", "areas.name", "areas.level", "attendance.school_days", "attendance.present", "words.class_teacher", "words.result", "card.date"],
       leftForAdmin: ["Periodic Test (10)", "Notebook (5)", "Subject Enrichment (5)", "Half Yearly (80)"],
       neverCopied: ["Aarav", "Mehta", "GV/2021/0457", "12-03-2015", "Ritu", "Sanjay", "VI-B", "Neha Kapoor", "attentive in class", "Promoted to Class VII"],
+    },
+    letterhead: {
+      name: "GREEN VALLEY PUBLIC SCHOOL",
+      preset: "centred",
+      linesContain: ["Dwarka", "2739999", "011-2808 0000"],
+      neverInLines: ["REPORT CARD", "Aarav"],
+      logo: true,
+      boardLogo: false,
     },
     html: GREEN_VALLEY,
   },
@@ -128,6 +406,14 @@ export const EXAMPLE_FIXTURES: ExampleFixture[] = [
       records: ["child.name", "child.class_section", "child.roll_no", "subjects.name", "subjects.remark", "words.class_teacher", "words.parent"],
       leftForAdmin: ["House", "Height / Weight", "Term I Grade", "Term II Grade"],
       neverCopied: [],
+    },
+    letterhead: {
+      name: "Sunrise Convent School",
+      preset: "logo_left",
+      linesContain: ["Jaipur", "1739999"],
+      neverInLines: ["PROGRESS REPORT"],
+      logo: true,
+      boardLogo: false,
     },
     html: SUNRISE,
   },

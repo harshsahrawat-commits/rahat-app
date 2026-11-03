@@ -47,6 +47,51 @@ export function documentsCopy() {
       remove: "Remove",
       uploading: "Uploading…",
       uploaded: "Uploaded. Press Save to keep it.",
+      // "Read it from your paper" (pull request 8, part 2): the letterhead read from the school's own paper.
+      read: {
+        intro: "Rahat can read your letterhead from a page that carries it, such as a letter or a report card, and fill in the layout, name, lines, logo and font below for you to check.",
+        open: "Read it from your paper",
+        choose: "The page",
+        hint: "One file, up to 10 MB: a PDF, of which Rahat reads the first page, or a photo of the page (JPEG, PNG or WebP).",
+        read: "Read my letterhead",
+        preparing: "Opening…",
+        uploading: "Uploading…",
+        readingShort: "Reading…",
+        reading: "Rahat is reading your letterhead. This takes up to a minute.",
+        cancel: "Cancel",
+        done: (r: { lines: number; logo: boolean; boardLogo: boolean; twoLogos: boolean }) => {
+          const filled = [
+            "the layout",
+            "the name",
+            r.lines > 0 ? `${r.lines} ${r.lines === 1 ? "line" : "lines"} under it` : null,
+            r.logo ? (r.twoLogos && r.boardLogo ? "both logos" : "your logo") : null,
+            "the font",
+          ].filter((x): x is string => x !== null);
+          const list = `${filled.slice(0, -1).join(", ")} and ${filled[filled.length - 1]}`;
+          const missing = !r.logo
+            ? " It found no logo: upload yours below."
+            : r.twoLogos && !r.boardLogo
+              ? " It found no board's logo: upload it below."
+              : "";
+          return `Rahat filled in ${list} from your paper.${missing} Check each one, then press Save to keep them.`;
+        },
+        errors: {
+          none: "Choose the page first.",
+          type: "Choose a PDF or a photo of the page (JPEG, PNG or WebP).",
+          size: "The page can be up to 10 MB.",
+          empty: "That file is empty.",
+          pdf: "Rahat couldn't open that PDF. Try a photo of the page.",
+          uploadStart: "Rahat couldn't start the upload. Try again.",
+          uploadFailed: "The upload didn't finish. Check your connection and try again.",
+          gone: "The upload didn't arrive. Choose the page and try again.",
+          notThatKind: "That file isn't the kind its name says. Save it again and upload it once more.",
+          unreadable: "Rahat couldn't open that picture. Try another photo of the page.",
+          noLetterhead: "Rahat found no letterhead at the top of that page. Choose a page that opens with your school's name.",
+          readUnavailable: "Rahat can't read letterheads here yet.",
+          readFailed: "Rahat couldn't read your letterhead this time. Try again, or try a clearer photo.",
+          tooMany: "Rahat has read several pages for you in the last few minutes. Wait ten minutes and try again.",
+        },
+      },
     },
     font: {
       heading: "Font",

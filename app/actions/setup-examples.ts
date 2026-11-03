@@ -20,6 +20,11 @@
  *    saved as a new draft through save_layout_draft() as the admin, naming
  *    the example and what could not be placed. The database refuses anyone
  *    but the school's admin. A draft already open stays in Versions.
+ *  - readSchoolLetterhead ("Read it from your paper", part 2 of the pull
+ *    request): the same upload, of a picture of a page that carries the
+ *    school's letterhead, read for the letterhead's words, layout and font,
+ *    with each logo cut out of it and stored like an uploaded logo. The look
+ *    form is filled with the answer and nothing is kept until Save.
  *
  * The file is kept whatever the reading gives, as every example is (nothing
  * in the examples folder is erased). A ledger line records the draft with
@@ -33,12 +38,28 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { checkDocumentBody, documentText } from "@/lib/documents/editor/schema";
 import { documentHtml } from "@/lib/documents/editor/print-html";
-import { bytesAreType, EXAMPLE_MAX_BYTES, EXAMPLE_TYPES, exampleProblem, examplePath, isExampleType, WORD_TYPE, type ExampleType } from "@/lib/documents/example";
+import {
+  bytesAreType,
+  EXAMPLE_MAX_BYTES,
+  EXAMPLE_TYPES,
+  exampleProblem,
+  examplePath,
+  isExampleType,
+  isLetterheadPictureType,
+  WORD_TYPE,
+  type ExampleType,
+} from "@/lib/documents/example";
 import { layoutFromReading } from "@/lib/documents/example-layout";
 import { readExampleCard, type ExampleInput } from "@/lib/documents/example-reader";
 import { unknownFields } from "@/lib/documents/fields";
+import type { DocumentFont } from "@/lib/documents/fonts";
 import { HPC_STAGE_INFO, isHpcStage } from "@/lib/documents/hpc";
 import { readReportCardLayouts, REPORT_CARD_KIND } from "@/lib/documents/layouts";
+import { cutLogo } from "@/lib/documents/letterhead-cut";
+import { letterheadPicture, letterheadWords, readLetterhead, type LetterheadPicture, type LogoBoxReading } from "@/lib/documents/letterhead-reader";
+import { prepareLogo } from "@/lib/documents/logo";
+import { storeLogo } from "@/lib/documents/logo-store";
+import type { LetterheadPreset } from "@/lib/documents/look";
 import { readWord } from "@/lib/documents/reading/word";
 import { cleanFileName, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { recordEvent } from "@/lib/events";
@@ -94,6 +115,49 @@ export async function exampleUploadLink(slug: string, input: { type: string; siz
   }
 }
 
+/** The refusals an arrival may give, in the words of the screen that asked. */
+type ArrivalErrors = { gone: string; size: string; notThatKind: string };
+
+/**
+ * The example that arrived through this admin's link, fetched with the secret
+ * key, checked to be the kind it claims and recorded with its fingerprint.
+ * Recorded once: a second try with the same file (after a reading that
+ * failed) meets its own record, which is how it is known. The path names this
+ * school and a file id only this admin's link was given, and that link cannot
+ * replace the bytes.
+ */
+async function arrived(
+  actor: AdminActor,
+  userId: string,
+  file: { fileId: string; type: ExampleType; name: unknown; fallback: string; errors: ArrivalErrors },
+): Promise<{ ok: true; bytes: Buffer } | Refusal> {
+  const path = examplePath(actor.schoolId, file.fileId, file.type);
+  let bytes: Buffer;
+  let storage: ReturnType<typeof createAdminClient>;
+  try {
+    storage = createAdminClient();
+    const got = await storage.storage.from(WORKSPACE_BUCKET).download(path);
+    if (got.error || !got.data) return { ok: false, error: file.errors.gone };
+    bytes = Buffer.from(await got.data.arrayBuffer());
+  } catch (error) {
+    return failed("fetching the example", error);
+  }
+  if (bytes.byteLength === 0 || bytes.byteLength > EXAMPLE_MAX_BYTES) return { ok: false, error: file.errors.size };
+  if (!bytesAreType(bytes, file.type)) return { ok: false, error: file.errors.notThatKind };
+  const recorded = await storage.rpc("record_server_file", {
+    p_school_id: actor.schoolId,
+    p_file_id: file.fileId,
+    p_storage_path: path,
+    p_content_type: file.type,
+    p_size_bytes: bytes.byteLength,
+    p_sha256: createHash("sha256").update(bytes).digest("hex"),
+    p_original_name: cleanFileName(String(file.name ?? "")) || `${file.fallback}.${EXAMPLE_TYPES[file.type]}`,
+    p_uploaded_by: userId,
+  });
+  if (recorded.error && recorded.error.code !== "23505") return failed("recording the example", recorded.error);
+  return { ok: true, bytes };
+}
+
 /** What the model is given for each kind of file; null when a Word file cannot be read. */
 async function inputFor(type: ExampleType, bytes: Buffer): Promise<ExampleInput | null> {
   if (type === "application/pdf") return { kind: "pdf", data: bytes };
@@ -122,36 +186,10 @@ export async function readSchoolCard(slug: string, input: { stage: string; fileI
   const a = await admin(slug);
   if (!a.ok) return a;
   const { actor, userId } = a;
-  const path = examplePath(actor.schoolId, fileId, type);
 
-  // The file, fetched with the secret key from where only this admin's link could put it.
-  let bytes: Buffer;
-  let storage: ReturnType<typeof createAdminClient>;
-  try {
-    storage = createAdminClient();
-    const got = await storage.storage.from(WORKSPACE_BUCKET).download(path);
-    if (got.error || !got.data) return { ok: false, error: words.errors.gone };
-    bytes = Buffer.from(await got.data.arrayBuffer());
-  } catch (error) {
-    return failed("fetching the card", error);
-  }
-  if (bytes.byteLength === 0 || bytes.byteLength > EXAMPLE_MAX_BYTES) return { ok: false, error: words.errors.size };
-  if (!bytesAreType(bytes, type)) return { ok: false, error: words.errors.notThatKind };
-
-  // Recorded once. A second try with the same file (after a reading that
-  // failed) meets its own record: the path names this school and a file id
-  // only this admin's link was given, and that link cannot replace the bytes.
-  const recorded = await storage.rpc("record_server_file", {
-    p_school_id: actor.schoolId,
-    p_file_id: fileId,
-    p_storage_path: path,
-    p_content_type: type,
-    p_size_bytes: bytes.byteLength,
-    p_sha256: createHash("sha256").update(bytes).digest("hex"),
-    p_original_name: cleanFileName(input.name) || `card.${EXAMPLE_TYPES[type]}`,
-    p_uploaded_by: userId,
-  });
-  if (recorded.error && recorded.error.code !== "23505") return failed("recording the card", recorded.error);
+  const got = await arrived(actor, userId, { fileId, type, name: input.name, fallback: "card", errors: words.errors });
+  if (!got.ok) return got;
+  const bytes = got.bytes;
 
   const card = await inputFor(type, bytes).catch(() => null);
   if (!card) return { ok: false, error: words.errors.unreadable };
@@ -212,4 +250,89 @@ export async function readSchoolCard(slug: string, input: { stage: string; fileI
   });
   revalidatePath(`/${actor.slug}/admin`, "layout");
   return { ok: true, layoutId, placed: made.placed, unplaced: made.unplaced.length };
+}
+
+const letterheadWordsCopy = documentsCopy().letterhead.read;
+
+/** A logo Rahat cut from the paper, made ready and stored, for the form to show and Save to keep. */
+export type ReadLogo = { fileId: string; src: string } | null;
+
+export type SchoolLetterheadResult =
+  | { ok: true; preset: LetterheadPreset; name: string; lines: string[]; font: DocumentFont; logo: ReadLogo; boardLogo: ReadLogo }
+  | Refusal;
+
+/**
+ * Reads the letterhead from a page of the school's own paper ("Read it from
+ * your paper", the documents' core, pull request 8, part 2), once the picture
+ * has arrived through exampleUploadLink: a photo, or a PDF's first page the
+ * browser drew. Rahat reads it (lib/documents/letterhead-reader.ts, one model
+ * call) and cuts each logo out of the same picture (letterhead-cut.ts), made
+ * ready and stored like an uploaded logo. Answers what the look form fills
+ * in; nothing is kept in the letterhead until the admin presses Save, which
+ * checks everything again (setup-documents.ts).
+ */
+export async function readSchoolLetterhead(slug: string, input: { fileId: string; type: string; name: string }): Promise<SchoolLetterheadResult> {
+  const errors = letterheadWordsCopy.errors;
+  if (!UUID.test(String(input?.fileId ?? ""))) return { ok: false, error: errors.gone };
+  if (!isLetterheadPictureType(input?.type)) return { ok: false, error: errors.type };
+  const fileId = input.fileId.toLowerCase();
+  const type = input.type;
+  const a = await admin(slug);
+  if (!a.ok) return a;
+  const { actor, userId } = a;
+
+  const got = await arrived(actor, userId, { fileId, type, name: input.name, fallback: "letterhead", errors });
+  if (!got.ok) return got;
+  let picture: LetterheadPicture;
+  try {
+    picture = await letterheadPicture(got.bytes);
+  } catch {
+    return { ok: false, error: errors.unreadable };
+  }
+
+  if (!readings.check(actor.staffId).ok) return { ok: false, error: errors.tooMany };
+  const read = await readLetterhead(picture);
+  if (!read.ok) {
+    readings.forget(actor.staffId);
+    return { ok: false, error: read.reason === "no_key" ? errors.readUnavailable : errors.readFailed };
+  }
+  if (!read.reading.has_letterhead) return { ok: false, error: errors.noLetterhead };
+
+  const found = letterheadWords(read.reading);
+
+  // Each logo cut out, made ready like an upload and stored; a box that
+  // gives no logo leaves the form's logo as it is.
+  const keep = async (box: LogoBoxReading, which: string): Promise<ReadLogo | Refusal> => {
+    const cut = await cutLogo(picture, box);
+    if (!cut) return null;
+    const prepared = await prepareLogo(cut, "image/png");
+    if (!prepared.ok) return null;
+    const stored = await storeLogo({ schoolId: actor.schoolId, userId, logo: prepared, name: `${which} from ${cleanFileName(String(input.name ?? "")) || "the letterhead"}` });
+    if (!stored.ok) return failed(stored.where, stored.error);
+    return { fileId: stored.fileId, src: stored.src };
+  };
+  const logo = await keep(read.reading.school_logo, "logo");
+  if (logo && "ok" in logo) return logo;
+  const boardLogo = found.preset === "two_logos" ? await keep(read.reading.board_logo, "board logo") : null;
+  if (boardLogo && "ok" in boardLogo) return boardLogo;
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document_settings",
+    entityId: actor.schoolId,
+    action: "document_settings.read",
+    payload: {
+      file: fileId,
+      preset: found.preset,
+      font: found.font,
+      lines: found.lines.length,
+      logo: logo !== null,
+      board_logo: boardLogo !== null,
+      model: read.model,
+      input_tokens: read.usage.inputTokens,
+      output_tokens: read.usage.outputTokens,
+    },
+  });
+  return { ok: true, ...found, logo, boardLogo };
 }
