@@ -41,7 +41,8 @@ export default function AdminRail({
   return (
     <nav
       aria-label={ADMIN_COPY.railLabel}
-      className="lg:sticky lg:top-12 lg:self-start -mx-1 lg:mx-0"
+      // A page that needs the whole screen sets School set-up's list aside (components/app/wide-page.ts).
+      className="lg:sticky lg:top-12 lg:self-start -mx-1 lg:mx-0 [html[data-wide-page]_&]:hidden"
     >
       <ul
         ref={listRef}

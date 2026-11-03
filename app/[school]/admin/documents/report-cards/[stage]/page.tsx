@@ -56,12 +56,14 @@ export default async function ReportCardPage({
   let shown: Shown;
   let body: Json;
   let unplaced: Unplaced[] = [];
+  let example = false;
   const open = asked ?? mine.draft ?? mine.active;
   if (open) {
     const opened = await readLayout(supabase, found.id, open.id);
     if (!opened || opened.stage !== stage) notFound();
     body = opened.body;
     unplaced = opened.status === "draft" ? opened.unplaced : [];
+    example = opened.exampleFileId !== null;
     shown = {
       kind: opened.status === "draft" ? "draft" : opened.status === "active" ? "active" : "retired",
       layoutId: opened.id,
@@ -101,6 +103,7 @@ export default async function ReportCardPage({
       hasDraft={mine.draft !== null}
       versions={versions}
       unplaced={unplaced}
+      example={example}
       font={look.font}
       letterhead={look.letterhead}
     />

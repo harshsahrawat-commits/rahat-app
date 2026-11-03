@@ -130,12 +130,13 @@ export default function SchoolCardUpload({ school, stage, hasDraft, onRead }: { 
           {words.reading}
         </p>
       ) : null}
-      {action.error ? (
+      {/* A reading's lines show once it ends: the last reading's would otherwise stay on screen while the next runs (#509). */}
+      {!action.pending && action.error ? (
         <p role="alert" className="text-[15px] leading-[1.5] text-primary-hover">
           {action.error}
         </p>
       ) : null}
-      {action.done ? (
+      {!action.pending && action.done ? (
         <p role="status" className="text-[15px] leading-[1.5] text-text">
           {action.done}
         </p>

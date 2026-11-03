@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-11-02 at 82c85c0
+verified: 2026-11-03 at 74ebbf9
 ---
 # How Rahat's screens look
 
@@ -27,7 +27,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 - **Soft corners**: 6 for chips and tags, 8 for buttons, fields and menu items, 12 for cards, lists and tables.
 - **Hover and press are tinted, and nothing moves**: anything clickable takes ink at 6% on hover and 12% when pressed; the main button turns its darker wine and sinks a little when pressed; changes take 150 ms.
 - **Comfortable spacing** on one scale: 4, 8, 12, 16, 24, 32, 48, 64. Everything clickable is at least 44px tall.
-- **The menu runs down the left**, collapsible to icons by choice (names then appear on hover and keyboard focus), with a small move on each icon that fits it. The current page is raised on a deeper wine tint, bold, with a wine icon. **Never a coloured bar along the edge of a box** to mark it.
+- **The menu runs down the left**, collapsible to icons by choice (names then appear on hover and keyboard focus), with a small move on each icon that fits it. A page that needs the whole screen for a while folds it to icons without changing that choice, and School set-up's own list steps aside with it: so far only the admin's review of a document Rahat rebuilt from the school's own, which shows the two side by side (`components/app/wide-page.ts`; the owner, 3 November 2026). The current page is raised on a deeper wine tint, bold, with a wine icon. **Never a coloured bar along the edge of a box** to mark it.
 
 ## Where it lives
 

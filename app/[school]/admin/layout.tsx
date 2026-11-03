@@ -63,9 +63,10 @@ export default async function AdminLayout({
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
-      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 2xl:grid-cols-[280px_minmax(0,1fr)] 2xl:gap-20">
+      {/* One column while a page needs the whole screen and its list is set aside (components/app/wide-page.ts). */}
+      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 2xl:grid-cols-[280px_minmax(0,1fr)] 2xl:gap-20 lg:[html[data-wide-page]_&]:grid-cols-1">
         <AdminRail school={found.slug} areas={areas} />
-        <div className="mt-8 lg:mt-0 min-w-0">{children}</div>
+        <div className="mt-8 lg:mt-0 min-w-0 [html[data-wide-page]_&]:mt-0">{children}</div>
       </div>
     </div>
   );

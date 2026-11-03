@@ -19,7 +19,7 @@ type State = { highlights: Highlight[]; set: DecorationSet };
 export const highlightsKey = new PluginKey<State>("rahatCommentHighlights");
 
 /** The words inside one paragraph or heading standing at this position, as document positions, or null. */
-function findInBlock(block: PmNode, pos: number, quote: string): { from: number; to: number } | null {
+export function findInBlock(block: PmNode, pos: number, quote: string): { from: number; to: number } | null {
   // Each character's position; a field chip or line break takes a place but no character.
   const places: number[] = [];
   let text = "";
@@ -34,7 +34,7 @@ function findInBlock(block: PmNode, pos: number, quote: string): { from: number;
 }
 
 /** Where these words first stand inside this node, whose content starts at `start`, or null. */
-function findIn(node: PmNode, start: number, quote: string): { from: number; to: number } | null {
+export function findIn(node: PmNode, start: number, quote: string): { from: number; to: number } | null {
   let found: { from: number; to: number } | null = null;
   node.descendants((child, pos) => {
     if (found) return false;

@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
+import { PlaceMarks, placeRange, placesKey, type PlaceMark } from "@/lib/documents/editor/places";
 import { openingSelection } from "@/lib/documents/editor/opening";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { plainBody } from "@/lib/documents/editor/plain-body";
@@ -43,6 +44,8 @@ export type EditorHandle = {
   focus: () => void;
   /** Puts a field chip (a record a layout names, lib/documents/fields.ts) where the cursor is. */
   insertField: (field: { key: string; label: string }) => void;
+  /** Brings a marked place into view, with the cursor just after its words when the page can be changed; false when it is not on the page. */
+  showPlace: (id: string) => boolean;
 };
 
 type Props = {
@@ -58,6 +61,8 @@ type Props = {
   onChange?: () => void;
   /** The open comments' words, tinted on the page. */
   highlights?: Highlight[];
+  /** The places Rahat left on a draft it rebuilt from an upload, marked on the page until each is settled. */
+  places?: PlaceMark[];
   onReady?: (handle: EditorHandle) => void;
   /** A page's own control at the end of the toolbar's first row, shown while the page can be changed. */
   toolbarExtra?: ReactNode;
@@ -98,17 +103,27 @@ function handleFor(editor: Editor): EditorHandle {
     insertField: ({ key, label }) => {
       editor.chain().focus().insertContent({ type: "field", attrs: { key, label } }).run();
     },
+    showPlace: (id) => {
+      const place = placesKey.getState(editor.state)?.places.find((p) => p.id === id);
+      const range = place ? placeRange(editor.state.doc, place) : null;
+      if (!range) return false;
+      if (editor.isEditable && !range.whole) editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(range.to).run();
+      const at = editor.view.domAtPos(range.whole ? range.from + 1 : range.from);
+      const element = at.node instanceof Element ? at.node : at.node.parentElement;
+      element?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return true;
+    },
   };
 }
 
-export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, onReady, toolbarExtra }: Props) {
+export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, places, onReady, toolbarExtra }: Props) {
   // The latest callbacks, so the editor is made once and still calls the newest.
   const changed = useRef(onChange);
   changed.current = onChange;
 
   const editor = useEditor({
     // The letterhead is drawn as the page opened; a change in School set-up shows on the next opening.
-    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights],
+    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights, PlaceMarks],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.
@@ -136,6 +151,10 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
   useEffect(() => {
     if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(highlightsKey, highlights ?? []).setMeta("addToHistory", false));
   }, [editor, highlights]);
+
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(placesKey, places ?? []).setMeta("addToHistory", false));
+  }, [editor, places]);
 
   // A laptop beside the menu and the side panel has less room than an A4
   // page: the page is drawn smaller to fit (never larger), and every line
