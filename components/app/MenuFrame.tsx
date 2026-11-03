@@ -59,25 +59,32 @@ export default function MenuFrame({
   bell?: React.ReactNode;
 }) {
   const [chosen, setChosen] = useState(startCollapsed);
-  // Folded by a page that needs the whole screen; the person's own choice stays in `chosen`.
+  // Folded by a page that needs the whole screen, and opened on it for now by
+  // the menu's button; the person's own choice stays in `chosen` and its cookie.
   const [folded, setFolded] = useState(false);
-  const collapsed = chosen || folded;
+  const [openForNow, setOpenForNow] = useState(false);
+  const collapsed = folded ? !openForNow : chosen;
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setFolded(widePageOpen());
-    const hear = (e: Event) => setFolded((e as CustomEvent<boolean>).detail === true);
+    const hear = (e: Event) => {
+      setFolded((e as CustomEvent<boolean>).detail === true);
+      setOpenForNow(false);
+    };
     window.addEventListener(WIDE_PAGE_EVENT, hear);
     return () => window.removeEventListener(WIDE_PAGE_EVENT, hear);
   }, []);
 
   function toggle() {
-    // Opening a menu a page folded is for now only; the person's choice is left as it was.
+    // On a page that folded the menu, opening and closing it is for now only:
+    // the person's choice and its cookie are left as they were, and come back
+    // when they leave the page (Codex's review of #511).
     if (folded) {
-      setFolded(false);
-      if (!chosen) return;
+      setOpenForNow((open) => !open);
+      return;
     }
-    const next = !collapsed;
+    const next = !chosen;
     setChosen(next);
     document.cookie = menuCookie(next);
   }
