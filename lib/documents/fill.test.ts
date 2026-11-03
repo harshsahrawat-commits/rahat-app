@@ -123,4 +123,33 @@ describe("fillLayout", () => {
       { type: "text", text: FILL_WORDS.none, marks: [{ type: "italic" }] },
     ]);
   });
+
+  it("keeps what the admin set on a chip, bold or underlined, on the words that fill it", () => {
+    const strong = [{ type: "bold" }, { type: "underline" }];
+    const body = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "field", attrs: { key: "child.name", label: "Name" }, marks: strong },
+            { type: "text", text: " " },
+            { type: "field", attrs: { key: "words.parent", label: "Parent's feedback" }, marks: [{ type: "bold" }] },
+            { type: "text", text: " " },
+            { type: "field", attrs: { key: "card.number", label: "Card number" }, marks: [{ type: "italic" }] },
+          ],
+        },
+      ],
+    };
+    const filled = fillLayout(body, AARAV);
+    expect(filled.content[0]!.content).toEqual([
+      { type: "text", text: "Aarav Sharma", marks: strong },
+      { type: "text", text: " " },
+      { type: "text", text: FILL_WORDS.none, marks: [{ type: "bold" }, { type: "italic" }] },
+      { type: "text", text: " " },
+      // Already in italics: not twice.
+      { type: "text", text: FILL_WORDS.onIssue, marks: [{ type: "italic" }] },
+    ]);
+    expect(checkDocumentBody(filled)).toMatchObject({ ok: true });
+  });
 });

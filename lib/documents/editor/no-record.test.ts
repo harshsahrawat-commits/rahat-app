@@ -28,4 +28,19 @@ describe("noRecordDecorations", () => {
       .map((d) => doc.textBetween(d.from, d.to));
     expect(greyed).toEqual([FILL_WORDS.none, FILL_WORDS.onIssue]);
   });
+
+  it("finds them inside italic words they joined, and keeps any bold the chip had", () => {
+    const doc = PmNode.fromJSON(documentSchema(), {
+      type: "doc",
+      content: [
+        // An italic label and the italic filled words become one run of text.
+        { type: "paragraph", content: [italic(`Parent's feedback: ${FILL_WORDS.none}`)] },
+        { type: "paragraph", content: [{ type: "text", text: FILL_WORDS.onIssue, marks: [{ type: "bold" }, { type: "italic" }] }] },
+      ],
+    });
+    const greyed = noRecordDecorations(doc)
+      .find()
+      .map((d) => doc.textBetween(d.from, d.to));
+    expect(greyed).toEqual([FILL_WORDS.none, FILL_WORDS.onIssue]);
+  });
 });
