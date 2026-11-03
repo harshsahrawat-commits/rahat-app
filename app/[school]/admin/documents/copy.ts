@@ -6,7 +6,7 @@
  */
 
 import type { LetterheadPreset } from "@/lib/documents/look";
-import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
+import { SCHOOL_DOCUMENT_KIND_NAMES } from "@/lib/documents/school-documents";
 
 /** Nothing here names a Class or a Section, so the words need none of the school's own. */
 export function documentsCopy() {
@@ -175,7 +175,7 @@ export function documentsCopy() {
     intro:
       "Certificates, letters, circulars and forms your school already uses. Show Rahat one, and Rahat rebuilds it here in your format, with the child's and the school's details in their places, for you to check before it is used.",
     none: "None yet. Show Rahat a certificate, a letter or a form your school uses.",
-    kinds: { certificate: "Certificate", letter: "Letter", circular: "Circular", form: "Form", other: "Something else" } satisfies Record<SchoolDocumentKind, string>,
+    kinds: SCHOOL_DOCUMENT_KIND_NAMES,
     inUse: (date: string) => `In use since ${date}`,
     draftWaiting: (date: string) => `Changes started on ${date}, not in use yet`,
     notInUse: "Not in use yet",

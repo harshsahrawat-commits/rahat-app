@@ -2,8 +2,10 @@
 
 /**
  * The Workspace on the staff side (docs/documents-plan.md; the documents'
- * core brief, pull request 2): a member of staff makes a Rahat document,
- * saves it under the lock with the version check, shares it by name, comments,
+ * core brief, pull request 2): a member of staff makes a Rahat document
+ * (blank, from a template, or from one of the school's documents in use,
+ * filled in for a child they choose: the owner's answer 2a of 3 November
+ * 2026), saves it under the lock with the version check, shares it by name, comments,
  * deletes and restores it, uploads files into their Workspace and opens them;
  * the admin hands a leaver's documents to a successor. The Workspace and the
  * document page call them (app/[school]/workspace, pull request 4); the
@@ -66,10 +68,17 @@ import {
   type ShareAccess,
   type UploadType,
 } from "@/lib/documents/rules";
-import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
+import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { listVersions, readDocument, readVersion, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
 import { WORD_TYPE } from "@/lib/documents/reading/kinds";
+import type { Place } from "@/app/[school]/students/place";
+import { searchChildren } from "@/app/[school]/students/read";
+import { todayInIndia } from "@/lib/attendance/register";
+import { readCardRecords, readChildRecords, readSchoolRecords } from "@/lib/documents/card-records";
+import { layoutNeeds } from "@/lib/documents/fields";
+import { fillLayout } from "@/lib/documents/fill";
+import { readDocumentLayout } from "@/lib/documents/layouts";
 import { readWord } from "@/lib/documents/reading/word";
 
 const words = DOCUMENTS_WORDS;
@@ -200,6 +209,113 @@ export async function createWorkspaceDocumentFromTemplate(slug: string, input: {
   const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title: view.title, body: view.body ?? undefined }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { from_template: input.templateId });
+  refreshWorkspace();
+  return made;
+}
+
+/** A child New document can fill one of the school's documents for: who they are and where they are today. */
+export type FormatChild = { id: string; name: string; admissionNo: string | null; where: string };
+
+/** Where a child is today, in a few words beside their name. */
+function whereToday(place: Place): string {
+  const where = WORKSPACE_WORDS.fromFormat.where;
+  if (place.kind === "never") return where.never;
+  if (place.kind === "in") return place.label;
+  return place.kind === "joins" ? where.joins(place.label) : where.last(place.label);
+}
+
+/**
+ * Children to fill one of the school's documents for, by name or admission
+ * number (the Students page's own search, app/[school]/students/read.ts),
+ * read as the person: every member of staff finds the school's children,
+ * as on the Students page.
+ */
+export async function workspaceChildSearch(
+  slug: string,
+  input: { q: string },
+): Promise<{ ok: true; children: FormatChild[]; more: boolean } | Failure> {
+  const q = String(input?.q ?? "").trim();
+  if (q.length < 2 || q.length > 80) return { ok: true, children: [], more: false };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  try {
+    const found = await searchChildren(g.actor, q, todayInIndia());
+    return {
+      ok: true,
+      children: found.children.map((c) => ({ id: c.id, name: c.name, admissionNo: c.admissionNo, where: whereToday(c.place) })),
+      more: found.more,
+    };
+  } catch (error) {
+    console.error("[documents] searching children failed:", error);
+    return failed("try_again");
+  }
+}
+
+/**
+ * New document from one of the school's documents in use (the owner's
+ * answer 2a of 3 November 2026): a new document in the person's own
+ * Workspace, the school's page filled in from Rahat's records. A page about
+ * a child is filled for the child chosen, as they stand today, or for the
+ * term chosen when the page names a term's records (a transfer certificate's
+ * attendance); a page naming no child, with the school's own records.
+ *
+ * Everything is read as the person, so each sees only what they may already
+ * see: a date of birth or a parent's name the access rule keeps from them
+ * comes back empty and prints "No record yet", as does a record Rahat does
+ * not keep, for them to fill in; the number and date of issue say "Given
+ * when issued" (issuing is pull request 10). Answers the new document's id.
+ */
+export async function createWorkspaceDocumentFromFormat(
+  slug: string,
+  input: { layoutId: string; studentId?: string | null; termId?: string | null },
+): Promise<{ ok: true; value: string } | Failure> {
+  const fw = words.format;
+  if (!isUuid(input?.layoutId)) return { ok: false, error: fw.gone };
+  const studentId = input.studentId ? String(input.studentId).toLowerCase() : null;
+  const termId = input.termId ? String(input.termId).toLowerCase() : null;
+  if (studentId !== null && !isUuid(studentId)) return { ok: false, error: fw.childGone };
+  if (termId !== null && !isUuid(termId)) return { ok: false, error: fw.term };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  const db = g.actor.supabase;
+  const schoolId = g.actor.schoolId;
+  const today = todayInIndia();
+  let layout;
+  try {
+    layout = await readDocumentLayout(db, schoolId, input.layoutId.toLowerCase());
+  } catch (error) {
+    console.error("[documents] reading the school's document failed:", error);
+    return failed("try_again");
+  }
+  // Only a version in use: the admin reads drafts too, and a draft is not yet the school's.
+  if (!layout || layout.status !== "active") return { ok: false, error: fw.gone };
+  const needs = layoutNeeds(layout.body);
+  if (needs.child && !studentId) return { ok: false, error: fw.child };
+  if (needs.term && !termId) return { ok: false, error: fw.term };
+  let records;
+  try {
+    records = needs.term
+      ? await readCardRecords(db, schoolId, { studentId: studentId!, termId: termId!, today })
+      : needs.child
+        ? await readChildRecords(db, schoolId, { studentId: studentId!, today })
+        : await readSchoolRecords(db, schoolId, today);
+  } catch (error) {
+    console.error("[documents] reading the records failed:", error);
+    return failed("try_again");
+  }
+  if (!records) return { ok: false, error: fw.noPlace };
+  const body = bodyToSave(fillLayout(layout.body, records));
+  if (!body.ok) return body;
+  const child = needs.child ? (records.values["child.name"] ?? null) : null;
+  const title = cleanText(fw.title(layout.name, child), TITLE_MAX) ?? cleanText(layout.name, TITLE_MAX)!;
+  const made = answer(await createDocument(db, { schoolId, title, body: body.body }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", {
+    from_school_document: layout.id,
+    ...(needs.child ? { student_id: studentId } : {}),
+    ...(needs.term ? { term_id: termId } : {}),
+  });
   refreshWorkspace();
   return made;
 }

@@ -12540,7 +12540,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff has a Workspace; row-level security shows each person only their own documents and those shared with them (document_access(), migration 20261101200000)",
-     "at": "app/[school]/workspace/page.tsx:39",
+     "at": "app/[school]/workspace/page.tsx:43",
      "text": "const actor = await staffForPage(school);"
     }
    ],

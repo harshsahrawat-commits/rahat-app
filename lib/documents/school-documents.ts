@@ -23,6 +23,15 @@ export function isSchoolDocumentKind(kind: unknown): kind is SchoolDocumentKind 
   return typeof kind === "string" && (SCHOOL_DOCUMENT_KINDS as readonly string[]).includes(kind);
 }
 
+/** Each kind as the screens name it: School set-up, and New document in the Workspace. */
+export const SCHOOL_DOCUMENT_KIND_NAMES = {
+  certificate: "Certificate",
+  letter: "Letter",
+  circular: "Circular",
+  form: "Form",
+  other: "Something else",
+} as const satisfies Record<SchoolDocumentKind, string>;
+
 /** A layout's name, as the database keeps it (document_layouts_name_check). */
 export const DOCUMENT_NAME_MAX = 100;
 

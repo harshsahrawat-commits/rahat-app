@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { dayInWords, readDocumentLayout, readLayout, readLayoutBodies, readReportCardLayouts, readSchoolDocuments } from "./layouts";
+import { dayInWords, readDocumentLayout, readLayout, readLayoutBodies, readReportCardLayouts, readSchoolDocuments, readSchoolFormats } from "./layouts";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const db = (responses: MockResponses) => createMockSupabase({ responses });
@@ -134,5 +134,36 @@ describe("the school's other documents", () => {
 
   it("throws when the read fails, rather than showing no documents", async () => {
     await expect(readSchoolDocuments(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
+  });
+});
+
+describe("the school's documents New document offers", () => {
+  const chip = (key: string) => ({ type: "paragraph", content: [{ type: "field", attrs: { key } }] });
+  const page = (...keys: string[]) => ({ type: "doc", content: keys.map(chip) });
+
+  it("lists the versions in use by name, each with what its page needs: a child, a term, or neither", async () => {
+    const client = db({
+      "document_layouts.select": {
+        data: [
+          { id: "t1", kind: "certificate", name: "Transfer certificate", body: page("child.name", "attendance.present") },
+          { id: "c1", kind: "circular", name: "Annual Day circular", body: page("card.today", "card.principal") },
+          { id: "b1", kind: "certificate", name: "Bonafide certificate", body: page("child.name", "card.number") },
+          { id: "r1", kind: "report_card", name: "Middle stage", body: page("child.name") },
+        ],
+      },
+    });
+    expect(await readSchoolFormats(client as never, SCHOOL)).toEqual([
+      { id: "c1", kind: "circular", name: "Annual Day circular", needs: { child: false, term: false } },
+      { id: "b1", kind: "certificate", name: "Bonafide certificate", needs: { child: true, term: false } },
+      { id: "t1", kind: "certificate", name: "Transfer certificate", needs: { child: true, term: true } },
+    ]);
+    const calls = client.callsFor("document_layouts");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["status", "active"] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "in", args: ["kind", ["certificate", "letter", "circular", "form", "other"]] }));
+  });
+
+  it("throws when the read fails, rather than offering none", async () => {
+    await expect(readSchoolFormats(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
   });
 });

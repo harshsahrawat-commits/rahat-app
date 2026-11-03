@@ -4,7 +4,9 @@
  * version in use, a draft of changes not yet in use, and every version the
  * school has had (document_layouts, one row per version; decision 7). The
  * school's other documents ("Show Rahat your document") are read the same
- * way, each one a kind and a name with its versions.
+ * way, each one a kind and a name with its versions, and those in use are
+ * offered to everyone on staff by New document in the Workspace
+ * (readSchoolFormats, the owner's answer 2a of 3 November 2026).
  *
  * Read through the person's own client: the database shows the admin every
  * version and other staff only the ones in use.
@@ -14,6 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { readUnplaced, type Unplaced } from "./example-layout";
+import { layoutNeeds } from "./fields";
 import { HPC_STAGE_INFO, HPC_STAGES, stageNamed, type HpcStage } from "./hpc";
 import { isSchoolDocumentKind, SCHOOL_DOCUMENT_KINDS, type SchoolDocumentKind } from "./school-documents";
 
@@ -155,6 +158,31 @@ export async function readSchoolDocuments(db: Db, schoolId: string): Promise<Sch
     found.set(key, doc);
   }
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name, "en") || a.kind.localeCompare(b.kind));
+}
+
+/**
+ * One of the school's documents in use, as New document in the Workspace
+ * offers it to everyone on staff (the owner's answer 2a of 3 November 2026):
+ * its kind and name, and what its page needs before Rahat can fill it, a
+ * child, a term, or neither.
+ */
+export type SchoolFormat = { id: string; kind: SchoolDocumentKind; name: string; needs: { child: boolean; term: boolean } };
+
+/** The school's documents in use, by name, read as the person (staff read only the versions in use). A failed read throws. */
+export async function readSchoolFormats(db: Db, schoolId: string): Promise<SchoolFormat[]> {
+  const rows =
+    readData(
+      await db
+        .from("document_layouts")
+        .select("id, kind, name, body")
+        .eq("school_id", schoolId)
+        .in("kind", [...SCHOOL_DOCUMENT_KINDS])
+        .eq("status", "active"),
+    ) ?? [];
+  return rows
+    .filter((r) => isSchoolDocumentKind(r.kind))
+    .map((r) => ({ id: r.id, kind: r.kind as SchoolDocumentKind, name: r.name, needs: layoutNeeds(r.body) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en") || a.kind.localeCompare(b.kind));
 }
 
 export type DocumentOpened = LayoutVersion & {

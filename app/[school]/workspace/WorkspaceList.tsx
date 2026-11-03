@@ -10,18 +10,31 @@
  * Upload files, or files dropped on the list, go into My documents
  * (useUploads.ts, pull request 6). When the person has templates (their own
  * or shared with them), New document asks first: a blank page or one of
- * them (the owner's answer 3a, 2 November 2026; pull request 7).
+ * them (the owner's answer 3a, 2 November 2026; pull request 7). It offers
+ * the school's documents in use too, to everyone on staff (the owner's
+ * answer 2a, 3 November 2026): one naming no child is made at once; one
+ * about a child asks which child first (FormatStart.tsx).
  */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 import { File, FileImage, FileSpreadsheet, FileText, Pencil, Plus, Presentation, Search, Upload } from "lucide-react";
-import { createWorkspaceDocument, createWorkspaceDocumentFromTemplate, deleteWorkspaceDocument, restoreWorkspaceDocument } from "@/app/actions/documents";
+import {
+  createWorkspaceDocument,
+  createWorkspaceDocumentFromFormat,
+  createWorkspaceDocumentFromTemplate,
+  deleteWorkspaceDocument,
+  restoreWorkspaceDocument,
+} from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
+import type { CardTermChoice } from "@/lib/documents/card-records";
+import type { SchoolFormat } from "@/lib/documents/layouts";
+import { SCHOOL_DOCUMENT_KIND_NAMES } from "@/lib/documents/school-documents";
 import { UPLOAD_ACCEPT } from "@/lib/documents/rules";
 import { FILE_WORDS, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { findRows, tabHref, WORKSPACE_TABS, type WorkspaceRow, type WorkspaceTab } from "@/lib/documents/workspace-view";
+import FormatStart from "./FormatStart";
 import { useUploads } from "./useUploads";
 
 const CHOICE =
@@ -39,17 +52,24 @@ export default function WorkspaceList({
   counts,
   rows,
   templates = [],
+  formats = [],
+  terms = { terms: [], first: null },
 }: {
   school: string;
   tab: WorkspaceTab;
   counts: Record<WorkspaceTab, number>;
   rows: WorkspaceRow[];
   templates?: TemplateChoice[];
+  /** The school's documents in use, for New document (the owner's answer 2a). */
+  formats?: SchoolFormat[];
+  /** The current session's terms, for a school document that names a term's records. */
+  terms?: { terms: CardTermChoice[]; first: string | null };
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
   const [making, setMaking] = useState<string | false>(false);
   const [choosing, setChoosing] = useState(false);
+  const [format, setFormat] = useState<SchoolFormat | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,13 +96,15 @@ export default function WorkspaceList({
     void uploads.upload(Array.from(e.dataTransfer.files));
   }
 
-  /** A blank page, or a new document from one of the person's templates. */
-  async function makeDocument(templateId: string | null = null) {
+  /** A blank page, a new document from one of the person's templates, or one from a school document that names no child. */
+  async function makeDocument(templateId: string | null = null, fromFormat = false) {
     setMaking(templateId ?? "blank");
     setError(null);
-    const made = templateId
-      ? await createWorkspaceDocumentFromTemplate(school, { templateId })
-      : await createWorkspaceDocument(school, { title: w.untitled });
+    const made = fromFormat
+      ? await createWorkspaceDocumentFromFormat(school, { layoutId: templateId! })
+      : templateId
+        ? await createWorkspaceDocumentFromTemplate(school, { templateId })
+        : await createWorkspaceDocument(school, { title: w.untitled });
     if (made.ok) {
       router.push(`/${school}/workspace/${made.value}`);
       return;
@@ -101,6 +123,8 @@ export default function WorkspaceList({
   }
 
   const peopleColumn = tab === "mine" ? w.columns.sharedWith : w.columns.owner;
+  // New document asks where to start when there is more than a blank page to offer.
+  const offers = templates.length > 0 || formats.length > 0;
 
   return (
     <div
@@ -165,10 +189,10 @@ export default function WorkspaceList({
           </Button>
           <Button
             type="button"
-            onClick={() => (templates.length > 0 ? setChoosing((c) => !c) : void makeDocument())}
+            onClick={() => (offers ? setChoosing((c) => !c) : void makeDocument())}
             busy={making === "blank" && !choosing}
-            aria-expanded={templates.length > 0 ? choosing : undefined}
-            aria-controls={templates.length > 0 ? "new-document-from" : undefined}
+            aria-expanded={offers ? choosing : undefined}
+            aria-controls={offers ? "new-document-from" : undefined}
             className="gap-2"
           >
             <Plus aria-hidden="true" className="size-5" />
@@ -177,7 +201,7 @@ export default function WorkspaceList({
         </div>
       </div>
 
-      {choosing && templates.length > 0 ? (
+      {choosing && offers ? (
         <section id="new-document-from" aria-labelledby="new-document-from-title" className="mt-4 rounded-md border border-edge bg-bg p-5">
           <h2 id="new-document-from-title" className="text-[17px] font-semibold text-text">
             {w.startFrom}
@@ -190,18 +214,60 @@ export default function WorkspaceList({
                 <span className="font-medium">{w.blankPage}</span>
               </button>
             </li>
-            {templates.map((t) => (
-              <li key={t.id}>
-                <button type="button" onClick={() => void makeDocument(t.id)} aria-busy={making === t.id} className={CHOICE}>
-                  <FileText aria-hidden="true" className="size-5 shrink-0 text-primary" />
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{t.title}</span>
-                    <span className="block text-[14px] text-muted">{t.owner ? w.theirTemplate(t.owner) : w.yourTemplate}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
           </ul>
+          {templates.length > 0 ? (
+            <>
+              <h3 className="mt-5 text-[15px] font-medium text-muted">{w.templates}</h3>
+              <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                {templates.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" onClick={() => void makeDocument(t.id)} aria-busy={making === t.id} className={CHOICE}>
+                      <FileText aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{t.title}</span>
+                        <span className="block text-[14px] text-muted">{t.owner ? w.theirTemplate(t.owner) : w.yourTemplate}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {formats.length > 0 ? (
+            <>
+              <h3 className="mt-5 text-[15px] font-medium text-muted">{w.schoolDocuments}</h3>
+              <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                {formats.map((f) => (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      onClick={() => (f.needs.child ? setFormat(f) : void makeDocument(f.id, true))}
+                      aria-busy={making === f.id}
+                      aria-pressed={f.needs.child ? format?.id === f.id : undefined}
+                      className={`${CHOICE} aria-pressed:border-text`}
+                    >
+                      <FileText aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{f.name}</span>
+                        <span className="block text-[14px] text-muted">{SCHOOL_DOCUMENT_KIND_NAMES[f.kind]}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {format ? (
+                <FormatStart
+                  // A new choice starts with no child chosen.
+                  key={format.id}
+                  school={school}
+                  format={format}
+                  terms={terms.terms}
+                  firstTerm={terms.first}
+                  onCancel={() => setFormat(null)}
+                />
+              ) : null}
+            </>
+          ) : null}
         </section>
       ) : null}
 

@@ -168,6 +168,9 @@ describe("reading one of the school's other documents", () => {
     expect(prompt).toContain('"studying in Class" is child.class');
     expect(prompt).toContain('"Date of admission" is child.joined');
     expect(prompt).toContain("any other date line, such as \"Date:\" or \"Dated\", is card.today");
+    // A date a parent or child writes when signing stays empty (#519: a consent form's signature date was filled with today's).
+    expect(prompt).toContain("except a date beside a parent's or a child's signature, which they write themselves when they sign, so it stays empty");
+    expect(SYSTEM_PROMPT).not.toContain("beside a parent's or a child's signature");
   });
 
   it("makes one call on the documents' model and effort with the kind's instructions", async () => {
