@@ -35,6 +35,8 @@ export type ChildDocumentRow = {
   replaces: string | null;
   /** The number of the correction that replaced it. */
   replacedBy: string | null;
+  /** A report card's term, by its name ("Term II"); null for any other document. */
+  term: string | null;
 };
 
 export type ChildDocuments = {
@@ -54,6 +56,7 @@ export function toChildDocuments(rows: readonly DocumentsRpcRow[]): ChildDocumen
         shownAt: r.shown_at,
         replaces: r.replaces ?? null,
         replacedBy: r.replaced_by ?? null,
+        term: r.term ?? null,
       })),
     ),
   };

@@ -16170,7 +16170,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Send to the principal is the Class teacher's; release after the PTM shows a printed card to the confirmed family", async () => {
+    it("Send to the principal is the Class teacher's", async () => {
       await inTx(async (as) => {
         await as(null);
         await prefix();
@@ -16191,43 +16191,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select close_issue_request($1)", [req])).toBe("no error");
         await as(TPRI);
         expect(one(await client.query<{ id: string }>(SEND, [s.secPriA, "Report cards for 3-A, again", null])).id).not.toBe(req);
-
-        // The principal issues 3-A's card for stuPriA and 7-A's for stuSec; one more for stuPriA stays unprinted.
-        await as(P1);
-        const card = await start();
-        const other = await start({ student: s.stuSec });
-        const unprinted = await start({ title: "Report card, Term 2" });
-        await as(null);
-        await print(card.id);
-        await print(other.id);
-        const parentSees = async (uid: string, student: string) => {
-          await as(uid);
-          return client.query<{ number: string; storage_path: string; replaced_by: string | null }>(
-            "select number, storage_path, replaced_by from parent_child_documents($1)",
-            [student],
-          );
-        };
-        expect((await parentSees(GPAR, s.stuPriA)).rowCount).toBe(0);
-        await as(TSEC);
-        expect(await hintFrom("select release_section_report_cards($1)", [s.secPriA])).toBe("documents_not_class_teacher");
-        await as(TPRI);
-        expect(one(await client.query<{ n: number }>("select release_section_report_cards($1) as n", [s.secPriA])).n).toBe(1);
-        expect(one(await client.query<{ n: number }>("select release_section_report_cards($1) as n", [s.secPriA])).n).toBe(0);
-        const seen = await parentSees(GPAR, s.stuPriA);
-        expect(seen.rows).toEqual([{ number: card.number, storage_path: expect.stringMatching(new RegExp(`^${S1}/issued/`)), replaced_by: null }]);
-        // Another child's family, an unconfirmed link, and a child of a Section not released see nothing.
-        expect((await parentSees(GPAR, s.stuSec)).rowCount).toBe(0);
-        expect((await parentSees(GPAR3, s.stuSec)).rowCount).toBe(0);
-        expect((await parentSees(GPAR2, s.stuPriA)).rowCount).toBe(0);
-        await as(null);
-        const flags = await client.query<{ id: string; released: boolean }>(
-          "select id, family_visible_from is not null as released from issued_documents where id in ($1, $2, $3) order by number",
-          [card.id, other.id, unprinted.id],
-        );
-        expect(Object.fromEntries(flags.rows.map((r) => [r.id, r.released]))).toEqual({ [card.id]: true, [other.id]: false, [unprinted.id]: false });
-        expect(one(await client.query<{ n: number }>("select count(*)::int as n from events where action = 'report_cards.released' and entity_id = $1", [s.secPriA])).n).toBe(1);
-        // Released once, for good.
-        expect((await attempt("update issued_documents set family_visible_from = null where id = $1", [card.id]))?.hint).toBe("documents_issue");
       });
     });
 
@@ -16957,6 +16920,183 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("update issued_documents set term_id = $2 where id = $1", [unprinted.id, t2]))?.hint).toBe("documents_issue");
         });
       });
+
+      describe("shown to the families with the remarks (20261103200000)", () => {
+        const SHARE = "select shared_remarks, shown_cards from share_with_families($1, $2)";
+        const TO_SHOW = "select term_id::text as term_id, term_name, cards from report_cards_to_show($1)";
+        /** Inside inTx, signed in: what the person's tap would show, term by term. */
+        const toShow = async (section: string) =>
+          (await client.query<{ term_id: string; term_name: string; cards: number }>(TO_SHOW, [section])).rows.map((r) => [r.term_id, r.cards]);
+        type As = (uid: string | null) => Promise<void>;
+        /** Inside inTx: the child's documents a parent's family sees. */
+        const parentSees = async (as: As, uid: string, student: string) => {
+          await as(uid);
+          return (
+            await client.query<{ number: string; storage_path: string; replaces: string | null; replaced_by: string | null; term: string | null }>(
+              "select number, storage_path, replaces, replaced_by, term from parent_child_documents($1)",
+              [student],
+            )
+          ).rows;
+        };
+        /** On the owner connection inside inTx: whether the families see an issue. */
+        const shown = async (issue: string) =>
+          one(await client.query<{ v: boolean }>("select family_visible_from is not null as v from issued_documents where id = $1", [issue])).v;
+
+        it("the Class teacher's tap shares the remarks and shows the term's printed cards, each child's newest, to the confirmed family only", async () => {
+          await inTx(async (as) => {
+            const { t1, t2, other } = await cardTerms();
+            await prefix();
+            await makeClassTeacher(TPRI, s.secPriA);
+            const termName = one(await client.query<{ name: string }>("select name from session_terms where id = $1", [t1])).name;
+            // 3-A's card for stuPriA, issued and then issued again (the first is replaced before the families see it);
+            // 3-B's for stuPriB; a Term B card for stuPriA left unprinted.
+            await as(P1);
+            const first = one(await client.query<{ id: string; number: string }>(START_T, startT(t1)));
+            const priB = one(await client.query<{ id: string; number: string }>(START_T, startT(t1, { student: s.stuPriB })));
+            const later = one(await client.query<{ id: string; number: string }>(START_T, startT(t2)));
+            await as(null);
+            await print(first.id);
+            await print(priB.id);
+            await as(P1);
+            const second = one(await client.query<{ id: string; number: string }>(START_T, startT(t1, { replaces: first.id })));
+            await as(null);
+            await print(second.id);
+            const openRemarks = one(
+              await client.query<{ n: number }>(
+                `select count(*)::int as n from remarks r where r.school_id = $1 and r.shared_at is null
+                   and r.student_id in (select e.student_id from enrollments e where e.section_id = $2
+                     and e.valid_from <= (now() at time zone 'Asia/Kolkata')::date
+                     and (e.valid_to is null or e.valid_to >= (now() at time zone 'Asia/Kolkata')::date))`,
+                [S1, s.secPriA],
+              ),
+            ).n;
+
+            // Nothing reaches the family before the tap, and printing alone shows nothing.
+            expect(await parentSees(as, GPAR, s.stuPriA)).toEqual([]);
+            // Her screen counts one card for the term: the newest; anyone else's counts nothing.
+            await as(TPRI);
+            expect(await toShow(s.secPriA)).toEqual([[t1, 1]]);
+            for (const uid of [TSEC, P1, ADM, P2, GPAR]) {
+              await as(uid);
+              expect(await toShow(s.secPriA), uid).toEqual([]);
+            }
+            // Only the Section's Class teacher taps, and only for a term of the current session.
+            for (const uid of [TSEC, P1, ADM, P2, GPAR]) {
+              await as(uid);
+              expect(await hintFrom(SHARE, [s.secPriA, t1]), uid).toBe("remark_not_class_teacher");
+            }
+            await as(TPRI);
+            expect(await hintFrom(SHARE, [s.secPriB, t1])).toBe("remark_not_class_teacher");
+            expect(await hintFrom(SHARE, [s.secPriA, other])).toBe("report_card_term");
+            expect(await hintFrom(SHARE, [s.secPriA, randomUUID()])).toBe("report_card_term");
+
+            // The tap: the remarks and the term's card, both at once.
+            await as(TPRI);
+            expect(one(await client.query(SHARE, [s.secPriA, t1]))).toEqual({ shared_remarks: openRemarks, shown_cards: 1 });
+            expect(await parentSees(as, GPAR, s.stuPriA)).toEqual([
+              { number: second.number, storage_path: expect.stringMatching(new RegExp(`^${S1}/issued/`)), replaces: null, replaced_by: null, term: termName },
+            ]);
+            await as(null);
+            expect(await shown(first.id)).toBe(false);
+            expect(await shown(priB.id)).toBe(false);
+            expect(await shown(later.id)).toBe(false);
+            // Another Section's child, an unconfirmed link and another child's family see nothing.
+            expect(await parentSees(as, GPAR2, s.stuPriB)).toEqual([]);
+            expect(await parentSees(as, GPAR3, s.stuSec)).toEqual([]);
+            expect(await parentSees(as, GPAR2, s.stuPriA)).toEqual([]);
+            // One ledger line naming the term, and the release recorded once.
+            await as(null);
+            const ledger = await client.query<{ payload: { count: number; term: string } }>(
+              "select payload from events where action = 'report_cards.released' and entity_id = $1",
+              [s.secPriA],
+            );
+            expect(ledger.rows.map((r) => r.payload)).toEqual([{ count: 1, term: t1 }]);
+            await as(TPRI);
+            expect(one(await client.query(SHARE, [s.secPriA, t1]))).toEqual({ shared_remarks: 0, shown_cards: 0 });
+            expect(await toShow(s.secPriA)).toEqual([]);
+            await as(null);
+            expect((await client.query("select id from events where action = 'report_cards.released' and entity_id = $1", [s.secPriA])).rowCount).toBe(1);
+            // Shown once, for good.
+            expect((await attempt("update issued_documents set family_visible_from = null where id = $1", [second.id]))?.hint).toBe("documents_issue");
+          });
+        });
+
+        it("a card printed later for a released term shows at once, so does one replacing a card the family saw; another term waits for its own tap", async () => {
+          await inTx(async (as) => {
+            const { t1, t2 } = await cardTerms();
+            await prefix();
+            await makeClassTeacher(TPRI, s.secPriA);
+            await as(P1);
+            const first = one(await client.query<{ id: string; number: string }>(START_T, startT(t1)));
+            await as(null);
+            await print(first.id);
+            await as(TPRI);
+            expect(one(await client.query(SHARE, [s.secPriA, t1])).shown_cards).toBe(1);
+            // Issued again after the tap: the family has it at once, beside the one it replaces.
+            await as(P1);
+            const again = one(await client.query<{ id: string; number: string }>(START_T, startT(t1, { replaces: first.id })));
+            await as(null);
+            expect(await shown(again.id)).toBe(false);
+            await print(again.id);
+            expect(await shown(again.id)).toBe(true);
+            expect((await parentSees(as, GPAR, s.stuPriA)).map((d) => [d.number, d.replaces, d.replaced_by])).toEqual([
+              [again.number, first.number, null],
+              [first.number, null, again.number],
+            ]);
+            // With no release for the Section (as if the child had moved), a card replacing one the family saw still shows.
+            await as(null);
+            await client.query("delete from report_card_releases where section_id = $1", [s.secPriA]);
+            await as(P1);
+            const third = one(await client.query<{ id: string }>(START_T, startT(t1, { replaces: again.id })));
+            await as(null);
+            await print(third.id);
+            expect(await shown(third.id)).toBe(true);
+            // Another term's card waits for its own tap, which can go without remarks; with no term, no card goes.
+            await as(P1);
+            const termB = one(await client.query<{ id: string }>(START_T, startT(t2)));
+            await as(null);
+            await print(termB.id);
+            expect(await shown(termB.id)).toBe(false);
+            await as(TPRI);
+            expect(await toShow(s.secPriA)).toEqual([[t2, 1]]);
+            expect(one(await client.query(SHARE, [s.secPriA, null]))).toEqual({ shared_remarks: 0, shown_cards: 0 });
+            await as(null);
+            expect(await shown(termB.id)).toBe(false);
+            await as(TPRI);
+            expect(one(await client.query(SHARE, [s.secPriA, t2]))).toEqual({ shared_remarks: 0, shown_cards: 1 });
+            await as(null);
+            expect(await shown(termB.id)).toBe(true);
+          });
+        });
+
+        it("the school's staff read which Sections' cards were shown; nobody writes it directly", async () => {
+          await inTx(async (as) => {
+            const { t1 } = await cardTerms();
+            await prefix();
+            await makeClassTeacher(TPRI, s.secPriA);
+            await as(P1);
+            const card = one(await client.query<{ id: string }>(START_T, startT(t1)));
+            await as(null);
+            await print(card.id);
+            await as(TPRI);
+            await client.query(SHARE, [s.secPriA, t1]);
+            for (const [uid, n] of [[TPRI, 1], [TSEC, 1], [P1, 1], [ADM, 1], [P2, 0], [GPAR, 0]] as const) {
+              await as(uid);
+              expect((await client.query("select section_id, term_id from report_card_releases")).rowCount, uid).toBe(n);
+            }
+            for (const uid of [TPRI, P1, ADM]) {
+              await as(uid);
+              for (const [sql, params] of [
+                ["insert into report_card_releases (school_id, section_id, term_id) values ($1, $2, $3)", [S1, s.secPriB, t1]],
+                ["update report_card_releases set released_at = now() where section_id = $1", [s.secPriA]],
+                ["delete from report_card_releases where section_id = $1", [s.secPriA]],
+              ] as const) {
+                expect((await attempt(sql, [...params]))?.code, `${uid} ${sql}`).toBe("42501");
+              }
+            }
+          });
+        });
+      });
     });
 
     it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
@@ -16988,7 +17128,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "start_issue(uuid,text,text,uuid,uuid,uuid,uuid,text,uuid)",
         "send_for_issue(uuid,text,text,text)",
         "close_issue_request(uuid)",
-        "release_section_report_cards(uuid)",
         "create_document_from_layout(uuid,uuid,uuid,text,jsonb)",
         "release_issued_document(uuid)",
         "send_document_to_be_issued(uuid,text,uuid,text,text)",
@@ -16999,6 +17138,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "write_report_card_entry(uuid,uuid,text,text)",
         "send_report_cards(uuid,uuid,uuid[],text)",
         "send_back_report_card(uuid,text)",
+        "share_with_families(uuid,uuid)",
+        "report_cards_to_show(uuid)",
       ];
       const serverOnly = [
         "record_server_file(uuid,uuid,text,text,bigint,text,text,uuid)",

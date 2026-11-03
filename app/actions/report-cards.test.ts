@@ -107,10 +107,10 @@ describe("sendReportCards", () => {
 describe("issueReportCard", () => {
   it("issues as the person who is signed in, today in India, and answers the number and the card it replaced", async () => {
     const supabase = setup();
-    mockIssueCard.mockResolvedValue({ ok: true, issueId: id(9), number: "DPS/RC/2026-27/0002", replaced: "DPS/RC/2026-27/0001" });
+    mockIssueCard.mockResolvedValue({ ok: true, issueId: id(9), number: "DPS/RC/2026-27/0002", replaced: "DPS/RC/2026-27/0001", shown: false });
     expect(await issueReportCard("sunrise", { sectionId: SECTION.toUpperCase(), studentId: CHILD, termId: TERM })).toEqual({
       ok: true,
-      value: { number: "DPS/RC/2026-27/0002", replaced: "DPS/RC/2026-27/0001" },
+      value: { number: "DPS/RC/2026-27/0002", replaced: "DPS/RC/2026-27/0001", shown: false },
     });
     const [db, input, couldnt] = mockIssueCard.mock.calls[0]!;
     expect(db).toBe(supabase);

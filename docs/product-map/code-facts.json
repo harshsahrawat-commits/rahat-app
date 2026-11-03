@@ -24245,7 +24245,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:58",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:66",
      "from": "screen",
      "targets": [
       "/[school]/remarks"
@@ -24513,12 +24513,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:48",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:50",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:32",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:34",
      "from": "screen"
     },
     {
@@ -24644,8 +24644,8 @@
    ],
    "actions": [
     {
-     "action": "remarks.shareSectionRemarks",
-     "at": "app/[school]/remarks/ShareRemarks.tsx:16",
+     "action": "remarks.shareWithFamilies",
+     "at": "app/[school]/remarks/ShareRemarks.tsx:20",
      "from": "screen"
     },
     {

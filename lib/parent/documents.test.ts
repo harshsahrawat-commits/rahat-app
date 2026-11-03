@@ -13,6 +13,7 @@ const row = (o: Partial<Parameters<typeof toChildDocuments>[0][number]> = {}) =>
   shown_at: "2026-11-03T06:00:00Z",
   replaces: null,
   replaced_by: null,
+  term: null,
   ...o,
 });
 
@@ -30,6 +31,7 @@ describe("toChildDocuments", () => {
           shownAt: "2026-11-03T06:00:00Z",
           replaces: null,
           replacedBy: null,
+          term: null,
         },
       ],
     });

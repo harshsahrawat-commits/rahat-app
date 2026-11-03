@@ -15,10 +15,11 @@
  *      both stand.
  * finish_issue() then marks the child's card issued on its way to the
  * principal (report_card_requests). A family sees a report card after the
- * parent-teacher meeting, in the same tap as the remarks (part c), so
- * nothing here shows it to them; how a corrected card reaches a family who
- * had the earlier one is part c's too (release_issued_document() refuses a
- * report card).
+ * parent-teacher meeting, in the same tap as the remarks (part c,
+ * share_with_families()), so nothing here shows it to them; finish_issue()
+ * shows it at once only when the term's cards were already shared in the
+ * child's Section, or when it replaces a card the family saw. The answer
+ * says which, for the principal's message.
  *
  * Server-only: printing and filing use the secret key (issuing.ts).
  */
@@ -39,7 +40,14 @@ type Db = SupabaseClient<Database>;
 export type CardIssueInput = { schoolId: string; userId: string; sectionId: string; studentId: string; termId: string; today: string };
 
 export type CardIssueOutcome =
-  | { ok: true; issueId: string; number: string; replaced: string | null }
+  | {
+      ok: true;
+      issueId: string;
+      number: string;
+      replaced: string | null;
+      /** Whether the family sees it already; null when that couldn't be read (the card is issued either way). */
+      shown: boolean | null;
+    }
   | { ok: false; error: string };
 
 export const CARD_ISSUE_WORDS = {
@@ -121,5 +129,8 @@ export async function issueReportCard(db: Db, input: CardIssueInput, couldntReac
     couldntReach,
   );
   if (!done.ok) return done;
-  return { ok: true, issueId: done.issue.id, number: done.issue.number, replaced: standing?.number ?? null };
+  const seen = await db.from("issued_documents").select("family_visible_from").eq("school_id", schoolId).eq("id", done.issue.id).maybeSingle();
+  if (seen.error) console.error("[documents/card-issue] reading whether the family sees the card failed:", seen.error);
+  const shown = seen.error || !seen.data ? null : Boolean(seen.data.family_visible_from);
+  return { ok: true, issueId: done.issue.id, number: done.issue.number, replaced: standing?.number ?? null, shown };
 }

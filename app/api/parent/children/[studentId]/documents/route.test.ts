@@ -29,6 +29,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   shown_at: "2026-11-03T06:00:00Z",
   replaces: null,
   replaced_by: null,
+  term: null,
   ...over,
 });
 

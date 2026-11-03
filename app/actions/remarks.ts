@@ -54,6 +54,8 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.shared };
     case "remark_not_class_teacher":
       return { ok: false, error: words.notClassTeacher };
+    case "report_card_term":
+      return { ok: false, error: words.cardTerm };
   }
   if (error.code === "42501") return { ok: false, error: words.notYours };
   console.error(`[remarks] ${where} failed:`, error);
@@ -121,15 +123,26 @@ export async function deleteRemark(slug: string, remarkId: string): Promise<Rema
 
 /**
  * After the parent-teacher meeting, the Class teacher shares every open
- * remark about the children of her Section, by every writer. Answers how many
- * were shared.
+ * remark about the children of her Section, by every writer, and, in the same
+ * tap, shows the families the term's issued report cards (pull request 11,
+ * part c; share_with_families()). Without a term only the remarks go. Answers
+ * how many remarks and cards were shared.
  */
-export async function shareSectionRemarks(slug: string, sectionId: string): Promise<{ ok: true; shared: number } | { ok: false; error: string }> {
+export async function shareWithFamilies(
+  slug: string,
+  sectionId: string,
+  termId: string | null,
+): Promise<{ ok: true; shared: number; shown: number } | { ok: false; error: string }> {
   const g = await gate(slug);
   if (!g.ok) return g;
   if (!isUuid(sectionId)) return { ok: false, error: words.notClassTeacher };
-  const { data, error } = await g.actor.supabase.rpc("share_section_remarks", { p_section: sectionId });
-  if (error) return refusal(error, "share_section_remarks");
+  if (termId !== null && !isUuid(termId)) return { ok: false, error: words.cardTerm };
+  const { data, error } = await g.actor.supabase.rpc(
+    "share_with_families",
+    termId === null ? { p_section: sectionId } : { p_section: sectionId, p_term: termId },
+  );
+  if (error) return refusal(error, "share_with_families");
+  const [counts] = data ?? [];
   revalidatePath("/[school]", "layout");
-  return { ok: true, shared: data ?? 0 };
+  return { ok: true, shared: counts?.shared_remarks ?? 0, shown: counts?.shown_cards ?? 0 };
 }

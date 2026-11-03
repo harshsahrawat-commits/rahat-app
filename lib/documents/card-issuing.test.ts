@@ -82,7 +82,7 @@ describe("standingCard", () => {
 describe("issueReportCard", () => {
   it("fills the card with what was typed and a blank line for an empty place, and prints it under the term", async () => {
     const mock = db();
-    expect(await issueReportCard(mock as unknown as Db, input, COULDNT)).toEqual({ ok: true, issueId: "i1", number: "DPS/RC/2026-27/0001", replaced: null });
+    expect(await issueReportCard(mock as unknown as Db, input, COULDNT)).toEqual({ ok: true, issueId: "i1", number: "DPS/RC/2026-27/0001", replaced: null, shown: false });
     expect(mockLayout).toHaveBeenCalledWith(mock, SCHOOL, 4);
     const [, printed, couldnt] = mockPrint.mock.calls[0]!;
     expect(couldnt).toBe(COULDNT);
@@ -104,6 +104,18 @@ describe("issueReportCard", () => {
     expect(paragraph!.content[2]).toEqual({ type: "text", text: BLANK_LINE });
     // The number waits for the issue, a chip.
     expect(paragraph!.content[3]).toMatchObject({ type: "field", attrs: { key: "card.number" } });
+  });
+
+  it("says whether the family sees the card already, and nothing about it when that can't be read", async () => {
+    // The issue's own row, read after printing, by the column it asks for; the term's cards otherwise.
+    const after = (own: { data?: unknown; error?: unknown }) => (chain: { method: string; args: unknown[] }[]) =>
+      chain.some((c) => c.method === "select" && c.args[0] === "family_visible_from") ? own : { data: [] };
+    const sees = db({ "issued_documents.select": after({ data: { family_visible_from: "2026-11-03T10:00:00Z" } }) });
+    expect(await issueReportCard(sees as unknown as Db, input, COULDNT)).toMatchObject({ ok: true, shown: true });
+    const hidden = db({ "issued_documents.select": after({ data: { family_visible_from: null } }) });
+    expect(await issueReportCard(hidden as unknown as Db, input, COULDNT)).toMatchObject({ ok: true, shown: false });
+    const unread = db({ "issued_documents.select": after({ data: null, error: { message: "boom" } }) });
+    expect(await issueReportCard(unread as unknown as Db, input, COULDNT)).toMatchObject({ ok: true, shown: null });
   });
 
   it("replaces the card standing for the term", async () => {
