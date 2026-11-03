@@ -12567,7 +12567,7 @@
     "On the person's own uploaded Word file: 'Make a Rahat document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open the original'",
     "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'",
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Yes, issue it'",
-    "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download the issued PDF', and for the issuer 'Show it to the family' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('The school's admin sets it in School set-up \u203a Documents'), no current session, someone else editing, nothing on the page, or 'Rahat numbered it \u2026 but couldn't print it, so nothing was issued.'"
+    "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download the issued PDF', and for the issuer 'Show it to the family' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('You can issue once it is set in School set-up \u203a Documents, the school admin's page.'), no current session, someone else editing, nothing on the page, or 'Rahat numbered it \u2026 but couldn't print it, so nothing was issued.'"
    ],
    "actions": [
     {
@@ -12670,7 +12670,7 @@
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:673"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:675"
     },
     {
      "label": "Share, access, Remove",
@@ -12706,7 +12706,7 @@
      "label": "Show it to the family, then Yes, show it",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:530"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:543"
     }
    ],
    "leadsTo": [
@@ -12720,14 +12720,14 @@
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:565",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:567",
      "toNote": "/[school]/workspace/<the copy's id>"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:555",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:557",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -12759,7 +12759,7 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:539",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:530",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     }
    ],
@@ -12921,7 +12921,7 @@
     "'Type the code printed along the bottom of the document, or scan its QR code.'",
     "'Rahat', the heading 'Check a school document', the box 'Code' with 'Twelve letters and numbers, such as K7P2-9QXM-4DHT.' and 'Check', and 'This page shows only who issued the document and when. It never shows anything about the child.'",
     "A narrow column made for a phone first, since most people arrive by scanning the QR; no sign-in",
-    "'That is not a code Rahat gives. A code has twelve letters and numbers, such as K7P2-9QXM-4DHT.' for anything else typed"
+    "'That is not a code Rahat gives. Check the twelve letters and numbers printed along the bottom of the document.' for anything else typed"
    ],
    "actions": [],
    "leadsTo": [

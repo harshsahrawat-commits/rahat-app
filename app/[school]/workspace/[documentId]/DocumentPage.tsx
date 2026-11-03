@@ -435,10 +435,12 @@ export default function DocumentPage({
               {w.share}
             </Button>
           ) : null}
-          {mayIssue && issueStart && mode !== "stopped" && !issuing ? (
+          {/* The button stays while the panel is open, so the row beside the title keeps its place. */}
+          {mayIssue && issueStart && mode !== "stopped" ? (
             <Button
               type="button"
               variant="secondary"
+              aria-expanded={issuing}
               onClick={() => {
                 setIssuing(true);
                 setLooking(null);
@@ -524,9 +526,20 @@ export default function DocumentPage({
               {entry.studentId ? ` ${entry.shownToFamily ? ISSUE_WORDS.shown : ISSUE_WORDS.notShown}` : ""}
             </p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
+              {ISSUE_WORDS.download}
+            </a>
+            {mayIssue && entry.studentId && !entry.shownToFamily && entry.kind !== "report_card" && askingShow !== entry.id ? (
+              <Button type="button" variant="secondary" onClick={() => setAskingShow(entry.id)}>
+                {ISSUE_WORDS.showFamily}
+              </Button>
+            ) : null}
+          </div>
+          {/* The question takes a row of its own, so the line above keeps its width and its Download. */}
           {askingShow === entry.id ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="min-w-0">{ISSUE_WORDS.showFamilySure}</p>
+            <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2">
+              <p className="min-w-0 flex-1">{ISSUE_WORDS.showFamilySure}</p>
               <Button type="button" busy={busy === `show-${entry.id}`} onClick={() => void showToFamily(entry.id)}>
                 {ISSUE_WORDS.showFamilyYes}
               </Button>
@@ -534,18 +547,7 @@ export default function DocumentPage({
                 {ISSUE_WORDS.cancel}
               </button>
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
-                {ISSUE_WORDS.download}
-              </a>
-              {mayIssue && entry.studentId && !entry.shownToFamily && entry.kind !== "report_card" ? (
-                <Button type="button" variant="secondary" onClick={() => setAskingShow(entry.id)}>
-                  {ISSUE_WORDS.showFamily}
-                </Button>
-              ) : null}
-            </div>
-          )}
+          ) : null}
         </div>
       ))}
 

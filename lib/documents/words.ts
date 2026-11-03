@@ -318,7 +318,7 @@ export const ISSUE_WORDS = {
   download: "Download the issued PDF",
   errors: {
     notIssuer: "Only the principal and the school's admin issue documents.",
-    noPrefix: "The school has no number prefix yet. The school's admin sets it in School set-up › Documents, and then you can issue.",
+    noPrefix: "The school has no number prefix yet. You can issue once it is set in School set-up › Documents, the school admin's page.",
     kind: "Choose what kind of document it is.",
     child: "Choose the child it is about.",
     title: `A title is 1 to ${TITLE_MAX} characters.`,
@@ -361,7 +361,7 @@ export const CHECK_WORDS = {
   compare: "Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.",
   askNewer: "Ask the family or the school for the newer document.",
   notFound: "Rahat has no issued document with this code. Check that you typed it as printed.",
-  notACode: "That is not a code Rahat gives. A code has twelve letters and numbers, such as K7P2-9QXM-4DHT.",
+  notACode: "That is not a code Rahat gives. Check the twelve letters and numbers printed along the bottom of the document.",
   failed: "Rahat couldn't check it just now. Try again in a moment.",
   privacy: "This page shows only who issued the document and when. It never shows anything about the child.",
   another: "Check another code",

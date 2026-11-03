@@ -25075,7 +25075,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:539",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:530",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -25085,7 +25085,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:555",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:557",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -25095,7 +25095,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:565",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:567",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
