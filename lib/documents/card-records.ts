@@ -1,0 +1,298 @@
+/**
+ * One child's records for a term, as a report card prints them (the
+ * documents' core, pull request 9, part 2: the admin sees the card filled
+ * for a real child; pull request 11 reads every child of a Section the same
+ * way). The page fills the layout with them in the browser (fill.ts), so
+ * what the admin sees is the draft as it stands, unsaved changes included.
+ *
+ * Everything is read through the caller's own sign-in, so the database
+ * decides what comes back: the admin reads every child's records and only
+ * published tests' marks (docs/school-architecture.md, part 10). A failed
+ * read throws (readData), so an error is never shown as an empty card.
+ *
+ * - The card: the session, the term, the Section's Class teacher during the
+ *   term, and the principal.
+ * - The child: name, admission number, Class and Section, roll number, date
+ *   of birth, and the parents or guardians the school confirmed (else the
+ *   father's and mother's names on the admission).
+ * - Attendance: the term's school days so far, folded to one answer a day as
+ *   the parents' page folds it (lib/parent/attendance.ts).
+ * - Subjects: every subject the child studies in the session, its term's
+ *   published tests added up with the grade (card-marks.ts), and its
+ *   teacher's latest remark of the term; the assessment record lists each
+ *   test. The Class teacher's latest remark of the term is the card's.
+ * - Not kept by Rahat yet, so empty: learning area levels, the child's own
+ *   words, the parent's feedback and the result of the year.
+ *
+ * readCardTerms gives the page the current session's terms to choose from.
+ *
+ * Server-only.
+ */
+
+import { cbseGrade, markNumber, marksInWords, termMarks, type TestMark } from "./card-marks";
+import type { CardRecords, FilledValue } from "./fill";
+import { collapseToDays } from "@/lib/parent/attendance";
+import { dayInWords } from "@/lib/school/dates";
+import { sectionLabel } from "@/lib/school/labels";
+import type { AdminActor } from "@/lib/school/admin-action";
+import { readCount, readData } from "@/lib/supabase/read-guard";
+
+type Db = AdminActor["supabase"];
+
+/** Ids one request names: a short enough address (#442, #456). */
+const IDS_PER_READ = 50;
+
+function inPieces<T>(list: readonly T[]): T[][] {
+  const pieces: T[][] = [];
+  for (let i = 0; i < list.length; i += IDS_PER_READ) pieces.push(list.slice(i, i + IDS_PER_READ));
+  return pieces;
+}
+
+/** The newest of these by when it was written, or null. */
+function newest<T extends { written_at: string }>(rows: readonly T[]): T | null {
+  return rows.reduce<T | null>((best, r) => (best === null || r.written_at > best.written_at ? r : best), null);
+}
+
+/** A term the admin can fill the card for; `marks` is whether any of its tests has been published. */
+export type CardTermChoice = { id: string; name: string; marks: boolean };
+
+/**
+ * The current session's terms, for the term picker, and the one it starts
+ * at: the latest term begun that has published marks, else the latest term
+ * begun, else the first (the brief's "the latest term with marks comes
+ * first"). No current session, or one without terms, gives none.
+ */
+export async function readCardTerms(db: Db, schoolId: string, today: string): Promise<{ terms: CardTermChoice[]; first: string | null }> {
+  const school = readData(await db.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle());
+  if (!school?.current_session_id) return { terms: [], first: null };
+  const rows =
+    readData(
+      await db.from("session_terms").select("id, name, starts_on").eq("school_id", schoolId).eq("session_id", school.current_session_id).order("starts_on"),
+    ) ?? [];
+  const begun = rows.filter((t) => t.starts_on <= today);
+  const counts = await Promise.all(
+    begun.map(async (t) =>
+      readCount(
+        await db
+          .from("assessments")
+          .select("id", { count: "exact", head: true })
+          .eq("school_id", schoolId)
+          .eq("term_id", t.id)
+          .not("published_at", "is", null)
+          .is("archived_at", null),
+      ),
+    ),
+  );
+  const marked = new Set(begun.filter((_, i) => counts[i]! > 0).map((t) => t.id));
+  const terms = rows.map((t) => ({ id: t.id, name: t.name, marks: marked.has(t.id) }));
+  const first = [...begun].reverse().find((t) => marked.has(t.id)) ?? begun[begun.length - 1] ?? rows[0] ?? null;
+  return { terms, first: first?.id ?? null };
+}
+
+/** One child's records for a term; null when the term or the child is not this school's, or the child has no place in that session. */
+export async function readCardRecords(
+  db: Db,
+  schoolId: string,
+  input: { studentId: string; termId: string; today: string },
+): Promise<CardRecords | null> {
+  const term = readData(
+    await db.from("session_terms").select("id, name, starts_on, ends_on, session_id").eq("school_id", schoolId).eq("id", input.termId).maybeSingle(),
+  );
+  if (!term) return null;
+  const [session, student, places] = await Promise.all([
+    db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", term.session_id).maybeSingle(),
+    db
+      .from("students")
+      .select("full_name, admission_no, date_of_birth, father_name, mother_name")
+      .eq("school_id", schoolId)
+      .eq("id", input.studentId)
+      .maybeSingle(),
+    db
+      .from("enrollments")
+      .select("section_id, roll_no, valid_from, valid_to")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .eq("session_id", term.session_id)
+      .order("valid_from", { ascending: false }),
+  ]);
+  const child = readData(student);
+  const sessionName = readData(session)?.name ?? "";
+  // The place the child held during the term, the latest if they moved Section in it.
+  const held = (readData(places) ?? []).filter((p) => p.valid_from <= term.ends_on && (p.valid_to === null || p.valid_to >= term.starts_on));
+  const place = held[0];
+  if (!child || !place) return null;
+
+  // The term so far: a card looked at mid-term counts the days marked until today.
+  const until = input.today < term.ends_on ? input.today : term.ends_on;
+
+  const [section, teacher, principal, links, marked, studies, remarks] = await Promise.all([
+    db.from("sections").select("name, class_levels(name, short_name)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
+    db
+      .from("responsibility_assignments")
+      .select("valid_from, staff(full_name)")
+      .eq("school_id", schoolId)
+      .eq("code", "class_teacher")
+      .eq("section_id", place.section_id)
+      .lte("valid_from", term.ends_on)
+      .or(`valid_to.is.null,valid_to.gte.${term.starts_on}`)
+      .order("valid_from", { ascending: false }),
+    db
+      .from("staff")
+      .select("full_name, staff_designations!inner(built_in_key)")
+      .eq("school_id", schoolId)
+      .eq("staff_designations.built_in_key", "principal")
+      .is("left_on", null)
+      .limit(1),
+    db
+      .from("student_guardians")
+      .select("relation, is_primary_contact, guardians(full_name)")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .is("denied_at", null),
+    db
+      .from("attendance")
+      .select("day, status")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .gte("day", term.starts_on)
+      .lte("day", until),
+    db
+      .from("subject_enrollments")
+      .select("teaching_group_id, valid_from, valid_to, subjects(id, name)")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .eq("session_id", term.session_id)
+      .eq("status", "active"),
+    db
+      .from("remarks")
+      .select("subject_id, body, written_at")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
+      .lte("written_at", `${term.ends_on}T23:59:59+05:30`),
+  ]);
+
+  const sectionRow = readData(section);
+  const klass = sectionRow?.class_levels as { name: string; short_name: string } | null | undefined;
+  const classTeacher = (readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined;
+  const principalName = (readData(principal) ?? [])[0]?.full_name ?? null;
+
+  // The parents or guardians the school confirmed, the main contact first; else the admission's names.
+  const guardians = (readData(links) ?? [])
+    .slice()
+    .sort((a, b) => Number(b.is_primary_contact) - Number(a.is_primary_contact))
+    .map((l) => (l.guardians as { full_name: string | null } | null)?.full_name?.trim())
+    .filter((n): n is string => !!n);
+  const fromAdmission = [child.father_name, child.mother_name].map((n) => n?.trim()).filter((n): n is string => !!n);
+
+  // Attendance, one answer a day.
+  const days = collapseToDays(readData(marked) ?? []);
+  const present = days.filter((d) => d.status === "present").length;
+  const leave = days.filter((d) => d.status === "approved_leave" || d.status === "medical_leave").length;
+  const absent = days.filter((d) => d.status === "absent").length;
+
+  // The subjects the child studies during the term, and the groups that teach them.
+  const subjects = new Map<string, { name: string; groups: Set<string> }>();
+  for (const s of readData(studies) ?? []) {
+    if (s.valid_from > term.ends_on || (s.valid_to !== null && s.valid_to < term.starts_on)) continue;
+    const subject = s.subjects as { id: string; name: string } | null;
+    if (!subject) continue;
+    const entry = subjects.get(subject.id) ?? { name: subject.name, groups: new Set<string>() };
+    if (s.teaching_group_id) entry.groups.add(s.teaching_group_id);
+    subjects.set(subject.id, entry);
+  }
+
+  // The term's published tests in those groups, and the child's mark in each.
+  const groupIds = [...new Set([...subjects.values()].flatMap((s) => [...s.groups]))];
+  const tests = (
+    await Promise.all(
+      inPieces(groupIds).map(async (ids) =>
+        readData(
+          await db
+            .from("assessments")
+            .select("id, name, conducted_on, max_marks, teaching_group_id")
+            .eq("school_id", schoolId)
+            .eq("term_id", term.id)
+            .in("teaching_group_id", ids)
+            .not("published_at", "is", null)
+            .is("archived_at", null),
+        ) ?? [],
+      ),
+    )
+  ).flat();
+  const marks = (
+    await Promise.all(
+      inPieces(tests.map((t) => t.id)).map(async (ids) =>
+        readData(
+          await db.from("marks").select("assessment_id, status, obtained_marks").eq("school_id", schoolId).eq("student_id", input.studentId).in("assessment_id", ids),
+        ) ?? [],
+      ),
+    )
+  ).flat();
+  const markOf = new Map(marks.map((m) => [m.assessment_id, m] as const));
+  const subjectOfGroup = new Map<string, string>();
+  for (const [id, s] of subjects) for (const g of s.groups) subjectOfGroup.set(g, id);
+
+  const remarkRows = readData(remarks) ?? [];
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en");
+
+  const subjectItems = [...subjects.entries()]
+    .map(([id, s]) => ({ id, ...s }))
+    .sort(byName)
+    .map((s): Record<string, FilledValue> => {
+      const own: TestMark[] = tests
+        .filter((t) => subjectOfGroup.get(t.teaching_group_id) === s.id)
+        .map((t) => {
+          const m = markOf.get(t.id);
+          return { maxMarks: Number(t.max_marks), obtained: m?.obtained_marks == null ? null : Number(m.obtained_marks), absent: m?.status === "absent" };
+        });
+      const total = termMarks(own);
+      return {
+        "subjects.name": s.name,
+        "subjects.marks": total ? marksInWords(total) : null,
+        "subjects.grade": total ? cbseGrade(total.percent) : null,
+        "subjects.remark": newest(remarkRows.filter((r) => r.subject_id === s.id))?.body ?? null,
+      };
+    });
+
+  const assessmentItems = tests
+    .slice()
+    .sort((a, b) => (a.conducted_on ?? "").localeCompare(b.conducted_on ?? "") || a.name.localeCompare(b.name, "en"))
+    .map((t): Record<string, FilledValue> => {
+      const m = markOf.get(t.id);
+      const subjectId = subjectOfGroup.get(t.teaching_group_id);
+      return {
+        "assessments.subject": subjectId ? (subjects.get(subjectId)?.name ?? null) : null,
+        "assessments.name": t.name,
+        "assessments.date": t.conducted_on ? dayInWords(t.conducted_on) : null,
+        "assessments.marks":
+          m?.status === "absent" ? "Absent" : m?.obtained_marks == null ? null : `${markNumber(Number(m.obtained_marks))} / ${markNumber(Number(t.max_marks))}`,
+      };
+    });
+
+  return {
+    values: {
+      "card.report": term.name,
+      "card.session": sessionName || null,
+      "card.period": term.name,
+      "card.class_teacher": classTeacher?.full_name ?? null,
+      "card.principal": principalName,
+      "child.name": child.full_name,
+      "child.admission_no": child.admission_no,
+      "child.class_section": klass ? sectionLabel({ name: klass.name, shortName: klass.short_name }, sectionRow?.name ?? null) : null,
+      "child.roll_no": place.roll_no === null || place.roll_no === undefined ? null : String(place.roll_no),
+      "child.date_of_birth": child.date_of_birth ? dayInWords(child.date_of_birth) : null,
+      "child.guardians": (guardians.length > 0 ? guardians : fromAdmission).join(", ") || null,
+      "attendance.school_days": days.length > 0 ? String(days.length) : null,
+      "attendance.present": days.length > 0 ? String(present) : null,
+      "attendance.leave": days.length > 0 ? String(leave) : null,
+      "attendance.absent": days.length > 0 ? String(absent) : null,
+      "attendance.percent": days.length > 0 ? `${Math.round((present / days.length) * 100)}%` : null,
+      "words.class_teacher": newest(remarkRows.filter((r) => r.subject_id === null))?.body ?? null,
+      "words.child": null,
+      "words.parent": null,
+      "words.result": null,
+    },
+    lists: { subjects: subjectItems, assessments: assessmentItems, areas: [] },
+  };
+}

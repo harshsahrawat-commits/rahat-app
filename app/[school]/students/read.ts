@@ -34,6 +34,9 @@ const IDS_PER_READ = 50;
 
 type SectionNames = { name: string | null; class_levels: { name: string; short_name: string } | null } | null;
 
+/** What these reads need of the person: their sign-in and school. The admin's report card page searches children too (app/actions/setup-card-fill.ts). */
+type Reader = Pick<StaffActor, "supabase" | "schoolId">;
+
 const labelOf = (s: SectionNames) =>
   s?.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : null;
 
@@ -153,7 +156,7 @@ export async function readSectionChildren(actor: StaffActor, sectionId: string, 
 export type ChildWithPlace = { id: string; name: string; admissionNo: string | null; place: Place };
 
 /** Where each of these children is today (place.ts), a few at a time. */
-async function placesOf(actor: StaffActor, ids: readonly string[], today: string): Promise<Map<string, Place>> {
+async function placesOf(actor: Reader, ids: readonly string[], today: string): Promise<Map<string, Place>> {
   const { supabase, schoolId } = actor;
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += IDS_PER_READ) chunks.push(ids.slice(i, i + IDS_PER_READ));
@@ -193,7 +196,7 @@ const literally = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
  * SEARCH_LIMIT; `more` says there were others.
  */
 export async function searchChildren(
-  actor: StaffActor,
+  actor: Reader,
   q: string,
   today: string,
 ): Promise<{ children: ChildWithPlace[]; more: boolean }> {

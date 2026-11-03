@@ -47,6 +47,7 @@ import {
   saveReportCardDraft,
   startReportCardChanges,
 } from "@/app/actions/setup-layouts";
+import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { PlaceMark } from "@/lib/documents/editor/places";
 import type { Unplaced } from "@/lib/documents/example-layout";
 import { fieldFor } from "@/lib/documents/fields";
@@ -59,6 +60,7 @@ import { PrimaryButton, SecondaryButton, TextButton } from "../../../ui/buttons"
 import { useSetupAction } from "../../../ui/useSetupAction";
 import { documentsCopy } from "../../copy";
 import ExamplePane from "../../ExamplePane";
+import CardFill from "./CardFill";
 import RecordPicker from "./RecordPicker";
 import SchoolCardUpload from "./SchoolCardUpload";
 
@@ -82,6 +84,9 @@ type Props = {
   unplaced: Unplaced[];
   /** The version shown was made from the school's own card, which the review shows beside it. */
   example: boolean;
+  /** The current session's terms, for the card filled in for a child, and the one it starts at. */
+  terms: CardTermChoice[];
+  firstTerm: string | null;
   font: DocumentFont;
   letterhead: LetterheadView;
 };
@@ -145,7 +150,23 @@ function Panel({ title, className = "", children }: { title?: string; className?
   );
 }
 
-export default function CardEditor({ school, stage, name, classes, shown, body, hasActive, hasDraft, versions, unplaced, example, font, letterhead }: Props) {
+export default function CardEditor({
+  school,
+  stage,
+  name,
+  classes,
+  shown,
+  body,
+  hasActive,
+  hasDraft,
+  versions,
+  unplaced,
+  example,
+  terms,
+  firstTerm,
+  font,
+  letterhead,
+}: Props) {
   const words = documentsCopy().cards;
   const action = useSetupAction();
   const editing = shown.kind === "draft" && shown.layoutId !== null;
@@ -222,14 +243,24 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
     [],
   );
 
+  // The page as laid out, or filled in for a child from a copy of it taken as the admin switches.
+  const [view, setView] = useState<"layout" | "filled">("layout");
+  const [copy, setCopy] = useState<{ body: Body; n: number }>({ body: body as Body, n: 0 });
+  function showFilled() {
+    setCopy((c) => ({ body: handle.current?.getBody() ?? (body as Body), n: c.n + 1 }));
+    setView("filled");
+  }
+
   // Another version shown (a draft put in use, a new draft opened): nothing of
-  // the last one is waiting to be saved, and its saving line goes.
+  // the last one is waiting to be saved, its saving line goes, and the page
+  // shows it as laid out.
   const shownId = shown.layoutId;
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
     dirty.current = false;
     setSaveState("idle");
     setSaveError(null);
+    setView("layout");
   }, [shownId]);
 
   // Leaving with changes not yet saved asks the browser to hold the page.
@@ -288,11 +319,21 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
 
   const saveLine = saveState === "saving" ? words.saving : saveState === "saved" ? words.saved : saveState === "failed" ? (saveError ?? words.notSaved) : null;
 
-  // A place in For you to place is pressed: the page brings it into view, the cursor just after its words.
+  // A place in For you to place is pressed: the page brings it into view, the cursor just after its words,
+  // going back to the page as laid out first if the filled card is showing.
+  function showPlace(id: string) {
+    if (view === "layout") {
+      handle.current?.showPlace(id);
+      return;
+    }
+    setView("layout");
+    requestAnimationFrame(() => handle.current?.showPlace(id));
+  }
+
   const placeButton = (u: Unplaced) => (
     <button
       type="button"
-      onClick={() => handle.current?.showPlace(u.id)}
+      onClick={() => showPlace(u.id)}
       className="text-left text-[15px] font-medium text-text underline decoration-dashed decoration-primary underline-offset-4 hover:text-primary-hover"
     >
       {u.label}
@@ -402,34 +443,59 @@ export default function CardEditor({ school, stage, name, classes, shown, body, 
       </ul>
     );
 
+  const switchButton = (to: "layout" | "filled", label: string, edge: string) => (
+    <button
+      type="button"
+      aria-pressed={view === to}
+      onClick={() => (to === "filled" ? showFilled() : setView("layout"))}
+      className={`inline-flex min-h-[44px] items-center border px-3 text-[15px] transition-colors cursor-pointer focus-visible:relative focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${edge} ${
+        view === to ? "border-text bg-text text-bg" : "border-edge bg-bg text-text hover:border-muted"
+      }`}
+    >
+      {label}
+    </button>
+  );
+
   const page = (
     <div className="min-w-0 flex-1">
-      <p className="mb-3 text-[15px] font-medium text-text">{shown.label}</p>
-      <RahatEditor
-        // A new editor for another version: it takes a body only as it opens.
-        key={shown.layoutId ?? "rahat"}
-        body={body as Body}
-        editable={editing}
-        font={font}
-        letterhead={letterhead}
-        label={words.pageLabel(name)}
-        onChange={editing ? changed : undefined}
-        places={marks}
-        onReady={(h) => {
-          handle.current = h;
-        }}
-        toolbarExtra={
-          <>
-            <RecordPicker onPick={(field) => handle.current?.insertField(field)} />
-            {/* In the toolbar, which stays on screen, so the admin sees each save wherever they work on the card. */}
-            {saveLine ? (
-              <span role={saveState === "failed" ? "alert" : "status"} className={`ml-auto px-2 text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
-                {saveLine}
-              </span>
-            ) : null}
-          </>
-        }
-      />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[15px] font-medium text-text">{shown.label}</p>
+        <div role="group" aria-label={words.fill.show} className="inline-flex">
+          {switchButton("layout", editing ? words.fill.draft : words.fill.layout, "rounded-l-md")}
+          {switchButton("filled", words.fill.filled, "-ml-px rounded-r-md")}
+        </div>
+      </div>
+      {view === "filled" ? (
+        <CardFill school={school} name={name} terms={terms} firstTerm={firstTerm} layout={copy} font={font} letterhead={letterhead} />
+      ) : null}
+      {/* The editor stays open while the filled card shows, so nothing typed is lost. */}
+      <div hidden={view === "filled"}>
+        <RahatEditor
+          // A new editor for another version: it takes a body only as it opens.
+          key={shown.layoutId ?? "rahat"}
+          body={body as Body}
+          editable={editing}
+          font={font}
+          letterhead={letterhead}
+          label={words.pageLabel(name)}
+          onChange={editing ? changed : undefined}
+          places={marks}
+          onReady={(h) => {
+            handle.current = h;
+          }}
+          toolbarExtra={
+            <>
+              <RecordPicker onPick={(field) => handle.current?.insertField(field)} />
+              {/* In the toolbar, which stays on screen, so the admin sees each save wherever they work on the card. */}
+              {saveLine ? (
+                <span role={saveState === "failed" ? "alert" : "status"} className={`ml-auto px-2 text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
+                  {saveLine}
+                </span>
+              ) : null}
+            </>
+          }
+        />
+      </div>
     </div>
   );
 

@@ -4063,7 +4063,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents/report-cards/${stage}?version=${v.id}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:396",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:437",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
@@ -4073,7 +4073,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:439",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:505",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -4083,7 +4083,7 @@
      "kind": "assign",
      "written": "/${school}/admin/documents/report-cards/${stage}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:282",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:313",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
@@ -4356,22 +4356,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:47",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:51",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:63",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:71",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:46",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:50",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:33",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:37",
      "from": "screen"
     },
     {
@@ -4417,6 +4417,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
      "from": "screen"
     },
     {
@@ -4523,11 +4528,6 @@
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
      "from": "layout"
-    },
-    {
-     "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
-     "from": "layout"
     }
    ],
    "actions": [
@@ -4564,6 +4564,21 @@
     {
      "action": "setup-layouts.startReportCardChanges",
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.cardChildSearch",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.cardRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.CardChild",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:20",
      "from": "screen"
     },
     {
