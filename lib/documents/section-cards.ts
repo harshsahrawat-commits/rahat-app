@@ -57,7 +57,7 @@ async function everyRow<T>(read: (from: number, to: number) => Page<T>): Promise
 }
 
 /** Every row for these children, read in pieces of ids and pages of rows. */
-async function forChildren<T>(ids: readonly string[], read: (ids: string[], from: number, to: number) => Page<T>): Promise<T[]> {
+export async function forChildren<T>(ids: readonly string[], read: (ids: string[], from: number, to: number) => Page<T>): Promise<T[]> {
   return (await Promise.all(inPieces(ids).map((piece) => everyRow((from, to) => read(piece, from, to))))).flat();
 }
 
