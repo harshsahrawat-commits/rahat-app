@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-01 at 891910b
+verified: 2026-11-03 at 73bc421
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -51,7 +51,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Varies per school | Where it is defined | Today |
 | --- | --- | --- |
 | Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text that controls nothing ([details](../app/[school]/admin/settings/details.ts#L8)) |
-| Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; only the admin area reads them. The analysis page still hard-codes 40% ([analysis](../lib/analysis.ts#L89)) and the year is hard-coded April–March ([dates](../lib/dates.ts#L20)) |
+| Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; School set-up, Admissions, the calendar and Classes say the school's words, and a Section's "How it is doing" pages in Classes draw its pass mark, none while it is unset ([section analytics](../lib/marks/section-analytics.ts#L1)). The year is hard-coded April–March ([dates](../lib/dates.ts#L20)) |
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); nothing a teacher uses reads them yet |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
 | Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Planned |

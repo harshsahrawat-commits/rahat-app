@@ -11,9 +11,11 @@
  * Marks, and children open their list inside the Section (./children).
  * Attendance this term (./term-attendance), who teaches the Section
  * (./teachers), the notices its families were sent (./notices; this
- * month's count and the latest) and what is coming up in the school
- * calendar (./coming-up) open pages of their own inside it too. Remarks and
- * how the class is doing join as their cards are built.
+ * month's count and the latest), what is coming up in the school calendar
+ * (./coming-up) and how the Section is doing in its published marks this
+ * term (./analytics; the average and the lowest subject, worked out by
+ * lib/marks/section-analytics.ts against the school's own pass mark) open
+ * pages of their own inside it too. Remarks join as their card is built.
  *
  * Only the principal and the admin reach it (seesClasses); a Section that
  * isn't the school's, or a mistyped address, is "not found". Every read goes
@@ -26,6 +28,7 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { issuesCards, readCardCounts } from "@/lib/documents/issuer-cards";
+import { sectionSummary } from "@/lib/marks/section-analytics";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { isUuid } from "@/lib/school/sessions";
@@ -75,7 +78,8 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   const { school, sectionId: asked } = await params;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const COPY = classesWords((await schoolWords(actor.schoolId)).terms);
+  const { settings, terms: words } = await schoolWords(actor.schoolId);
+  const COPY = classesWords(words);
 
   if (!seesClasses(actor.role)) {
     return (
@@ -94,7 +98,8 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   const today = todayInIndia();
   const [view, results, cardTerms, teachers, calendars] = await Promise.all([
     readSectionView(actor, sectionId, today),
-    readSectionResults(actor, sectionId),
+    // The cards work out their own numbers from the marks, so no class averages are asked for.
+    readSectionResults(actor, sectionId, { averages: false }),
     issuesCards(actor) ? readCardTerms(actor.supabase, actor.schoolId, today) : Promise.resolve(null),
     readSectionTeachers(actor, sectionId, today),
     schoolCalendars(actor.schoolId),
@@ -114,6 +119,8 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   const tests = (results?.subjects ?? []).flatMap((s) => s.tests.map((t) => ({ subject: s.subject, test: t.name, on: t.conductedOn ?? "" })));
   const latest = tests.length > 0 ? tests.reduce((a, b) => (b.on > a.on ? b : a)) : null;
   const subjects = (results?.subjects ?? []).filter((s) => s.tests.length > 0).length;
+  // How the Section is doing this term: the term the attendance card counts (none begun: the whole session).
+  const doing = results ? sectionSummary(results, attendance.term, settings.passMarkPercent) : null;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -154,6 +161,12 @@ export default async function SectionPage({ params }: { params: Promise<{ school
           heading={COPY.resultsCard}
           lead={COPY.resultsLead(subjects, tests.length)}
           line={COPY.resultsLine(latest)}
+        />
+        <SummaryCard
+          href={`/${school}/classes/sections/${sectionId}/analytics`}
+          heading={COPY.doingCard(view.label)}
+          lead={COPY.doingLead(doing?.average ?? null)}
+          line={COPY.doingLine(doing?.average ?? null, doing?.lowest ?? null, attendance.term?.name ?? null, doing?.tests ?? 0)}
         />
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/teachers`}

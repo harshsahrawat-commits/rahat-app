@@ -17,6 +17,10 @@ const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
 const attendanceHint = "Who is present, absent or on leave";
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const subjects = (n: number) => (n === 1 ? "1 subject" : `${n} subjects`);
+const tests = (n: number) => (n === 1 ? "1 test" : `${n} tests`);
+const isAre = (n: number) => (n === 1 ? "is" : "are");
+/** A list in words: "a", "a and b", "a, b and c". */
+const listInWords = (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** A term as the attendance card and page name it. */
 type TermWords = { name: string; startsOn: string; endsOn: string };
 
@@ -182,6 +186,94 @@ export function classesWords(terms: Terms) {
     comingUpHint: (className: string) => `The next 30 days in the school calendar, for ${className} or the whole school.`,
     comingUpNone: "Nothing in the next 30 days.",
     wholeCalendar: "The whole school calendar",
+
+    // How a Section is doing, from its published marks (Harsh, 3 November
+    // 2026): the card, then all subjects, one subject and one test.
+    doingCard: (label: string) => `How ${label} is doing`,
+    doingLead: (average: number | null) => (average === null ? "No marks yet" : `${average}% on average`),
+    doingLine: (average: number | null, lowest: { subject: string; average: number | null } | null, term: string | null, count: number) =>
+      average === null
+        ? `${term ?? "This session"} · a test counts once it's published`
+        : lowest
+          ? `Lowest: ${lowest.subject}, ${lowest.average}%`
+          : `${term ?? "This session"} · ${tests(count)}`,
+    doingTab: (label: string) => `How ${label} is doing — Rahat`,
+    doingIntro:
+      "From the marks teachers have published. Each average counts every mark as a share of its test's full marks; a child who was absent isn't counted.",
+    passMarkIs: (pass: number) => `Pass mark ${pass}%, as set in School set-up.`,
+    noPassMark: "No pass mark is set in School set-up, so no child is counted as below one.",
+    wholeSession: "Whole session",
+    average: (n: number) => `${n}% on average`,
+    doingScope: (term: string | null, count: number, subjectCount: number, lowest: { subject: string; average: number | null } | null) =>
+      [`${term ?? "This session"}, across ${tests(count)} in ${subjects(subjectCount)}`, lowest ? `lowest: ${lowest.subject}, ${lowest.average}%` : null]
+        .filter(Boolean)
+        .join(" · "),
+    doingBelow: (n: number) =>
+      n === 0 ? "No child is below the pass mark in any subject." : `${children(n)} ${isAre(n)} below the pass mark in at least one subject.`,
+    doingNone: (term: string | null) => (term ? `No tests have been published for ${term} yet.` : "No tests have been published this session yet."),
+    doingNoneHint: "A test counts here once its teacher publishes it.",
+    noMarks: "No marks to count yet",
+    subjectsHeading: "Subjects",
+    subjectLine: (count: number, below: number | null) =>
+      below === null ? tests(count) : `${tests(count)} · ${below === 0 ? "none" : children(below)} below the pass mark`,
+
+    // One subject.
+    subjectTitle: (subject: string, label: string) => `${subject} in ${label}`,
+    subjectTab: (subject: string, label: string) => `${subject} in ${label} — Rahat`,
+    subjectFacts: (term: string | null, teachers: string[], pass: number | null) =>
+      [term ?? "Whole session", teachers.length > 0 ? `taught by ${listInWords(teachers)}` : null, pass !== null ? `pass mark ${pass}%` : null]
+        .filter(Boolean)
+        .join(" · "),
+    subjectScope: (count: number, first: number | null, latest: number | null) =>
+      count >= 2 && first !== null && latest !== null ? `Across ${tests(count)} · ${first}% in the first, ${latest}% in the latest` : `Across ${tests(count)}`,
+    subjectBelow: (n: number) =>
+      n === 0 ? "No child is below the pass mark across these tests." : `${children(n)} ${isAre(n)} below the pass mark across these tests.`,
+    subjectNone: (subject: string, term: string | null) =>
+      term ? `No ${subject} tests have been published for ${term} yet.` : `No ${subject} tests have been published this session yet.`,
+    testsHeading: "Tests, in the order they were held",
+    heldOn: (day: string | null, outOf: string) => (day ? `Held on ${day} · out of ${outOf}` : `Out of ${outOf}`),
+    testLine: (highest: string | null, lowest: string | null, below: number | null, absent: number) =>
+      [
+        highest !== null && lowest !== null ? `Highest ${highest}, lowest ${lowest}` : "No marks to count",
+        below !== null && highest !== null ? `${below} below the pass mark` : null,
+        absent > 0 ? `${absent} absent` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    belowHeading: "Below the pass mark",
+    belowSubjectHint: (subject: string, pass: number) => `Children whose ${subject} marks here average under ${pass}%, by roll number.`,
+    belowSubjectNone: (subject: string, pass: number) => `No child's ${subject} marks here average under ${pass}%.`,
+    rollNo: (roll: string | null) => (roll ? `Roll ${roll}` : "No roll number"),
+
+    // One test.
+    testTitle: (subject: string, name: string) => (subject ? `${subject}, ${name}` : name),
+    testTab: (subject: string, name: string, label: string) => `${subject ? `${subject}, ` : ""}${name}, ${label} — Rahat`,
+    testFacts: (day: string | null, outOf: string, marked: number, absent: number, pass: number | null) =>
+      [day ? `Held on ${day}` : null, `out of ${outOf}`, `${children(marked)} marked`, absent > 0 ? `${absent} absent` : null, pass !== null ? `pass mark ${pass}%` : null]
+        .filter(Boolean)
+        .join(" · ")
+        .replace(/^./, (x) => x.toUpperCase()),
+    statAverage: "Class average",
+    statMiddle: "Middle mark",
+    statHighest: "Highest",
+    statLowest: "Lowest",
+    marksOf: (n: string, outOf: string) => `${n} of ${outOf}`,
+    percent: (n: number) => `${n}%`,
+    middleHint: (n: string) => `Half the class got ${n} or more`,
+    spreadHeading: "How the marks spread",
+    spreadHint: (marked: number) =>
+      `Children in each band, out of the ${marked} who were marked. A mark on the line between two bands counts in the higher one.`,
+    band: (fromPct: number, toPct: number) => (fromPct === 0 ? `Under ${toPct}%` : toPct === 100 ? `${fromPct}% or more` : `${fromPct} to ${toPct}%`),
+    bandMarks: (from: string, to: string, first: boolean) => (first ? `under ${to} marks` : `${from} to ${to} marks`),
+    spreadLabel: (bands: { name: string; count: number }[]) => `How the marks spread: ${bands.map((b) => `${b.name}, ${children(b.count)}`).join("; ")}.`,
+    belowTestHint: (n: number, pass: number, passMarks: string, outOf: string) =>
+      n === 0
+        ? `No child got under ${pass}%, which is ${passMarks} of ${outOf}.`
+        : `${children(n)} got under ${pass}%, which is under ${passMarks} of ${outOf}. By roll number.`,
+    absentList: (names: string[]) => `Absent: ${listInWords(names)}.`,
+    absentName: (name: string, roll: string | null) => (roll ? `${name} (roll ${roll})` : name),
+    everyMark: "See every child's mark in Results",
+    noTestMarks: "This test has no marks to count yet.",
   };
 }
 
