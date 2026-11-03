@@ -34,6 +34,14 @@
  * it takes the panel's place beside the page, and what has been issued from
  * the document is listed above the page, each with Download the issued PDF
  * and, for a child's document not shown yet, Show it to the family.
+ *
+ * Everyone else who may edit it has Send to be issued instead (part b): the
+ * same panel, with a note, sends it to the principal and the admin. While it
+ * waits it stays exactly as sent (the owner's answer of 3 November 2026):
+ * nobody edits it, and the page says who sent it and when, with Take it back
+ * for the sender and the owner, after which editing starts again. Whoever
+ * may issue it sees the sender's note, Issue, and Send back with a note of
+ * their own, which the page then shows until the document is sent again.
  */
 
 import Link from "next/link";
@@ -51,6 +59,7 @@ import {
   workspaceVersion,
 } from "@/app/actions/documents";
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
+import { sendBackIssueRequest, takeBackIssueRequest } from "@/app/actions/issue-requests";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
 import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/SavingStatus";
 import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
@@ -60,9 +69,19 @@ import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
+import type { RequestState } from "@/lib/documents/requests";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
-import { FILE_WORDS, ISSUE_WORDS, WORKSPACE_WORDS as w, whenInWords } from "@/lib/documents/words";
+import {
+  FILE_WORDS,
+  inSentence,
+  ISSUE_WORDS,
+  REQUEST_NOTE_MAX,
+  REQUEST_WORDS,
+  WORKSPACE_WORDS as w,
+  whenInWords,
+} from "@/lib/documents/words";
 import { dayInWords } from "@/lib/school/dates";
+import { TextAreaField } from "../../admin/ui/fields";
 import DownloadMenu from "./DownloadMenu";
 import FileView from "./FileView";
 import IssuePanel from "./IssuePanel";
@@ -99,7 +118,9 @@ export default function DocumentPage({
   letterhead,
   issueStart,
   issues,
+  request,
   openShare,
+  openIssue,
 }: {
   school: string;
   me: string;
@@ -113,13 +134,19 @@ export default function DocumentPage({
   issueStart: IssueStart | null;
   /** What has been issued from this document, newest first. */
   issues: IssueEntry[];
+  /** Whether it waits to be issued, or was sent back, and by whom. */
+  request: RequestState;
   openShare: boolean;
+  /** "Open and issue" from Waiting for you: Issue opens at once for whoever may issue. */
+  openIssue: boolean;
 }) {
   const documentId = view.id;
   const isDocument = view.kind === "document";
   const deleted = view.deletedAt !== null;
   const mayEdit = view.access === "own" || view.access === "edit";
-  const canEdit = mayEdit && isDocument && !deleted;
+  // A document waiting to be issued stays exactly as sent until it is taken back.
+  const waiting = request.open;
+  const canEdit = mayEdit && isDocument && !deleted && !waiting;
   const firstEditor = view.lock && !view.lock.byMe ? view.lock.name : null;
 
   const handle = useRef<EditorHandle | null>(null);
@@ -139,11 +166,22 @@ export default function DocumentPage({
   const [looking, setLooking] = useState<{ entry: VersionEntry; body: Body } | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [shareOpen, setShareOpen] = useState(openShare);
-  const [issuing, setIssuing] = useState(false);
-  const [askingShow, setAskingShow] = useState<string | null>(null);
   const mayIssue = isDocument && !deleted && issueStart?.mayIssue === true;
+  const [issuing, setIssuing] = useState(openIssue && !openShare && mayIssue);
+  const [sending, setSending] = useState(false);
+  const [askingTakeBack, setAskingTakeBack] = useState(false);
+  const [sendingBack, setSendingBack] = useState(false);
+  const [reply, setReply] = useState("");
+  const [askingShow, setAskingShow] = useState<string | null>(null);
   // Only a printed issue is issued: a number whose printing failed is spent and checks as nothing.
   const issued = issues.filter((x) => x.printed);
+  // Everyone else who may edit a document sends it to be issued, unless it waits already.
+  const maySend = canEdit && !mayIssue && !view.isTemplate;
+  // Whoever may issue it, and did not send it, answers it.
+  const answering = waiting !== null && mayIssue && !waiting.sentByMe;
+  // A note sent back says where the document stands until it is sent again, or issued after all.
+  const sentBack =
+    request.sentBack && !issued.some((x) => x.printedAt && Date.parse(x.printedAt) > Date.parse(request.sentBack!.at)) ? request.sentBack : null;
 
   /** Shows this version, if it is not the one on screen already. */
   const show = useCallback((versionNo: number, savedAt: string | null, body: unknown) => {
@@ -315,6 +353,47 @@ export default function DocumentPage({
       }
     });
 
+  /**
+   * Before sending: the newest words saved and this turn of editing ended,
+   * since a document waiting to be issued stays exactly as sent. Answers
+   * whether they are saved; nothing is sent otherwise.
+   */
+  async function saveAndStopEditing(): Promise<boolean> {
+    if (mode === "opening") return false;
+    if (mode !== "editing") return true;
+    if (!(await saving.saveNow())) return false;
+    await saving.finish();
+    setMode("reading");
+    return true;
+  }
+
+  /** Takes back a document waiting to be issued, after the question; editing starts again at once. */
+  const takeBack = () =>
+    run("take-back", async () => {
+      if (!waiting) return;
+      const done = await takeBackIssueRequest(school, { requestId: waiting.id, documentId });
+      setAskingTakeBack(false);
+      if (!done.ok) {
+        setProblem(done.error);
+        return;
+      }
+      if (mayEdit) await startEditing(false);
+    });
+
+  /** Sends a waiting document back to its sender with a note on what to change. */
+  const sendBack = () =>
+    run("send-back", async () => {
+      if (!waiting) return;
+      const done = await sendBackIssueRequest(school, { requestId: waiting.id, documentId, reply });
+      if (!done.ok) {
+        setProblem(done.error);
+        return;
+      }
+      setSendingBack(false);
+      setReply("");
+      closeIssue();
+    });
+
   /** Shows an issued document about a child to the family, after the question. */
   const showToFamily = (issueId: string) =>
     run(`show-${issueId}`, async () => {
@@ -341,6 +420,20 @@ export default function DocumentPage({
     // The list's Share opened it: the address goes back to the plain page.
     if (window.location.search) window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
   };
+
+  // "Open and issue" opened Issue at once: the address goes back to the plain
+  // page straight away. Not when Issue closes: changing the address while an
+  // action's refreshed page is on its way kept the page from redrawing after
+  // Send back and Issue.
+  useEffect(() => {
+    if (openIssue && new URLSearchParams(window.location.search).get("issue") === "1") {
+      window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
+    }
+  }, [openIssue, school, documentId]);
+
+  const closeIssue = () => setIssuing(false);
+
+  const reqWhen = (iso: string) => inSentence(whenInWords(iso));
 
   return (
     <div className="flex flex-col gap-5">
@@ -388,7 +481,7 @@ export default function DocumentPage({
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-3">
               <h1 className="font-heading text-[26px] font-semibold leading-[1.2] tracking-tight text-text">{view.title}</h1>
-              {mayEdit && !deleted ? (
+              {mayEdit && !deleted && !waiting ? (
                 <button type="button" className={QUIET_BUTTON} onClick={() => setRenaming(true)}>
                   {w.rename}
                 </button>
@@ -404,7 +497,7 @@ export default function DocumentPage({
               </>
             ) : null}
             {mode === "reading" && edited && !savingNeedsYou(saving.state) ? <SavingStatus state={saving.state} /> : null}
-            {mode === "reading" && isDocument && !mayEdit && !deleted ? <p>{w.viewOnly}</p> : null}
+            {mode === "reading" && isDocument && !mayEdit && !deleted && !waiting ? <p>{w.viewOnly}</p> : null}
             {isDocument && view.file ? (
               <p className="flex flex-wrap items-center gap-x-2">
                 <span>{FILE_WORDS.madeFrom(view.file.name)}</span>
@@ -443,11 +536,27 @@ export default function DocumentPage({
               aria-expanded={issuing}
               onClick={() => {
                 setIssuing(true);
+                setSending(false);
                 setLooking(null);
                 setNews(null);
               }}
             >
               {ISSUE_WORDS.issue}
+            </Button>
+          ) : null}
+          {maySend && issueStart && mode !== "stopped" ? (
+            <Button
+              type="button"
+              variant="secondary"
+              aria-expanded={sending}
+              disabled={mode === "opening"}
+              onClick={() => {
+                setSending(true);
+                setLooking(null);
+                setNews(null);
+              }}
+            >
+              {REQUEST_WORDS.send}
             </Button>
           ) : null}
           {mode === "editing" ? (
@@ -508,6 +617,91 @@ export default function DocumentPage({
               ) : null}
             </>
           )}
+        </div>
+      ) : null}
+
+      {waiting ? (
+        <div className={`${BANNER} bg-primary-tint text-text`}>
+          <div className="min-w-0 flex-1">
+            <p>
+              {answering
+                ? REQUEST_WORDS.forIssuer(waiting.sentByName, reqWhen(waiting.sentAt))
+                : waiting.sentByMe
+                  ? REQUEST_WORDS.waitingMine(reqWhen(waiting.sentAt))
+                  : REQUEST_WORDS.waitingOther(waiting.sentByName, reqWhen(waiting.sentAt))}
+            </p>
+            {waiting.note ? <p className="whitespace-pre-line text-muted">{REQUEST_WORDS.quoted(waiting.note)}</p> : null}
+          </div>
+          {answering && !sendingBack ? (
+            <Button type="button" variant="secondary" onClick={() => setSendingBack(true)}>
+              {REQUEST_WORDS.sendBack}
+            </Button>
+          ) : null}
+          {!answering && request.mayTakeBack && !askingTakeBack ? (
+            <Button type="button" variant="secondary" onClick={() => setAskingTakeBack(true)}>
+              {REQUEST_WORDS.takeBack}
+            </Button>
+          ) : null}
+          {/* The question and the note take a row of their own, so the line above keeps its width. */}
+          {askingTakeBack && !answering ? (
+            <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2">
+              <p className="min-w-0 flex-1">{REQUEST_WORDS.takeBackSure}</p>
+              <Button type="button" busy={busy === "take-back"} onClick={() => void takeBack()}>
+                {REQUEST_WORDS.takeBackYes}
+              </Button>
+              <button type="button" className={QUIET_BUTTON} onClick={() => setAskingTakeBack(false)}>
+                {REQUEST_WORDS.cancel}
+              </button>
+            </div>
+          ) : null}
+          {answering && sendingBack ? (
+            <form
+              className="flex basis-full flex-col gap-3 border-t border-border pt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendBack();
+              }}
+            >
+              <TextAreaField
+                id="send-back-note"
+                label={REQUEST_WORDS.sendBackLabel}
+                hint={REQUEST_WORDS.sendBackHint}
+                value={reply}
+                rows={3}
+                maxLength={REQUEST_NOTE_MAX}
+                onChange={(e) => setReply(e.target.value)}
+                disabled={busy === "send-back"}
+                autoFocus
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="submit" busy={busy === "send-back"} disabled={reply.trim().length === 0}>
+                  {REQUEST_WORDS.sendBackYes}
+                </Button>
+                <button
+                  type="button"
+                  className={QUIET_BUTTON}
+                  onClick={() => {
+                    setSendingBack(false);
+                    setReply("");
+                  }}
+                >
+                  {REQUEST_WORDS.cancel}
+                </button>
+              </div>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+
+      {sentBack && !waiting ? (
+        <div className={`${BANNER} bg-surface text-text`}>
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              {sentBack.byMe ? REQUEST_WORDS.sentBackByYou(reqWhen(sentBack.at)) : REQUEST_WORDS.sentBack(sentBack.byName, reqWhen(sentBack.at))}
+            </p>
+            <p className="whitespace-pre-line">{REQUEST_WORDS.quoted(sentBack.reply)}</p>
+            {maySend && !sentBack.byMe ? <p className="text-muted">{REQUEST_WORDS.sentBackHint}</p> : null}
+          </div>
         </div>
       ) : null}
 
@@ -646,17 +840,32 @@ export default function DocumentPage({
 
         {issuing && issueStart ? (
           <IssuePanel
+            key="issue"
             school={school}
             documentId={documentId}
-            title={view.title}
+            title={waiting?.title ?? view.title}
             start={issueStart}
+            sent={waiting ? { kind: waiting.kind } : null}
             saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve(true))}
-            onClose={() => setIssuing(false)}
+            onClose={closeIssue}
             onIssued={(done) => {
-              setIssuing(false);
+              closeIssue();
               // The issued line above the page says the rest; it arrives with the refreshed page.
               if (done.warning) setProblem(done.warning);
             }}
+          />
+        ) : sending && maySend && issueStart ? (
+          <IssuePanel
+            key="send"
+            school={school}
+            documentId={documentId}
+            mode="send"
+            title={view.title}
+            start={issueStart}
+            saveFirst={saveAndStopEditing}
+            onClose={() => setSending(false)}
+            // The banner above the page, with the refreshed page, says it waits as sent.
+            onSent={() => setSending(false)}
           />
         ) : (
           <SidePanel

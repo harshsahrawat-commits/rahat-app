@@ -22,7 +22,11 @@
  *     its exam week's date, or a week after the test;
  *   - the person's own promises with a date, not yet done and still true,
  *     from their diary, until they press Done (lib/waiting/promise-items.ts;
- *     the memory plan, Q1).
+ *     the memory plan, Q1);
+ *   - the documents sent to be issued that the person may issue, and the
+ *     documents they sent that came back with a note
+ *     (lib/waiting/issue-request-items.ts, read in
+ *     ./workspace/request-reads.ts; the documents' core, pull request 10).
  * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
@@ -67,12 +71,14 @@ import {
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
+import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
 import { schoolWords } from "./admin/school-words";
 import { schoolCalendars } from "./calendar-reads";
 import { staffGuesses } from "./guesses";
 import { readSetupGaps } from "./admin/setup-gaps";
 import { readTestsToMark } from "./marks/waiting-reads";
 import { staffNotices } from "./notices/received";
+import { myIssueRequests, requestsToIssue } from "./workspace/request-reads";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -89,13 +95,15 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, notices, tests, promises, guesses] = await Promise.all([
+  const [registers, admissions, setup, notices, tests, promises, toIssue, mine, guesses] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     staffNotices(slug),
     readTestsToMark(actor, today),
     promiseItems(actor, slug),
+    requestsToIssue(slug),
+    myIssueRequests(slug),
     staffGuesses(slug).catch((error: unknown) => {
       console.error("[waiting] couldn't read the person's guesses; the plain order stands:", error);
       return NO_GUESSES;
@@ -103,7 +111,8 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
-  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises], calendars);
+  const requests = [...toIssue.map((r) => toIssueItem(slug, r)), ...myRequestNews(slug, mine, today).waiting];
+  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises, ...requests], calendars);
   return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
 

@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-03 at ab3a3d6
+verified: 2026-11-03 at 0b27f42
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -122,7 +122,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); the Principal, Teacher and Counsellor kinds hold it since migration `20261030150000`, which came after an app that knows the tick, so the app deployed before never met a tick it could not save. Written from Remarks in the side menu (for a Class teacher or a teacher with a group), Your Class and a child's page (`app/[school]/remarks`) |
 | `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
-| `reports.issue` | Prepare and issue report cards and certificates | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) issues a Workspace document about that child and shows it to the family; holding it anywhere in the school is enough for a document about no child (the documents' core, pull request 10; `documents_may_issue()`, migrations `20261101200000` and `20261103120000`). A Section's report cards come with pull request 11 |
+| `reports.issue` | Prepare and issue report cards and certificates | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) issues a Workspace document about that child and shows it to the family; holding it anywhere in the school is enough for a document about no child (the documents' core, pull request 10; `documents_may_issue()`, migrations `20261101200000` and `20261103120000`). Everyone else who may edit a Rahat document sends it to them to be issued, and they find it in Waiting for you, issue it or send it back with a note (`20261103140000`). A Section's report cards come with pull request 11 |
 | `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child

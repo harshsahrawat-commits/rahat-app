@@ -4,7 +4,11 @@
  * Issue this document (the documents' core, pull request 10, part a; mock-up
  * https://claude.ai/artifact/WTtkEQLemC2prGiL4zw9bZ, picture 1): beside the
  * page, in place of Comments and Versions, for the principal and the
- * school's admin only.
+ * school's admin only. Everyone else who may edit the document sees the same
+ * panel as "Send to be issued" (part b, picture 5): they choose the same
+ * things, add a note if they like, and it goes to the principal and the
+ * school's admin under Waiting for you, without a question, since nothing is
+ * issued yet.
  *
  * When the document was started from one of the school's documents, Issue
  * already knows its kind and the child it was made for, so the issuer only
@@ -12,19 +16,26 @@
  * is about one. "Show it to <child>'s family on Rahat" starts ticked (the
  * owner's answer 2b of 3 November 2026). Issue asks once, because an issued
  * document never changes; the newest words are saved first when the issuer
- * is editing, and nothing is issued when they can't be saved.
+ * is editing, and nothing is issued when they can't be saved. A document
+ * sent to be issued opens the panel with the sender's kind and title, and
+ * the child it is about stays.
+ *
+ * Sending saves the newest words and ends editing first, since a document
+ * waiting to be issued stays exactly as sent (the owner's answer of
+ * 3 November 2026): nothing is sent when they can't be saved.
  */
 
 import { useState } from "react";
 import { issueWorkspaceDocument } from "@/app/actions/issue";
+import { sendDocumentToBeIssued } from "@/app/actions/issue-requests";
 import type { FormatChild } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import { childRule, ISSUE_KINDS, type IssueKind } from "@/lib/documents/issue";
 import type { IssueStart } from "@/lib/documents/issued";
 import { TITLE_MAX } from "@/lib/documents/rules";
-import { COULDNT_REACH, ISSUE_WORDS as w } from "@/lib/documents/words";
+import { COULDNT_REACH, ISSUE_WORDS as w, REQUEST_NOTE_MAX, REQUEST_WORDS as r } from "@/lib/documents/words";
 import { TextButton } from "../../admin/ui/buttons";
-import { SelectField, TextField, WIDTH } from "../../admin/ui/fields";
+import { SelectField, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
 import ChildSearch from "../ChildSearch";
 
 export type Issued = { number: string; issuedOn: string; warning: string | null };
@@ -32,24 +43,37 @@ export type Issued = { number: string; issuedOn: string; warning: string | null 
 export default function IssuePanel({
   school,
   documentId,
+  mode = "issue",
   title: firstTitle,
   start,
+  sent,
   saveFirst,
   onClose,
   onIssued,
+  onSent,
 }: {
   school: string;
   documentId: string;
+  /** Issue it (the principal and the admin), or send it to them to be issued (everyone else who may edit it). */
+  mode?: "issue" | "send";
   title: string;
   start: IssueStart;
-  /** Saves the editor's last words when the issuer is editing; answers whether they are saved. */
+  /** The kind the document was sent to be issued as, when it waits to be issued. */
+  sent?: { kind: IssueKind } | null;
+  /**
+   * Issue: saves the editor's last words when the issuer is editing. Send:
+   * saves them and ends editing. Answers whether they are saved.
+   */
   saveFirst: () => Promise<boolean>;
   onClose: () => void;
-  onIssued: (issued: Issued) => void;
+  onIssued?: (issued: Issued) => void;
+  onSent?: () => void;
 }) {
-  const [kind, setKind] = useState<IssueKind | "">(start.kind ?? "");
+  const sending = mode === "send";
+  const [kind, setKind] = useState<IssueKind | "">(sent?.kind ?? start.kind ?? "");
   const [picked, setPicked] = useState<FormatChild | null>(null);
   const [title, setTitle] = useState(firstTitle);
+  const [note, setNote] = useState("");
   const [showFamily, setShowFamily] = useState(true);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,7 +83,8 @@ export default function IssuePanel({
   // The child the document was made for stays; otherwise the one chosen here, unless the kind names none.
   const child = start.child ? { id: start.child.id, name: start.child.name } : rule === "none" ? null : picked ? { id: picked.id, name: picked.name } : null;
   const titleOk = title.trim().length > 0 && title.trim().length <= TITLE_MAX;
-  const ready = kind !== "" && titleOk && !(rule === "required" && !child) && !(rule === "none" && start.child);
+  const noteOk = note.trim().length <= REQUEST_NOTE_MAX;
+  const ready = kind !== "" && titleOk && noteOk && !(rule === "required" && !child) && !(rule === "none" && start.child);
 
   async function issue() {
     if (kind === "" || !ready) return;
@@ -83,7 +108,33 @@ export default function IssuePanel({
     setBusy(false);
     setAsking(false);
     if (done?.ok) {
-      onIssued({ number: done.number, issuedOn: done.issuedOn, warning: done.warning });
+      onIssued?.({ number: done.number, issuedOn: done.issuedOn, warning: done.warning });
+      return;
+    }
+    setError(done ? done.error : COULDNT_REACH);
+  }
+
+  async function send() {
+    if (kind === "" || !ready) return;
+    setBusy(true);
+    setError(null);
+    // It waits exactly as sent, so the newest words go with it: when they can't be saved, nothing is sent.
+    const saved = await saveFirst().catch(() => false);
+    if (!saved) {
+      setBusy(false);
+      setError(r.errors.notSaved);
+      return;
+    }
+    const done = await sendDocumentToBeIssued(school, {
+      documentId,
+      kind,
+      studentId: child?.id ?? null,
+      title: title.trim(),
+      note: note.trim() || null,
+    }).catch(() => null);
+    setBusy(false);
+    if (done?.ok) {
+      onSent?.();
       return;
     }
     setError(done ? done.error : COULDNT_REACH);
@@ -92,7 +143,7 @@ export default function IssuePanel({
   return (
     <aside aria-labelledby="issue-heading" className="flex flex-col gap-4 self-start rounded-md border border-border bg-sheet p-5">
       <h2 id="issue-heading" className="text-[18px] font-semibold text-text">
-        {w.heading}
+        {sending ? r.heading : w.heading}
       </h2>
 
       <SelectField
@@ -150,7 +201,21 @@ export default function IssuePanel({
         error={titleOk ? null : w.errors.title}
       />
 
-      {child ? (
+      {sending ? (
+        <TextAreaField
+          id="issue-note"
+          label={r.note}
+          hint={r.noteHint}
+          value={note}
+          rows={3}
+          maxLength={REQUEST_NOTE_MAX}
+          onChange={(e) => setNote(e.target.value)}
+          disabled={busy}
+          error={noteOk ? null : r.errors.note}
+        />
+      ) : null}
+
+      {child && !sending ? (
         <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1 text-[15px] leading-[1.45] text-text">
           <input
             type="checkbox"
@@ -167,7 +232,9 @@ export default function IssuePanel({
         </label>
       ) : null}
 
-      <p className="rounded-md bg-surface px-4 py-3 text-[14px] leading-[1.5] text-muted">{w.whatHappens(child?.name ?? null)}</p>
+      <p className="rounded-md bg-surface px-4 py-3 text-[14px] leading-[1.5] text-muted">
+        {sending ? r.whatHappens : w.whatHappens(child?.name ?? null)}
+      </p>
 
       {error ? (
         <p role="alert" className="rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
@@ -175,7 +242,16 @@ export default function IssuePanel({
         </p>
       ) : null}
 
-      {asking ? (
+      {sending ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={!ready} busy={busy} onClick={() => void send()}>
+            {r.sendIt}
+          </Button>
+          <TextButton type="button" onClick={onClose} disabled={busy}>
+            {r.notNow}
+          </TextButton>
+        </div>
+      ) : asking ? (
         <div className="flex flex-col gap-3 rounded-md bg-primary-tint px-4 py-3">
           <p className="text-[15px] leading-[1.5] text-text">{w.sure}</p>
           <div className="flex flex-wrap items-center gap-3">

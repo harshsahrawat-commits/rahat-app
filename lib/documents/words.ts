@@ -59,6 +59,7 @@ export const DOCUMENTS_WORDS = {
     taken_over: "Someone else took over this document. Your changes since the last save are still here: save them as a copy.",
     gone: "This document was deleted or is no longer shared with you. Your changes are still on this page: save them as a copy.",
     idle: "You stopped editing after 10 minutes without typing, so a colleague can edit. Edit to carry on.",
+    waiting: "This document was sent to be issued, so it can't be changed now. Your changes since the last save are still here: save them as a copy.",
   },
   refusals: {
     not_staff: "Only the school's current staff work with its documents.",
@@ -75,6 +76,7 @@ export const DOCUMENTS_WORDS = {
     deleted: "This document is in the Deleted list. Restore it first.",
     file: "That file isn't one you uploaded here, or it hasn't finished uploading.",
     not_admin: "Only the school's admin can do this.",
+    waiting: "This document is waiting to be issued, so it can't be changed. Take it back to change it.",
     try_again: COULDNT_REACH,
   } satisfies Record<DocumentsRefusal, string>,
 } as const;
@@ -345,6 +347,57 @@ export const ISSUE_WORDS = {
  * decision 9's verification page): only the school, the kind, the number,
  * the date and whether it is still valid. Never anything about the child.
  */
+/** The longest note a sender or an issuer writes on a request to issue (the database keeps the same limit). */
+export const REQUEST_NOTE_MAX = 1000;
+
+/**
+ * "Send to be issued" (the documents' core, pull request 10, part b): the
+ * sender's panel and banners, and the issuer's Send back, in one place so the
+ * page and the actions say the same thing. While a document waits it stays
+ * exactly as sent (the owner's answer of 3 November 2026).
+ */
+export const REQUEST_WORDS = {
+  send: "Send to be issued",
+  heading: "Send to be issued",
+  note: "A note for whoever issues it",
+  noteHint: "What it is for, or by when it is needed. You can leave it empty.",
+  whatHappens:
+    "It goes to the principal and the school's admin, under Waiting for you. While it waits, nobody can change it; take it back to change something. They issue it, or send it back with a note.",
+  sendIt: "Send it",
+  notNow: "Not now",
+  sent: "Sent to be issued. It waits as sent until the principal or the school's admin issues it or sends it back.",
+  waitingMine: (when: string) =>
+    `You sent this to be issued, ${when}. It waits as sent until the principal or the school's admin issues it or sends it back.`,
+  waitingOther: (name: string, when: string) =>
+    `${name} sent this to be issued, ${when}. It waits as sent until the principal or the school's admin issues it or sends it back.`,
+  forIssuer: (name: string, when: string) => `${name} sent this to be issued, ${when}.`,
+  quoted: (words: string) => `“${words}”`,
+  takeBack: "Take it back",
+  takeBackSure: "Take it back? It leaves the principal's and the admin's Waiting for you, and it can be changed again.",
+  takeBackYes: "Yes, take it back",
+  sendBack: "Send back",
+  sendBackLabel: "What should be changed?",
+  sendBackHint: "The sender sees this note on the document and in their Waiting for you.",
+  sendBackYes: "Send it back",
+  cancel: "Cancel",
+  sentBack: (name: string, when: string) => `${name} sent this back, ${when}:`,
+  sentBackByYou: (when: string) => `You sent this back, ${when}:`,
+  sentBackHint: "Change it, then send it to be issued again.",
+  errors: {
+    waiting: "It is already waiting to be issued.",
+    editing: "Someone else is editing it just now. Send it once they are done, so their newest words are in it.",
+    kind: "A certificate is about a child, and a circular is the school's own. Check the kind and the child.",
+    note: `A note is up to ${REQUEST_NOTE_MAX.toLocaleString("en-IN")} characters.`,
+    reply: `Say what should be changed, in up to ${REQUEST_NOTE_MAX.toLocaleString("en-IN")} characters.`,
+    notADocument: "Only a Rahat document, not an upload or a template, is sent to be issued.",
+    gone: "This isn't waiting any more: it was issued, sent back or taken back. The page now shows where it stands.",
+    notSaved: "Your newest changes couldn't be saved, so nothing was sent. Once they are saved, press Send it again.",
+  },
+} as const;
+
+/** "Today, 10:42 am" in the middle of a sentence: "today, 10:42 am". Days and dates keep their capitals. */
+export const inSentence = (when: string) => when.replace(/^(Today|Yesterday)\b/, (m) => m.toLowerCase());
+
 export const CHECK_WORDS = {
   title: "Check a school document",
   intro: "Type the code printed along the bottom of the document, or scan its QR code.",

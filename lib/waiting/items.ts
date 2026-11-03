@@ -42,9 +42,10 @@ export const BELL_DAYS = 3;
 
 /**
  * What the card says before how long an undated item has waited ("Asked 3
- * days ago"); "The oldest came in" for one card that stands for several.
+ * days ago"); "Sent back" for a document returned to its sender; "The
+ * oldest came in" for one card that stands for several.
  */
-export type ArrivedVerb = "Asked" | "Sent" | "Applied" | "The oldest came in";
+export type ArrivedVerb = "Asked" | "Sent" | "Sent back" | "Applied" | "The oldest came in";
 
 export type WaitingItem = {
   /** Stable for the same piece of work, so a person's clearing can name it. */

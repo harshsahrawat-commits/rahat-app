@@ -123,6 +123,17 @@ describe("saving as you type", () => {
     await vi.advanceTimersByTimeAsync(LOCK_RENEW_SECONDS * 1000 * 2);
     expect(t.lock).toHaveBeenCalledTimes(2);
   });
+
+  it("answers the same leaving when asked twice, so the last words are saved and the lock let go once", async () => {
+    const t = setUp();
+    t.saver.changed();
+    const first = t.saver.leave();
+    const second = t.saver.leave();
+    expect(second).toBe(first);
+    await first;
+    expect(t.save).toHaveBeenCalledTimes(1);
+    expect(t.unlock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("a forgotten tab", () => {
@@ -190,6 +201,20 @@ describe("when a save is refused", () => {
     expect(t.last()).toMatchObject({ kind: "stopped", reason: "taken_over" });
     await vi.advanceTimersByTimeAsync(LOCK_RENEW_SECONDS * 1000 * 3);
     expect(t.lock).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops when the document was sent to be issued, keeping the words to save as a copy", async () => {
+    const t = setUp();
+    t.save.mockResolvedValueOnce({ ok: false, error: "x", reason: "waiting" });
+    t.saver.changed();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER_PAUSE_MS);
+    expect(t.last()).toEqual({ kind: "stopped", reason: "waiting", error: DOCUMENTS_WORDS.saving.waiting });
+    expect(t.saver.hasUnsaved).toBe(true);
+    const u = setUp();
+    u.saver.keepLock();
+    u.lock.mockResolvedValueOnce({ ok: false, error: "x", reason: "waiting" });
+    await vi.advanceTimersByTimeAsync(LOCK_RENEW_SECONDS * 1000);
+    expect(u.last()).toMatchObject({ kind: "stopped", reason: "waiting" });
   });
 
   it("stops when the document is deleted or no longer shared", async () => {

@@ -35,7 +35,7 @@ type Failure = { ok: false; error: string; reason?: DocumentsRefusal };
 type Answer<T> = { ok: true; value: T } | Failure;
 
 /** Why saving stopped for good on this page. */
-export type StopReason = "stale" | "taken_over" | "gone" | "idle";
+export type StopReason = "stale" | "taken_over" | "gone" | "idle" | "waiting";
 
 export type SavingState =
   | { kind: "saved"; at: Date | null }
@@ -74,6 +74,7 @@ export class DocumentSaver {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private renewer: ReturnType<typeof setInterval> | null = null;
   private line: Promise<unknown> = Promise.resolve();
+  private leaving: Promise<void> | null = null;
   private current: SavingState;
 
   constructor(
@@ -140,11 +141,21 @@ export class DocumentSaver {
     }
     if (answer.ok || this.closed || this.stopped) return;
     if (answer.reason === "locked") this.stop("taken_over");
+    else if (answer.reason === "waiting") this.stop("waiting");
     else if (GONE.has(answer.reason)) this.stop("gone");
   }
 
-  /** Leaving the document: saves what is left, then lets go of the lock. */
-  async leave(): Promise<void> {
+  /**
+   * Leaving the document: saves what is left, then lets go of the lock.
+   * Asked twice (the page ends the turn itself before sending a document to
+   * be issued, then turns editing off), it answers the same leaving.
+   */
+  leave(): Promise<void> {
+    this.leaving ??= this.leaveOnce();
+    return this.leaving;
+  }
+
+  private async leaveOnce(): Promise<void> {
     if (this.closed) return;
     if (this.dirty && !this.stopped) await this.saveNow();
     this.close();
@@ -208,6 +219,7 @@ export class DocumentSaver {
     if (this.closed) return false;
     if (answer.reason === "stale") this.stop("stale");
     else if (answer.reason === "locked" || answer.reason === "not_locked") this.stop("taken_over");
+    else if (answer.reason === "waiting") this.stop("waiting");
     else if (GONE.has(answer.reason)) this.stop("gone");
     else if (answer.reason === "try_again") {
       this.failures += 1;

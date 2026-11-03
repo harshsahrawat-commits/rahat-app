@@ -92,5 +92,15 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
     seenVersion: () => saver.current?.seenVersion ?? versionNo,
     /** Settles once the last turn of editing has saved what was left and let go of the lock. */
     settled: () => leaving.current,
+    /**
+     * Ends this turn of editing now: saves what is left and lets go of the
+     * lock, settling once both are done. The page turns `active` off as well;
+     * that answers the same leaving.
+     */
+    finish: () => {
+      const line = saver.current;
+      if (line) leaving.current = line.leave();
+      return leaving.current;
+    },
   };
 }
