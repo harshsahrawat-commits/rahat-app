@@ -370,3 +370,18 @@
   background: var(--color-primary-tint);
   border-bottom: 2px solid var(--color-primary);
 }
+
+/* A place Rahat left on a draft rebuilt from an upload (the admin's review):
+   a dashed wine edge, apart from a comment's solid underline, in Rahat's own
+   colours (no yellow, docs/product-look.md). Only on screen: a download is
+   printed from the saved page, which never holds the mark. */
+.rahat-page .rahat-to-place {
+  background: var(--color-primary-tint);
+  outline: 2px dashed var(--color-primary);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.rahat-page .rahat-to-place-block {
+  outline: 2px dashed var(--color-primary);
+  outline-offset: 3px;
+}

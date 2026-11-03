@@ -1028,13 +1028,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -1394,7 +1394,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -1448,13 +1448,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -1901,7 +1901,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -1955,13 +1955,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -2458,7 +2458,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -2512,13 +2512,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -3017,7 +3017,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -3071,13 +3071,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -3547,7 +3547,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -3601,13 +3601,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -4061,29 +4061,29 @@
    "links": [
     {
      "kind": "link",
-     "written": "/${school}/admin/documents",
-     "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:278",
-     "from": "screen",
-     "targets": [
-      "/[school]/admin/documents"
-     ]
-    },
-    {
-     "kind": "link",
      "written": "/${school}/admin/documents/report-cards/${stage}?version=${v.id}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:397",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:396",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
      ]
     },
     {
+     "kind": "link",
+     "written": "/${school}/admin/documents",
+     "pattern": "/*/admin/documents",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:439",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/documents"
+     ]
+    },
+    {
      "kind": "assign",
      "written": "/${school}/admin/documents/report-cards/${stage}",
      "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:266",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:282",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents/report-cards/[stage]"
@@ -4092,7 +4092,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -4146,13 +4146,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -4361,7 +4361,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:62",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:63",
      "from": "screen"
     },
     {
@@ -4532,28 +4532,38 @@
    ],
    "actions": [
     {
+     "action": "setup-examples.exampleView",
+     "at": "app/[school]/admin/documents/ExamplePane.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.ExampleView",
+     "at": "app/[school]/admin/documents/ExamplePane.tsx:17",
+     "from": "screen"
+    },
+    {
      "action": "setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:35",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
      "from": "screen"
     },
     {
      "action": "setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:35",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
      "from": "screen"
     },
     {
      "action": "setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:35",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
      "from": "screen"
     },
     {
      "action": "setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:35",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
      "from": "screen"
     },
     {
      "action": "setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:35",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
      "from": "screen"
     },
     {
@@ -4628,7 +4638,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -4682,13 +4692,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -5169,7 +5179,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -5223,13 +5233,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -5647,7 +5657,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -5701,13 +5711,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -6172,7 +6182,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -6226,13 +6236,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -6712,7 +6722,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -6766,13 +6776,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -7314,7 +7324,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -7368,13 +7378,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -7967,7 +7977,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -8021,13 +8031,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -8513,7 +8523,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -8567,13 +8577,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -9074,7 +9084,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:58",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
     },
     {
@@ -9128,13 +9138,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -9702,13 +9712,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -10207,13 +10217,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -10750,13 +10760,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -11206,13 +11216,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -11645,13 +11655,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -12083,13 +12093,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -12549,13 +12559,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -13042,13 +13052,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -13513,13 +13523,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -13988,13 +13998,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -14421,13 +14431,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -14879,13 +14889,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -15338,13 +15348,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -15781,13 +15791,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -16244,13 +16254,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -16693,13 +16703,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -17111,13 +17121,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -17565,13 +17575,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -18002,13 +18012,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -18454,13 +18464,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -18967,13 +18977,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -19434,13 +19444,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -19874,13 +19884,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -20320,13 +20330,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -20764,13 +20774,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -21209,13 +21219,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -21657,13 +21667,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -22102,13 +22112,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -22544,13 +22554,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -22999,13 +23009,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -23523,13 +23533,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -23963,13 +23973,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -24416,13 +24426,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -24974,13 +24984,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -25480,13 +25490,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -26169,13 +26179,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -26384,13 +26394,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     }
    ],
@@ -26571,13 +26581,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -26770,13 +26780,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -26973,13 +26983,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -27172,13 +27182,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -27368,13 +27378,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     },
     {
@@ -27608,13 +27618,13 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "from": "layout"
     }
    ],

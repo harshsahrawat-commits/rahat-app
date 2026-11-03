@@ -74,14 +74,14 @@
      "label": "Rahat (the name at the top)",
      "to": "/[school]",
      "when": "Everyone, while the menu is expanded",
-     "at": "components/app/MenuFrame.tsx:119",
+     "at": "components/app/MenuFrame.tsx:146",
      "toNote": "/[school] on the staff side, /parent on the parent side"
     },
     {
      "label": "Each row of the menu (the places each side gives it)",
      "to": "/[school]",
      "when": "Everyone",
-     "at": "components/app/MenuFrame.tsx:183",
+     "at": "components/app/MenuFrame.tsx:210",
      "toNote": "the rows of the staff side menu or of the parent side menu, below"
     }
    ]
@@ -412,55 +412,55 @@
      "label": "Overview",
      "to": "/[school]/admin",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Session and terms",
      "to": "/[school]/admin/session",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Calendar",
      "to": "/[school]/admin/calendar",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Subjects",
      "to": "/[school]/admin/subjects",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Staff",
      "to": "/[school]/admin/staff",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Settings",
      "to": "/[school]/admin/settings",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
      "label": "Welcome guide",
      "to": "/[school]/admin/guide",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:58"
+     "at": "app/[school]/admin/AdminRail.tsx:59"
     }
    ]
   },
@@ -1087,7 +1087,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu, every staff member",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up",
@@ -1593,7 +1593,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Staff, side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up",
@@ -1852,7 +1852,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -2015,7 +2015,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -2260,7 +2260,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -2466,7 +2466,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -2690,7 +2690,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -2978,7 +2978,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -3170,7 +3170,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -3381,7 +3381,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -3600,7 +3600,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -3649,7 +3649,7 @@
      ],
      "result": "not-found",
      "note": "A version of another stage's card asked for by its id: the same set-up not-found message.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:62",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:63",
      "text": "if (!opened || opened.stage !== stage) notFound();"
     },
     {
@@ -3807,7 +3807,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -4144,7 +4144,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -4527,7 +4527,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -4743,7 +4743,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -4977,7 +4977,7 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up (side menu)",
@@ -5130,7 +5130,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "Students",
@@ -7113,7 +7113,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up",
@@ -7283,7 +7283,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up",
@@ -7466,7 +7466,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "School set-up",
@@ -12076,7 +12076,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "Go to your Rahat home",
@@ -12234,7 +12234,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "Go to your Rahat home",
@@ -12475,7 +12475,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/MenuFrame.tsx:119"
+     "at": "components/app/MenuFrame.tsx:146"
     },
     {
      "label": "Go to your Rahat home",

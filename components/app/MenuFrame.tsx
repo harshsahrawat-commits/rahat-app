@@ -17,6 +17,10 @@
  * Quick links sit under the places (habits, the owner's Q2 a of 31 October
  * 2026), so nothing above them moves. Collapsed, a row's name appears
  * beside its icon on hover and keyboard focus, and Escape hides it.
+ *
+ * A page that needs the whole screen for a while folds the menu to its icons
+ * without touching the person's own choice (components/app/wide-page.ts); the
+ * button still opens it, and leaving that page brings back what they chose.
  */
 
 import Link from "next/link";
@@ -25,6 +29,7 @@ import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import MenuRow from "./MenuRow";
 import SignOutButton from "./SignOutButton";
 import { MENU_COPY, menuCookie, rowClass, type IconMove } from "./side-menu";
+import { WIDE_PAGE_EVENT, widePageOpen } from "./wide-page";
 
 /** Whether the menu is collapsed, for the rows inside it. */
 const Collapsed = createContext(false);
@@ -53,12 +58,34 @@ export default function MenuFrame({
   /** The bell beside the Rahat name, on a side that has one. */
   bell?: React.ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(startCollapsed);
+  const [chosen, setChosen] = useState(startCollapsed);
+  // Folded by a page that needs the whole screen, and opened on it for now by
+  // the menu's button; the person's own choice stays in `chosen` and its cookie.
+  const [folded, setFolded] = useState(false);
+  const [openForNow, setOpenForNow] = useState(false);
+  const collapsed = folded ? !openForNow : chosen;
   const navRef = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    setFolded(widePageOpen());
+    const hear = (e: Event) => {
+      setFolded((e as CustomEvent<boolean>).detail === true);
+      setOpenForNow(false);
+    };
+    window.addEventListener(WIDE_PAGE_EVENT, hear);
+    return () => window.removeEventListener(WIDE_PAGE_EVENT, hear);
+  }, []);
+
   function toggle() {
-    const next = !collapsed;
-    setCollapsed(next);
+    // On a page that folded the menu, opening and closing it is for now only:
+    // the person's choice and its cookie are left as they were, and come back
+    // when they leave the page (Codex's review of #511).
+    if (folded) {
+      setOpenForNow((open) => !open);
+      return;
+    }
+    const next = !chosen;
+    setChosen(next);
     document.cookie = menuCookie(next);
   }
 

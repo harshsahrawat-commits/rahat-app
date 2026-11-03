@@ -212,6 +212,15 @@ export function documentsCopy() {
           readFailed: "Rahat couldn't read your card this time. Try again, or try a PDF or a clearer photo.",
           tooMany: "Rahat has read several cards for you in the last few minutes. Wait ten minutes and try again.",
         },
+        // The school's card beside the draft Rahat made from it (pull request 9).
+        view: {
+          heading: "Your card, as uploaded",
+          opening: "Opening your card…",
+          none: "This version wasn't made from your school's card.",
+          gone: "Rahat couldn't find your card. Upload it again with Show Rahat your card.",
+          unreadable: "Rahat couldn't open your card to show it here.",
+          picture: (name: string) => `Your card as uploaded: ${name}`,
+        },
       },
       unplaced: {
         heading: "For you to place",

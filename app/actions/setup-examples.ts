@@ -336,3 +336,62 @@ export async function readSchoolLetterhead(slug: string, input: { fileId: string
   });
   return { ok: true, ...found, logo, boardLogo };
 }
+
+/** How long a link to the school's card lasts: it is opened once, as the review shows it. */
+const CARD_LINK_SECONDS = 10 * 60;
+
+export type ExampleView =
+  | { ok: true; kind: "pdf" | "picture"; url: string; name: string }
+  | { ok: true; kind: "word"; body: Record<string, unknown>; name: string }
+  | Refusal;
+
+/**
+ * The school's own document a layout was made from (its card today, any of
+ * its formats next), for the admin's review beside the draft Rahat made
+ * from it (the documents' core, pull request 9): a ten-minute link to a PDF
+ * or a photo, which the browser shows itself, or a Word file as it reads in
+ * Rahat (its words and tables, as the Workspace shows it). The layout and the
+ * file's row are read through the admin's own sign-in, so the database
+ * decides (an example is readable only by its school's admin); only then is
+ * the link made, or the file fetched, with the secret key. Nothing is stored
+ * and no model is called.
+ */
+export async function exampleView(slug: string, input: { layoutId: string }): Promise<ExampleView> {
+  const view = words.view;
+  if (!UUID.test(String(input?.layoutId ?? ""))) return { ok: false, error: view.none };
+  const a = await admin(slug);
+  if (!a.ok) return a;
+  const { supabase, schoolId } = a.actor;
+  const layout = await supabase
+    .from("document_layouts")
+    .select("example_file_id")
+    .eq("id", input.layoutId.toLowerCase())
+    .eq("school_id", schoolId)
+    .maybeSingle();
+  if (layout.error) return failed("reading the layout", layout.error);
+  if (!layout.data?.example_file_id) return { ok: false, error: view.none };
+  const file = await supabase
+    .from("files")
+    .select("storage_path, content_type, original_name")
+    .eq("id", layout.data.example_file_id)
+    .eq("school_id", schoolId)
+    .maybeSingle();
+  if (file.error) return failed("reading the card's file", file.error);
+  if (!file.data) return { ok: false, error: view.gone };
+  const { storage_path: path, content_type: type, original_name: name } = file.data;
+  try {
+    const storage = createAdminClient().storage.from(WORKSPACE_BUCKET);
+    if (type === WORD_TYPE) {
+      const got = await storage.download(path);
+      if (got.error || !got.data) return { ok: false, error: view.gone };
+      const word = await readWord(new Uint8Array(await got.data.arrayBuffer()));
+      return word.ok ? { ok: true, kind: "word", body: word.body, name } : { ok: false, error: view.unreadable };
+    }
+    if (type !== "application/pdf" && !isLetterheadPictureType(type)) return { ok: false, error: view.unreadable };
+    const signed = await storage.createSignedUrl(path, CARD_LINK_SECONDS);
+    if (signed.error || !signed.data) return { ok: false, error: view.gone };
+    return { ok: true, kind: type === "application/pdf" ? "pdf" : "picture", url: signed.data.signedUrl, name };
+  } catch (error) {
+    return failed("opening the card", error);
+  }
+}

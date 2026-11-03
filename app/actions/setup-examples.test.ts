@@ -14,12 +14,14 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * the ledger with the tokens used; and each refusal in words. Then "Read it
  * from your paper": a picture only, read for the letterhead, its logos cut
  * out and stored like an upload, the six readings shared with the cards, and
- * nothing kept until Save. Who may save a
+ * nothing kept until Save. Then the admin's review (pull request 9): the
+ * school's card shown beside its draft, a PDF or a photo by a short link and
+ * a Word file as its words, read through the admin's own sign-in. Who may save a
  * layout (the admin alone) is the database's own rule, proven in the RLS
  * suite.
  */
 
-const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockRead, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockLink, mockRead, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
   mockGateAdmin: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockRecordEvent: vi.fn(),
@@ -27,6 +29,7 @@ const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, m
   mockSigned: vi.fn(),
   mockDownload: vi.fn(),
   mockUpload: vi.fn(),
+  mockLink: vi.fn(),
   mockRead: vi.fn(),
   mockReadWord: vi.fn(),
   mockReadLetterhead: vi.fn(),
@@ -41,7 +44,7 @@ vi.mock("@/lib/documents/letterhead-reader", async (actual) => ({ ...(await actu
 vi.mock("@/lib/documents/reading/word", () => ({ readWord: mockReadWord }));
 
 import sharp from "sharp";
-import { exampleUploadLink, readSchoolCard, readSchoolLetterhead } from "./setup-examples";
+import { exampleUploadLink, readSchoolCard, readSchoolLetterhead, exampleView } from "./setup-examples";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const STAFF = "staff-admin";
@@ -82,6 +85,7 @@ function adminWith(responses: MockResponses = {}) {
         createSignedUploadUrl: (path: string) => mockSigned(bucket, path),
         download: (path: string) => mockDownload(bucket, path),
         upload: (path: string, bytes: Buffer, options: unknown) => mockUpload(bucket, path, bytes, options),
+        createSignedUrl: (path: string, seconds: number) => mockLink(bucket, path, seconds),
       }),
     },
   };
@@ -449,5 +453,75 @@ describe("readSchoolLetterhead", () => {
     mockUpload.mockResolvedValueOnce({ data: null, error: { message: "down" } });
     expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: TRY_AGAIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("exampleView", () => {
+  const LAYOUT = "22222222-0000-4000-8000-000000000005";
+  const PATH = `${SCHOOL}/examples/${FILE}.pdf`;
+  const withCard = (file: Record<string, unknown> | null) =>
+    setup({
+      "document_layouts.select": { data: { example_file_id: FILE } },
+      "files.select": { data: file },
+    });
+
+  beforeEach(() => {
+    mockLink.mockImplementation(async (_b: string, path: string) => ({ data: { signedUrl: `https://storage.test/${path}?token=t` }, error: null }));
+  });
+
+  it("gives a ten-minute link to a PDF or a photo, read through the admin's own sign-in", async () => {
+    const s = withCard({ storage_path: PATH, content_type: "application/pdf", original_name: "Our card.pdf" });
+    adminWith();
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: true, kind: "pdf", url: `https://storage.test/${PATH}?token=t`, name: "Our card.pdf" });
+    expect(mockLink).toHaveBeenCalledWith("workspace-files", PATH, 600);
+    // The layout and the file's row were read as the admin, each within the school.
+    expect(s.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", LAYOUT] }));
+    expect(s.callsFor("document_layouts")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(s.callsFor("files")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", FILE] }));
+    expect(s.callsFor("files")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+
+    withCard({ storage_path: PATH.replace(".pdf", ".jpg"), content_type: "image/jpeg", original_name: "card photo.jpg" });
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toMatchObject({ ok: true, kind: "picture", name: "card photo.jpg" });
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it("shows a Word card as its words and tables, fetched only after the admin's read", async () => {
+    withCard({ storage_path: PATH.replace(".pdf", ".docx"), content_type: WORD, original_name: "Our card.docx" });
+    adminWith();
+    const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Report card" }] }] };
+    mockReadWord.mockResolvedValueOnce({ ok: true, body, picturesLeftOut: 0 });
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: true, kind: "word", body, name: "Our card.docx" });
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", PATH.replace(".pdf", ".docx"));
+    expect(mockLink).not.toHaveBeenCalled();
+
+    mockReadWord.mockResolvedValueOnce({ ok: false, problem: "unreadable" });
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: "Rahat couldn't open your card to show it here." });
+  });
+
+  it("says so in words when there is no card to show", async () => {
+    // A version not made from the school's card, or a layout of another school (the read finds nothing).
+    setup({ "document_layouts.select": { data: { example_file_id: null } } });
+    adminWith();
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: "This version wasn't made from your school's card." });
+    setup({ "document_layouts.select": { data: null } });
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: "This version wasn't made from your school's card." });
+    expect(await exampleView("sunrise", { layoutId: "not-an-id" })).toEqual({ ok: false, error: "This version wasn't made from your school's card." });
+
+    // The file's row the database would not give, or bytes storage no longer has.
+    withCard(null);
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: "Rahat couldn't find your card. Upload it again with Show Rahat your card." });
+    withCard({ storage_path: PATH, content_type: "application/pdf", original_name: "Our card.pdf" });
+    mockLink.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: "Rahat couldn't find your card. Upload it again with Show Rahat your card." });
+    expect(mockLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("is for the school's admin alone, and says try again when a read fails", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin can change this." });
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ "document_layouts.select": { error: { message: "down" } } });
+    adminWith();
+    expect(await exampleView("sunrise", { layoutId: LAYOUT })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockLink).not.toHaveBeenCalled();
   });
 });
