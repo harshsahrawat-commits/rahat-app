@@ -48,19 +48,27 @@ export const PLANNER_EFFORT = "medium";
  * phone photo as well as the PDF, at about US$0.10 and half a minute a card.
  * Fable cost 2.5 times as much and misread a table in the photo; Sonnet
  * squeezed columns and kept the year as fixed words. A school reads a card
- * about once per stage, at set-up.
+ * about once per stage, at set-up. Thinking is always on for Opus 5.5:
+ * EXAMPLE_CARD_EFFORT is the one control for how much it thinks (Anthropic's
+ * migration guide for Opus 5.5, read through the claude-api skill on
+ * 3 November 2026).
  */
 export const EXAMPLE_CARD_MODEL = "claude-opus-5-5";
 
 /**
- * Sent with EXAMPLE_CARD_MODEL when Rahat rebuilds a school's own report card:
- * a page or a few of tables, merged cells and labels to match against Rahat's
- * records, where a wrong record costs the admin a correction and an unsure
- * one must be marked rather than guessed. "medium", as for the planner,
- * leaves room to think the card through below the model's default "high";
- * the comparison above ran at it. Change it with the model.
+ * Sent with EXAMPLE_CARD_MODEL when Rahat rebuilds a school's own report card.
+ * "low": Anthropic's advice for Opus 5.5 is to start at its default, "medium",
+ * and measure the level beside it. On 3 November 2026 Opus read the same three
+ * made-up cards at "low" (`CARD_READING_EFFORT=low npm run cards:read`) and
+ * matched its "medium" readings: the same tables, merged cells, records and
+ * places left for the admin, nothing invented or copied, a column width or
+ * two a point apart. Where they differed, low was the more faithful: it kept
+ * the line under the school's header, and read the photo the way it read the
+ * PDF. It was a third faster (19 s a card against 28 s) and 18% cheaper
+ * (US$0.08 a card against US$0.10). The admin checks every draft before it is
+ * used. Measure again before changing the model or the instructions.
  */
-export const EXAMPLE_CARD_EFFORT = "medium";
+export const EXAMPLE_CARD_EFFORT = "low";
 
 /**
  * The models the by-hand reading of made-up cards compares (`npm run
@@ -70,8 +78,9 @@ export const EXAMPLE_CARD_EFFORT = "medium";
  * used ... depending on the requirement of the task"). Claude Opus 5.5 is the
  * current Opus and Claude Fable 5.1 Anthropic's most capable model, strongest
  * on dense tables in PDFs and blurry or noisy pictures (the claude-api
- * skill's models overview and migration guide, read 3 November 2026). Each is
- * sent EXAMPLE_CARD_EFFORT, which all three take. The owner picked
+ * skill's models overview and migration guide, read 3 November 2026). Each
+ * was sent "medium" in that comparison (`CARD_READING_EFFORT=medium` repeats
+ * it), and all three take an effort. The owner picked
  * EXAMPLE_CARD_MODEL from the report; the list stays so a later model can be
  * compared the same way.
  */

@@ -93,7 +93,7 @@ describe("reading a card", () => {
     expect(mockParse).toHaveBeenCalledTimes(1);
     const request = mockParse.mock.calls[0]![0];
     expect(request.model).toBe("claude-opus-5-5");
-    expect(request.output_config.effort).toBe("medium");
+    expect(request.output_config.effort).toBe("low");
     expect(request.output_config.format).toBeDefined();
     expect(request.system).toBe(SYSTEM_PROMPT);
     expect(request.max_tokens).toBeLessThanOrEqual(21000);
@@ -105,12 +105,12 @@ describe("reading a card", () => {
     for (const model of EXAMPLE_CARD_CANDIDATES) {
       mockParse.mockClear();
       expect(await readExampleCard(PDF, model)).toMatchObject({ ok: true, model });
-      expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "medium" } });
+      expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "low" } });
     }
     expect(EXAMPLE_CARD_CANDIDATES).toContain(EXAMPLE_CARD_MODEL);
     mockParse.mockClear();
-    await readExampleCard(PDF, EXAMPLE_CARD_MODEL, "low");
-    expect(mockParse.mock.calls[0]![0]).toMatchObject({ model: "claude-opus-5-5", output_config: { effort: "low" } });
+    await readExampleCard(PDF, EXAMPLE_CARD_MODEL, "medium");
+    expect(mockParse.mock.calls[0]![0]).toMatchObject({ model: "claude-opus-5-5", output_config: { effort: "medium" } });
     for (const model of EXAMPLE_CARD_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
   });
 
