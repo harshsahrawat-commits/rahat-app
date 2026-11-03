@@ -41,6 +41,20 @@ export function stageNamed(name: string): HpcStage | null {
   return HPC_STAGES.find((s) => HPC_STAGE_INFO[s].name === name) ?? null;
 }
 
+/**
+ * The stage whose card a Class prints, from its place in the standard list
+ * (class_levels.standard_level: Class I is 1, pre-primary zero and below):
+ * Balvatika to Class 2, Classes 3 to 5, 6 to 8, 9 to 12. Null for a Class
+ * the admin said matches none of the list, or past Class 12.
+ */
+export function stageForLevel(level: number | null): HpcStage | null {
+  if (level === null || !Number.isInteger(level) || level > 12) return null;
+  if (level <= 2) return "foundational";
+  if (level <= 5) return "preparatory";
+  if (level <= 8) return "middle";
+  return "secondary";
+}
+
 type Inline = { type: "text"; text: string; marks?: { type: "bold" }[] } | ReturnType<typeof fieldChip>;
 type Block = Record<string, unknown>;
 

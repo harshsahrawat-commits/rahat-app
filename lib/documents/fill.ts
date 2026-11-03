@@ -20,7 +20,7 @@
  * read elsewhere (the server), and nothing here reads the database.
  */
 
-import { fieldList, rowRepeats, type FieldList } from "./fields";
+import { fieldFor, fieldList, rowRepeats, type FieldList } from "./fields";
 
 /** A record as the card prints it; null when Rahat has no record for it yet. */
 export type FilledValue = string | null;
@@ -117,4 +117,53 @@ function issueWords(node: Node, issue: OnIssue): Node {
  */
 export function fillOnIssue<T>(body: T, issue: OnIssue): T {
   return issueWords(body as Node, issue) as T;
+}
+
+/** A list's name, when a child has none of its items (no learning areas recorded). */
+const LIST_NAMES: Record<FieldList, string> = { subjects: "Subjects", assessments: "Assessments", areas: "Learning areas" };
+
+/** The key that names an item of each list, for "EVS: Teacher's remark". */
+const ITEM_NAMES: Record<FieldList, string> = { subjects: "subjects.name", assessments: "assessments.name", areas: "areas.name" };
+
+const blank = (v: FilledValue | undefined) => v === null || v === undefined || v.trim() === "";
+
+function emptyIn(node: Node, records: CardRecords, item: { list: FieldList; values: Item } | null, out: string[]): void {
+  if (node.type === "field" && typeof node.attrs?.key === "string") {
+    const key = node.attrs.key;
+    if (ON_ISSUE.has(key)) return;
+    const list = fieldList(key);
+    const value = list ? (item?.list === list ? item.values[key] : null) : records.values[key];
+    if (!blank(value)) return;
+    const label = fieldFor(key)?.label ?? key;
+    const name = item && list === item.list ? item.values[ITEM_NAMES[list]] : null;
+    out.push(blank(name) ? label : `${name}: ${label}`);
+    return;
+  }
+  if (!Array.isArray(node.content)) return;
+  for (const child of node.content as Node[]) {
+    if (node.type === "table" && child.type === "tableRow" && item === null) {
+      const list = rowRepeats(child);
+      if (list) {
+        const items = records.lists[list];
+        if (items.length === 0) out.push(LIST_NAMES[list]);
+        else for (const each of items) emptyIn(child, records, { list, values: each }, out);
+        continue;
+      }
+    }
+    emptyIn(child, records, item, out);
+  }
+}
+
+/**
+ * The places a filled card leaves empty, each once and in the page's order
+ * (pull request 11: "2 places print blank"), as fillLayout would print them
+ * "No record yet": a record Rahat does not keep ("Parent's feedback"), one a
+ * subject lacks ("EVS: Teacher's remark"), or a list the child has nothing
+ * in ("Learning areas"). The number and date of issue are never empty: Issue
+ * gives them.
+ */
+export function emptyPlaces(body: unknown, records: CardRecords): string[] {
+  const out: string[] = [];
+  emptyIn(body as Node, records, null, out);
+  return [...new Set(out)];
 }

@@ -196,6 +196,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
  */
 export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class": "Your Class",
+  "/your-class/report-cards": "Report cards",
   "/students": "Students",
   "/students/admit": "Admit a child",
   "/marks": "Marks",

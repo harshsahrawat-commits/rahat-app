@@ -7863,12 +7863,13 @@
    "route": "/[school]/your-class",
    "name": "Your Class",
    "area": "Staff",
-   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, and every subject's published results. how far the remarks for the next parent-teacher meeting have got. Notices to the Section's parents, attendance across the session and the PTM join it as their flows are built.",
+   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, every subject's published results, the way into the Section's report cards, and how far the remarks for the next parent-teacher meeting have got. Notices to the Section's parents, attendance across the session and the PTM join it as their flows are built.",
    "shows": [
     "The heading 'Your Class: 4-A'",
     "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'",
     "'Children' with '35 children', each by roll number and name, the name opening the child's page",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
+    "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Look at the report cards'",
     "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent' or '\u2014', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.'",
@@ -7880,25 +7881,31 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:75"
+     "at": "app/[school]/your-class/page.tsx:76"
     },
     {
      "label": "Take attendance / Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:128"
+     "at": "app/[school]/your-class/page.tsx:129"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:143"
+     "at": "app/[school]/your-class/page.tsx:144"
     },
     {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:159"
+     "at": "app/[school]/your-class/page.tsx:160"
+    },
+    {
+     "label": "Look at the report cards",
+     "to": "/[school]/your-class/report-cards",
+     "when": null,
+     "at": "app/[school]/your-class/page.tsx:172"
     },
     {
      "label": "A child's name in the results",
@@ -7959,7 +7966,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:66",
+     "at": "app/[school]/your-class/page.tsx:67",
      "text": "if (!chosen) {"
     },
     {
@@ -7973,12 +7980,121 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:53",
+     "at": "app/[school]/your-class/page.tsx:54",
      "text": "if (sections.length === 0) {"
     }
    ],
    "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. 'Take attendance' shows to someone who takes attendance while children are unmarked; everyone else gets 'Open the register'.",
    "asBuilt": "The Sections come from today's Class teacher dates (responsibility_assignments), so next year's Class teacher of 7-B needs no change here. The results are published tests only, with the class average from test_average() (migration 20261030120000), empty below five marks. No database change beyond that migration."
+  },
+  {
+   "route": "/[school]/your-class/report-cards",
+   "name": "Your Class's report cards",
+   "area": "Staff",
+   "purpose": "The Class teacher looks over every child's report card for a term, each filled from the register, the published marks and the remarks, before the cards go to the principal (the documents' core, pull request 11, first part; the mock-up of 3 November 2026). Looking only: nothing is typed, sent or issued here yet.",
+   "shows": [
+    "'\u2190 Your Class' and the heading 'Report cards for 4-A'",
+    "'Term' with a button per term of the current session (when there are two or more), the one shown marked; it starts at the latest term begun with published marks",
+    "'32 children. 30 cards are complete. 2 have a place left empty.' (and '1 child wasn't in this class during the term.' for a child who joined after it); 'The school hasn't chosen its own report card for this stage yet, so these are filled on Rahat's card. ...' while the admin has chosen none",
+    "'The children': a table of Roll, Name and The card: 'Complete', '2 places left empty: In the child's words, Parent's feedback' (a subject's missing remark as 'EVS: Teacher's remark', no learning areas as 'Learning areas'), or 'Not in this class during the term'; the child on the right marked 'open on the right'. Below: 'A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.'",
+    "On the right, \"Diya Kapoor's card\" and 'A place in grey has no record in Rahat yet.': the stage's card in use (Balvatika to Class 2, Classes 3 to 5, 6 to 8, 9 to 12) filled for the child in the school's letterhead and font, read-only; a record Rahat doesn't keep reads 'No record yet' in grey italics, and the number and date 'Given when issued'",
+    "No terms set: 'The school's terms aren't set for this session yet, ...'; a Class off the usual list: 'Rahat can't tell which stage's report card 4-A prints, ...'; no children today: 'No children are in this class today.'",
+    "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section; someone who is not a Class teacher today is told the page is for Class teachers",
+    "The side menu, with 'Your Class' as the current place"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Your Class",
+     "to": "/[school]/your-class",
+     "when": null,
+     "at": "app/[school]/your-class/report-cards/page.tsx:103"
+    },
+    {
+     "label": "A Section's button (more than one)",
+     "to": "/[school]/your-class/report-cards",
+     "when": "A Class teacher of two or more Sections",
+     "at": "app/[school]/your-class/report-cards/page.tsx:78"
+    },
+    {
+     "label": "A term's button",
+     "to": "/[school]/your-class/report-cards",
+     "when": "Two or more terms in the current session",
+     "at": "app/[school]/your-class/report-cards/page.tsx:155"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/your-class/report-cards",
+     "when": "Opens that child's card on the right",
+     "at": "app/[school]/your-class/report-cards/page.tsx:199"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): every child's card, read through her own sign-in, so the table rules decide what fills it (her Section's children's details, family, attendance, published results and every remark about them; #64)",
+     "at": "app/[school]/your-class/report-cards/page.tsx:69",
+     "text": "if (!chosen) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone on staff who is not a Class teacher today is told the page is for Class teachers, beside the side menu",
+     "at": "app/[school]/your-class/report-cards/page.tsx:56",
+     "text": "if (sections.length === 0) {"
+    }
+   ],
+   "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. What fills a card is what the Class teacher's own sign-in reads.",
+   "asBuilt": "lib/documents/section-cards.ts reads the Section's records together (in pieces of fifty children and pages of a thousand rows) and makes each card with cardRecordsOf, the code the admin's filled card uses; emptyPlaces() and fillLayout() (lib/documents/fill.ts) count and fill the places; stageForLevel() (lib/documents/hpc.ts) picks the stage from class_levels.standard_level. No database change."
   },
   {
    "route": "/[school]/marks",

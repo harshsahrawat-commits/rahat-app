@@ -28,4 +28,42 @@ export const YOUR_CLASS_COPY = {
   results: "Results",
   resultsHint: "Every subject's published tests. A test shows here once its teacher publishes it.",
   dash: "—",
+  reportCards: "Report cards",
+  reportCardsHint: "Each child's card for the term, filled from the register, the published marks and the remarks.",
+  openReportCards: "Look at the report cards",
+} as const;
+
+/** The words of "Report cards" in Your Class (app/[school]/your-class/report-cards; the documents' core, pull request 11). */
+export const REPORT_CARDS_COPY = {
+  tabTitle: "Report cards — Rahat",
+  heading: "Report cards",
+  back: "← Your Class",
+  title: (label: string) => `Report cards for ${label}`,
+  term: "Term",
+  noTerms: "The school's terms aren't set for this session yet, so there's no term to fill the cards for. The admin sets them in School set-up.",
+  noStage: (label: string) =>
+    `Rahat can't tell which stage's report card ${label} prints, because its Class isn't matched to the usual list of Classes. The admin can match it in School set-up.`,
+  rahatsCard: "The school hasn't chosen its own report card for this stage yet, so these are filled on Rahat's card. The admin chooses the card in School set-up › Documents.",
+  summary: (total: number, complete: number, empty: number, none: number) =>
+    [
+      total === 1 ? "1 child." : `${total} children.`,
+      complete === 1 ? "1 card is complete." : `${complete} cards are complete.`,
+      empty === 0 ? null : empty === 1 ? "1 has a place left empty." : `${empty} have a place left empty.`,
+      none === 0 ? null : none === 1 ? "1 child wasn't in this class during the term." : `${none} children weren't in this class during the term.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  noChildren: "No children are in this class today.",
+  children: "The children",
+  roll: "Roll",
+  name: "Name",
+  card: "The card",
+  complete: "Complete",
+  empty: (places: string[]) => `${places.length === 1 ? "1 place" : `${places.length} places`} left empty: ${places.join(", ")}`,
+  notThen: "Not in this class during the term",
+  open: "open on the right",
+  putRight: "A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.",
+  cardOf: (name: string) => `${name}'s card`,
+  emptyHint: "A place in grey has no record in Rahat yet.",
+  notThenCard: (name: string) => `${name} wasn't in this class during the term, so there's no card for it.`,
 } as const;
