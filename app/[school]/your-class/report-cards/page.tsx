@@ -152,7 +152,7 @@ export default async function ReportCardsPage({ params, searchParams }: { params
           {terms.map((t) => (
             <a
               key={t.id}
-              href={linkTo({ term: t.id })}
+              href={linkTo({ term: t.id, child: open?.studentId })}
               aria-current={t.id === termId ? "page" : undefined}
               className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-[15px] font-medium ${
                 t.id === termId ? "border-primary bg-current-page shadow-current-page text-text" : "border-border bg-bg text-text hover:border-muted"
