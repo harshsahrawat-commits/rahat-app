@@ -24133,9 +24133,19 @@
     },
     {
      "kind": "link",
+     "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
+     "pattern": "/api/issued/*/pdf",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:94",
+     "from": "screen",
+     "targets": [
+      "/[school]/[...rest]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:228",
+     "at": "app/[school]/students/[studentId]/page.tsx:235",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -24403,27 +24413,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:125",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:127",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:139",
+     "at": "app/[school]/students/[studentId]/page.tsx:129",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:141",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:126",
+     "at": "app/[school]/students/[studentId]/page.tsx:128",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:141",
+     "at": "app/[school]/students/[studentId]/page.tsx:143",
      "from": "screen"
     },
     {
@@ -24523,6 +24533,11 @@
     }
    ],
    "actions": [
+    {
+     "action": "issue.showIssuedDocumentToFamily",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:19",
+     "from": "screen"
+    },
     {
      "action": "guardians.unlinkParentAccount",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:22",
@@ -27643,7 +27658,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:84",
+     "at": "app/parent/ChildDashboard.tsx:87",
      "from": "screen",
      "targets": [
       "/parent"

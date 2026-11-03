@@ -11,6 +11,7 @@ import ScrollToHash from "@/components/app/ScrollToHash";
 import { todayWords } from "@/lib/waiting/child-attendance";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
+import DocumentsSection from "./DocumentsSection";
 import RemarksSection from "./RemarksSection";
 import ResultsSection from "./ResultsSection";
 import FamilyLists from "./FamilyLists";
@@ -37,7 +38,9 @@ import { useParentLists } from "./ParentLists";
  * The child's results follow (ResultsSection.tsx): a chart per subject and
  * every test shared (step 1's marks flow). Then the remarks their teachers
  * wrote for each parent-teacher meeting, once the Class teacher has shared
- * them (RemarksSection.tsx, step 1's remarks flow).
+ * them (RemarksSection.tsx, step 1's remarks flow). Then the documents the
+ * school issued for the child and showed the family, each to download
+ * (DocumentsSection.tsx, the documents' core, pull request 10, part c).
  *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
  * which lists each child by name, so the page carries no row of its own.
@@ -110,6 +113,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <AttendanceSection studentId={studentId} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
               </div>
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>

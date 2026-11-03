@@ -7651,7 +7651,7 @@
    "route": "/[school]/students/[studentId]",
    "name": "[child's full name] (tab title: Student \u2014 Rahat)",
    "area": "Staff",
-   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; the admin sees it.",
+   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; the admin sees it. It also lists the documents the school issued for the child, a corrected one with its earlier copy below it.",
    "shows": [
     "A '\u2190 Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
@@ -7666,6 +7666,7 @@
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write a remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
+    "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', and 'Download the issued PDF'; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show it to the family in a red line under the part",
     "'\u2014' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -7712,6 +7713,12 @@
      "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
      "calls": null,
      "at": "app/[school]/error.tsx:45"
+    },
+    {
+     "label": "Show it to the family, then Yes, show it (in 'Documents')",
+     "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
+     "calls": "app/actions/issue.showIssuedDocumentToFamily",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:106"
     }
    ],
    "leadsTo": [
@@ -7719,7 +7726,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:228"
+     "at": "app/[school]/students/[studentId]/page.tsx:235"
     },
     {
      "label": "A test in 'Marks'",
@@ -7762,6 +7769,13 @@
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:149"
+    },
+    {
+     "label": "Download the issued PDF (in 'Documents')",
+     "to": null,
+     "when": "On each issued document of the child",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:94",
+     "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     }
    ],
    "access": [
@@ -7803,7 +7817,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:126",
+     "at": "app/[school]/students/[studentId]/page.tsx:128",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -7817,7 +7831,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:139",
+     "at": "app/[school]/students/[studentId]/page.tsx:141",
      "text": "if (!student) notFound();"
     },
     {
@@ -7831,11 +7845,11 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:125",
+     "at": "app/[school]/students/[studentId]/page.tsx:127",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office), who changes it, and to the admin, who sees it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students).",
+   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office), who changes it, and to the admin, who sees it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
@@ -10561,19 +10575,20 @@
    "route": "/parent/children/[studentId]",
    "name": "The child's full name (the page heading)",
    "area": "Parents",
-   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then the attendance register, the results, the remarks shared after each parent-teacher meeting, and the child's recorded details.",
+   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then the attendance register, the results, the remarks shared after each parent-teacher meeting, the documents the school issued and showed the family, and the child's recorded details.",
    "shows": [
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 \u00b7 Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001', with 'See the document', which opens this page at the documents (#documents)",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
     "No attendance yet: 'Nothing marked yet. Attendance shows here as soon as the teacher marks it.' If attendance fails, the server's own message.",
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.'; pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
+    "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download the PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
     "'Details': Date of birth, Father's name, Mother's name, Admission number, School, with 'Not recorded' where empty. Then 'Something wrong here? Your school can fix it \u2014 corrections from this screen come in a later update.'",
     "If this child can't be loaded (not theirs, unknown, or an error): 'Couldn't load' with the server's words, for example 'That child isn't on your list.', and a 'Go to your children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
@@ -10581,9 +10596,9 @@
    "actions": [
     {
      "label": "(page opens)",
-     "does": "Loads the child's details, then the attendance for the newest school year, the results and the remarks, each on its own",
-     "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results and app/api/parent/children/[studentId]/remarks",
-     "at": "app/parent/ChildDashboard.tsx:63"
+     "does": "Loads the child's details, then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
+     "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
+     "at": "app/parent/ChildDashboard.tsx:66"
     },
     {
      "label": "(page opens, the lists)",
@@ -10625,7 +10640,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:92"
+     "at": "app/parent/ChildDashboard.tsx:95"
     },
     {
      "label": "Sign out (side menu)",
@@ -10651,7 +10666,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:93"
+     "at": "app/parent/ChildDashboard.tsx:96"
     },
     {
      "label": "automatic redirect",
@@ -10740,6 +10755,13 @@
      "to": "/parent/guide",
      "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "Download the PDF (in 'Documents')",
+     "to": null,
+     "when": "On each document shown to the family",
+     "at": "app/parent/DocumentsSection.tsx:67",
+     "toNote": "the PDF exactly as the school printed it on issue, through /api/parent/children/<id>/documents/<issue>/pdf, which checks the family's own list first"
     }
    ],
    "access": [
@@ -10795,7 +10817,7 @@
     }
    ],
    "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left. Documents come from parent_child_documents() (migration 20261103160000), gated by is_guardian_of(): printed issues the school showed the family, each with the number of the copy it corrects (when the family saw that one too) and of the correction that replaced it; the PDF is handed over by Rahat's server after the family's own list names it, never by a link to the bucket."
   },
   {
    "route": "/parent/guide",

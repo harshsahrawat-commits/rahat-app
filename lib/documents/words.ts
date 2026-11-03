@@ -343,6 +343,21 @@ export const ISSUE_WORDS = {
 } as const;
 
 /**
+ * Documents on a child's page for staff (the documents' core, pull request
+ * 10, part c): what the school issued for the child, a corrected one with
+ * its earlier copy right below it (the owner's answer of 3 November 2026).
+ */
+export const CHILD_DOCUMENTS_WORDS = {
+  heading: "Documents",
+  hint: (child: string) => `What the school issued for ${child}, the newest first. A corrected document keeps its earlier copy below it.`,
+  none: (child: string) => `Nothing issued for ${child} yet. Documents are issued from the Workspace.`,
+  line: (number: string, date: string, by: string | null) => `${number} · Issued ${date}${by ? ` by ${by}` : ""}`,
+  replaces: (number: string) => `Corrects ${number}.`,
+  replacedBy: (number: string) => `Replaced by ${number}.`,
+  replacedTag: "Replaced",
+} as const;
+
+/**
  * The public check page for an issued document (app/check; docs/documents-plan.md,
  * decision 9's verification page): only the school, the kind, the number,
  * the date and whether it is still valid. Never anything about the child.

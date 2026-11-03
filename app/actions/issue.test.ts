@@ -94,6 +94,16 @@ describe("showIssuedDocumentToFamily", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/workspace/${DOC}`);
   });
 
+  it("from the child's page, refreshes the child's page too, and refuses an address it cannot read", async () => {
+    const child = "aaaaaaaa-0000-4000-8000-0000000000c1";
+    const supabase = setup({ "rpc.release_issued_document": { data: null } });
+    expect(await showIssuedDocumentToFamily("sunrise", { issueId: ISSUE, documentId: null, studentId: child.toUpperCase() })).toEqual({ ok: true });
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${child}`);
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+    expect(await showIssuedDocumentToFamily("sunrise", { issueId: ISSUE, studentId: "../x" })).toEqual({ ok: false, error: ISSUE_WORDS.errors.gone });
+    expect(supabase.callsFor("rpc.release_issued_document")).toHaveLength(1);
+  });
+
   it("says who issues when the database refuses the person, what can't be shown, and \"try again\" for anything else", async () => {
     setup({ "rpc.release_issued_document": { error: { code: "42501", hint: "documents_not_issuer", message: "no" } } });
     expect(await showIssuedDocumentToFamily("sunrise", { issueId: ISSUE, documentId: DOC })).toEqual({ ok: false, error: ISSUE_WORDS.errors.notIssuer });

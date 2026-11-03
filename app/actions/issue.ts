@@ -71,9 +71,24 @@ export async function issueWorkspaceDocument(
   return { ok: true, number: done.number, issuedOn: done.issuedOn, warning: done.warning };
 }
 
-/** "Show it to the family", for a printed document about a child that was not shown as it was issued. */
-export async function showIssuedDocumentToFamily(slug: string, input: { issueId: string; documentId: string }): Promise<{ ok: true } | Failure> {
-  if (!isUuid(input?.issueId) || !isUuid(input?.documentId)) return { ok: false, error: ISSUE_WORDS.errors.gone };
+/**
+ * "Show it to the family", for a printed document about a child that was not
+ * shown as it was issued: from the document's page or the child's (pull
+ * request 10, part c), and both are refreshed.
+ */
+export async function showIssuedDocumentToFamily(
+  slug: string,
+  input: { issueId: string; documentId?: string | null; studentId?: string | null },
+): Promise<{ ok: true } | Failure> {
+  const documentId = input?.documentId ?? null;
+  const studentId = input?.studentId ?? null;
+  if (!isUuid(input?.issueId) || (documentId !== null && !isUuid(documentId)) || (studentId !== null && !isUuid(studentId))) {
+    return { ok: false, error: ISSUE_WORDS.errors.gone };
+  }
+  const refresh = () => {
+    if (documentId) refreshDocument(slug, documentId.toLowerCase());
+    if (studentId) revalidatePath(`/${slug}/students/${studentId.toLowerCase()}`);
+  };
   const g = await gate(slug);
   if (!g.ok) return g;
   const {
@@ -85,12 +100,12 @@ export async function showIssuedDocumentToFamily(slug: string, input: { issueId:
     if (error.hint === "documents_not_issuer" || error.code === "42501") return { ok: false, error: ISSUE_WORDS.errors.notIssuer };
     if (error.hint === "documents_issue") {
       // Shown already by a colleague a moment ago, most likely: the refreshed page says so.
-      refreshDocument(slug, input.documentId.toLowerCase());
+      refresh();
       return { ok: false, error: ISSUE_WORDS.errors.cantShow };
     }
     console.error("[documents/issue] showing it to the family failed:", error);
     return { ok: false, error: words.refusals.try_again };
   }
-  refreshDocument(slug, input.documentId.toLowerCase());
+  refresh();
   return { ok: true };
 }

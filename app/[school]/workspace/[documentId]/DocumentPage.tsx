@@ -395,9 +395,9 @@ export default function DocumentPage({
     });
 
   /** Shows an issued document about a child to the family, after the question. */
-  const showToFamily = (issueId: string) =>
+  const showToFamily = (issueId: string, studentId: string | null) =>
     run(`show-${issueId}`, async () => {
-      const done = await showIssuedDocumentToFamily(school, { issueId, documentId });
+      const done = await showIssuedDocumentToFamily(school, { issueId, documentId, studentId });
       setAskingShow(null);
       if (!done.ok) setProblem(done.error);
     });
@@ -734,7 +734,7 @@ export default function DocumentPage({
           {askingShow === entry.id ? (
             <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2">
               <p className="min-w-0 flex-1">{ISSUE_WORDS.showFamilySure}</p>
-              <Button type="button" busy={busy === `show-${entry.id}`} onClick={() => void showToFamily(entry.id)}>
+              <Button type="button" busy={busy === `show-${entry.id}`} onClick={() => void showToFamily(entry.id, entry.studentId)}>
                 {ISSUE_WORDS.showFamilyYes}
               </Button>
               <button type="button" className={QUIET_BUTTON} onClick={() => setAskingShow(null)}>

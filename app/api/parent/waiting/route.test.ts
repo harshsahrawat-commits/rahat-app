@@ -411,6 +411,56 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
+  it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
+    const doc = (over: Record<string, unknown>) => ({
+      id: "ffffffff-0000-4000-8000-000000000001",
+      kind: "certificate",
+      number: "DPS/CT/2026-27/0001",
+      title: "Bonafide certificate",
+      issued_on: "2026-10-28",
+      storage_path: "s/issued/f1.pdf",
+      shown_at: "2026-10-28T06:00:00+00:00",
+      replaces: null,
+      replaced_by: null,
+      ...over,
+    });
+    const byChild: Record<string, unknown[]> = {
+      [RIYA]: [
+        doc({ id: "ffffffff-0000-4000-8000-000000000002", number: "DPS/CT/2026-27/0002", replaces: "DPS/CT/2026-27/0001", shown_at: "2026-10-29T06:00:00+00:00" }),
+        doc({ replaced_by: "DPS/CT/2026-27/0002" }),
+      ],
+      [ARJUN]: [doc({ id: "ffffffff-0000-4000-8000-000000000003", kind: "letter", title: "Letter about the trip", number: "DPS/LT/2026-27/0001" })],
+    };
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_documents": (chain: CallRecord[]) => ({ data: byChild[(chain[0]?.args[0] as { p_student: string }).p_student] ?? [] }),
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const school = chain.find((c) => c.method === "eq" && c.args[0] === "school_id")?.args[1];
+        return { data: school === SCHOOL_B ? [{ item_key: "document:ffffffff-0000-4000-8000-000000000003" }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_documents").map((c) => c.args[0])).toEqual([{ p_student: ARJUN }, { p_student: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "document:ffffffff-0000-4000-8000-000000000002",
+        what: "A corrected document for Riya Sharma: Bonafide certificate",
+        detail: "DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001",
+        href: `/parent/children/${RIYA}#documents`,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+      expect.objectContaining({
+        key: "document:ffffffff-0000-4000-8000-000000000001",
+        what: "A document for Riya Sharma: Bonafide certificate",
+        detail: "DPS/CT/2026-27/0001 · Issued 28 Oct 2026",
+      }),
+    ]);
+    expect(JSON.stringify(body)).not.toContain("issued/");
+    expect(body.waiting).toEqual([]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -423,6 +473,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_calendar",
       "rpc.parent_child_calendar_news",
       "rpc.parent_child_changes",
+      "rpc.parent_child_documents",
       "cleared_items.select",
     ]) {
       signedIn({

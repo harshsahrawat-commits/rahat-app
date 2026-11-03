@@ -16146,13 +16146,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A correction is a new issue naming the old; the old reads "replaced" once the new one is printed.
         await as(P1);
         expect(await startHint({ replaces: a.id, student: s.stuSec })).toBe("documents_issue");
+        // A correction whose printing failed holds nothing: the issuer corrects it again (20261103160000).
+        const failed = await start({ replaces: a.id, code: "failed-code-1234" });
+        expect(failed.number).toBe("NGPS/RC/2026-27/0002");
         const fix = await start({ replaces: a.id, code: "second-code-1234" });
-        expect(fix.number).toBe("NGPS/RC/2026-27/0002");
-        expect(await startHint({ replaces: a.id })).toBe("documents_issue");
+        expect(fix.number).toBe("NGPS/RC/2026-27/0003");
         expect(one(await verify("first-code-1234")).status).toBe("valid");
         await print(fix.id);
-        expect(one(await verify("first-code-1234"))).toMatchObject({ status: "replaced", replaced_by: "NGPS/RC/2026-27/0002" });
+        expect(one(await verify("first-code-1234"))).toMatchObject({ status: "replaced", replaced_by: "NGPS/RC/2026-27/0003" });
         expect(one(await verify("second-code-1234")).status).toBe("valid");
+        // Once a printed correction replaced it, no other may, and the failed one can never be printed after it.
+        await as(P1);
+        expect(await startHint({ replaces: a.id })).toBe("documents_issue");
+        await as(null);
+        expect((await attempt("select finish_issue($1, $2)", [failed.id, await serverFile()]))?.code).toBe("23505");
         // Only Rahat's server calls it: neither a signed-in person nor anon.
         await as(TPRI);
         expect((await attempt("select * from verify_document('first-code-1234')"))?.code).toBe("42501");
@@ -16195,8 +16202,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await print(other.id);
         const parentSees = async (uid: string, student: string) => {
           await as(uid);
-          return client.query<{ number: string; storage_path: string; replaced: boolean }>(
-            "select number, storage_path, replaced from parent_child_documents($1)",
+          return client.query<{ number: string; storage_path: string; replaced_by: string | null }>(
+            "select number, storage_path, replaced_by from parent_child_documents($1)",
             [student],
           );
         };
@@ -16207,7 +16214,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query<{ n: number }>("select release_section_report_cards($1) as n", [s.secPriA])).n).toBe(1);
         expect(one(await client.query<{ n: number }>("select release_section_report_cards($1) as n", [s.secPriA])).n).toBe(0);
         const seen = await parentSees(GPAR, s.stuPriA);
-        expect(seen.rows).toEqual([{ number: card.number, storage_path: expect.stringMatching(new RegExp(`^${S1}/issued/`)), replaced: false }]);
+        expect(seen.rows).toEqual([{ number: card.number, storage_path: expect.stringMatching(new RegExp(`^${S1}/issued/`)), replaced_by: null }]);
         // Another child's family, an unconfirmed link, and a child of a Section not released see nothing.
         expect((await parentSees(GPAR, s.stuSec)).rowCount).toBe(0);
         expect((await parentSees(GPAR3, s.stuSec)).rowCount).toBe(0);
@@ -16448,6 +16455,53 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(ledger.rows.map((r) => r.entity_id).sort()).toEqual([cert.id, other.id].sort());
         expect(ledger.rows.find((r) => r.entity_id === cert.id)!.payload).toEqual({ kind: "certificate", number: cert.number });
         expect((await attempt("update issued_documents set family_visible_from = null where id = $1", [cert.id]))?.hint).toBe("documents_issue");
+      });
+    });
+
+    it("the family sees both copies of a corrected document: the new one naming the copy it corrects, the old one the number that replaced it (20261103160000)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const cert = await start({ kind: "certificate", title: "Bonafide certificate" });
+        const quiet = await start({ kind: "certificate", title: "Character certificate" });
+        await as(null);
+        await print(cert.id);
+        await print(quiet.id);
+        await as(P1);
+        expect(await hintFrom("select release_issued_document($1)", [cert.id])).toBe("no error");
+        // The first is corrected and shown; the second, never shown, is corrected and shown.
+        const fix = await start({ kind: "certificate", title: "Bonafide certificate", replaces: cert.id });
+        const fixQuiet = await start({ kind: "certificate", title: "Character certificate", replaces: quiet.id });
+        await as(null);
+        await print(fix.id);
+        await print(fixQuiet.id);
+        await as(P1);
+        for (const id of [fix.id, fixQuiet.id]) expect(await hintFrom("select release_issued_document($1)", [id])).toBe("no error");
+        type Row = { number: string; title: string; kind: string; shown: boolean; replaces: string | null; replaced_by: string | null };
+        const seen = async (uid: string, student: string) => {
+          await as(uid);
+          return (
+            await client.query<Row>(
+              "select number, title, kind, shown_at is not null as shown, replaces, replaced_by from parent_child_documents($1)",
+              [student],
+            )
+          ).rows;
+        };
+        const rows = await seen(GPAR, s.stuPriA);
+        expect(rows).toHaveLength(3);
+        expect(rows).toContainEqual({ number: fix.number, title: "Bonafide certificate", kind: "certificate", shown: true, replaces: cert.number, replaced_by: null });
+        expect(rows).toContainEqual({ number: cert.number, title: "Bonafide certificate", kind: "certificate", shown: true, replaces: null, replaced_by: fix.number });
+        // The family never saw the copy the second one corrects, so it reads as new to them.
+        expect(rows).toContainEqual({ number: fixQuiet.number, title: "Character certificate", kind: "certificate", shown: true, replaces: null, replaced_by: null });
+        expect(rows.map((r) => r.number)).not.toContain(quiet.number);
+        // The newest first.
+        expect(rows[rows.length - 1]!.number).toBe(cert.number);
+        // An unconfirmed link, another child's family and staff see nothing through it.
+        expect(await seen(GPAR2, s.stuPriA)).toEqual([]);
+        expect(await seen(GPAR3, s.stuPriA)).toEqual([]);
+        expect(await seen(P1, s.stuPriA)).toEqual([]);
+        expect(await seen(TPRI, s.stuPriA)).toEqual([]);
       });
     });
 
