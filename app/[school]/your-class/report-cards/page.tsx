@@ -293,7 +293,8 @@ export default async function ReportCardsPage({ params, searchParams }: { params
                   ) : null}
                   <p className="mt-1 mb-3 text-muted text-[15px]">{COPY.emptyHint}</p>
                   <RahatEditor
-                    key={`${termId}:${open.studentId}`}
+                    // The editor takes its body once, when it opens: what is typed is in the key, so a save redraws the card.
+                    key={`${termId}:${open.studentId}:${JSON.stringify(open.state?.typed ?? {})}`}
                     body={filled as never}
                     editable={false}
                     font={look.font}
