@@ -8,8 +8,13 @@
  * The database lets one printed correction replace an issue
  * (issued_documents_one_correction), so each copy sits under one at most.
  *
+ * And what a new issue can replace, as a correction (part c, second half):
+ * a printed copy no printed correction has replaced yet.
+ *
  * Pure: no Supabase, no React.
  */
+
+import type { IssueEntry } from "./issued";
 
 export type Corrected = {
   number: string;
@@ -38,4 +43,26 @@ export function correctionsTogether<T extends Corrected>(rows: readonly T[]): T[
   // Nothing is ever dropped: a row left over keeps its place at the end.
   for (const r of rows) if (!placed.has(r)) out.push(r);
   return out;
+}
+
+/**
+ * An issued copy a new issue can replace, as a correction (the tenth pull
+ * request, part c; the owner's answer of 3 November 2026, "Yes, it
+ * replaces it"): printed, and not replaced yet by a printed correction.
+ * start_issue() asks the same of it, and also the same kind and child.
+ */
+export type Replaceable = {
+  id: string;
+  number: string;
+  kind: string;
+  studentId: string | null;
+  issuedOn: string;
+  shownToFamily: boolean;
+};
+
+/** The copies of this document that a new issue of it can replace, newest first. */
+export function replaceableOf(issues: readonly IssueEntry[]): Replaceable[] {
+  return issues
+    .filter((x) => x.printed && x.replacedBy === null)
+    .map((x) => ({ id: x.id, number: x.number, kind: x.kind, studentId: x.studentId, issuedOn: x.issuedOn, shownToFamily: x.shownToFamily }));
 }

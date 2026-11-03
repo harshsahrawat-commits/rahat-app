@@ -8,7 +8,9 @@
  * Replaced and still there to download (the owner's answer of 3 November
  * 2026). Each line names its number, the day, who issued it, and whether the
  * family sees it on Rahat; whoever may issue for the child can show one to
- * the family from here, as from the document's own page.
+ * the family from here, as from the document's own page, and press Correct
+ * it on a copy still standing, which opens the document it was issued from
+ * with that copy named, so its next Issue replaces it (part c, second half).
  *
  * The part is left out when the person may read nothing here (the page
  * decides), so it never says "nothing issued" to someone who simply cannot
@@ -94,6 +96,15 @@ export default function ChildDocuments({
                     <a href={`/api/issued/${entry.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
                       {ISSUE_WORDS.download}
                     </a>
+                    {mayIssue && !replaced && entry.sourceDocumentId ? (
+                      // A plain link: Next.js 15.5 stalls an in-app move from a long page (#252).
+                      <a
+                        href={`/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}`}
+                        className={`${QUIET} underline underline-offset-4`}
+                      >
+                        {ISSUE_WORDS.correct}
+                      </a>
+                    ) : null}
                     {mayIssue && !entry.shownToFamily && entry.kind !== "report_card" && asking !== entry.id ? (
                       <Button type="button" variant="secondary" onClick={() => setAsking(entry.id)}>
                         {ISSUE_WORDS.showFamily}

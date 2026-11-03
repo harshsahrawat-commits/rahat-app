@@ -58,7 +58,7 @@ function view(over: Record<string, unknown> = {}) {
 type Answer = { data: unknown; error: unknown };
 
 /** The person's own client: the school's session, the school's document, and the two functions Issue calls as them. */
-function fakeDb(o: { school?: Answer; layout?: Answer; start?: Answer; release?: Answer } = {}) {
+function fakeDb(o: { school?: Answer; layout?: Answer; start?: Answer; release?: Answer; replaced?: Answer } = {}) {
   const rpc = vi.fn(async (name: string, args?: unknown) => {
     void args; // read back from rpc.mock.calls
     if (name === "start_issue") return o.start ?? { data: [{ id: ISSUE, number: NUMBER, issued_on: "2026-11-03" }], error: null };
@@ -72,7 +72,9 @@ function fakeDb(o: { school?: Answer; layout?: Answer; start?: Answer; release?:
       maybeSingle: async () =>
         table === "schools"
           ? (o.school ?? { data: { current_session_id: SESSION }, error: null })
-          : (o.layout ?? { data: { kind: "certificate", status: "active" }, error: null }),
+          : table === "issued_documents"
+            ? (o.replaced ?? { data: null, error: null })
+            : (o.layout ?? { data: { kind: "certificate", status: "active" }, error: null }),
     };
     return q;
   };
@@ -102,10 +104,39 @@ beforeEach(() => {
   mockAdminRpc.mockResolvedValue({ data: null, error: null });
 });
 
+describe("issuing a correction (part c)", () => {
+  const OLD = "aaaaaaaa-0000-4000-8000-0000000000f0";
+
+  it("names the copy it replaces, and shows the family the correction of a copy they have, even with the box unticked", async () => {
+    const { db, rpc } = fakeDb({ replaced: { data: { id: OLD, number: "GVPS/CT/2026-27/0006", family_visible_from: "2026-11-02T05:00:00Z" }, error: null } });
+    expect(await issueDocument(db, input({ replaces: OLD, showFamily: false }), COULDNT)).toMatchObject({ ok: true, number: NUMBER, warning: null });
+    expect((rpc.mock.calls.find((c) => c[0] === "start_issue")![1] as Record<string, unknown>).p_replaces).toBe(OLD);
+    expect(rpc.mock.calls.find((c) => c[0] === "release_issued_document")![1]).toEqual({ p_issue: ISSUE });
+  });
+
+  it("leaves the family box to the issuer when the family never had the copy it replaces", async () => {
+    const { db, rpc } = fakeDb({ replaced: { data: { id: OLD, number: "GVPS/CT/2026-27/0006", family_visible_from: null }, error: null } });
+    expect(await issueDocument(db, input({ replaces: OLD, showFamily: false }), COULDNT)).toMatchObject({ ok: true });
+    expect(rpcNames(rpc)).not.toContain("release_issued_document");
+  });
+
+  it("says so, spending nothing, when the copy can't be read, and names it when the database refuses to replace it", async () => {
+    const gone = fakeDb();
+    expect(await issueDocument(gone.db, input({ replaces: OLD }), COULDNT)).toEqual({ ok: false, error: e.gone });
+    expect(rpcNames(gone.rpc)).toEqual([]);
+    const taken = fakeDb({
+      replaced: { data: { id: OLD, number: "GVPS/CT/2026-27/0006", family_visible_from: null }, error: null },
+      start: { data: null, error: { code: "23514", hint: "documents_issue", message: "replaced already" } },
+    });
+    expect(await issueDocument(taken.db, input({ replaces: OLD }), COULDNT)).toEqual({ ok: false, error: e.replaced("GVPS/CT/2026-27/0006") });
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+});
+
 describe("issuing a Workspace document", () => {
   it("numbers it with the code's hash, prints the page and strip once, keeps and files the PDF, and shows it to the family", async () => {
     const { db, rpc } = fakeDb();
-    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: true, issueId: ISSUE, number: NUMBER, issuedOn: "2026-11-03", warning: null });
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: true, issueId: ISSUE, number: NUMBER, issuedOn: "2026-11-03", studentId: CHILD, warning: null });
 
     const start = rpc.mock.calls.find((c) => c[0] === "start_issue")![1] as Record<string, unknown>;
     expect(start).toMatchObject({

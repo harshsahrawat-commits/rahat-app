@@ -14,7 +14,13 @@
  *      (record_server_file() and finish_issue(), which only the service role
  *      may call): from then on the PDF never changes and the code checks;
  *   5. shows it to the child's family when the issuer left the box ticked
- *      (release_issued_document(), as the person; answer 2b).
+ *      (release_issued_document(), as the person; answer 2b), and always
+ *      when it corrects a copy the family already has.
+ *
+ * A correction names the copy it replaces (part c; the owner's answer of
+ * 3 November 2026, "Yes, it replaces it"): start_issue() checks that copy
+ * is printed, of the same kind and child, and not replaced yet, and the
+ * check page then says "replaced" for it once the new one is printed.
  *
  * The code is never stored, so printing has one more try inside the same
  * request. If both fail, the issue stays numbered but unprinted: it is not
@@ -50,10 +56,12 @@ export type IssueInput = {
   studentId: string | null;
   title: unknown;
   showFamily: boolean;
+  /** The issued copy this one corrects, or null for a separate document. */
+  replaces?: string | null;
 };
 
 export type IssueOutcome =
-  | { ok: true; issueId: string; number: string; issuedOn: string; warning: string | null }
+  | { ok: true; issueId: string; number: string; issuedOn: string; studentId: string | null; warning: string | null }
   | { ok: false; error: string };
 
 const e = ISSUE_WORDS.errors;
@@ -61,12 +69,14 @@ const e = ISSUE_WORDS.errors;
 /** Where an issued PDF is kept: the school's issued folder, which only Rahat's server writes. */
 export const issuedPath = (schoolId: string, issueId: string) => `${schoolId}/issued/${issueId}.pdf`;
 
-/** The database's refusal of start_issue() in words. */
-function startRefusal(error: { hint?: string | null; code?: string }): string | null {
+/** The database's refusal of start_issue() in words; `replacing` names the copy a correction replaces. */
+function startRefusal(error: { hint?: string | null; code?: string }, replacing: string | null): string | null {
   if (error.hint === "documents_not_issuer" || error.code === "42501") return e.notIssuer;
   if (error.hint === "documents_no_prefix") return e.noPrefix;
   if (error.hint === "documents_kind") return e.kind;
   if (error.hint === "documents_title") return e.title;
+  // Most often a colleague corrected it a moment ago.
+  if (error.hint === "documents_issue" && replacing) return e.replaced(replacing);
   return null;
 }
 
@@ -138,6 +148,28 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
     }
   }
 
+  // The copy a correction replaces, as the person reads it: its number for
+  // the words, and whether the family has it, so they get the correction too.
+  let replacing: { id: string; number: string; shown: boolean } | null = null;
+  if (input.replaces) {
+    try {
+      const old = readData(
+        await db
+          .from("issued_documents")
+          .select("id, number, family_visible_from")
+          .eq("school_id", schoolId)
+          .eq("id", input.replaces)
+          .maybeSingle(),
+      );
+      if (!old) return { ok: false, error: e.gone };
+      replacing = { id: old.id, number: old.number, shown: old.family_visible_from !== null };
+    } catch (error) {
+      console.error("[documents/issue] reading the copy it replaces failed:", error);
+      return { ok: false, error: couldntReach };
+    }
+  }
+  const showFamily = input.showFamily || replacing?.shown === true;
+
   // 2. The number and the date, with the code's hash.
   const code = makeCheckCode();
   const { data: started, error: startError } = await db.rpc("start_issue", {
@@ -147,11 +179,11 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
     p_student: studentId,
     p_layout: layoutId,
     p_source_document: documentId,
-    p_replaces: null,
+    p_replaces: replacing?.id ?? null,
     p_code_hash: hashCheckCode(code),
   });
   if (startError) {
-    const said = startRefusal(startError);
+    const said = startRefusal(startError, replacing?.number ?? null);
     if (!said) console.error("[documents/issue] start_issue failed:", startError);
     return { ok: false, error: said ?? couldntReach };
   }
@@ -206,12 +238,12 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
 
   // 5. The family, when the box was left ticked.
   let warning: string | null = null;
-  if (input.showFamily && studentId) {
+  if (showFamily && studentId) {
     const { error } = await db.rpc("release_issued_document", { p_issue: issue.id });
     if (error) {
       console.error("[documents/issue] showing it to the family failed:", error);
       warning = e.notShown(issue.number);
     }
   }
-  return { ok: true, issueId: issue.id, number: issue.number, issuedOn: issue.issued_on, warning };
+  return { ok: true, issueId: issue.id, number: issue.number, issuedOn: issue.issued_on, studentId, warning };
 }

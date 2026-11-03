@@ -17,6 +17,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { isSchoolDocumentKind } from "./school-documents";
 import type { IssueKind } from "./issue";
+import type { Replaceable } from "./corrections";
 import { namesFor } from "./reads";
 
 type Db = SupabaseClient<Database>;
@@ -35,6 +36,8 @@ export type IssueEntry = {
   /** When it was printed and filed, as an ISO time. */
   printedAt: string | null;
   shownToFamily: boolean;
+  /** The number of the printed correction that replaced it, from this document or another; null while it stands. */
+  replacedBy: string | null;
 };
 
 /** What has been issued from one Workspace document, newest first. */
@@ -50,11 +53,19 @@ export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: st
     ) ?? [];
   if (rows.length === 0) return [];
   const childIds = [...new Set(rows.map((x) => x.student_id).filter((x): x is string => x !== null))];
-  const [names, children] = await Promise.all([
+  const [names, children, corrections] = await Promise.all([
     namesFor(db, r.schoolId, rows.map((x) => x.issued_by)),
     childIds.length > 0 ? db.from("students").select("id, full_name").in("id", childIds) : Promise.resolve({ data: [], error: null }),
+    // The printed corrections of these issues, wherever they were issued from (a copy, another document).
+    db
+      .from("issued_documents")
+      .select("number, replaces_id")
+      .eq("school_id", r.schoolId)
+      .in("replaces_id", rows.map((x) => x.id))
+      .not("pdf_file_id", "is", null),
   ]);
   const childName = new Map(((readData(children) ?? []) as { id: string; full_name: string }[]).map((c) => [c.id, c.full_name]));
+  const correctedBy = new Map(((readData(corrections) ?? []) as { number: string; replaces_id: string | null }[]).map((c) => [c.replaces_id, c.number]));
   return rows.map((x) => ({
     id: x.id,
     kind: x.kind,
@@ -67,7 +78,35 @@ export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: st
     printed: x.printed_at !== null,
     printedAt: x.printed_at,
     shownToFamily: x.family_visible_from !== null,
+    replacedBy: correctedBy.get(x.id) ?? null,
   }));
+}
+
+/**
+ * The copy "Correct it" names (?correct=<id> on a document's page), when the
+ * person may read it and it can still be replaced; null otherwise, so the
+ * page simply opens as it would.
+ */
+export async function readCorrecting(db: Db, r: { schoolId: string; issueId: string }): Promise<Replaceable | null> {
+  const [own, later] = await Promise.all([
+    db
+      .from("issued_documents")
+      .select("id, number, kind, student_id, issued_on, family_visible_from, pdf_file_id")
+      .eq("school_id", r.schoolId)
+      .eq("id", r.issueId)
+      .maybeSingle(),
+    db.from("issued_documents").select("id").eq("school_id", r.schoolId).eq("replaces_id", r.issueId).not("pdf_file_id", "is", null).limit(1),
+  ]);
+  const x = readData(own);
+  if (!x || x.pdf_file_id === null || (readData(later) ?? []).length > 0) return null;
+  return {
+    id: x.id,
+    number: x.number,
+    kind: x.kind,
+    studentId: x.student_id,
+    issuedOn: x.issued_on,
+    shownToFamily: x.family_visible_from !== null,
+  };
 }
 
 export type IssueStart = {

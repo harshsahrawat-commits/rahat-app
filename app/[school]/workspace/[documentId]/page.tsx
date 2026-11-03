@@ -18,12 +18,16 @@
  * who may edit it sees Send to be issued (part b): whether it waits to be
  * issued, or was sent back and with what note, is read here too
  * (lib/documents/requests.ts). "Open and issue" in Waiting for you opens
- * the page with Issue already open (?issue=1).
+ * the page with Issue already open (?issue=1). "Correct it" on an issued
+ * copy, here or on the child's page, opens it with that copy named
+ * (?correct=<id>, part c), so the next Issue replaces it, from this
+ * document or from a copy of it the person saves.
  */
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { readIssuesOf, readIssueStart } from "@/lib/documents/issued";
+import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
+import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { listVersions, readDocument, shareCandidates } from "@/lib/documents/reads";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
@@ -44,10 +48,10 @@ export default async function WorkspaceDocumentPage({
   searchParams,
 }: {
   params: Promise<{ school: string; documentId: string }>;
-  searchParams: Promise<{ share?: string | string[]; issue?: string | string[] }>;
+  searchParams: Promise<{ share?: string | string[]; issue?: string | string[]; correct?: string | string[] }>;
 }) {
   const { school, documentId } = await params;
-  const { share, issue } = await searchParams;
+  const { share, issue, correct } = await searchParams;
   if (!isUuid(documentId)) notFound();
   const actor = await staffForPage(school);
   if (!actor) notFound();
@@ -66,21 +70,27 @@ export default async function WorkspaceDocumentPage({
   const isOwner = view.access === "own";
   const isDocument = view.kind === "document";
   // Read first: a document sent to be issued about a child is issued by whoever may issue for that child.
-  const request =
-    isDocument && !view.deletedAt && !view.isTemplate
-      ? await readRequestState(actor.supabase, { ...where, isOwner })
-      : NO_REQUEST;
-  const [candidates, issueStart, issues] = await Promise.all([
+  const [request, correcting] = await Promise.all([
+    isDocument && !view.deletedAt && !view.isTemplate ? readRequestState(actor.supabase, { ...where, isOwner }) : Promise.resolve(NO_REQUEST),
+    // The copy "Correct it" names, while it can still be replaced; otherwise the page opens as it would.
+    isDocument && !view.deletedAt && typeof correct === "string" && isUuid(correct)
+      ? readCorrecting(actor.supabase, { schoolId: actor.schoolId, issueId: correct.toLowerCase() })
+      : Promise.resolve(null),
+  ]);
+  const [candidates, started, issues] = await Promise.all([
     isOwner && !view.deletedAt ? shareCandidates(actor.supabase, { schoolId: actor.schoolId, userId: user.id }) : Promise.resolve([]),
     isDocument && !view.deletedAt
       ? readIssueStart(actor.supabase, {
           schoolId: actor.schoolId,
           layoutId: view.layoutId,
-          studentId: view.studentId ?? request.open?.child?.id ?? null,
+          studentId: view.studentId ?? request.open?.child?.id ?? correcting?.studentId ?? null,
         })
       : Promise.resolve(null),
     isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
   ]);
+  // A correction starts as the kind of the copy it replaces, when the document carries none of its own.
+  const issueStart =
+    started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
 
   return (
     <section className={`${PAGE_GUTTER} py-8 md:py-10`}>
@@ -99,6 +109,7 @@ export default async function WorkspaceDocumentPage({
         request={request}
         openShare={isOwner && !view.deletedAt && share === "1"}
         openIssue={issue === "1"}
+        correcting={correcting}
       />
     </section>
   );

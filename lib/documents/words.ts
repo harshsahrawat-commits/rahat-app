@@ -318,6 +318,17 @@ export const ISSUE_WORDS = {
   showFamilySure: "Show it to the family on Rahat? Once shown, it can't be hidden again.",
   showFamilyYes: "Yes, show it",
   download: "Download the issued PDF",
+  /** A correction (the tenth pull request, part c; the owner's answer of 3 November 2026, "Yes, it replaces it"). */
+  replaces: (number: string, date: string) => `This replaces ${number}, issued ${date}`,
+  replacesHint: (number: string) =>
+    `${number} then reads "Replaced by" the new number, for staff, for the family and on the check page. Untick to issue it as a separate document.`,
+  familyHas: (child: string, number: string) => `${child}'s family has ${number}, so they get the correction too.`,
+  replacedBy: (number: string) => `Replaced by ${number}.`,
+  correct: "Correct it",
+  correcting: (number: string) => `You're correcting ${number}. Change what's wrong, then press Issue: the new copy replaces ${number}.`,
+  correctingReadOnly: (number: string) =>
+    `You're correcting ${number}, but you can only read this document. Save a copy, change it in your own Workspace and issue it from there: it will replace ${number}.`,
+  saveCopyToCorrect: "Save a copy to correct",
   errors: {
     notIssuer: "Only the principal and the school's admin issue documents.",
     noPrefix: "The school has no number prefix yet. You can issue once it is set in School set-up › Documents, the school admin's page.",
@@ -333,6 +344,8 @@ export const ISSUE_WORDS = {
     notShown: (number: string) => `Issued as ${number}, but Rahat couldn't show it to the family just now. Press Show it to the family on its line above.`,
     gone: "This document is not there any more, or you cannot open it.",
     cantShow: "This one can't be shown to the family from here: it is shown already, or it is a report card, which families see after the parent-teacher meeting.",
+    replaced: (number: string) =>
+      `${number} can't be replaced by this: it was corrected already, or it is of another kind or child. Untick "This replaces ${number}" to issue it as a separate document.`,
   },
   strip: {
     issuedBy: (school: string, date: string) => `Issued by ${school} on ${date}`,
