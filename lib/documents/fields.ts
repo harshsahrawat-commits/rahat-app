@@ -120,3 +120,25 @@ export function rowRepeats(row: unknown): FieldList | null {
 export function unknownFields(body: unknown): string[] {
   return [...new Set(chipsIn((body ?? {}) as Json, []).filter((k) => !BY_KEY.has(k)))];
 }
+
+/**
+ * Records that need neither a child nor a term: the school's own details, the
+ * current session, today's date, and the number and date given on issue. A
+ * page naming only these (a circular) is filled without choosing a child.
+ */
+const SCHOOL_KEYS = new Set(["card.session", "card.number", "card.date", "card.principal", "card.today", "card.school"]);
+
+/** Records about a term rather than the child alone: the term's name, its Class teacher, and its attendance, marks and words. */
+const TERM_GROUPS = new Set<FieldGroup>(["attendance", "subjects", "assessments", "areas", "words"]);
+const TERM_KEYS = new Set(["card.report", "card.period", "card.class_teacher"]);
+
+/**
+ * What a page needs to be filled in: a child, when it names any record about
+ * one; and a term too, when it names any record about a term. A certificate
+ * names a child but no term, so it fills without one being chosen.
+ */
+export function layoutNeeds(body: unknown): { child: boolean; term: boolean } {
+  const keys = chipsIn((body ?? {}) as Json, []).filter((k) => BY_KEY.has(k));
+  const term = keys.some((k) => TERM_KEYS.has(k) || TERM_GROUPS.has(BY_KEY.get(k)!.group));
+  return { child: term || keys.some((k) => !SCHOOL_KEYS.has(k)), term };
+}

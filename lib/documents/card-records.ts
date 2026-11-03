@@ -331,3 +331,33 @@ export async function readCardRecords(
     lists: { subjects: subjectItems, assessments: assessmentItems, areas: [] },
   };
 }
+
+/**
+ * The school's own records, for a page that names no child (a circular, a
+ * notice): its name, the current session, its principal and today's date.
+ * Nothing about any child is read.
+ */
+export async function readSchoolRecords(db: Db, schoolId: string, today: string): Promise<CardRecords> {
+  const school = readData(await db.from("schools").select("name, current_session_id").eq("id", schoolId).maybeSingle());
+  const [session, principal] = await Promise.all([
+    school?.current_session_id
+      ? db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", school.current_session_id).maybeSingle()
+      : null,
+    db
+      .from("staff")
+      .select("full_name, staff_designations!inner(built_in_key)")
+      .eq("school_id", schoolId)
+      .eq("staff_designations.built_in_key", "principal")
+      .is("left_on", null)
+      .limit(1),
+  ]);
+  return {
+    values: {
+      "card.session": (session ? readData(session)?.name : null) || null,
+      "card.principal": (readData(principal) ?? [])[0]?.full_name ?? null,
+      "card.today": dayInWords(today),
+      "card.school": school?.name ?? null,
+    },
+    lists: { subjects: [], assessments: [], areas: [] },
+  };
+}

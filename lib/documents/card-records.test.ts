@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readCardRecords, readCardTerms } from "./card-records";
+import { readCardRecords, readCardTerms, readSchoolRecords } from "./card-records";
 
 /**
  * One child's records for a term, as a report card prints them (pull request
@@ -302,5 +302,32 @@ describe("readCardTerms", () => {
     expect((await readCardTerms(terms({}), SCHOOL, "2026-03-01")).first).toBe("term-1");
     const none = createMockSupabase({ responses: { "schools.select": { data: { current_session_id: null } } } }) as unknown as Db;
     expect(await readCardTerms(none, SCHOOL, "2026-11-03")).toEqual({ terms: [], first: null });
+  });
+});
+
+describe("the school's own records, for a page that names no child", () => {
+  it("reads the school's name, the current session, the principal and today, and nothing about a child", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { name: "NextGen Public School", current_session_id: "sess-1" } },
+        "academic_sessions.select": { data: { name: "2026-27" } },
+        "staff.select": { data: [{ full_name: "Anita Rao" }] },
+      },
+    });
+    expect(await readSchoolRecords(db as unknown as Db, SCHOOL, "2026-11-03")).toEqual({
+      values: { "card.session": "2026-27", "card.principal": "Anita Rao", "card.today": "3 November 2026", "card.school": "NextGen Public School" },
+      lists: { subjects: [], assessments: [], areas: [] },
+    });
+    const tables = new Set(db.calls.map((c: CallRecord) => c.table));
+    expect([...tables].sort()).toEqual(["academic_sessions", "schools", "staff"]);
+  });
+
+  it("leaves the session empty when the school has none current", async () => {
+    const db = createMockSupabase({
+      responses: { "schools.select": { data: { name: "NextGen Public School", current_session_id: null } }, "staff.select": { data: [] } },
+    });
+    const records = await readSchoolRecords(db as unknown as Db, SCHOOL, "2026-11-03");
+    expect(records.values["card.session"]).toBeNull();
+    expect(records.values["card.principal"]).toBeNull();
   });
 });

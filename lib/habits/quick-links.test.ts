@@ -135,8 +135,16 @@ describe("the pages Quick links can name", () => {
   it("are every page but Home, a page whose name is in the address, page not found, and one Workspace document", () => {
     // A visit to a document keeps no record of which document it was, so it cannot be pinned.
     const unpinnable = [...pages].filter((screen) => !canPin(screen, screen.includes("Id]") ? id(1) : null)).sort();
-    // A report card stage's page, like an admin area, is named by the part of its address that changes.
-    expect(unpinnable).toEqual(["/", "/[...rest]", "/admin/[area]", "/admin/documents/report-cards/[stage]", "/workspace/[documentId]"]);
+    // A report card stage's page, like an admin area, is named by the part of its address that changes; so is one
+    // of the school's documents in School set-up ("Show Rahat your document"), and School set-up is not pinned.
+    expect(unpinnable).toEqual([
+      "/",
+      "/[...rest]",
+      "/admin/[area]",
+      "/admin/documents/report-cards/[stage]",
+      "/admin/documents/school-documents/[layoutId]",
+      "/workspace/[documentId]",
+    ]);
   });
 
   it("are named as their pages are", () => {

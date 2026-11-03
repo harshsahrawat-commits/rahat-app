@@ -115,7 +115,6 @@ describe("a card the model read, as Rahat's layout", () => {
 describe("what a reading cannot do to a page", () => {
   it("keeps one letterhead, never starts with a page break, and never puts two together", () => {
     const made = layoutFromReading({
-      is_card: true,
       unplaced: [],
       blocks: [
         block({ kind: "page_break" }),
@@ -132,18 +131,16 @@ describe("what a reading cannot do to a page", () => {
 
   it("leaves out a record Rahat does not know and a table with no cells, and keeps an empty page a page", () => {
     const made = layoutFromReading({
-      is_card: true,
       unplaced: [],
       blocks: [block({ kind: "paragraph", runs: [{ text: "", record: "child.blood_group", bold: false }] }), block({ kind: "table", rows: [{ header: false, cells: [] }] })],
     });
     expect(made.body).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { id: "card-1" } }] });
     expect(checkDocumentBody(made.body).ok).toBe(true);
-    expect(layoutFromReading({ is_card: true, blocks: [], unplaced: [] }).body).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
+    expect(layoutFromReading({ blocks: [], unplaced: [] }).body).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
   });
 
   it("takes no control characters, and cuts long words, labels and lists to their limits", () => {
     const made = layoutFromReading({
-      is_card: true,
       blocks: [block({ kind: "paragraph", runs: [run(`a\u0007b${"x".repeat(5000)}`)] })],
       unplaced: Array.from({ length: 80 }, (_, i) => ({ label: `  Place\n${i} ${"y".repeat(300)}`, block: 0, reason: "no_record" as const, maybe: "none", note: "n" })),
     });
@@ -157,7 +154,6 @@ describe("what a reading cannot do to a page", () => {
 
   it("clamps merged cells to the table and the schema's limits", () => {
     const made = layoutFromReading({
-      is_card: true,
       unplaced: [],
       blocks: [block({ kind: "table", rows: [{ header: false, cells: [cell([run("A")], 0, 9)] }] })],
     });

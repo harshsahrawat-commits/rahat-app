@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { dayInWords, readLayout, readLayoutBodies, readReportCardLayouts } from "./layouts";
+import { dayInWords, readDocumentLayout, readLayout, readLayoutBodies, readReportCardLayouts, readSchoolDocuments } from "./layouts";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const db = (responses: MockResponses) => createMockSupabase({ responses });
@@ -91,5 +91,48 @@ describe("dayInWords", () => {
   it("is the day in India's time", () => {
     expect(dayInWords("2026-11-01T20:00:00Z")).toBe("2 November 2026");
     expect(dayInWords("not a date")).toBe("");
+  });
+});
+
+describe("the school's other documents", () => {
+  const doc = (id: string, kind: string, name: string, status: string, made: string) => ({ ...row(id, name, status, made), kind, source: "example" });
+
+  it("gathers each document's versions by kind and name, in the order of their names, opening at the newest", async () => {
+    const client = db({
+      "document_layouts.select": {
+        data: [
+          doc("c2", "certificate", "Character certificate", "draft", "2026-11-04T00:00:00Z"),
+          doc("b1", "certificate", "Bonafide certificate", "active", "2026-11-03T00:00:00Z"),
+          doc("c1", "certificate", "Character certificate", "active", "2026-11-02T00:00:00Z"),
+          doc("l1", "letter", "Bonafide certificate", "draft", "2026-11-01T00:00:00Z"),
+          doc("x1", "report_card", "Middle stage", "active", "2026-11-01T00:00:00Z"),
+        ],
+      },
+    });
+    const docs = await readSchoolDocuments(client as never, SCHOOL);
+    expect(docs.map((d) => [d.kind, d.name, d.id, d.active?.id ?? null, d.draft?.id ?? null, d.versions.map((v) => v.id)])).toEqual([
+      ["certificate", "Bonafide certificate", "b1", "b1", null, ["b1"]],
+      ["letter", "Bonafide certificate", "l1", null, "l1", ["l1"]],
+      ["certificate", "Character certificate", "c2", "c1", "c2", ["c2", "c1"]],
+    ]);
+    expect(client.callsFor("document_layouts")).toContainEqual(
+      expect.objectContaining({ method: "in", args: ["kind", ["certificate", "letter", "circular", "form", "other"]] }),
+    );
+  });
+
+  it("opens one version of a document with its body, and never a report card", async () => {
+    const body = { type: "doc", content: [] };
+    const found = await readDocumentLayout(
+      db({ "document_layouts.select": { data: { ...doc("b1", "certificate", "Bonafide certificate", "draft", "2026-11-03T00:00:00Z"), body, example_file_id: "f1", unplaced: [] } } }) as never,
+      SCHOOL,
+      "b1",
+    );
+    expect(found).toMatchObject({ id: "b1", kind: "certificate", name: "Bonafide certificate", status: "draft", exampleFileId: "f1", body, unplaced: [] });
+    expect(await readDocumentLayout(db({ "document_layouts.select": { data: { ...doc("x", "report_card", "Middle stage", "active", "2026-11-01T00:00:00Z"), body } } }) as never, SCHOOL, "x")).toBeNull();
+    expect(await readDocumentLayout(db({ "document_layouts.select": { data: null } }) as never, SCHOOL, "y")).toBeNull();
+  });
+
+  it("throws when the read fails, rather than showing no documents", async () => {
+    await expect(readSchoolDocuments(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
   });
 });

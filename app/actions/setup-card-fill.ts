@@ -12,6 +12,9 @@
  *  - cardRecordsFor: one child's records for a term, as the card prints them
  *    (lib/documents/card-records.ts). The page fills the draft with them in
  *    the browser (lib/documents/fill.ts), so unsaved changes show too.
+ *  - schoolRecordsFor: the school's own records alone, for one of the
+ *    school's documents that names no child, such as a circular ("Show Rahat
+ *    your document").
  *
  * Both re-check the admin and read through the admin's own sign-in, so the
  * database decides what comes back: every child's records, and only
@@ -24,7 +27,7 @@ import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
 import { todayInIndia } from "@/lib/attendance/register";
-import { readCardRecords } from "@/lib/documents/card-records";
+import { readCardRecords, readSchoolRecords } from "@/lib/documents/card-records";
 import type { CardRecords } from "@/lib/documents/fill";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { isUuid } from "@/lib/school/sessions";
@@ -99,5 +102,16 @@ export async function cardRecordsFor(slug: string, input: { studentId: string; t
     return records ? { ok: true, records } : { ok: false, error: words.noPlace };
   } catch (error) {
     return failed("reading the child's records", error);
+  }
+}
+
+/** The school's own records (its name, the current session, its principal, today), for a page that names no child. */
+export async function schoolRecordsFor(slug: string): Promise<CardRecordsResult> {
+  const a = await admin(slug);
+  if (!a.ok) return a;
+  try {
+    return { ok: true, records: await readSchoolRecords(a.actor.supabase, a.actor.schoolId, todayInIndia()) };
+  } catch (error) {
+    return failed("reading the school's records", error);
   }
 }

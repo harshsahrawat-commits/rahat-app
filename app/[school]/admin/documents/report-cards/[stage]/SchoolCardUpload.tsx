@@ -8,20 +8,28 @@
  * card (app/actions/setup-examples.ts). The action refreshes School set-up's
  * pages, so the stage page redraws with the draft open; this panel says how
  * many records were placed and how many places are left for the admin.
+ *
+ * On one of the school's other documents' pages ("Show Rahat your
+ * document") the same panel reads a new copy of that document, of its kind
+ * and under its name, into a new draft of it.
  */
 
 import { useId, useState } from "react";
-import { exampleUploadLink, readSchoolCard } from "@/app/actions/setup-examples";
+import { exampleUploadLink, readSchoolCard, readSchoolDocument } from "@/app/actions/setup-examples";
 import { EXAMPLE_ACCEPT, exampleProblem, exampleTypeOf } from "@/lib/documents/example";
 import type { HpcStage } from "@/lib/documents/hpc";
+import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createClient } from "@/lib/supabase/client";
 import { PrimaryButton, SecondaryButton } from "../../../ui/buttons";
 import { useSetupAction } from "../../../ui/useSetupAction";
 import { documentsCopy } from "../../copy";
 
-export default function SchoolCardUpload({ school, stage, hasDraft, onRead }: { school: string; stage: HpcStage; hasDraft: boolean; onRead: () => void }) {
-  const words = documentsCopy().cards.example;
+/** What the upload is read as: a stage's report card, or a new copy of one of the school's documents. */
+export type UploadTarget = { type: "stage"; stage: HpcStage } | { type: "document"; kind: SchoolDocumentKind; name: string };
+
+export default function SchoolCardUpload({ school, target, hasDraft, onRead }: { school: string; target: UploadTarget; hasDraft: boolean; onRead: () => void }) {
+  const words = target.type === "stage" ? documentsCopy().cards.example : documentsCopy().schoolDocuments.editor.example;
   const action = useSetupAction();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -56,7 +64,10 @@ export default function SchoolCardUpload({ school, stage, hasDraft, onRead }: { 
           return { ok: false as const, error: words.errors.uploadFailed };
         }
         setStep("reading");
-        const done = await readSchoolCard(school, { stage, fileId: link.fileId, type, name: file.name });
+        const done =
+          target.type === "stage"
+            ? await readSchoolCard(school, { stage: target.stage, fileId: link.fileId, type, name: file.name })
+            : await readSchoolDocument(school, { kind: target.kind, name: target.name, fileId: link.fileId, type, fileName: file.name });
         setStep(null);
         return done;
       },

@@ -161,7 +161,9 @@ export async function chooseRahatsReportCard(slug: string, input: { stage: strin
 }
 
 /**
- * Saves the admin's changes to a draft, as they type. A draft rebuilt from
+ * Saves the admin's changes to a draft, as they type: a stage's report card,
+ * or one of the school's other documents ("Show Rahat your document"), whose
+ * page saves the same way. A draft rebuilt from
  * the school's own card keeps what Rahat could not place
  * (document_layouts.unplaced, pull request 8): change_layout_draft() writes
  * the list it is given, so each save passes the draft's list back, less the
@@ -180,7 +182,6 @@ export async function saveReportCardDraft(slug: string, input: { layoutId: strin
     .select("unplaced")
     .eq("id", input.layoutId)
     .eq("school_id", a.actor.schoolId)
-    .eq("kind", REPORT_CARD_KIND)
     .maybeSingle();
   if (stored.error) return failed("reading the draft's places", stored.error);
   if (!stored.data) return { ok: false, error: words.errors.gone };

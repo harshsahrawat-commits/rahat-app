@@ -11,16 +11,17 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
  * isn't one and a failed read, each in words. Nothing is written.
  */
 
-const { mockGateAdmin, mockSearch, mockRecords } = vi.hoisted(() => ({
+const { mockGateAdmin, mockSearch, mockRecords, mockSchoolRecords } = vi.hoisted(() => ({
   mockGateAdmin: vi.fn(),
   mockSearch: vi.fn(),
   mockRecords: vi.fn(),
+  mockSchoolRecords: vi.fn(),
 }));
 vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
 vi.mock("@/app/[school]/students/read", () => ({ searchChildren: mockSearch }));
-vi.mock("@/lib/documents/card-records", () => ({ readCardRecords: mockRecords }));
+vi.mock("@/lib/documents/card-records", () => ({ readCardRecords: mockRecords, readSchoolRecords: mockSchoolRecords }));
 
-import { cardChildSearch, cardRecordsFor } from "./setup-card-fill";
+import { cardChildSearch, cardRecordsFor, schoolRecordsFor } from "./setup-card-fill";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHILD = "22222222-0000-4000-8000-000000000001";
@@ -113,5 +114,24 @@ describe("cardRecordsFor", () => {
     setup();
     mockRecords.mockRejectedValue(new Error("boom"));
     expect(await cardRecordsFor("sunrise", { studentId: CHILD, termId: TERM })).toEqual({ ok: false, error: TRY_AGAIN });
+  });
+});
+
+describe("schoolRecordsFor", () => {
+  it("reads the school's own records through the admin's own sign-in, for a page that names no child", async () => {
+    const supabase = setup();
+    const school = { values: { "card.school": "NextGen Public School" }, lists: { subjects: [], assessments: [], areas: [] } };
+    mockSchoolRecords.mockResolvedValue(school);
+    expect(await schoolRecordsFor("sunrise")).toEqual({ ok: true, records: school });
+    expect(mockSchoolRecords).toHaveBeenCalledWith(supabase, SCHOOL, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(mockRecords).not.toHaveBeenCalled();
+  });
+
+  it("refuses anyone but the admin, and says try again when a read fails", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only the school's admin can do that." });
+    expect(await schoolRecordsFor("sunrise")).toEqual({ ok: false, error: "Only the school's admin can do that." });
+    setup();
+    mockSchoolRecords.mockRejectedValue(new Error("boom"));
+    expect(await schoolRecordsFor("sunrise")).toEqual({ ok: false, error: TRY_AGAIN });
   });
 });

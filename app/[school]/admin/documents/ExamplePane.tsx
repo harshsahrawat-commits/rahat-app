@@ -31,8 +31,19 @@ function Note({ alert = false, children }: { alert?: boolean; children: string }
   );
 }
 
-export default function ExamplePane({ school, layoutId, font }: { school: string; layoutId: string; font: DocumentFont }) {
-  const words = documentsCopy().cards.example.view;
+type ViewWords = ReturnType<typeof documentsCopy>["cards"]["example"]["view"];
+
+/** The server says what went wrong in the card's words; a document's pane says the same in its own. */
+function saidAs(error: string, words: ViewWords): string {
+  const card = documentsCopy().cards.example.view;
+  if (error === card.none) return words.none;
+  if (error === card.gone) return words.gone;
+  if (error === card.unreadable) return words.unreadable;
+  return error;
+}
+
+/** `words`: the card's by default, or one of the school's documents' ("Your document, as uploaded"). */
+export default function ExamplePane({ school, layoutId, font, words = documentsCopy().cards.example.view }: { school: string; layoutId: string; font: DocumentFont; words?: ViewWords }) {
   const [shown, setShown] = useState<{ layoutId: string; view: ExampleView } | null>(null);
 
   useEffect(() => {
@@ -58,7 +69,7 @@ export default function ExamplePane({ school, layoutId, font }: { school: string
       {view === null ? (
         <Note>{words.opening}</Note>
       ) : !view.ok ? (
-        <Note alert>{view.error}</Note>
+        <Note alert>{saidAs(view.error, words)}</Note>
       ) : view.kind === "word" ? (
         <RahatEditor body={view.body as Body} editable={false} font={font} label={words.picture(view.name)} />
       ) : view.kind === "pdf" ? (

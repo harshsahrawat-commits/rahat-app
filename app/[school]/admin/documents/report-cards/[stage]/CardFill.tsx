@@ -15,11 +15,17 @@
  * Rahat doesn't keep yet reads "No record yet", in grey. A read that never
  * comes back (the connection dropped, Rahat redeployed) says so, with Try
  * again, rather than leave "Filling in the card…" on screen.
+ *
+ * One of the school's other documents ("Show Rahat your document") is filled
+ * the same way, asking only for what its page needs (lib/documents/fields.ts,
+ * layoutNeeds): a certificate asks for a child and no term (the term the
+ * picker would start at is used), and a page naming no child, such as a
+ * circular, is filled with the school's own records straight away.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
-import { cardChildSearch, cardRecordsFor, type CardChild } from "@/app/actions/setup-card-fill";
+import { cardChildSearch, cardRecordsFor, schoolRecordsFor, type CardChild } from "@/app/actions/setup-card-fill";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import { fillLayout, type CardRecords } from "@/lib/documents/fill";
 import type { DocumentFont } from "@/lib/documents/fonts";
@@ -30,9 +36,12 @@ import { documentsCopy } from "../../copy";
 
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
+type FillWords = ReturnType<typeof documentsCopy>["cards"]["fill"];
+type DocumentFillWords = ReturnType<typeof documentsCopy>["schoolDocuments"]["editor"]["fill"];
+
 type Props = {
   school: string;
-  /** The stage's name, for the page's label. */
+  /** The stage's or the document's name, for the page's label. */
   name: string;
   terms: CardTermChoice[];
   firstTerm: string | null;
@@ -40,13 +49,80 @@ type Props = {
   layout: { body: Body; n: number };
   font: DocumentFont;
   letterhead: LetterheadView;
+  /**
+   * One of the school's other documents: what its page needs to be filled
+   * (a child, a term), and the document's words. A report card leaves it out
+   * and always asks for both.
+   */
+  document?: { needs: { child: boolean; term: boolean }; words: DocumentFillWords };
 };
 
 /** How long the search waits after a key before it asks. */
 const SEARCH_AFTER_MS = 300;
 
-export default function CardFill({ school, name, terms, firstTerm, layout, font, letterhead }: Props) {
-  const words = documentsCopy().cards.fill;
+export default function CardFill(props: Props) {
+  return props.document && !props.document.needs.child ? <SchoolFill {...props} words={props.document.words} /> : <ChildFill {...props} />;
+}
+
+/** A page naming no child, filled with the school's own records as it opens. */
+function SchoolFill({ school, name, layout, font, letterhead, words }: Props & { words: DocumentFillWords }) {
+  const [records, setRecords] = useState<CardRecords | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let live = true;
+    schoolRecordsFor(school).then(
+      (answer) => {
+        if (!live) return;
+        if (answer.ok) setRecords(answer.records);
+        else setError(answer.error);
+      },
+      () => {
+        if (live) setError(words.readFailed);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [school, tries, words.readFailed]);
+  const filled = useMemo(() => (records ? fillLayout(layout.body, records) : null), [layout.body, records]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="max-w-[60ch] text-[15px] leading-[1.5] text-muted">{words.introSchool}</p>
+      {error ? (
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 text-[15px] text-primary-hover">
+          <span>{error}</span>
+          {error === words.readFailed ? (
+            <TextButton
+              type="button"
+              onClick={() => {
+                setError(null);
+                setTries((t) => t + 1);
+              }}
+            >
+              {words.retry}
+            </TextButton>
+          ) : null}
+        </p>
+      ) : filled ? (
+        <div>
+          <p className="mb-3 text-[15px] font-medium text-text">{words.headingSchool}</p>
+          <RahatEditor key={layout.n} body={filled} editable={false} font={font} letterhead={letterhead} label={`${name}: ${words.headingSchool}`} />
+        </div>
+      ) : (
+        <p role="status" className="text-[15px] text-muted">
+          {words.filling}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A page about a child: the child found by name or admission number, and the term when the page needs one. */
+function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, document }: Props) {
+  const words: FillWords = document?.words ?? documentsCopy().cards.fill;
+  const askTerm = !document || document.needs.term;
   const [termId, setTermId] = useState(firstTerm ?? terms[0]?.id ?? "");
   const [child, setChild] = useState<CardChild | null>(null);
 
@@ -94,7 +170,9 @@ export default function CardFill({ school, name, terms, firstTerm, layout, font,
     );
   }, [school, child, termId, tries, words.readFailed]);
   const current = records && records.key === wanted ? records.records : null;
-  const failure = recordsError && recordsError.key === wanted && !current ? recordsError.error : null;
+  // The server says a child with no place in the card's words ("during this term"); a document says it its own way.
+  const said = recordsError && recordsError.key === wanted && !current ? recordsError.error : null;
+  const failure = document && said === documentsCopy().cards.fill.noPlace ? document.words.noPlace : said;
   const filling = wanted !== null && !current && !failure;
 
   const filled = useMemo(() => (current ? fillLayout(layout.body, current) : null), [layout.body, current]);
@@ -179,13 +257,15 @@ export default function CardFill({ school, name, terms, firstTerm, layout, font,
               ) : null}
             </div>
           )}
-          <SelectField id="card-fill-term" label={words.term} value={termId} onChange={(e) => setTermId(e.target.value)} width={WIDTH.name}>
-            {terms.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.marks ? t.name : words.termNoMarks(t.name)}
-              </option>
-            ))}
-          </SelectField>
+          {askTerm ? (
+            <SelectField id="card-fill-term" label={words.term} value={termId} onChange={(e) => setTermId(e.target.value)} width={WIDTH.name}>
+              {terms.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.marks ? t.name : words.termNoMarks(t.name)}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
         </div>
       )}
       {filling ? (
@@ -211,7 +291,7 @@ export default function CardFill({ school, name, terms, firstTerm, layout, font,
       ) : null}
       {filled && child && term ? (
         <div>
-          <p className="mb-3 text-[15px] font-medium text-text">{words.heading(child.name, term.name)}</p>
+          <p className="mb-3 text-[15px] font-medium text-text">{document ? document.words.headingChild(child.name) : words.heading(child.name, term.name)}</p>
           <RahatEditor
             // A new page for each child, term and copy of the draft: the editor takes a body only as it opens.
             key={`${wanted}:${layout.n}`}

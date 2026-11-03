@@ -2,7 +2,9 @@
  * The school's report card layouts, read for School set-up › Documents (the
  * documents' core, pull request 7, part 2): for each of the four stages, the
  * version in use, a draft of changes not yet in use, and every version the
- * school has had (document_layouts, one row per version; decision 7).
+ * school has had (document_layouts, one row per version; decision 7). The
+ * school's other documents ("Show Rahat your document") are read the same
+ * way, each one a kind and a name with its versions.
  *
  * Read through the person's own client: the database shows the admin every
  * version and other staff only the ones in use.
@@ -13,6 +15,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { readUnplaced, type Unplaced } from "./example-layout";
 import { HPC_STAGE_INFO, HPC_STAGES, stageNamed, type HpcStage } from "./hpc";
+import { isSchoolDocumentKind, SCHOOL_DOCUMENT_KINDS, type SchoolDocumentKind } from "./school-documents";
 
 type Db = SupabaseClient<Database>;
 
@@ -116,6 +119,65 @@ export async function readLayoutBodies(db: Db, schoolId: string, layoutIds: stri
       await db.from("document_layouts").select("id, body").eq("school_id", schoolId).eq("kind", REPORT_CARD_KIND).in("id", layoutIds),
     ) ?? [];
   return new Map(rows.map((r) => [r.id, r.body]));
+}
+
+/** One of the school's other documents: its kind and name, and its versions as a stage's card has them. */
+export type SchoolDocumentLayouts = {
+  kind: SchoolDocumentKind;
+  name: string;
+  /** The newest version's id, which the document's page opens at. */
+  id: string;
+  active: LayoutVersion | null;
+  draft: LayoutVersion | null;
+  versions: LayoutVersion[];
+};
+
+/** The school's other documents, by name. A failed read throws. */
+export async function readSchoolDocuments(db: Db, schoolId: string): Promise<SchoolDocumentLayouts[]> {
+  const rows =
+    readData(
+      await db
+        .from("document_layouts")
+        .select(`${COLUMNS}, kind`)
+        .eq("school_id", schoolId)
+        .in("kind", [...SCHOOL_DOCUMENT_KINDS])
+        .order("made_at", { ascending: false }),
+    ) ?? [];
+  const found = new Map<string, SchoolDocumentLayouts>();
+  for (const r of rows) {
+    if (!isSchoolDocumentKind(r.kind)) continue;
+    const key = `${r.kind}\n${r.name}`;
+    const doc = found.get(key) ?? { kind: r.kind, name: r.name, id: r.id, active: null, draft: null, versions: [] };
+    const version = versionOf(r);
+    doc.versions.push(version);
+    if (version.status === "active" && !doc.active) doc.active = version;
+    if (version.status === "draft" && !doc.draft) doc.draft = version;
+    found.set(key, doc);
+  }
+  return [...found.values()].sort((a, b) => a.name.localeCompare(b.name, "en") || a.kind.localeCompare(b.kind));
+}
+
+export type DocumentOpened = LayoutVersion & {
+  kind: SchoolDocumentKind;
+  name: string;
+  body: Json;
+  exampleFileId: string | null;
+  unplaced: Unplaced[];
+};
+
+/** One version of one of the school's other documents, with its body, if the person may read it; null otherwise. */
+export async function readDocumentLayout(db: Db, schoolId: string, layoutId: string): Promise<DocumentOpened | null> {
+  const row = readData(
+    await db
+      .from("document_layouts")
+      .select(`${COLUMNS}, kind, body, example_file_id, unplaced`)
+      .eq("school_id", schoolId)
+      .in("kind", [...SCHOOL_DOCUMENT_KINDS])
+      .eq("id", layoutId)
+      .maybeSingle(),
+  );
+  if (!row || !isSchoolDocumentKind(row.kind)) return null;
+  return { ...versionOf(row), kind: row.kind, name: row.name, body: row.body, exampleFileId: row.example_file_id, unplaced: readUnplaced(row.unplaced) };
 }
 
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });

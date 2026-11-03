@@ -16046,6 +16046,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect((await client.query("select id from document_layouts")).rowCount, uid).toBe(0);
         }
+        // A school's other documents may also be a form or something else (20261103080000).
+        await as(ADM);
+        for (const kind of ["certificate", "letter", "circular", "form", "other"]) {
+          expect(await hintFrom(DRAFT, draft({ kind, name: `Our ${kind}`, source: "example", example: pdf })), kind).toBe("no error");
+        }
         // The prefix is fixed once anything has been issued with it.
         await as(P1);
         await start();

@@ -20,6 +20,12 @@
  *    saved as a new draft through save_layout_draft() as the admin, naming
  *    the example and what could not be placed. The database refuses anyone
  *    but the school's admin. A draft already open stays in Versions.
+ *  - readSchoolDocument ("Show Rahat your document", after pull request 9):
+ *    the same upload and reading for any other document the school uses,
+ *    which the admin says is a certificate, a letter, a circular, a form or
+ *    something else, and names. Rahat reads it with the document's own
+ *    instructions into a new draft of that kind and name; a document of the
+ *    same kind and name already in use is what the draft changes.
  *  - readSchoolLetterhead ("Read it from your paper", part 2 of the pull
  *    request): the same upload, of a picture of a page that carries the
  *    school's letterhead, read for the letterhead's words, layout and font,
@@ -50,7 +56,7 @@ import {
   type ExampleType,
 } from "@/lib/documents/example";
 import { layoutFromReading } from "@/lib/documents/example-layout";
-import { readExampleCard, type ExampleInput } from "@/lib/documents/example-reader";
+import { readExampleCard, readExampleDocument, type ExampleInput } from "@/lib/documents/example-reader";
 import { unknownFields } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import { HPC_STAGE_INFO, isHpcStage } from "@/lib/documents/hpc";
@@ -61,6 +67,7 @@ import { prepareLogo } from "@/lib/documents/logo";
 import { storeLogo } from "@/lib/documents/logo-store";
 import type { LetterheadPreset } from "@/lib/documents/look";
 import { readWord } from "@/lib/documents/reading/word";
+import { documentName, isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { cleanFileName, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { recordEvent } from "@/lib/events";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -239,6 +246,100 @@ export async function readSchoolCard(slug: string, input: { stage: string; fileI
     action: "document_layout.drafted",
     payload: {
       stage,
+      from: "example",
+      file: fileId,
+      placed: made.placed,
+      unplaced: made.unplaced.length,
+      model: read.model,
+      input_tokens: read.usage.inputTokens,
+      output_tokens: read.usage.outputTokens,
+    },
+  });
+  revalidatePath(`/${actor.slug}/admin`, "layout");
+  return { ok: true, layoutId, placed: made.placed, unplaced: made.unplaced.length };
+}
+
+const documentWords = documentsCopy().schoolDocuments.show;
+
+/**
+ * Records one of the school's other documents that arrived and has Rahat
+ * read it, as the kind the admin said, into a new draft under the name the
+ * admin gave. Answers the draft, how many records were placed and how many
+ * places are left for the admin. The same readings limit as the cards: each
+ * is a paid model call.
+ */
+export async function readSchoolDocument(
+  slug: string,
+  input: { kind: string; name: string; fileId: string; type: string; fileName: string },
+): Promise<SchoolCardResult> {
+  const errors = documentWords.errors;
+  if (!isSchoolDocumentKind(input?.kind)) return { ok: false, error: errors.kind };
+  const name = documentName(input?.name);
+  if (!name) return { ok: false, error: errors.name };
+  if (!UUID.test(String(input?.fileId ?? ""))) return { ok: false, error: errors.gone };
+  if (!isExampleType(input?.type)) return { ok: false, error: errors.type };
+  const kind = input.kind;
+  const fileId = input.fileId.toLowerCase();
+  const type = input.type;
+  const a = await admin(slug);
+  if (!a.ok) return a;
+  const { actor, userId } = a;
+
+  const got = await arrived(actor, userId, { fileId, type, name: input.fileName, fallback: "document", errors });
+  if (!got.ok) return got;
+
+  const page = await inputFor(type, got.bytes).catch(() => null);
+  if (!page) return { ok: false, error: errors.unreadable };
+
+  if (!readings.check(actor.staffId).ok) return { ok: false, error: errors.tooMany };
+  const read = await readExampleDocument(page, kind);
+  if (!read.ok) {
+    readings.forget(actor.staffId);
+    return { ok: false, error: read.reason === "no_key" ? errors.readUnavailable : errors.readFailed };
+  }
+  if (!read.reading.is_document) return { ok: false, error: errors.notACard };
+
+  const made = layoutFromReading(read.reading);
+  const checked = checkDocumentBody(made.body);
+  if (!checked.ok || unknownFields(checked.body).length > 0) {
+    return failed("checking the rebuilt document", checked.ok ? "unknown records" : checked.problem);
+  }
+
+  // The version of this kind and name in use, which the new draft changes.
+  const inUse = await actor.supabase
+    .from("document_layouts")
+    .select("id")
+    .eq("school_id", actor.schoolId)
+    .eq("kind", kind)
+    .eq("name", name)
+    .eq("status", "active")
+    .maybeSingle();
+  if (inUse.error) return failed("reading the document in use", inUse.error);
+  const saved = await actor.supabase.rpc("save_layout_draft", {
+    p_school_id: actor.schoolId,
+    p_kind: kind,
+    p_name: name,
+    p_body: checked.body as Json,
+    p_source: "example",
+    p_example_file_id: fileId,
+    p_unplaced: made.unplaced as unknown as Json,
+    // The generated types take no null here; the function's default is null.
+    p_replaces: inUse.data?.id ?? undefined,
+  });
+  if (saved.error) {
+    if (saved.error.hint === "documents_not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    return failed("save_layout_draft", saved.error);
+  }
+  const layoutId = saved.data as string;
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document_layout",
+    entityId: layoutId,
+    action: "document_layout.drafted",
+    payload: {
+      kind,
+      name,
       from: "example",
       file: fileId,
       placed: made.placed,
