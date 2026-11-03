@@ -136,7 +136,7 @@ describe("saveReportCardDraft", () => {
     await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: page, keep: [] });
     expect(rpc(s, "change_layout_draft").map((c) => c.p_unplaced)).toEqual([[HOUSE, DAYS], [DAYS], []]);
     const read = s.calls.filter((c) => c.table === "document_layouts" && c.method === "eq").map((c) => c.args);
-    expect(read).toEqual(expect.arrayContaining([["id", DRAFT], ["school_id", SCHOOL], ["kind", "report_card"]]));
+    expect(read).toEqual(expect.arrayContaining([["id", DRAFT], ["school_id", SCHOOL]]));
   });
 
   it("refuses a draft it cannot find, and says try again when its places can't be read", async () => {

@@ -14,14 +14,16 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * the ledger with the tokens used; and each refusal in words. Then "Read it
  * from your paper": a picture only, read for the letterhead, its logos cut
  * out and stored like an upload, the six readings shared with the cards, and
- * nothing kept until Save. Then the admin's review (pull request 9): the
+ * nothing kept until Save. Then "Show Rahat your document": any other
+ * document the school uses, read as the kind the admin said into a draft
+ * under the name the admin gave. Then the admin's review (pull request 9): the
  * school's card shown beside its draft, a PDF or a photo by a short link and
  * a Word file as its words, read through the admin's own sign-in. Who may save a
  * layout (the admin alone) is the database's own rule, proven in the RLS
  * suite.
  */
 
-const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockLink, mockRead, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockLink, mockRead, mockReadDocument, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
   mockGateAdmin: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockRecordEvent: vi.fn(),
@@ -31,6 +33,7 @@ const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, m
   mockUpload: vi.fn(),
   mockLink: vi.fn(),
   mockRead: vi.fn(),
+  mockReadDocument: vi.fn(),
   mockReadWord: vi.fn(),
   mockReadLetterhead: vi.fn(),
 }));
@@ -38,13 +41,13 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin.current }));
-vi.mock("@/lib/documents/example-reader", () => ({ readExampleCard: mockRead, PHOTO_LONG_EDGE: 2576 }));
+vi.mock("@/lib/documents/example-reader", () => ({ readExampleCard: mockRead, readExampleDocument: mockReadDocument, PHOTO_LONG_EDGE: 2576 }));
 // The letterhead's model call is mocked; its picture, its words and the logo's cut are the real ones.
 vi.mock("@/lib/documents/letterhead-reader", async (actual) => ({ ...(await actual<typeof import("@/lib/documents/letterhead-reader")>()), readLetterhead: mockReadLetterhead }));
 vi.mock("@/lib/documents/reading/word", () => ({ readWord: mockReadWord }));
 
 import sharp from "sharp";
-import { exampleUploadLink, readSchoolCard, readSchoolLetterhead, exampleView } from "./setup-examples";
+import { exampleUploadLink, readSchoolCard, readSchoolDocument, readSchoolLetterhead, exampleView } from "./setup-examples";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const STAFF = "staff-admin";
@@ -102,6 +105,7 @@ beforeEach(() => {
   mockSigned.mockImplementation(async (_b: string, path: string) => ({ data: { token: `t:${path}`, path }, error: null }));
   mockDownload.mockResolvedValue({ data: new Blob([new Uint8Array(PDF_BYTES)]), error: null });
   mockRead.mockResolvedValue(READ_OK);
+  mockReadDocument.mockResolvedValue({ ...READ_OK, reading: { ...READING, is_card: undefined, is_document: true } });
   mockUpload.mockResolvedValue({ data: {}, error: null });
 });
 
@@ -281,6 +285,103 @@ describe("readSchoolCard", () => {
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: false, error: TRY_AGAIN });
     setup({ ...LAYOUTS, "rpc.save_layout_draft": { error: { code: "42501", hint: "documents_not_admin" } } });
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("readSchoolDocument", () => {
+  const doc = (over: Record<string, unknown> = {}) => ({ kind: "certificate", name: "  Bonafide\n certificate ", fileId: FILE, type: "application/pdf", fileName: "bonafide.pdf", ...over });
+  const IN_USE = { "document_layouts.select": { data: { id: ACTIVE } } };
+
+  it("records the document, reads it once as the kind the admin said, and saves a draft under its name changing the one in use", async () => {
+    const s = setup({ ...IN_USE, "rpc.save_layout_draft": { data: NEW } });
+    const a = adminWith();
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: true, layoutId: NEW, placed: 1, unplaced: 1 });
+    expect(rpc(a, "record_server_file")[0]).toMatchObject({ p_file_id: FILE, p_original_name: "bonafide.pdf" });
+    expect(mockRead).not.toHaveBeenCalled();
+    expect(mockReadDocument).toHaveBeenCalledTimes(1);
+    expect(mockReadDocument.mock.calls[0]).toEqual([{ kind: "pdf", data: PDF_BYTES }, "certificate"]);
+    const asked = s.calls.filter((c) => c.table === "document_layouts" && c.method === "eq").map((c) => c.args);
+    expect(asked).toEqual(expect.arrayContaining([["kind", "certificate"], ["name", "Bonafide certificate"], ["status", "active"], ["school_id", SCHOOL]]));
+    const [saved] = rpc(s, "save_layout_draft");
+    expect(saved).toMatchObject({
+      p_school_id: SCHOOL,
+      p_kind: "certificate",
+      p_name: "Bonafide certificate",
+      p_source: "example",
+      p_example_file_id: FILE,
+      p_replaces: ACTIVE,
+    });
+    expect(JSON.stringify(saved!.p_body)).toContain('"key":"child.name"');
+    expect(mockRecordEvent).toHaveBeenCalledWith(
+      s,
+      expect.objectContaining({
+        action: "document_layout.drafted",
+        payload: { kind: "certificate", name: "Bonafide certificate", from: "example", file: FILE, placed: 1, unplaced: 1, model: "claude-opus-5-5", input_tokens: 4100, output_tokens: 2300 },
+      }),
+    );
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/admin", "layout");
+  });
+
+  it("makes a document new to the school a draft that changes nothing", async () => {
+    const s = setup({ "document_layouts.select": { data: null }, "rpc.save_layout_draft": { data: NEW } });
+    adminWith();
+    expect(await readSchoolDocument("sunrise", doc({ kind: "form", name: "Field trip consent" }))).toMatchObject({ ok: true });
+    expect(rpc(s, "save_layout_draft")[0]).toMatchObject({ p_kind: "form", p_name: "Field trip consent", p_replaces: undefined });
+  });
+
+  it("refuses a kind, a name, a file or a file type it does not take, before anything is fetched", async () => {
+    setup();
+    adminWith();
+    expect(await readSchoolDocument("sunrise", doc({ kind: "report_card" }))).toEqual({ ok: false, error: "Choose what the document is." });
+    expect(await readSchoolDocument("sunrise", doc({ name: "   " }))).toEqual({ ok: false, error: "Give the document a name, up to 100 characters." });
+    expect(await readSchoolDocument("sunrise", doc({ name: "a".repeat(101) }))).toMatchObject({ ok: false });
+    expect(await readSchoolDocument("sunrise", doc({ fileId: "../x" }))).toMatchObject({ ok: false });
+    expect(await readSchoolDocument("sunrise", doc({ type: "text/html" }))).toMatchObject({ ok: false });
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it("is the admin's alone", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin can change this." });
+    adminWith();
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it("says in words when Rahat cannot read here, cannot read this one, or it is not a school document, saving no draft", async () => {
+    const s = setup(IN_USE);
+    adminWith();
+    mockReadDocument.mockResolvedValueOnce({ ok: false, reason: "no_key" });
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: "Rahat can't read documents here yet." });
+    mockReadDocument.mockResolvedValueOnce({ ok: false, reason: "refused" });
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: "Rahat couldn't read your document this time. Try again, or try a PDF or a clearer photo." });
+    mockReadDocument.mockResolvedValueOnce({ ...READ_OK, reading: { is_document: false, blocks: [], unplaced: [] } });
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({
+      ok: false,
+      error: "That doesn't look like a school document. Upload a certificate, a letter, a circular or a form your school uses.",
+    });
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: "The upload didn't arrive. Choose the document and try again." });
+    expect(rpc(s, "save_layout_draft")).toEqual([]);
+  });
+
+  it("shares the six readings in ten minutes with the cards", async () => {
+    setup({ ...IN_USE, ...LAYOUTS, "rpc.save_layout_draft": { data: NEW } });
+    adminWith();
+    for (let i = 0; i < 3; i += 1) expect(await readSchoolCard("sunrise", card())).toMatchObject({ ok: true });
+    for (let i = 0; i < 3; i += 1) expect(await readSchoolDocument("sunrise", doc())).toMatchObject({ ok: true });
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({
+      ok: false,
+      error: "Rahat has read several documents for you in the last few minutes. Wait ten minutes and try again.",
+    });
+  });
+
+  it("says try again when the document in use can't be read or the draft can't be saved", async () => {
+    setup({ "document_layouts.select": { error: { code: "08006", message: "down" } } });
+    adminWith();
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: TRY_AGAIN });
+    setup({ ...IN_USE, "rpc.save_layout_draft": { error: { code: "42501", hint: "documents_not_admin" } } });
+    expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: "Only your school's admin can change this." });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

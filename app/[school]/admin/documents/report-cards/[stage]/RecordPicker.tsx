@@ -20,8 +20,10 @@ import { documentsCopy } from "../../copy";
 
 const GROUPS = FIELD_GROUPS.map((g) => ({ group: g, fields: FIELDS.filter((f) => f.group === g) }));
 
-export default function RecordPicker({ onPick }: { onPick: (field: { key: string; label: string }) => void }) {
-  const words = documentsCopy().cards;
+type PickerWords = Pick<ReturnType<typeof documentsCopy>["cards"], "records" | "recordsHint" | "recordsRepeat" | "groups">;
+
+/** `words`: the card's by default, or one of the school's documents'. */
+export default function RecordPicker({ onPick, words = documentsCopy().cards }: { onPick: (field: { key: string; label: string }) => void; words?: PickerWords }) {
   const [open, setOpen] = useState(false);
   const own = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);

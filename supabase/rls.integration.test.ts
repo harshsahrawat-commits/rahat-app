@@ -16046,6 +16046,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect((await client.query("select id from document_layouts")).rowCount, uid).toBe(0);
         }
+        // A school's other documents may also be a form or something else (20261103080000).
+        await as(ADM);
+        for (const kind of ["certificate", "letter", "circular", "form", "other"]) {
+          expect(await hintFrom(DRAFT, draft({ kind, name: `Our ${kind}`, source: "example", example: pdf })), kind).toBe("no error");
+        }
         // The prefix is fixed once anything has been issued with it.
         await as(P1);
         await start();
@@ -16302,7 +16307,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     // the page (#513). Each read below is one of that file's, column for column.
     it("the admin reads every record a report card prints; the date of birth and parents' names through child_record only (#513)", async () => {
       const reads: [string, string][] = [
-        ["schools", "select current_session_id from schools where id = $1"],
+        ["schools", "select name, current_session_id from schools where id = $1"],
         ["session_terms", "select id, name, starts_on, ends_on, session_id from session_terms where school_id = $1"],
         ["academic_sessions", "select name from academic_sessions where school_id = $1"],
         ["students", "select full_name, admission_no from students where school_id = $1 and id = $2"],

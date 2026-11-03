@@ -2,13 +2,17 @@
  * Made-up school report cards for "Show Rahat your card" (the documents'
  * core, pull request 8): cards in shapes other than Rahat's own Holistic
  * Progress Card, as the HTML a school's own file would print to. The live
- * reading (example-reader.live.test.ts) prints each to a PDF and a photo-like
- * picture and has Rahat read it, for the browser check and the cost per
- * upload; pull request 9's check adds more shapes to reach the brief's ten.
+ * reading (example-reader.live.test.ts) makes each into the file a school
+ * would upload (a PDF, a photo-like picture or a Word file) and has Rahat
+ * read it, for the browser check and the cost per upload.
  *
- * Every school, child, parent and teacher here is invented. One card is
+ * Every school, child, parent and teacher here is invented. Two cards are
  * filled in for a child, so the check can show that nothing about the child
- * is copied into the layout; the other is blank.
+ * is copied into the layout; the other two are blank. The last two were added
+ * for the paid check of "Show Rahat your document" (the owner's answer 3a of
+ * 3 November 2026: four made-up cards beside NextGen's four): a Class 9 card
+ * kept in Word with two terms side by side, and a Class 2 card of skills
+ * graded with a letter, photographed on a phone.
  *
  * The letterhead at the top of each is read too ("Read it from your paper",
  * part 2; letterhead-reader.live.test.ts), with more pages that are not
@@ -29,6 +33,8 @@ export type ExampleFixture = {
   slug: string;
   /** What the card is, for the report. */
   about: string;
+  /** The file a school would upload: a PDF (when left out), a phone's photo of the printed page, or a Word file. */
+  as?: "pdf" | "photo" | "word";
   /** Which of Rahat's records a careful reading places, and what it should leave for the admin. */
   expect: { records: string[]; leftForAdmin: string[]; neverCopied: string[] };
   /** The letterhead a careful reading finds at the top of the first page ("Read it from your paper"). */
@@ -72,7 +78,7 @@ export type LetterheadPage = {
 /** Where a page's font files go, replaced by the check (example-pictures.ts, withFontFaces). */
 export const FONT_FACES = "/*FONT-FACES*/";
 
-const PAGE = `
+export const PAGE = `
   @page { size: A4; margin: 14mm; }
   body { font-family: "Times New Roman", Tinos, serif; font-size: 12px; color: #111; }
   h1, h2, h3 { margin: 6px 0; }
@@ -380,6 +386,80 @@ export const LETTERHEAD_PAGES: LetterheadPage[] = [
   },
 ];
 
+/**
+ * A Class 9 card of the shape many CBSE schools keep in Word: the two terms
+ * side by side, each with its periodic test, notebook, enrichment and
+ * examination marks, a grand total, and co-scholastic grades; blank. Read as
+ * a Word file, it reaches Rahat as words and tables only.
+ */
+const MAPLE_LEAF = `<!doctype html><html><head><meta charset="utf-8"><style>${PAGE}</style></head><body>
+<h1 style="text-align:center">MAPLE LEAF PUBLIC SCHOOL</h1>
+<p style="text-align:center">Sector 21, Gurugram, Haryana 122016 · Affiliated to CBSE, Affiliation No. 531999</p>
+<h2 style="text-align:center">RECORD OF ACADEMIC PERFORMANCE · SESSION 2026-27 · CLASS IX</h2>
+<table>
+  <tr><td><b>Roll No.</b></td><td>&nbsp;</td><td><b>Admission No.</b></td><td>&nbsp;</td></tr>
+  <tr><td><b>Student's Name</b></td><td>&nbsp;</td><td><b>Class &amp; Section</b></td><td>&nbsp;</td></tr>
+  <tr><td><b>Mother's Name</b></td><td>&nbsp;</td><td><b>Father's Name</b></td><td>&nbsp;</td></tr>
+  <tr><td><b>Date of Birth</b></td><td>&nbsp;</td><td><b>Address</b></td><td>&nbsp;</td></tr>
+</table>
+<table>
+  <tr><th rowspan="2">Subject</th><th colspan="5">Term 1</th><th colspan="5">Term 2</th><th rowspan="2">Grand Total (200)</th><th rowspan="2">Grade</th></tr>
+  <tr><th>PT (10)</th><th>NB (5)</th><th>SEA (5)</th><th>Half Yearly (80)</th><th>Total (100)</th><th>PT (10)</th><th>NB (5)</th><th>SEA (5)</th><th>Annual (80)</th><th>Total (100)</th></tr>
+  <tr><td>English</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>Hindi</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>Mathematics</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>Science</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>Social Science</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>Artificial Intelligence</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><th>Co-Scholastic Areas (5-point scale A to E)</th><th>Term 1</th><th>Term 2</th></tr>
+  <tr><td>Work Education</td><td></td><td></td></tr>
+  <tr><td>Art Education</td><td></td><td></td></tr>
+  <tr><td>Health and Physical Education</td><td></td><td></td></tr>
+  <tr><td>Discipline</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td><b>Attendance</b></td><td>______ out of ______ days</td></tr>
+  <tr><td><b>Class Teacher's Remarks</b></td><td>&nbsp;</td></tr>
+  <tr><td><b>Promoted to Class</b></td><td>&nbsp;</td></tr>
+  <tr><td><b>Date</b></td><td>&nbsp;</td></tr>
+</table>
+<table class="sign"><tr><td>Class Teacher</td><td>Examination In-charge</td><td>Principal</td></tr></table>
+</body></html>`;
+
+/**
+ * A Class 2 card that names skills rather than marks, filled in for an
+ * invented child and photographed on a phone: each subject's skills graded
+ * with a letter, a few interests ticked, and a teacher's note.
+ */
+const BLUE_BELLS = `<!doctype html><html><head><meta charset="utf-8"><style>${PAGE}</style></head><body>
+<div class="head" style="text-align:left;display:flex;gap:14px;align-items:center">
+  <div class="logo" style="text-align:center">BBS</div>
+  <div><h1 style="margin:0">Blue Bells Model School</h1><div>Ashok Nagar, Bhopal, Madhya Pradesh 462023 · CBSE Affiliation No. 1030999</div></div>
+</div>
+<h2 style="text-align:center">PROGRESS CARD · TERM I · 2026-27</h2>
+<table>
+  <tr><td><b>Name</b></td><td>Meera Joshi</td><td><b>Class</b></td><td>II-A</td><td><b>Roll No.</b></td><td>7</td></tr>
+  <tr><td><b>Date of Birth</b></td><td>05-08-2019</td><td><b>Attendance</b></td><td colspan="3">98 / 104</td></tr>
+</table>
+<p>Grades: <b>A</b> Excellent · <b>B</b> Very good · <b>C</b> Good · <b>D</b> Needs help</p>
+<table>
+  <tr><th>Subject</th><th>Skill</th><th>Grade</th></tr>
+  <tr><td rowspan="3">English</td><td>Reading aloud</td><td>A</td></tr>
+  <tr><td>Writing neatly</td><td>B</td></tr>
+  <tr><td>Speaking</td><td>A</td></tr>
+  <tr><td rowspan="2">Hindi</td><td>Reading</td><td>B</td></tr>
+  <tr><td>Writing</td><td>B</td></tr>
+  <tr><td rowspan="2">Mathematics</td><td>Numbers to 500</td><td>A</td></tr>
+  <tr><td>Adding and taking away</td><td>A</td></tr>
+  <tr><td>EVS</td><td>Knows her surroundings</td><td>A</td></tr>
+</table>
+<p><b>Likes:</b> Drawing ✔ &nbsp; Music ✔ &nbsp; Dance ☐ &nbsp; Games ✔</p>
+<p><b>Teacher's note:</b> Meera is cheerful and helps her friends. She should practise writing in Hindi.</p>
+<table class="sign"><tr><td>Class Teacher<br>(Farah Siddiqui)</td><td>Headmistress</td><td>Parent's signature</td></tr></table>
+</body></html>`;
+
 export const EXAMPLE_FIXTURES: ExampleFixture[] = [
   {
     slug: "green-valley-filled",
@@ -416,5 +496,43 @@ export const EXAMPLE_FIXTURES: ExampleFixture[] = [
       boardLogo: false,
     },
     html: SUNRISE,
+  },
+  {
+    slug: "maple-leaf-word",
+    about: "Maple Leaf Public School, Class 9, two terms side by side with four parts each and a grand total, blank, as a Word file",
+    as: "word",
+    expect: {
+      records: ["child.name", "child.class_section", "child.roll_no", "child.admission_no", "child.date_of_birth", "child.mother", "child.father", "subjects.name", "subjects.grade", "areas.name", "areas.level", "attendance.school_days", "attendance.present", "words.class_teacher", "card.date"],
+      leftForAdmin: ["Address", "PT (10)", "Half Yearly (80)", "Annual (80)", "Grand Total", "Promoted to Class"],
+      neverCopied: [],
+    },
+    letterhead: {
+      name: "MAPLE LEAF PUBLIC SCHOOL",
+      preset: "centred",
+      linesContain: ["Gurugram", "531999"],
+      neverInLines: ["RECORD OF ACADEMIC PERFORMANCE"],
+      logo: false,
+      boardLogo: false,
+    },
+    html: MAPLE_LEAF,
+  },
+  {
+    slug: "blue-bells-filled",
+    about: "Blue Bells Model School, Class 2, skills graded with a letter, filled in for an invented child, as a phone's photo",
+    as: "photo",
+    expect: {
+      records: ["child.name", "child.class_section", "child.roll_no", "child.date_of_birth", "attendance.school_days", "attendance.present", "subjects.name", "words.class_teacher"],
+      leftForAdmin: ["Skill", "Likes"],
+      neverCopied: ["Meera", "Joshi", "05-08-2019", "98 / 104", "cheerful", "Farah"],
+    },
+    letterhead: {
+      name: "Blue Bells Model School",
+      preset: "logo_left",
+      linesContain: ["Bhopal", "1030999"],
+      neverInLines: ["PROGRESS CARD", "Meera"],
+      logo: true,
+      boardLogo: false,
+    },
+    html: BLUE_BELLS,
   },
 ];

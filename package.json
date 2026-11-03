@@ -17,6 +17,7 @@
     "test:jev:promises": "SKIP_JEV=0 vitest run lib/memory/promise-reader.live.test.ts",
     "cards:read": "SKIP_CARD_READING=0 vitest run lib/documents/example-reader.live.test.ts",
     "letterheads:read": "SKIP_LETTERHEAD_READING=0 vitest run lib/documents/letterhead-reader.live.test.ts",
+    "documents:read": "SKIP_DOCUMENT_READING=0 vitest run lib/documents/document-reader.live.test.ts",
     "test:rls": "vitest run supabase/rls.integration.test.ts scripts/school-import/school-import.integration.test.ts lib/habits/nightly.integration.test.ts lib/habits/demo-month.integration.test.ts",
     "migrations:checksums": "node scripts/migrations-checksums.mjs",
     "wipe:test-data": "node scripts/wipe-school-data.mjs",

@@ -22,9 +22,10 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
 
-import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_MODEL, MODEL_PRICES } from "@/lib/ai-models";
+import { EXAMPLE_CARD_CANDIDATES, EXAMPLE_CARD_MODEL, EXAMPLE_DOCUMENT_CANDIDATES, EXAMPLE_DOCUMENT_EFFORT, EXAMPLE_DOCUMENT_MODEL, MODEL_PRICES } from "@/lib/ai-models";
 import { FIELDS } from "./fields";
-import { cardBlocks, PHOTO_LONG_EDGE, readExampleCard, SYSTEM_PROMPT } from "./example-reader";
+import { cardBlocks, documentBlocks, documentPrompt, PHOTO_LONG_EDGE, readExampleCard, readExampleDocument, SYSTEM_PROMPT } from "./example-reader";
+import { SCHOOL_DOCUMENT_KINDS } from "./school-documents";
 
 const PDF = { kind: "pdf" as const, data: Buffer.from("%PDF-1.4 card") };
 const READING = { is_card: true, blocks: [], unplaced: [] };
@@ -128,5 +129,70 @@ describe("reading a card", () => {
   it("comes back with a reason when a photo can't be read", async () => {
     expect(await readExampleCard({ kind: "image", data: Buffer.from("not a picture") })).toEqual({ ok: false, reason: "failed" });
     expect(mockParse).not.toHaveBeenCalled();
+  });
+});
+
+describe("reading one of the school's other documents", () => {
+  it("asks about the document, not a report card, and keeps a Word file's words inside <document>", async () => {
+    const [, ask] = await documentBlocks(PDF);
+    expect(ask).toEqual({ type: "text", text: "Rebuild the document above as a layout." });
+    const [block] = await documentBlocks({ kind: "html", html: "<p>This is to certify that</p>" });
+    const text = (block as { text: string }).text;
+    expect(text).toContain("<document>\n<p>This is to certify that</p>\n</document>");
+    expect(text).toContain("Rebuild this document as a layout.");
+    expect(text).not.toContain("report card");
+  });
+
+  it("tells the model the kind the admin said, every record by key, and the same never-copy and never-guess rules", () => {
+    const said = {
+      certificate: "a certificate the school issues for one child",
+      letter: "a letter the school writes",
+      circular: "a circular or notice",
+      form: "a form the school hands out",
+      other: "a document the school uses",
+    };
+    for (const kind of SCHOOL_DOCUMENT_KINDS) {
+      const prompt = documentPrompt(kind);
+      expect(prompt).toContain(`says it is ${said[kind]}`);
+      for (const f of FIELDS) expect(prompt).toContain(`- ${f.key}: ${f.label}`);
+      expect(prompt).toContain("Never copy one child's details into the layout");
+      expect(prompt).toContain("Never guess.");
+      expect(prompt).toContain("answer is_document false");
+      expect(prompt).not.toContain("is_card");
+    }
+  });
+
+  it("names the places a certificate leaves inside its sentences", () => {
+    const prompt = documentPrompt("certificate");
+    expect(prompt).toContain('"son/daughter of", "S/o", "D/o" or "Father\'s name" is child.father');
+    expect(prompt).toContain('"studying in Class" is child.class');
+    expect(prompt).toContain('"Date of admission" is child.joined');
+    expect(prompt).toContain("any other date line, such as \"Date:\" or \"Dated\", is card.today");
+  });
+
+  it("makes one call on the documents' model and effort with the kind's instructions", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { is_document: true, blocks: [], unplaced: [] }, usage: USAGE });
+    expect(await readExampleDocument(PDF, "letter")).toEqual({
+      ok: true,
+      reading: { is_document: true, blocks: [], unplaced: [] },
+      model: EXAMPLE_DOCUMENT_MODEL,
+      usage: { inputTokens: 5200, outputTokens: 6100 },
+    });
+    const request = mockParse.mock.calls[0]![0];
+    expect(request.model).toBe(EXAMPLE_DOCUMENT_MODEL);
+    expect(request.output_config.effort).toBe(EXAMPLE_DOCUMENT_EFFORT);
+    expect(request.system).toBe(documentPrompt("letter"));
+    expect(request.messages[0].content[1]).toEqual({ type: "text", text: "Rebuild the document above as a layout." });
+    for (const { model } of EXAMPLE_DOCUMENT_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
+  });
+
+  it("comes back with a reason, never an exception", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(await readExampleDocument(PDF, "form")).toEqual({ ok: false, reason: "no_key" });
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    expect(await readExampleDocument(PDF, "form")).toEqual({ ok: false, reason: "refused" });
+    mockParse.mockRejectedValueOnce(new Error("socket hang up"));
+    expect(await readExampleDocument(PDF, "form")).toEqual({ ok: false, reason: "failed" });
   });
 });

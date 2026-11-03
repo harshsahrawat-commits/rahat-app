@@ -88,6 +88,32 @@ export const EXAMPLE_CARD_EFFORT = "low";
 export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1"] as const;
 
 /**
+ * The model that rebuilds the school's other documents as layouts ("Show
+ * Rahat your document", lib/documents/example-reader.ts): a certificate, a
+ * letter, a circular or a form, read the way a report card is read, so it
+ * starts on the card's model and effort. It stays so until the paid
+ * comparison on made-up documents (EXAMPLE_DOCUMENT_CANDIDATES) lets the
+ * owner choose: these pages are shorter than a card, mostly sentences with a
+ * few blanks, so the cheaper Sonnet 5.5 may read them as well (the owner,
+ * 3 November 2026: test each model "in reality" and then decide).
+ */
+export const EXAMPLE_DOCUMENT_MODEL: string = EXAMPLE_CARD_MODEL;
+
+/** Sent with EXAMPLE_DOCUMENT_MODEL: the card's effort, until the comparison says otherwise. */
+export const EXAMPLE_DOCUMENT_EFFORT = EXAMPLE_CARD_EFFORT;
+
+/**
+ * The models the by-hand reading of made-up documents compares, each at its
+ * own effort (document-reader.live.test.ts): Opus 5.5 at the low effort it
+ * reads cards at, and Sonnet 5.5 at the medium effort it reads letterheads
+ * at (the owner's answer 3a of 3 November 2026).
+ */
+export const EXAMPLE_DOCUMENT_CANDIDATES = [
+  { model: DEFAULT_MODEL, effort: "medium" },
+  { model: "claude-opus-5-5", effort: "low" },
+] as const;
+
+/**
  * The model that reads a school's letterhead from a picture of its own paper
  * ("Read it from your paper", lib/documents/letterhead-reader.ts): the name
  * and up to three lines, the nearest of three layouts and four fonts, and a

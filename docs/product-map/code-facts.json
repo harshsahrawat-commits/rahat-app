@@ -3546,6 +3546,26 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/admin/documents/school-documents/${d.id}",
+     "pattern": "/*/admin/documents/school-documents/*",
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:111",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/documents/school-documents/[layoutId]"
+     ]
+    },
+    {
+     "kind": "assign",
+     "written": "/${school}/admin/documents/school-documents/${done.layoutId}",
+     "pattern": "/*/admin/documents/school-documents/*",
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:86",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/documents/school-documents/[layoutId]"
+     ]
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
@@ -3811,12 +3831,12 @@
    "gates": [
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/documents/page.tsx:34",
+     "at": "app/[school]/admin/documents/page.tsx:36",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/documents/page.tsx:28",
+     "at": "app/[school]/admin/documents/page.tsx:30",
      "from": "screen"
     },
     {
@@ -4007,6 +4027,16 @@
      "from": "screen"
     },
     {
+     "action": "setup-examples.exampleUploadLink",
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.readSchoolDocument",
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:18",
+     "from": "screen"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -4061,19 +4091,15 @@
    "links": [
     {
      "kind": "link",
-     "written": "/${school}/admin/documents/report-cards/${stage}?version=${v.id}",
-     "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:437",
-     "from": "screen",
-     "targets": [
-      "/[school]/admin/documents/report-cards/[stage]"
-     ]
+     "computed": "${home}?version=${v.id}",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:518",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -4081,13 +4107,9 @@
     },
     {
      "kind": "assign",
-     "written": "/${school}/admin/documents/report-cards/${stage}",
-     "pattern": "/*/admin/documents/report-cards/*",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:313",
-     "from": "screen",
-     "targets": [
-      "/[school]/admin/documents/report-cards/[stage]"
-     ]
+     "computed": "home",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "from": "screen"
     },
     {
      "kind": "link",
@@ -4543,52 +4565,689 @@
     },
     {
      "action": "setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
      "from": "screen"
     },
     {
      "action": "setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
      "from": "screen"
     },
     {
      "action": "setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
      "from": "screen"
     },
     {
      "action": "setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
      "from": "screen"
     },
     {
      "action": "setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:43",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
+     "from": "screen"
+    },
+    {
+     "action": "setup-school-documents.activateSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:56",
+     "from": "screen"
+    },
+    {
+     "action": "setup-school-documents.startSchoolDocumentChanges",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:56",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.cardChildSearch",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:22",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.cardRecordsFor",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:22",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.childRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.schoolRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-card-fill.CardChild",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:22",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-examples.exampleUploadLink",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:14",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:18",
      "from": "screen"
     },
     {
      "action": "setup-examples.readSchoolCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:14",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.readSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/RefusalView.tsx:2",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    }
+   ],
+   "api": [
+    {
+     "route": "/api/habits/links",
+     "at": "components/app/QuickLinks.tsx:63",
+     "from": "layout"
+    },
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/admin/documents/school-documents/[layoutId]",
+   "file": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx",
+    "app/[school]/admin/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "computed": "${home}?version=${v.id}",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin/documents",
+     "pattern": "/*/admin/documents",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/documents"
+     ]
+    },
+    {
+     "kind": "assign",
+     "computed": "home",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:86",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:173",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:146",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:210",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/QuickLinks.tsx:94",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/QuickLinks.tsx:142",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/RefusalView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/SideMenu.tsx:106",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/your-class",
+     "pattern": "/*/your-class",
+     "at": "components/app/SideMenu.tsx:111",
+     "from": "layout",
+     "targets": [
+      "/[school]/your-class"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/SideMenu.tsx:115",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/marks",
+     "pattern": "/*/marks",
+     "at": "components/app/SideMenu.tsx:119",
+     "from": "layout",
+     "targets": [
+      "/[school]/marks"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/remarks",
+     "pattern": "/*/remarks",
+     "at": "components/app/SideMenu.tsx:124",
+     "from": "layout",
+     "targets": [
+      "/[school]/remarks"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/notices",
+     "pattern": "/*/notices",
+     "at": "components/app/SideMenu.tsx:129",
+     "from": "layout",
+     "targets": [
+      "/[school]/notices",
+      "/parent/notices"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/calendar",
+     "pattern": "/*/calendar",
+     "at": "components/app/SideMenu.tsx:134",
+     "from": "layout",
+     "targets": [
+      "/[school]/calendar",
+      "/parent/calendar"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/workspace",
+     "pattern": "/*/workspace",
+     "at": "components/app/SideMenu.tsx:138",
+     "from": "layout",
+     "targets": [
+      "/[school]/workspace"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions",
+     "pattern": "/*/admissions",
+     "at": "components/app/SideMenu.tsx:142",
+     "from": "layout",
+     "targets": [
+      "/[school]/admissions"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/SideMenu.tsx:147",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:155",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/me",
+     "pattern": "/*/me",
+     "at": "components/app/SideMenu.tsx:158",
+     "from": "layout",
+     "targets": [
+      "/[school]/me",
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "components/app/SideMenu.tsx:163",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:64",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:87",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:46",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:52",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:59",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:63",
+     "from": "screen"
+    },
+    {
+     "gate": "requireAdminSchool",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:45",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminOf",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:32",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/guard.ts:17",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/guard.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admin/guard.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admin/guard.ts:29",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/guard.ts:16",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/guard.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/admin/guard.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/admin/guard.ts:29",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminOf",
+     "at": "app/[school]/admin/layout.tsx:27",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/layout.tsx:25",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/layout.tsx:51",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/guesses.ts:50",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/information.ts:56",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:86",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:159",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:44",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:111",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:158",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/notices/received.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/notices/received.ts:80",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/quick-links.ts:129",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/quick-links.ts:202",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/waiting.ts:88",
+     "from": "layout"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:93",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:95",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "setup-examples.exampleView",
+     "at": "app/[school]/admin/documents/ExamplePane.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.ExampleView",
+     "at": "app/[school]/admin/documents/ExamplePane.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "setup-layouts.activateReportCard",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
+     "from": "screen"
+    },
+    {
+     "action": "setup-layouts.chooseRahatsReportCard",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
+     "from": "screen"
+    },
+    {
+     "action": "setup-layouts.putRahatsCardBack",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
+     "from": "screen"
+    },
+    {
+     "action": "setup-layouts.saveReportCardDraft",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
+     "from": "screen"
+    },
+    {
+     "action": "setup-layouts.startReportCardChanges",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:49",
+     "from": "screen"
+    },
+    {
+     "action": "setup-school-documents.activateSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:56",
+     "from": "screen"
+    },
+    {
+     "action": "setup-school-documents.startSchoolDocumentChanges",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:56",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.cardChildSearch",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.cardRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.childRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.schoolRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-card-fill.CardChild",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.exampleUploadLink",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.readSchoolCard",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "setup-examples.readSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:18",
      "from": "screen"
     },
     {

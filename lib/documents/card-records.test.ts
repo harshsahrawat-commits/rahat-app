@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readCardRecords, readCardTerms } from "./card-records";
+import { readCardRecords, readCardTerms, readChildRecords, readSchoolRecords } from "./card-records";
 
 /**
  * One child's records for a term, as a report card prints them (pull request
@@ -43,13 +43,18 @@ function responses(overrides: MockResponses = {}): MockResponses {
         },
       ],
     },
-    "enrollments.select": {
-      data: [
-        // A place in the next term only, and the place held during Term 1.
-        { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
-        { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
-      ],
-    },
+    "schools.select": { data: { name: "NextGen Public School" } },
+    // The child's first place in any session (one row, asked with a limit), and the session's places.
+    "enrollments.select": (chain) =>
+      chain.some((c) => c.method === "limit")
+        ? { data: [{ valid_from: "2019-04-01" }] }
+        : {
+            data: [
+              // A place in the next term only, and the place held during Term 1.
+              { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
+              { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
+            ],
+          },
     "sections.select": { data: { name: "B", class_levels: { name: "Class 6", short_name: "6" } } },
     "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Ritu Sharma" } }] },
     "staff.select": { data: [{ full_name: "Anita Rao" }] },
@@ -129,6 +134,13 @@ describe("readCardRecords", () => {
       "child.date_of_birth": "12 March 2014",
       // The main contact first.
       "child.guardians": "Meera Sharma, Rohit Sharma",
+      // For a certificate or a letter: each parent, the Class alone, the day the child joined, today, the school.
+      "child.father": "Rohit Sharma",
+      "child.mother": "Meera Sharma",
+      "child.class": "6",
+      "child.joined": "1 April 2019",
+      "card.today": "3 November 2026",
+      "card.school": "NextGen Public School",
       "words.class_teacher": "Aarav asks good questions.",
       "words.child": null,
       "words.parent": null,
@@ -201,6 +213,18 @@ describe("readCardRecords", () => {
   it("names the parents from the admission when the school has confirmed none", async () => {
     const records = (await read(createMockSupabase({ responses: responses({ "student_guardians.select": { data: [] } }) })))!;
     expect(records.values["child.guardians"]).toBe("Rohit Sharma, Meera Sharma");
+  });
+
+  it("names each parent from the admission, else the confirmed parent of that relation", async () => {
+    const noAdmission = { student_id: CHILD, sees_details: true, date_of_birth: null, sees_family: true, father_name: null, mother_name: " " };
+    const records = (await read(createMockSupabase({ responses: responses({ "rpc.child_record": { data: [noAdmission] } }) })))!;
+    expect(records.values["child.father"]).toBe("Rohit Sharma");
+    expect(records.values["child.mother"]).toBe("Meera Sharma");
+    const none = (await read(
+      createMockSupabase({ responses: responses({ "rpc.child_record": { data: [noAdmission] }, "student_guardians.select": { data: [] } }) }),
+    ))!;
+    expect(none.values["child.father"]).toBeNull();
+    expect(none.values["child.mother"]).toBeNull();
   });
 
   it("leaves the date of birth and the admission's parents empty when the rule shows them to no one", async () => {
@@ -278,5 +302,102 @@ describe("readCardTerms", () => {
     expect((await readCardTerms(terms({}), SCHOOL, "2026-03-01")).first).toBe("term-1");
     const none = createMockSupabase({ responses: { "schools.select": { data: { current_session_id: null } } } }) as unknown as Db;
     expect(await readCardTerms(none, SCHOOL, "2026-11-03")).toEqual({ terms: [], first: null });
+  });
+});
+
+describe("the school's own records, for a page that names no child", () => {
+  it("reads the school's name, the current session, the principal and today, and nothing about a child", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { name: "NextGen Public School", current_session_id: "sess-1" } },
+        "academic_sessions.select": { data: { name: "2026-27" } },
+        "staff.select": { data: [{ full_name: "Anita Rao" }] },
+      },
+    });
+    expect(await readSchoolRecords(db as unknown as Db, SCHOOL, "2026-11-03")).toEqual({
+      values: { "card.session": "2026-27", "card.principal": "Anita Rao", "card.today": "3 November 2026", "card.school": "NextGen Public School" },
+      lists: { subjects: [], assessments: [], areas: [] },
+    });
+    const tables = new Set(db.calls.map((c: CallRecord) => c.table));
+    expect([...tables].sort()).toEqual(["academic_sessions", "schools", "staff"]);
+  });
+
+  it("leaves the session empty when the school has none current", async () => {
+    const db = createMockSupabase({
+      responses: { "schools.select": { data: { name: "NextGen Public School", current_session_id: null } }, "staff.select": { data: [] } },
+    });
+    const records = await readSchoolRecords(db as unknown as Db, SCHOOL, "2026-11-03");
+    expect(records.values["card.session"]).toBeNull();
+    expect(records.values["card.principal"]).toBeNull();
+  });
+});
+
+describe("one child's records as they stand today, for a document that needs no term", () => {
+  // A child who joined in the second term: Term 1 holds no place for them, today's place is what a certificate prints.
+  const joinedLate = (overrides: MockResponses = {}) =>
+    createMockSupabase({
+      responses: {
+        "schools.select": { data: { name: "NextGen Public School" } },
+        "students.select": { data: { full_name: "Aarav Sharma", admission_no: "NG-2026-0311" } },
+        "rpc.child_record": { data: [{ student_id: CHILD, sees_details: true, date_of_birth: "2014-03-12", sees_family: true, father_name: "Rohit Sharma", mother_name: null }] },
+        "enrollments.select": { data: [{ section_id: "sec-7b", session_id: "sess-1", roll_no: 31, valid_from: "2026-10-01", valid_to: null }] },
+        "student_guardians.select": { data: [{ relation: "mother", is_primary_contact: true, guardians: { full_name: "Meera Sharma" } }] },
+        "staff.select": { data: [{ full_name: "Anita Rao" }] },
+        "sections.select": { data: { name: "B", class_levels: { name: "Class 7", short_name: "7" } } },
+        "academic_sessions.select": { data: { name: "2026-27" } },
+        ...overrides,
+      },
+    });
+
+  it("fills a child who joined mid-session from the place they hold today, with no term read", async () => {
+    const db = joinedLate();
+    expect(await readChildRecords(db as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" })).toEqual({
+      values: {
+        "card.session": "2026-27",
+        "card.principal": "Anita Rao",
+        "card.today": "3 November 2026",
+        "card.school": "NextGen Public School",
+        "child.name": "Aarav Sharma",
+        "child.admission_no": "NG-2026-0311",
+        "child.class_section": "7-B",
+        "child.roll_no": "31",
+        "child.date_of_birth": "12 March 2014",
+        "child.guardians": "Meera Sharma",
+        "child.father": "Rohit Sharma",
+        "child.mother": "Meera Sharma",
+        "child.class": "7",
+        "child.joined": "1 October 2026",
+      },
+      lists: { subjects: [], assessments: [], areas: [] },
+    });
+    const tables = new Set(db.calls.map((c: CallRecord) => c.table));
+    for (const termly of ["session_terms", "attendance", "subject_enrollments", "assessments", "marks", "remarks"]) expect(tables.has(termly), termly).toBe(false);
+    expect(filters(db.callsFor("sections"))).toContainEqual(["eq", "id", "sec-7b"]);
+  });
+
+  it("uses the place held today over an earlier one, else the latest, with that place's session", async () => {
+    const places = [
+      { section_id: "sec-6b", session_id: "sess-0", roll_no: 4, valid_from: "2025-04-01", valid_to: "2026-03-31" },
+      { section_id: "sec-7b", session_id: "sess-1", roll_no: 9, valid_from: "2026-04-01", valid_to: "2027-03-31" },
+    ];
+    const today = joinedLate({ "enrollments.select": { data: places } });
+    const now = await readChildRecords(today as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect(now?.values["child.roll_no"]).toBe("9");
+    expect(now?.values["child.joined"]).toBe("1 April 2025");
+    expect(filters(today.callsFor("academic_sessions"))).toContainEqual(["eq", "id", "sess-1"]);
+    // A child who has left: their latest place, as a transfer certificate prints it.
+    const left = joinedLate({ "enrollments.select": { data: places.slice(0, 1) } });
+    const gone = await readChildRecords(left as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect(gone?.values["child.roll_no"]).toBe("4");
+    expect(filters(left.callsFor("academic_sessions"))).toContainEqual(["eq", "id", "sess-0"]);
+  });
+
+  it("gives nothing for a child who never had a place or isn't the school's, and throws on a failed read", async () => {
+    const never = joinedLate({ "enrollments.select": { data: [] } });
+    expect(await readChildRecords(never as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" })).toBeNull();
+    const stranger = joinedLate({ "students.select": { data: null } });
+    expect(await readChildRecords(stranger as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" })).toBeNull();
+    const broken = joinedLate({ "enrollments.select": { data: null, error: { code: "42501", message: "permission denied" } } });
+    await expect(readChildRecords(broken as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" })).rejects.toThrow();
   });
 });

@@ -102,9 +102,8 @@ export default async function ReportCardPage({
   return (
     <CardEditor
       school={found.slug}
-      stage={stage}
+      target={{ type: "stage", stage, classes: mine.classes }}
       name={mine.name}
-      classes={mine.classes}
       shown={shown}
       body={body}
       hasActive={mine.active !== null}

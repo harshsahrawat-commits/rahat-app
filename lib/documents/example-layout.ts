@@ -1,6 +1,8 @@
 /**
  * The school's own card as Rahat read it, made into a layout (the documents'
- * core, pull request 8, "Show Rahat your card").
+ * core, pull request 8, "Show Rahat your card"), and in the same way any
+ * other document the school shows Rahat ("Show Rahat your document":
+ * DocumentReadingSchema, the same page under a different yes or no).
  *
  * The model answers in a plain shape of its own (CardReadingSchema): a list
  * of blocks (the letterhead's place, headings, paragraphs, tables, dividers
@@ -64,7 +66,21 @@ export const CardReadingSchema = z.object({
   unplaced: z.array(UnplacedSchema),
 });
 
+/**
+ * What the model answers about one of the school's other documents ("Show
+ * Rahat your document"): the same page, and whether the file is a school's
+ * document at all.
+ */
+export const DocumentReadingSchema = z.object({
+  is_document: z.boolean(),
+  blocks: z.array(BlockSchema),
+  unplaced: z.array(UnplacedSchema),
+});
+
 export type CardReading = z.infer<typeof CardReadingSchema>;
+export type DocumentReading = z.infer<typeof DocumentReadingSchema>;
+/** The page either reading gives, which layoutFromReading() makes Rahat's JSON. */
+export type PageReading = Pick<CardReading, "blocks" | "unplaced">;
 type Run = z.infer<typeof RunSchema>;
 type ReadBlock = z.infer<typeof BlockSchema>;
 
@@ -237,7 +253,7 @@ function blocksOf(block: ReadBlock): Block[] {
  * letterhead is kept, page breaks never start or end the page, and two never
  * follow each other.
  */
-export function layoutFromReading(reading: CardReading): { body: { type: "doc"; content: Block[] }; unplaced: Unplaced[]; placed: number } {
+export function layoutFromReading(reading: PageReading): { body: { type: "doc"; content: Block[] }; unplaced: Unplaced[]; placed: number } {
   const content: Block[] = [];
   const firstOf = new Map<number, string>();
   let letterhead = false;

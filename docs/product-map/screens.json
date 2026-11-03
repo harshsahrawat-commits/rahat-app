@@ -3243,7 +3243,7 @@
    "route": "/[school]/admin/documents",
    "name": "Documents",
    "area": "School set-up",
-   "purpose": "How the school's documents look: the letterhead at the top of a page, in one of three layouts, with the school's logo (and the board's, for two logos), the font documents are typed in, and the prefix of the numbers on what the school issues, with an A4 page beside them that shows the result as it is typed; Rahat can fill in the letterhead and font from a page of the school's own paper. Under it, 'Report cards': the layout each stage's report cards are made from.",
+   "purpose": "How the school's documents look: the letterhead at the top of a page, in one of three layouts, with the school's logo (and the board's, for two logos), the font documents are typed in, and the prefix of the numbers on what the school issues, with an A4 page beside them that shows the result as it is typed; Rahat can fill in the letterhead and font from a page of the school's own paper. Under it, 'Report cards': the layout each stage's report cards are made from; and 'The school's documents': the certificates, letters, circulars and forms the school has shown Rahat, each rebuilt as a layout the admin checks and puts in use.",
    "shows": [
     "Heading 'Documents' and an intro",
     "'Letterhead': 'Rahat can read your letterhead from a page that carries it, such as a letter or a report card, \u2026' and 'Read it from your paper', which opens 'The page', 'One file, up to 10 MB: a PDF, of which Rahat reads the first page, or a photo of the page (JPEG, PNG or WebP).', a file picker, 'Read my letterhead' and 'Cancel'; while it works, 'Opening\u2026' (a PDF), 'Uploading\u2026', then 'Reading\u2026' with 'Rahat is reading your letterhead. This takes up to a minute.'; once read, 'Rahat filled in the layout, the name, 2 lines under it, your logo and the font from your paper. Check each one, then press Save to keep them.'; then 'Layout' with three choices, Centred ('the way NCERT's Holistic Progress Cards open'), Two logos ('as CBSE asked of report cards in 2017') and Logo on the left; 'Name on the letterhead' (empty prints the school's name in Settings); 'Lines under the name', three boxes; 'Your school's logo' and, for Two logos, 'The board's logo' ('Upload the board's logo from your own copy. Rahat does not provide it.'), each with its picture or 'No logo yet'",
@@ -3251,6 +3251,7 @@
     "'Number prefix': a box for two to ten capital letters or digits, then 'The first report card this session will be numbered PREFIX/RC/2026-27/0001.', or 'Rahat can't issue documents until the prefix is set.'; read-only with 'Fixed, because your school has issued documents with it.' once anything is issued",
     "'Preview': an A4 page with the letterhead, a sample circular in the chosen font, and the circular's first number",
     "'Report cards': 'Rahat has a Holistic Progress Card for each stage, shaped after NCERT's: \u2026', then four cards, Foundational stage (Balvatika to Class 2), Preparatory stage (Classes 3 to 5), Middle stage (Classes 6 to 8) and Secondary stage (Classes 9 to 12), each saying 'In use since 2 November 2026', 'Not chosen yet. Rahat's card is ready.' or 'Changes started on 2 November 2026, not in use yet', with 'Look at it' and, while no card is in use, 'Use this card'",
+    "'The school's documents': 'Certificates, letters, circulars and forms your school already uses. Show Rahat one, \u2026', then a card for each document with its name, what it is ('Certificate', 'Letter', 'Circular', 'Form' or 'Something else') and 'In use since 3 November 2026', 'Not in use yet' or '\u2026 Changes started on 4 November 2026, not in use yet', with 'Look at it'; or 'None yet. Show Rahat a certificate, a letter or a form your school uses.' Then 'Show Rahat a document', which opens 'The document' (a file picker, 'One file, up to 10 MB: a PDF, a photo of the page, or a Word file (.docx). \u2026'), 'What is it?' with the five kinds, 'Its name' ('As your staff will look for it, such as Bonafide certificate.'), 'Read it' and 'Cancel'; while it works, 'Uploading\u2026', then 'Reading\u2026' with 'Rahat is reading your document. This takes a minute or two.'",
     "After saving: 'Saved. Documents show it the next time they are opened.'; while it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -3307,6 +3308,12 @@
      "does": "Puts Rahat's card for the stage in use as it is, for a stage that has none yet; the card then says when",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
      "at": "app/[school]/admin/documents/ReportCards.tsx:56"
+    },
+    {
+     "label": "Show Rahat a document, then a file, what it is, its name and Read it",
+     "does": "Asks for a one-time link and sends the file straight to the school's examples folder; the server checks and records it, has Rahat read it in one model call with the instructions for the kind chosen, and saves the reading as a new draft of that kind and name (changing the version in use of the same kind and name, if any), naming the file and what could not be placed; the document's own page then opens",
+     "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolDocument",
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:171"
     }
    ],
    "leadsTo": [
@@ -3316,6 +3323,20 @@
      "when": null,
      "at": "app/[school]/admin/documents/ReportCards.tsx:52",
      "toNote": "/[school]/admin/documents/report-cards/foundational, preparatory, middle or secondary"
+    },
+    {
+     "label": "Look at it (a document)",
+     "to": "/[school]/admin/documents/school-documents/[layoutId]",
+     "when": null,
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:111",
+     "toNote": "/[school]/admin/documents/school-documents/<the document's newest version>"
+    },
+    {
+     "label": "Once a document is read",
+     "to": "/[school]/admin/documents/school-documents/[layoutId]",
+     "when": "After Read it, when Rahat has made the draft",
+     "at": "app/[school]/admin/documents/SchoolDocuments.tsx:86",
+     "toNote": "/[school]/admin/documents/school-documents/<the new draft>"
     },
     {
      "label": "Overview (side menu)",
@@ -3412,7 +3433,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/documents/page.tsx:34",
+     "at": "app/[school]/admin/documents/page.tsx:36",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -3448,7 +3469,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The settings are document_settings (migration 20261101200000), written only through set_document_settings(), which admits the admin alone and keeps the prefix once anything is issued. The board's logo sits inside the letterhead, so app/actions/setup-documents.ts checks it is one of the school's logos first. Logos are stored with the secret key in the school's logos folder of the private workspace-files bucket and recorded by record_server_file(); nothing there is erased. The letterhead is drawn by lib/documents/look.ts, the same markup and style on this preview, the editor's page and the PDF, and laid out the same way in the Word download. The report cards' layouts are document_layouts of the kind report_card, one name per stage (lib/documents/layouts.ts reads them with the person's own sign-in); Rahat's four cards are lib/documents/hpc.ts, and saving goes through app/actions/setup-layouts.ts."
+   "asBuilt": "The settings are document_settings (migration 20261101200000), written only through set_document_settings(), which admits the admin alone and keeps the prefix once anything is issued. The board's logo sits inside the letterhead, so app/actions/setup-documents.ts checks it is one of the school's logos first. Logos are stored with the secret key in the school's logos folder of the private workspace-files bucket and recorded by record_server_file(); nothing there is erased. The letterhead is drawn by lib/documents/look.ts, the same markup and style on this preview, the editor's page and the PDF, and laid out the same way in the Word download. The report cards' layouts are document_layouts of the kind report_card, one name per stage (lib/documents/layouts.ts reads them with the person's own sign-in); Rahat's four cards are lib/documents/hpc.ts, and saving goes through app/actions/setup-layouts.ts. The school's other documents are document_layouts of the kinds certificate, letter, circular, form and other (form and other added by migration 20261103080000), one name each, read by readSchoolDocuments() in lib/documents/layouts.ts; Show Rahat a document reads the file with lib/documents/example-reader.ts's readExampleDocument() and saves through app/actions/setup-examples.ts."
   },
   {
    "route": "/[school]/admin/documents/report-cards/[stage]",
@@ -3471,55 +3492,55 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:324"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405"
     },
     {
      "label": "Use this card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:328"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:409"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:170"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:224"
     },
     {
      "label": "Put a record here, then a record",
      "does": "Puts the record's chip where the cursor is; saved with the page",
      "calls": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/RecordPicker.tsx:92"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/RecordPicker.tsx:94"
     },
     {
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:234"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384"
     },
     {
      "label": "Start again from Rahat's card, then Yes, start again",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:315"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:395"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:400"
     },
     {
      "label": "Show Rahat your card, then a file and Read my card",
      "does": "Asks for a one-time link and sends the file straight to the private workspace-files bucket, in the school's examples folder; then the server checks the file is the kind it claims, records it, has Rahat read it in one model call and saves the reading as a new draft naming the card and what could not be placed; the page redraws with the draft open",
      "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:101"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:112"
     },
     {
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft straight away without it; the draft can be put in use once no place is left",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:359"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:436"
     }
    ],
    "leadsTo": [
@@ -3527,14 +3548,21 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:278"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:395",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
+    },
+    {
+     "label": "After Make changes on an earlier version",
+     "to": "/[school]/admin/documents/report-cards/[stage]",
+     "when": "Make changes pressed while an earlier version (?version=) is on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "toNote": "the stage's own page, which opens the draft"
     },
     {
      "label": "Overview (side menu)",
@@ -3686,6 +3714,236 @@
    ],
    "differences": null,
    "asBuilt": "The page reads the stage's versions and the one it shows with the admin's own sign-in (lib/documents/layouts.ts), and the school's look for the letterhead (lib/documents/look-read.ts); Rahat's card for each stage is lib/documents/hpc.ts and the records it names are lib/documents/fields.ts. Every change goes through app/actions/setup-layouts.ts to the database's save_layout_draft(), change_layout_draft() and activate_layout() (migration 20261101200000), which admit the admin alone, change only a draft, keep one version in use per stage and keep every version. Each draft and each card put in use writes a ledger entry. Show Rahat your card (app/actions/setup-examples.ts) stores the school's card with the secret key in the school's examples folder of the private workspace-files bucket, records it with record_server_file(), and has Rahat read it in one model call (lib/documents/example-reader.ts, on the model lib/ai-models.ts names); lib/documents/example-layout.ts makes the reading Rahat's JSON, which is checked against the editor's schema and Rahat's records and saved by save_layout_draft() with the source example, the card and the places left in document_layouts.unplaced. Each save of such a draft passes the places still to settle back, because change_layout_draft() writes the list it is given; activate_layout() refuses while any is left."
+  },
+  {
+   "route": "/[school]/admin/documents/school-documents/[layoutId]",
+   "name": "The school's documents: <the document> (School set-up)",
+   "area": "School set-up",
+   "purpose": "One of the school's other documents (a certificate, a letter, a circular, a form or something else) as Rahat rebuilt it from the school's own: the A4 page in the school's letterhead and font, with the records Rahat fills in, beside the school's own document. The admin changes it in a draft, saved as they type, sees it filled in for a child (or with the school's own records when it names no child) and puts it in use; every version is kept.",
+   "shows": [
+    "'School set-up \u203a Documents' (back), the heading 'The school's documents: Bonafide certificate' and what it is, such as 'Certificate'",
+    "Over the page, what it is: 'The document in use', 'Your changes, not in use yet', or 'An earlier version, made on 3 November 2026'",
+    "A version made from the school's own document: the school's document on the left ('Your document, as uploaded': a PDF, a photo, or a Word file as its words) and Rahat's page on the right, with what can be done in a band above them",
+    "Over Rahat's page, 'Draft' (or 'Layout') and 'Filled for a child': for a page naming a child, 'Choose a child to see this document filled in with their records. \u2026', a search by name or admission number, and the page filled in, 'Filled for Aarav Test', with no term to choose unless the page names a term's records; for a page naming no child, such as a circular, 'This document names no child, so here it is filled in with the school's own records. \u2026' and the page filled in at once, 'Filled with the school's records'; a record Rahat doesn't keep reads 'No record yet', and a number or date of issue 'Given when issued'",
+    "Without a draft: 'Make changes'; with a draft: 'Change the words, \u2026', 'Put these changes in use' (asks 'Your staff make this document from this layout from now on. \u2026' with 'Yes, put them in use' and 'Cancel'); on an earlier version, 'Use this version again'. No 'Start again from Rahat's card': a document has no Rahat-made version",
+    "With a draft, 'Put a record here' in the editor's toolbar ('Click in the page where it should go, then choose the record. Rahat fills it in for each child.'), with the records under The document and the school, About the child, Attendance, Each subject, Each assessment, Each area of learning and In words",
+    "'Your school's own document' (not on an earlier version): 'Upload a new copy of this document. \u2026' and 'Show Rahat this document again', which reads a new copy of the same kind and name into a new draft",
+    "On a draft with places left: 'For you to place', 'Rahat left these places empty on the document. \u2026', each place with a note and 'Done'",
+    "'Versions': each version newest first, 'In use', 'Draft' or 'In use until \u2026', 'Made on \u2026 \u00b7 From your school's own document', and 'Look at it'",
+    "After putting it in use: 'In use. Your staff make this document from it now.'"
+   ],
+   "actions": [
+    {
+     "label": "Make changes",
+     "does": "Opens the document's draft, or makes one from the version in use; a draft already there is opened rather than a second made",
+     "calls": "app/actions/setup-school-documents.startSchoolDocumentChanges",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405"
+    },
+    {
+     "label": "Typing in a draft",
+     "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
+     "calls": "app/actions/setup-layouts.saveReportCardDraft",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:224"
+    },
+    {
+     "label": "Put a record here, then a record",
+     "does": "Puts the record's chip where the cursor is; saved with the page",
+     "calls": null,
+     "at": "app/[school]/admin/documents/report-cards/[stage]/RecordPicker.tsx:94"
+    },
+    {
+     "label": "Put these changes in use, then Yes, put them in use",
+     "does": "Saves what is left, then makes the draft the version in use; the version it replaces is kept under Versions",
+     "calls": "app/actions/setup-school-documents.activateSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384"
+    },
+    {
+     "label": "Use this version again",
+     "does": "On an earlier version, makes it the version in use again",
+     "calls": "app/actions/setup-school-documents.activateSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:400"
+    },
+    {
+     "label": "Filled for a child, then a child",
+     "does": "Reads the child's records (for the term the picker would start at) through the admin's own sign-in and fills a copy of the page in the browser; for a page naming no child, reads the school's own records instead; nothing is saved",
+     "calls": "app/actions/setup-card-fill.cardChildSearch, cardRecordsFor or schoolRecordsFor",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardFill.tsx:139"
+    },
+    {
+     "label": "Show Rahat this document again, then a file and Read it",
+     "does": "Sends the new copy to the school's examples folder; the server records it, has Rahat read it as the document's kind and saves the reading as a new draft of the same kind and name",
+     "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolDocument",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:112"
+    },
+    {
+     "label": "Done (a place for you to place)",
+     "does": "Takes the place off the list at once and saves the draft without it",
+     "calls": "app/actions/setup-layouts.saveReportCardDraft",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:436"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "School set-up \u203a Documents (back)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554"
+    },
+    {
+     "label": "Look at it (a version)",
+     "to": "/[school]/admin/documents/school-documents/[layoutId]",
+     "when": "Under Versions, for each version not on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "toNote": "/[school]/admin/documents/school-documents/<id>?version=<id>"
+    },
+    {
+     "label": "After Make changes on an earlier version",
+     "to": "/[school]/admin/documents/school-documents/[layoutId]",
+     "when": "Make changes pressed while an earlier version (?version=) is on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "toNote": "the document's own page, which opens the draft"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:146"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:106"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:96"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check, for a version of one of the school's documents.",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:45",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "An address that names no version of one of the school's documents (not an id, a report card's, or another school's): the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:52",
+     "text": "if (!named) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The page reads the version named, the document's other versions (by kind and name) and the school's look with the admin's own sign-in (readDocumentLayout() and readSchoolDocuments() in lib/documents/layouts.ts, lib/documents/look-read.ts), and shows them in the report card's editor (CardEditor) with the document's words. Changes go through app/actions/setup-school-documents.ts and app/actions/setup-layouts.ts to save_layout_draft(), change_layout_draft() and activate_layout() (migration 20261101200000), which admit the admin alone, change only a draft, keep one version in use per kind and name and keep every version; the kinds form and other are migration 20261103080000's. What the filled page asks for comes from layoutNeeds() in lib/documents/fields.ts; the school's own records from readSchoolRecords() in lib/documents/card-records.ts."
   },
   {
    "route": "/[school]/admin/guide",

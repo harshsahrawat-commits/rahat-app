@@ -24,6 +24,12 @@
  *   three quarters of their size. Each place still to settle is marked on
  *   the page, and pressing it in For you to place brings it into view.
  *
+ * One of the school's other documents ("Show Rahat your document") opens
+ * here the same way (target "document"): its versions, its draft, its own
+ * document beside the page, and the page filled in for a child, or with the
+ * school's records alone when it names no child. It has no Rahat-made
+ * version, so neither Use this card nor Start again from Rahat's card.
+ *
  * Every version is kept and listed under Versions (decision 7). The actions
  * refresh School set-up's pages themselves, so the page redraws with the
  * change (useSetupAction). This component stays on screen through that
@@ -47,14 +53,16 @@ import {
   saveReportCardDraft,
   startReportCardChanges,
 } from "@/app/actions/setup-layouts";
+import { activateSchoolDocument, startSchoolDocumentChanges } from "@/app/actions/setup-school-documents";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { PlaceMark } from "@/lib/documents/editor/places";
 import type { Unplaced } from "@/lib/documents/example-layout";
-import { fieldFor } from "@/lib/documents/fields";
+import { fieldFor, layoutNeeds } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
 import type { LetterheadView } from "@/lib/documents/look";
+import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
 import type { Json } from "@/lib/supabase/database.types";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../../ui/buttons";
 import { useSetupAction } from "../../../ui/useSetupAction";
@@ -67,14 +75,21 @@ import SchoolCardUpload from "./SchoolCardUpload";
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
 export type Shown = { kind: "rahat" | "active" | "draft" | "retired"; layoutId: string | null; label: string };
+/**
+ * What the page is: a stage's report card, under its Classes; or one of the
+ * school's other documents, under what it is, at its own address (the
+ * page opened at any of its versions).
+ */
+export type EditorTarget =
+  | { type: "stage"; stage: HpcStage; classes: string }
+  | { type: "document"; kind: SchoolDocumentKind; kindLabel: string; href: string };
 /** One version for the Versions list; `changed` is whether a version from Rahat's card carries the school's changes. */
 export type CardVersion = { id: string; status: LayoutStatus; made: string; until: string | null; source: LayoutSource; changed: boolean };
 
 type Props = {
   school: string;
-  stage: HpcStage;
+  target: EditorTarget;
   name: string;
-  classes: string;
   shown: Shown;
   body: Json;
   hasActive: boolean;
@@ -152,9 +167,8 @@ function Panel({ title, className = "", children }: { title?: string; className?
 
 export default function CardEditor({
   school,
-  stage,
+  target,
   name,
-  classes,
   shown,
   body,
   hasActive,
@@ -167,7 +181,10 @@ export default function CardEditor({
   font,
   letterhead,
 }: Props) {
-  const words = documentsCopy().cards;
+  const isStage = target.type === "stage";
+  const words = isStage ? documentsCopy().cards : documentsCopy().schoolDocuments.editor;
+  // Where the page lives: Versions link to it, and Make changes comes back to it.
+  const home = isStage ? `/${school}/admin/documents/report-cards/${target.stage}` : target.href;
   const action = useSetupAction();
   const editing = shown.kind === "draft" && shown.layoutId !== null;
   const review = example && shown.layoutId !== null;
@@ -278,16 +295,22 @@ export default function CardEditor({
       async () => {
         if (timer.current) clearTimeout(timer.current);
         if (!(await saveNow())) return { ok: false as const, error: saveError ?? words.notSaved };
-        return activateReportCard(school, { layoutId: shown.layoutId! });
+        return activateIt();
       },
       { doneMessage: words.activated, onDone: close },
     );
+  }
+
+  function activateIt() {
+    return isStage ? activateReportCard(school, { layoutId: shown.layoutId! }) : activateSchoolDocument(school, { layoutId: shown.layoutId! });
   }
 
   // Starting again replaces the admin's changes, so none still waiting may be
   // saved over Rahat's card; the page then shows Rahat's card in the editor,
   // which takes a new body only through setBody.
   function startAgain(close: () => void) {
+    if (target.type !== "stage") return;
+    const stage = target.stage;
     action.run(
       async () => {
         if (timer.current) clearTimeout(timer.current);
@@ -310,11 +333,14 @@ export default function CardEditor({
   // keeps showing that version on a refresh, so it goes to the stage's own
   // page, which shows the draft.
   function toTheDraft() {
-    if (new URLSearchParams(window.location.search).has("version")) window.location.assign(`/${school}/admin/documents/report-cards/${stage}`);
+    if (new URLSearchParams(window.location.search).has("version")) window.location.assign(home);
   }
 
   function makeChanges() {
-    action.run(() => startReportCardChanges(school, { stage }), { onDone: toTheDraft });
+    action.run(
+      () => (target.type === "stage" ? startReportCardChanges(school, { stage: target.stage }) : startSchoolDocumentChanges(school, { layoutId: shown.layoutId! })),
+      { onDone: toTheDraft },
+    );
   }
 
   const saveLine = saveState === "saving" ? words.saving : saveState === "saved" ? words.saved : saveState === "failed" ? (saveError ?? words.notSaved) : null;
@@ -358,18 +384,20 @@ export default function CardEditor({
               onYes={activate}
             />
           )}
-          <AskFirst
-            opener={words.putBack}
-            question={words.putBackAsk}
-            yes={words.putBackYes}
-            pendingLabel={words.starting}
-            pending={action.pending}
-            primary={false}
-            onYes={startAgain}
-          />
+          {isStage ? (
+            <AskFirst
+              opener={words.putBack}
+              question={words.putBackAsk}
+              yes={words.putBackYes}
+              pendingLabel={words.starting}
+              pending={action.pending}
+              primary={false}
+              onYes={startAgain}
+            />
+          ) : null}
         </>
       ) : shown.kind === "retired" ? (
-        <PrimaryButton type="button" busy={action.pending} onClick={() => action.run(() => activateReportCard(school, { layoutId: shown.layoutId! }), { doneMessage: words.activated })}>
+        <PrimaryButton type="button" busy={action.pending} onClick={() => action.run(activateIt, { doneMessage: words.activated })}>
           {action.pending ? words.activating : words.versionUseAgain}
         </PrimaryButton>
       ) : (
@@ -377,8 +405,8 @@ export default function CardEditor({
           <PrimaryButton type="button" busy={action.pending} onClick={makeChanges}>
             {action.pending ? words.starting : words.makeChanges}
           </PrimaryButton>
-          {shown.kind === "rahat" && !hasActive ? (
-            <SecondaryButton type="button" busy={action.pending} onClick={() => action.run(() => chooseRahatsReportCard(school, { stage }), { doneMessage: words.activated })}>
+          {target.type === "stage" && shown.kind === "rahat" && !hasActive ? (
+            <SecondaryButton type="button" busy={action.pending} onClick={() => action.run(() => chooseRahatsReportCard(school, { stage: target.stage }), { doneMessage: words.activated })}>
               {words.useIt}
             </SecondaryButton>
           ) : null}
@@ -411,7 +439,14 @@ export default function CardEditor({
     </li>
   );
 
-  const upload = <SchoolCardUpload school={school} stage={stage} hasDraft={hasDraft} onRead={toTheDraft} />;
+  const upload = (
+    <SchoolCardUpload
+      school={school}
+      target={target.type === "stage" ? { type: "stage", stage: target.stage } : { type: "document", kind: target.kind, name }}
+      hasDraft={hasDraft}
+      onRead={toTheDraft}
+    />
+  );
 
   const versionList =
     versions.length === 0 ? (
@@ -434,7 +469,7 @@ export default function CardEditor({
                   : words.versionByHand}
             </p>
             {v.id === shown.layoutId ? null : (
-              <a href={`/${school}/admin/documents/report-cards/${stage}?version=${v.id}`} className={`mt-1 inline-block ${LINK}`}>
+              <a href={`${home}?version=${v.id}`} className={`mt-1 inline-block ${LINK}`}>
                 {words.versionLook}
               </a>
             )}
@@ -478,6 +513,7 @@ export default function CardEditor({
             layout={copy}
             font={font}
             letterhead={letterhead}
+            document={isStage ? undefined : { needs: layoutNeeds(copy.body), words: documentsCopy().schoolDocuments.editor.fill }}
           />
         </div>
       ) : null}
@@ -498,7 +534,7 @@ export default function CardEditor({
           }}
           toolbarExtra={
             <>
-              <RecordPicker onPick={(field) => handle.current?.insertField(field)} />
+              <RecordPicker words={words} onPick={(field) => handle.current?.insertField(field)} />
               {/* In the toolbar, which stays on screen, so the admin sees each save wherever they work on the card. */}
               {saveLine ? (
                 <span role={saveState === "failed" ? "alert" : "status"} className={`ml-auto px-2 text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
@@ -522,7 +558,7 @@ export default function CardEditor({
       <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {words.heading}: {name}
       </h1>
-      <p className="mt-2 text-muted text-[18px]">{classes}</p>
+      <p className="mt-2 text-muted text-[18px]">{target.type === "stage" ? target.classes : target.kindLabel}</p>
     </>
   );
 
@@ -544,7 +580,7 @@ export default function CardEditor({
             ) : null}
           </div>
           <div className="grid items-start gap-6 lg:grid-cols-2">
-            <ExamplePane school={school} layoutId={shown.layoutId!} font={font} />
+            <ExamplePane school={school} layoutId={shown.layoutId!} font={font} words={words.example.view} />
             {page}
           </div>
           <div className="grid gap-8 border-t border-divider pt-8 lg:grid-cols-2">
