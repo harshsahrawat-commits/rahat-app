@@ -13,15 +13,15 @@
  * no button.
  */
 
-import { useRouter } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { CARD_WORDS, changeUndoOpen, doneWhen, undoUntil, type DoneChange } from "@/lib/agent/cards";
 import { CHATS_WORDS } from "@/lib/agent/bar-words";
 import { CardsContext, errorOf, PLAIN, tap } from "./rahat-card";
+import { useRefreshPage } from "./use-refresh-page";
 
 export function ChangeRow({ change: given, chatHref }: { change: DoneChange; chatHref: (chatId: string) => string }) {
   const at = useContext(CardsContext);
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const [change, setChange] = useState(given);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function ChangeRow({ change: given, chatHref }: { change: DoneChange; cha
     setNow(new Date());
     if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
       setChange({ ...change, undo: answer.undo });
-      router.refresh();
+      refresh();
       return;
     }
     setSaid(errorOf(answer));

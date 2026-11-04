@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardState, changeUndoOpen, dayInWords, DONE_WORDS, doneWhen, shownCard, thingsSinceYesterday, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
+import { cardState, changeUndoOpen, dayInWords, DONE_WORDS, doneWhen, furtherAlong, shownCard, thingsSinceYesterday, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
 
 const NOW = new Date("2026-11-04T10:00:00Z");
 
@@ -60,6 +60,28 @@ describe("Undo", () => {
     expect(undoOpen(card("2026-11-04T09:50:00Z", { undo: "undone" }), NOW)).toBe(false);
     expect(undoOpen(card("2026-11-04T09:50:00Z", { cannotUndo: true }), NOW)).toBe(false);
     expect(undoOpen({ state: "approved", cannotUndo: false, change: null }, NOW)).toBe(false);
+  });
+});
+
+describe("a card drawn again", () => {
+  const at = (state: "waiting" | "done" | "declined", undo: "undone" | "changed_since" | null = null, id = "card-1") => ({
+    id,
+    state,
+    change: state === "done" ? { stepId: "s", summary: "x", doneAt: "2026-11-04T09:50:00Z", undo } : null,
+  });
+
+  it("starts from what this tab last saw it become, when that is further along", () => {
+    expect(furtherAlong(at("done"), at("waiting"))).toEqual(at("done"));
+    expect(furtherAlong(at("declined"), at("waiting"))).toEqual(at("declined"));
+    expect(furtherAlong(at("done", "undone"), at("waiting"))).toEqual(at("done", "undone"));
+    expect(furtherAlong(at("done", "undone"), at("done"))).toEqual(at("done", "undone"));
+  });
+
+  it("keeps the card it was handed when nothing newer was seen, or the handed one is as far or further", () => {
+    expect(furtherAlong(undefined, at("waiting"))).toEqual(at("waiting"));
+    expect(furtherAlong(at("done"), at("done", "changed_since"))).toEqual(at("done", "changed_since"));
+    expect(furtherAlong(at("done"), at("declined"))).toEqual(at("declined"));
+    expect(furtherAlong(at("done", null, "card-2"), at("waiting"))).toEqual(at("waiting"));
   });
 });
 

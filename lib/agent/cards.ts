@@ -126,6 +126,23 @@ export function undoOpen(card: Pick<ShownCard, "state" | "cannotUndo" | "change"
   return card.state === "done" && !card.cannotUndo && card.change !== null && card.change.undo === null && now < undoUntil(card.change.doneAt);
 }
 
+/** How far a card has come: waiting, then decided, then its change undone (or found changed since). */
+function stage(card: Pick<ShownCard, "state" | "change">): number {
+  if (card.state === "waiting") return 0;
+  return card.change?.undo ? 2 : 1;
+}
+
+/**
+ * The card to draw: the one this tab last saw it become, when that is
+ * further along than the one it was handed (#569). "Continue" hands the
+ * panel the chat as its answers arrived, with each card as it was proposed,
+ * so a card the person had already decided in the bar would otherwise ask
+ * again. A card only ever moves forward, so the one further along is true.
+ */
+export function furtherAlong<T extends Pick<ShownCard, "id" | "state" | "change">>(seen: T | undefined, given: T): T {
+  return seen !== undefined && seen.id === given.id && stage(seen) > stage(given) ? seen : given;
+}
+
 /**
  * A change Rahat carried out for the person, as "What Rahat did for you"
  * lists it (pull request 8c): its line, when, what an Undo did, and the chat
