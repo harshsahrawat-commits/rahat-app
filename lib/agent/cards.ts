@@ -126,6 +126,66 @@ export function undoOpen(card: Pick<ShownCard, "state" | "cannotUndo" | "change"
   return card.state === "done" && !card.cannotUndo && card.change !== null && card.change.undo === null && now < undoUntil(card.change.doneAt);
 }
 
+/**
+ * A change Rahat carried out for the person, as "What Rahat did for you"
+ * lists it (pull request 8c): its line, when, what an Undo did, and the chat
+ * it was asked in (null once that chat has gone).
+ */
+export type DoneChange = {
+  stepId: string;
+  summary: string;
+  doneAt: string;
+  undo: "undone" | "changed_since" | null;
+  cannotUndo: boolean;
+  chat: { id: string; title: string } | null;
+};
+
+/** Whether a change can still be undone: not one that cannot be, not undone yet, and inside its 30 minutes. */
+export function changeUndoOpen(change: Pick<DoneChange, "cannotUndo" | "undo" | "doneAt">, now: Date): boolean {
+  return !change.cannotUndo && change.undo === null && now < undoUntil(change.doneAt);
+}
+
+const INDIA_DAY = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" });
+
+/** The day in India, YYYY-MM-DD, a moment fell on. */
+function dayInIndia(at: Date): string {
+  const parts = Object.fromEntries(INDIA_DAY.formatToParts(at).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** The day before a YYYY-MM-DD. */
+function dayBefore(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y!, (m ?? 1) - 1, (d ?? 1) - 1)).toISOString().slice(0, 10);
+}
+
+const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+
+/** When a change was made, in India: "Today at 4:35 pm", "Yesterday at 9:10 am", "2 November at 4:35 pm". */
+export function doneWhen(doneAt: string, now: Date): string {
+  const at = new Date(doneAt);
+  const day = dayInIndia(at);
+  const today = dayInIndia(now);
+  const words = day === today ? "Today" : day === dayBefore(today) ? "Yesterday" : SHORT_DAY.format(at);
+  return `${words} at ${timeInIndia(at)}`;
+}
+
+/** How many changes Rahat made for the person today and yesterday, in India, that still stand: the home page's opening line. */
+export function thingsSinceYesterday(changes: readonly Pick<DoneChange, "doneAt" | "undo">[], now: Date): number {
+  const yesterday = dayBefore(dayInIndia(now));
+  return changes.filter((c) => c.undo !== "undone" && dayInIndia(new Date(c.doneAt)) >= yesterday).length;
+}
+
+/** The words of "What Rahat did for you" (the agent plan, decisions 13 and 17). */
+export const DONE_WORDS = {
+  title: "What Rahat did for you",
+  intro: "Every change Rahat made for you in the last 30 days, the newest first. Each can be undone for 30 minutes after it was made.",
+  none: "Rahat hasn't changed anything for you yet. When you approve one of its cards, what it did is listed here.",
+  loading: "Reading what Rahat did…",
+  /** The home page's opening line. */
+  opener: (n: number) => (n === 1 ? "Rahat did 1 thing for you" : `Rahat did ${n} things for you`),
+} as const;
+
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "2026-11-06" as "Friday, 6 November 2026" (Rahat writes dates day first, in words). */

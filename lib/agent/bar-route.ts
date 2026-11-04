@@ -6,14 +6,15 @@
  * the panel beside the page and the Your chats page (its /chat route, pull
  * request 6), and lists the person's chats there (its /chats route, pull
  * request 7); the staff side also lists the cards waiting for the person
- * (its /cards route, pull request 8b).
+ * (its /cards route, pull request 8b) and what Rahat did for them (its
+ * /done route, pull request 8c).
  */
 
 import { NextResponse } from "next/server";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
 import { BAR_WORDS, MAX_WORDS } from "./bar-words";
-import { listChats, readChat, readWaitingCards } from "./chat-read";
+import { listChats, readChat, readDoneChanges, readWaitingCards } from "./chat-read";
 import type { Side } from "./records";
 import type { SocketEvent } from "./socket";
 import { eventStream, WIRE_TYPE } from "./wire";
@@ -100,6 +101,16 @@ export async function cardsAnswer(db: Parameters<typeof readWaitingCards>[0], wh
     return barJson({ ok: true, cards: cards.map(({ card, chat }) => ({ card, chat })) }, 200);
   } catch (error) {
     console.error("[rahat] the waiting cards could not be read:", error);
+    return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
+  }
+}
+
+/** What Rahat did for the person, the newest first (200), or that Rahat could not be reached (502). */
+export async function doneAnswer(db: Parameters<typeof readDoneChanges>[0], where: { schoolId: string; side: Side }): Promise<NextResponse> {
+  try {
+    return barJson({ ok: true, changes: await readDoneChanges(db, where) }, 200);
+  } catch (error) {
+    console.error("[rahat] what Rahat did could not be read:", error);
     return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
   }
 }

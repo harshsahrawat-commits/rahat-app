@@ -17,7 +17,7 @@
 
 import { readData } from "@/lib/supabase/read-guard";
 import type { createClient } from "@/lib/supabase/server";
-import { CARD_COLUMNS, CHANGE_COLUMNS, shownCard, type CardRow, type ChangeRow, type ShownCard } from "./cards";
+import { CARD_COLUMNS, CHANGE_COLUMNS, shownCard, type CardRow, type ChangeRow, type DoneChange, type ShownCard } from "./cards";
 import type { ChatRow, ShownChat } from "./chat-turns";
 import type { Side } from "./records";
 
@@ -103,6 +103,49 @@ export async function readWaitingCards(db: ServerSupabase, where: { schoolId: st
   return rows.map((r) => {
     const title = r.chat_id ? titles.get(r.chat_id) : undefined;
     return { card: shownCard(r, null, now), chat: r.chat_id && title !== undefined ? { id: r.chat_id, title } : null, createdAt: r.created_at };
+  });
+}
+
+/** The most changes "What Rahat did for you" lists. */
+export const DONE_MAX = 200;
+
+/**
+ * The changes Rahat carried out for the person at this school and side, the
+ * newest first, for "What Rahat did for you" and the home page's opening
+ * line (pull request 8c): only their own (a change step is read through its
+ * question's rule, rahat_steps_own), kept as long as the chat it was asked
+ * in. A failed read throws.
+ */
+export async function readDoneChanges(db: ServerSupabase, where: { schoolId: string; side: Side }): Promise<DoneChange[]> {
+  const steps =
+    readData(
+      await db
+        .from("rahat_steps")
+        .select("id, run_id, summary, done_at, undo_outcome, cannot_undo")
+        .eq("school_id", where.schoolId)
+        .eq("does", "change")
+        .order("done_at", { ascending: false })
+        .limit(DONE_MAX),
+    ) ?? [];
+  if (steps.length === 0) return [];
+  // Each step's question, for its side and its chat.
+  const runs = readData(await db.from("rahat_runs").select("id, side, chat_id").in("id", [...new Set(steps.map((s) => s.run_id))])) ?? [];
+  const runOf = new Map(runs.filter((r) => r.side === where.side).map((r) => [r.id, r] as const));
+  const mine = steps.filter((s) => runOf.has(s.run_id) && s.summary);
+  const chatIds = [...new Set(mine.map((s) => runOf.get(s.run_id)!.chat_id).filter((id): id is string => id !== null))];
+  const chats = chatIds.length === 0 ? [] : (readData(await db.from("rahat_chats").select("id, title").in("id", chatIds)) ?? []);
+  const titles = new Map(chats.map((c) => [c.id, c.title] as const));
+  return mine.map((s) => {
+    const chatId = runOf.get(s.run_id)!.chat_id;
+    const title = chatId === null ? undefined : titles.get(chatId);
+    return {
+      stepId: s.id,
+      summary: s.summary!,
+      doneAt: s.done_at,
+      undo: s.undo_outcome === "undone" || s.undo_outcome === "changed_since" ? s.undo_outcome : null,
+      cannotUndo: s.cannot_undo,
+      chat: chatId === null || title === undefined ? null : { id: chatId, title },
+    };
   });
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardState, dayInWords, shownCard, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
+import { cardState, changeUndoOpen, dayInWords, DONE_WORDS, doneWhen, shownCard, thingsSinceYesterday, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
 
 const NOW = new Date("2026-11-04T10:00:00Z");
 
@@ -68,5 +68,40 @@ describe("the words", () => {
     expect(dayInWords("2026-11-06")).toBe("Friday, 6 November 2026");
     expect(timeInIndia(new Date("2026-11-04T11:05:00Z"))).toBe("4:35 pm");
     expect(timeInIndia(new Date("2026-11-04T03:30:00Z"))).toBe("9:00 am");
+  });
+});
+
+describe("What Rahat did for you", () => {
+  // 4:30 pm in India on Wednesday, 4 November 2026.
+  const now = new Date("2026-11-04T11:00:00Z");
+
+  it("says when a change was made, in India", () => {
+    expect(doneWhen("2026-11-04T11:00:00Z", now)).toBe("Today at 4:30 pm");
+    expect(doneWhen("2026-11-03T03:40:00Z", now)).toBe("Yesterday at 9:10 am");
+    expect(doneWhen("2026-11-02T11:05:00Z", now)).toBe("2 November at 4:35 pm");
+    // 11:30 pm UTC on 3 November is already 4 November in India.
+    expect(doneWhen("2026-11-03T23:30:00Z", now)).toBe("Today at 5:00 am");
+  });
+
+  it("offers Undo for 30 minutes, once, and never on a change that cannot be undone", () => {
+    const change = { cannotUndo: false, undo: null, doneAt: "2026-11-04T10:45:00Z" } as const;
+    expect(changeUndoOpen(change, now)).toBe(true);
+    expect(changeUndoOpen(change, new Date("2026-11-04T11:15:00Z"))).toBe(false);
+    expect(changeUndoOpen({ ...change, undo: "undone" }, now)).toBe(false);
+    expect(changeUndoOpen({ ...change, cannotUndo: true }, now)).toBe(false);
+  });
+
+  it("counts the changes of today and yesterday in India that still stand, for the home page's line", () => {
+    const changes = [
+      { doneAt: "2026-11-04T10:00:00Z", undo: null },
+      { doneAt: "2026-11-04T09:00:00Z", undo: "undone" },
+      { doneAt: "2026-11-03T05:00:00Z", undo: "changed_since" },
+      // 6:00 pm UTC on 2 November is 11:30 pm in India, the day before yesterday.
+      { doneAt: "2026-11-02T18:00:00Z", undo: null },
+    ] as const;
+    expect(thingsSinceYesterday(changes, now)).toBe(2);
+    expect(thingsSinceYesterday([], now)).toBe(0);
+    expect(DONE_WORDS.opener(1)).toBe("Rahat did 1 thing for you");
+    expect(DONE_WORDS.opener(2)).toBe("Rahat did 2 things for you");
   });
 });

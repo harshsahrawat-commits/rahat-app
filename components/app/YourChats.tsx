@@ -28,15 +28,22 @@
  * (GET <endpoint>/cards; the Rahat bar, pull request 8b), so the day's cards
  * can be decided here alone; "Waiting for you" and the bell open this page
  * for them (lib/waiting/rahat-card-items.ts).
+ *
+ * On the staff side, "What Rahat did for you" under the search (?view=done;
+ * the Rahat bar, pull request 8c): every change Rahat carried out for the
+ * person in the last 30 days, the newest first, each with Undo for its 30
+ * minutes (./rahat-done.tsx; GET <endpoint>/done). The home page's opening
+ * line, "Rahat did 2 things for you", opens it.
  */
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { MessagesSquare, Plus, Search } from "lucide-react";
+import { History, MessagesSquare, Plus, Search } from "lucide-react";
 import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
 import { chatGroups, startedWords } from "@/lib/agent/chat-list";
 import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
-import type { ShownCard } from "@/lib/agent/cards";
+import { DONE_WORDS, type DoneChange, type ShownCard } from "@/lib/agent/cards";
 import { CardsContext, CardView } from "./rahat-card";
+import { ChangeRow } from "./rahat-done";
 import { ChatLog, useRahatChat } from "./rahat-chat";
 
 /** Where this side's chats live: its endpoint, its page, and what a request carries. */
@@ -91,20 +98,22 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the endpoints follow sideKey, not the object
   const side = useMemo(() => sideOf(where), [sideKey]);
   // What the address asks for, read once the page is in the browser.
-  const [asked, setAsked] = useState<{ chat: string | null; search: string } | null>(null);
+  const [asked, setAsked] = useState<{ chat: string | null; search: string; view: string | null } | null>(null);
   const [list, setList] = useState<Loaded<ChatRow[]> | null>(null);
   const [open, setOpen] = useState<Loaded<ShownChat> | "gone" | null>(null);
   const [reply, setReply] = useState("");
   const [note, setNote] = useState<string | null>(null);
   // The cards waiting for the person, read for a new chat on the staff side.
   const [waiting, setWaiting] = useState<Loaded<WaitingCard[]> | null>(null);
+  // What Rahat did for the person, read for its view on the staff side.
+  const [done, setDone] = useState<Loaded<DoneChange[]> | null>(null);
   const chat = useRahatChat(side.endpoint);
   const { turns, setTurns, setChat, busy, slow } = chat;
   const listQuery = new URLSearchParams(side.list).toString();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setAsked({ chat: params.get("chat"), search: (params.get("q") ?? "").trim() });
+    setAsked({ chat: params.get("chat"), search: (params.get("q") ?? "").trim(), view: params.get("view") });
   }, []);
 
   // The list, or what a search found.
@@ -115,9 +124,14 @@ export default function YourChats({ where }: { where: ChatsSide }) {
     void readJson(`${side.endpoint}/chats?${q.toString()}`, (said) => (Array.isArray(said.chats) ? (said.chats as ChatRow[]) : undefined)).then(setList);
   }, [asked, side, listQuery]);
 
-  // The cards waiting, above a new chat.
+  // What Rahat did, in its view; otherwise the cards waiting, above a new chat.
+  const doneView = where.side === "staff" && asked !== null && !asked.chat && asked.view === "done";
   useEffect(() => {
     if (!asked || asked.chat || where.side !== "staff") return;
+    if (asked.view === "done") {
+      void readJson(`${side.endpoint}/done?${listQuery}`, (said) => (Array.isArray(said.changes) ? (said.changes as DoneChange[]) : undefined)).then(setDone);
+      return;
+    }
     void readJson(`${side.endpoint}/cards?${listQuery}`, (said) => (Array.isArray(said.cards) ? (said.cards as WaitingCard[]) : undefined)).then(setWaiting);
   }, [asked, side, listQuery, where.side]);
 
@@ -177,7 +191,13 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const groups = list?.ok ? chatGroups(list.value) : [];
   const fresh = asked !== null && !asked.chat;
   const cardsAt = where.side === "staff" ? { endpoint: side.endpoint, body: { school: where.school } } : null;
-  const heading = openChat ? openChat.title : open === "gone" || (open !== null && !open.ok) ? CHATS_WORDS.title : CHATS_WORDS.newChat;
+  const heading = openChat
+    ? openChat.title
+    : open === "gone" || (open !== null && !open.ok)
+      ? CHATS_WORDS.title
+      : doneView && turns.length === 0
+        ? DONE_WORDS.title
+        : CHATS_WORDS.newChat;
 
   return (
     <div className="flex h-[calc(100dvh-5rem)] min-h-[480px]">
@@ -210,6 +230,18 @@ export default function YourChats({ where }: { where: ChatsSide }) {
         {search ? (
           <a href={side.page} className="self-start px-3 text-[15px] font-medium text-primary underline underline-offset-4">
             {CHATS_WORDS.clearSearch}
+          </a>
+        ) : null}
+        {where.side === "staff" ? (
+          <a
+            href={`${side.page}?view=done`}
+            aria-current={doneView ? "page" : undefined}
+            className={`flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-[15px] text-text transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary ${
+              doneView ? "bg-current-page font-semibold" : "hover:bg-text/[0.06]"
+            }`}
+          >
+            <History size={20} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
+            {DONE_WORDS.title}
           </a>
         ) : null}
 
@@ -273,9 +305,25 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                 // for the person, read from the top (the log below keeps
                 // to its foot as answers arrive).
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-12 py-6 text-[18px] leading-[1.55] [&>*]:max-w-[860px]">
-                  <p className="text-muted">{CHATS_WORDS.newChatHint}</p>
+                  <p className="text-muted">{doneView ? DONE_WORDS.intro : CHATS_WORDS.newChatHint}</p>
                   {note ? <p>{note}</p> : null}
-                  {waiting && (!waiting.ok || waiting.value.length > 0) ? (
+                  {doneView ? (
+                    done === null ? (
+                      <p role="status" className="text-muted">
+                        {DONE_WORDS.loading}
+                      </p>
+                    ) : !done.ok ? (
+                      <p>{done.error}</p>
+                    ) : done.value.length === 0 ? (
+                      <p>{DONE_WORDS.none}</p>
+                    ) : (
+                      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+                        {done.value.map((change) => (
+                          <ChangeRow key={change.stepId} change={change} chatHref={(id) => chatHref(side.page, id, "")} />
+                        ))}
+                      </ul>
+                    )
+                  ) : waiting && (!waiting.ok || waiting.value.length > 0) ? (
                     <section aria-labelledby={`${ids}-waiting`} className="flex flex-col gap-4 pt-4">
                       <h2 id={`${ids}-waiting`} className="text-[22px] font-semibold leading-[1.3]">
                         {CHATS_WORDS.waiting}
