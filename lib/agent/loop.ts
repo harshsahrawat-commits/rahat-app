@@ -22,7 +22,7 @@
 import { streamText, type LanguageModel, type ModelMessage, type SystemModelMessage, type ToolSet } from "ai";
 import type { ProviderOptions } from "./adapters";
 import { addUsage, NO_USAGE, usageOf, type RunUsage } from "./cost";
-import type { AnyRahatTool, CardProposal, ToolKind } from "./tools";
+import type { AnyRahatTool, CardProposal, PageLink, ToolKind } from "./tools";
 
 /** About 25 steps a question (the owner's answer S, 4 November 2026). */
 export const STEP_STOP = 25;
@@ -44,6 +44,8 @@ export type LoopStep = {
   ok: boolean;
   /** The card the step proposed, which the socket keeps before the model reads the result. */
   card?: CardProposal;
+  /** Buttons to the person's own pages the step's read made, shown under the answer. */
+  links?: PageLink[];
 };
 
 export type LoopEvent =
@@ -121,6 +123,7 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
           const done = await tool.run(args, options.abortSignal);
           step = { n, callId: options.toolCallId, tool: tool.name, does: tool.does, input: asObject(args), output: done.output, line: done.line, ok: true };
           if (done.card) step.card = done.card;
+          if (done.links && done.links.length > 0) step.links = done.links;
         } catch {
           step = { n, callId: options.toolCallId, tool: tool.name, does: tool.does, input: asObject(args), output: { failed: FAILED_LINE }, line: FAILED_LINE, ok: false };
         }

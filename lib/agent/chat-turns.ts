@@ -11,6 +11,7 @@
  */
 
 import type { ShownCard } from "./cards";
+import type { PageLink } from "./tools/shape";
 
 export type Turn = {
   words: string;
@@ -28,10 +29,12 @@ export type Turn = {
   stopped: boolean;
   /** The cards Rahat proposed in this answer, shown under its words. */
   cards: ShownCard[];
+  /** Buttons to the person's own pages a read made, under the answer (socket.ts). */
+  links: PageLink[];
 };
 
 /** One message of a chat as its read sends it. */
-export type ShownMessage = { author: "person" | "rahat"; body: string; stopped: boolean; cards?: ShownCard[] };
+export type ShownMessage = { author: "person" | "rahat"; body: string; stopped: boolean; cards?: ShownCard[]; links?: PageLink[] };
 
 /** A chat as its read sends it: its name, its school, when it started, and its messages in order. */
 export type ShownChat = { id: string; title: string; schoolId: string; startedAt: string; messages: ShownMessage[] };
@@ -49,7 +52,7 @@ export function titleFrom(words: string): string {
 }
 
 export function newTurn(words: string): Turn {
-  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false, cards: [] };
+  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false, cards: [], links: [] };
 }
 
 /**
@@ -69,6 +72,7 @@ export function turnsFrom(messages: readonly ShownMessage[]): Turn[] {
     last.text = last.text.length > 0 ? `${last.text}\n\n${m.body}` : m.body;
     last.stopped = last.stopped || m.stopped;
     if (m.cards) last.cards = [...last.cards, ...m.cards];
+    if (m.links) last.links = [...last.links, ...m.links];
   }
   return turns;
 }

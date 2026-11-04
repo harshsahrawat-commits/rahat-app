@@ -230,8 +230,15 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
      "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
-     "at": "components/app/rahat-chat.tsx:107",
+     "at": "components/app/rahat-chat.tsx:109",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
+    },
+    {
+     "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
+     "at": "components/app/rahat-chat.tsx:183",
+     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
   },
@@ -14996,7 +15003,7 @@
      "label": "Reply to Rahat (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/rahat",
-     "at": "components/app/rahat-chat.tsx:92"
+     "at": "components/app/rahat-chat.tsx:95"
     },
     {
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
@@ -15052,8 +15059,15 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Every member of staff, a question Rahat matches to one page",
-     "at": "components/app/rahat-chat.tsx:107",
+     "at": "components/app/rahat-chat.tsx:109",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    },
+    {
+     "label": "[a button under Rahat's answer]",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Never on the staff side yet: only a parent's reads hand on a button",
+     "at": "components/app/rahat-chat.tsx:183",
+     "toNote": "The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
@@ -15147,7 +15161,7 @@
      "label": "Reply to Rahat (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/parent/rahat",
-     "at": "components/app/rahat-chat.tsx:92"
+     "at": "components/app/rahat-chat.tsx:95"
     }
    ],
    "leadsTo": [
@@ -15173,8 +15187,15 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Never on the parent side yet: no parent page is matched",
-     "at": "components/app/rahat-chat.tsx:107",
+     "at": "components/app/rahat-chat.tsx:109",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    },
+    {
+     "label": "[a button under Rahat's answer]",
+     "to": "/parent/notices/[noticeId]",
+     "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
+     "at": "components/app/rahat-chat.tsx:183",
+     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {
      "label": "What Rahat did for you (under the search)",

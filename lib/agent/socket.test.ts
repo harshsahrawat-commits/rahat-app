@@ -333,6 +333,58 @@ describe("Rahat's socket", () => {
     expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
   });
 
+  describe("buttons to the person's own pages", () => {
+    const linking = (links: { href: string; title: string }[], name = "read_notices"): AnyRahatTool => ({
+      name,
+      does: "read",
+      description: "The family's notices.",
+      input: z.object({}),
+      run: async () => ({ output: { notices: 1 }, line: "1 notice", links }),
+    });
+
+    it("streams a read's buttons under the answer, keeps them with it, and never replays them", async () => {
+      const tool = linking([{ href: "/parent/notices/n-1", title: "Open the notice: Trip forms" }]);
+      const { mem, run } = setup([{ calls: [{ name: "read_notices", input: {} }] }, { text: "The trip form needs your Done by Friday." }]);
+      const events = await run({ words: "Anything I need to do?", tools: [tool] });
+
+      const link = { href: "/parent/notices/n-1", title: "Open the notice: Trip forms" };
+      expect(events.filter((e) => e.type === "link")).toEqual([{ type: "link", link }]);
+      // Under the words, before the end.
+      const at = (type: string) => events.findIndex((e) => e.type === type);
+      expect(at("link")).toBeGreaterThan(events.findLastIndex((e) => e.type === "text"));
+      expect(at("link")).toBeLessThan(at("end"));
+      expect(mem.messages[1].parts).toEqual([expect.objectContaining({ type: "step", tool: "read_notices" }), { type: "link", ...link }]);
+      // The next question's replay holds the tool call, not the button.
+      expect((await mem.records.history(mem.chats[0].id))[1].parts).toEqual([expect.objectContaining({ type: "step" })]);
+    });
+
+    it("keeps each page once, at most three, and only paths on Rahat's own site", async () => {
+      const tool = linking([
+        { href: "/parent/notices/n-1", title: "Open the notice: One" },
+        { href: "/parent/notices/n-1", title: "Open the notice: One again" },
+        { href: "https://evil.example/x", title: "Another site" },
+        { href: "//evil.example/x", title: "Another site" },
+        { href: "/\\evil.example", title: "Another site" },
+        { href: "/parent/notices/n-2", title: "  " },
+        { href: "/parent/notices/n-3", title: "Open the notice: Three" },
+        { href: "/parent/calendar", title: "Open the school calendar" },
+        { href: "/parent/guide", title: "Open the welcome guide" },
+      ]);
+      const { run } = setup([{ calls: [{ name: "read_notices", input: {} }] }, { text: "Here they are." }]);
+      const events = await run({ tools: [tool] });
+      expect(events.filter((e) => e.type === "link").map((e) => (e as { link: { href: string } }).link.href)).toEqual(["/parent/notices/n-1", "/parent/notices/n-3", "/parent/calendar"]);
+    });
+
+    it("shows no button when Rahat could not answer", async () => {
+      const tool = linking([{ href: "/parent/calendar", title: "Open the school calendar" }]);
+      const { mem, run } = setup([{ calls: [{ name: "read_notices", input: {} }] }, { down: true }]);
+      const events = await run({ tools: [tool] });
+      expect(events.some((e) => e.type === "link")).toBe(false);
+      expect(events.at(-1)).toEqual({ type: "end", outcome: "unavailable", notice: CANT_ANSWER });
+      expect(mem.messages[1].parts.some((p) => p.type === "link")).toBe(false);
+    });
+  });
+
   it("ends the run, with nothing more from the model, when a card cannot be kept", async () => {
     const diary: AnyRahatTool = {
       name: "add_to_diary",

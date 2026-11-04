@@ -4,8 +4,8 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { ResultRow } from "@/lib/parent/results";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { ServerSupabase } from "./context";
-import { findChild, momentDay, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
-import { TOOL_NAME, type AnyRahatTool } from "./shape";
+import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
+import { ownPath, TOOL_NAME, type AnyRahatTool } from "./shape";
 
 const AARAV: ParentChild = { id: "s-aarav", name: "Aarav Mehta", section: "3-A" };
 const RIYA: ParentChild = { id: "s-riya", name: "Riya Mehta", section: "5-B" };
@@ -269,7 +269,7 @@ describe("family_notices", () => {
     expect((every.output as { notices: unknown[] }).notices).toHaveLength(2);
     expect(r.notices).toHaveBeenCalledWith(expect.anything(), SCHOOL, [AARAV, RIYA]);
     const waiting = await run(tool("family_notices", r, ctx), { child: null, waiting: true });
-    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Done, on the notice's own page under Notices" }] });
+    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Done, on the notice's own page under Notices; a button under your answer opens it" }] });
     const riya = await run(tool("family_notices", r, ctx), { child: "Riya", waiting: false });
     expect(riya.output).toMatchObject({ notices: [{ title: "Holiday", state: "For information" }] });
     const none = await run(tool("family_notices", reads(), ctx), { child: null, waiting: true });
@@ -338,5 +338,43 @@ describe("welcome_guide and my_notes", () => {
     expect(all.output).toMatchObject({ notes: [{ kind: "A note", about: "Aarav Mehta" }, { kind: "A preference", about: "No child", noLongerTrueFrom: "Sunday, 1 November 2026" }] });
     const aarav = await run(tool("my_notes", r), { child: "Aarav" });
     expect((aarav.output as { notes: unknown[] }).notes).toHaveLength(1);
+  });
+});
+
+describe("the buttons under Rahat's answer", () => {
+  it("open the part of the parent's own pages each read read", async () => {
+    const r = reads({ results: vi.fn(async () => [test()]) });
+    expect((await run(tool("child_results", r), { child: null, subject: null })).links).toEqual([{ href: "/parent/children/s-aarav#results", title: "Open Aarav's results" }]);
+    expect((await run(tool("child_attendance"), { child: null, from: "2026-11-04", to: "2026-11-04" })).links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" }]);
+    expect((await run(tool("child_remarks"), { child: null })).links).toEqual([BUTTON.remarks(AARAV)]);
+    expect((await run(tool("child_documents"), { child: null })).links).toEqual([BUTTON.documents(AARAV)]);
+    expect((await run(tool("child_details"), { child: null })).links).toEqual([{ href: "/parent/children/s-aarav", title: "Open Aarav's page" }]);
+    expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2026-11-07" })).links).toEqual([{ href: "/parent/calendar", title: "Open the school calendar" }]);
+    expect((await run(tool("welcome_guide"), {})).links).toEqual([{ href: "/parent/guide", title: "Open the welcome guide" }]);
+    expect((await run(tool("my_notes"), { child: null })).links).toEqual([{ href: "/parent/memory", title: "Open My memory" }]);
+  });
+
+  it("never open anything when the child is not the parent's", async () => {
+    expect((await run(tool("child_results"), { child: "Kabir", subject: null })).links).toBeUndefined();
+  });
+
+  it(`open each notice that waits for the family's own press, at most ${NOTICE_BUTTONS}, else the one notice read, else Notices`, async () => {
+    const waiting = Array.from({ length: NOTICE_BUTTONS + 1 }, (_, i) => notice({ id: `n${i}`, title: `Form ${i}` }));
+    const many = await run(tool("family_notices", reads({ notices: vi.fn(async () => [notice({ id: "info", level: "information" }), ...waiting]) })), { child: null, waiting: false });
+    expect(many.links).toEqual(waiting.slice(0, NOTICE_BUTTONS).map((n) => ({ href: `/parent/notices/${n.id}`, title: `Open the notice: ${n.title}` })));
+    expect(JSON.stringify(many.output)).toContain("a button under your answer opens it");
+
+    const one = await run(tool("family_notices", reads({ notices: vi.fn(async () => [notice({ level: "information", title: "Holiday on Monday" })]) })), { child: null, waiting: false });
+    expect(one.links).toEqual([{ href: "/parent/notices/n1", title: "Open the notice: Holiday on Monday" }]);
+
+    const none = await run(tool("family_notices"), { child: null, waiting: true });
+    expect(none.links).toEqual([{ href: "/parent/notices", title: "Open Notices" }]);
+  });
+
+  it("are paths on Rahat's own site, with a notice's id made safe", () => {
+    expect(BUTTON.notice({ id: "a/b?c", title: "T" }).href).toBe("/parent/notices/a%2Fb%3Fc");
+    for (const link of [BUTTON.page(AARAV), BUTTON.results(AARAV), BUTTON.notices, BUTTON.calendar, BUTTON.guide, BUTTON.notes, BUTTON.notice(notice())]) {
+      expect(ownPath(link.href), link.href).toBe(true);
+    }
   });
 });
