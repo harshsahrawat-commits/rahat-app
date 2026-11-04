@@ -1,0 +1,51 @@
+/**
+ * The words the Rahat bar shows, and the one rule it shares with the socket
+ * (the longest question), with nothing that runs only on the server, so the
+ * box in the browser and the socket on the server read the same lines (the
+ * agent plan, "Where the person meets it"; the Rahat bar plan, answers 7
+ * and S). Rahat is never called an agent, an assistant or a bot on screen
+ * (the owner, 17 October 2026).
+ */
+
+export const CANT_ANSWER = "Rahat can't answer right now. Everything else works.";
+export const STOPPED = "This took longer than it should, so Rahat stopped. Try asking in smaller steps.";
+/** A question a Haiku chat cannot take (the plan: "Rahat suggests a new chat"). */
+export const NEW_CHAT = "Rahat needs a new chat for this one. Ask it again in a new chat.";
+
+/** The longest question a person can type (`rahat_messages`, a person's body). */
+export const MAX_WORDS = 4000;
+
+export const BAR_WORDS = {
+  /** The box across the top of every page (the owner's answer 7 b, 3 November 2026). */
+  box: "Ask Rahat about your classes, your children or the school",
+  /** The field's name for a screen reader, and the bar's. */
+  label: "Ask Rahat",
+  close: "Close",
+  send: "Ask",
+  /** Shown when Rahat has said nothing yet after a second. */
+  working: "Rahat is looking…",
+  /** Under a question Rahat answered by opening a page. */
+  opening: (title: string) => `Opening ${title}…`,
+  /** The button under NEW_CHAT, which asks the same words again in a new chat. */
+  askInNewChat: "Ask in a new chat",
+  refused: {
+    empty: "Type a question first.",
+    too_long: "That's more than Rahat can read at once. Ask in fewer words.",
+    no_chat: "That chat has ended. Ask again and Rahat starts a new one.",
+    duplicate: "Rahat is already answering that.",
+    new_chat: NEW_CHAT,
+  },
+  signIn: "Sign in again to ask Rahat.",
+  notYours: "Rahat can't answer here. Open your school's own pages and ask there.",
+  tooMany: "That's a lot of questions at once. Wait a moment and ask again.",
+  unreachable: "Couldn't reach Rahat. Check the connection and try again.",
+} as const;
+
+/** The key that opens the bar: ⌘K on a Mac, Ctrl+K elsewhere (the owner's answer 7 b). */
+export function opensBar(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }, mac: boolean): boolean {
+  if (e.key.toLowerCase() !== "k" || e.altKey || e.shiftKey) return false;
+  return mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+}
+
+/** How the box names the key: "⌘K" on a Mac, "Ctrl K" elsewhere. */
+export const keyName = (mac: boolean) => (mac ? "⌘K" : "Ctrl K");

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at ae3241d
+verified: 2026-11-04 at ec5131d
 ---
 # Capability 2: an agent for every user
 
@@ -250,7 +250,16 @@ reverse.
    to the notices page", "show me School set-up". Anything else, two pages,
    or a page the person does not have, goes to Haiku as before.
 5. **The box** across the top of every page, the key and the bar, staff and
-   parents.
+   parents. **The staff side is built** (`components/app/AskRahat.tsx`, drawn
+   by `app/[school]/layout.tsx`; the look in `docs/product-look.md`): the box,
+   ⌘K or Ctrl+K, and the bar, which sends each question to `POST /api/rahat`.
+   The route re-reads who is asking (`staffAsker`) and streams the socket's
+   events back as lines of JSON (`lib/agent/wire.ts`): Rahat's words as they
+   come, a page to open, or the line to show in place of an answer. While the
+   bar stays open the next question goes into the same chat; closing it stops
+   an answer still coming, recorded as cancelled, and the next opening starts
+   a new chat. Twenty questions a minute a person at most. The parent side
+   follows.
 6. **The panel** with the current chat.
 7. **"Your chats"** and its page, with waiting cards; the clock clears chats
    after 30 days.
