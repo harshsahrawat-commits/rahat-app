@@ -25,6 +25,12 @@ export type Owner = { userId: string; schoolId: string; side: Side };
 /** One tool call as a Rahat message keeps it, for the next question's replay. */
 export type StoredStep = { type: "step"; callId: string; tool: string; input: Record<string, unknown>; output: unknown };
 
+/** A button under Rahat's answer to one of the person's own pages, kept so the chat reads back with it (chat-read.ts); never replayed to the model. */
+export type StoredLink = { type: "link"; href: string; title: string };
+
+/** What a Rahat message keeps beside its words. */
+export type StoredPart = StoredStep | StoredLink;
+
 /**
  * A message as the replay reads it. A person's question carries the effort
  * its run was answered at, so the replay puts back the same effort note
@@ -78,7 +84,7 @@ export interface RunRecords {
   history(chatId: string): Promise<StoredMessage[]>;
   /** The run's id, or "duplicate" when its request key already started one. */
   startRun(run: RunStart): Promise<string | "duplicate">;
-  addMessage(owner: Owner, m: { chatId: string; runId: string; author: "person" | "rahat"; body: string; parts: StoredStep[]; at: Date }): Promise<void>;
+  addMessage(owner: Owner, m: { chatId: string; runId: string; author: "person" | "rahat"; body: string; parts: StoredPart[]; at: Date }): Promise<void>;
   addStep(step: StepRecord): Promise<void>;
   /** A card a step proposed, waiting for the person (7 days, the table's own default). Answers its id and when it expires. */
   addCard(owner: Owner, card: CardProposal & { runId: string; chatId: string }): Promise<{ id: string; expiresAt: string }>;

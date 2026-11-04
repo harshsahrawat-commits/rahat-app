@@ -51,6 +51,18 @@ describe("turnsFrom", () => {
     expect(turns.map((t) => t.cards)).toEqual([[card], []]);
   });
 
+  it("keeps the buttons under the answer they came with", () => {
+    const link = { href: "/parent/notices/n-1", title: "Open the notice: Trip forms" };
+    const turns = turnsFrom([
+      { author: "person", body: "Anything to do?", stopped: false },
+      { author: "rahat", body: "The trip form needs your Done.", stopped: false, links: [link] },
+      { author: "person", body: "Thanks", stopped: false },
+      { author: "rahat", body: "You're welcome.", stopped: false },
+    ]);
+    expect(turns.map((t) => t.links)).toEqual([[link], []]);
+    expect(newTurn("Hi").links).toEqual([]);
+  });
+
   it("drops a message of Rahat's with no question before it", () => {
     expect(turnsFrom([{ author: "rahat", body: "Hello.", stopped: false }])).toEqual([]);
   });

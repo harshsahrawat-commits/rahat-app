@@ -1,7 +1,8 @@
 /**
  * A person's tap on one of Rahat's cards, and on Undo (the agent plan,
  * decision 2; the Rahat bar, pull request 8): what POST /api/rahat/card and
- * POST /api/rahat/undo do.
+ * POST /api/rahat/undo do, and on the parent side POST
+ * /api/parent/rahat/card and /undo (lib/agent/parent-card-route.ts).
  *
  * Approve or Decline. The card is read under the person's own sign-in, so
  * only their own waiting card in this school is found. An approved version
@@ -27,6 +28,7 @@
 import { readData } from "@/lib/supabase/read-guard";
 import { CARD_COLUMNS, CARD_WORDS, shownCard, undoUntil, type CardRow, type ShownCard } from "./cards";
 import { BAR_WORDS } from "./bar-words";
+import type { Side } from "./records";
 import type { ChangeRuntime, JsonObject } from "./changes/carry-out";
 import { changeSpec } from "./changes";
 import type { ServerSupabase } from "./tools/context";
@@ -60,6 +62,9 @@ export type CardDeps = {
   schoolId: string;
   slug: string;
   store: CardStore;
+  /** The side the tap is on: only the person's cards and changes on that side are found. Staff when left out. */
+  side?: Side;
+  /** The side's own changes: a parent's runtime knows only the parent's, so a card on one side never carries out the other's. */
   runtime(tool: string): ChangeRuntime | null;
   now?: () => Date;
 };
@@ -93,7 +98,7 @@ export async function decideCard(
 ): Promise<CardAnswer> {
   const now = deps.now ?? (() => new Date());
   const row = readData(
-    await deps.db.from("rahat_cards").select(CARD_COLUMNS).eq("id", tap.cardId).eq("school_id", deps.schoolId).eq("side", "staff").maybeSingle(),
+    await deps.db.from("rahat_cards").select(CARD_COLUMNS).eq("id", tap.cardId).eq("school_id", deps.schoolId).eq("side", deps.side ?? "staff").maybeSingle(),
   ) as CardRow | null;
   if (!row) return refused(404, CARD_WORDS.refused.gone);
   if (tap.decision === "decline" && tap.final !== null) return refused(400, BAR_WORDS.unreachable);
@@ -191,9 +196,9 @@ export async function undoChange(deps: CardDeps, tap: { stepId: string }): Promi
       .maybeSingle(),
   ) as StepRow | null;
   // The step is read through its question's own rule: only the person's own,
-  // at this school, on the staff side.
+  // at this school, on the side of the tap.
   const run = step ? readData(await deps.db.from("rahat_runs").select("side").eq("id", step.run_id).maybeSingle()) : null;
-  if (!step || !run || run.side !== "staff" || step.does !== "change") return refused(404, CARD_WORDS.refused.gone);
+  if (!step || !run || run.side !== (deps.side ?? "staff") || step.does !== "change") return refused(404, CARD_WORDS.refused.gone);
   if (step.cannot_undo) return refused(409, CARD_WORDS.cannotUndo);
   if (step.undo_at !== null) return refused(409, CARD_WORDS.refused.undoDone);
   if (now() >= undoUntil(step.done_at)) return refused(409, CARD_WORDS.refused.undoClosed);

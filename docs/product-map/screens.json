@@ -230,8 +230,15 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
      "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
-     "at": "components/app/rahat-chat.tsx:107",
+     "at": "components/app/rahat-chat.tsx:109",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
+    },
+    {
+     "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
+     "at": "components/app/rahat-chat.tsx:183",
+     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
   },
@@ -14990,37 +14997,37 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/rahat/chats",
-     "at": "components/app/YourChats.tsx:212"
+     "at": "components/app/YourChats.tsx:214"
     },
     {
      "label": "Reply to Rahat (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/rahat",
-     "at": "components/app/rahat-chat.tsx:92"
+     "at": "components/app/rahat-chat.tsx:95"
     },
     {
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
      "does": "Carries out exactly the change the card shows, or the person's edit of it, under their own sign-in (the diary's own save, for 'Add to your diary'), then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided anywhere says 'This card was already decided.' and nothing happens twice; the card leaves Waiting for you and the bell at once",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:223"
+     "at": "components/app/rahat-card.tsx:297"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the change's fields in place ('What to write', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:243"
+     "at": "components/app/rahat-card.tsx:316"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is changed, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:253"
+     "at": "components/app/rahat-card.tsx:327"
     },
     {
      "label": "Undo (on a card carried out, for 30 minutes)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-card.tsx:262"
+     "at": "components/app/rahat-card.tsx:336"
     },
     {
      "label": "Undo (a change in What Rahat did for you, for 30 minutes after it was made)",
@@ -15034,39 +15041,46 @@
      "label": "New chat",
      "to": "/[school]/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:206"
+     "at": "components/app/YourChats.tsx:208"
     },
     {
      "label": "Show all chats",
      "to": "/[school]/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:231"
+     "at": "components/app/YourChats.tsx:233"
     },
     {
      "label": "[a chat in the list]",
      "to": "/[school]/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:266"
+     "at": "components/app/YourChats.tsx:268"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Every member of staff, a question Rahat matches to one page",
-     "at": "components/app/rahat-chat.tsx:107",
+     "at": "components/app/rahat-chat.tsx:109",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    },
+    {
+     "label": "[a button under Rahat's answer]",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Never on the staff side yet: only a parent's reads hand on a button",
+     "at": "components/app/rahat-chat.tsx:183",
+     "toNote": "The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
      "to": "/[school]/chats",
      "when": "A card still waiting, from a chat that is still kept",
-     "at": "components/app/YourChats.tsx:340",
+     "at": "components/app/YourChats.tsx:342",
      "toNote": "opens that chat (?chat=)"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:237",
+     "at": "components/app/YourChats.tsx:239",
      "toNote": "?view=done: every change Rahat made for the person in the last 30 days, the newest first, each with Undo for its 30 minutes"
     },
     {
@@ -15141,13 +15155,37 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/parent/rahat/chats",
-     "at": "components/app/YourChats.tsx:212"
+     "at": "components/app/YourChats.tsx:214"
     },
     {
      "label": "Reply to Rahat (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/parent/rahat",
-     "at": "components/app/rahat-chat.tsx:92"
+     "at": "components/app/rahat-chat.tsx:95"
+    },
+    {
+     "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
+     "does": "Saves exactly the note the card shows, or the parent's edit of it, in their own diary at the chat's school, as their own Save on My memory does, then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided says 'This card was already decided.' and nothing is saved twice",
+     "calls": "POST /api/parent/rahat/card",
+     "at": "components/app/rahat-card.tsx:297"
+    },
+    {
+     "label": "Edit (on a waiting card)",
+     "does": "Opens the card's fields in place ('What to write', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
+     "calls": null,
+     "at": "components/app/rahat-card.tsx:316"
+    },
+    {
+     "label": "Decline (on a waiting card)",
+     "does": "Declines the card: nothing is saved, and it says 'Declined. Nothing was changed.'",
+     "calls": "POST /api/parent/rahat/card",
+     "at": "components/app/rahat-card.tsx:327"
+    },
+    {
+     "label": "Undo (on a note Rahat saved, for 30 minutes)",
+     "does": "Deletes the note as Delete on My memory does, or leaves it as it is when the parent changed it since, and says which; once only",
+     "calls": "POST /api/parent/rahat/undo",
+     "at": "components/app/rahat-card.tsx:336"
     }
    ],
    "leadsTo": [
@@ -15155,32 +15193,39 @@
      "label": "New chat",
      "to": "/parent/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:206"
+     "at": "components/app/YourChats.tsx:208"
     },
     {
      "label": "Show all chats",
      "to": "/parent/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:231"
+     "at": "components/app/YourChats.tsx:233"
     },
     {
      "label": "[a chat in the list]",
      "to": "/parent/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:266"
+     "at": "components/app/YourChats.tsx:268"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Never on the parent side yet: no parent page is matched",
-     "at": "components/app/rahat-chat.tsx:107",
+     "at": "components/app/rahat-chat.tsx:109",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    },
+    {
+     "label": "[a button under Rahat's answer]",
+     "to": "/parent/notices/[noticeId]",
+     "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
+     "at": "components/app/rahat-chat.tsx:183",
+     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/parent/chats",
-     "when": "Never on the parent side: the page draws it for staff only, as a parent's Rahat changes nothing yet",
-     "at": "components/app/YourChats.tsx:237"
+     "when": "Never on the parent side: the page draws it for staff only; a parent's one change, a note in their own diary, keeps its Undo on its card",
+     "at": "components/app/YourChats.tsx:239"
     }
    ],
    "access": [
@@ -15236,7 +15281,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Everything comes through GET /api/parent/rahat/chats (every school of the family's) and /api/parent/rahat/chat, under the parent's own sign-in. A reply asks at the chat's own school; a new chat at the first child's school (schoolForBar). Rahat reads nothing of the parent's yet beyond their children's names and Sections (pull request 15)."
+   "asBuilt": "Everything comes through GET /api/parent/rahat/chats (every school of the family's) and /api/parent/rahat/chat, under the parent's own sign-in. A reply asks at the chat's own school; a new chat at the first child's school (schoolForBar). Rahat reads what the parent's own pages show about their children there, puts buttons under its answer to those pages, and proposes notes for their own diary as cards decided at POST /api/parent/rahat/card and /undo (pull request 15)."
   }
  ]
 }

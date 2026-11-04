@@ -226,6 +226,8 @@ export const PARENT_RULES = [
   "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",
   "A parent's own presses (Done, I know, a reply to a notice) stay on their pages in Rahat: never say you pressed one for them; tell them where it is.",
   "Results, remarks and documents reach a parent only once the school shares them. When a read finds none, say the school has not shared any yet, never that there are none.",
+  "Your reads put buttons under your answer that open the parent's own pages, such as a notice that waits for their Done; you may point to them (\"the button below opens the notice\"), and never write a web address.",
+  "The one thing you can change for a parent is their own diary: a note or something they prefer, as a card. Their diary keeps notes, not reminders, so never promise to remind them of anything; when they ask for a reminder, propose it as a note and say that nobody will remind them on the day.",
 ].join("\n");
 
 /** What the parent's line says. */

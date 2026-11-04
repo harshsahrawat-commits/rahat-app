@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 20e93d0
+verified: 2026-11-04 at 04fc08d
 ---
 # Capability 2: an agent for every user
 
@@ -96,7 +96,7 @@ the agent only the operations Rahat's screens already have):
 | Class teacher or subject teacher | Their Sections' registers, a child's page by the access rule, family contacts, their tests and mark sheets, the school calendar, the notices they sent and received, their own diary and notes for the record | A mark or note in the register; marks typed for a mark sheet, saved by the card, never published or shared; a notice drafted for their Send; a diary entry | Moving a child, timetable; remarks stay the teacher's own words |
 | Office | Every application with its claims, lists and draws; a child's record; a parent's sign-in state; notices | Admit a child, accept or decline, decide a claim, build or publish a list, schedule or record a draw, end an offer, fix or move a parent's sign-in, admissions settings; a notice drafted for their Send | Moving or withdrawing a child (the database can, no screen does), fees |
 | Principal | What his screens show: Classes and each Section's pages (attendance, results, report cards, notices, remarks shared after a PTM), the calendar, every notice of the school | A notice drafted for his Send; diary entries | Following a colleague's work item by item, which never comes (no monitoring of staff, the owner, 3 November 2026); issuing report cards stays his own button |
-| Parent | Their own children: attendance, details, shared results and remarks, notices, the calendar, the welcome guide, their own notes and reminders | Nothing: a parent's taps (Done, I know, a reply) stay on their pages, and Rahat links to them | Fees, leave |
+| Parent | Their own children: attendance, details, shared results and remarks, notices, the calendar, the welcome guide, their own notes and reminders | A note or a preference in their own diary, by card; a parent's taps (Done, I know, a reply) stay on their pages, and Rahat links to them | Fees, leave |
 | Admin | Everything in School set-up and every record, read only; the gaps | All 60 School set-up operations (sessions, Classes, Sections, subjects, kinds, post titles, staff, teaching, Class teachers, abilities, settings, the welcome guide); quiet hours; approving school-wide skills | Nothing in a child's record, ever: the admin writes none |
 
 **Where the person meets it: the Rahat bar** (the owner, 25 October 2026,
@@ -358,7 +358,36 @@ reverse.
    to "look again" (#564): Rahat's rules say a second look reads the same
    records, so it never offers one, and a parent's rules say that nothing
    shared yet is never "none". No database change. The task bank gains the
-   parents' tasks. **The register is built** (9), beside the
+   parents' tasks. **Buttons to the parent's own pages are built** (15,
+   second part): each parent read hands on, beside what it read, the pages
+   of the parent's own that it speaks of (`links` on a tool's outcome, from
+   `BUTTON` in `lib/agent/tools/parents.ts`): a notice that waits for their
+   Done, I know or reply (up to three of them), the child's register,
+   results, remarks or documents on the child's page, the calendar, the
+   welcome guide or their notes. They come only from what a tool read,
+   never from the words of the answer, and only as paths on Rahat's own
+   site (`ownPath` in `lib/agent/tools/shape.ts`). Once Rahat has answered,
+   up to three show as buttons under the answer (a `link` event from
+   `lib/agent/socket.ts`, kept in the message's parts, read back with the
+   chat by `linksIn` in `lib/agent/chat-read.ts`, and never replayed to the
+   model). Rahat never presses Done for the parent: the button opens the
+   page, and the parent presses. **A parent's diary card is built** (15,
+   last part; decision 9, "reads and the diary"): "Note that Aarav's fees
+   are due on Friday" becomes a card, "Add to your diary", with the words
+   and "A note about Aarav Mehta" (or "Something you prefer"), from
+   `add_note_to_diary` (`lib/agent/changes/parent-diary.ts`). A parent's
+   diary keeps notes and preferences, never a promise with a day it is due,
+   so the card has no day, and a parent's rules tell Rahat to say that
+   nobody reminds them on the day. Approve saves it as the parent's own Save
+   on My memory does (`remember()`, keyed by the card, then the copy in
+   Supermemory; `lib/agent/changes/parent-diary-run.ts`); Undo deletes it for
+   30 minutes unless the parent changed it since. The taps go to `POST
+   /api/parent/rahat/card` and `/undo`, from the parent's own session at a
+   school of their children (`lib/agent/parent-card-route.ts`), and
+   `decideCard` takes the side, so only the parent's own cards on the parent
+   side are found, and the runtime handed on knows the parent's diary card
+   alone: a parent's tap can never carry out a staff change. No database
+   change. **The register is built** (9), beside the
    diary's card of 8: three tools in `lib/agent/tools/register.ts`, under
    the person's own sign-in. `section_attendance` reads one Section over a
    day (each child's mark or "not marked yet", with the totals) or a stretch

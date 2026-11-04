@@ -26,6 +26,13 @@
  * shows in the chat under the answer. Nothing changes until the person
  * approves it (card-decide.ts).
  *
+ * A read may also hand the person buttons to their own pages, where their
+ * own presses are ("Open the notice: Trip forms"; tools/shape.ts,
+ * PageLink): made from the record the read found, never from the model's
+ * words, kept to a path on Rahat's own site and to a few an answer, and
+ * shown under the answer once Rahat has answered. They are kept with the
+ * answer, so the chat reads back with them, and never replayed to the model.
+ *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
  */
@@ -40,9 +47,10 @@ import type { Adapter, Provider } from "./adapters";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, type LoopStep, type RunOutcome } from "./loop";
-import type { Owner, RunRecords, RunStart, StoredMessage, StoredStep } from "./records";
+import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
 import { firstPick, laterPick, type Router } from "./router";
 import type { AnyRahatTool } from "./tools";
+import { ownPath, type PageLink } from "./tools/shape";
 
 // The lines a person reads from the socket, and the longest question, live
 // with the bar's other words, which the browser reads too (bar-words.ts).
@@ -50,6 +58,10 @@ export { CANT_ANSWER, MAX_WORDS, NEW_CHAT, STOPPED } from "./bar-words";
 
 /** A tool's output is cut to this many characters when kept for the replay. */
 export const KEPT_OUTPUT = 4000;
+
+/** The most buttons to the person's own pages one answer shows. */
+export const MAX_LINKS = 3;
+
 
 /** The person asking, as the server established them from their sign-in. */
 export type Asker = Owner & {
@@ -79,6 +91,8 @@ export type SocketEvent =
   | { type: "text"; text: string }
   /** A card Rahat proposed in this answer, waiting for Approve, Edit or Decline. */
   | { type: "card"; card: ShownCard }
+  /** A button under the answer to one of the person's own pages, from a read (tools/shape.ts, PageLink). */
+  | { type: "link"; link: PageLink }
   /** `notice` is the line Rahat shows in place of, or after, its words; null when it answered. */
   | { type: "end"; outcome: RunOutcome; notice: string | null };
 
@@ -244,8 +258,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   let notice: string | null = null;
   // Cards kept during a step, streamed with the next words or at the end.
   const cards: ShownCard[] = [];
+  // Buttons the reads made, each page once, shown under the answer.
+  const links: PageLink[] = [];
+  let shownLinks: PageLink[] = [];
   const keepStep = async (step: LoopStep) => {
     await records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() });
+    for (const l of step.links ?? []) {
+      if (links.length < MAX_LINKS && ownPath(l.href) && l.title.trim().length > 0 && !links.some((x) => x.href === l.href)) links.push({ href: l.href, title: l.title.trim().slice(0, 80) });
+    }
     if (!step.card) return;
     const card = await records.addCard(owner, { ...step.card, runId, chatId });
     cards.push({
@@ -322,12 +342,18 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     const silent = text.trim().length === 0;
     notice = outcome === "stopped" ? STOPPED : outcome === "unavailable" || outcome === "failed" || (outcome === "done" && silent) ? CANT_ANSWER : null;
     const body = notice === null ? text : outcome === "stopped" && !silent ? `${text.trimEnd()}\n\n${STOPPED}` : notice;
-    const parts: StoredStep[] = steps.map((s) => ({ type: "step", callId: s.callId, tool: s.tool, input: s.input, output: keptOutput(s.output) }));
+    // The buttons go with words Rahat wrote, never with a line in their place.
+    shownLinks = !silent && (outcome === "done" || outcome === "stopped") ? links : [];
+    const parts: StoredPart[] = [
+      ...steps.map((s): StoredStep => ({ type: "step", callId: s.callId, tool: s.tool, input: s.input, output: keptOutput(s.output) })),
+      ...shownLinks.map((l): StoredPart => ({ type: "link", href: l.href, title: l.title })),
+    ];
     const endedAt = now();
     await records.addMessage(owner, { chatId, runId, author: "rahat", body: body.slice(0, 20000), parts, at: endedAt });
     await records.endRun(runId, { outcome, reason, stepCount: steps.length, usage, costUsd: costUsd(model, usage), firstTextAt, endedAt });
     await records.touchChat(chatId, endedAt);
   }
   while (cards.length > 0) yield { type: "card", card: cards.shift()! };
+  for (const link of shownLinks) yield { type: "link", link };
   yield { type: "end", outcome, notice };
 }

@@ -3,9 +3,10 @@ import type { ChildPlace } from "@/lib/calendar/parent";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { ResultRow } from "@/lib/parent/results";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { PARENT_DIARY_TOOL, parentDiaryChange } from "../changes/parent-diary";
 import type { ServerSupabase } from "./context";
-import { findChild, momentDay, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
-import { TOOL_NAME, type AnyRahatTool } from "./shape";
+import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
+import { ownPath, TOOL_NAME, type AnyRahatTool } from "./shape";
 
 const AARAV: ParentChild = { id: "s-aarav", name: "Aarav Mehta", section: "3-A" };
 const RIYA: ParentChild = { id: "s-riya", name: "Riya Mehta", section: "5-B" };
@@ -78,15 +79,53 @@ const tool = (name: string, r: ParentReads = reads(), ctx: ParentToolContext = c
 const run = (t: AnyRahatTool, input: unknown) => t.run(t.input.parse(input), undefined);
 
 describe("the parent's tools", () => {
-  it("are named once each, in name order, and only read", () => {
+  it("are named once each, in name order, and only read, but for the diary card", () => {
     const tools = parentTools(context(), reads());
     const names = tools.map((t) => t.name);
-    expect(names).toEqual(["child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
+    expect(names).toEqual(["add_note_to_diary", "child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
     for (const t of tools) {
       expect(t.name).toMatch(TOOL_NAME);
-      expect(t.does).toBe("read");
+      expect(t.does).toBe(t.name === PARENT_DIARY_TOOL ? "draft" : "read");
       expect(t.description).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     }
+  });
+});
+
+describe("add_note_to_diary", () => {
+  // A card keeps a child's real id, as the database gives it.
+  const KABIR: ParentChild = { id: "bbbbbbbb-0000-4000-8000-000000000001", name: "Kabir Mehta", section: "2-A" };
+  const MIRA: ParentChild = { id: "bbbbbbbb-0000-4000-8000-000000000002", name: "Mira Mehta", section: null };
+
+  it("proposes a note about the child the parent named, as a card, and writes nothing", async () => {
+    const r = reads();
+    const out = await run(tool(PARENT_DIARY_TOOL, r, context([KABIR, MIRA])), { words: "Kabir's fees are due on Friday", kind: "note", child: "Kabir" });
+    expect(out.card).toEqual({
+      tool: PARENT_DIARY_TOOL,
+      title: "Add to your diary",
+      proposal: { words: "Kabir's fees are due on Friday", kind: "note", child: { id: KABIR.id, name: "Kabir Mehta" } },
+      cannotUndo: false,
+    });
+    expect(out.line).toBe("Card waiting: add to diary");
+    expect(parentDiaryChange.schema.safeParse(out.card!.proposal).success).toBe(true);
+    for (const read of Object.values(r)) expect(read).not.toHaveBeenCalled();
+  });
+
+  it("proposes a preference about no child, even with two children, and asks which child for a name that fits two", async () => {
+    const none = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR, MIRA])), { words: "Call me after 5 pm", kind: "preference", child: null });
+    expect(none.card?.proposal).toEqual({ words: "Call me after 5 pm", kind: "preference", child: null });
+    const both = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR, MIRA])), { words: "Picked up by their grandfather", kind: "note", child: "Mehta" });
+    expect(both.card).toBeUndefined();
+    expect(both.line).toBe("Which child?");
+    const nobody = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR])), { words: "Note", kind: "note", child: "Riya" });
+    expect(nobody.card).toBeUndefined();
+    expect(nobody.line).toBe("No such child");
+  });
+
+  it("proposes nothing it could not write", async () => {
+    const blank = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR])), { words: "   ", kind: "note", child: null });
+    expect(blank.card).toBeUndefined();
+    expect(blank.line).toBe("Nothing to propose");
+    expect(() => tool(PARENT_DIARY_TOOL).input.parse({ words: "Remind me", kind: "promise", child: null })).toThrow();
   });
 });
 
@@ -269,7 +308,7 @@ describe("family_notices", () => {
     expect((every.output as { notices: unknown[] }).notices).toHaveLength(2);
     expect(r.notices).toHaveBeenCalledWith(expect.anything(), SCHOOL, [AARAV, RIYA]);
     const waiting = await run(tool("family_notices", r, ctx), { child: null, waiting: true });
-    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Done, on the notice's own page under Notices" }] });
+    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Done, on the notice's own page under Notices; a button under your answer opens it" }] });
     const riya = await run(tool("family_notices", r, ctx), { child: "Riya", waiting: false });
     expect(riya.output).toMatchObject({ notices: [{ title: "Holiday", state: "For information" }] });
     const none = await run(tool("family_notices", reads(), ctx), { child: null, waiting: true });
@@ -338,5 +377,43 @@ describe("welcome_guide and my_notes", () => {
     expect(all.output).toMatchObject({ notes: [{ kind: "A note", about: "Aarav Mehta" }, { kind: "A preference", about: "No child", noLongerTrueFrom: "Sunday, 1 November 2026" }] });
     const aarav = await run(tool("my_notes", r), { child: "Aarav" });
     expect((aarav.output as { notes: unknown[] }).notes).toHaveLength(1);
+  });
+});
+
+describe("the buttons under Rahat's answer", () => {
+  it("open the part of the parent's own pages each read read", async () => {
+    const r = reads({ results: vi.fn(async () => [test()]) });
+    expect((await run(tool("child_results", r), { child: null, subject: null })).links).toEqual([{ href: "/parent/children/s-aarav#results", title: "Open Aarav's results" }]);
+    expect((await run(tool("child_attendance"), { child: null, from: "2026-11-04", to: "2026-11-04" })).links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" }]);
+    expect((await run(tool("child_remarks"), { child: null })).links).toEqual([BUTTON.remarks(AARAV)]);
+    expect((await run(tool("child_documents"), { child: null })).links).toEqual([BUTTON.documents(AARAV)]);
+    expect((await run(tool("child_details"), { child: null })).links).toEqual([{ href: "/parent/children/s-aarav", title: "Open Aarav's page" }]);
+    expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2026-11-07" })).links).toEqual([{ href: "/parent/calendar", title: "Open the school calendar" }]);
+    expect((await run(tool("welcome_guide"), {})).links).toEqual([{ href: "/parent/guide", title: "Open the welcome guide" }]);
+    expect((await run(tool("my_notes"), { child: null })).links).toEqual([{ href: "/parent/memory", title: "Open My memory" }]);
+  });
+
+  it("never open anything when the child is not the parent's", async () => {
+    expect((await run(tool("child_results"), { child: "Kabir", subject: null })).links).toBeUndefined();
+  });
+
+  it(`open each notice that waits for the family's own press, at most ${NOTICE_BUTTONS}, else the one notice read, else Notices`, async () => {
+    const waiting = Array.from({ length: NOTICE_BUTTONS + 1 }, (_, i) => notice({ id: `n${i}`, title: `Form ${i}` }));
+    const many = await run(tool("family_notices", reads({ notices: vi.fn(async () => [notice({ id: "info", level: "information" }), ...waiting]) })), { child: null, waiting: false });
+    expect(many.links).toEqual(waiting.slice(0, NOTICE_BUTTONS).map((n) => ({ href: `/parent/notices/${n.id}`, title: `Open the notice: ${n.title}` })));
+    expect(JSON.stringify(many.output)).toContain("a button under your answer opens it");
+
+    const one = await run(tool("family_notices", reads({ notices: vi.fn(async () => [notice({ level: "information", title: "Holiday on Monday" })]) })), { child: null, waiting: false });
+    expect(one.links).toEqual([{ href: "/parent/notices/n1", title: "Open the notice: Holiday on Monday" }]);
+
+    const none = await run(tool("family_notices"), { child: null, waiting: true });
+    expect(none.links).toEqual([{ href: "/parent/notices", title: "Open Notices" }]);
+  });
+
+  it("are paths on Rahat's own site, with a notice's id made safe", () => {
+    expect(BUTTON.notice({ id: "a/b?c", title: "T" }).href).toBe("/parent/notices/a%2Fb%3Fc");
+    for (const link of [BUTTON.page(AARAV), BUTTON.results(AARAV), BUTTON.notices, BUTTON.calendar, BUTTON.guide, BUTTON.notes, BUTTON.notice(notice())]) {
+      expect(ownPath(link.href), link.href).toBe(true);
+    }
   });
 });

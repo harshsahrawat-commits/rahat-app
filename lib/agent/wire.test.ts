@@ -24,6 +24,7 @@ const EVENTS: SocketEvent[] = [
       change: null,
     },
   },
+  { type: "link", link: { href: "/parent/notices/n-1", title: "Open the notice: Trip forms" } },
   { type: "end", outcome: "done", notice: null },
 ];
 

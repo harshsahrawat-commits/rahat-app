@@ -15,12 +15,14 @@
  * is read again (./use-refresh-page.ts), so the card's item joins "Waiting
  * for you" and the bell's count at once. A question Rahat answers by opening
  * a page opens it with a plain navigation, never the router's, because
- * Next.js 15.5 stalls an in-app move on a long page (#252).
+ * Next.js 15.5 stalls an in-app move on a long page (#252); so do the buttons
+ * under an answer that open one of the person's own pages ("Open the notice:
+ * Trip forms"), which a read made (lib/agent/tools/shape.ts, PageLink).
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { newTurn, type Turn } from "@/lib/agent/chat-turns";
@@ -112,7 +114,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         else if (event.type === "card") {
           proposed = true;
           update((t) => ({ cards: [...t.cards, event.card] }));
-        }
+        } else if (event.type === "link") update((t) => ({ links: [...t.links, event.link] }));
         else if (event.type === "end") update({ notice: event.notice });
         else if (event.type === "refused") {
           if (event.reason === "no_chat") setChat(null);
@@ -172,6 +174,21 @@ export function AnswerView({ turn, working, onNewChat }: { turn: Turn; working: 
       {turn.cards.map((card) => (
         <CardView key={`${card.id}:${card.state}:${card.change?.undo ?? ""}`} card={card} />
       ))}
+      {turn.links.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {turn.links.map((link) => (
+            // A plain link, so the page opens with a full navigation (#252).
+            <a
+              key={link.href}
+              href={link.href}
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-edge bg-bg px-4 text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {link.title}
+              <ArrowRight size={18} strokeWidth={2} aria-hidden />
+            </a>
+          ))}
+        </div>
+      ) : null}
       {working ? (
         <p className="flex items-center gap-2 text-[15px] text-muted">
           <LoaderCircle size={20} strokeWidth={2} className="animate-spin motion-reduce:animate-none" aria-hidden />
