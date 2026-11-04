@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 44b6590
+verified: 2026-11-04 at 029a96c
 ---
 # Capability 2: an agent for every user
 
@@ -266,9 +266,8 @@ reverse.
    `parentAsker` takes the session the parent endpoints share and a school
    where the parent has a confirmed child (`memory_side_open`), and the
    parent's briefing (`parentBriefing`) gives Rahat the school, today, the
-   parent's rules and their children there with their Sections. Parents get
-   no tools until their own pull request (15), so Rahat says plainly what it
-   cannot see yet.
+   parent's rules and their children there with their Sections. Their reads
+   came with their own pull request (15, below).
 6. **The panel** with the current chat. **Built**: "Continue" under an
    answer in the bar moves the chat into a panel on the right, beside the
    page, which narrows to make room (`components/app/AskRahat.tsx`), so a
@@ -337,7 +336,29 @@ reverse.
 9. to 15. **The jobs, flow by flow**, two lanes where no files are shared:
    the register and the diary; marks (decision 15; the race runs after it);
    notices (decision 16); the office; School set-up in two parts of 30;
-   parents' reads and diary. **The register is built** (9), beside the
+   parents' reads and diary. **Parents' reads are built** (15, first part,
+   in a lane of its own beside the office): nine tools in
+   `lib/agent/tools/parents.ts`, each through the database function the
+   parent's own page reads with (`parent_child_results`,
+   `parent_child_attendance`, `parent_child_remarks`,
+   `parent_child_documents`, `child_record`, `parent_notices`,
+   `parent_child_calendar`, `parent_welcome_guides`, `my_memory_list`), under
+   the parent's own session, handing on the same fields the parent endpoints
+   hand on and keeping to the parent's children at the chat's school:
+   `child_results` (the tests shared with the family, "35 out of 50", the
+   class average once five marks are in; "maths" finds Mathematics),
+   `child_attendance` (a day, or a stretch of up to a year, in the
+   register's own words), `child_remarks` (by meeting), `child_documents`,
+   `child_details`, `family_notices` (each with which of the family's own
+   presses it waits for, Done, I know or Reply, and where it is),
+   `family_calendar`, `welcome_guide` and `my_notes`. A child is named as the
+   parent says it ("Aarav", "Aarav's"); with one child here none needs
+   naming, and a name that fits none of theirs reads nothing. "How did Aarav
+   do in his maths test?" now reads his shared result rather than offering
+   to "look again" (#564): Rahat's rules say a second look reads the same
+   records, so it never offers one, and a parent's rules say that nothing
+   shared yet is never "none". No database change. The task bank gains the
+   parents' tasks. **The register is built** (9), beside the
    diary's card of 8: three tools in `lib/agent/tools/register.ts`, under
    the person's own sign-in. `section_attendance` reads one Section over a
    day (each child's mark or "not marked yet", with the totals) or a stretch

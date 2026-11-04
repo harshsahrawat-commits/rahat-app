@@ -1,0 +1,331 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ChildPlace } from "@/lib/calendar/parent";
+import type { FamilyNotice } from "@/lib/notices/parent-items";
+import type { ResultRow } from "@/lib/parent/results";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import type { ServerSupabase } from "./context";
+import { findChild, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
+import { TOOL_NAME, type AnyRahatTool } from "./shape";
+
+const AARAV: ParentChild = { id: "s-aarav", name: "Aarav Mehta", section: "3-A" };
+const RIYA: ParentChild = { id: "s-riya", name: "Riya Mehta", section: "5-B" };
+const SCHOOL = "school-dev";
+
+const context = (children: ParentChild[] = [AARAV]): ParentToolContext => ({ db: {} as ServerSupabase, schoolId: SCHOOL, today: "2026-11-04", children: async () => children });
+
+const test = (over: Partial<ResultRow> = {}): ResultRow => ({
+  testId: "t1",
+  name: "Sample test 1",
+  subject: "Mathematics",
+  component: null,
+  conductedOn: "2026-10-28",
+  maxMarks: 50,
+  obtainedMarks: 35,
+  absent: false,
+  classAverage: null,
+  firstSharedAt: "2026-10-30T06:00:00Z",
+  correctedAt: null,
+  session: "2026-27",
+  term: "Term I",
+  ...over,
+});
+
+const notice = (over: Partial<FamilyNotice> = {}): FamilyNotice => ({
+  id: "n1",
+  schoolId: SCHOOL,
+  title: "Trip forms",
+  body: "Please send the signed trip form.",
+  senderName: "Mrs Sunita Sharma",
+  audienceLabel: "Parents of 3-A",
+  sentAt: "2026-11-02T05:00:00Z",
+  dueOn: "2026-11-06",
+  leadDays: 1,
+  level: "waiting",
+  withdrawnAt: null,
+  children: [{ id: AARAV.id, name: AARAV.name }],
+  doneAt: null,
+  asksReply: false,
+  repliesCloseOn: null,
+  reply: null,
+  ...over,
+});
+
+const place = (days: ChildPlace["calendar"]["days"], over: Partial<ChildPlace> = {}): ChildPlace => ({
+  from: "2026-04-01",
+  to: "2027-03-31",
+  sessionStarts: "2026-04-01",
+  sessionEnds: "2027-03-31",
+  calendar: { saturdays: "second_fourth_off", classSaturdays: new Map(), days },
+  ...over,
+});
+
+function reads(over: Partial<ParentReads> = {}): ParentReads {
+  return {
+    details: vi.fn(async () => ({ admissionNo: "A-101", dateOfBirth: "2018-05-14", fatherName: "Rohit Mehta", motherName: null })),
+    attendance: vi.fn(async () => []),
+    results: vi.fn(async () => []),
+    remarks: vi.fn(async () => []),
+    documents: vi.fn(async () => []),
+    notices: vi.fn(async () => []),
+    places: vi.fn(async () => []),
+    guide: vi.fn(async () => null),
+    notes: vi.fn(async () => []),
+    ...over,
+  };
+}
+
+const tool = (name: string, r: ParentReads = reads(), ctx: ParentToolContext = context()): AnyRahatTool => parentTools(ctx, r).find((t) => t.name === name)!;
+const run = (t: AnyRahatTool, input: unknown) => t.run(t.input.parse(input), undefined);
+
+describe("the parent's tools", () => {
+  it("are named once each, in name order, and only read", () => {
+    const tools = parentTools(context(), reads());
+    const names = tools.map((t) => t.name);
+    expect(names).toEqual(["child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
+    for (const t of tools) {
+      expect(t.name).toMatch(TOOL_NAME);
+      expect(t.does).toBe("read");
+      expect(t.description).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
+    }
+  });
+});
+
+describe("which child the parent means", () => {
+  it("takes the one child when none is named, and asks which when there are two", () => {
+    expect(findChild([AARAV], null)).toEqual({ child: AARAV });
+    const which = findChild([AARAV, RIYA], null);
+    expect(which).toMatchObject({ line: "Which child?", output: { children: ["Aarav Mehta (3-A)", "Riya Mehta (5-B)"] } });
+  });
+
+  it("matches a first name, a full name or a possessive, in any case", () => {
+    expect(findChild([AARAV, RIYA], "Aarav")).toEqual({ child: AARAV });
+    expect(findChild([AARAV, RIYA], "riya mehta")).toEqual({ child: RIYA });
+    expect(findChild([AARAV, RIYA], "Aarav's")).toEqual({ child: AARAV });
+  });
+
+  it("asks which when two fit, and names the children when none does", () => {
+    expect(findChild([AARAV, RIYA], "Mehta")).toMatchObject({ line: "Which child?" });
+    expect(findChild([AARAV, RIYA], "Kabir")).toMatchObject({ line: "No such child", output: { children: ["Aarav Mehta (3-A)", "Riya Mehta (5-B)"] } });
+  });
+
+  it("never reads about a child who is not the parent's", async () => {
+    const r = reads();
+    const out = await run(tool("child_results", r, context([AARAV, RIYA])), { child: "Kabir", subject: null });
+    expect(out.line).toBe("No such child");
+    expect(r.results).not.toHaveBeenCalled();
+  });
+});
+
+describe("child_results", () => {
+  it("reads the shared tests, as the child's page shows them (#564)", async () => {
+    const r = reads({ results: vi.fn(async () => [test({ classAverage: 31.5 }), test({ testId: "t0", name: "Unit test 1", subject: "English", obtainedMarks: null, absent: true, maxMarks: 25, conductedOn: null })]) });
+    const out = await run(tool("child_results", r), { child: "Aarav", subject: null });
+    expect(r.results).toHaveBeenCalledWith(expect.anything(), "s-aarav");
+    expect(out.output).toMatchObject({
+      child: "Aarav Mehta",
+      shared: 2,
+      tests: [
+        { test: "Sample test 1", subject: "Mathematics", on: "Wednesday, 28 October 2026", mark: "35 out of 50 (70%)", classAverage: "31.5 out of 50", session: "2026-27", term: "Term I" },
+        { test: "Unit test 1", subject: "English", on: null, mark: "Absent", classAverage: "Shown once five children have a mark" },
+      ],
+      subjects: ["English", "Mathematics"],
+      onTheirPage: "Aarav Mehta's page, under Results",
+    });
+  });
+
+  it("reads one subject, and names the subjects when it has none", async () => {
+    const r = reads({ results: vi.fn(async () => [test(), test({ testId: "t2", subject: "English" })]) });
+    const maths = await run(tool("child_results", r), { child: null, subject: "maths" });
+    expect((maths.output as { tests: unknown[] }).tests).toHaveLength(1);
+    const hindi = await run(tool("child_results", r), { child: null, subject: "Hindi" });
+    expect(hindi.output).toMatchObject({ subjects: ["English", "Mathematics"] });
+    expect(hindi.line).toBe("No such subject");
+  });
+
+  it("fits a subject as parents name it", () => {
+    expect(subjectFits("Mathematics", "maths")).toBe(true);
+    expect(subjectFits("Mathematics", "Math")).toBe(true);
+    expect(subjectFits("English", "eng")).toBe(true);
+    expect(subjectFits("Hindi", "Mathematics")).toBe(false);
+    expect(subjectFits("Science", "s")).toBe(true);
+    expect(subjectFits("English", "es")).toBe(false);
+  });
+
+  it("says the school has not shared any yet, never that there are none", async () => {
+    const out = await run(tool("child_results"), { child: null, subject: null });
+    expect(JSON.stringify(out.output)).toContain("has not shared any of Aarav Mehta's results yet");
+  });
+
+  it(`lists the newest ${TESTS_SHOWN}`, async () => {
+    const many = Array.from({ length: TESTS_SHOWN + 5 }, (_, i) => test({ testId: `t${i}`, name: `Test ${i}` }));
+    const out = await run(tool("child_results", reads({ results: vi.fn(async () => many) })), { child: null, subject: null });
+    expect((out.output as { tests: unknown[] }).tests).toHaveLength(TESTS_SHOWN);
+    expect(out.output).toMatchObject({ shared: TESTS_SHOWN + 5, note: `Only the newest ${TESTS_SHOWN} are listed.` });
+  });
+});
+
+describe("child_attendance", () => {
+  const year = {
+    year: "2026-27",
+    days: [
+      { day: "2026-11-04", status: "present" as const },
+      { day: "2026-11-03", status: "absent" as const },
+      { day: "2026-10-12", status: "medical_leave" as const },
+      { day: "2026-10-09", status: "absent" as const },
+      { day: "2026-04-02", status: "present" as const },
+    ],
+  };
+  const r = () => reads({ attendance: vi.fn(async () => [year]) });
+
+  it("answers one day with the register's own words", async () => {
+    const today = await run(tool("child_attendance", r()), { child: null, from: "2026-11-04", to: "2026-11-04" });
+    expect(today.output).toMatchObject({ child: "Aarav Mehta", date: "Wednesday, 4 November 2026", mark: "In school" });
+    const unmarked = await run(tool("child_attendance", r()), { child: null, from: "2026-11-01", to: "2026-11-01" });
+    expect(unmarked.output).toMatchObject({ mark: "Not marked" });
+  });
+
+  it("counts a stretch and lists the days away, the earliest first", async () => {
+    const out = await run(tool("child_attendance", r()), { child: null, from: "2026-10-01", to: "2026-11-04" });
+    expect(out.output).toMatchObject({
+      daysMarked: 4,
+      inSchool: 1,
+      absent: 2,
+      medicalLeave: 1,
+      approvedLeave: 0,
+      daysAway: [
+        { date: "Friday, 9 October 2026", mark: "Absent" },
+        { date: "Monday, 12 October 2026", mark: "Medical leave" },
+        { date: "Tuesday, 3 November 2026", mark: "Absent" },
+      ],
+    });
+  });
+
+  it("reads the school year so far when no dates are given", async () => {
+    const out = await run(tool("child_attendance", r()), { child: null, from: null, to: null });
+    expect(out.output).toMatchObject({ from: "Thursday, 2 April 2026", to: "Wednesday, 4 November 2026", daysMarked: 5 });
+  });
+
+  it("refuses dates the wrong way round or a stretch over a year", async () => {
+    expect((await run(tool("child_attendance", r()), { child: null, from: "2026-11-04", to: "2026-11-01" })).line).toBe("Dates the wrong way round");
+    expect((await run(tool("child_attendance", r()), { child: null, from: "2025-01-01", to: "2026-11-04" })).line).toBe("Too many days");
+  });
+});
+
+describe("child_remarks, child_documents and child_details", () => {
+  it("reads the remarks by meeting, the child as a whole first", async () => {
+    const r = reads({
+      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive." }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions." }] }]),
+    });
+    const out = await run(tool("child_remarks", r), { child: null });
+    expect(out.output).toMatchObject({
+      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma" }, { about: "Mathematics", by: "Mr Rao" }] }],
+    });
+    expect(JSON.stringify((await run(tool("child_remarks"), { child: null })).output)).toContain("No remarks about Aarav Mehta have been shared yet");
+  });
+
+  it("reads the documents, with which copy a correction replaced", async () => {
+    const r = reads({
+      documents: vi.fn(async () => [
+        { id: "d2", kind: "report_card", number: "DPS/RC/0002", title: "Report card, Term I", issuedOn: "2026-11-02", shownAt: "2026-11-02T10:00:00Z", replaces: "DPS/RC/0001", replacedBy: null, term: "Term I" },
+        { id: "d1", kind: "report_card", number: "DPS/RC/0001", title: "Report card, Term I", issuedOn: "2026-10-30", shownAt: "2026-10-30T10:00:00Z", replaces: null, replacedBy: "DPS/RC/0002", term: "Term I" },
+      ]),
+    });
+    const out = await run(tool("child_documents", r), { child: null });
+    expect(out.output).toMatchObject({ documents: [{ number: "DPS/RC/0002", corrects: "DPS/RC/0001" }, { number: "DPS/RC/0001", replacedBy: "DPS/RC/0002" }] });
+  });
+
+  it("reads the child's details, saying what is not recorded", async () => {
+    const out = await run(tool("child_details"), { child: "Aarav" });
+    expect(out.output).toMatchObject({ section: "3-A", admissionNumber: "A-101", dateOfBirth: "Monday, 14 May 2018", fatherName: "Rohit Mehta", motherName: "Not recorded" });
+  });
+});
+
+describe("family_notices", () => {
+  it("says which of the family's own presses a notice waits for, and where", async () => {
+    expect(noticeState(notice(), "2026-11-04")).toEqual({ state: "Waiting for your family's Done", waitsFor: "Done" });
+    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Waiting for your family's I know", waitsFor: "I know" });
+    expect(noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-07" }), "2026-11-04")).toMatchObject({ waitsFor: "Reply" });
+    expect(noticeState(notice({ doneAt: "2026-11-03T08:00:00Z" }), "2026-11-04")).toEqual({ state: "Done on Tuesday, 3 November 2026", waitsFor: null });
+    expect(noticeState(notice({ level: "information" }), "2026-11-04")).toEqual({ state: "For information", waitsFor: null });
+    expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", body: null }), "2026-11-04").waitsFor).toBeNull();
+  });
+
+  it("reads the notices, only those still waiting when asked, and one child's", async () => {
+    const all = [notice(), notice({ id: "n2", title: "Holiday", level: "information", children: [{ id: RIYA.id, name: RIYA.name }] })];
+    const r = reads({ notices: vi.fn(async () => all) });
+    const ctx = context([AARAV, RIYA]);
+    const every = await run(tool("family_notices", r, ctx), { child: null, waiting: false });
+    expect((every.output as { notices: unknown[] }).notices).toHaveLength(2);
+    expect(r.notices).toHaveBeenCalledWith(expect.anything(), SCHOOL, [AARAV, RIYA]);
+    const waiting = await run(tool("family_notices", r, ctx), { child: null, waiting: true });
+    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Done, on the notice's own page under Notices" }] });
+    const riya = await run(tool("family_notices", r, ctx), { child: "Riya", waiting: false });
+    expect(riya.output).toMatchObject({ notices: [{ title: "Holiday", state: "For information" }] });
+    const none = await run(tool("family_notices", reads(), ctx), { child: null, waiting: true });
+    expect(none.output).toMatchObject({ notices: [], note: "Nothing is waiting for the family." });
+  });
+
+  it("keeps to the notices of this school's children", async () => {
+    const row = (school: string, student: string) => ({
+      notice_id: `n-${school}`, school_id: school, student_id: student, audience_label: "Parents of 3-A", sender_name: "Mrs Sharma", title: "T", body: "B",
+      sent_at: "2026-11-02T05:00:00Z", due_on: null, lead_days: null, level: "information", asks_reply: false, replies_close_on: null, withdrawn_at: null, done_at: null, reply_text: null, replied_at: null,
+    });
+    const db = createMockSupabase({ responses: { "rpc.parent_notices": { data: [row(SCHOOL, AARAV.id), row("school-other", "s-kabir")], error: null } } });
+    const got = await REAL_PARENT_READS.notices(db as never, SCHOOL, [AARAV]);
+    expect(got.map((n) => n.id)).toEqual([`n-${SCHOOL}`]);
+  });
+});
+
+describe("family_calendar", () => {
+  const diwali = { id: "d1", kind: "closed" as const, name: "Diwali break", startsOn: "2026-11-09", endsOn: "2026-11-11", wholeSchool: true, classLevelIds: [], marksDueOn: null, createdAt: "" };
+  const ptm = { id: "d2", kind: "ptm" as const, name: "PTM", startsOn: "2026-11-14", endsOn: "2026-11-14", wholeSchool: true, classLevelIds: [], marksDueOn: null, createdAt: "" };
+
+  it("lists what is on and the days closed, for which child, without Sundays", async () => {
+    const r = reads({ places: vi.fn(async (_db, id: string) => (id === AARAV.id ? [place([diwali, ptm])] : [place([diwali])])) });
+    const out = await run(tool("family_calendar", r, context([AARAV, RIYA])), { from: "2026-11-08", to: "2026-11-15" });
+    expect(out.output).toMatchObject({
+      entries: [
+        { kind: "Holiday or break", name: "Diwali break", for: ["Aarav Mehta", "Riya Mehta"] },
+        { kind: "PTM", name: "PTM", for: ["Aarav Mehta"] },
+      ],
+      closedDays: [
+        { date: "Monday, 9 November 2026", why: "Diwali break", for: ["Aarav Mehta", "Riya Mehta"] },
+        { date: "Tuesday, 10 November 2026", why: "Diwali break" },
+        { date: "Wednesday, 11 November 2026", why: "Diwali break" },
+        { date: "Saturday, 14 November 2026", why: "Second Saturday" },
+      ],
+    });
+    expect(JSON.stringify((out.output as { closedDays: unknown }).closedDays)).not.toContain("Sunday");
+  });
+
+  it("refuses more than two months at once", async () => {
+    expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2027-02-01" })).line).toBe("Too many days");
+  });
+});
+
+describe("welcome_guide and my_notes", () => {
+  it("says the school has not written its guide yet, and still names each child's Class teacher", async () => {
+    const r = reads({ guide: vi.fn(async () => ({ text: null, children: [{ id: AARAV.id, className: "Class 3", section: "3-A", classTeacher: "Mrs Sunita Sharma", bookList: false }, { id: "s-kabir", className: "Class 1", section: "1-A", classTeacher: "X", bookList: false }] })) });
+    const out = await run(tool("welcome_guide", r), {});
+    expect(out.output).toMatchObject({ guide: null, children: [{ child: "Aarav Mehta", classTeacher: "Mrs Sunita Sharma", bookList: "Not uploaded yet" }] });
+    expect(JSON.stringify(out.output)).not.toContain("s-kabir");
+  });
+
+  it("reads the guide's words", async () => {
+    const r = reads({ guide: vi.fn(async () => ({ text: { timings: "8 am to 2 pm", firstDay: "Come by 7:45", uniform: "White shirt", contacts: "Office 011-1234", updatedAt: "2026-10-01T05:00:00Z" }, children: [] })) });
+    expect((await run(tool("welcome_guide", r), {})).output).toMatchObject({ guide: { timings: "8 am to 2 pm", updatedOn: "Thursday, 1 October 2026" } });
+  });
+
+  it("reads the parent's own notes, one child's when named", async () => {
+    const r = reads({
+      notes: vi.fn(async () => [
+        { body: "Aarav needs new shoes", kind: "note", aboutOn: "2026-11-02", childId: AARAV.id, childName: "Aarav Mehta", childMasked: false, closedFrom: null },
+        { body: "Call after 6 pm", kind: "preference", aboutOn: "2026-10-20", childId: null, childName: null, childMasked: false, closedFrom: "2026-11-01" },
+      ]),
+    });
+    const all = await run(tool("my_notes", r), { child: null });
+    expect(all.output).toMatchObject({ notes: [{ kind: "A note", about: "Aarav Mehta" }, { kind: "A preference", about: "No child", noLongerTrueFrom: "Sunday, 1 November 2026" }] });
+    const aarav = await run(tool("my_notes", r), { child: "Aarav" });
+    expect((aarav.output as { notes: unknown[] }).notes).toHaveLength(1);
+  });
+});

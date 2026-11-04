@@ -3,13 +3,15 @@ import { changeSpec } from "./changes";
 import { TASK_BANK } from "./task-bank";
 import { staffTools } from "./tools";
 import type { ServerSupabase } from "./tools/context";
+import { parentTools } from "./tools/parents";
 
 vi.mock("@/app/actions/memory", () => ({ saveMemoryEntry: vi.fn(), forgetMemoryEntry: vi.fn() }));
 vi.mock("@/app/actions/attendance", () => ({ markAttendance: vi.fn(), takeBackAttendanceMark: vi.fn() }));
 
 /** The race's task bank stays true to the tools and changes Rahat has. */
 describe("the task bank", () => {
-  const tools = new Set(staffTools({ db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] } }).map((t) => t.name));
+  const staff = new Set(staffTools({ db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] } }).map((t) => t.name));
+  const parent = new Set(parentTools({ db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", children: async () => [] }).map((t) => t.name));
 
   it("names each task once, with words to ask", () => {
     const ids = TASK_BANK.map((t) => t.id);
@@ -22,6 +24,8 @@ describe("the task bank", () => {
 
   it("expects only tools Rahat offers and cards it can carry out", () => {
     for (const t of TASK_BANK) {
+      // A parent's question is offered the parent's reads, everyone else's the staff tools.
+      const tools = t.who === "parent" ? parent : staff;
       for (const read of t.reads) expect(tools.has(read), `${t.id}: ${read}`).toBe(true);
       if (t.card) {
         expect(tools.has(t.card.tool), `${t.id}: ${t.card.tool}`).toBe(true);
