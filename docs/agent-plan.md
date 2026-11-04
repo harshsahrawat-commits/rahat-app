@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 602383e
+verified: 2026-11-04 at 86c58a4
 ---
 # Capability 2: an agent for every user
 
@@ -390,8 +390,11 @@ reverse.
    the groups the person may write to (`notice_audiences`, a child by
    `notice_children`, "which Aarav?" when two fit) and how many it reaches
    today (`notice_reach`), any deadline, Urgent, and a reply asked of one
-   child's parents. Edit opens the title, the words in a box of several lines
-   and the deadline. Approve sends it through `sendNotice()`, keyed by the
+   child's parents. Rahat ticks Urgent by the notices page's own rule
+   ("they must know it or act on it today or tomorrow"). Edit opens the
+   title, the words in a box of several lines, the deadline and Urgent as a
+   tick box, so the sender can untick it before sending. Approve sends it
+   through `sendNotice()`, keyed by the
    card so a second press sends nothing more
    (`lib/agent/changes/notices-run.ts`). A sent notice cannot be called back
    (decision 2), so the card says so before the tap and has no Undo; the

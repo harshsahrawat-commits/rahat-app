@@ -20,8 +20,12 @@ import type { z } from "zod";
 export type ChangeField = {
   key: string;
   label: string;
-  /** A choice is one of its options; a number is typed as digits and written as a number; long text gets a box of several lines (a notice's words). */
-  kind: "text" | "long" | "date" | "choice" | "number";
+  /**
+   * A choice is one of its options; a number is typed as digits and written
+   * as a number; long text gets a box of several lines (a notice's words); a
+   * check is a tick box, written as true when ticked (a notice's Urgent).
+   */
+  kind: "text" | "long" | "date" | "choice" | "number" | "check";
   /** An empty optional field is written as null. */
   optional?: boolean;
   /** A line under the field. */
@@ -77,11 +81,15 @@ function writeAt(version: Record<string, unknown>, key: string, value: unknown):
   if (at !== null && typeof at === "object") (at as Record<string, unknown>)[path[path.length - 1]!] = value;
 }
 
-/** The proposal's fields as Edit shows them: each as text, an empty one as "". */
+/** What a ticked check box holds in Edit's draft; an unticked one holds "". */
+export const TICKED = "yes";
+
+/** The proposal's fields as Edit shows them: each as text, an empty one as "", a check as TICKED or "". */
 export function draftFrom(spec: AnyChangeSpec, proposal: Record<string, unknown>): Record<string, string> {
   return Object.fromEntries(
     fieldsOf(spec, proposal).map((f) => {
       const v = valueAt(proposal, f.key);
+      if (f.kind === "check") return [f.key, v === true ? TICKED : ""];
       return [f.key, typeof v === "string" ? v : typeof v === "number" ? String(v) : ""];
     }),
   );
@@ -92,12 +100,17 @@ const DIGITS = /^\d+(\.\d+)?$/;
 /**
  * The version an edit makes, checked: the proposal with Edit's fields put
  * back (an empty optional one as null, digits in a number field as a
- * number), or null when it is not one the change can carry out.
+ * number, a check as whether it is ticked), or null when it is not one the
+ * change can carry out.
  */
 export function editedVersion(spec: AnyChangeSpec, proposal: Record<string, unknown>, draft: Record<string, string>): Record<string, unknown> | null {
   const version = structuredClone(proposal);
   for (const f of fieldsOf(spec, proposal)) {
     const typed = (draft[f.key] ?? "").trim();
+    if (f.kind === "check") {
+      writeAt(version, f.key, typed === TICKED);
+      continue;
+    }
     writeAt(version, f.key, typed === "" && f.optional ? null : f.kind === "number" && DIGITS.test(typed) ? Number(typed) : typed);
   }
   const checked = spec.schema.safeParse(version);

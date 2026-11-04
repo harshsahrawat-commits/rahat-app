@@ -33,7 +33,7 @@
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { CARD_WORDS, furtherAlong, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
-import { changeSpec, draftFrom, editedVersion, fieldsOf } from "@/lib/agent/changes";
+import { changeSpec, draftFrom, editedVersion, fieldsOf, TICKED } from "@/lib/agent/changes";
 import { useRefreshPage } from "./use-refresh-page";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
@@ -178,7 +178,28 @@ export function CardView({ card: given }: { card: ShownCard }) {
       {editing && spec ? (
         <div className="flex flex-col gap-4 px-4 py-3">
           {/* Each box has an id of its own, never the heading's, even for a field called "title" (#570). */}
-          {fields.map((f) => (
+          {fields.map((f) =>
+            f.kind === "check" ? (
+              // A tick box, as "Write a notice" draws Urgent: the box, then its label and hint.
+              <label key={f.key} className="flex cursor-pointer items-start gap-3">
+                <input
+                  id={`${ids}-field-${f.key}`}
+                  type="checkbox"
+                  checked={draft[f.key] === TICKED}
+                  onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.checked ? TICKED : "" }))}
+                  aria-describedby={f.hint ? `${ids}-field-${f.key}-hint` : undefined}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+                />
+                <span>
+                  <span className="block text-[15px] font-medium">{f.label}</span>
+                  {f.hint ? (
+                    <span id={`${ids}-field-${f.key}-hint`} className="mt-0.5 block text-[15px] text-muted">
+                      {f.hint}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            ) : (
             <div key={f.key} className="flex flex-col gap-1">
               <label htmlFor={`${ids}-field-${f.key}`} className="text-[15px] font-medium">
                 {f.label}
@@ -223,7 +244,8 @@ export function CardView({ card: given }: { card: ShownCard }) {
                 </p>
               ) : null}
             </div>
-          ))}
+            ),
+          )}
         </div>
       ) : (
         <ul className="flex flex-col">
