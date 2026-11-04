@@ -90,3 +90,12 @@ describe("app/[school]/layout — habits' recorder", () => {
     expect(layout).toMatch(/<VisitRecorder schoolId=\{found\.id\} \/>/);
   });
 });
+
+describe("app/[school]/layout — the Ask Rahat box", () => {
+  it("draws the box across the top of the page, above it in the main column, only after the check that the person is staff here", () => {
+    const check = layout.indexOf("if (!found)");
+    const box = layout.indexOf("<AskRahat");
+    expect(box).toBeGreaterThan(check);
+    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?<AskRahat ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\} \/>\s*\{children\}/);
+  });
+});

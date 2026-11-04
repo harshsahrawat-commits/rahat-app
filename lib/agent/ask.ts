@@ -1,7 +1,7 @@
 /**
  * The socket wired to the real records, briefing and vendors, for a question
- * asked inside a member of staff's visit. The Rahat bar's route (pull
- * request 5) calls staffAsker and then ask(input, deps).
+ * asked inside a member of staff's visit. The Rahat bar's route
+ * (app/api/rahat/route.ts) calls staffAsker and then ask(input, deps).
  *
  * Who is asking comes from the person's sign-in, re-read here (AGENTS.md,
  * "Server actions re-fetch the user"), and the school from the address; the

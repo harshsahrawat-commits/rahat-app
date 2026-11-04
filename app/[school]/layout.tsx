@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import AskRahat from "@/components/app/AskRahat";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
 import SideMenu from "@/components/app/SideMenu";
@@ -216,6 +217,11 @@ export default async function SchoolLayout({
         information={information}
       />
       <main id="main" className="min-w-0 flex-1">
+        {/* The Ask Rahat box across the top of every page, and ⌘K or
+            Ctrl+K (the owner's answer 7 b; components/app/AskRahat.tsx).
+            Only here, after the check that the person is staff of this
+            school; the route checks again before Rahat reads anything. */}
+        <AskRahat ask={{ endpoint: "/api/rahat", body: { school } }} />
         {children}
       </main>
       {/* Habits' recorder: which screen this member of staff opened, once it

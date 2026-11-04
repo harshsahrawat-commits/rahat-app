@@ -27,6 +27,7 @@
 import type { ModelMessage, SystemModelMessage } from "ai";
 import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
+import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import type { Adapter, Provider } from "./adapters";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
@@ -35,13 +36,9 @@ import type { Owner, RunRecords, RunStart, StoredMessage, StoredStep } from "./r
 import { firstPick, laterPick, type Router } from "./router";
 import type { AnyRahatTool } from "./tools";
 
-export const CANT_ANSWER = "Rahat can't answer right now. Everything else works.";
-export const STOPPED = "This took longer than it should, so Rahat stopped. Try asking in smaller steps.";
-/** A question a Haiku chat cannot take (the plan: "Rahat suggests a new chat"). */
-export const NEW_CHAT = "Rahat needs a new chat for this one. Ask it again in a new chat.";
-
-/** The longest question a person can type (`rahat_messages`, a person's body). */
-export const MAX_WORDS = 4000;
+// The lines a person reads from the socket, and the longest question, live
+// with the bar's other words, which the browser reads too (bar-words.ts).
+export { CANT_ANSWER, MAX_WORDS, NEW_CHAT, STOPPED } from "./bar-words";
 
 /** A tool's output is cut to this many characters when kept for the replay. */
 export const KEPT_OUTPUT = 4000;
