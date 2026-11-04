@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 89ae22f
+verified: 2026-11-04 at be39445
 ---
 # Capability 2: an agent for every user
 
@@ -229,6 +229,16 @@ reverse.
    `router-bank.ts`; `npm run test:jev:router` sends them to JEV, by hand
    and with the owner's yes, as it costs a little.
 4. **The tool registry and the shared reads**; going to a page with no model.
+   **The registry and the first shared reads are built** (`lib/agent/tools/`):
+   one file per flow, each giving its tools for one question; every member of
+   staff is offered the same tools in name order, so a school's questions
+   share one cached start, and each tool runs under the person's own sign-in.
+   The shared reads call the screens' own reads: `find_child` (by name or
+   admission number, with where each child is today, so Rahat can ask "which
+   Aarav?"), `section_children` (a Section's children in roll order; a
+   Section the school does not have is answered with the ones it has) and
+   `school_calendar` (what is on between two dates and the closed days with
+   why). `staffAsker` hands them to the socket. Going to a page is next.
 5. **The box** across the top of every page, the key and the bar, staff and
    parents.
 6. **The panel** with the current chat.

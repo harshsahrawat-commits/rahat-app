@@ -34,8 +34,8 @@ const IDS_PER_READ = 50;
 
 type SectionNames = { name: string | null; class_levels: { name: string; short_name: string } | null } | null;
 
-/** What these reads need of the person: their sign-in and school. The admin's report card page searches children too (app/actions/setup-card-fill.ts). */
-type Reader = Pick<StaffActor, "supabase" | "schoolId">;
+/** What these reads need of the person: their sign-in and school. The admin's report card page searches children too (app/actions/setup-card-fill.ts), and so does Rahat (lib/agent/tools/children.ts). */
+export type Reader = Pick<StaffActor, "supabase" | "schoolId">;
 
 const labelOf = (s: SectionNames) =>
   s?.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : null;
@@ -133,8 +133,8 @@ export async function readOverview(actor: StaffActor, today: string): Promise<Ov
 
 export type SectionChild = { id: string; name: string; admissionNo: string | null; rollNo: string | null };
 
-/** The children in one Section today, in roll order. */
-export async function readSectionChildren(actor: StaffActor, sectionId: string, today: string): Promise<SectionChild[]> {
+/** The children in one Section today, in roll order. Rahat's own tools read it too (lib/agent/tools/children.ts). */
+export async function readSectionChildren(actor: Reader, sectionId: string, today: string): Promise<SectionChild[]> {
   const { supabase, schoolId } = actor;
   const rows = await allRows((from, to) =>
     supabase

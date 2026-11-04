@@ -1,0 +1,38 @@
+/**
+ * Rahat's tool registry (the agent plan, "The tools"; pull request 4 of the
+ * Rahat bar): one file per flow beside this one, each a function that takes
+ * the person's context for one question and gives its tools.
+ *
+ * Every member of staff is offered the same tools, in the same order, by
+ * name: the tools come first in what the model reads, so one list lets every
+ * question of a school start from the same cached prefix (the model and
+ * price recommendation of 4 November 2026). What a person may see is not
+ * decided here: each tool runs under the person's own sign-in, and the
+ * database answers exactly as it does for their screens.
+ *
+ * The descriptions say "Class" and "Section"; the school's briefing names the
+ * school's own words, and Rahat answers in those (briefing.ts, RAHAT_RULES).
+ * So the list is the same for every school too.
+ *
+ * Shared reads come first (children, the calendar); each job's tools come
+ * with its flow (the register and the diary, marks, notices, the office,
+ * School set-up, parents: pull requests 9 to 15).
+ */
+
+import { calendarTools } from "./calendar";
+import { childrenTools } from "./children";
+import type { StaffToolContext } from "./context";
+import { TOOL_NAME, type AnyRahatTool } from "./shape";
+
+export { staffToolContext, type StaffToolContext } from "./context";
+export * from "./shape";
+
+/** Every tool a member of staff's question is offered, by name. */
+export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const [i, t] of tools.entries()) {
+    if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
+    if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);
+  }
+  return tools;
+}

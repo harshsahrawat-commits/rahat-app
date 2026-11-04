@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-04 at 89ae22f
+verified: 2026-11-04 at be39445
 ---
 # Choosing how Rahat uses AI
 
@@ -46,8 +46,8 @@ This document does not replace either.
   [agent plan](agent-plan.md), agreed on 16 October 2026; its memory,
   learning and proactive behaviour are in the agents plan. Built so far:
   Rahat's records (`20261104120000_rahat_records.sql`), the loop behind
-  Rahat's socket and its router (`lib/agent/`), which nothing calls until the
-  box arrives.
+  Rahat's socket, its router and the first read-only tools (`lib/agent/`),
+  which nothing calls until the box arrives.
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,
