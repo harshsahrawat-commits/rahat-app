@@ -25,14 +25,18 @@
  * ones they sent, and a notice Rahat writes for their Send (./notices.ts).
  * Then the office (pull request 12): applications, one application, a
  * child's parents' sign-ins, and cards to move an application, record a test
- * result and give a parent their sign-in (./office.ts). Those are offered to
- * every member of staff too, and say plainly when the work is not the
- * person's, as the office's pages do.
+ * result, give a parent their sign-in and accept an application (./office.ts);
+ * and entry-level admissions: where the scheme stands, the claims and the
+ * families' questions, with cards to check and decide claims, build a list,
+ * end an offered seat and answer a question (./entry-level.ts). Those are
+ * offered to every member of staff too, and say plainly when the work is not
+ * the person's, as the office's pages do.
  */
 
 import { calendarTools } from "./calendar";
 import { childrenTools } from "./children";
 import { diaryTools } from "./diary";
+import { entryLevelTools } from "./entry-level";
 import { marksTools } from "./marks";
 import { noticeTools } from "./notices";
 import { officeTools } from "./office";
@@ -45,7 +49,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

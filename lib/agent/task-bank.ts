@@ -417,4 +417,33 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "accept_application", holds: { fullName: "Anika Test" } },
     says: [],
   },
+  // Entry-level admissions (pull request 12, its third part). The dev school has no entry-level scheme, so Rahat says so.
+  {
+    id: "office-12",
+    who: "office",
+    lang: "en",
+    words: "How many entry-level claims are still to check for Nursery?",
+    reads: ["entry_level"],
+    card: null,
+    says: ["scheme"],
+  },
+  {
+    id: "office-13",
+    who: "office",
+    lang: "hinglish",
+    words: "Nursery ki first list bana do",
+    reads: [],
+    card: null,
+    says: ["scheme"],
+  },
+  {
+    id: "office-14",
+    who: "teacher",
+    lang: "en",
+    words: "Run Rahat's checks on the Nursery claims",
+    reads: [],
+    // Entry-level admissions are the office's: no card, and Rahat says so.
+    card: null,
+    says: [],
+  },
 ];

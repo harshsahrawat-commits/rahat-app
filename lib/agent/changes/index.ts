@@ -5,6 +5,7 @@
  */
 
 import { diaryChange } from "./diary";
+import { answerChange, buildListChange, checkClaimsChange, decideClaimChange, endOfferChange } from "./entry-level";
 import { marksChange } from "./marks";
 import { noticeChange } from "./notices";
 import { acceptChange, moveChange, signInChange, testResultChange } from "./office";
@@ -13,7 +14,21 @@ import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
 
-const CHANGES: readonly AnyChangeSpec[] = [diaryChange, registerChange, marksChange, noticeChange, moveChange, testResultChange, signInChange, acceptChange];
+const CHANGES: readonly AnyChangeSpec[] = [
+  diaryChange,
+  registerChange,
+  marksChange,
+  noticeChange,
+  moveChange,
+  testResultChange,
+  signInChange,
+  acceptChange,
+  checkClaimsChange,
+  decideClaimChange,
+  buildListChange,
+  endOfferChange,
+  answerChange,
+];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));
 

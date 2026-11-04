@@ -15,13 +15,16 @@
  *
  * The actions are handed in, so the tests run without a database. The
  * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts,
- * a notice's in ./notices-run.ts and the office's in ./office-run.ts.
+ * a notice's in ./notices-run.ts, the office's in ./office-run.ts and its
+ * entry-level cards' in ./entry-level-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import { DIARY_TOOL, DiaryEntry, diarySummary } from "./diary";
+import { ANSWER_TOOL, BUILD_LIST_TOOL, CHECK_CLAIMS_TOOL, DECIDE_CLAIM_TOOL, END_OFFER_TOOL } from "./entry-level";
+import { answerRuntime, buildListRuntime, checkClaimsRuntime, decideClaimRuntime, endOfferRuntime } from "./entry-level-run";
 import { MARKS_TOOL } from "./marks";
 import { marksRuntime } from "./marks-run";
 import { NOTICE_TOOL } from "./notices";
@@ -131,5 +134,10 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === TEST_RESULT_TOOL) return testResultRuntime();
   if (tool === SIGN_IN_TOOL) return signInRuntime();
   if (tool === ACCEPT_TOOL) return acceptRuntime();
+  if (tool === CHECK_CLAIMS_TOOL) return checkClaimsRuntime();
+  if (tool === DECIDE_CLAIM_TOOL) return decideClaimRuntime();
+  if (tool === BUILD_LIST_TOOL) return buildListRuntime();
+  if (tool === END_OFFER_TOOL) return endOfferRuntime();
+  if (tool === ANSWER_TOOL) return answerRuntime();
   return null;
 }
