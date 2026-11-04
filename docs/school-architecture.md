@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-04 at fb67078
+verified: 2026-11-04 at f03ebd1
 ---
 
 # How Rahat understands a school
@@ -618,6 +618,15 @@ next Section. A year-end promotion screen is designed but not built yet
   the exam week the test is in (the school calendar's "Marks due by", the
   owner's answer 4a of 30 October 2026), or else a week after the test, moved
   to the next school day when that is a holiday (`lib/marks/sheet.ts`).
+- **Through the Rahat bar** (the bar's pull request 10; the owner's decision
+  1a, 4 November 2026), a teacher types "Unit Test 2 maths 3-A: Aarav 18,
+  Riya 15, Ishaan absent" and approves a card, "Save these marks"; each mark
+  is saved by the mark sheet's own action, so every rule above holds, and only
+  for a test the teacher keeps that is not published. Rahat reads the
+  person's tests and a test's sheet too. Publish, Unpublish and Share stay the
+  teacher's own presses on the test's page, so Rahat never publishes or shares
+  a test. Undo, for 30 minutes, puts each child's mark back as it was (a
+  number, absent, or none), unless anyone has changed one since.
 - **Rahat keeps every release.** Each Publish, Unpublish, Share and Un-share is
   written by the database to `assessment_releases`, with who and when, and never
   changed, so unpublishing no longer loses when parents first saw a test.

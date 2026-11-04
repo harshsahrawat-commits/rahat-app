@@ -1392,6 +1392,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -1969,6 +1979,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -2561,6 +2581,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -3216,6 +3246,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -3845,6 +3885,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -4467,6 +4517,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -5109,6 +5169,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -5804,6 +5874,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -6455,6 +6535,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -6981,6 +7071,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "screen"
     },
     {
@@ -7639,6 +7739,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -8241,6 +8351,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -8876,6 +8996,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -9543,6 +9673,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -10294,6 +10434,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -10902,6 +11052,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -11546,6 +11706,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -12132,6 +12302,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -12732,6 +12912,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -13348,6 +13538,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -13889,6 +14089,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -14423,6 +14633,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -14943,6 +15163,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -15484,6 +15714,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -16070,6 +16310,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -16618,6 +16868,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -17186,6 +17446,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -17701,6 +17971,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -18244,6 +18524,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -18796,6 +19086,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -19181,6 +19481,16 @@
     }
    ],
    "gates": [
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "screen"
+    },
     {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
@@ -19826,6 +20136,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -20331,6 +20651,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -20861,6 +21191,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -21404,6 +21744,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -21944,6 +22294,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -22466,6 +22826,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -22994,6 +23364,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -23516,6 +23896,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -24042,6 +24432,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -24663,6 +25063,16 @@
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
      "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -25183,6 +25593,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -25712,6 +26132,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -26246,6 +26676,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -26761,6 +27201,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -27322,6 +27772,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -27841,6 +28301,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -28336,6 +28806,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -28878,6 +29358,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -29398,6 +29888,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -29945,6 +30445,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -30542,6 +31052,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -31074,6 +31594,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -31599,6 +32129,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -32101,6 +32641,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "screen"
     },
     {
@@ -32680,6 +33230,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -33207,6 +33767,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -33753,6 +34323,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -34270,6 +34850,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -34799,6 +35389,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     }
    ],
@@ -35333,6 +35933,16 @@
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
      "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -35845,6 +36455,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -36420,6 +37040,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -37012,6 +37642,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -37544,6 +38184,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -38112,6 +38762,16 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -38793,6 +39453,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -39414,6 +40084,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:23",
      "from": "layout"
@@ -39941,6 +40621,16 @@
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
      "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -40435,6 +41125,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
@@ -40654,6 +41354,16 @@
     }
    ],
    "gates": [
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "screen"
+    },
     {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
@@ -40897,6 +41607,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
@@ -41120,6 +41840,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
@@ -41340,6 +42070,16 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -41570,6 +42310,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
@@ -41793,6 +42543,16 @@
      "from": "layout"
     },
     {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
+     "from": "layout"
+    },
+    {
      "gate": "schoolBySlug",
      "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
@@ -42010,6 +42770,16 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {
@@ -42262,6 +43032,16 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:158",
+     "from": "layout"
+    },
+    {
+     "gate": "notFound",
+     "at": "lib/agent/tools/marks.ts:199",
      "from": "layout"
     },
     {

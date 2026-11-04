@@ -260,7 +260,7 @@ describe("the registry", () => {
   it("offers every member of staff the same tools, by name, each with a valid name and a description", () => {
     const one = staffTools(context()).map((t) => t.name);
     const other = staffTools(context([])).map((t) => t.name);
-    expect(one).toEqual(["add_to_diary", "find_child", "mark_register", "school_attendance", "school_calendar", "section_attendance", "section_children"]);
+    expect(one).toEqual(["add_to_diary", "find_child", "mark_register", "my_tests", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "test_marks"]);
     expect(other).toEqual(one);
     for (const t of staffTools(context())) {
       expect(t.name).toMatch(TOOL_NAME);
@@ -284,7 +284,7 @@ describe("the registry", () => {
       if (e.type === "end") ends.push(e.outcome);
     }
     expect(ends).toEqual(["unavailable"]);
-    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "find_child", "mark_register", "school_attendance", "school_calendar", "section_attendance", "section_children"]);
+    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "find_child", "mark_register", "my_tests", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "test_marks"]);
     const calendar = body.tools!.find((t) => t.name === "school_calendar")!;
     expect(calendar.input_schema.properties.from.type).toBe("string");
     expect(calendar.input_schema.properties.to.type).toBe("string");

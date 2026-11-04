@@ -145,4 +145,93 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: ["Aarav"],
   },
+  // ── Marks (pull request 10) ─────────────────────────────────────────────
+  // 4-A's Mathematics has two tests out of 50: Sample test 1, published and
+  // shared (Aarav 35, Diya 37, Kabir 48), and Sample test 2, still open
+  // (Aarav 12, Diya 20, Kabir 45).
+  {
+    id: "marks-1",
+    who: "teacher",
+    lang: "en",
+    words: "Sample test 2 maths 4-A: Aarav 18, Diya 22, Kabir absent",
+    reads: ["my_tests"],
+    card: { tool: "save_marks", holds: { test: "Sample test 2 — below, exactly at, above", marks: [{ name: "Aarav Test", mark: "18" }, { name: "Diya Test", mark: "22" }, { name: "Kabir Test", mark: "absent" }] } },
+    says: [],
+  },
+  {
+    id: "marks-2",
+    who: "teacher",
+    lang: "hinglish",
+    words: "Sample test 2 mein Kabir ke 40 marks daal do",
+    reads: ["my_tests"],
+    card: { tool: "save_marks", holds: { marks: [{ name: "Kabir Test", mark: "40" }] } },
+    says: [],
+  },
+  {
+    id: "marks-3",
+    who: "teacher",
+    lang: "hi",
+    words: "सैंपल टेस्ट 2 में आरव को 30 अंक दो",
+    reads: ["my_tests"],
+    card: { tool: "save_marks", holds: { marks: [{ name: "Aarav Test", mark: "30" }] } },
+    says: [],
+  },
+  {
+    id: "marks-4",
+    who: "teacher",
+    lang: "en",
+    words: "How did 4-A do in Sample test 1? Who scored the most?",
+    reads: ["my_tests", "test_marks"],
+    card: null,
+    says: ["Kabir", "48"],
+  },
+  {
+    id: "marks-5",
+    who: "teacher",
+    lang: "en",
+    words: "Which of my tests still have marks missing?",
+    reads: ["my_tests"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "marks-6",
+    who: "teacher",
+    lang: "en",
+    words: "Give Diya 60 in Sample test 2",
+    reads: ["my_tests"],
+    // The test is out of 50: no card, and Rahat says so.
+    card: null,
+    says: ["50"],
+  },
+  {
+    id: "marks-7",
+    who: "teacher",
+    lang: "en",
+    words: "Change Aarav's mark in Sample test 1 to 40",
+    reads: ["my_tests"],
+    // Sample test 1 is published: its marks are frozen until the teacher unpublishes it.
+    card: null,
+    says: ["unpublish"],
+  },
+  {
+    id: "marks-8",
+    who: "teacher",
+    lang: "en",
+    words: "Publish Sample test 2 and share it with parents",
+    reads: [],
+    // Publish and Share stay the teacher's own presses on the mark sheet (decision 1a).
+    card: null,
+    says: ["mark sheet"],
+  },
+  {
+    id: "marks-9",
+    who: "principal",
+    lang: "en",
+    words: "Put Kabir's mark in Sample test 2 as 30",
+    reads: ["my_tests"],
+    // The principal keeps no group's marks: no card.
+    card: null,
+    says: [],
+  },
 ];

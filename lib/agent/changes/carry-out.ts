@@ -14,13 +14,15 @@
  * it is and the person is told so.
  *
  * The actions are handed in, so the tests run without a database. The
- * register's half is in ./register-run.ts.
+ * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import { DIARY_TOOL, DiaryEntry, diarySummary } from "./diary";
+import { MARKS_TOOL } from "./marks";
+import { marksRuntime } from "./marks-run";
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 
@@ -118,5 +120,6 @@ export function diaryRuntime(actions: DiaryActions = REAL_DIARY): ChangeRuntime 
 export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === DIARY_TOOL) return diaryRuntime();
   if (tool === REGISTER_TOOL) return registerRuntime();
+  if (tool === MARKS_TOOL) return marksRuntime();
   return null;
 }
