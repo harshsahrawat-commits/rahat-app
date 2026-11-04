@@ -1,0 +1,199 @@
+import { describe, expect, it, vi } from "vitest";
+import type { MarkGroup, TestPage, TestRow } from "@/app/[school]/marks/read";
+import { CARD_WAITING } from "../cards";
+import type { ServerSupabase, StaffToolContext } from "./context";
+import { marksTools, pickGroups, TESTS_SHOWN, type MarksReads } from "./marks";
+import type { AnyRahatTool } from "./shape";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const TEST = uid(100);
+
+const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [] };
+
+const group = (id: string, label: string, subject = "Mathematics"): MarkGroup => ({ id, sessionId: "s", subjectId: "sub", subject, label, classLevelIds: [], place: 0 });
+const MATHS = group("g-maths", "Mathematics, 4-A");
+const ENGLISH = group("g-eng", "English, 4-A", "English");
+const SCIENCE = group("g-sci", "Science, 4-B", "Science");
+
+const testRow = (over: Partial<TestRow> = {}): TestRow => ({
+  id: TEST,
+  name: "Unit Test 2",
+  conductedOn: "2026-11-02",
+  maxMarks: 25,
+  marksDueOn: null,
+  termId: null,
+  component: null,
+  publishedAt: null,
+  sharedAt: null,
+  counts: { marked: 1, absent: 0, missing: 2, total: 3 },
+  ...over,
+});
+
+const page = (over: Partial<TestPage> = {}, test: Partial<TestRow> = {}): TestPage => ({
+  group: MATHS,
+  test: testRow(test),
+  mine: true,
+  rows: [
+    { studentId: uid(1), name: "Aarav Mehta", rollNo: "1", mark: { kind: "marks", value: 15 }, note: null },
+    { studentId: uid(2), name: "Diya Shah", rollNo: "2", mark: { kind: "none" }, note: null },
+    { studentId: uid(3), name: "Kabir Rao", rollNo: "3", mark: { kind: "none" }, note: null },
+  ],
+  steps: [],
+  average: { entered: 1, value: null },
+  terms: [],
+  parts: [],
+  ...over,
+});
+
+function marksReads(over: Partial<MarksReads> = {}) {
+  return {
+    groups: vi.fn(async () => [MATHS, ENGLISH]),
+    tests: vi.fn(async () => [testRow()]),
+    page: vi.fn(async () => page()),
+    ...over,
+  } as MarksReads & { groups: ReturnType<typeof vi.fn>; tests: ReturnType<typeof vi.fn>; page: ReturnType<typeof vi.fn> };
+}
+
+const marksTool = (name: string, reads: MarksReads = marksReads()): AnyRahatTool => marksTools(ctx, reads).find((t) => t.name === name)!;
+
+describe("the group a marks read names", () => {
+  it("fits a subject, a Section or both, written loosely", () => {
+    const all = [MATHS, ENGLISH, SCIENCE];
+    expect(pickGroups(all, "maths 4-A")).toEqual([MATHS]);
+    expect(pickGroups(all, "Mathematics, 4A")).toEqual([MATHS]);
+    expect(pickGroups(all, "4-A")).toEqual([MATHS, ENGLISH]);
+    expect(pickGroups(all, "sci")).toEqual([SCIENCE]);
+    expect(pickGroups(all, "Hindi")).toEqual([]);
+    expect(pickGroups(all, " , ")).toEqual([]);
+  });
+});
+
+describe("my_tests", () => {
+  it("lists the person's tests, group by group, with where each stands in Marks' words", async () => {
+    const reads = marksReads({ tests: vi.fn(async (_c: StaffToolContext, id: string) => (id === MATHS.id ? [testRow({ marksDueOn: "2026-11-09" })] : [testRow({ id: uid(101), name: "Spelling", publishedAt: "x", sharedAt: "y" })])) });
+    const read = await marksTool("my_tests", reads).run({ group: null }, undefined);
+    expect(read.output).toEqual({
+      groups: [
+        {
+          group: "Mathematics, 4-A",
+          tests: [{ id: TEST, name: "Unit Test 2", heldOn: "2026-11-02", outOf: "25", marksDueBy: "2026-11-09", stands: "Marks being entered: 1 of 3", marked: 1, absent: 0, noMarkYet: 2, children: 3 }],
+        },
+        { group: "English, 4-A", tests: [{ id: uid(101), name: "Spelling", heldOn: "2026-11-02", outOf: "25", stands: "Shared with parents", marked: 1, absent: 0, noMarkYet: 2, children: 3 }] },
+      ],
+    });
+    expect(read.line).toBe("2 tests in 2 classes");
+  });
+
+  it("reads one group when named, says which groups there are when none fits, and says so when the person keeps no marks", async () => {
+    const reads = marksReads();
+    await marksTool("my_tests", reads).run({ group: "maths" }, undefined);
+    expect(reads.tests).toHaveBeenCalledTimes(1);
+    expect(reads.tests).toHaveBeenCalledWith(ctx, MATHS.id);
+    expect((await marksTool("my_tests").run({ group: "Hindi" }, undefined)).output).toEqual({ notFound: expect.any(String), groups: ["Mathematics, 4-A", "English, 4-A"] });
+    expect((await marksTool("my_tests", marksReads({ groups: vi.fn(async () => []) })).run({ group: null }, undefined)).output).toEqual({ none: expect.stringContaining("keeps no class's marks") });
+  });
+
+  it("lists only the newest tests of a long year, and says how many it left out", async () => {
+    const many = Array.from({ length: TESTS_SHOWN + 3 }, (_, i) => testRow({ id: uid(200 + i), name: `Test ${i}` }));
+    const read = await marksTool("my_tests", marksReads({ groups: vi.fn(async () => [MATHS]), tests: vi.fn(async () => many) })).run({ group: null }, undefined);
+    const out = read.output as { groups: { tests: unknown[]; olderTestsNotListed?: number }[] };
+    expect(out.groups[0]!.tests).toHaveLength(TESTS_SHOWN);
+    expect(out.groups[0]!.olderTestsNotListed).toBe(3);
+  });
+});
+
+describe("test_marks", () => {
+  it("reads a test's sheet in roll order, with the counts and the average once five marks are in", async () => {
+    const read = await marksTool("test_marks").run({ testId: TEST }, undefined);
+    expect(read.output).toEqual({
+      test: "Unit Test 2",
+      group: "Mathematics, 4-A",
+      heldOn: "2026-11-02",
+      outOf: "25",
+      stands: "Marks being entered: 1 of 3",
+      keptByThisPerson: true,
+      counts: { marked: 1, absent: 0, noMarkYet: 2, children: 3 },
+      classAverage: "Shown once 5 marks are in",
+      children: [
+        { name: "Aarav Mehta", rollNo: "1", mark: "15" },
+        { name: "Diya Shah", rollNo: "2", mark: "No mark yet" },
+        { name: "Kabir Rao", rollNo: "3", mark: "No mark yet" },
+      ],
+    });
+    const averaged = await marksTool("test_marks", marksReads({ page: vi.fn(async () => page({ average: { entered: 6, value: 17.3333 } })) })).run({ testId: TEST }, undefined);
+    expect((averaged.output as { classAverage: string }).classAverage).toBe("17.33");
+  });
+
+  it("says a test the person may not read is not found", async () => {
+    expect((await marksTool("test_marks", marksReads({ page: vi.fn(async () => null) })).run({ testId: TEST }, undefined)).output).toEqual({ notFound: expect.stringContaining("my_tests") });
+  });
+});
+
+describe("save_marks", () => {
+  it("proposes the named marks as a card, in roll order, with each child's mark before, and writes nothing", async () => {
+    const reads = marksReads();
+    const done = await marksTool("save_marks", reads).run(
+      { testId: TEST, marks: [{ child: "Kabir", mark: "AB" }, { child: "Aarav Mehta", mark: "18.50" }, { child: "roll 2", mark: "21" }] },
+      undefined,
+    );
+    expect(done.card).toEqual({
+      tool: "save_marks",
+      title: "Save Unit Test 2 marks, Mathematics, 4-A",
+      cannotUndo: false,
+      proposal: {
+        testId: TEST,
+        test: "Unit Test 2",
+        group: "Mathematics, 4-A",
+        outOf: 25,
+        marks: [
+          { studentId: uid(1), name: "Aarav Mehta", rollNo: "1", mark: "18.5", was: "15" },
+          { studentId: uid(2), name: "Diya Shah", rollNo: "2", mark: "21", was: null },
+          { studentId: uid(3), name: "Kabir Rao", rollNo: "3", mark: "absent", was: null },
+        ],
+      },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, marks: 3, stillWithoutMark: 0 });
+  });
+
+  it("leaves a child already so off the card and says who already was, and proposes nothing when every child is", async () => {
+    const done = await marksTool("save_marks").run({ testId: TEST, marks: [{ child: "Aarav", mark: "15" }, { child: "Diya", mark: "20" }] }, undefined);
+    expect((done.card?.proposal as { marks: unknown[] }).marks).toHaveLength(1);
+    expect(done.output).toEqual({ waiting: CARD_WAITING, marks: 1, alreadyMarkedSo: ["Aarav Mehta: 15"], stillWithoutMark: 1 });
+    const none = await marksTool("save_marks").run({ testId: TEST, marks: [{ child: "Aarav", mark: "15.0" }] }, undefined);
+    expect(none.card).toBeUndefined();
+    expect(none.output).toEqual({ notProposed: expect.stringContaining("already"), already: ["Aarav Mehta: 15"] });
+  });
+
+  it("asks which child when a name fits several or none, and says which marks are not right, proposing nothing", async () => {
+    const twins = page({ rows: [...page().rows, { studentId: uid(4), name: "Aarav Singh", rollNo: "4", mark: { kind: "none" }, note: null }] });
+    const unclear = await marksTool("save_marks", marksReads({ page: vi.fn(async () => twins) })).run({ testId: TEST, marks: [{ child: "Aarav", mark: "10" }, { child: "Zoya", mark: "10" }] }, undefined);
+    expect(unclear.card).toBeUndefined();
+    expect(unclear.output).toEqual({
+      notProposed: expect.stringContaining("Ask the person"),
+      namesNotClear: [{ asked: "Aarav", children: ["Aarav Mehta (roll 1)", "Aarav Singh (roll 4)"] }, { asked: "Zoya" }],
+      outOf: "25",
+    });
+    const wrong = await marksTool("save_marks").run({ testId: TEST, marks: [{ child: "Diya", mark: "26" }, { child: "Kabir", mark: "twelve" }, { child: "Aarav", mark: "12.125" }] }, undefined);
+    expect(wrong.output).toEqual({
+      notProposed: expect.any(String),
+      marksNotRight: [
+        { child: "Diya Shah", mark: "26", why: "The mark can't be above 25." },
+        { child: "Kabir Rao", mark: "twelve", why: "Write the mark as a number, or press Absent." },
+        { child: "Aarav Mehta", mark: "12.125", why: "Use at most two decimals, like 21.5." },
+      ],
+      outOf: "25",
+    });
+  });
+
+  it("proposes nothing for a test the person does not keep, a published one, one they may not read, or no marks", async () => {
+    const run = (reads: MarksReads, marks = [{ child: "Diya", mark: "20" }]) => marksTool("save_marks", reads).run({ testId: TEST, marks }, undefined);
+    expect((await run(marksReads({ page: vi.fn(async () => page({ mine: false })) }))).output).toEqual({ notProposed: expect.stringContaining("only its teachers who enter marks") });
+    const published = await run(marksReads({ page: vi.fn(async () => page({}, { publishedAt: "2026-11-03T10:00:00Z" })) }));
+    expect(published.output).toEqual({ notProposed: expect.stringContaining("unpublishes it on its mark sheet") });
+    expect(published.card).toBeUndefined();
+    expect((await run(marksReads({ page: vi.fn(async () => null) }))).output).toEqual({ notFound: expect.any(String) });
+    const reads = marksReads();
+    expect((await run(reads, [])).output).toEqual({ notProposed: expect.any(String) });
+    expect(reads.page).not.toHaveBeenCalled();
+  });
+});

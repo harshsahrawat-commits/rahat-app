@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at fb67078
+verified: 2026-11-04 at f03ebd1
 ---
 # Capability 2: an agent for every user
 
@@ -361,7 +361,22 @@ reverse.
    `20261104210000_take_back_a_fresh_mark.sql`: the person's own mark,
    never changed since, no note, in the half hour after it was made). The
    race's task bank starts here too (`lib/agent/task-bank.ts`), with the
-   diary's and the register's tasks.
+   diary's and the register's tasks. **Marks are built** (10; decision 15):
+   three tools in `lib/agent/tools/marks.ts`, each through Marks' own reads
+   (`app/[school]/marks/read.ts`) under the person's own sign-in.
+   `my_tests` lists the tests of the groups the person keeps the marks of
+   (`groups_i_mark`), newest first, with where each stands in Marks' words;
+   `test_marks` reads one test's sheet, child by child, with the class
+   average once five marks are in; `save_marks` proposes the card "Save these
+   marks" for a test the person keeps that is not published, with each child
+   the person named (by name or roll number) and the mark each had, and
+   refuses a mark over the maximum, below 0 or past two decimals in the
+   sheet's own words. Approve saves each mark through `saveMark()` and puts
+   back those it saved if a later one is refused
+   (`lib/agent/changes/marks-run.ts`); Undo leaves every mark as it is when
+   any was changed since, and otherwise gives each child the mark they had
+   (a number, absent, or none). Publish and Share stay the teacher's presses
+   on the mark sheet. No database change. The task bank gains marks' tasks.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only

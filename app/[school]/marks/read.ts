@@ -9,7 +9,8 @@
  * what the person may read. A failed read throws (readData), so a page never
  * shows an empty list for a read that failed (#75).
  *
- * Server-only.
+ * Server-only. Each read takes only the person's sign-in and school, so
+ * Rahat reads a mark sheet with them too (lib/agent/tools/marks.ts).
  */
 
 import { sectionLabel } from "@/lib/school/labels";
@@ -17,6 +18,9 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { compareRoll, todayInIndia } from "@/lib/attendance/register";
 import { countSheet, isReleaseStep, markValue, type MarkValue, type ReleaseStep, type SheetCounts } from "@/lib/marks/sheet";
+
+/** What these reads need of the person: their sign-in and school. */
+export type Reader = Pick<StaffActor, "supabase" | "schoolId">;
 
 export type MarkGroup = {
   id: string;
@@ -38,7 +42,7 @@ function andList(items: readonly string[]): string {
 }
 
 /** The groups named, with their subject, Sections and place in the school's order. */
-export async function describeGroups(actor: StaffActor, ids: readonly string[]): Promise<MarkGroup[]> {
+export async function describeGroups(actor: Reader, ids: readonly string[]): Promise<MarkGroup[]> {
   if (ids.length === 0) return [];
   const { supabase, schoolId } = actor;
   const [groupsRes, linksRes, classesRes, subjectsRes] = await Promise.all([
@@ -103,7 +107,7 @@ export async function describeGroups(actor: StaffActor, ids: readonly string[]):
 }
 
 /** The groups whose tests and marks the signed-in person keeps, in the school's order. */
-export async function readMarkGroups(actor: StaffActor): Promise<MarkGroup[]> {
+export async function readMarkGroups(actor: Reader): Promise<MarkGroup[]> {
   const ids = readData(await actor.supabase.rpc("groups_i_mark")) ?? [];
   return describeGroups(actor, ids);
 }
@@ -115,7 +119,7 @@ function membersOn(rows: readonly Membership[], day: string): string[] {
   return [...new Set(rows.filter((r) => r.valid_from <= day && (r.valid_to === null || r.valid_to >= day)).map((r) => r.student_id))];
 }
 
-async function readMemberships(actor: StaffActor, groupId: string): Promise<Membership[]> {
+async function readMemberships(actor: Reader, groupId: string): Promise<Membership[]> {
   return (
     readData(
       await actor.supabase
@@ -142,7 +146,7 @@ export type TestRow = {
 };
 
 /** A group's tests, newest first, each with how far its marks have got. */
-export async function readGroupTests(actor: StaffActor, groupId: string): Promise<TestRow[]> {
+export async function readGroupTests(actor: Reader, groupId: string): Promise<TestRow[]> {
   const { supabase, schoolId } = actor;
   const [testsRes, memberships] = await Promise.all([
     supabase
@@ -213,7 +217,7 @@ export type TestPage = {
 };
 
 /** One test's page, or null when the person may not read it. */
-export async function readTestPage(actor: StaffActor, testId: string): Promise<TestPage | null> {
+export async function readTestPage(actor: Reader, testId: string): Promise<TestPage | null> {
   const { supabase, schoolId } = actor;
   const test = readData(
     await supabase
@@ -310,7 +314,7 @@ export async function readTestPage(actor: StaffActor, testId: string): Promise<T
 }
 
 /** The terms of a session and the school's parts of assessment, for adding a test. */
-export async function readTestChoices(actor: StaffActor, sessionId: string): Promise<{ terms: Choice[]; parts: Choice[] }> {
+export async function readTestChoices(actor: Reader, sessionId: string): Promise<{ terms: Choice[]; parts: Choice[] }> {
   const { supabase, schoolId } = actor;
   const [termsRes, partsRes] = await Promise.all([
     supabase.from("session_terms").select("id, name").eq("school_id", schoolId).eq("session_id", sessionId).order("starts_on"),
