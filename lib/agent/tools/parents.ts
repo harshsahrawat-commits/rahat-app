@@ -16,13 +16,18 @@
  *
  * A parent's Rahat only reads (the agent plan, decision 9): their own
  * presses (Done, I know, a reply) stay on their pages, so a notice's read
- * says which press waits and where, and Rahat tells them.
+ * says which press waits and where, and puts a button under Rahat's answer
+ * that opens that notice ("Open the notice: Trip forms"); each read does the
+ * same for the part of the parent's pages it read (Aarav's results, the
+ * school calendar), made from the record, never from the model's words
+ * (./shape.ts, PageLink).
  *
  * The reads are handed in, so the tests run without a database.
  */
 
 import { z } from "zod";
 import { statusLabel } from "@/app/parent/attendance-view";
+import { CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH, NOTICES_PATH } from "@/app/parent/parent-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { addDays, daysBetween } from "@/lib/calendar/days";
 import { childDay, childPlaces, placeOn, type ChildPlace } from "@/lib/calendar/parent";
@@ -37,7 +42,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { readParentChildren, type ParentChild } from "../briefing";
 import { dayInWords } from "../cards";
 import type { ServerSupabase } from "./context";
-import type { AnyRahatTool, RahatTool } from "./shape";
+import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
 export type { ParentChild } from "../briefing";
 
@@ -213,6 +218,26 @@ const ON_PAGE = {
   notes: "My memory, in the side menu",
 };
 
+/** "Aarav" from "Aarav Mehta", for a button's words. */
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
+
+/** The buttons each read puts under Rahat's answer, to the part of the parent's own pages it read. */
+export const BUTTON = {
+  page: (c: ParentChild): PageLink => ({ href: childPath(c.id), title: `Open ${firstName(c.name)}'s page` }),
+  register: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#register`, title: `Open ${firstName(c.name)}'s attendance` }),
+  results: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#results`, title: `Open ${firstName(c.name)}'s results` }),
+  remarks: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#remarks`, title: `Open ${firstName(c.name)}'s remarks` }),
+  documents: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#documents`, title: `Open ${firstName(c.name)}'s documents` }),
+  notice: (n: Pick<FamilyNotice, "id" | "title">): PageLink => ({ href: `${NOTICES_PATH}/${encodeURIComponent(n.id)}`, title: `Open the notice: ${cut(n.title, 50)}` }),
+  notices: { href: NOTICES_PATH, title: "Open Notices" } satisfies PageLink,
+  calendar: { href: CALENDAR_PATH, title: "Open the school calendar" } satisfies PageLink,
+  guide: { href: GUIDE_PATH, title: "Open the welcome guide" } satisfies PageLink,
+  notes: { href: MEMORY_PATH, title: "Open My memory" } satisfies PageLink,
+};
+
+/** The most notices one read puts a button under the answer for. */
+export const NOTICE_BUTTONS = 3;
+
 // ─── The tools ──────────────────────────────────────────────────────────────
 
 /** The longest stretch of attendance one read covers: a school year. */
@@ -285,6 +310,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.details(c.name),
         },
         line: `${c.name}'s details`,
+        links: [BUTTON.page(c)],
       };
     },
   };
@@ -320,6 +346,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
         return {
           output: { child: c.name, date: dayInWords(from), mark: statusLabel(mark), ...(mark === null ? { note: "Not marked: a holiday, a day not reached yet, or one the teacher has not marked." } : {}), onTheirPage: ON_PAGE.register(c.name) },
           line: `${c.name} on ${from}: ${statusLabel(mark)}`,
+          links: [BUTTON.register(c)],
         };
       }
       const count = (s: AttendanceDay["status"]) => days.filter((d) => d.status === s).length;
@@ -339,6 +366,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.register(c.name),
         },
         line: `${c.name}: ${days.length} days marked, ${away.length} away`,
+        links: [BUTTON.register(c)],
       };
     },
   };
@@ -354,7 +382,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       const c = found.child;
       const all = await reads.results(ctx.db, c.id);
       if (all.length === 0) {
-        return { output: { child: c.name, tests: [], note: `The school has not shared any of ${c.name}'s results yet. Each test reaches the family once the teacher shares it.` }, line: "Nothing shared yet" };
+        return { output: { child: c.name, tests: [], note: `The school has not shared any of ${c.name}'s results yet. Each test reaches the family once the teacher shares it.` }, line: "Nothing shared yet", links: [BUTTON.results(c)] };
       }
       const subjects = [...new Set(all.map((t) => t.subject))].sort();
       const tests = input.subject ? all.filter((t) => subjectFits(t.subject, input.subject!)) : all;
@@ -379,6 +407,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.results(c.name),
         },
         line: `${c.name}: ${tests.length} shared ${tests.length === 1 ? "test" : "tests"}`,
+        links: [BUTTON.results(c)],
       };
     },
   };
@@ -394,7 +423,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       const c = found.child;
       const meetings = await reads.remarks(ctx.db, c.id);
       if (meetings.length === 0) {
-        return { output: { child: c.name, meetings: [], note: `No remarks about ${c.name} have been shared yet. The Class teacher shares them after a parent-teacher meeting.` }, line: "Nothing shared yet" };
+        return { output: { child: c.name, meetings: [], note: `No remarks about ${c.name} have been shared yet. The Class teacher shares them after a parent-teacher meeting.` }, line: "Nothing shared yet", links: [BUTTON.remarks(c)] };
       }
       return {
         output: {
@@ -406,6 +435,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.remarks(c.name),
         },
         line: `${c.name}: ${meetings.length} ${meetings.length === 1 ? "meeting's" : "meetings'"} remarks`,
+        links: [BUTTON.remarks(c)],
       };
     },
   };
@@ -421,7 +451,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       const c = found.child;
       const docs = await reads.documents(ctx.db, c.id);
       if (docs.length === 0) {
-        return { output: { child: c.name, documents: [], note: `The school has not shown the family any of ${c.name}'s documents yet.` }, line: "Nothing shown yet" };
+        return { output: { child: c.name, documents: [], note: `The school has not shown the family any of ${c.name}'s documents yet.` }, line: "Nothing shown yet", links: [BUTTON.documents(c)] };
       }
       return {
         output: {
@@ -437,6 +467,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.documents(c.name),
         },
         line: `${c.name}: ${docs.length} ${docs.length === 1 ? "document" : "documents"}`,
+        links: [BUTTON.documents(c)],
       };
     },
   };
@@ -459,7 +490,13 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       }
       const all = (await reads.notices(ctx.db, ctx.schoolId, kids)).filter((n) => !only || n.children.some((k) => k.id === only.id));
       const chosen = input.waiting ? all.filter((n) => needsFamily(n, ctx.today)) : all;
-      const shown = chosen.slice(0, NOTICES_SHOWN).map((n) => {
+      const listed = chosen.slice(0, NOTICES_SHOWN);
+      // A button to each notice that waits for the family's own press, the
+      // newest first; with none waiting, the one notice read, or Notices.
+      const waiting = listed.filter((n) => noticeState(n, ctx.today).waitsFor !== null);
+      const links =
+        waiting.length > 0 ? waiting.slice(0, NOTICE_BUTTONS).map(BUTTON.notice) : listed.length === 1 ? [BUTTON.notice(listed[0])] : [BUTTON.notices];
+      const shown = listed.map((n) => {
         const { state, waitsFor } = noticeState(n, ctx.today);
         return {
           title: n.title,
@@ -471,7 +508,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           ...(n.dueOn ? { deadline: dayInWords(n.dueOn) } : {}),
           urgent: n.level === "urgent",
           state,
-          ...(waitsFor ? { theirPress: `${waitsFor}, on the notice's own page under Notices` } : {}),
+          ...(waitsFor ? { theirPress: `${waitsFor}, on the notice's own page under Notices${waiting.indexOf(n) < NOTICE_BUTTONS ? "; a button under your answer opens it" : ""}` } : {}),
         };
       });
       return {
@@ -482,6 +519,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.notices,
         },
         line: `${chosen.length} ${input.waiting ? "waiting " : ""}${chosen.length === 1 ? "notice" : "notices"}`,
+        links,
       };
     },
   };
@@ -536,6 +574,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.calendar,
         },
         line: `${listed.length} on the calendar, ${closed.length} closed`,
+        links: [BUTTON.calendar],
       };
     },
   };
@@ -557,7 +596,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           classTeacher: c.classTeacher ?? "Not named yet",
           bookList: c.bookList ? "On the Welcome guide page" : "Not uploaded yet",
         }));
-      if (!facts?.text) return { output: { guide: null, note: "The school has not written its welcome guide yet.", children, onTheirPage: ON_PAGE.guide }, line: "No guide yet" };
+      if (!facts?.text) return { output: { guide: null, note: "The school has not written its welcome guide yet.", children, onTheirPage: ON_PAGE.guide }, line: "No guide yet", links: [BUTTON.guide] };
       const { timings, firstDay, uniform, contacts, updatedAt } = facts.text;
       return {
         output: {
@@ -566,6 +605,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.guide,
         },
         line: "The welcome guide",
+        links: [BUTTON.guide],
       };
     },
   };
@@ -596,6 +636,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           onTheirPage: ON_PAGE.notes,
         },
         line: `${rows.length} ${rows.length === 1 ? "note" : "notes"}`,
+        links: [BUTTON.notes],
       };
     },
   };

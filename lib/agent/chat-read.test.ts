@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { containsPattern, listChats, readChat, readDoneChanges, readWaitingCards } from "./chat-read";
+import { containsPattern, linksIn, listChats, readChat, readDoneChanges, readWaitingCards } from "./chat-read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHAT = "cccccccc-0000-4000-8000-000000000001";
@@ -90,6 +90,34 @@ describe("readChat", () => {
     expect(chat!.messages.filter((m) => m.author === "person").every((m) => m.cards === undefined)).toBe(true);
     expect(supabase.callsFor("rahat_cards")).toContainEqual(expect.objectContaining({ method: "eq", args: ["chat_id", CHAT] }));
     expect(supabase.callsFor("rahat_steps")).toContainEqual(expect.objectContaining({ method: "in", args: ["card_id", ["card-1"]] }));
+  });
+
+  it("reads back the buttons an answer showed, never the tool calls, and only paths on Rahat's own site", async () => {
+    const supabase = db({
+      "rahat_chats.select": { data: { id: CHAT, title: "Anything to do?", school_id: SCHOOL, started_at: "2026-11-04T02:42:00Z" }, error: null },
+      "rahat_messages.select": {
+        data: [
+          { author: "person", body: "Anything to do?", run_id: "run-1", parts: [] },
+          {
+            author: "rahat",
+            body: "The trip form needs your Done.",
+            run_id: "run-1",
+            parts: [
+              { type: "step", callId: "c1", tool: "family_notices", input: {}, output: { notices: [] } },
+              { type: "link", href: "/parent/notices/n-1", title: "Open the notice: Trip forms" },
+              { type: "link", href: "https://evil.example", title: "Another site" },
+            ],
+          },
+        ],
+        error: null,
+      },
+      "rahat_runs.select": { data: [{ id: "run-1", outcome: "done" }], error: null },
+    });
+    const chat = await readChat(supabase as never, { schoolId: SCHOOL, side: "parent" }, CHAT);
+    expect(chat?.messages[1]).toEqual({ author: "rahat", body: "The trip form needs your Done.", stopped: false, links: [{ href: "/parent/notices/n-1", title: "Open the notice: Trip forms" }] });
+    expect(JSON.stringify(chat)).not.toContain("family_notices");
+    expect(linksIn(null)).toEqual([]);
+    expect(linksIn([{ type: "link", href: 5, title: "x" }])).toEqual([]);
   });
 
   it("answers null for a chat that is not the person's here, without reading its messages", async () => {

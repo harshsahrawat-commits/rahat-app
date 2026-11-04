@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 029a96c
+verified: 2026-11-04 at 20e93d0
 ---
 # Capability 2: an agent for every user
 
@@ -358,7 +358,20 @@ reverse.
    to "look again" (#564): Rahat's rules say a second look reads the same
    records, so it never offers one, and a parent's rules say that nothing
    shared yet is never "none". No database change. The task bank gains the
-   parents' tasks. **The register is built** (9), beside the
+   parents' tasks. **Buttons to the parent's own pages are built** (15,
+   second part): each parent read hands on, beside what it read, the pages
+   of the parent's own that it speaks of (`links` on a tool's outcome, from
+   `BUTTON` in `lib/agent/tools/parents.ts`): a notice that waits for their
+   Done, I know or reply (up to three of them), the child's register,
+   results, remarks or documents on the child's page, the calendar, the
+   welcome guide or their notes. They come only from what a tool read,
+   never from the words of the answer, and only as paths on Rahat's own
+   site (`ownPath` in `lib/agent/tools/shape.ts`). Once Rahat has answered,
+   up to three show as buttons under the answer (a `link` event from
+   `lib/agent/socket.ts`, kept in the message's parts, read back with the
+   chat by `linksIn` in `lib/agent/chat-read.ts`, and never replayed to the
+   model). Rahat never presses Done for the parent: the button opens the
+   page, and the parent presses. **The register is built** (9), beside the
    diary's card of 8: three tools in `lib/agent/tools/register.ts`, under
    the person's own sign-in. `section_attendance` reads one Section over a
    day (each child's mark or "not marked yet", with the totals) or a stretch

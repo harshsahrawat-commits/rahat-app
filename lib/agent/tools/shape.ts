@@ -37,6 +37,19 @@ export type CardProposal = {
   cannotUndo: boolean;
 };
 
+/**
+ * A button under Rahat's answer that opens one of the person's own pages
+ * ("Open the notice: Trip forms"), where their own presses are. A read makes
+ * it from the record it read, never from the model's words, and the socket
+ * keeps only a path on Rahat's own site (ownPath, below).
+ */
+export type PageLink = { href: string; title: string };
+
+/** A path on Rahat's own site ("/parent/notices/…"), never another site's address: what a button may open. */
+export function ownPath(href: string): boolean {
+  return href.length <= 300 && /^\/(?![/\\])[^\s\\]*$/.test(href);
+}
+
 export type ToolOutcome = {
   /** What the model is handed back. Kept, cut short if long, for the next question's replay. */
   output: unknown;
@@ -44,6 +57,8 @@ export type ToolOutcome = {
   line: string;
   /** The card a proposing tool puts in front of the person; nothing changes until they approve it. */
   card?: CardProposal;
+  /** Buttons to the person's own pages for what this read found, shown under Rahat's answer. */
+  links?: PageLink[];
 };
 
 export type RahatTool<I = unknown> = {

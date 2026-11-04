@@ -12,7 +12,8 @@
  * what the person saw goes back: who said it and the words, never the tool
  * calls a message carries for the model, and the cards Rahat proposed
  * under the answer they came with, as they stand now (decided, done,
- * undone or expired), so a card decided anywhere reads the same here.
+ * undone or expired), so a card decided anywhere reads the same here, and
+ * the buttons to the person's own pages the answer showed.
  */
 
 import { readData } from "@/lib/supabase/read-guard";
@@ -20,6 +21,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { CARD_COLUMNS, CHANGE_COLUMNS, shownCard, type CardRow, type ChangeRow, type DoneChange, type ShownCard } from "./cards";
 import type { ChatRow, ShownChat } from "./chat-turns";
 import type { Side } from "./records";
+import { ownPath, type PageLink } from "./tools/shape";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -39,7 +41,7 @@ export async function readChat(
   const chat = readData(await read.eq("side", where.side).maybeSingle());
   if (!chat) return null;
   const [messageRead, runRead, cardRead] = await Promise.all([
-    db.from("rahat_messages").select("author, body, run_id").eq("chat_id", chat.id).order("n"),
+    db.from("rahat_messages").select("author, body, run_id, parts").eq("chat_id", chat.id).order("n"),
     db.from("rahat_runs").select("id, outcome").eq("chat_id", chat.id),
     db.from("rahat_cards").select(CARD_COLUMNS).eq("chat_id", chat.id).order("created_at"),
   ]);
@@ -62,9 +64,19 @@ export async function readChat(
       const shown = { author: m.author === "person" ? ("person" as const) : ("rahat" as const), body: m.body, stopped: m.author !== "person" && m.run_id !== null && cancelled.has(m.run_id) };
       if (m.author === "person") return shown;
       const mine = cardsOf(m.run_id, i === lastRahat);
-      return mine.length > 0 ? { ...shown, cards: mine } : shown;
+      const links = linksIn(m.parts);
+      return { ...shown, ...(mine.length > 0 ? { cards: mine } : {}), ...(links.length > 0 ? { links } : {}) };
     }),
   };
+}
+
+/** The buttons an answer showed, as the socket kept them in its parts: only paths on Rahat's own site. */
+export function linksIn(parts: unknown): PageLink[] {
+  if (!Array.isArray(parts)) return [];
+  return parts.flatMap((p: unknown) => {
+    const l = p as { type?: unknown; href?: unknown; title?: unknown } | null;
+    return l?.type === "link" && typeof l.href === "string" && typeof l.title === "string" && ownPath(l.href) ? [{ href: l.href, title: l.title }] : [];
+  });
 }
 
 /** The cards as the person sees them, each approved one with its change step. A failed read throws. */

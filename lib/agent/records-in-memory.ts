@@ -7,11 +7,11 @@
  * Imported only by tests.
  */
 
-import type { ChatRecord, Owner, RunEnd, RunRecords, RunStart, StepRecord, StoredStep } from "./records";
+import type { ChatRecord, Owner, RunEnd, RunRecords, RunStart, StepRecord, StoredPart, StoredStep } from "./records";
 import type { CardProposal } from "./tools";
 
 export type MemoryChat = Owner & ChatRecord & { title: string; place: string | null; startedAt: Date; lastMessageAt: Date };
-export type MemoryMessage = { chatId: string; runId: string; n: number; author: "person" | "rahat"; body: string; parts: StoredStep[] };
+export type MemoryMessage = { chatId: string; runId: string; n: number; author: "person" | "rahat"; body: string; parts: StoredPart[] };
 export type MemoryRun = RunStart & { id: string; end: RunEnd | null };
 export type MemoryCard = Owner & CardProposal & { id: string; runId: string; chatId: string; expiresAt: string };
 
@@ -49,7 +49,8 @@ export function memoryRecords() {
         .map((m) => ({
           author: m.author,
           body: m.body,
-          parts: m.parts,
+          // As the database read does: the replay takes only the tool calls.
+          parts: m.parts.filter((p): p is StoredStep => p.type === "step"),
           ...(m.author === "person" ? { effort: runs.find((r) => r.id === m.runId)?.effort ?? null } : {}),
         }));
     },
