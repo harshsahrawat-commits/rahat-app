@@ -86,5 +86,7 @@ export const ATTENDANCE_COPY = {
     markFirst: "Mark the child first, then add a note.",
     noteTooLong: "Keep the note under 500 characters.",
     couldntSave: "Couldn't save. Try again.",
+    /** Taking back a fresh mark (Rahat's Undo) after its half hour. */
+    takeBackClosed: "A mark can be taken back only in the half hour after it was made.",
   },
 };

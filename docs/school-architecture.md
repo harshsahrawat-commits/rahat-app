@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-04 at bd7f028
+verified: 2026-11-04 at fb67078
 ---
 
 # How Rahat understands a school
@@ -567,6 +567,18 @@ next Section. A year-end promotion screen is designed but not built yet
 - There is no "mark everyone present": a teacher calls each child's name.
   Each tap is saved at once, and a note beside a mark is saved on its own, so
   a tap never wipes it.
+- **Through the Rahat bar** (the bar's pull request 9), a teacher types "Mark
+  Aarav and Riya absent today" and approves a card; each mark is made by the
+  register's own action, so every rule above holds, and Rahat names each
+  child too, never a whole Section at once. Undo, for 30 minutes, puts each
+  child back as they were: an earlier mark is marked again, and a mark made
+  where there was none is taken back. Taking back is the one way a signed-in
+  person removes a mark, and the database allows it only for the person's
+  own mark, never changed since and with no note, in the half hour after it
+  was made, on a day that can still be changed (migration
+  `20261104210000_take_back_a_fresh_mark.sql`); the ledger keeps the mark
+  taken back. The register itself has no button for it: a wrong tap there
+  is put right by tapping the right mark.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in

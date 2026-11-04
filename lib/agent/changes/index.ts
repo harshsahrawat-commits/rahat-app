@@ -5,11 +5,12 @@
  */
 
 import { diaryChange } from "./diary";
+import { registerChange } from "./register";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
 
-const CHANGES: readonly AnyChangeSpec[] = [diaryChange];
+const CHANGES: readonly AnyChangeSpec[] = [diaryChange, registerChange];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));
 

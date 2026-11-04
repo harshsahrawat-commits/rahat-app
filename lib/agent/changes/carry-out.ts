@@ -13,13 +13,16 @@
  * if the person, or a colleague, changed it since Rahat did, it is left as
  * it is and the person is told so.
  *
- * The actions are handed in, so the tests run without a database.
+ * The actions are handed in, so the tests run without a database. The
+ * register's half is in ./register-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import { DIARY_TOOL, DiaryEntry, diarySummary } from "./diary";
+import { REGISTER_TOOL } from "./register";
+import { registerRuntime } from "./register-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -113,5 +116,7 @@ export function diaryRuntime(actions: DiaryActions = REAL_DIARY): ChangeRuntime 
 
 /** Each change's server half, by the name its card keeps. */
 export function changeRuntime(tool: string): ChangeRuntime | null {
-  return tool === DIARY_TOOL ? diaryRuntime() : null;
+  if (tool === DIARY_TOOL) return diaryRuntime();
+  if (tool === REGISTER_TOOL) return registerRuntime();
+  return null;
 }

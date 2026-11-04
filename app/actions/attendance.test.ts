@@ -25,7 +25,7 @@ vi.mock("@/lib/attendance/register", async (actual) => ({
   todayInIndia: mockToday,
 }));
 
-import { markAttendance, saveAttendanceNote } from "./attendance";
+import { markAttendance, saveAttendanceNote, takeBackAttendanceMark } from "./attendance";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -192,5 +192,52 @@ describe("saveAttendanceNote", () => {
     const supabase = setup({}, "principal");
     expect(await note("Came at 10")).toEqual({ ok: false, error: "You don't take this class's attendance." });
     expect(supabase.calls).toHaveLength(0);
+  });
+});
+
+describe("takeBackAttendanceMark", () => {
+  const MARK = id(9);
+  const takeBack = (over: Partial<{ markId: string }> = {}) => takeBackAttendanceMark("sunrise", { markId: MARK, ...over });
+
+  it("asks the database to take back the person's own fresh mark, and keeps it in the ledger", async () => {
+    const supabase = setup({
+      "rpc.take_back_attendance_mark": { data: { outcome: "taken_back", section_id: SECTION, student_id: CHILD, day: TODAY } },
+    });
+    expect(await takeBack()).toEqual({ ok: true, outcome: "taken_back" });
+    expect(supabase.callsFor("rpc.take_back_attendance_mark")[0]!.args[0]).toEqual({ p_mark: MARK });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "attendance",
+      entityId: MARK,
+      action: "attendance.taken_back",
+      payload: { section_id: SECTION, student_id: CHILD, day: TODAY },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("answers changed since for a mark the database left as it is, or one already gone, and records nothing", async () => {
+    for (const outcome of ["changed_since", "gone"]) {
+      vi.clearAllMocks();
+      setup({ "rpc.take_back_attendance_mark": { data: { outcome } } });
+      expect(await takeBack()).toEqual({ ok: true, outcome: "changed_since" });
+      expect(mockRecordEvent).not.toHaveBeenCalled();
+    }
+  });
+
+  it("checks the form and the tick first, and puts the database's refusals into words", async () => {
+    const principal = setup({}, "principal");
+    expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
+    expect(principal.calls).toHaveLength(0);
+    expect(await takeBack({ markId: "nope" })).toMatchObject({ ok: false });
+    const refusals: [string, string][] = [
+      ["attendance_take_back_closed", "A mark can be taken back only in the half hour after it was made."],
+      ["attendance_locked", "Attendance older than 7 days can't be changed."],
+      ["attendance_not_yours", "You don't take this class's attendance."],
+    ];
+    for (const [hint, words] of refusals) {
+      setup({ "rpc.take_back_attendance_mark": { data: null, error: { code: "P0001", hint, message: "x" } } });
+      expect(await takeBack(), hint).toEqual({ ok: false, error: words });
+    }
   });
 });

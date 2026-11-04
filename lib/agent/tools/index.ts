@@ -18,12 +18,14 @@
  * with its flow (the register and the diary, marks, notices, the office,
  * School set-up, parents: pull requests 9 to 15). The diary's came first,
  * with the cards (pull request 8): a tool for a change proposes a card and
- * writes nothing (./shape.ts).
+ * writes nothing (./shape.ts). The register's came next (pull request 9):
+ * its reads and its card (./register.ts).
  */
 
 import { calendarTools } from "./calendar";
 import { childrenTools } from "./children";
 import { diaryTools } from "./diary";
+import { registerTools } from "./register";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
 
@@ -32,7 +34,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

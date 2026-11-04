@@ -29,7 +29,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { CARD_WORDS, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
-import { changeSpec, draftFrom, editedVersion } from "@/lib/agent/changes";
+import { changeSpec, draftFrom, editedVersion, fieldsOf } from "@/lib/agent/changes";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
 export type CardsAt = { endpoint: string; body: Record<string, string> };
@@ -99,6 +99,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
 
   const shown = card.final ?? card.proposal;
   const lines = spec ? spec.lines(spec.schema.safeParse(shown).success ? shown : card.proposal) : [];
+  const fields = spec ? fieldsOf(spec, card.proposal) : [];
   const version = editing && spec ? editedVersion(spec, card.proposal, draft) : null;
   const waiting = card.state === "waiting" && !closed;
 
@@ -152,19 +153,36 @@ export function CardView({ card: given }: { card: ShownCard }) {
 
       {editing && spec ? (
         <div className="flex flex-col gap-4 px-4 py-3">
-          {spec.fields.map((f) => (
+          {fields.map((f) => (
             <div key={f.key} className="flex flex-col gap-1">
               <label htmlFor={`${ids}-${f.key}`} className="text-[15px] font-medium">
                 {f.label}
               </label>
-              <input
-                id={`${ids}-${f.key}`}
-                type={f.kind === "date" ? "date" : "text"}
-                value={draft[f.key] ?? ""}
-                onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
-                className="h-11 rounded-lg border border-edge bg-bg px-3 text-[18px] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
-              />
+              {f.kind === "choice" ? (
+                <select
+                  id={`${ids}-${f.key}`}
+                  value={draft[f.key] ?? ""}
+                  onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                  aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                  className="h-11 rounded-lg border border-edge bg-bg px-3 text-[18px] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
+                >
+                  {(f.options ?? []).map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={`${ids}-${f.key}`}
+                  type={f.kind === "date" ? "date" : "text"}
+                  inputMode={f.kind === "number" ? "decimal" : undefined}
+                  value={draft[f.key] ?? ""}
+                  onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                  aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                  className="h-11 rounded-lg border border-edge bg-bg px-3 text-[18px] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
+                />
+              )}
               {f.hint ? (
                 <p id={`${ids}-${f.key}-hint`} className="text-[15px] text-muted">
                   {f.hint}
@@ -235,7 +253,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
               >
                 {CARD_WORDS.back}
               </button>
-            ) : spec && spec.fields.length > 0 ? (
+            ) : spec && fields.length > 0 ? (
               <button
                 type="button"
                 disabled={busy !== null}

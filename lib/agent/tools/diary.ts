@@ -6,8 +6,8 @@
  * the person's own sign-in (lib/agent/changes/diary.ts, ./carry-out.ts in
  * that folder).
  *
- * The register's tools join this file's flow in pull request 9 (the Rahat
- * bar plan: "the register and the diary").
+ * The register's tools, the other half of the plan's "the register and the
+ * diary" (pull request 9), are in ./register.ts.
  */
 
 import { z } from "zod";
