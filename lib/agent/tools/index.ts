@@ -30,7 +30,9 @@
  * families' questions, with cards to check and decide claims, build a list,
  * end an offered seat and answer a question (./entry-level.ts). Those are
  * offered to every member of staff too, and say plainly when the work is not
- * the person's, as the office's pages do.
+ * the person's, as the office's pages do. Then School set-up, part 1 (pull
+ * request 13): the school's structure, and cards for its sessions, terms,
+ * Classes and Sections (./setup.ts), for the admin.
  */
 
 import { calendarTools } from "./calendar";
@@ -41,6 +43,7 @@ import { marksTools } from "./marks";
 import { noticeTools } from "./notices";
 import { officeTools } from "./office";
 import { registerTools } from "./register";
+import { setupTools } from "./setup";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
 
@@ -49,7 +52,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);
