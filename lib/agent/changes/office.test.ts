@@ -3,8 +3,8 @@ import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy"
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { changeRuntime } from "./carry-out";
 import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
-import { moveChange, moveSummary, moveUndoes, signInChange, signInSummary, testResultChange } from "./office";
-import { moveRuntime, OFFICE_WORDS, signInRuntime, testResultRuntime, type OfficeActions } from "./office-run";
+import { acceptChange, acceptSummary, moveChange, moveSummary, moveUndoes, signInChange, signInSummary, testResultChange } from "./office";
+import { acceptRuntime, moveRuntime, OFFICE_WORDS, signInRuntime, testResultRuntime, type OfficeActions } from "./office-run";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const CTX = { slug: "dev-school", db: {} as never, cardId: uid(900) };
@@ -12,10 +12,34 @@ const CTX = { slug: "dev-school", db: {} as never, cardId: uid(900) };
 const WHICH = { applicationId: uid(102), reference: "ADM-5EED-0002", child: "Vihaan Mehta", className: "Class IV", session: "2026-27" };
 const MOVE = { ...WHICH, from: "waiting_list" as const, to: "under_review" as const, note: null };
 const RESULT = { ...WHICH, applicationId: uid(104), child: "Kabir Rao", className: "Class IX", before: null, result: "Passed, 72%" };
+const SEC_8A = uid(81);
+const SEC_8B = uid(82);
+const ACCEPT = {
+  applicationId: uid(101),
+  reference: "ADM-5EED-0001",
+  from: "submitted" as const,
+  fullName: "Anaya Kapoor",
+  dateOfBirth: "2013-04-11",
+  classLevelId: uid(8),
+  className: "Class VIII",
+  session: "2026-27",
+  sectionId: SEC_8A,
+  sections: [
+    { id: SEC_8A, label: "8-A", seats: "31 of 35" },
+    { id: SEC_8B, label: "8-B", seats: "34 of 35" },
+  ],
+  admissionNo: "2026/015",
+  rollNo: "32",
+  admittedOn: "2026-11-05",
+  links: [],
+  differentFrom: [],
+  signIn: { name: "Ritika Kapoor", email: "ritika.kapoor@example.test", joins: false },
+};
 const SIGN_IN = { studentId: uid(1), child: "Aarav Test", guardianId: uid(201), parent: "Neha Test", relation: "mother", email: "neha@example.test", signsInWith: null, movesFrom: ["Vikram Test"] };
 
 function actions(over: Partial<OfficeActions> = {}) {
   return {
+    accept: vi.fn(async () => ({ ok: true as const, id: uid(500), signIn: { ok: true as const, kind: "created" as const, email: "ritika.kapoor@example.test", emailed: true } })),
     decide: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
     saveTestResult: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
     changeSignIn: vi.fn(async () => ({ ok: true as const, kind: "created" as const, email: "neha@example.test", emailed: true, movedFrom: ["Vikram Test"] })),
@@ -29,7 +53,8 @@ describe("the office's cards", () => {
     expect(changeSpec("move_application")).toBe(moveChange);
     expect(changeSpec("record_test_result")).toBe(testResultChange);
     expect(changeSpec("give_parent_sign_in")).toBe(signInChange);
-    for (const tool of ["move_application", "record_test_result", "give_parent_sign_in"]) expect(changeRuntime(tool), tool).not.toBeNull();
+    expect(changeSpec("accept_application")).toBe(acceptChange);
+    for (const tool of ["move_application", "record_test_result", "give_parent_sign_in", "accept_application"]) expect(changeRuntime(tool), tool).not.toBeNull();
   });
 
   it("read which application, the step, and what the family is told", () => {
@@ -132,5 +157,75 @@ describe("carrying out a sign-in", () => {
     expect(a.changeSignIn).toHaveBeenCalledWith("dev-school", { studentId: uid(1), guardianId: uid(201), email: "neha@example.test" });
     expect(done).toMatchObject({ ok: true, summary: "Gave Neha Test the sign-in for Aarav Test with neha@example.test, moved from Vikram Test, and emailed them" });
     expect(await signInRuntime(a).undo({ after: null, undoWith: null }, CTX)).toEqual({ ok: false, words: OFFICE_WORDS.noSignInUndo });
+  });
+});
+
+describe("the accept card", () => {
+  it("reads the child, the Section, the numbers, the family and who is told", () => {
+    expect(acceptChange.lines(ACCEPT)).toEqual([
+      "Anaya Kapoor, born 11 Apr 2013, into Class VIII, 8-A, 2026-27 (ADM-5EED-0001)",
+      "Admission number 2026/015, roll number 32, admitted on Thursday, 5 November 2026",
+      "Ritika Kapoor gets a Rahat sign-in for ritika.kapoor@example.test, with a welcome email at once",
+      "8-A's Class teacher is told of the new child.",
+    ]);
+    expect(
+      acceptChange.lines({
+        ...ACCEPT,
+        sectionId: null,
+        rollNo: null,
+        links: [{ personId: uid(301), guardianId: uid(302), name: "Pooja Parent Test" }],
+        differentFrom: [{ id: uid(303), name: "Anaya Kapoor", place: "8-B" }],
+        signIn: { name: "Pooja Parent Test", email: "parent@dev-school.test", joins: true },
+      }),
+    ).toEqual([
+      "Anaya Kapoor, born 11 Apr 2013, into Class VIII, not placed in a Section yet, 2026-27 (ADM-5EED-0001)",
+      "Admission number 2026/015, admitted on Thursday, 5 November 2026",
+      "Pooja Parent Test: the record the school already has is used, so this parent isn't recorded twice",
+      "Not the same child as Anaya Kapoor (8-B), as you said",
+      "Pooja Parent Test already signs in to Rahat: Anaya Kapoor joins that sign-in, and an email goes to them at once",
+    ]);
+  });
+
+  it("opens Edit on the name, the numbers, the Section and the day, and checks the edit as the server does", () => {
+    expect(fieldsOf(acceptChange, ACCEPT).map((f) => f.key)).toEqual(["fullName", "admissionNo", "sectionId", "rollNo", "admittedOn"]);
+    expect(fieldsOf(acceptChange, ACCEPT)[2]!.options).toEqual([
+      { value: SEC_8A, label: "8-A · 31 of 35" },
+      { value: SEC_8B, label: "8-B · 34 of 35" },
+      { value: "", label: "Not placed yet" },
+    ]);
+    const draft = draftFrom(acceptChange, ACCEPT);
+    expect(editedVersion(acceptChange, ACCEPT, { ...draft, sectionId: SEC_8B, rollNo: "35" })).toEqual({ ...ACCEPT, sectionId: SEC_8B, rollNo: "35" });
+    expect(editedVersion(acceptChange, ACCEPT, { ...draft, sectionId: "", rollNo: "" })).toEqual({ ...ACCEPT, sectionId: null, rollNo: null });
+    // A roll number with no Section, a Section of another Class, or no admission number is refused.
+    expect(editedVersion(acceptChange, ACCEPT, { ...draft, sectionId: "" })).toBeNull();
+    expect(editedVersion(acceptChange, ACCEPT, { ...draft, sectionId: uid(99) })).toBeNull();
+    expect(editedVersion(acceptChange, ACCEPT, { ...draft, admissionNo: "" })).toBeNull();
+  });
+
+  it("is carried out by the accept page's action, and cannot be undone", async () => {
+    const a = actions();
+    const done = await acceptRuntime(a).carryOut(ACCEPT, CTX);
+    expect(a.accept).toHaveBeenCalledWith("dev-school", uid(101), {
+      from: "submitted",
+      fullName: "Anaya Kapoor",
+      dateOfBirth: "2013-04-11",
+      admissionNo: "2026/015",
+      classLevelId: uid(8),
+      sectionId: SEC_8A,
+      rollNo: "32",
+      admittedOn: "2026-11-05",
+      links: [],
+      differentFrom: [],
+    });
+    expect(done).toMatchObject({ ok: true, summary: "Admitted Anaya Kapoor into 8-A, admission number 2026/015, and emailed ritika.kapoor@example.test the sign-in" });
+    expect(await acceptRuntime(a).undo({ after: null, undoWith: null }, CTX)).toEqual({ ok: false, words: OFFICE_WORDS.noAcceptUndo });
+  });
+
+  it("says when another child with the same name has come onto the register since, and when the sign-in failed", async () => {
+    const same = actions({ accept: vi.fn(async () => ({ ok: false as const, error: "Is this the same child?", sameChildren: [{ id: uid(303), name: "Anaya Kapoor", admissionNo: "2025/2", place: "8-B", leftOn: null }] })) });
+    expect(await acceptRuntime(same).carryOut(ACCEPT, CTX)).toEqual({ ok: false, reason: "same_child", words: OFFICE_WORDS.sameChild("Anaya Kapoor") });
+    expect(acceptSummary(ACCEPT, { ok: false, error: "Sign-ins can't be given just now. Try again later." })).toBe(
+      "Admitted Anaya Kapoor into 8-A, admission number 2026/015; the parent's sign-in couldn't be given: Sign-ins can't be given just now. Try again later.",
+    );
   });
 });
