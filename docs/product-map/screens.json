@@ -198,13 +198,13 @@
   },
   {
    "file": "components/app/AskRahat.tsx",
-   "name": "The Ask Rahat box across the top of every page, staff and parent, and the bar it opens (a click, or ⌘K or Ctrl+K)",
+   "name": "The Ask Rahat box across the top of every page, staff and parent, the bar it opens (a click, or ⌘K or Ctrl+K), and the panel beside the page that \"Continue\" opens with the current chat",
    "leadsTo": [
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
-     "when": "Every page of the staff side, a question Rahat matches to one page (the parent side matches none yet)",
-     "at": "components/app/AskRahat.tsx:143",
+     "when": "Every page of the staff side, a question Rahat matches to one page, in the bar or the panel (the parent side matches none yet)",
+     "at": "components/app/AskRahat.tsx:438",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     }
    ]

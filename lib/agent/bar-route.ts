@@ -2,13 +2,16 @@
  * What the Rahat bar's two routes share (app/api/rahat for staff,
  * app/api/parent/rahat for parents): reading a question from the request,
  * the checks that come before anything runs, the rate limit, and the answer
- * streamed back as lines of JSON (wire.ts).
+ * streamed back as lines of JSON (wire.ts). Each also reads a chat back for
+ * the panel beside the page (its /chat route, pull request 6).
  */
 
 import { NextResponse } from "next/server";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
 import { BAR_WORDS, MAX_WORDS } from "./bar-words";
+import { readChat } from "./chat-read";
+import type { Side } from "./records";
 import type { SocketEvent } from "./socket";
 import { eventStream, WIRE_TYPE } from "./wire";
 
@@ -54,6 +57,23 @@ export function streamed(events: AsyncGenerator<SocketEvent>): Response {
   return new Response(eventStream(events, (error) => console.error("[rahat] the answer broke off:", error)), {
     headers: { "Content-Type": WIRE_TYPE, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
   });
+}
+
+/**
+ * A chat read back for the panel: the chat (200), the words that say it has
+ * gone (404: the clock cleared it, or it is not the person's here), or that
+ * Rahat could not be reached (502). Reading back is not asking, so it does
+ * not count against the limit.
+ */
+export async function chatAnswer(db: Parameters<typeof readChat>[0], where: { schoolId: string; side: Side }, chatId: string): Promise<NextResponse> {
+  try {
+    const chat = await readChat(db, where, chatId);
+    if (!chat) return barJson({ ok: false, error: BAR_WORDS.refused.no_chat }, 404);
+    return barJson({ ok: true, chat }, 200);
+  } catch (error) {
+    console.error("[rahat] a chat could not be read back:", error);
+    return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
+  }
 }
 
 /** A refusal in words, private and never cached. */
