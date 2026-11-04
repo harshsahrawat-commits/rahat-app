@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newTurn, turnsFrom } from "./chat-turns";
+import { newTurn, staysOnPage, turnsFrom } from "./chat-turns";
 
 describe("turnsFrom", () => {
   it("pairs each question with Rahat's answer after it, as the panel draws a chat read back", () => {
@@ -65,5 +65,22 @@ describe("turnsFrom", () => {
 
   it("drops a message of Rahat's with no question before it", () => {
     expect(turnsFrom([{ author: "rahat", body: "Hello.", stopped: false }])).toEqual([]);
+  });
+});
+
+describe("staysOnPage", () => {
+  const AARAV = "https://app.userahat.com/parent/children/bbbbbbbb-0000-4000-8000-000000000001";
+
+  it("is a button that only moves to a spot on the page it was asked on, so the bar closes", () => {
+    expect(staysOnPage("/parent/children/bbbbbbbb-0000-4000-8000-000000000001#results", AARAV)).toBe(true);
+    expect(staysOnPage("/parent/children/bbbbbbbb-0000-4000-8000-000000000001#register", `${AARAV}#results`)).toBe(true);
+  });
+
+  it("is not a button to another page, another child, another query or another site", () => {
+    expect(staysOnPage("/parent/notices", AARAV)).toBe(false);
+    expect(staysOnPage("/parent/children/bbbbbbbb-0000-4000-8000-000000000002#results", AARAV)).toBe(false);
+    expect(staysOnPage("/parent/chats?chat=c1", "https://app.userahat.com/parent/chats")).toBe(false);
+    expect(staysOnPage("https://example.com/parent/children/bbbbbbbb-0000-4000-8000-000000000001#results", AARAV)).toBe(false);
+    expect(staysOnPage("/parent/notices", "not an address")).toBe(false);
   });
 });

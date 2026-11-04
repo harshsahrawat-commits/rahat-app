@@ -130,6 +130,8 @@ describe("what Rahat is told when a parent asks", () => {
     expect(PARENT_RULES).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     expect(PARENT_RULES).toMatch(/say the school has not shared any yet, never that there are none/);
     expect(PARENT_RULES).toMatch(/never promise to remind them of anything/);
+    // Once: the browser check of 4 November 2026 heard it twice in one answer.
+    expect(PARENT_RULES).toMatch(/say once, in one sentence, that nobody will remind them on the day/);
   });
 
   it("refuses a school where the parent has no child, rather than a briefing about nobody", async () => {

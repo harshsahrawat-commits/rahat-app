@@ -375,7 +375,7 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                   maxLength={MAX_WORDS}
                   autoComplete="off"
                   enterKeyHint="send"
-                  placeholder={openChat ? BAR_WORDS.reply : BAR_WORDS.box}
+                  placeholder={openChat ? BAR_WORDS.reply : where.side === "parent" ? BAR_WORDS.parentBox : BAR_WORDS.box}
                   className="h-[52px] min-w-0 flex-1 bg-transparent text-[18px] text-text placeholder:text-muted focus:outline-none"
                 />
               </div>

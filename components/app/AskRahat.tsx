@@ -5,16 +5,19 @@
  * panel beside the page (the owner's answers 7 b and 8, 3 and 4 November
  * 2026; the agent plan, "Where the person meets it"; pull requests 5 and 6
  * of the Rahat bar). A wide box with a wine border reads "Ask Rahat about
- * your classes, your children or the school"; a click, or ⌘K on a Mac and
- * Ctrl+K elsewhere, opens the bar in place over a lightly dimmed page. There
- * is no "Ask Rahat" row in the side menu.
+ * your classes, your children or the school" (a parent's, `box`, "Ask Rahat
+ * about your children or the school"); a click, or ⌘K on a Mac and Ctrl+K
+ * elsewhere, opens the bar in place over a lightly dimmed page. There is no
+ * "Ask Rahat" row in the side menu.
  *
  * The bar is a modal dialog, so the keyboard stays inside it and Esc closes
  * it; a press on the dimmed page closes it too, and nothing stays on the
  * page. Rahat's answer streams in under the question (lib/agent/wire.ts),
  * drawn as paragraphs and lists only (lib/agent/answer-blocks.ts). A
  * question Rahat answers by opening a page opens it, with no model run
- * (lib/agent/pages.ts). While the bar stays open, the next question goes
+ * (lib/agent/pages.ts). A button under an answer that only moves to a spot
+ * on this page closes the bar, so the spot is not left under it. While the
+ * bar stays open, the next question goes
  * into the same chat; closing it stops an answer still coming (the run is
  * recorded as cancelled) and the next opening starts a new chat.
  *
@@ -161,7 +164,7 @@ function Panel({
   );
 }
 
-export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
+export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask; chats: string; box?: string }) {
   const ids = useId();
   const pathname = usePathname();
   // On the Your chats page the chat is the page itself, at its full size.
@@ -342,7 +345,7 @@ export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
           className="flex h-[52px] w-full max-w-[760px] items-center gap-3 rounded-xl border-2 border-primary bg-sheet px-4 text-left shadow-[0_2px_10px_rgba(179,58,90,0.16)] transition-colors duration-150 hover:bg-text/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <MessageCircleQuestionMark size={22} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[18px] text-muted">{BAR_WORDS.box}</span>
+          <span className="min-w-0 flex-1 truncate text-[18px] text-muted">{box}</span>
           <span className="min-w-[3.25rem] shrink-0 rounded-md border border-border bg-sheet px-1.5 py-0.5 text-center text-[15px] text-muted" aria-hidden>
             {mac === null ? " " : keyName(mac)}
           </span>
@@ -385,7 +388,7 @@ export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
               maxLength={MAX_WORDS}
               autoComplete="off"
               enterKeyHint="send"
-              placeholder={BAR_WORDS.box}
+              placeholder={box}
               className="h-11 min-w-0 flex-1 bg-transparent text-[18px] text-text placeholder:text-muted focus:outline-none"
             />
             <button
@@ -400,7 +403,7 @@ export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
 
           {answer && !panel ? (
             <div aria-live="polite" aria-busy={busy} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5 pt-4 text-[18px] leading-[1.55]">
-              <AnswerView turn={answer} working={waiting && slow} onNewChat={busy ? null : () => void send(answer.words, { newChat: true })} />
+              <AnswerView turn={answer} working={waiting && slow} onNewChat={busy ? null : () => void send(answer.words, { newChat: true })} onStay={closeBar} />
               {inChat && !busy ? (
                 <div className="flex justify-end">
                   <button
