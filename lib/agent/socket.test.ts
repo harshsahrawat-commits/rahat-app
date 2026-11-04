@@ -282,6 +282,75 @@ describe("Rahat's socket", () => {
     expect(mem.runs[0].end).toMatchObject({ outcome: "failed", reason: "briefing" });
   });
 
+  it("keeps a card a tool proposes with its step, before the model goes on, and streams it with Rahat's words", async () => {
+    const diary: AnyRahatTool = {
+      name: "add_to_diary",
+      does: "draft",
+      description: "Proposes a diary entry as a card.",
+      input: z.object({ words: z.string(), dueOn: z.string().nullable() }),
+      run: async (input: { words: string; dueOn: string | null }) => ({
+        output: { waiting: "A card is waiting." },
+        line: "Card waiting: add to diary",
+        card: { tool: "add_to_diary", title: "Add to your diary", proposal: input, cannotUndo: false },
+      }),
+    };
+    const { mem, run } = setup([
+      { calls: [{ name: "add_to_diary", input: { words: "Call Aarav's mother", dueOn: "2026-11-06" } }] },
+      { text: "Approve the card and it goes in your diary for Friday." },
+    ]);
+    const events = await run({ words: "Remind me to call Aarav's mother on Friday", tools: [diary] });
+
+    const [chat] = mem.chats;
+    expect(mem.cards).toEqual([
+      expect.objectContaining({ userId: ASKER.userId, schoolId: ASKER.schoolId, side: "staff", runId: mem.runs[0].id, chatId: chat.id, tool: "add_to_diary", title: "Add to your diary", proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" }, cannotUndo: false }),
+    ]);
+    // The proposing step is a draft: only the carrying out, after Approve, is a change.
+    expect(mem.steps).toEqual([expect.objectContaining({ tool: "add_to_diary", does: "draft", result: "Card waiting: add to diary" })]);
+    const cards = events.filter((e) => e.type === "card");
+    expect(cards).toEqual([
+      {
+        type: "card",
+        card: {
+          id: mem.cards[0].id,
+          runId: mem.runs[0].id,
+          tool: "add_to_diary",
+          title: "Add to your diary",
+          proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" },
+          final: null,
+          edited: false,
+          cannotUndo: false,
+          state: "waiting",
+          failed: null,
+          expiresAt: mem.cards[0].expiresAt,
+          change: null,
+        },
+      },
+    ]);
+    // Streamed before Rahat's words about it, and before the end.
+    const at = (type: string) => events.findIndex((e) => e.type === type);
+    expect(at("card")).toBeLessThan(at("text"));
+    expect(at("card")).toBeLessThan(at("end"));
+    expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
+  });
+
+  it("ends the run, with nothing more from the model, when a card cannot be kept", async () => {
+    const diary: AnyRahatTool = {
+      name: "add_to_diary",
+      does: "draft",
+      description: "Proposes a diary entry as a card.",
+      input: z.object({ words: z.string() }),
+      run: async () => ({ output: { waiting: "A card is waiting." }, line: "Card waiting", card: { tool: "add_to_diary", title: "Add to your diary", proposal: {}, cannotUndo: false } }),
+    };
+    const { mem, run } = setup([{ calls: [{ name: "add_to_diary", input: { words: "Call" } }] }, { text: "Done!" }]);
+    mem.records.addCard = async () => {
+      throw new Error("refused");
+    };
+    const events = await run({ tools: [diary] });
+    expect(mem.runs[0].end).toMatchObject({ outcome: "failed", reason: "step_not_recorded" });
+    expect(events.filter((e) => e.type === "card")).toEqual([]);
+    expect(events.at(-1)).toEqual({ type: "end", outcome: "failed", notice: CANT_ANSWER });
+  });
+
   it("ends the run cancelled when the person leaves the page mid-answer", async () => {
     const mem = memoryRecords();
     const answer = ask(

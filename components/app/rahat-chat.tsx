@@ -9,7 +9,9 @@
  *
  * A question goes to the endpoint with what the place adds (the school),
  * the chat it continues, the page it was asked on, and a fresh request key,
- * so a retried request starts one run. A question Rahat answers by opening
+ * so a retried request starts one run. A card Rahat proposes arrives with
+ * its words and is drawn under them (./rahat-card.tsx), decided where the
+ * place's CardsContext says. A question Rahat answers by opening
  * a page opens it with a plain navigation, never the router's, because
  * Next.js 15.5 stalls an in-app move on a long page (#252).
  */
@@ -21,6 +23,7 @@ import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { newTurn, type Turn } from "@/lib/agent/chat-turns";
 import { readEvents } from "@/lib/agent/wire";
+import { CardView } from "./rahat-card";
 
 /** After this long with no words, Rahat is shown looking. */
 const SLOW_MS = 1000;
@@ -101,6 +104,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         }
         if (event.type === "start") setChat(event.chatId);
         else if (event.type === "text") update((t) => ({ text: t.text + event.text }));
+        else if (event.type === "card") update((t) => ({ cards: [...t.cards, event.card] }));
         else if (event.type === "end") update({ notice: event.notice });
         else if (event.type === "refused") {
           if (event.reason === "no_chat") setChat(null);
@@ -156,6 +160,9 @@ export function AnswerView({ turn, working, onNewChat }: { turn: Turn; working: 
           </ol>
         ),
       )}
+      {turn.cards.map((card) => (
+        <CardView key={`${card.id}:${card.state}:${card.change?.undo ?? ""}`} card={card} />
+      ))}
       {working ? (
         <p className="flex items-center gap-2 text-[15px] text-muted">
           <LoaderCircle size={20} strokeWidth={2} className="animate-spin motion-reduce:animate-none" aria-hidden />

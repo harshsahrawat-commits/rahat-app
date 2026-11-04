@@ -1,0 +1,117 @@
+/**
+ * The server's half of each change Rahat can propose (./index.ts holds the
+ * pure half the card draws from): carrying out exactly the version the
+ * person approved, and undoing it. Each calls the same server action the
+ * screen calls, under the person's own sign-in in the school of the
+ * address, so the database decides exactly as it does for the screen
+ * (docs/ai-execution-rules.md, "Give agents documented tools"); Rahat holds
+ * no authority of its own.
+ *
+ * A carried-out change answers its line for "What Rahat did for you", the
+ * record's state before and after, and how to undo it, which the change
+ * step keeps (`rahat_steps`). Undo first looks at the record as it is now:
+ * if the person, or a colleague, changed it since Rahat did, it is left as
+ * it is and the person is told so.
+ *
+ * The actions are handed in, so the tests run without a database.
+ */
+
+import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
+import { readData } from "@/lib/supabase/read-guard";
+import type { ServerSupabase } from "../tools/context";
+import { DIARY_TOOL, DiaryEntry, diarySummary } from "./diary";
+
+export type ChangeContext = {
+  /** The school in the address, for the screen's own action. */
+  slug: string;
+  /** The person's own sign-in. */
+  db: ServerSupabase;
+  /** The card being carried out: its id keys the write, so a repeated Approve writes once. */
+  cardId: string;
+};
+
+export type JsonObject = Record<string, unknown>;
+
+export type Carried =
+  | { ok: true; summary: string; before: JsonObject | null; after: JsonObject; undoWith: JsonObject }
+  /** `reason` is a short code for the card's record; `words` what the person reads. */
+  | { ok: false; reason: string; words: string };
+
+export type Undone = { ok: true; outcome: "undone" | "changed_since" } | { ok: false; words: string };
+
+export type ChangeRuntime = {
+  carryOut(final: JsonObject, ctx: ChangeContext): Promise<Carried>;
+  undo(change: { after: JsonObject | null; undoWith: JsonObject | null }, ctx: ChangeContext): Promise<Undone>;
+};
+
+export type DiaryActions = {
+  save: typeof saveMemoryEntry;
+  forget: typeof forgetMemoryEntry;
+  /** The entry as it is now, or null when it is gone. */
+  read(db: ServerSupabase, entryId: string): Promise<{ body: string; due_on: string | null; done_at: string | null; replaced_at: string | null; until_on: string | null } | null>;
+};
+
+const REAL_DIARY: DiaryActions = {
+  save: saveMemoryEntry,
+  forget: forgetMemoryEntry,
+  read: async (db, entryId) =>
+    readData(await db.from("personal_memory").select("body, due_on, done_at, replaced_at, until_on").eq("id", entryId).maybeSingle()),
+};
+
+const str = (v: unknown) => (typeof v === "string" ? v : null);
+
+export function diaryRuntime(actions: DiaryActions = REAL_DIARY): ChangeRuntime {
+  return {
+    async carryOut(final, ctx) {
+      const entry = DiaryEntry.safeParse(final);
+      if (!entry.success) return { ok: false, reason: "not_valid", words: "The words or the day were not right." };
+      const { words, dueOn } = entry.data;
+      const kind = dueOn ? "commitment" : "note";
+      const saved = await actions.save(ctx.slug, {
+        key: ctx.cardId,
+        entryId: null,
+        kind,
+        body: words,
+        aboutOn: null,
+        dueOn,
+        studentId: null,
+        sectionId: null,
+        applicationId: null,
+        staffId: null,
+        sourcePlace: "Ask Rahat",
+      });
+      if (!saved.ok) return { ok: false, reason: "refused", words: saved.error };
+      return {
+        ok: true,
+        summary: diarySummary(entry.data),
+        before: null,
+        after: { entryId: saved.id, kind, words, dueOn },
+        undoWith: { forget: saved.id },
+      };
+    },
+
+    async undo(change, ctx) {
+      const entryId = str(change.undoWith?.forget);
+      if (!entryId || !change.after) return { ok: false, words: "Rahat can't find what it wrote." };
+      const now = await actions.read(ctx.db, entryId);
+      // Gone already, corrected, closed, ticked done or changed: left as it is.
+      if (
+        !now ||
+        now.replaced_at !== null ||
+        now.until_on !== null ||
+        now.done_at !== null ||
+        now.body !== str(change.after.words) ||
+        (now.due_on ?? null) !== (str(change.after.dueOn) ?? null)
+      ) {
+        return { ok: true, outcome: "changed_since" };
+      }
+      const gone = await actions.forget(ctx.slug, entryId);
+      return gone.ok ? { ok: true, outcome: "undone" } : { ok: false, words: gone.error };
+    },
+  };
+}
+
+/** Each change's server half, by the name its card keeps. */
+export function changeRuntime(tool: string): ChangeRuntime | null {
+  return tool === DIARY_TOOL ? diaryRuntime() : null;
+}

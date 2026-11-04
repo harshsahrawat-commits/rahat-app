@@ -6,8 +6,11 @@
  * (lib/agent/chat-read.ts) becomes turns here, so a chat looks the same
  * whether it was just asked or read back.
  *
- * Shared by the browser and the server, so it imports nothing.
+ * Shared by the browser and the server, so it imports nothing that runs
+ * only on the server.
  */
+
+import type { ShownCard } from "./cards";
 
 export type Turn = {
   words: string;
@@ -23,10 +26,12 @@ export type Turn = {
   opening: string | null;
   /** The answer broke off because the page was left before it came. */
   stopped: boolean;
+  /** The cards Rahat proposed in this answer, shown under its words. */
+  cards: ShownCard[];
 };
 
 /** One message of a chat as its read sends it. */
-export type ShownMessage = { author: "person" | "rahat"; body: string; stopped: boolean };
+export type ShownMessage = { author: "person" | "rahat"; body: string; stopped: boolean; cards?: ShownCard[] };
 
 /** A chat as its read sends it: its name, its school, when it started, and its messages in order. */
 export type ShownChat = { id: string; title: string; schoolId: string; startedAt: string; messages: ShownMessage[] };
@@ -44,7 +49,7 @@ export function titleFrom(words: string): string {
 }
 
 export function newTurn(words: string): Turn {
-  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false };
+  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false, cards: [] };
 }
 
 /**
@@ -63,6 +68,7 @@ export function turnsFrom(messages: readonly ShownMessage[]): Turn[] {
     if (!last) continue;
     last.text = last.text.length > 0 ? `${last.text}\n\n${m.body}` : m.body;
     last.stopped = last.stopped || m.stopped;
+    if (m.cards) last.cards = [...last.cards, ...m.cards];
   }
   return turns;
 }

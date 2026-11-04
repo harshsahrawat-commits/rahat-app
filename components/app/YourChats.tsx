@@ -21,8 +21,10 @@
  * the same. A search looks in each chat's name and every message. A new chat
  * takes its place at the top of the list as soon as Rahat starts it.
  *
- * Cards waiting for the person join this page with the cards themselves
- * (pull request 8).
+ * A chat's cards show under the answers they came with, decided here as in
+ * the panel (./rahat-card.tsx; on the staff side only, as a parent's Rahat
+ * proposes none yet). The cards waiting for the person, in a list of their
+ * own, come next (the Rahat bar, pull request 8b).
  */
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
@@ -30,6 +32,7 @@ import { MessagesSquare, Plus, Search } from "lucide-react";
 import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
 import { chatGroups, startedWords } from "@/lib/agent/chat-list";
 import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
+import { CardsContext } from "./rahat-card";
 import { ChatLog, useRahatChat } from "./rahat-chat";
 
 /** Where this side's chats live: its endpoint, its page, and what a request carries. */
@@ -158,6 +161,7 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const search = asked?.search ?? "";
   const groups = list?.ok ? chatGroups(list.value) : [];
   const fresh = asked !== null && !asked.chat;
+  const cardsAt = where.side === "staff" ? { endpoint: side.endpoint, body: { school: where.school } } : null;
   const heading = openChat ? openChat.title : open === "gone" || (open !== null && !open.ok) ? CHATS_WORDS.title : CHATS_WORDS.newChat;
 
   return (
@@ -248,10 +252,12 @@ export default function YourChats({ where }: { where: ChatsSide }) {
           </p>
         ) : (
           <>
-            <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={(words) => void send(words, { newChat: true })} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
-              {fresh && turns.length === 0 ? <p className="text-muted">{CHATS_WORDS.newChatHint}</p> : null}
-              {note ? <p>{note}</p> : null}
-            </ChatLog>
+            <CardsContext.Provider value={cardsAt}>
+              <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={(words) => void send(words, { newChat: true })} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
+                {fresh && turns.length === 0 ? <p className="text-muted">{CHATS_WORDS.newChatHint}</p> : null}
+                {note ? <p>{note}</p> : null}
+              </ChatLog>
+            </CardsContext.Provider>
             <form
               className="shrink-0 px-12 pb-6 pt-4"
               onSubmit={(e) => {

@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { cardState, dayInWords, shownCard, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
+
+const NOW = new Date("2026-11-04T10:00:00Z");
+
+const row = (over: Partial<CardRow> = {}): CardRow => ({
+  id: "card-1",
+  run_id: "run-1",
+  tool: "add_to_diary",
+  title: "Add to your diary",
+  proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" },
+  final: null,
+  edited: false,
+  cannot_undo: false,
+  status: "waiting",
+  outcome: null,
+  outcome_reason: null,
+  expires_at: "2026-11-11T09:00:00Z",
+  ...over,
+});
+
+describe("a card's state", () => {
+  it("is waiting until its 7 days pass, then expired even before the clock marks it", () => {
+    expect(cardState(row(), NOW)).toBe("waiting");
+    expect(cardState(row({ expires_at: "2026-11-04T09:59:59Z" }), NOW)).toBe("expired");
+  });
+
+  it("reads an approved card by what came of it", () => {
+    expect(cardState(row({ status: "approved" }), NOW)).toBe("approved");
+    expect(cardState(row({ status: "approved", outcome: "done" }), NOW)).toBe("done");
+    expect(cardState(row({ status: "approved", outcome: "failed" }), NOW)).toBe("failed");
+    for (const status of ["declined", "expired", "cancelled"] as const) expect(cardState(row({ status }), NOW)).toBe(status);
+  });
+
+  it("is shown with its change, and the reason a failed one gives", () => {
+    const done = shownCard(row({ status: "approved", outcome: "done", final: { words: "Call", dueOn: null }, edited: true }), {
+      id: "step-1",
+      card_id: "card-1",
+      summary: "Added to your diary: Call",
+      done_at: "2026-11-04T09:50:00Z",
+      undo_outcome: null,
+    }, NOW);
+    expect(done).toMatchObject({ state: "done", final: { words: "Call", dueOn: null }, edited: true, change: { stepId: "step-1", undo: null }, failed: null });
+    expect(shownCard(row({ status: "approved", outcome: "failed", outcome_reason: "refused" }), null, NOW)).toMatchObject({ state: "failed", failed: "refused", change: null });
+    expect(shownCard(row({ proposal: [] as unknown }), null, NOW).proposal).toEqual({});
+  });
+});
+
+describe("Undo", () => {
+  const card = (doneAt: string, over: { undo?: "undone" | "changed_since" | null; cannotUndo?: boolean } = {}) => ({
+    state: "done" as const,
+    cannotUndo: over.cannotUndo ?? false,
+    change: { stepId: "s", summary: "x", doneAt, undo: over.undo ?? null },
+  });
+
+  it("is open for 30 minutes after the change, once, and never for one that cannot be undone", () => {
+    expect(undoUntil("2026-11-04T09:45:00Z").toISOString()).toBe("2026-11-04T10:15:00.000Z");
+    expect(undoOpen(card("2026-11-04T09:31:00Z"), NOW)).toBe(true);
+    expect(undoOpen(card("2026-11-04T09:30:00Z"), NOW)).toBe(false);
+    expect(undoOpen(card("2026-11-04T09:50:00Z", { undo: "undone" }), NOW)).toBe(false);
+    expect(undoOpen(card("2026-11-04T09:50:00Z", { cannotUndo: true }), NOW)).toBe(false);
+    expect(undoOpen({ state: "approved", cannotUndo: false, change: null }, NOW)).toBe(false);
+  });
+});
+
+describe("the words", () => {
+  it("writes a day in words, day first, and a time as India's", () => {
+    expect(dayInWords("2026-11-06")).toBe("Friday, 6 November 2026");
+    expect(timeInIndia(new Date("2026-11-04T11:05:00Z"))).toBe("4:35 pm");
+    expect(timeInIndia(new Date("2026-11-04T03:30:00Z"))).toBe("9:00 am");
+  });
+});

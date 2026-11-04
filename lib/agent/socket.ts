@@ -20,6 +20,12 @@
  * longer than it should, so Rahat stopped. Try asking in smaller steps." (the
  * owner's answer S). Either way the run is recorded with its reason.
  *
+ * A tool for a change proposes it as a card (tools/shape.ts): the socket
+ * keeps the card with the step, before the model reads that a card is
+ * waiting, and streams it to the person with Rahat's words, so the card
+ * shows in the chat under the answer. Nothing changes until the person
+ * approves it (card-decide.ts).
+ *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
  */
@@ -28,6 +34,7 @@ import type { ModelMessage, SystemModelMessage } from "ai";
 import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
+import type { ShownCard } from "./cards";
 import { titleFrom } from "./chat-turns";
 import type { Adapter, Provider } from "./adapters";
 import type { Briefing } from "./briefing";
@@ -70,6 +77,8 @@ export type SocketEvent =
   | { type: "go"; href: string; title: string }
   | { type: "start"; chatId: string; runId: string }
   | { type: "text"; text: string }
+  /** A card Rahat proposed in this answer, waiting for Approve, Edit or Decline. */
+  | { type: "card"; card: ShownCard }
   /** `notice` is the line Rahat shows in place of, or after, its words; null when it answered. */
   | { type: "end"; outcome: RunOutcome; notice: string | null };
 
@@ -233,6 +242,27 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   let firstTextAt: Date | null = null;
   let left = true;
   let notice: string | null = null;
+  // Cards kept during a step, streamed with the next words or at the end.
+  const cards: ShownCard[] = [];
+  const keepStep = async (step: LoopStep) => {
+    await records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() });
+    if (!step.card) return;
+    const card = await records.addCard(owner, { ...step.card, runId, chatId });
+    cards.push({
+      id: card.id,
+      runId,
+      tool: step.card.tool,
+      title: step.card.title,
+      proposal: step.card.proposal,
+      final: null,
+      edited: false,
+      cannotUndo: step.card.cannotUndo,
+      state: "waiting",
+      failed: null,
+      expiresAt: card.expiresAt,
+      change: null,
+    });
+  };
 
   try {
     try {
@@ -268,9 +298,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         messages,
         tools,
         abortSignal: input.signal,
-        onStep: (step) =>
-          records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() }),
+        onStep: keepStep,
       })) {
+        while (cards.length > 0) yield { type: "card", card: cards.shift()! };
         if (event.type === "text") {
           firstTextAt ??= now();
           yield event;
@@ -298,5 +328,6 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     await records.endRun(runId, { outcome, reason, stepCount: steps.length, usage, costUsd: costUsd(model, usage), firstTextAt, endedAt });
     await records.touchChat(chatId, endedAt);
   }
+  while (cards.length > 0) yield { type: "card", card: cards.shift()! };
   yield { type: "end", outcome, notice };
 }
