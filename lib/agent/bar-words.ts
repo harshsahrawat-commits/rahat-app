@@ -18,6 +18,8 @@ export const MAX_WORDS = 4000;
 export const BAR_WORDS = {
   /** The box across the top of every page (the owner's answer 7 b, 3 November 2026). */
   box: "Ask Rahat about your classes, your children or the school",
+  /** The same box on the parent side: a parent has children at the school, not classes. */
+  parentBox: "Ask Rahat about your children or the school",
   /** The field's name for a screen reader, and the bar's. */
   label: "Ask Rahat",
   close: "Close",

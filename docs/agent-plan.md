@@ -103,7 +103,8 @@ the agent only the operations Rahat's screens already have):
 replacing the movable blob of 16 October; its door settled on 3 and 4 November
 2026). A wide box across the top of every page, on the staff side and the
 parent side, reads "Ask Rahat about your classes, your children or the
-school"; a click, or ⌘K (Ctrl+K on Windows), opens the bar in place over a
+school" ("Ask Rahat about your children or the school" for a parent, who has
+no classes); a click, or ⌘K (Ctrl+K on Windows), opens the bar in place over a
 lightly dimmed page. There is no "Ask Rahat" row in the side menu. Holding the
 key opens it listening, once voice is built, and releasing it shows the words
 to correct before sending. Rahat answers in the bar: a sentence or two and
@@ -371,13 +372,14 @@ reverse.
    `lib/agent/socket.ts`, kept in the message's parts, read back with the
    chat by `linksIn` in `lib/agent/chat-read.ts`, and never replayed to the
    model). Rahat never presses Done for the parent: the button opens the
-   page, and the parent presses. **A parent's diary card is built** (15,
+   page, and the parent presses. A button that only moves to a spot on the
+   page it was asked on closes the bar, so the spot is not left under it. **A parent's diary card is built** (15,
    last part; decision 9, "reads and the diary"): "Note that Aarav's fees
    are due on Friday" becomes a card, "Add to your diary", with the words
    and "A note about Aarav Mehta" (or "Something you prefer"), from
    `add_note_to_diary` (`lib/agent/changes/parent-diary.ts`). A parent's
    diary keeps notes and preferences, never a promise with a day it is due,
-   so the card has no day, and a parent's rules tell Rahat to say that
+   so the card has no day, and a parent's rules tell Rahat to say once that
    nobody reminds them on the day. Approve saves it as the parent's own Save
    on My memory does (`remember()`, keyed by the card, then the copy in
    Supermemory; `lib/agent/changes/parent-diary-run.ts`); Undo deletes it for

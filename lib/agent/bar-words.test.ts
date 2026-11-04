@@ -38,4 +38,9 @@ describe("the bar's words", () => {
     expect(all).not.toMatch(/\b(agent|assistant|bot|AI|chatbot)\b/i);
     expect(BAR_WORDS.box).toBe("Ask Rahat about your classes, your children or the school");
   });
+
+  it("never ask a parent about their classes, since a parent has none", () => {
+    expect(BAR_WORDS.parentBox).toBe("Ask Rahat about your children or the school");
+    expect(BAR_WORDS.parentBox).not.toMatch(/class/i);
+  });
 });
