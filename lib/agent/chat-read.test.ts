@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { containsPattern, listChats, readChat, readWaitingCards } from "./chat-read";
+import { containsPattern, listChats, readChat, readDoneChanges, readWaitingCards } from "./chat-read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHAT = "cccccccc-0000-4000-8000-000000000001";
@@ -203,6 +203,51 @@ describe("readWaitingCards", () => {
     expect(none.callsFor("rahat_chats")).toEqual([]);
     const failed = db({ "rahat_cards.select": { data: null, error: { message: "timeout" } } });
     await expect(readWaitingCards(failed as never, { schoolId: SCHOOL, side: "staff" }, NOW)).rejects.toThrow("timeout");
+  });
+});
+
+describe("readDoneChanges", () => {
+  it("reads the person's changes at this school, the newest first, on this side only, each with its chat", async () => {
+    const step = (id: string, run: string, undo: string | null) => ({
+      id,
+      run_id: run,
+      summary: `Added to your diary: ${id}`,
+      done_at: "2026-11-04T10:00:00Z",
+      undo_outcome: undo,
+      cannot_undo: false,
+    });
+    const supabase = db({
+      "rahat_steps.select": { data: [step("step-3", "run-2", null), step("step-2", "run-1", "undone"), step("step-1", "run-parent", null)], error: null },
+      "rahat_runs.select": {
+        data: [
+          { id: "run-1", side: "staff", chat_id: "chat-1" },
+          { id: "run-2", side: "staff", chat_id: "chat-gone" },
+          { id: "run-parent", side: "parent", chat_id: "chat-p" },
+        ],
+        error: null,
+      },
+      "rahat_chats.select": { data: [{ id: "chat-1", title: "Remind me" }], error: null },
+    });
+    const done = await readDoneChanges(supabase as never, { schoolId: SCHOOL, side: "staff" });
+    expect(done).toEqual([
+      { stepId: "step-3", summary: "Added to your diary: step-3", doneAt: "2026-11-04T10:00:00Z", undo: null, cannotUndo: false, chat: null },
+      { stepId: "step-2", summary: "Added to your diary: step-2", doneAt: "2026-11-04T10:00:00Z", undo: "undone", cannotUndo: false, chat: { id: "chat-1", title: "Remind me" } },
+    ]);
+    const filters = supabase.callsFor("rahat_steps").filter((c) => ["eq", "order", "limit"].includes(c.method)).map((c) => [c.method, ...c.args]);
+    expect(filters).toEqual([
+      ["eq", "school_id", SCHOOL],
+      ["eq", "does", "change"],
+      ["order", "done_at", { ascending: false }],
+      ["limit", 200],
+    ]);
+  });
+
+  it("reads nothing more when Rahat changed nothing, and throws on a failed read", async () => {
+    const none = db({ "rahat_steps.select": { data: [], error: null } });
+    expect(await readDoneChanges(none as never, { schoolId: SCHOOL, side: "staff" })).toEqual([]);
+    expect(none.callsFor("rahat_runs")).toEqual([]);
+    const failed = db({ "rahat_steps.select": { data: null, error: { message: "timeout" } } });
+    await expect(readDoneChanges(failed as never, { schoolId: SCHOOL, side: "staff" })).rejects.toThrow("timeout");
   });
 });
 

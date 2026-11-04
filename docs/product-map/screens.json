@@ -931,7 +931,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:204"
+     "at": "app/[school]/page.tsx:228"
     },
     {
      "label": "Class (Choose a class)",
@@ -1148,7 +1148,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:354"
+     "at": "app/[school]/page.tsx:378"
     },
     {
      "label": "Open the register",
@@ -1160,7 +1160,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:316"
+     "at": "app/[school]/page.tsx:340"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1221,6 +1221,13 @@
      "to": "/[school]/me/habits",
      "when": "Once Rahat has changed something for the person, until they press it or OK",
      "at": "components/app/HabitsNotice.tsx:30"
+    },
+    {
+     "label": "Rahat did N things for you (under the greeting)",
+     "to": "/[school]/chats",
+     "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
+     "at": "app/[school]/page.tsx:213",
+     "toNote": "opens What Rahat did for you (?view=done)"
     }
    ],
    "access": [
@@ -1257,7 +1264,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:96",
+     "at": "app/[school]/page.tsx:103",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1269,7 +1276,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:96",
+     "at": "app/[school]/page.tsx:103",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -14983,7 +14990,7 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/rahat/chats",
-     "at": "components/app/YourChats.tsx:192"
+     "at": "components/app/YourChats.tsx:212"
     },
     {
      "label": "Reply to Rahat (Enter)",
@@ -14995,25 +15002,31 @@
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
      "does": "Carries out exactly the change the card shows, or the person's edit of it, under their own sign-in (the diary's own save, for 'Add to your diary'), then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided anywhere says 'This card was already decided.' and nothing happens twice; the card leaves Waiting for you and the bell at once",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:222"
+     "at": "components/app/rahat-card.tsx:223"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the change's fields in place ('What to write', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:242"
+     "at": "components/app/rahat-card.tsx:243"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is changed, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:252"
+     "at": "components/app/rahat-card.tsx:253"
     },
     {
      "label": "Undo (on a card carried out, for 30 minutes)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-card.tsx:261"
+     "at": "components/app/rahat-card.tsx:262"
+    },
+    {
+     "label": "Undo (a change in What Rahat did for you, for 30 minutes after it was made)",
+     "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only, as Undo on the card does",
+     "calls": "POST /api/rahat/undo",
+     "at": "components/app/rahat-done.tsx:83"
     }
    ],
    "leadsTo": [
@@ -15021,19 +15034,19 @@
      "label": "New chat",
      "to": "/[school]/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:186"
+     "at": "components/app/YourChats.tsx:206"
     },
     {
      "label": "Show all chats",
      "to": "/[school]/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:211"
+     "at": "components/app/YourChats.tsx:231"
     },
     {
      "label": "[a chat in the list]",
      "to": "/[school]/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:234"
+     "at": "components/app/YourChats.tsx:266"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -15046,7 +15059,21 @@
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
      "to": "/[school]/chats",
      "when": "A card still waiting, from a chat that is still kept",
-     "at": "components/app/YourChats.tsx:292",
+     "at": "components/app/YourChats.tsx:340",
+     "toNote": "opens that chat (?chat=)"
+    },
+    {
+     "label": "What Rahat did for you (under the search)",
+     "to": "/[school]/chats",
+     "when": "Every member of staff",
+     "at": "components/app/YourChats.tsx:237",
+     "toNote": "?view=done: every change Rahat made for the person in the last 30 days, the newest first, each with Undo for its 30 minutes"
+    },
+    {
+     "label": "[a chat] (From your chat:, beside a change in What Rahat did for you)",
+     "to": "/[school]/chats",
+     "when": "A change asked for in a chat that is still kept",
+     "at": "components/app/rahat-done.tsx:66",
      "toNote": "opens that chat (?chat=)"
     }
    ],
@@ -15114,7 +15141,7 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/parent/rahat/chats",
-     "at": "components/app/YourChats.tsx:192"
+     "at": "components/app/YourChats.tsx:212"
     },
     {
      "label": "Reply to Rahat (Enter)",
@@ -15128,19 +15155,19 @@
      "label": "New chat",
      "to": "/parent/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:186"
+     "at": "components/app/YourChats.tsx:206"
     },
     {
      "label": "Show all chats",
      "to": "/parent/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:211"
+     "at": "components/app/YourChats.tsx:231"
     },
     {
      "label": "[a chat in the list]",
      "to": "/parent/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:234"
+     "at": "components/app/YourChats.tsx:266"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -15148,6 +15175,12 @@
      "when": "Never on the parent side yet: no parent page is matched",
      "at": "components/app/rahat-chat.tsx:106",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    },
+    {
+     "label": "What Rahat did for you (under the search)",
+     "to": "/parent/chats",
+     "when": "Never on the parent side: the page draws it for staff only, as a parent's Rahat changes nothing yet",
+     "at": "components/app/YourChats.tsx:237"
     }
    ],
    "access": [

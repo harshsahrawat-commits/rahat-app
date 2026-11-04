@@ -29,6 +29,11 @@
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
  *     sent to School set-up instead (#404).
+ * When Rahat changed something for the person today or yesterday, at a
+ * card they approved, one line under the greeting says how many ("Rahat did
+ * 2 things for you") and opens "What Rahat did for you" on Your chats (the
+ * agent plan, decision 17; the Rahat bar, pull request 8c); Rahat's cards
+ * still waiting are in "Waiting for you", tagged "From Rahat".
  * The first time Rahat changes anything for the person from how they use it
  * (habits, capability 4), one line under the greeting says so, once, with a
  * link to "How Rahat arranges your screens" (components/app/HabitsNotice.tsx).
@@ -60,6 +65,8 @@ import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import QuietLine from "@/components/app/QuietLine";
 import PutItBack from "@/components/app/PutItBack";
 import HabitsNotice from "@/components/app/HabitsNotice";
+import { DONE_WORDS, thingsSinceYesterday } from "@/lib/agent/cards";
+import { readDoneChanges } from "@/lib/agent/chat-read";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass";
@@ -99,7 +106,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -123,8 +130,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       console.error("[home] habits notice read failed:", e);
       return false;
     }),
+    // What Rahat did for the person, for the opening line; a failed read
+    // leaves the line out, since everything it counts is on Your chats.
+    readDoneChanges(supabase, { schoolId, side: "staff" }).catch((e: unknown) => {
+      console.error("[home] what Rahat did could not be read:", e);
+      return null;
+    }),
   ]);
   if (!waiting || !information || !notices) notFound();
+  const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
   const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, calendarNews);
   const newsWords = noticesCopy(termsFor(settings)).news;
   const work = await readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), actor.staffId);
@@ -193,6 +207,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {words.title(actor.fullName)}
       </h1>
+      {rahatThings > 0 ? (
+        <p className="mt-6 text-[18px] leading-[1.55]">
+          <a
+            href={`/${school}/chats?view=done`}
+            className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+          >
+            {DONE_WORDS.opener(rahatThings)}
+          </a>
+        </p>
+      ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">

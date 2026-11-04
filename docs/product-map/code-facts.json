@@ -18866,14 +18866,20 @@
    "links": [
     {
      "kind": "link",
-     "computed": "side.page",
-     "at": "components/app/YourChats.tsx:186",
+     "computed": "${side.page}?view=done",
+     "at": "components/app/YourChats.tsx:237",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:211",
+     "at": "components/app/YourChats.tsx:206",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "side.page",
+     "at": "components/app/YourChats.tsx:231",
      "from": "screen"
     },
     {
@@ -31673,9 +31679,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/chats?view=done",
+     "pattern": "/*/chats",
+     "at": "app/[school]/page.tsx:213",
+     "from": "screen",
+     "targets": [
+      "/[school]/chats",
+      "/parent/chats"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:316",
+     "at": "app/[school]/page.tsx:340",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -31684,7 +31701,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:354",
+     "at": "app/[school]/page.tsx:378",
      "from": "screen"
     },
     {
@@ -32018,27 +32035,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:94",
+     "at": "app/[school]/page.tsx:101",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:127",
+     "at": "app/[school]/page.tsx:140",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:93",
+     "at": "app/[school]/page.tsx:100",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:96",
+     "at": "app/[school]/page.tsx:103",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:312",
+     "at": "app/[school]/page.tsx:336",
      "from": "screen"
     },
     {
@@ -40458,14 +40475,20 @@
    "links": [
     {
      "kind": "link",
-     "computed": "side.page",
-     "at": "components/app/YourChats.tsx:186",
+     "computed": "${side.page}?view=done",
+     "at": "components/app/YourChats.tsx:237",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:211",
+     "at": "components/app/YourChats.tsx:206",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "side.page",
+     "at": "components/app/YourChats.tsx:231",
      "from": "screen"
     },
     {

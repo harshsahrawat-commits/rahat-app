@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at edee5e4
+verified: 2026-11-04 at 23962f1
 ---
 # Capability 2: an agent for every user
 
@@ -323,8 +323,14 @@ reverse.
    `lib/agent/chat-read.ts`), opening Your chats, which lists every waiting
    card above a new chat (`GET /api/rahat/cards`); an answer that brings a
    card, and a tap on a card anywhere, read the page's lists again
-   (`router.refresh()`), so deciding it once clears it everywhere. Still to come (8c): "What Rahat did for you" as a
-   list, and the "Rahat did N things for you" line.
+   (`router.refresh()`), so deciding it once clears it everywhere. **And
+   "What Rahat did for you" is built** (8c): on Your chats, under the search
+   (`?view=done`), every change Rahat carried out for the person, the newest
+   first, kept as long as its chat, each with when it was made, its chat,
+   and Undo for its 30 minutes (`components/app/rahat-done.tsx`, `GET
+   /api/rahat/done`, `readDoneChanges` in `lib/agent/chat-read.ts`); the
+   home page's opening line, "Rahat did 2 things for you", counts today's
+   and yesterday's changes that still stand and opens it.
 9. to 15. **The jobs, flow by flow**, two lanes where no files are shared:
    the register and the diary; marks (decision 15; the race runs after it);
    notices (decision 16); the office; School set-up in two parts of 30;

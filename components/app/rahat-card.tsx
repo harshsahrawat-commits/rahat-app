@@ -36,11 +36,12 @@ export type CardsAt = { endpoint: string; body: Record<string, string> };
 
 export const CardsContext = createContext<CardsAt | null>(null);
 
-const BUTTON = "h-11 rounded-lg px-4 text-[15px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+export const BUTTON = "h-11 rounded-lg px-4 text-[15px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 const PRIMARY = `${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`;
-const PLAIN = `${BUTTON} border border-edge bg-bg text-text hover:bg-text/[0.06]`;
+export const PLAIN = `${BUTTON} border border-edge bg-bg text-text hover:bg-text/[0.06]`;
 
-async function tap(at: CardsAt, path: "card" | "undo", payload: Record<string, unknown>) {
+/** A tap on a card or an Undo, as POST <endpoint>/card or /undo, with what the place carries. */
+export async function tap(at: CardsAt, path: "card" | "undo", payload: Record<string, unknown>) {
   try {
     const res = await fetch(`${at.endpoint}/${path}`, {
       method: "POST",
@@ -54,7 +55,7 @@ async function tap(at: CardsAt, path: "card" | "undo", payload: Record<string, u
   }
 }
 
-const errorOf = (said: Record<string, unknown> | null) => (typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable);
+export const errorOf = (said: Record<string, unknown> | null) => (typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable);
 
 /** What the card says about itself once it is no longer waiting. */
 function stateWords(card: ShownCard): string | null {
