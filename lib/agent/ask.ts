@@ -13,14 +13,24 @@
  * the same sign-in, for today in India. A question read as going to a page is
  * matched against the pages the person's own side menu leads to (pages.ts,
  * app/[school]/menu-reach.ts), read only when such a question comes.
+ *
+ * parentAsker is the same for a parent at one of their children's schools
+ * (app/api/parent/rahat/route.ts): the session the parent endpoints share,
+ * the school checked as one where they have a confirmed child
+ * (memory_side_open, the rule their records are read by), the parent's
+ * briefing, and no tools yet: a parent's reads come with their own pull
+ * request (the Rahat bar plan, 15), so until then Rahat answers from the
+ * briefing and says plainly what it cannot see. No page is matched without
+ * a model on the parent side yet either.
  */
 
 import { readMenuReach } from "@/app/[school]/menu-reach";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
+import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
-import { staffBriefing } from "./briefing";
+import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { matchPage } from "./pages";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
@@ -44,7 +54,7 @@ export async function staffAsker(
     asker,
     deps: {
       records: supabaseRecords(),
-      briefing: (who, today) => staffBriefing(actor.supabase, { schoolId: who.schoolId, staffId: who.staffId, today }),
+      briefing: (_who, today) => staffBriefing(actor.supabase, { schoolId: actor.schoolId, staffId: actor.staffId, today }),
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
       pages: async (question) => {
@@ -56,5 +66,28 @@ export async function staffAsker(
       },
     },
     tools: staffTools(ctx),
+  };
+}
+
+export type ParentRefusal = "not_parent" | "try_again";
+
+export async function parentAsker(
+  session: ApiSession,
+  schoolId: string,
+): Promise<{ ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[] } | { ok: false; refusal: ParentRefusal }> {
+  const open = await session.supabase.rpc("memory_side_open", { s: schoolId, p_side: "parent" });
+  if (open.error) return { ok: false, refusal: "try_again" };
+  if (open.data !== true) return { ok: false, refusal: "not_parent" };
+  const asker: Asker = { userId: session.user.id, schoolId, side: "parent", staffId: null };
+  return {
+    ok: true,
+    asker,
+    deps: {
+      records: supabaseRecords(),
+      briefing: (_who, today) => parentBriefing(session.supabase, { schoolId, userId: session.user.id, today }),
+      adapterFor,
+      router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
+    },
+    tools: [],
   };
 }

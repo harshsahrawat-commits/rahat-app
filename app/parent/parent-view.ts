@@ -294,6 +294,17 @@ export function menuChildren(rows: ChildRow[]): ChildRow[] {
   return groupChildren(rows).flatMap((group) => group.children);
 }
 
+/**
+ * The school a parent's question to Rahat is asked at (app/parent/ParentAskRahat.tsx):
+ * the school of the child whose page is open, else the first child's in the
+ * family list's order; null with no child.
+ */
+export function schoolForBar(children: ChildRow[], pathname: string): string | null {
+  const place = parentPlace(pathname);
+  const open = place?.kind === "child" ? children.find((c) => c.id === place.id) : undefined;
+  return open?.schoolId ?? menuChildren(children)[0]?.schoolId ?? null;
+}
+
 // ── The end of a denial ──────────────────────────────────────────────────────
 
 /**

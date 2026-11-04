@@ -1,0 +1,62 @@
+/**
+ * What the Rahat bar's two routes share (app/api/rahat for staff,
+ * app/api/parent/rahat for parents): reading a question from the request,
+ * the checks that come before anything runs, the rate limit, and the answer
+ * streamed back as lines of JSON (wire.ts).
+ */
+
+import { NextResponse } from "next/server";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/school/sessions";
+import { BAR_WORDS, MAX_WORDS } from "./bar-words";
+import type { SocketEvent } from "./socket";
+import { eventStream, WIRE_TYPE } from "./wire";
+
+/** A question as the bar sends it, checked; `body` keeps the rest for the route's own fields. */
+export type Question = { words: string; chatId: string | null; place: string | null; requestKey: string; body: Record<string, unknown> };
+
+// A person asks a question every few seconds at most; roomy for that and a
+// retry or two, and a stop on a page or a script asking in a loop. One limit
+// across both sides, by the person.
+const limiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+
+/** The page the question was asked from, as the browser names it: a path, kept short. */
+function placeFrom(value: unknown): string | null {
+  return typeof value === "string" && value.startsWith("/") && value.length <= 300 ? value : null;
+}
+
+/** The question in the request, or the answer that says why not (400). */
+export async function questionFrom(req: Request): Promise<{ ok: true; question: Question } | { ok: false; response: NextResponse }> {
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await req.json();
+    body = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    body = {};
+  }
+  const words = typeof body.words === "string" ? body.words : "";
+  const chatId = body.chatId === undefined || body.chatId === null || body.chatId === "" ? null : body.chatId;
+  if (!isUuid(body.requestKey) || (chatId !== null && !isUuid(chatId))) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.unreachable }, 400) };
+  if (words.trim().length === 0) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.refused.empty }, 400) };
+  if (words.trim().length > MAX_WORDS) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.refused.too_long }, 400) };
+  return { ok: true, question: { words, chatId: chatId as string | null, place: placeFrom(body.place), requestKey: body.requestKey, body } };
+}
+
+/** Null when the person may ask now; otherwise the 429 that says to wait. */
+export function overLimit(userId: string): NextResponse | null {
+  const limit = limiter.check(userId);
+  if (limit.ok) return null;
+  return barJson({ ok: false, error: BAR_WORDS.tooMany }, 429, { "Retry-After": String(Math.max(1, Math.ceil(limit.retryAfterMs / 1000))) });
+}
+
+/** The socket's events as the response: lines of JSON as they happen, never cached. */
+export function streamed(events: AsyncGenerator<SocketEvent>): Response {
+  return new Response(eventStream(events, (error) => console.error("[rahat] the answer broke off:", error)), {
+    headers: { "Content-Type": WIRE_TYPE, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+  });
+}
+
+/** A refusal in words, private and never cached. */
+export function barJson(body: unknown, status: number, headers: Record<string, string> = {}) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
+}

@@ -198,13 +198,13 @@
   },
   {
    "file": "components/app/AskRahat.tsx",
-   "name": "The Ask Rahat box across the top of every staff page, and the bar it opens (a click, or ⌘K or Ctrl+K)",
+   "name": "The Ask Rahat box across the top of every page, staff and parent, and the bar it opens (a click, or ⌘K or Ctrl+K)",
    "leadsTo": [
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
-     "when": "Every page of the staff side, a question Rahat matches to one page",
-     "at": "components/app/AskRahat.tsx:136",
+     "when": "Every page of the staff side, a question Rahat matches to one page (the parent side matches none yet)",
+     "at": "components/app/AskRahat.tsx:143",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     }
    ]
@@ -611,7 +611,7 @@
      "label": "automatic redirect",
      "to": "/sign-in",
      "when": "Nobody is signed in",
-     "at": "app/parent/layout.tsx:45"
+     "at": "app/parent/layout.tsx:46"
     }
    ]
   },
@@ -12324,7 +12324,7 @@
      ],
      "result": "opens",
      "note": "With two or more confirmed children, a school waiting for an answer, or nothing linked, the page opens and shows that. Being signed in is the only check.",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "text": "if (!user) redirect(\"/sign-in\");"
     },
     {
@@ -12419,7 +12419,7 @@
      ],
      "result": "opens",
      "note": "Anyone signed in opens it: it shows only their own sign-in email and this device's look. Staff reach their own details from the staff side.",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "text": "if (!user) redirect(\"/sign-in\");"
     }
    ],

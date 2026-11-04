@@ -106,6 +106,13 @@ export default function AskRahat({ ask }: { ask: { endpoint: string; body: Recor
   // Leaving the page by any other way stops the answer too.
   useEffect(() => () => running.current?.abort(), []);
 
+  // A chat belongs to one school: asking somewhere else (a parent moving to
+  // a child at another school) starts a new one.
+  const where = JSON.stringify(ask.body);
+  useEffect(() => {
+    chatId.current = null;
+  }, [where]);
+
   async function send(words: string, { newChat = false } = {}) {
     const question = words.trim();
     if (question.length === 0 || busy) return;

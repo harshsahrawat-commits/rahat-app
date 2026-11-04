@@ -14,8 +14,11 @@
  * shows. A failed read throws (readData), and the question ends with "Rahat
  * can't answer right now" rather than a briefing with a hole in it.
  *
- * The staff side only, for now: the parent side's line (their children and
- * their Sections) comes with the parent side of the box, pull request 5.
+ * A parent is told less, because a parent reads less: the school's name and
+ * today, Rahat's rules for a parent, and their own children at this school
+ * with their Sections, read through the parent's own functions
+ * (parent_children_display, their guardian row). A parent's Rahat only
+ * reads; their own presses stay on their pages (the agent plan: "Parents").
  */
 
 import { readMyClasses } from "@/lib/school/new-in-my-classes";
@@ -207,6 +210,75 @@ export async function readStaffFacts(
       .sort((a, b) => a.localeCompare(b, "en-IN", { numeric: true })),
     teaches,
   };
+}
+
+/**
+ * What a parent's Rahat keeps to, on top of Rahat's own rules: their own
+ * children only, and their own presses stay theirs (the agent plan, the
+ * Parent row: "a parent's taps (Done, I know, a reply) stay on their pages,
+ * and Rahat links to them").
+ */
+export const PARENT_RULES = [
+  "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",
+  "A parent's own presses (Done, I know, a reply to a notice) stay on their pages in Rahat: never say you pressed one for them; tell them where it is.",
+].join("\n");
+
+/** What the parent's line says. */
+export type ParentFacts = {
+  name: string | null;
+  /** Their children at this school, each with this session's Section when they have one. */
+  children: { name: string; section: string | null }[];
+};
+
+/** The one line about the parent asking. */
+export function parentLine(f: ParentFacts): string {
+  const who = `You are answering ${f.name?.trim() || "a parent"}, a parent at this school.`;
+  if (f.children.length === 0) return who;
+  const kids = f.children.map((c) => (c.section ? `${c.name} (${c.section})` : c.name)).join(", ");
+  return `${who} ${f.children.length === 1 ? "Their child here" : "Their children here"}: ${kids}.`;
+}
+
+/** The parent's school briefing: the same text for every parent of the school today. */
+export function parentSchoolBriefing(schoolName: string, today: string): string {
+  return [`School: ${schoolName}.`, `Today is ${dayWithWeekday(today) ?? today}, in India.`].join("\n");
+}
+
+/**
+ * The school's name and the parent's facts there, through the parent's own
+ * reads: their confirmed children (parent_children_display, which gives each
+ * child's school and Section), the children's names, and the name the school
+ * recorded on the parent's own guardian row. A school with none of their
+ * children answers nothing: the parent is not a parent there.
+ */
+export async function readParentFacts(
+  db: ServerSupabase,
+  { schoolId, userId }: { schoolId: string; userId: string },
+): Promise<{ schoolName: string; facts: ParentFacts }> {
+  const display = (readData(await db.rpc("parent_children_display")) ?? []).filter((row) => row.school_id === schoolId);
+  if (display.length === 0) throw new Error("no child of this parent at this school");
+  const ids = display.map((row) => row.student_id);
+  const [studentsRead, guardianRead] = await Promise.all([
+    db.from("students").select("id, full_name").in("id", ids).is("archived_at", null),
+    db.from("guardians").select("full_name").eq("school_id", schoolId).eq("user_id", userId).order("created_at", { ascending: true }).limit(1),
+  ]);
+  const names = new Map((readData(studentsRead) ?? []).map((s) => [s.id, s.full_name] as const));
+  const section = new Map(display.map((row) => [row.student_id, row.class_label] as const));
+  const children = ids
+    .filter((id) => names.has(id))
+    .map((id) => ({ name: names.get(id)!, section: section.get(id) ?? null }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+  return {
+    schoolName: display[0].school_name,
+    facts: { name: (readData(guardianRead) ?? [])[0]?.full_name ?? null, children },
+  };
+}
+
+export async function parentBriefing(
+  db: ServerSupabase,
+  who: { schoolId: string; userId: string; today: string },
+): Promise<Briefing> {
+  const { schoolName, facts } = await readParentFacts(db, who);
+  return { cached: `${RAHAT_RULES}\n${PARENT_RULES}\n\n${parentSchoolBriefing(schoolName, who.today)}`, person: parentLine(facts) };
 }
 
 /** What a staff question opens with: the cached part, then the person's line. */

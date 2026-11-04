@@ -37,6 +37,8 @@ export const BAR_WORDS = {
   },
   signIn: "Sign in again to ask Rahat.",
   notYours: "Rahat can't answer here. Open your school's own pages and ask there.",
+  /** A parent asking about a school where they have no confirmed child. */
+  notYourSchool: "Rahat answers only about your own children's school.",
   tooMany: "That's a lot of questions at once. Wait a moment and ask again.",
   unreachable: "Couldn't reach Rahat. Check the connection and try again.",
 } as const;

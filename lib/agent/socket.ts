@@ -45,8 +45,8 @@ export const KEPT_OUTPUT = 4000;
 
 /** The person asking, as the server established them from their sign-in. */
 export type Asker = Owner & {
-  /** The member of staff's row in this school, for their line in the briefing. */
-  staffId: string;
+  /** The member of staff's row in this school, for their line in the briefing; null for a parent. */
+  staffId: string | null;
 };
 
 export type AskInput = {
