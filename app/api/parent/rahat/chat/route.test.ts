@@ -48,6 +48,17 @@ describe("GET /api/parent/rahat/chat", () => {
     expect((await GET(req(`schoolId=${SCHOOL}`))).status).toBe(400);
   });
 
+  it("reads a chat at any school of the family's when the Your chats page names none", async () => {
+    const supabase = createMockSupabase({ user: { id: "parent-1" }, responses: { "rahat_chats.select": { data: null, error: null } } });
+    mockResolveApiSession.mockResolvedValue({ supabase, user: { id: "parent-1" }, via: "cookie" });
+    expect((await GET(req(`chatId=${CHAT}`))).status).toBe(404);
+    const filters = supabase.callsFor("rahat_chats").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(filters).toEqual([
+      ["id", CHAT],
+      ["side", "parent"],
+    ]);
+  });
+
   it("says a chat has gone when the parent has no confirmed child there any more", async () => {
     const supabase = createMockSupabase({ user: { id: "parent-1" }, responses: { "rahat_chats.select": { data: null, error: null } } });
     mockResolveApiSession.mockResolvedValue({ supabase, user: { id: "parent-1" }, via: "cookie" });

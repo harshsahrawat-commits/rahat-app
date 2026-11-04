@@ -300,6 +300,7 @@ describe("the side menu", () => {
     expect(parentPlace("/parent/calendar")).toEqual({ kind: "calendar" });
     expect(parentPlace("/parent/me")).toEqual({ kind: "me" });
     expect(parentPlace("/parent/memory")).toEqual({ kind: "memory" });
+    expect(parentPlace("/parent/chats")).toEqual({ kind: "chats" });
   });
 
   it("raises Notices on the family's notices and on each notice's own page (#448)", () => {

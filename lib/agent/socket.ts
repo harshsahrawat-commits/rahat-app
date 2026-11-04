@@ -28,6 +28,7 @@ import type { ModelMessage, SystemModelMessage } from "ai";
 import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
+import { titleFrom } from "./chat-turns";
 import type { Adapter, Provider } from "./adapters";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
@@ -82,14 +83,8 @@ export type SocketDeps = {
   now?: () => Date;
 };
 
-/** A chat's title, from its first question: one line of at most 120 characters. */
-export function titleFrom(words: string): string {
-  const line = words.replace(/\s+/g, " ").trim();
-  if (line.length <= 120) return line;
-  const cut = line.slice(0, 119);
-  const space = cut.lastIndexOf(" ");
-  return `${(space > 60 ? cut.slice(0, space) : cut).trimEnd()}…`;
-}
+/** A chat's title, from its first question (shared with the Your chats page, which names a new chat the same way). */
+export { titleFrom } from "./chat-turns";
 
 /** A tool's output as the replay keeps it: whole when short, its start when long. */
 export function keptOutput(output: unknown): unknown {

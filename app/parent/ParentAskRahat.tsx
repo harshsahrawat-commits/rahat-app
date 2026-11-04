@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import AskRahat from "@/components/app/AskRahat";
 import { FAMILY_READ, type FamilyRead } from "./parent-api";
-import { schoolForBar, type ChildRow } from "./parent-view";
+import { CHATS_PATH, schoolForBar, type ChildRow } from "./parent-view";
 
 export default function ParentAskRahat() {
   const pathname = usePathname() ?? "";
@@ -40,5 +40,5 @@ export default function ParentAskRahat() {
   if (children === null) return <div className="h-20 border-b border-border print:hidden" aria-hidden />;
   const schoolId = schoolForBar(children, pathname);
   if (!schoolId) return null;
-  return <AskRahat ask={{ endpoint: "/api/parent/rahat", body: { schoolId } }} />;
+  return <AskRahat ask={{ endpoint: "/api/parent/rahat", body: { schoolId } }} chats={CHATS_PATH} />;
 }

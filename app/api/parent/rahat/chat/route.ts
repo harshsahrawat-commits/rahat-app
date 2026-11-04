@@ -8,7 +8,9 @@ export const runtime = "nodejs";
 /**
  * GET /api/parent/rahat/chat?schoolId=…&chatId=… — one of a parent's chats
  * with Rahat, read back for the panel beside the page (the Rahat bar, pull
- * request 6), as on the staff side (app/api/rahat/chat/route.ts).
+ * request 6), as on the staff side (app/api/rahat/chat/route.ts). The Your
+ * chats page (pull request 7) leaves the school out: its list holds every
+ * school of the family's, and the chat answers with its own.
  *
  * Who is asking is the session every parent endpoint shares, cookie or
  * bearer (lib/supabase/api-session.ts). The chat is read under the parent's
@@ -24,6 +26,6 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const schoolId = url.searchParams.get("schoolId");
   const chatId = url.searchParams.get("chatId");
-  if (!isUuid(schoolId) || !isUuid(chatId)) return barJson({ ok: false, error: BAR_WORDS.unreachable }, 400);
+  if ((schoolId !== null && !isUuid(schoolId)) || !isUuid(chatId)) return barJson({ ok: false, error: BAR_WORDS.unreachable }, 400);
   return chatAnswer(session.supabase, { schoolId, side: "parent" }, chatId);
 }

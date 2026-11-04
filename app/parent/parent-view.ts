@@ -262,6 +262,7 @@ export type ParentPlace =
   | { kind: "guide" }
   | { kind: "calendar" }
   | { kind: "memory" }
+  | { kind: "chats" }
   | { kind: "me" };
 
 /**
@@ -277,6 +278,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === CALENDAR_PATH) return { kind: "calendar" };
   if (path === NOTICES_PATH || path.startsWith(`${NOTICES_PATH}/`)) return { kind: "notices" };
   if (path === MEMORY_PATH) return { kind: "memory" };
+  if (path === CHATS_PATH) return { kind: "chats" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -407,4 +409,7 @@ export const NOTICES_PATH = "/parent/notices";
 
 /** My memory, the parent's own notes (the memory plan, pull request 5). */
 export const MEMORY_PATH = "/parent/memory";
+
+/** Your chats, the parent's chats with Rahat (the Rahat bar, pull request 7). */
+export const CHATS_PATH = "/parent/chats";
 

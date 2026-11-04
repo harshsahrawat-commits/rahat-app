@@ -1,0 +1,239 @@
+"use client";
+
+/**
+ * A chat with Rahat in the browser, shared by the bar and the panel
+ * (./AskRahat.tsx) and the Your chats page (./YourChats.tsx): asking a
+ * question and reading the answer as it streams back (lib/agent/wire.ts),
+ * and drawing a chat's turns (lib/agent/chat-turns.ts). Each place keeps its
+ * own chat; this holds what they do the same way.
+ *
+ * A question goes to the endpoint with what the place adds (the school),
+ * the chat it continues, the page it was asked on, and a fresh request key,
+ * so a retried request starts one run. A question Rahat answers by opening
+ * a page opens it with a plain navigation, never the router's, because
+ * Next.js 15.5 stalls an in-app move on a long page (#252).
+ */
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { LoaderCircle } from "lucide-react";
+import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
+import { BAR_WORDS } from "@/lib/agent/bar-words";
+import { newTurn, type Turn } from "@/lib/agent/chat-turns";
+import { readEvents } from "@/lib/agent/wire";
+
+/** After this long with no words, Rahat is shown looking. */
+const SLOW_MS = 1000;
+
+/**
+ * One chat's state and its asking. `onChat` hears each change of chat (a
+ * new one started, or forgotten); `send` answers true once the answer has
+ * ended, and false when another question or `forget` overtook it.
+ */
+export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) => void) {
+  const place = usePathname();
+  const running = useRef<AbortController | null>(null);
+  const chatId = useRef<string | null>(null);
+  const busyNow = useRef(false);
+  const heard = useRef(onChat);
+  heard.current = onChat;
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [inChat, setInChat] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  const setChat = useCallback((id: string | null) => {
+    chatId.current = id;
+    setInChat(id !== null);
+    heard.current?.(id);
+  }, []);
+
+  // Stops an answer still coming and forgets the chat: the next question
+  // starts a new one.
+  const forget = useCallback(() => {
+    running.current?.abort();
+    running.current = null;
+    busyNow.current = false;
+    setChat(null);
+    setTurns([]);
+    setBusy(false);
+    setSlow(false);
+  }, [setChat]);
+
+  // Leaving the page by any other way stops the answer too (the run is
+  // recorded as cancelled).
+  useEffect(() => () => running.current?.abort(), []);
+
+  async function send(words: string, body: Record<string, string>, { newChat = false } = {}): Promise<boolean> {
+    const question = words.trim();
+    if (question.length === 0 || busyNow.current) return false;
+    const controller = new AbortController();
+    running.current = controller;
+    busyNow.current = true;
+    if (newChat) setChat(null);
+    const update = (change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
+      setTurns((all) => {
+        const last = all.at(-1);
+        if (!last) return all;
+        return [...all.slice(0, -1), { ...last, ...(typeof change === "function" ? change(last) : change) }];
+      });
+    setTurns((all) => (newChat ? [newTurn(question)] : [...all, newTurn(question)]));
+    setBusy(true);
+    setSlow(false);
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, words: question, chatId: chatId.current, place, requestKey: crypto.randomUUID() }),
+        signal: controller.signal,
+      });
+      if (!res.ok || !res.body) {
+        const said = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        update({ error: typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable });
+        return true;
+      }
+      for await (const event of readEvents(res.body)) {
+        if (event.type === "go") {
+          update({ opening: event.title });
+          window.location.assign(event.href);
+          return true;
+        }
+        if (event.type === "start") setChat(event.chatId);
+        else if (event.type === "text") update((t) => ({ text: t.text + event.text }));
+        else if (event.type === "end") update({ notice: event.notice });
+        else if (event.type === "refused") {
+          if (event.reason === "no_chat") setChat(null);
+          update({ error: BAR_WORDS.refused[event.reason], needsNewChat: event.reason === "new_chat" });
+        }
+      }
+      return true;
+    } catch {
+      if (!controller.signal.aborted) update({ error: BAR_WORDS.unreachable });
+      return !controller.signal.aborted;
+    } finally {
+      window.clearTimeout(timer);
+      if (running.current === controller) {
+        running.current = null;
+        busyNow.current = false;
+        setBusy(false);
+        setSlow(false);
+      }
+    }
+  }
+
+  return { turns, setTurns, inChat, chatId, setChat, busy, slow, forget, send };
+}
+
+function Words({ runs }: { runs: Run[] }) {
+  return runs.map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>));
+}
+
+/** Rahat's answer to one question: its words as paragraphs and lists, and the lines that go with them. */
+export function AnswerView({ turn, working, onNewChat }: { turn: Turn; working: boolean; onNewChat: (() => void) | null }) {
+  return (
+    <>
+      {answerBlocks(turn.text).map((b, i) =>
+        b.type === "p" ? (
+          <p key={i}>
+            <Words runs={b.runs} />
+          </p>
+        ) : b.type === "ul" ? (
+          <ul key={i} className="flex list-disc flex-col gap-1 pl-6">
+            {b.items.map((item, j) => (
+              <li key={j}>
+                <Words runs={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ol key={i} className="flex list-decimal flex-col gap-1 pl-6">
+            {b.items.map((item, j) => (
+              <li key={j}>
+                <Words runs={item} />
+              </li>
+            ))}
+          </ol>
+        ),
+      )}
+      {working ? (
+        <p className="flex items-center gap-2 text-[15px] text-muted">
+          <LoaderCircle size={20} strokeWidth={2} className="animate-spin motion-reduce:animate-none" aria-hidden />
+          {BAR_WORDS.working}
+        </p>
+      ) : null}
+      {turn.opening ? <p className="text-[15px] text-muted">{BAR_WORDS.opening(turn.opening)}</p> : null}
+      {turn.notice ? <p>{turn.notice}</p> : null}
+      {turn.error ? <p>{turn.error}</p> : null}
+      {turn.stopped ? <p className="text-[15px] text-muted">{BAR_WORDS.stoppedEarly}</p> : null}
+      {turn.needsNewChat && onNewChat ? (
+        <div>
+          <button
+            type="button"
+            onClick={onNewChat}
+            className="h-11 rounded-lg bg-primary px-4 text-[15px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {BAR_WORDS.askInNewChat}
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A whole chat, question by question, as the panel and the Your chats page
+ * show it: each question on the right in a wine-tint bubble, Rahat's answer
+ * under it. It follows the newest words unless the person has scrolled up to
+ * read an earlier answer. A screen reader hears what is added (a log).
+ */
+export function ChatLog({
+  turns,
+  busy,
+  slow,
+  onNewChat,
+  className,
+  children,
+}: {
+  turns: Turn[];
+  busy: boolean;
+  slow: boolean;
+  onNewChat: (words: string) => void;
+  className: string;
+  children?: React.ReactNode;
+}) {
+  const log = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+  useLayoutEffect(() => {
+    const el = log.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [turns, slow, children]);
+
+  return (
+    <div
+      ref={log}
+      role="log"
+      aria-busy={busy}
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      }}
+      className={`flex min-h-0 flex-col gap-4 overflow-y-auto text-[18px] leading-[1.55] ${className}`}
+    >
+      {children}
+      {turns.map((turn, i) => {
+        const last = i === turns.length - 1;
+        return (
+          <div key={i} className="flex flex-col gap-4">
+            <p className="max-w-[85%] self-end whitespace-pre-wrap rounded-xl bg-primary-tint px-3.5 py-2.5">{turn.words}</p>
+            <AnswerView
+              turn={turn}
+              working={last && busy && slow && turn.text.length === 0 && !turn.opening}
+              onNewChat={last && !busy ? () => onNewChat(turn.words) : null}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

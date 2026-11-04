@@ -25,6 +25,7 @@ export const MENU_COPY = {
   workspace: "Workspace",
   admissions: "Admissions",
   setUp: "School set-up",
+  chats: "Your chats",
   collapse: "Collapse menu",
   expand: "Expand menu",
 } as const;
@@ -65,6 +66,7 @@ export type MenuPlace =
   | "workspace"
   | "admissions"
   | "setUp"
+  | "chats"
   | "memory"
   | "me";
 
@@ -90,6 +92,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
   if (under("admin")) return "setUp";
+  if (under("chats")) return "chats";
   if (under("memory")) return "memory";
   if (under("me")) return "me";
   return null;
@@ -122,7 +125,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * School calendar's page turns, added with the calendar the same day; and
  * My memory's book lifts, added with memory on 1 November 2026; and the
  * Workspace's folder opens, added with documents on 2 November 2026; and
- * Classes' school rises, added with Classes on 3 November 2026. Once,
+ * Classes' school rises, added with Classes on 3 November 2026; and Your
+ * chats' speech bubbles bob, added with them on 4 November 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -141,6 +145,7 @@ export const ICON_MOVES = {
   open: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:-rotate-6 motion-safe:group-hover/row:scale-105",
   rise: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-y-110",
   slide: "motion-safe:group-hover/row:translate-x-1",
+  talk: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-105",
 } as const;
 
 export type IconMove = keyof typeof ICON_MOVES;

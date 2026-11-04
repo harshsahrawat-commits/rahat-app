@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { rahatOutcome, runRahatClock } from "@/lib/agent/clock";
 import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
@@ -12,7 +13,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
  * habits' nightly summary (lib/habits/clock.ts), then the Workspace's
  * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
- * each reported on its own.
+ * then Rahat's chats after 30 days and its cards after 7
+ * (lib/agent/clock.ts), each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -78,19 +80,22 @@ export async function POST(request: Request) {
   const habits = await runHabitsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // The Workspace's 30 days: a few capped calls, after habits'.
   const documents = await runDocumentsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
-  const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits), documentsOutcome(documents));
+  // Rahat's own records: one call, whatever the time left, since it is the
+  // database's own work and quick.
+  const rahat = await runRahatClock(db);
+  const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits), documentsOutcome(documents), rahatOutcome(rahat));
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
