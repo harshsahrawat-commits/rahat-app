@@ -22,8 +22,8 @@ export const maxDuration = 300;
  * bearer (lib/supabase/api-session.ts), and the school must be one where
  * they have a confirmed child (parentAsker, lib/agent/ask.ts). A parent's
  * chats are their own, on the parent side, apart from any they keep as
- * staff. Rahat reads only what the parent may: for now their children's
- * names and Sections; their own reads come with pull request 15.
+ * staff. Rahat reads only what the parent may: what their own pages show
+ * about their own children at that school (lib/agent/tools/parents.ts).
  *
  * Refused before any model runs: a body that is not a question (400), a
  * signed-out person (401), a school where they have no confirmed child
