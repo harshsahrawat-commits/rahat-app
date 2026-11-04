@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at bd7f028
+verified: 2026-11-04 at 02eca87
 ---
 # Capability 2: an agent for every user
 
@@ -200,6 +200,15 @@ reverse.
 2. **The loop** behind Rahat's socket, with the Claude adapter, the school
    briefing and the person's line, the step stop, "Rahat can't answer right
    now. Everything else works.", cost on every run, a stand-in model for tests.
+   **Built** (`lib/agent/`, on the AI SDK 7.0.162 and `@ai-sdk/anthropic`
+   4.0.96, pinned): `ask()` in `socket.ts` starts or continues the person's
+   chat, records the run, opens with Rahat's rules and the school's briefing
+   (cached) and then the person's line, runs `loop.ts`, keeps each tool call
+   as a step before the model reads its result, and ends every run with its
+   outcome, reason, tokens and cost (`cost.ts`, prices beside the ids in
+   `lib/ai-models.ts`), even when the person leaves mid-answer. A step is one
+   tool call; at 25 Rahat stops and says so. The staff side only: the parent
+   side's line comes with the box (5), and nothing calls `ask()` until then.
 3. **The router** (decision 14).
 4. **The tool registry and the shared reads**; going to a page with no model.
 5. **The box** across the top of every page, the key and the bar, staff and

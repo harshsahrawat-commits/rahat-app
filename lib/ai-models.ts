@@ -163,6 +163,34 @@ export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
 };
 
 /**
+ * US dollars per million tokens for the prompt cache, beside MODEL_PRICES:
+ * a write to the five-minute cache (Rahat's default) and a read from it.
+ * Anthropic's pricing page, read through Context7 on 4 November 2026: a
+ * Sonnet 5.5 or Opus 5.5 cache read costs a twentieth of its input price,
+ * a Haiku 5.5 one a tenth. Only the models the Rahat bar can run are
+ * listed, and its tests check each has an entry.
+ */
+export const CACHE_PRICES: Record<string, { write: number; read: number }> = {
+  "claude-haiku-5-5": { write: 0.125, read: 0.01 },
+  "claude-sonnet-5-5": { write: 2.5, read: 0.1 },
+  "claude-opus-5-5": { write: 5, read: 0.2 },
+};
+
+/**
+ * The Rahat bar's model and effort until the router picks one (pull request
+ * 3 of the Rahat bar), and afterwards whenever JEV does not answer: Sonnet
+ * 5.5 at "medium" (the plan, /mnt/project-files/step-5/rahat-bar-plan.md,
+ * section 3). Anthropic's effort advice for Sonnet 5.5, read through
+ * Context7 on 4 November 2026: "for multistep tool use, start with medium",
+ * and "for chat and other latency-sensitive work, start with medium or
+ * low". The model is kept for the whole chat (the owner's answer 5).
+ */
+export const RAHAT_BAR_MODEL = DEFAULT_MODEL;
+
+/** Sent with RAHAT_BAR_MODEL, as above. */
+export const RAHAT_BAR_EFFORT = "medium";
+
+/**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
  * system-one.ts). "jev-latest" is TypeSafe's own alias for its newest model
  * (API reference, read through Context7 on 29 October 2026). A confidence

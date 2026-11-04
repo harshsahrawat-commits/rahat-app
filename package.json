@@ -33,6 +33,7 @@
     "memory:gate:reads": "SKIP_MEMORY_GATE=0 MEMORY_GATE_READS=1 vitest run lib/memory/gate.live.test.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.96",
     "@anthropic-ai/sdk": "^0.91.1",
     "@cantoo/pdf-lib": "2.11.1",
     "@sparticuz/chromium": "153.0.0",
@@ -48,6 +49,7 @@
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",
     "@tiptap/static-renderer": "^3.32.2",
+    "ai": "7.0.162",
     "cookie": "^1.1.1",
     "docx": "9.15.1",
     "exceljs": "^4.4.0",
