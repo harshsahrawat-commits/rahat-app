@@ -10,8 +10,8 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds", () => {
-    expect(SETTING_KEYS).toEqual(["term_for_class", "term_for_section", "pass_mark_percent"]);
+  it("has the three settings step 3 builds, and the Rahat bar's quiet hours", () => {
+    expect(SETTING_KEYS).toEqual(["term_for_class", "term_for_section", "pass_mark_percent", "quiet_hours"]);
   });
 
   it("offers the school's own words from the architecture doc, part 3", () => {
@@ -19,11 +19,12 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words and to no pass mark", () => {
+  it("defaults to Rahat's words, to no pass mark, and to quiet hours from 9 pm to 6 am", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
       passMarkPercent: null,
+      quietHours: { from: "21:00", to: "06:00" },
     });
   });
 });
@@ -53,6 +54,31 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     }
   });
 
+  it("accepts quiet hours only as two different 24-hour times, from and to, and nothing else", () => {
+    for (const v of [
+      { from: "21:00", to: "06:00" },
+      { from: "13:30", to: "14:00" },
+      { to: "07:00", from: "00:00" },
+      { from: "23:59", to: "00:00" },
+    ]) {
+      expect(isValidSettingValue("quiet_hours", v), JSON.stringify(v)).toBe(true);
+    }
+    for (const v of [
+      { from: "21:00", to: "21:00" },
+      { from: "24:00", to: "06:00" },
+      { from: "9:00", to: "06:00" },
+      { from: "21:00", to: "6 am" },
+      { from: "21:00" },
+      { from: "21:00", to: "06:00", note: "x" },
+      { from: 21, to: 6 },
+      ["21:00", "06:00"],
+      "21:00-06:00",
+      null,
+    ]) {
+      expect(isValidSettingValue("quiet_hours", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -69,8 +95,14 @@ describe("settingsFromRows", () => {
         { key: "term_for_class", value: "Grade" },
         { key: "term_for_section", value: "Division" },
         { key: "pass_mark_percent", value: 33 },
+        { key: "quiet_hours", value: { from: "20:00", to: "07:00" } },
       ]),
-    ).toEqual({ termForClass: "Grade", termForSection: "Division", passMarkPercent: 33 });
+    ).toEqual({
+      termForClass: "Grade",
+      termForSection: "Division",
+      passMarkPercent: 33,
+      quietHours: { from: "20:00", to: "07:00" },
+    });
   });
 
   it("ignores a row it cannot use rather than showing it", () => {

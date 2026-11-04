@@ -13,6 +13,10 @@
  * The pass mark has no default on purpose: until the admin sets one, Rahat
  * draws no pass or fail line anywhere (owner's decision, part 9).
  *
+ * Quiet hours (migration 20261104120000) are the hours, in Indian time, in
+ * which Rahat starts no scheduled work (the Rahat bar plan, answer 3). "to"
+ * may fall the next morning; the two are never the same.
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -27,8 +31,14 @@ export type SectionWord = (typeof SECTION_WORDS)[number];
 /** The pass mark is a whole percentage in this range. */
 export const PASS_MARK_RANGE = { min: 1, max: 100 } as const;
 
-export const SETTING_KEYS = ["term_for_class", "term_for_section", "pass_mark_percent"] as const;
+export const SETTING_KEYS = ["term_for_class", "term_for_section", "pass_mark_percent", "quiet_hours"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
+
+/** A time of day as "HH:MM", 24-hour. */
+const TIME_OF_DAY = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+/** The school's quiet hours, from one time of day to another (24-hour, Indian time). */
+export type QuietHours = { from: string; to: string };
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -36,12 +46,15 @@ export type SchoolSettings = {
   termForSection: SectionWord;
   /** Null until the admin sets one: no pass line is drawn. */
   passMarkPercent: number | null;
+  /** When Rahat starts no scheduled work. */
+  quietHours: QuietHours;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
   termForClass: "Class",
   termForSection: "Section",
   passMarkPercent: null,
+  quietHours: { from: "21:00", to: "06:00" },
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -50,6 +63,20 @@ function isWholePercent(value: unknown): value is number {
     Number.isInteger(value) &&
     value >= PASS_MARK_RANGE.min &&
     value <= PASS_MARK_RANGE.max
+  );
+}
+
+function isQuietHours(value: unknown): value is QuietHours {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 2 || !keys.includes("from") || !keys.includes("to")) return false;
+  const { from, to } = value as Record<string, unknown>;
+  return (
+    typeof from === "string" &&
+    typeof to === "string" &&
+    TIME_OF_DAY.test(from) &&
+    TIME_OF_DAY.test(to) &&
+    from !== to
   );
 }
 
@@ -65,6 +92,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (SECTION_WORDS as readonly unknown[]).includes(value);
     case "pass_mark_percent":
       return isWholePercent(value);
+    case "quiet_hours":
+      return isQuietHours(value);
     default:
       return false;
   }
@@ -85,6 +114,7 @@ export function settingsFromRows(
     if (key === "term_for_class") out.termForClass = value as ClassWord;
     else if (key === "term_for_section") out.termForSection = value as SectionWord;
     else if (key === "pass_mark_percent") out.passMarkPercent = value as number;
+    else if (key === "quiet_hours") out.quietHours = value as QuietHours;
   }
   return out;
 }

@@ -2187,6 +2187,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "33",
         true,
         null,
+        { from: "21:00", to: "06:00" },
+        { from: "23:59", to: "00:00" },
+        { from: "21:00", to: "21:00" },
+        { from: "24:00", to: "06:00" },
+        { from: "9:00", to: "06:00" },
+        { from: "21:00" },
+        { from: "21:00", to: "06:00", note: "x" },
+        { from: 21, to: 6 },
+        ["21:00", "06:00"],
+        "21:00-06:00",
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -17210,6 +17220,692 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ),
       );
       expect(bucket).toEqual({ public: false, file_size_limit: "26214400" });
+    });
+  });
+
+  describe("Rahat's records (20261104120000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const ids = async (sql: string, params: unknown[] = []) =>
+      (await client.query<{ id: string }>(sql, params)).rows.map((r) => r.id).sort();
+    /** Inside inTx: run as Rahat's server (the service role), then back to the owner connection. */
+    const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
+      await client.query("reset role");
+      await client.query("set local role service_role");
+      try {
+        return await fn();
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    type Chat = { chat: string; run: string; asked: string; answer: string };
+    /** Inside inTx: one chat as Rahat's server writes it, with the person's question, the run and Rahat's answer. */
+    const chatFor = (uid: string, o: { school?: string; side?: string } = {}): Promise<Chat> =>
+      asRahat(async () => {
+        const school = o.school ?? S1;
+        const side = o.side ?? "staff";
+        const chat = await insId(
+          `insert into rahat_chats (school_id, user_id, side, title, model, started_place)
+           values ($1, $2, $3, 'Who was absent in 3-A today?', 'claude-haiku-5-5', '/dev-school/home') returning id`,
+          [school, uid, side],
+        );
+        const run = await insId(
+          `insert into rahat_runs (school_id, user_id, side, chat_id, started_by, routed_by, kind, provider, model, effort, request_key)
+           values ($1, $2, $3, $4, 'asked', 'router', 'fact', 'anthropic', 'claude-haiku-5-5', 'low', gen_random_uuid()) returning id`,
+          [school, uid, side, chat],
+        );
+        const asked = await insId(
+          `insert into rahat_messages (school_id, chat_id, n, author, body, run_id)
+           values ($1, $2, 1, 'person', 'Who was absent in 3-A today?', $3) returning id`,
+          [school, chat, run],
+        );
+        const answer = await insId(
+          `insert into rahat_messages (school_id, chat_id, n, author, body, run_id, parts)
+           values ($1, $2, 2, 'rahat', 'Aarav and Riya.', $3, '[{"type": "link", "href": "/dev-school/attendance"}]') returning id`,
+          [school, chat, run],
+        );
+        return { chat, run, asked, answer };
+      });
+    /** Inside inTx, as Rahat's server: a waiting card for the person, from a run and in a chat. */
+    const cardFor = (uid: string, c: Chat, o: { school?: string; side?: string } = {}) =>
+      asRahat(() =>
+        insId(
+          `insert into rahat_cards (school_id, user_id, side, run_id, chat_id, tool, title, proposal)
+           values ($1, $2, $3, $4, $5, 'attendance.mark', 'Mark 2 absent in 3-A', '{"absent": ["Aarav", "Riya"]}') returning id`,
+          [o.school ?? S1, uid, o.side ?? "staff", c.run, c.chat],
+        ),
+      );
+    /** Inside inTx, as Rahat's server: a step of a run; a change unless said otherwise. */
+    const stepFor = (run: string, n: number, o: { does?: string; card?: string | null; school?: string } = {}) =>
+      asRahat(() =>
+        (o.does ?? "change") === "change"
+          ? insId(
+              `insert into rahat_steps (school_id, run_id, n, tool, does, input, summary, card_id, before_state, after_state, undo_with)
+               values ($1, $2, $3, 'attendance.mark', 'change', '{"absent": ["Aarav"]}', 'Marked Aarav absent in 3-A', $4,
+                       '{"status": "present"}', '{"status": "absent"}', '{"tool": "attendance.mark", "input": {"present": ["Aarav"]}}')
+               returning id`,
+              [o.school ?? S1, run, n, o.card ?? null],
+            )
+          : insId(
+              `insert into rahat_steps (school_id, run_id, n, tool, does, input, result)
+               values ($1, $2, $3, 'attendance.read', $4, '{"section": "3-A"}', '2 absent') returning id`,
+              [o.school ?? S1, run, n, o.does],
+            ),
+      );
+    /** Inside inTx, as Rahat's server: a skill and its first version. */
+    const skillFor = (o: { scope?: string; owner?: string | null; side?: string; status?: string; proposedBy?: string | null; name?: string } = {}) =>
+      asRahat(async () => {
+        const scope = o.scope ?? "personal";
+        const skill = await insId(
+          `insert into rahat_skills (school_id, scope, owner_user_id, side, proposed_by, name, origin, status)
+           values ($1, $2, $3, $4, $5, $6, 'asked', $7) returning id`,
+          [
+            S1,
+            scope,
+            scope === "personal" ? (o.owner ?? TPRI) : null,
+            o.side ?? "staff",
+            o.proposedBy ?? null,
+            o.name ?? "Friday absences",
+            o.status ?? (scope === "personal" ? "active" : "waiting"),
+          ],
+        );
+        await client.query(
+          "insert into rahat_skill_versions (school_id, skill_id, n, steps, written_by) values ($1, $2, 1, 'Read the week''s register for 3-A.', $3)",
+          [S1, skill, o.owner ?? o.proposedBy ?? null],
+        );
+        return skill;
+      });
+    /** Inside inTx, as Rahat's server: a scheduled task for the person. */
+    const taskFor = (uid: string, o: { side?: string } = {}) =>
+      asRahat(() =>
+        insId(
+          `insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time, next_run_at)
+           values ($1, $2, $3, 'Friday absences', 'Tell me who was absent this week in 3-A.', '{5}', '15:00', now() + interval '1 day')
+           returning id`,
+          [S1, uid, o.side ?? "staff"],
+        ),
+      );
+    const TABLES = [
+      "rahat_chats",
+      "rahat_messages",
+      "rahat_runs",
+      "rahat_steps",
+      "rahat_cards",
+      "rahat_scheduled_tasks",
+      "rahat_skills",
+      "rahat_skill_versions",
+    ] as const;
+
+    it("a person reads only their own records, on their own side, while they belong to the school; nobody else does, the principal and the admin included", async () => {
+      await inTx(async (as) => {
+        const t = await chatFor(TPRI);
+        const tCard = await cardFor(TPRI, t);
+        const tStep = await stepFor(t.run, 1, { card: tCard });
+        const tRead = await stepFor(t.run, 2, { does: "read" });
+        const tTask = await taskFor(TPRI);
+        const tSkill = await skillFor();
+        const g = await chatFor(GPAR, { side: "parent" });
+        const gCard = await cardFor(GPAR, g, { side: "parent" });
+        const p2 = await chatFor(P2, { school: S2 });
+
+        await as(TPRI);
+        expect(await ids("select id from rahat_chats")).toEqual([t.chat]);
+        expect(await ids("select id from rahat_messages")).toEqual([t.asked, t.answer].sort());
+        expect(await ids("select id from rahat_runs")).toEqual([t.run]);
+        expect(await ids("select id from rahat_steps")).toEqual([tStep, tRead].sort());
+        expect(await ids("select id from rahat_cards")).toEqual([tCard]);
+        expect(await ids("select id from rahat_scheduled_tasks")).toEqual([tTask]);
+        expect(await ids("select id from rahat_skills")).toEqual([tSkill]);
+        expect((await client.query("select steps from rahat_skill_versions")).rows).toHaveLength(1);
+
+        await as(GPAR);
+        expect(await ids("select id from rahat_chats")).toEqual([g.chat]);
+        expect(await ids("select id from rahat_messages")).toEqual([g.asked, g.answer].sort());
+        expect(await ids("select id from rahat_cards")).toEqual([gCard]);
+        expect(await ids("select id from rahat_runs")).toEqual([g.run]);
+
+        await as(P2);
+        expect(await ids("select id from rahat_chats")).toEqual([p2.chat]);
+
+        for (const uid of [P1, ADM, OFF, CNS, TSEC, GPAR2, GPAR3]) {
+          await as(uid);
+          for (const table of TABLES) {
+            expect((await client.query(`select 1 from ${table}`)).rows, `${uid} ${table}`).toEqual([]);
+          }
+        }
+
+        // A parent side open only to a confirmed parent: GPAR's chats are not read on the staff side.
+        await as(null);
+        await asRahat(() =>
+          client.query(
+            "insert into rahat_chats (school_id, user_id, side, title) values ($1, $2, 'staff', 'Not a member of staff')",
+            [S1, GPAR],
+          ),
+        );
+        await as(GPAR);
+        expect(await ids("select id from rahat_chats")).toEqual([g.chat]);
+
+        // The teacher's last day was yesterday: she reads nothing of hers.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        for (const table of TABLES) {
+          expect((await client.query(`select 1 from ${table}`)).rows, table).toEqual([]);
+        }
+        // Her last day is today: still hers.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await ids("select id from rahat_chats")).toEqual([t.chat]);
+      });
+    });
+
+    it("only Rahat's server writes the records; a signed-in person changes nothing directly, and only removes a chat of their own", async () => {
+      await inTx(async (as) => {
+        const t = await chatFor(TPRI);
+        const card = await cardFor(TPRI, t);
+        const step = await stepFor(t.run, 1, { card });
+        const task = await taskFor(TPRI);
+        const skill = await skillFor();
+        await as(TPRI);
+        const writes = [
+          ["insert into rahat_chats (school_id, user_id, side, title) values ($1, $2, 'staff', 'Mine')", [S1, TPRI]],
+          ["update rahat_chats set title = 'Renamed' where id = $1", [t.chat]],
+          ["insert into rahat_messages (school_id, chat_id, n, author, body) values ($1, $2, 3, 'rahat', 'Forged')", [S1, t.chat]],
+          ["update rahat_messages set body = 'Changed' where id = $1", [t.answer]],
+          ["delete from rahat_messages where id = $1", [t.answer]],
+          [
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, request_key) values ($1, $2, 'staff', 'asked', 'fixed', gen_random_uuid())",
+            [S1, TPRI],
+          ],
+          ["update rahat_runs set cost_usd = 0 where id = $1", [t.run]],
+          ["delete from rahat_runs where id = $1", [t.run]],
+          ["update rahat_steps set undo_at = now(), undo_outcome = 'undone' where id = $1", [step]],
+          ["delete from rahat_steps where id = $1", [step]],
+          ["update rahat_cards set status = 'approved' where id = $1", [card]],
+          ["delete from rahat_cards where id = $1", [card]],
+          ["update rahat_scheduled_tasks set stopped_at = now() where id = $1", [task]],
+          ["delete from rahat_scheduled_tasks where id = $1", [task]],
+          ["update rahat_skills set status = 'stopped' where id = $1", [skill]],
+          ["insert into rahat_skill_versions (school_id, skill_id, n, steps) values ($1, $2, 2, 'Forged')", [S1, skill]],
+          ["update rahat_skill_versions set steps = 'Changed' where skill_id = $1", [skill]],
+        ] as const;
+        for (const [sql, params] of writes) {
+          expect((await attempt(sql, [...params]))?.message, sql).toMatch(/permission denied/i);
+        }
+
+        // A colleague's chat: nothing to remove.
+        await as(TSEC);
+        expect((await client.query("delete from rahat_chats where id = $1", [t.chat])).rowCount).toBe(0);
+
+        // Her own: its messages go with it; the run keeps its numbers and the card stays.
+        await as(TPRI);
+        expect((await client.query("delete from rahat_chats where id = $1", [t.chat])).rowCount).toBe(1);
+        await as(null);
+        expect((await client.query("select 1 from rahat_messages where chat_id = $1", [t.chat])).rowCount).toBe(0);
+        expect(one(await client.query("select chat_id, model from rahat_runs where id = $1", [t.run]))).toEqual({
+          chat_id: null,
+          model: "claude-haiku-5-5",
+        });
+        expect(one(await client.query("select chat_id, status from rahat_cards where id = $1", [card]))).toEqual({
+          chat_id: null,
+          status: "waiting",
+        });
+      });
+    });
+
+    it("the records keep their shape: one model per chat and run, words within limits, the step ceiling, dates in order", async () => {
+      await inTx(async (as) => {
+        const t = await chatFor(TPRI);
+        await as(null);
+        const bad = [
+          ["insert into rahat_chats (school_id, user_id, side, title) values ($1, $2, 'teacher', 'x')", [S1, TPRI]],
+          ["insert into rahat_chats (school_id, user_id, side, title) values ($1, $2, 'staff', ' padded ')", [S1, TPRI]],
+          ["insert into rahat_chats (school_id, user_id, side, title, model) values ($1, $2, 'staff', 'x', 'Claude Sonnet')", [S1, TPRI]],
+          [
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, model, request_key) values ($1, $2, 'staff', 'asked', 'fixed', 'claude-sonnet-5-5', gen_random_uuid())",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, step_count, request_key) values ($1, $2, 'staff', 'asked', 'fixed', 51, gen_random_uuid())",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, outcome, request_key) values ($1, $2, 'staff', 'asked', 'fixed', 'done', gen_random_uuid())",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, reason, outcome, ended_at, request_key) values ($1, $2, 'staff', 'asked', 'fixed', 'Rahat said no', 'failed', now(), gen_random_uuid())",
+            [S1, TPRI],
+          ],
+          ["insert into rahat_messages (school_id, chat_id, n, author, body) values ($1, $2, 3, 'person', '')", [S1, t.chat]],
+          ["insert into rahat_messages (school_id, chat_id, n, author, body) values ($1, $2, 2, 'rahat', 'Again')", [S1, t.chat]],
+          ["insert into rahat_messages (school_id, chat_id, n, author, body, parts) values ($1, $2, 3, 'rahat', 'x', '{}')", [S1, t.chat]],
+          ["insert into rahat_messages (school_id, chat_id, n, author, body) values ($1, $2, 3, 'rahat', 'Wrong school')", [S2, t.chat]],
+          [
+            "insert into rahat_steps (school_id, run_id, n, tool, does) values ($1, $2, 51, 'attendance.read', 'read')",
+            [S1, t.run],
+          ],
+          ["insert into rahat_steps (school_id, run_id, n, tool, does) values ($1, $2, 1, 'attendance.mark', 'change')", [S1, t.run]],
+          [
+            "insert into rahat_steps (school_id, run_id, n, tool, does, before_state) values ($1, $2, 1, 'attendance.read', 'read', '{}')",
+            [S1, t.run],
+          ],
+          [
+            "insert into rahat_cards (school_id, user_id, side, tool, title, proposal) values ($1, $2, 'staff', 'attendance.mark', 'x', '[]')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_cards (school_id, user_id, side, tool, title, proposal, status) values ($1, $2, 'staff', 'attendance.mark', 'x', '{}', 'approved')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, at_time) values ($1, $2, 'staff', 'x', 'y', '07:30')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, on_date, at_time) values ($1, $2, 'staff', 'x', 'y', '{1}', '2026-11-10', '07:30')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time) values ($1, $2, 'staff', 'x', 'y', '{0}', '07:30')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_skills (school_id, scope, owner_user_id, name, origin, status) values ($1, 'school', $2, 'x', 'asked', 'waiting')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_skills (school_id, scope, owner_user_id, name, origin, status) values ($1, 'personal', $2, 'x', 'asked', 'waiting')",
+            [S1, TPRI],
+          ],
+          [
+            "insert into rahat_skills (school_id, scope, side, name, origin, status) values ($1, 'school', 'parent', 'x', 'asked', 'waiting')",
+            [S1],
+          ],
+        ] as const;
+        for (const [sql, params] of bad) {
+          expect(await attempt(sql, [...params]), sql).not.toBeNull();
+        }
+        // A one-off on a date, and a weekly task, are both fine.
+        expect(
+          await attempt(
+            "insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, on_date, at_time) values ($1, $2, 'staff', 'x', 'y', '2026-11-10', '07:30')",
+            [S1, TPRI],
+          ),
+        ).toBeNull();
+      });
+    });
+
+    it("a run's counts only grow while it runs, and a finished run stays as it was; its chat may still go", async () => {
+      await inTx(async (as) => {
+        const t = await chatFor(TPRI);
+        await as(null);
+        await asRahat(async () => {
+          await client.query(
+            "update rahat_runs set step_count = 3, input_tokens = 1200, output_tokens = 80, cache_read_tokens = 900, cost_usd = 0.0005, first_text_at = started_at where id = $1",
+            [t.run],
+          );
+          expect(await hintFrom("update rahat_runs set step_count = 2 where id = $1", [t.run])).toBe("rahat_run_counts");
+          expect(await hintFrom("update rahat_runs set cost_usd = 0 where id = $1", [t.run])).toBe("rahat_run_counts");
+          expect((await attempt("update rahat_runs set model = 'claude-opus-5-5' where id = $1", [t.run]))?.message).toMatch(
+            /permission denied/i,
+          );
+          expect((await attempt("update rahat_runs set user_id = $2 where id = $1", [t.run, TSEC]))?.message).toMatch(
+            /permission denied/i,
+          );
+          await client.query("update rahat_runs set outcome = 'done', ended_at = now() where id = $1", [t.run]);
+          expect(await hintFrom("update rahat_runs set step_count = 4 where id = $1", [t.run])).toBe("rahat_run_ended");
+          expect(await hintFrom("update rahat_runs set outcome = 'failed' where id = $1", [t.run])).toBe("rahat_run_ended");
+          // The chat goes; the finished run keeps its numbers.
+          await client.query("delete from rahat_chats where id = $1", [t.chat]);
+        });
+        expect(one(await client.query("select chat_id, step_count, cost_usd::text as cost from rahat_runs where id = $1", [t.run]))).toEqual({
+          chat_id: null,
+          step_count: 3,
+          cost: "0.000500",
+        });
+      });
+    });
+
+    it("rahat_decide_card: the person's own waiting card, once, before it expires; an edit is kept as the version to carry out", async () => {
+      await inTx(async (as) => {
+        const t = await chatFor(TPRI);
+        const approve = await cardFor(TPRI, t);
+        const edit = await cardFor(TPRI, t);
+        const decline = await cardFor(TPRI, t);
+        const old = await asRahat(() =>
+          insId(
+            `insert into rahat_cards (school_id, user_id, side, tool, title, proposal, created_at, expires_at)
+             values ($1, $2, 'staff', 'attendance.mark', 'Old', '{}', now() - interval '8 days', now() - interval '1 day') returning id`,
+            [S1, TPRI],
+          ),
+        );
+        const decide = "select rahat_decide_card($1, $2, $3) as status";
+        for (const uid of [TSEC, P1, ADM, GPAR]) {
+          await as(uid);
+          expect(await hintFrom(decide, [approve, "approve", null]), uid).toBe("rahat_not_yours");
+        }
+        await as(TPRI);
+        expect(one(await client.query<{ status: string }>(decide, [approve, "approve", null])).status).toBe("approved");
+        expect(await hintFrom(decide, [approve, "decline", null])).toBe("rahat_card_decided");
+        expect(await hintFrom(decide, [edit, "maybe", null])).toBe("rahat_card_decision");
+        expect(await hintFrom(decide, [edit, "approve", "null"])).toBe("rahat_card_final");
+        expect(await hintFrom(decide, [edit, "approve", "[1]"])).toBe("rahat_card_final");
+        expect(one(await client.query<{ status: string }>(decide, [edit, "approve", '{"absent": ["Aarav"]}'])).status).toBe("approved");
+        expect(await hintFrom(decide, [decline, "decline", '{"absent": []}'])).toBe("rahat_card_final");
+        expect(one(await client.query<{ status: string }>(decide, [decline, "decline", null])).status).toBe("declined");
+        expect(await hintFrom(decide, [old, "approve", null])).toBe("rahat_card_expired");
+        expect(
+          (
+            await client.query("select id, status, edited, final from rahat_cards where id = any($1) order by created_at, title", [
+              [approve, edit, decline],
+            ])
+          ).rows.map((r) => [r.id === approve ? "approve" : r.id === edit ? "edit" : "decline", r.status, r.edited, r.final]),
+        ).toEqual(
+          expect.arrayContaining([
+            ["approve", "approved", false, { absent: ["Aarav", "Riya"] }],
+            ["edit", "approved", true, { absent: ["Aarav"] }],
+            ["decline", "declined", false, null],
+          ]),
+        );
+        // The teacher has left: her waiting card is no longer hers to decide.
+        const later = await cardFor(TPRI, t);
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await hintFrom(decide, [later, "approve", null])).toBe("rahat_not_yours");
+
+        // Rahat's server records the outcome once; a decided card stays decided.
+        await as(null);
+        await asRahat(async () => {
+          await client.query("update rahat_cards set outcome = 'done', done_at = now() where id = $1", [approve]);
+          expect(await hintFrom("update rahat_cards set outcome = 'failed', outcome_reason = 'refused' where id = $1", [approve])).toBe(
+            "rahat_card_decided",
+          );
+          expect(await hintFrom("update rahat_cards set status = 'waiting', decided_at = null where id = $1", [decline])).toBe(
+            "rahat_card_decided",
+          );
+          expect(await attempt("update rahat_cards set outcome = 'done', done_at = now() where id = $1", [decline])).not.toBeNull();
+          expect((await attempt("update rahat_cards set proposal = '{}' where id = $1", [later]))?.message).toMatch(/permission denied/i);
+        });
+      });
+    });
+
+    it("a step's Undo is recorded once, and only for a change that can be undone; the card it names may still go", async () => {
+      await inTx(async (as) => {
+        const t = await chatFor(TPRI);
+        const card = await cardFor(TPRI, t);
+        const change = await stepFor(t.run, 1, { card });
+        const read = await stepFor(t.run, 2, { does: "read" });
+        await as(null);
+        await asRahat(async () => {
+          expect(await attempt("update rahat_steps set undo_at = now(), undo_outcome = 'undone' where id = $1", [read])).not.toBeNull();
+          await client.query("update rahat_steps set undo_at = now(), undo_outcome = 'undone' where id = $1", [change]);
+          expect(await hintFrom("update rahat_steps set undo_outcome = 'changed_since' where id = $1", [change])).toBe("rahat_step_undone");
+          expect((await attempt("update rahat_steps set summary = 'Changed' where id = $1", [change]))?.message).toMatch(/permission denied/i);
+          await client.query("delete from rahat_cards where id = $1", [card]);
+        });
+        expect(one(await client.query("select card_id, undo_outcome from rahat_steps where id = $1", [change]))).toEqual({
+          card_id: null,
+          undo_outcome: "undone",
+        });
+        const sent = await asRahat(() =>
+          insId(
+            `insert into rahat_steps (school_id, run_id, n, tool, does, summary, cannot_undo)
+             values ($1, $2, 3, 'notices.send', 'change', 'Sent the PTM notice to 3-A', true) returning id`,
+            [S1, t.run],
+          ),
+        );
+        await asRahat(async () => {
+          expect(await attempt("update rahat_steps set undo_at = now(), undo_outcome = 'undone' where id = $1", [sent])).not.toBeNull();
+        });
+      });
+    });
+
+    it("skills: a person's own for them alone; the school's read by its staff once the admin approves, by the admin before", async () => {
+      await inTx(async (as) => {
+        const mine = await skillFor();
+        const proposed = await skillFor({ scope: "school", proposedBy: TSEC, name: "Weekly attendance summary" });
+        await as(TPRI);
+        expect(await ids("select id from rahat_skills")).toEqual([mine]);
+        await as(TSEC);
+        expect(await ids("select id from rahat_skills")).toEqual([proposed]);
+        await as(ADM);
+        expect(await ids("select id from rahat_skills")).toEqual([proposed]);
+        expect((await client.query("select n from rahat_skill_versions")).rows).toEqual([{ n: 1 }]);
+        for (const uid of [P1, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await ids("select id from rahat_skills"), uid).toEqual([]);
+          expect((await client.query("select 1 from rahat_skill_versions")).rows, uid).toEqual([]);
+        }
+        // Only the admin answers for the school.
+        const decideSchool = "select rahat_decide_school_skill($1, $2) as status";
+        for (const uid of [TSEC, P1, TPRI]) {
+          await as(uid);
+          expect(await hintFrom(decideSchool, [proposed, true]), uid).toBe("rahat_not_admin");
+        }
+        await as(ADM);
+        expect(await hintFrom(decideSchool, [mine, true])).toBe("rahat_not_yours");
+        expect(one(await client.query<{ status: string }>(decideSchool, [proposed, true])).status).toBe("active");
+        expect(await hintFrom(decideSchool, [proposed, false])).toBe("rahat_skill_state");
+        for (const uid of [P1, OFF, TPRI]) {
+          await as(uid);
+          expect(await ids("select id from rahat_skills where scope = 'school'"), uid).toEqual([proposed]);
+        }
+        await as(GPAR);
+        expect(await ids("select id from rahat_skills")).toEqual([]);
+
+        // A declined proposal stays declined.
+        const declined = await skillFor({ scope: "school", proposedBy: TSEC, name: "Remarks by Friday" });
+        await as(ADM);
+        expect(one(await client.query<{ status: string }>(decideSchool, [declined, false])).status).toBe("declined");
+        expect(await hintFrom("select rahat_skill_new_version($1, 'Again')", [declined])).toBe("rahat_skill_state");
+        await as(TSEC);
+        expect(await ids("select id from rahat_skills where id = $1", [declined])).toEqual([declined]);
+        await as(OFF);
+        expect(await ids("select id from rahat_skills where id = $1", [declined])).toEqual([]);
+      });
+    });
+
+    it("Edit, Older versions and Stop using it: for the skill's owner, or the admin for the school's; versions are kept as written", async () => {
+      await inTx(async (as) => {
+        const mine = await skillFor();
+        const school = await skillFor({ scope: "school", status: "active", name: "Weekly attendance summary" });
+        for (const uid of [TSEC, ADM, P1]) {
+          await as(uid);
+          expect(await hintFrom("select rahat_skill_new_version($1, 'Mine now')", [mine]), uid).toBe("rahat_not_yours");
+        }
+        await as(TPRI);
+        expect(await hintFrom("select rahat_skill_new_version($1, '   ')", [mine])).toBe("rahat_skill_steps");
+        expect(one(await client.query<{ n: number }>("select rahat_skill_new_version($1, ' Read the register, then the diary. ') as n", [mine])).n).toBe(2);
+        expect(one(await client.query("select current_version from rahat_skills where id = $1", [mine]))).toEqual({ current_version: 2 });
+        // Her own skill's versions; the school's skill, in use, she reads too.
+        expect((await client.query("select skill_id = $1 as mine from rahat_skill_versions order by 1", [mine])).rows).toEqual([
+          { mine: false },
+          { mine: true },
+          { mine: true },
+        ]);
+        expect((await client.query("select n, steps from rahat_skill_versions where skill_id = $1 order by n", [mine])).rows).toEqual([
+          { n: 1, steps: "Read the week's register for 3-A." },
+          { n: 2, steps: "Read the register, then the diary." },
+        ]);
+        expect(await hintFrom("select rahat_skill_use_version($1, 3)", [mine])).toBe("rahat_skill_version");
+        await client.query("select rahat_skill_use_version($1, 1)", [mine]);
+        expect(one(await client.query("select current_version from rahat_skills where id = $1", [mine]))).toEqual({ current_version: 1 });
+        expect(await hintFrom("select rahat_skill_new_version($1, 'x')", [school])).toBe("rahat_not_admin");
+        await client.query("select rahat_stop_skill($1)", [mine]);
+        expect(await hintFrom("select rahat_stop_skill($1)", [mine])).toBe("rahat_skill_state");
+        expect(await hintFrom("select rahat_skill_use_version($1, 2)", [mine])).toBe("rahat_skill_state");
+        await as(ADM);
+        expect(one(await client.query<{ n: number }>("select rahat_skill_new_version($1, 'Read every register.') as n", [school])).n).toBe(2);
+        await as(null);
+        await asRahat(async () => {
+          expect(await hintFrom("update rahat_skills set current_version = 9 where id = $1", [school])).not.toBe("no error");
+          expect((await attempt("update rahat_skill_versions set steps = 'Changed' where skill_id = $1", [school]))?.message).toMatch(
+            /permission denied/i,
+          );
+        });
+        // A stopped skill's name may be kept again.
+        expect(await skillFor()).not.toBe(mine);
+      });
+    });
+
+    it("rahat_stop_task: the person's own scheduled task, once", async () => {
+      await inTx(async (as) => {
+        const task = await taskFor(TPRI);
+        for (const uid of [TSEC, ADM, P1, GPAR]) {
+          await as(uid);
+          expect(await hintFrom("select rahat_stop_task($1)", [task]), uid).toBe("rahat_not_yours");
+        }
+        await as(TPRI);
+        await client.query("select rahat_stop_task($1)", [task]);
+        expect(one(await client.query("select stopped_at is not null as stopped, next_run_at from rahat_scheduled_tasks where id = $1", [task]))).toEqual({
+          stopped: true,
+          next_run_at: null,
+        });
+        expect(await hintFrom("select rahat_stop_task($1)", [task])).toBe("rahat_task_stopped");
+      });
+    });
+
+    it("rahat_records_upkeep: expiry after 7 days, a leaver's waiting work stopped, words after 30 days, a leaver's records on the seventh day; runs keep their numbers", async () => {
+      await inTx(async (as) => {
+        const upkeep = () => asRahat(async () => one(await client.query<{ r: Record<string, number> }>("select rahat_records_upkeep() as r")).r);
+        const fresh = await chatFor(TSEC);
+        const freshCard = await cardFor(TSEC, fresh);
+        const freshStep = await stepFor(fresh.run, 1, { card: freshCard });
+        const old = await chatFor(TSEC);
+        const oldStep = await stepFor(old.run, 1, { does: "read" });
+        const expired = await asRahat(() =>
+          insId(
+            `insert into rahat_cards (school_id, user_id, side, tool, title, proposal, created_at, expires_at)
+             values ($1, $2, 'staff', 'attendance.mark', 'Old', '{}', now() - interval '8 days', now() - interval '1 day') returning id`,
+            [S1, TSEC],
+          ),
+        );
+        const longDecided = await asRahat(() =>
+          insId(
+            `insert into rahat_cards (school_id, user_id, side, tool, title, proposal, status, created_at, expires_at, decided_at)
+             values ($1, $2, 'staff', 'attendance.mark', 'Older', '{}', 'declined', now() - interval '40 days', now() - interval '33 days', now() - interval '39 days')
+             returning id`,
+            [S1, TSEC],
+          ),
+        );
+        await as(null);
+        await client.query("set local session_replication_role = replica");
+        await client.query("update rahat_chats set started_at = now() - interval '40 days', last_message_at = now() - interval '31 days' where id = $1", [old.chat]);
+        await client.query("update rahat_steps set done_at = now() - interval '31 days' where id = $1", [oldStep]);
+        await client.query("set local session_replication_role = origin");
+
+        // A teacher who left yesterday, and one whose seventh day has come.
+        const yesterday = await chatFor(TPRI);
+        const yCard = await cardFor(TPRI, yesterday);
+        const yTask = await taskFor(TPRI);
+        const gone = await chatFor(OFF);
+        const goneCard = await cardFor(OFF, gone);
+        const goneStep = await stepFor(gone.run, 1, { card: goneCard });
+        const goneTask = await taskFor(OFF);
+        const goneSkill = await skillFor({ owner: OFF });
+        const schoolSkill = await skillFor({ scope: "school", status: "active", name: "Weekly attendance summary" });
+        const parent = await chatFor(GPAR, { side: "parent" });
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await client.query(`update staff set left_on = ${TODAY} - 7 where user_id = $1 and school_id = $2`, [OFF, S1]);
+
+        for (const uid of [TSEC, ADM]) {
+          await as(uid);
+          expect((await attempt("select rahat_records_upkeep()"))?.message, uid).toMatch(/permission denied/i);
+        }
+        await as(null);
+        const counts = await upkeep();
+        expect(counts).toMatchObject({
+          cards_expired: 1,
+          chats_removed: 1,
+          steps_removed: 1,
+          cards_removed: 1,
+          leaver_chats_removed: 1,
+          leaver_steps_removed: 1,
+          leaver_cards_removed: 1,
+          leaver_tasks_removed: 1,
+          leaver_skills_removed: 1,
+        });
+        // OFF's card is cancelled before it is removed, so it counts as cancelled too.
+        expect(counts.cards_cancelled).toBe(2);
+        expect(counts.tasks_stopped).toBe(2);
+
+        const exists = async (table: string, id: string) => (await client.query(`select 1 from ${table} where id = $1`, [id])).rowCount === 1;
+        expect(one(await client.query("select status from rahat_cards where id = $1", [expired]))).toEqual({ status: "expired" });
+        expect(await exists("rahat_cards", longDecided)).toBe(false);
+        expect(await exists("rahat_chats", old.chat)).toBe(false);
+        expect(await exists("rahat_steps", oldStep)).toBe(false);
+        expect(await exists("rahat_chats", fresh.chat)).toBe(true);
+        expect(await exists("rahat_steps", freshStep)).toBe(true);
+        expect(one(await client.query("select status from rahat_cards where id = $1", [freshCard]))).toEqual({ status: "waiting" });
+        // Left yesterday: her waiting card is cancelled and her task stopped, but her records stay until the seventh day.
+        expect(one(await client.query("select status from rahat_cards where id = $1", [yCard]))).toEqual({ status: "cancelled" });
+        expect(one(await client.query("select stopped_at is not null as stopped from rahat_scheduled_tasks where id = $1", [yTask]))).toEqual({
+          stopped: true,
+        });
+        expect(await exists("rahat_chats", yesterday.chat)).toBe(true);
+        // The seventh day: everything of OFF's at the school goes but the runs' numbers; the school's skill stays.
+        for (const [table, id] of [
+          ["rahat_chats", gone.chat],
+          ["rahat_cards", goneCard],
+          ["rahat_steps", goneStep],
+          ["rahat_scheduled_tasks", goneTask],
+          ["rahat_skills", goneSkill],
+        ] as const) {
+          expect(await exists(table, id), table).toBe(false);
+        }
+        expect(one(await client.query("select user_id, chat_id, model from rahat_runs where id = $1", [gone.run]))).toEqual({
+          user_id: OFF,
+          chat_id: null,
+          model: "claude-haiku-5-5",
+        });
+        expect(await exists("rahat_skills", schoolSkill)).toBe(true);
+        expect(await exists("rahat_chats", parent.chat)).toBe(true);
+        // A second tick finds nothing more to do.
+        expect(Object.values(await upkeep()).every((n) => n === 0)).toBe(true);
+      });
+    });
+
+    it("the functions: a person's taps are for signed-in people, the upkeep for Rahat's server, the guards for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "rahat_decide_card(uuid,text,jsonb)",
+        "rahat_stop_task(uuid)",
+        "rahat_skill_new_version(uuid,text)",
+        "rahat_skill_use_version(uuid,integer)",
+        "rahat_stop_skill(uuid)",
+        "rahat_decide_school_skill(uuid,boolean)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      expect(await can("service_role", "rahat_records_upkeep()")).toBe(true);
+      expect(await can("authenticated", "rahat_records_upkeep()")).toBe(false);
+      expect(await can("anon", "rahat_records_upkeep()")).toBe(false);
+      for (const fn of [
+        "rahat_skill_to_change(uuid)",
+        "rahat_runs_guard()",
+        "rahat_cards_guard()",
+        "rahat_steps_guard()",
+        "rahat_skills_guard()",
+      ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      for (const table of TABLES) {
+        for (const right of ["insert", "update", "delete", "truncate", "references", "trigger"]) {
+          const ok = one(
+            await client.query<{ ok: boolean }>("select has_table_privilege('authenticated', $1, $2) as ok", [`public.${table}`, right]),
+          ).ok;
+          expect(ok, `authenticated ${right} ${table}`).toBe(table === "rahat_chats" && right === "delete");
+        }
+        expect(
+          one(await client.query<{ ok: boolean }>("select has_table_privilege('anon', $1, 'select') as ok", [`public.${table}`])).ok,
+          `anon select ${table}`,
+        ).toBe(false);
+      }
     });
   });
 

@@ -3967,6 +3967,189 @@ export type Database = {
           },
         ]
       }
+      rahat_cards: {
+        Row: {
+          cannot_undo: boolean
+          chat_id: string | null
+          created_at: string
+          decided_at: string | null
+          done_at: string | null
+          edited: boolean
+          expires_at: string
+          final: Json | null
+          id: string
+          outcome: string | null
+          outcome_reason: string | null
+          proposal: Json
+          run_id: string | null
+          school_id: string
+          side: string
+          status: string
+          title: string
+          tool: string
+          user_id: string
+        }
+        Insert: {
+          cannot_undo?: boolean
+          chat_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          done_at?: string | null
+          edited?: boolean
+          expires_at?: string
+          final?: Json | null
+          id?: string
+          outcome?: string | null
+          outcome_reason?: string | null
+          proposal: Json
+          run_id?: string | null
+          school_id: string
+          side: string
+          status?: string
+          title: string
+          tool: string
+          user_id: string
+        }
+        Update: {
+          cannot_undo?: boolean
+          chat_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          done_at?: string | null
+          edited?: boolean
+          expires_at?: string
+          final?: Json | null
+          id?: string
+          outcome?: string | null
+          outcome_reason?: string | null
+          proposal?: Json
+          run_id?: string | null
+          school_id?: string
+          side?: string
+          status?: string
+          title?: string
+          tool?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_cards_chat_id_school_id_fkey"
+            columns: ["chat_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_chats"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_cards_run_id_school_id_fkey"
+            columns: ["run_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_runs"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_cards_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rahat_chats: {
+        Row: {
+          id: string
+          last_message_at: string
+          model: string | null
+          school_id: string
+          side: string
+          started_at: string
+          started_place: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          last_message_at?: string
+          model?: string | null
+          school_id: string
+          side: string
+          started_at?: string
+          started_place?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          last_message_at?: string
+          model?: string | null
+          school_id?: string
+          side?: string
+          started_at?: string
+          started_place?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_chats_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rahat_messages: {
+        Row: {
+          author: string
+          body: string
+          chat_id: string
+          id: string
+          n: number
+          parts: Json
+          run_id: string | null
+          school_id: string
+          sent_at: string
+        }
+        Insert: {
+          author: string
+          body: string
+          chat_id: string
+          id?: string
+          n: number
+          parts?: Json
+          run_id?: string | null
+          school_id: string
+          sent_at?: string
+        }
+        Update: {
+          author?: string
+          body?: string
+          chat_id?: string
+          id?: string
+          n?: number
+          parts?: Json
+          run_id?: string | null
+          school_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_messages_chat_id_school_id_fkey"
+            columns: ["chat_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_chats"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_messages_run_id_school_id_fkey"
+            columns: ["run_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_runs"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       rahat_promise_reads: {
         Row: {
           decided_at: string | null
@@ -4014,6 +4197,377 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      rahat_runs: {
+        Row: {
+          cache_read_tokens: number
+          cache_write_tokens: number
+          chat_id: string | null
+          cost_usd: number
+          effort: string | null
+          ended_at: string | null
+          first_text_at: string | null
+          id: string
+          input_tokens: number
+          kind: string | null
+          model: string | null
+          outcome: string | null
+          output_tokens: number
+          provider: string | null
+          reason: string | null
+          request_key: string
+          routed_by: string
+          scheduled_task_id: string | null
+          school_id: string
+          side: string
+          skill_version_id: string | null
+          started_at: string
+          started_by: string
+          step_count: number
+          user_id: string | null
+        }
+        Insert: {
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          chat_id?: string | null
+          cost_usd?: number
+          effort?: string | null
+          ended_at?: string | null
+          first_text_at?: string | null
+          id?: string
+          input_tokens?: number
+          kind?: string | null
+          model?: string | null
+          outcome?: string | null
+          output_tokens?: number
+          provider?: string | null
+          reason?: string | null
+          request_key: string
+          routed_by: string
+          scheduled_task_id?: string | null
+          school_id: string
+          side: string
+          skill_version_id?: string | null
+          started_at?: string
+          started_by: string
+          step_count?: number
+          user_id?: string | null
+        }
+        Update: {
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          chat_id?: string | null
+          cost_usd?: number
+          effort?: string | null
+          ended_at?: string | null
+          first_text_at?: string | null
+          id?: string
+          input_tokens?: number
+          kind?: string | null
+          model?: string | null
+          outcome?: string | null
+          output_tokens?: number
+          provider?: string | null
+          reason?: string | null
+          request_key?: string
+          routed_by?: string
+          scheduled_task_id?: string | null
+          school_id?: string
+          side?: string
+          skill_version_id?: string | null
+          started_at?: string
+          started_by?: string
+          step_count?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_runs_chat_id_school_id_fkey"
+            columns: ["chat_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_chats"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_runs_scheduled_task_id_school_id_fkey"
+            columns: ["scheduled_task_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_scheduled_tasks"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_runs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rahat_runs_skill_version_id_school_id_fkey"
+            columns: ["skill_version_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_skill_versions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      rahat_scheduled_tasks: {
+        Row: {
+          at_time: string
+          card_id: string | null
+          created_at: string
+          id: string
+          last_run_at: string | null
+          last_run_id: string | null
+          next_run_at: string | null
+          on_date: string | null
+          school_id: string
+          side: string
+          skill_id: string | null
+          stopped_at: string | null
+          title: string
+          user_id: string
+          weekdays: number[]
+          words: string
+        }
+        Insert: {
+          at_time: string
+          card_id?: string | null
+          created_at?: string
+          id?: string
+          last_run_at?: string | null
+          last_run_id?: string | null
+          next_run_at?: string | null
+          on_date?: string | null
+          school_id: string
+          side: string
+          skill_id?: string | null
+          stopped_at?: string | null
+          title: string
+          user_id: string
+          weekdays?: number[]
+          words: string
+        }
+        Update: {
+          at_time?: string
+          card_id?: string | null
+          created_at?: string
+          id?: string
+          last_run_at?: string | null
+          last_run_id?: string | null
+          next_run_at?: string | null
+          on_date?: string | null
+          school_id?: string
+          side?: string
+          skill_id?: string | null
+          stopped_at?: string | null
+          title?: string
+          user_id?: string
+          weekdays?: number[]
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_scheduled_tasks_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_scheduled_tasks_last_run_id_school_id_fkey"
+            columns: ["last_run_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_runs"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_scheduled_tasks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rahat_scheduled_tasks_skill_id_school_id_fkey"
+            columns: ["skill_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_skills"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      rahat_skill_versions: {
+        Row: {
+          id: string
+          n: number
+          school_id: string
+          skill_id: string
+          steps: string
+          written_at: string
+          written_by: string | null
+        }
+        Insert: {
+          id?: string
+          n: number
+          school_id: string
+          skill_id: string
+          steps: string
+          written_at?: string
+          written_by?: string | null
+        }
+        Update: {
+          id?: string
+          n?: number
+          school_id?: string
+          skill_id?: string
+          steps?: string
+          written_at?: string
+          written_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_skill_versions_skill_id_school_id_fkey"
+            columns: ["skill_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_skills"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      rahat_skills: {
+        Row: {
+          created_at: string
+          current_version: number
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          name: string
+          origin: string
+          owner_user_id: string | null
+          proposed_by: string | null
+          school_id: string
+          scope: string
+          side: string
+          status: string
+          stopped_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          current_version?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          name: string
+          origin: string
+          owner_user_id?: string | null
+          proposed_by?: string | null
+          school_id: string
+          scope: string
+          side?: string
+          status: string
+          stopped_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          current_version?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          name?: string
+          origin?: string
+          owner_user_id?: string | null
+          proposed_by?: string | null
+          school_id?: string
+          scope?: string
+          side?: string
+          status?: string
+          stopped_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_skills_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rahat_steps: {
+        Row: {
+          after_state: Json | null
+          before_state: Json | null
+          cannot_undo: boolean
+          card_id: string | null
+          does: string
+          done_at: string
+          id: string
+          input: Json
+          n: number
+          result: string | null
+          run_id: string
+          school_id: string
+          summary: string | null
+          tool: string
+          undo_at: string | null
+          undo_outcome: string | null
+          undo_with: Json | null
+        }
+        Insert: {
+          after_state?: Json | null
+          before_state?: Json | null
+          cannot_undo?: boolean
+          card_id?: string | null
+          does: string
+          done_at?: string
+          id?: string
+          input?: Json
+          n: number
+          result?: string | null
+          run_id: string
+          school_id: string
+          summary?: string | null
+          tool: string
+          undo_at?: string | null
+          undo_outcome?: string | null
+          undo_with?: Json | null
+        }
+        Update: {
+          after_state?: Json | null
+          before_state?: Json | null
+          cannot_undo?: boolean
+          card_id?: string | null
+          does?: string
+          done_at?: string
+          id?: string
+          input?: Json
+          n?: number
+          result?: string | null
+          run_id?: string
+          school_id?: string
+          summary?: string | null
+          tool?: string
+          undo_at?: string | null
+          undo_outcome?: string | null
+          undo_with?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_steps_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_steps_run_id_school_id_fkey"
+            columns: ["run_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_runs"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -6950,6 +7504,8 @@ export type Database = {
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
       put_it_back: { Args: { p_change: string }; Returns: undefined }
+      rahat_decide_card: { Args: { p_card: string; p_decision: string; p_final?: Json }; Returns: string }
+      rahat_decide_school_skill: { Args: { p_approve: boolean; p_skill: string }; Returns: string }
       rahat_promise: {
         Args: {
           p_body: string
@@ -6960,6 +7516,37 @@ export type Database = {
         }
         Returns: string
       }
+      rahat_records_upkeep: { Args: Record<PropertyKey, never>; Returns: Json }
+      rahat_skill_new_version: { Args: { p_skill: string; p_steps: string }; Returns: number }
+      // Called only inside the skill functions (no grant to anyone).
+      rahat_skill_to_change: {
+        Args: { p_skill: string }
+        Returns: {
+            created_at: string
+            current_version: number
+            decided_at: string | null
+            decided_by: string | null
+            id: string
+            name: string
+            origin: string
+            owner_user_id: string | null
+            proposed_by: string | null
+            school_id: string
+            scope: string
+            side: string
+            status: string
+            stopped_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rahat_skills"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rahat_skill_use_version: { Args: { p_n: number; p_skill: string }; Returns: undefined }
+      rahat_stop_skill: { Args: { p_skill: string }; Returns: undefined }
+      rahat_stop_task: { Args: { p_task: string }; Returns: undefined }
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json
