@@ -12,20 +12,21 @@
  * so a retried request starts one run. A card Rahat proposes arrives with
  * its words and is drawn under them (./rahat-card.tsx), decided where the
  * place's CardsContext says; once that answer ends, the page's server part
- * is read again (router.refresh), so the card's item joins "Waiting for
- * you" and the bell's count at once. A question Rahat answers by opening
+ * is read again (./use-refresh-page.ts), so the card's item joins "Waiting
+ * for you" and the bell's count at once. A question Rahat answers by opening
  * a page opens it with a plain navigation, never the router's, because
  * Next.js 15.5 stalls an in-app move on a long page (#252).
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { newTurn, type Turn } from "@/lib/agent/chat-turns";
 import { readEvents } from "@/lib/agent/wire";
 import { CardView } from "./rahat-card";
+import { useRefreshPage } from "./use-refresh-page";
 
 /** After this long with no words, Rahat is shown looking. */
 const SLOW_MS = 1000;
@@ -37,7 +38,7 @@ const SLOW_MS = 1000;
  */
 export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) => void) {
   const place = usePathname();
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const running = useRef<AbortController | null>(null);
   const chatId = useRef<string | null>(null);
   const busyNow = useRef(false);
@@ -130,7 +131,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         setBusy(false);
         setSlow(false);
       }
-      if (proposed) router.refresh();
+      if (proposed) refresh();
     }
   }
 

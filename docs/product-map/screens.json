@@ -230,7 +230,7 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
      "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
-     "at": "components/app/rahat-chat.tsx:106",
+     "at": "components/app/rahat-chat.tsx:107",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     }
    ]
@@ -15052,7 +15052,7 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Every member of staff, a question Rahat matches to one page",
-     "at": "components/app/rahat-chat.tsx:106",
+     "at": "components/app/rahat-chat.tsx:107",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
@@ -15173,7 +15173,7 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Never on the parent side yet: no parent page is matched",
-     "at": "components/app/rahat-chat.tsx:106",
+     "at": "components/app/rahat-chat.tsx:107",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {

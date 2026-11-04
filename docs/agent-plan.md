@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 58fbded
+verified: 2026-11-04 at 602383e
 ---
 # Capability 2: an agent for every user
 
@@ -323,7 +323,10 @@ reverse.
    `lib/agent/chat-read.ts`), opening Your chats, which lists every waiting
    card above a new chat (`GET /api/rahat/cards`); an answer that brings a
    card, and a tap on a card anywhere, read the page's lists again
-   (`router.refresh()`), so deciding it once clears it everywhere. **And
+   (`router.refresh()`, nudged while Next.js 15.5 leaves the redrawn page
+   unshown, #252 and #568, in `components/app/use-refresh-page.ts`), so
+   deciding it once clears it everywhere; a card the tab saw decided is
+   drawn decided again in the panel after "Continue" (#569). **And
    "What Rahat did for you" is built** (8c): on Your chats, under the search
    (`?view=done`), every change Rahat carried out for the person, the newest
    first, kept as long as its chat, each with when it was made, its chat,

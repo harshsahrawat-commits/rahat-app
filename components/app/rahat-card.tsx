@@ -21,15 +21,20 @@
  *
  * A waiting card is also an item of "Waiting for you" and the bell (pull
  * request 8b), which the server draws. After a tap here, the page's server
- * part is read again (router.refresh), so the item leaves both at once, and
- * a promise the change wrote, or an Undo took away, shows there as it is now.
+ * part is read again (./use-refresh-page.ts), so the item leaves both at
+ * once, and a promise the change wrote, or an Undo took away, shows there as
+ * it is now.
+ *
+ * What a tap made of a card is kept for the tab, so the same card drawn
+ * again, as "Continue" draws the bar's chat in the panel, starts from it
+ * rather than from the card as Rahat proposed it (#569).
  */
 
-import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
-import { CARD_WORDS, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
+import { CARD_WORDS, furtherAlong, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
 import { changeSpec, draftFrom, editedVersion, fieldsOf } from "@/lib/agent/changes";
+import { useRefreshPage } from "./use-refresh-page";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
 export type CardsAt = { endpoint: string; body: Record<string, string> };
@@ -57,6 +62,19 @@ export async function tap(at: CardsAt, path: "card" | "undo", payload: Record<st
 
 export const errorOf = (said: Record<string, unknown> | null) => (typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable);
 
+/**
+ * Each card as a tap in this tab last left it, with the words that came
+ * with it. Written only in the browser, after a tap, so the server's copy of
+ * the module stays empty.
+ */
+const seen = new Map<string, { card: ShownCard; said: string | null }>();
+
+/** The card to draw first, and its words: what a tap here last made of it, when that is further along than the card handed in. */
+function startFrom(given: ShownCard): { card: ShownCard; said: string | null } {
+  const kept = seen.get(given.id);
+  return kept && furtherAlong(kept.card, given) === kept.card ? kept : { card: given, said: null };
+}
+
 /** What the card says about itself once it is no longer waiting. */
 function stateWords(card: ShownCard): string | null {
   switch (card.state) {
@@ -77,14 +95,15 @@ function stateWords(card: ShownCard): string | null {
 
 export function CardView({ card: given }: { card: ShownCard }) {
   const at = useContext(CardsContext);
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const ids = useId();
   const spec = changeSpec(given.tool);
-  const [card, setCard] = useState(given);
+  const [start] = useState(() => startFrom(given));
+  const [card, setCard] = useState(start.card);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<"approve" | "decline" | "undo" | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(start.said);
   // Decided somewhere else since it was drawn: no more buttons.
   const [closed, setClosed] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -103,6 +122,14 @@ export function CardView({ card: given }: { card: ShownCard }) {
   const version = editing && spec ? editedVersion(spec, card.proposal, draft) : null;
   const waiting = card.state === "waiting" && !closed;
 
+  /** The card as a tap left it, kept for the tab, then the page read again. */
+  function settle(next: ShownCard, words: string | null) {
+    seen.set(next.id, { card: next, said: words });
+    setCard(next);
+    setSaid(words);
+    refresh();
+  }
+
   async function decide(decision: "approve" | "decline") {
     if (!at || busy) return;
     if (decision === "approve" && editing && !version) {
@@ -114,16 +141,14 @@ export function CardView({ card: given }: { card: ShownCard }) {
     const { status, said: answer } = await tap(at, "card", { cardId: card.id, decision, ...(decision === "approve" && editing ? { final: version } : {}) });
     setBusy(null);
     if (status === 200 && answer?.ok === true && answer.card) {
-      setCard(answer.card as ShownCard);
       setEditing(false);
-      setSaid(typeof answer.words === "string" ? answer.words : null);
-      router.refresh();
+      settle(answer.card as ShownCard, typeof answer.words === "string" ? answer.words : null);
       return;
     }
     setSaid(errorOf(answer));
     if (status === 404 || status === 409 || status === 410) {
       setClosed(true);
-      router.refresh();
+      refresh();
     }
   }
 
@@ -135,8 +160,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
     setBusy(null);
     setNow(new Date());
     if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
-      setCard({ ...card, change: { ...card.change, undo: answer.undo } });
-      router.refresh();
+      settle({ ...card, change: { ...card.change, undo: answer.undo } }, null);
       return;
     }
     setSaid(errorOf(answer));
@@ -153,17 +177,18 @@ export function CardView({ card: given }: { card: ShownCard }) {
 
       {editing && spec ? (
         <div className="flex flex-col gap-4 px-4 py-3">
+          {/* Each box has an id of its own, never the heading's, even for a field called "title" (#570). */}
           {fields.map((f) => (
             <div key={f.key} className="flex flex-col gap-1">
-              <label htmlFor={`${ids}-${f.key}`} className="text-[15px] font-medium">
+              <label htmlFor={`${ids}-field-${f.key}`} className="text-[15px] font-medium">
                 {f.label}
               </label>
               {f.kind === "choice" ? (
                 <select
-                  id={`${ids}-${f.key}`}
+                  id={`${ids}-field-${f.key}`}
                   value={draft[f.key] ?? ""}
                   onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                  aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                  aria-describedby={f.hint ? `${ids}-field-${f.key}-hint` : undefined}
                   className="h-11 rounded-lg border border-edge bg-bg px-3 text-[18px] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
                 >
                   {(f.options ?? []).map((o) => (
@@ -174,26 +199,26 @@ export function CardView({ card: given }: { card: ShownCard }) {
                 </select>
               ) : f.kind === "long" ? (
                 <textarea
-                  id={`${ids}-${f.key}`}
+                  id={`${ids}-field-${f.key}`}
                   rows={6}
                   value={draft[f.key] ?? ""}
                   onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                  aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                  aria-describedby={f.hint ? `${ids}-field-${f.key}-hint` : undefined}
                   className="rounded-lg border border-edge bg-bg px-3 py-2 text-[18px] leading-[1.5] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
                 />
               ) : (
                 <input
-                  id={`${ids}-${f.key}`}
+                  id={`${ids}-field-${f.key}`}
                   type={f.kind === "date" ? "date" : "text"}
                   inputMode={f.kind === "number" ? "decimal" : undefined}
                   value={draft[f.key] ?? ""}
                   onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                  aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                  aria-describedby={f.hint ? `${ids}-field-${f.key}-hint` : undefined}
                   className="h-11 rounded-lg border border-edge bg-bg px-3 text-[18px] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
                 />
               )}
               {f.hint ? (
-                <p id={`${ids}-${f.key}-hint`} className="text-[15px] text-muted">
+                <p id={`${ids}-field-${f.key}-hint`} className="text-[15px] text-muted">
                   {f.hint}
                 </p>
               ) : null}

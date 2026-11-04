@@ -10,7 +10,9 @@
  *
  * Every save that runs a server action in a transition and lets the action
  * revalidate the page uses it (useSetupAction, the memory note box and note
- * buttons). Remove it with the move to Next.js 16 (#252).
+ * buttons), and so does reading the page again after a tap on one of
+ * Rahat's cards (components/app/use-refresh-page.ts, #568). Remove it with
+ * the move to Next.js 16 (#252).
  */
 
 import { useEffect, useState } from "react";
