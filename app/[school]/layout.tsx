@@ -17,8 +17,8 @@ import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supaba
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
 import { schoolWords } from "./admin/school-words";
-import { seesClasses as classesFor } from "./classes/read";
 import { staffInformation } from "./information";
+import { readMenuReach } from "./menu-reach";
 import { readQuickLinks } from "./quick-links";
 import { staffWaiting } from "./waiting";
 
@@ -160,59 +160,18 @@ export default async function SchoolLayout({
   // in the side menu.
   const role = await staffRoleIn(found.id);
   const isAdmin = isAdminRole(role);
-  // Classes, every Class's live view with its Sections' report cards inside,
-  // is the principal's and the admin's (Harsh, 3 November 2026), under the
-  // school's own word for its Classes.
-  const seesClasses = classesFor(role);
   // The side menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
-  // the menu plainer; the page is not stopped for it.
+  // the menu plainer; the page is not stopped for it. The places the person
+  // has (Your Class, Classes, Marks, Remarks, Notices, Admissions, School
+  // set-up) are read beside them (./menu-reach.ts); Rahat's bar reads the same.
   const today = todayInIndia();
-  const [me, family, codes, audiences, classTeacher, marking, seeing, teaching] = await Promise.all([
+  const [me, family, reach] = await Promise.all([
     supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
-    // Admissions (docs/admissions.md) are set up by the admin and whoever
-    // holds "admit children": they get the menu's Admissions row. A failed
-    // read only leaves the row out.
-    isAdmin ? Promise.resolve(null) : supabase.rpc("my_codes", { s: found.id }),
-    // Notices (docs/build-plan.md, decision 6) are for whoever may write one
-    // to anyone: the database's own answer, notice_audiences(), since a head
-    // of department writes to their subject's teachers with no tick. A
-    // failed read only leaves the row out.
-    supabase.rpc("notice_audiences", { s: found.id }),
-    // Your Class is for whoever is Class teacher of a Section today, and Marks
-    // for whoever keeps a group's marks or sees published results, the same
-    // answers the two pages read (the owner, 29 October 2026). A failed read
-    // only leaves the row out.
-    supabase
-      .from("responsibility_assignments")
-      .select("id, staff!inner(user_id)")
-      .eq("school_id", found.id)
-      .eq("code", "class_teacher")
-      .eq("staff.user_id", user.id)
-      .lte("valid_from", today)
-      .or(`valid_to.is.null,valid_to.gte.${today}`)
-      .limit(1),
-    supabase.rpc("groups_i_mark"),
-    supabase.rpc("groups_i_see_published"),
-    // Remarks, with its picker, for whoever holds "Write remarks about
-    // children" and is a Class teacher or teaches a group today, the lists
-    // the picker shows (the owner, 30 October 2026). A failed read only
-    // leaves the row out.
-    supabase.rpc("groups_i_teach"),
+    readMenuReach(supabase, { schoolId: found.id, userId: user.id, role, today }),
   ]);
-  const runsAdmissions = isAdmin || Boolean(codes && !codes.error && (codes.data ?? []).includes("pupils.admit"));
-  const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
-  const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
-  // The principal and the admin reach every Section's results through
-  // Classes, so Marks is theirs only when they keep a group's marks
-  // themselves (Harsh, 3 November 2026: one way to find results).
-  const keepsMarks = !marking.error && (marking.data ?? []).length > 0;
-  const seesResults = !seeing.error && (seeing.data ?? []).length > 0;
-  const usesMarks = keepsMarks || (seesResults && !seesClasses);
-  const writesRemarks =
-    Boolean(codes && !codes.error && (codes.data ?? []).includes("remarks.write")) &&
-    (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
+  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices } = reach;
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -229,15 +188,7 @@ export default async function SchoolLayout({
     // The school's words for Class and Section, for Classes' row; a failed
     // read leaves Rahat's own word, "Classes".
     seesClasses ? schoolWords(found.id).catch(() => null) : Promise.resolve(null),
-    readQuickLinks(supabase, found.id, school, {
-      isAdmin,
-      runsAdmissions,
-      isClassTeacher,
-      seesClasses,
-      usesMarks,
-      writesRemarks,
-      writesNotices,
-    }).catch((e) => {
+    readQuickLinks(supabase, found.id, school, reach).catch((e) => {
       console.error("[quick-links] read failed:", e);
       return null;
     }),

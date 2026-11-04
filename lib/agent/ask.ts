@@ -10,15 +10,19 @@
  * only Rahat's server holds. The router asks JEV, when its key is set, with a
  * short wait (router.ts); without it every question falls back to Sonnet.
  * The tools are the registry's for staff (tools/index.ts), each run under
- * the same sign-in, for today in India.
+ * the same sign-in, for today in India. A question read as going to a page is
+ * matched against the pages the person's own side menu leads to (pages.ts,
+ * app/[school]/menu-reach.ts), read only when such a question comes.
  */
 
+import { readMenuReach } from "@/app/[school]/menu-reach";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
 import { adapterFor } from "./adapters";
 import { staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
+import { matchPage } from "./pages";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
@@ -34,6 +38,7 @@ export async function staffAsker(
   } = await actor.supabase.auth.getUser();
   if (!user) return { ok: false, refusal: "sign_in" };
   const asker: Asker = { userId: user.id, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
+  const ctx = staffToolContext(actor.supabase, actor.schoolId, todayInIndia());
   return {
     ok: true,
     asker,
@@ -42,7 +47,14 @@ export async function staffAsker(
       briefing: (who, today) => staffBriefing(actor.supabase, { schoolId: who.schoolId, staffId: who.staffId, today }),
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
+      pages: async (question) => {
+        const [sections, reach] = await Promise.all([
+          ctx.sections(),
+          readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId: user.id, role: actor.role, codes: actor.codes, today: ctx.today }),
+        ]);
+        return matchPage(question, { school: slug, sections, reach });
+      },
     },
-    tools: staffTools(staffToolContext(actor.supabase, actor.schoolId, todayInIndia())),
+    tools: staffTools(ctx),
   };
 }

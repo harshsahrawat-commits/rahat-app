@@ -1,0 +1,75 @@
+/**
+ * Which of the side menu's places a member of staff has
+ * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
+ * Notices, Admissions and School set-up appear only to those who use them.
+ * The layout draws the menu and the Quick links from it, and Rahat's bar
+ * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
+ * so the two never disagree.
+ *
+ * A failed read only leaves that place out, as it always has for the menu.
+ *
+ * Server-only.
+ */
+
+import type { QuickLinkReach } from "@/lib/habits/quick-links";
+import { isAdminRole } from "@/lib/roles";
+import type { createClient } from "@/lib/supabase/server";
+import { seesClasses as classesFor } from "./classes/read";
+
+type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * The person's places at this school. `role` is their staff role here;
+ * `codes` the permission codes they hold, when the caller has them already
+ * (lib/school/staff-actor.ts); otherwise they are read here (my_codes()), in
+ * the same round as the rest. The admin's codes are never used: admissions
+ * are theirs by role, and the admin writes no remarks.
+ */
+export async function readMenuReach(
+  supabase: ServerSupabase,
+  { schoolId, userId, role, codes, today }: { schoolId: string; userId: string; role: string | null; codes?: readonly string[]; today: string },
+): Promise<QuickLinkReach> {
+  const isAdmin = isAdminRole(role);
+  // Classes, every Class's live view with its Sections' report cards inside,
+  // is the principal's and the admin's (Harsh, 3 November 2026).
+  const seesClasses = classesFor(role);
+  const [read, audiences, classTeacher, marking, seeing, teaching] = await Promise.all([
+    // Admissions (docs/admissions.md) are set up by the admin and whoever
+    // holds "admit children"; remarks need "Write remarks about children".
+    isAdmin || codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
+    // Notices (docs/build-plan.md, decision 6) are for whoever may write one
+    // to anyone: the database's own answer, notice_audiences(), since a head
+    // of department writes to their subject's teachers with no tick.
+    supabase.rpc("notice_audiences", { s: schoolId }),
+    // Your Class is for whoever is Class teacher of a Section today, and Marks
+    // for whoever keeps a group's marks or sees published results, the same
+    // answers the two pages read (the owner, 29 October 2026).
+    supabase
+      .from("responsibility_assignments")
+      .select("id, staff!inner(user_id)")
+      .eq("school_id", schoolId)
+      .eq("code", "class_teacher")
+      .eq("staff.user_id", userId)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .limit(1),
+    supabase.rpc("groups_i_mark"),
+    supabase.rpc("groups_i_see_published"),
+    // Remarks, with its picker, for whoever holds "Write remarks about
+    // children" and is a Class teacher or teaches a group today, the lists
+    // the picker shows (the owner, 30 October 2026).
+    supabase.rpc("groups_i_teach"),
+  ]);
+  const held: readonly string[] | null = isAdmin ? null : (codes ?? (read && !read.error ? (read.data ?? []) : null));
+  const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
+  const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
+  const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
+  // The principal and the admin reach every Section's results through
+  // Classes, so Marks is theirs only when they keep a group's marks
+  // themselves (Harsh, 3 November 2026: one way to find results).
+  const keepsMarks = !marking.error && (marking.data ?? []).length > 0;
+  const seesResults = !seeing.error && (seeing.data ?? []).length > 0;
+  const usesMarks = keepsMarks || (seesResults && !seesClasses);
+  const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices };
+}
