@@ -9,7 +9,7 @@ vi.mock("@/app/actions/attendance", () => ({ markAttendance: vi.fn(), takeBackAt
 
 /** The race's task bank stays true to the tools and changes Rahat has. */
 describe("the task bank", () => {
-  const tools = new Set(staffTools({ db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", sections: async () => [] }).map((t) => t.name));
+  const tools = new Set(staffTools({ db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] } }).map((t) => t.name));
 
   it("names each task once, with words to ask", () => {
     const ids = TASK_BANK.map((t) => t.id);

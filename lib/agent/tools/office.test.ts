@@ -1,0 +1,251 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ParentOnRecord } from "@/lib/admissions/parent-sign-in-state";
+import { CARD_WAITING } from "../cards";
+import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
+import { applicationsNamed, classNamed, officeTools, type ApplicationDetail, type OfficeApplication, type OfficeClass, type OfficeReads } from "./office";
+import type { AnyRahatTool } from "./shape";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+const OFFICE: StaffWho = { admin: false, codes: ["pupils.admit"] };
+const ADMIN: StaffWho = { admin: true, codes: ["setup.school"] };
+const TEACHER: StaffWho = { admin: false, codes: ["attendance.take"] };
+const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [], who });
+
+const CLASSES: OfficeClass[] = [
+  { id: uid(4), name: "Class IV", shortName: "4", standardLevel: 4 },
+  { id: uid(8), name: "Class VIII", shortName: "8", standardLevel: 8 },
+  { id: uid(9), name: "Class IX", shortName: "9", standardLevel: 9 },
+];
+
+const app = (n: number, over: Partial<OfficeApplication>): OfficeApplication => ({
+  id: uid(100 + n),
+  reference: `ADM-5EED-000${n}`,
+  kind: "application",
+  status: "submitted",
+  child: "Anaya Kapoor",
+  firstName: "Anaya",
+  lastName: "Kapoor",
+  dateOfBirth: "2013-04-11",
+  classId: uid(8),
+  className: "Class VIII",
+  standardLevel: 8,
+  session: "2026-27",
+  submittedAt: "2026-11-02T05:00:00Z",
+  ageOutsideRule: false,
+  contact: { name: "Ritika Kapoor", phone: "9810000001" },
+  documents: 0,
+  ...over,
+});
+
+const ANAYA = app(1, {});
+const VIHAAN = app(2, { kind: "waiting_list", status: "waiting_list", child: "Vihaan Mehta", firstName: "Vihaan", lastName: "Mehta", dateOfBirth: "2017-09-23", classId: uid(4), className: "Class IV", standardLevel: 4, contact: { name: "Karan Mehta", phone: "9810000003" } });
+const ANIKA = app(3, { child: "Anika Test", firstName: "Anika", lastName: "Test", dateOfBirth: "2013-06-02" });
+const KABIR = app(4, { child: "Kabir Rao", firstName: "Kabir", lastName: "Rao", classId: uid(9), className: "Class IX", standardLevel: 9, status: "under_review" });
+
+const DETAIL: ApplicationDetail = {
+  gender: "girl",
+  address: "14 Sector 9, Rohini",
+  locality: "Rohini",
+  pincode: "110085",
+  firstTimeInSchool: false,
+  previousSchool: "Bal Bharati Public School",
+  previousBoard: "CBSE",
+  previousClass: "VII",
+  previousResult: null,
+  stream: null,
+  testResult: null,
+  admittedChildId: null,
+  entryLevel: false,
+  people: [{ relation: "mother", name: "Ritika Kapoor", phone: "9810000001", email: "ritika.kapoor@example.test", mainContact: true, chosenForSignIn: true }],
+  history: [{ at: "2026-11-03T05:00:00Z", from: "submitted", to: "under_review", isTestResult: false, testResult: null, note: null, by: "Omkar Office Test" }],
+};
+
+const parent = (n: number, over: Partial<ParentOnRecord>): ParentOnRecord => ({
+  guardianId: uid(200 + n),
+  name: "Neha Test",
+  relation: "mother",
+  email: "neha@example.test",
+  isPrimary: true,
+  signsIn: false,
+  signInEmail: null,
+  state: "none",
+  at: null,
+  ...over,
+});
+
+function officeReads(over: Partial<OfficeReads> = {}) {
+  return {
+    classes: vi.fn(async () => CLASSES),
+    applications: vi.fn(async () => [ANIKA, VIHAAN, ANAYA, KABIR]),
+    detail: vi.fn(async () => DETAIL),
+    children: vi.fn(async () => ({ children: [{ id: uid(1), name: "Aarav Test", admissionNo: "DEV-001", where: "4-A" }], more: false })),
+    parents: vi.fn(async () => [parent(1, {}), parent(2, { name: "Vikram Test", relation: "father", email: null, isPrimary: false, signsIn: true, signInEmail: "vikram@example.test", state: "confirmed", at: "2026-10-01" })]),
+    ...over,
+  } satisfies OfficeReads;
+}
+
+const tool = (name: string, reads: OfficeReads = officeReads(), who: StaffWho = OFFICE): AnyRahatTool => officeTools(ctxFor(who), reads).find((t) => t.name === name)!;
+
+describe("finding an application and a Class", () => {
+  const rows = [ANIKA, VIHAAN, ANAYA, KABIR];
+  it("finds one by reference, with or without its ADM, or by the words of the child's name", () => {
+    expect(applicationsNamed(rows, "ADM-5EED-0002")).toEqual([VIHAAN]);
+    expect(applicationsNamed(rows, "5eed 0002")).toEqual([VIHAAN]);
+    expect(applicationsNamed(rows, "vihaan")).toEqual([VIHAAN]);
+    expect(applicationsNamed(rows, "Anaya Kapoor")).toEqual([ANAYA]);
+    expect(applicationsNamed(rows, "an")).toEqual([ANIKA, ANAYA]);
+    expect(applicationsNamed(rows, "  ")).toEqual([]);
+  });
+
+  it("finds a Class by its name, short name or standard, and not when none fits", () => {
+    expect(classNamed(CLASSES, "class viii")).toEqual(CLASSES[1]);
+    expect(classNamed(CLASSES, "8")).toEqual(CLASSES[1]);
+    expect(classNamed(CLASSES, "Class 8")).toEqual(CLASSES[1]);
+    expect(classNamed(CLASSES, "Class X")).toBeNull();
+  });
+});
+
+describe("the office's reads", () => {
+  it("say plainly to a teacher that applications are not their work, and read nothing", async () => {
+    const reads = officeReads();
+    for (const name of ["applications", "application", "parent_sign_ins", "move_application", "record_test_result", "give_parent_sign_in"]) {
+      const done = await tool(name, reads, TEACHER).run({ status: null, className: null, search: null, application: "Anaya", child: "Aarav", parent: "mother", email: null, to: "under_review", note: null, result: "Pass" }, undefined);
+      expect(done.output, name).toEqual({ notForThisPerson: expect.stringContaining("staff who admit children") });
+      expect(done.card, name).toBeUndefined();
+    }
+    expect(reads.applications).not.toHaveBeenCalled();
+    expect(reads.parents).not.toHaveBeenCalled();
+  });
+
+  it("list the applications newest first with how many stand at each step, filtered by Class and step", async () => {
+    const all = await tool("applications").run({ status: null, className: null, search: null }, undefined);
+    expect(all.output).toMatchObject({ byStep: { New: 2, "Under review": 1, "Waiting list": 1 }, total: 4 });
+    const eight = await tool("applications").run({ status: "submitted", className: "Class VIII", search: null }, undefined);
+    expect(eight.output).toMatchObject({ byStep: { New: 2 }, atThisStep: 2 });
+    expect((eight.output as { applications: { child: string; status: string }[] }).applications).toEqual([
+      expect.objectContaining({ child: "Anika Test", status: "New", class: "Class VIII", mainContact: "Ritika Kapoor" }),
+      expect.objectContaining({ child: "Anaya Kapoor", status: "New" }),
+    ]);
+    const noClass = await tool("applications").run({ status: null, className: "Class XII", search: null }, undefined);
+    expect(noClass.output).toEqual({ notFound: 'No Class called "Class XII".', classes: ["Class IV", "Class VIII", "Class IX"] });
+  });
+
+  it("let the admin read them, as the list page does", async () => {
+    const done = await tool("applications", officeReads(), ADMIN).run({ status: null, className: null, search: "vihaan" }, undefined);
+    expect(done.output).toMatchObject({ total: 1, applications: [expect.objectContaining({ child: "Vihaan Mehta", status: "Waiting list", from: "the waiting-list form" })] });
+  });
+
+  it("read one application with its family, history and next steps, and ask which when a name fits two", async () => {
+    const one = await tool("application").run({ application: "anaya" }, undefined);
+    expect(one.output).toMatchObject({
+      reference: "ADM-5EED-0001",
+      step: "New",
+      child: { name: "Anaya Kapoor", dateOfBirth: "2013-04-11", gender: "girl" },
+      schooling: "Bal Bharati Public School, CBSE, Class VII",
+      family: DETAIL.people,
+      history: [expect.objectContaining({ did: "New to Under review", by: "Omkar Office Test" })],
+      nextSteps: ["Under review", "Waiting list", "Declined", "Withdrawn"],
+    });
+    expect(one.output).not.toHaveProperty("testResult");
+    const two = await tool("application").run({ application: "an" }, undefined);
+    expect(two.output).toEqual({ several: expect.stringContaining("Ask the person which"), applications: ["Anika Test, Class VIII, 2026-27, New (ADM-5EED-0003)", "Anaya Kapoor, Class VIII, 2026-27, New (ADM-5EED-0001)"] });
+    const nine = await tool("application").run({ application: "Kabir" }, undefined);
+    expect(nine.output).toMatchObject({ testResult: "not recorded" });
+  });
+
+  it("read a child's parents with whether each signs in", async () => {
+    const done = await tool("parent_sign_ins").run({ child: "Aarav" }, undefined);
+    expect(done.output).toEqual({
+      child: "Aarav Test",
+      where: "4-A",
+      parents: [
+        { name: "Neha Test", relation: "mother", mainContact: true, emailOnRecord: "neha@example.test", signIn: "does not sign in to Rahat" },
+        { name: "Vikram Test", relation: "father", emailOnRecord: null, signsInWith: "vikram@example.test", signIn: expect.stringMatching(/^signs in to Rahat, and confirmed Aarav Test on /) },
+      ],
+    });
+  });
+});
+
+describe("move_application", () => {
+  it("proposes the move as a card and changes nothing; a move the office's steps walk back can be undone", async () => {
+    const done = await tool("move_application").run({ application: "Vihaan", to: "under_review", note: null }, undefined);
+    expect(done.card).toEqual({
+      tool: "move_application",
+      title: "Move Vihaan Mehta's application to Under review",
+      cannotUndo: false,
+      proposal: { applicationId: uid(102), reference: "ADM-5EED-0002", child: "Vihaan Mehta", className: "Class IV", session: "2026-27", from: "waiting_list", to: "under_review", note: null },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, application: "Vihaan Mehta (ADM-5EED-0002)", from: "Waiting list", to: "Under review" });
+  });
+
+  it("says a decline, a seat offered, or a step with no way back cannot be undone", async () => {
+    const decline = await tool("move_application").run({ application: "Anaya", to: "declined", note: "No seats left in Class VIII." }, undefined);
+    expect(decline.card).toMatchObject({ title: "Decline Anaya Kapoor's application", cannotUndo: true, proposal: { from: "submitted", to: "declined", note: "No seats left in Class VIII." } });
+    const offer = await tool("move_application").run({ application: "Vihaan", to: "offered", note: null }, undefined);
+    expect(offer.card).toMatchObject({ title: "Offer Vihaan Mehta a seat", cannotUndo: true });
+    const review = await tool("move_application").run({ application: "Anaya", to: "under_review", note: null }, undefined);
+    expect(review.card?.cannotUndo).toBe(true);
+  });
+
+  it("refuses a step the office does not take from there, one already taken, and the admin, who only sees", async () => {
+    const offer = await tool("move_application").run({ application: "Anaya", to: "offered", note: null }, undefined);
+    expect(offer.output).toEqual({ notProposed: "From New an application goes only to: Under review, Waiting list, Declined, Withdrawn." });
+    expect(offer.card).toBeUndefined();
+    const same = await tool("move_application").run({ application: "Vihaan", to: "waiting_list", note: null }, undefined);
+    expect(same.output).toEqual({ notProposed: "Vihaan Mehta's application is already at Waiting list." });
+    const admin = await tool("move_application", officeReads(), ADMIN).run({ application: "Vihaan", to: "under_review", note: null }, undefined);
+    expect(admin.output).toEqual({ notProposed: expect.stringContaining("as the admin") });
+    expect(admin.card).toBeUndefined();
+  });
+});
+
+describe("record_test_result", () => {
+  it("proposes a Class IX result with what stood before, and refuses a Class that holds no test", async () => {
+    const done = await tool("record_test_result").run({ application: "Kabir", result: " Passed,  72% " }, undefined);
+    expect(done.card).toEqual({
+      tool: "record_test_result",
+      title: "Record Kabir Rao's admission test result",
+      cannotUndo: false,
+      proposal: { applicationId: uid(104), reference: "ADM-5EED-0004", child: "Kabir Rao", className: "Class IX", session: "2026-27", before: null, result: "Passed, 72%" },
+    });
+    const eight = await tool("record_test_result").run({ application: "Anaya", result: "Passed" }, undefined);
+    expect(eight.output).toEqual({ notProposed: "Only Classes IX and XI hold an admission test; Anaya Kapoor applied for Class VIII." });
+    const same = await tool("record_test_result", officeReads({ detail: vi.fn(async () => ({ ...DETAIL, testResult: "Passed" })) })).run({ application: "Kabir", result: "Passed" }, undefined);
+    expect(same.output).toEqual({ notProposed: 'The test result is already "Passed".' });
+  });
+});
+
+describe("give_parent_sign_in", () => {
+  it("proposes the sign-in for the email on record, says the other parent lets go, and cannot be undone", async () => {
+    const done = await tool("give_parent_sign_in").run({ child: "Aarav", parent: "mother", email: null }, undefined);
+    expect(done.card).toEqual({
+      tool: "give_parent_sign_in",
+      title: "Give Neha Test their sign-in",
+      cannotUndo: true,
+      proposal: { studentId: uid(1), child: "Aarav Test", guardianId: uid(201), parent: "Neha Test", relation: "mother", email: "neha@example.test", signsInWith: null, movesFrom: ["Vikram Test"] },
+    });
+  });
+
+  it("corrects the address of a parent who signs in, by name, and refuses the address they already use", async () => {
+    const fix = await tool("give_parent_sign_in").run({ child: "Aarav", parent: "Vikram", email: "Vikram.T@example.test" }, undefined);
+    expect(fix.card?.proposal).toMatchObject({ parent: "Vikram Test", email: "vikram.t@example.test", signsInWith: "vikram@example.test", movesFrom: [] });
+    const same = await tool("give_parent_sign_in").run({ child: "Aarav", parent: "father", email: "vikram@example.test" }, undefined);
+    expect(same.output).toEqual({ notProposed: "Vikram Test already signs in with vikram@example.test." });
+  });
+
+  it("asks for an address when the record has none, and which parent or child when it can't tell", async () => {
+    const none = await tool("give_parent_sign_in").run({ child: "Aarav", parent: "father", email: null }, undefined);
+    expect(none.output).toEqual({ notProposed: "Vikram Test has no email on record. Ask the person for the address." });
+    const bad = await tool("give_parent_sign_in").run({ child: "Aarav", parent: "mother", email: "neha at example" }, undefined);
+    expect(bad.output).toEqual({ notProposed: '"neha at example" doesn\'t look like an email address.' });
+    const nobody = await tool("give_parent_sign_in").run({ child: "Aarav", parent: "grandmother", email: null }, undefined);
+    expect(nobody.output).toEqual({ notProposed: 'No parent of Aarav Test matches "grandmother".', parents: ["Neha Test (mother)", "Vikram Test (father)"] });
+    const two = await tool(
+      "give_parent_sign_in",
+      officeReads({ children: vi.fn(async () => ({ children: [{ id: uid(1), name: "Aarav Test", admissionNo: "DEV-001", where: "4-A" }, { id: uid(2), name: "Aarav Singh", admissionNo: "DEV-009", where: "6-B" }], more: false })) }),
+    ).run({ child: "Aarav", parent: "mother", email: null }, undefined);
+    expect(two.output).toEqual({ several: expect.stringContaining("Ask the person which"), children: ["Aarav Test, 4-A, admission no. DEV-001", "Aarav Singh, 6-B, admission no. DEV-009"] });
+    expect(two.card).toBeUndefined();
+  });
+});

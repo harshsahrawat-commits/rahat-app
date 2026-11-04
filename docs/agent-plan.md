@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 86c58a4
+verified: 2026-11-04 at 44b6590
 ---
 # Capability 2: an agent for every user
 
@@ -399,7 +399,35 @@ reverse.
    (`lib/agent/changes/notices-run.ts`). A sent notice cannot be called back
    (decision 2), so the card says so before the tap and has no Undo; the
    sender can withdraw it under Notices. No remark is ever written. No
-   database change.
+   database change. **The office's applications and parents' sign-ins are
+   built** (12, its first part): six tools in `lib/agent/tools/office.ts`,
+   through the office's own reads and actions under the person's own sign-in.
+   They are offered to every member of staff, so a school's questions share one
+   cached start, and ask the pages' own rule first (`who` in the tool context,
+   `lib/agent/tools/context.ts`): the admin and whoever holds "admit children"
+   read, only whoever holds "admit children" decides, and anyone else is told
+   plainly that applications are not their work, never handed the empty answer
+   the row rules would give. `applications` reads the office's list, newest
+   first, with how many stand at each step, by Class, step or name;
+   `application` one application as its page shows it, with the family, the
+   history and the next steps; `parent_sign_ins` a child's parents as the
+   child's record shows them, with whether each signs in and has confirmed
+   the child. `move_application` proposes the card "Move Vihaan Mehta's
+   application to Under review" (or "Decline …", "Offer … a seat", "Mark …
+   withdrawn", "Reopen …") from the step it stands at, through
+   `decideApplication()`; a decline and a seat offered email the family, and a
+   step the office's own steps never walk back (an application marked under
+   review never returns to New) has no way back, so those cards say they
+   cannot be undone, and the rest are undone by the step back, unless the
+   application moved since. `record_test_result` proposes a Class IX or XI
+   result through `saveTestResult()`, undone to what stood. `give_parent_sign_in`
+   proposes giving one of a child's parents their sign-in for an email, or
+   correcting it, through `changeParentSignIn()`; the card names any other
+   parent who lets go (one parent signs in for a child) and, since a welcome
+   email goes at once, cannot be undone (`lib/agent/changes/office.ts` and
+   `office-run.ts`). Accepting an application, and the entry-level claims,
+   lists, draws and offers, come with the second part. No database change. The
+   task bank gains the office's tasks.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only

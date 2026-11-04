@@ -23,6 +23,7 @@ function context(sections = SECTIONS): StaffToolContext & { reads: number } {
     db: {} as ServerSupabase,
     schoolId: "school-dev",
     today: "2026-11-04",
+    who: { admin: false, codes: [] },
     reads: 0,
     async sections() {
       ctx.reads += 1;
@@ -83,7 +84,7 @@ describe("the Section a tool names", () => {
 
   it("is read once a question, however many tools ask", async () => {
     const db = createMockSupabase({ responses: { "schools.select": { data: { current_session_id: null } } } });
-    const ctx = staffToolContext(db as unknown as ServerSupabase, "school-dev", "2026-11-04");
+    const ctx = staffToolContext(db as unknown as ServerSupabase, "school-dev", "2026-11-04", { admin: false, codes: [] });
     await Promise.all([ctx.sections(), ctx.sections()]);
     expect(db.callsFor("schools").filter((c) => c.method === "select")).toHaveLength(1);
   });
@@ -260,7 +261,7 @@ describe("the registry", () => {
   it("offers every member of staff the same tools, by name, each with a valid name and a description", () => {
     const one = staffTools(context()).map((t) => t.name);
     const other = staffTools(context([])).map((t) => t.name);
-    expect(one).toEqual(["add_to_diary", "draft_notice", "find_child", "mark_register", "my_tests", "notices_for_me", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
+    expect(one).toEqual(["add_to_diary", "application", "applications", "draft_notice", "find_child", "give_parent_sign_in", "mark_register", "move_application", "my_tests", "notices_for_me", "parent_sign_ins", "record_test_result", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
     expect(other).toEqual(one);
     for (const t of staffTools(context())) {
       expect(t.name).toMatch(TOOL_NAME);
@@ -284,7 +285,7 @@ describe("the registry", () => {
       if (e.type === "end") ends.push(e.outcome);
     }
     expect(ends).toEqual(["unavailable"]);
-    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "draft_notice", "find_child", "mark_register", "my_tests", "notices_for_me", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
+    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "application", "applications", "draft_notice", "find_child", "give_parent_sign_in", "mark_register", "move_application", "my_tests", "notices_for_me", "parent_sign_ins", "record_test_result", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
     const calendar = body.tools!.find((t) => t.name === "school_calendar")!;
     expect(calendar.input_schema.properties.from.type).toBe("string");
     expect(calendar.input_schema.properties.to.type).toBe("string");

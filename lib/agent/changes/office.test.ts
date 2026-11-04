@@ -1,0 +1,136 @@
+import { describe, expect, it, vi } from "vitest";
+import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { changeRuntime } from "./carry-out";
+import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
+import { moveChange, moveSummary, moveUndoes, signInChange, signInSummary, testResultChange } from "./office";
+import { moveRuntime, OFFICE_WORDS, signInRuntime, testResultRuntime, type OfficeActions } from "./office-run";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const CTX = { slug: "dev-school", db: {} as never, cardId: uid(900) };
+
+const WHICH = { applicationId: uid(102), reference: "ADM-5EED-0002", child: "Vihaan Mehta", className: "Class IV", session: "2026-27" };
+const MOVE = { ...WHICH, from: "waiting_list" as const, to: "under_review" as const, note: null };
+const RESULT = { ...WHICH, applicationId: uid(104), child: "Kabir Rao", className: "Class IX", before: null, result: "Passed, 72%" };
+const SIGN_IN = { studentId: uid(1), child: "Aarav Test", guardianId: uid(201), parent: "Neha Test", relation: "mother", email: "neha@example.test", signsInWith: null, movesFrom: ["Vikram Test"] };
+
+function actions(over: Partial<OfficeActions> = {}) {
+  return {
+    decide: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
+    saveTestResult: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
+    changeSignIn: vi.fn(async () => ({ ok: true as const, kind: "created" as const, email: "neha@example.test", emailed: true, movedFrom: ["Vikram Test"] })),
+    testResult: vi.fn(async () => "Passed, 72%" as string | null | undefined),
+    ...over,
+  } satisfies OfficeActions;
+}
+
+describe("the office's cards", () => {
+  it("are the changes Rahat knows, each with its own server half", () => {
+    expect(changeSpec("move_application")).toBe(moveChange);
+    expect(changeSpec("record_test_result")).toBe(testResultChange);
+    expect(changeSpec("give_parent_sign_in")).toBe(signInChange);
+    for (const tool of ["move_application", "record_test_result", "give_parent_sign_in"]) expect(changeRuntime(tool), tool).not.toBeNull();
+  });
+
+  it("read which application, the step, and what the family is told", () => {
+    expect(moveChange.lines(MOVE)).toEqual(["Vihaan Mehta, Class IV, 2026-27 (ADM-5EED-0002)", "From Waiting list to Under review"]);
+    expect(moveChange.lines({ ...MOVE, from: "submitted", to: "declined", note: "No seats left." })).toEqual([
+      "Vihaan Mehta, Class IV, 2026-27 (ADM-5EED-0002)",
+      "From New to Declined",
+      "Note for the family: No seats left.",
+      "The family gets a plain email at once saying the school can't offer a place, with the note if there is one.",
+    ]);
+    expect(moveChange.lines({ ...MOVE, to: "offered" })[2]).toMatch(/^The family gets an email at once that a seat has opened/);
+    expect(testResultChange.lines({ ...RESULT, before: "Absent" })).toEqual(["Kabir Rao, Class IX, 2026-27 (ADM-5EED-0002)", "Test result: Passed, 72%", "It was: Absent"]);
+    expect(testResultChange.lines({ ...RESULT, result: null })[1]).toBe("Clears the test result");
+    expect(signInChange.lines(SIGN_IN)).toEqual([
+      "Neha Test (mother), parent of Aarav Test",
+      "Gets a Rahat sign-in for neha@example.test",
+      "Vikram Test will no longer sign in for Aarav Test: one parent signs in for a child",
+      "A welcome email goes to that address at once.",
+    ]);
+    expect(signInChange.lines({ ...SIGN_IN, signsInWith: "neha.old@example.test", movesFrom: [] })[1]).toBe("Signs in with neha@example.test from now on, in place of neha.old@example.test");
+  });
+
+  it("open Edit on the note, the result or the email, and check the edit as the server does", () => {
+    expect(fieldsOf(moveChange, MOVE).map((f) => [f.key, f.label])).toEqual([["note", "Note"]]);
+    expect(fieldsOf(moveChange, { ...MOVE, from: "submitted", to: "declined" }).map((f) => f.label)).toEqual(["A note for the family"]);
+    expect(editedVersion(moveChange, MOVE, { note: "Family called" })).toEqual({ ...MOVE, note: "Family called" });
+    expect(editedVersion(moveChange, MOVE, { note: "" })).toEqual(MOVE);
+    expect(editedVersion(moveChange, MOVE, { note: "x".repeat(501) })).toBeNull();
+    expect(moveChange.schema.safeParse({ ...MOVE, from: "submitted", to: "offered" }).success).toBe(false);
+    expect(draftFrom(testResultChange, RESULT)).toEqual({ result: "Passed, 72%" });
+    expect(editedVersion(testResultChange, RESULT, { result: "" })).toEqual({ ...RESULT, result: null });
+    expect(editedVersion(signInChange, SIGN_IN, { email: " Neha.M@Example.test " })).toEqual({ ...SIGN_IN, email: "neha.m@example.test" });
+    expect(editedVersion(signInChange, SIGN_IN, { email: "neha at example" })).toBeNull();
+  });
+
+  it("undo a move only where the office's steps lead straight back and nobody was emailed", () => {
+    expect(moveUndoes("waiting_list", "under_review")).toBe(true);
+    expect(moveUndoes("under_review", "waiting_list")).toBe(true);
+    expect(moveUndoes("withdrawn", "under_review")).toBe(true);
+    expect(moveUndoes("submitted", "under_review")).toBe(false);
+    expect(moveUndoes("submitted", "declined")).toBe(false);
+    expect(moveUndoes("waiting_list", "offered")).toBe(false);
+    expect(moveUndoes("offered", "waiting_list")).toBe(false);
+    expect(moveUndoes("declined", "under_review")).toBe(false);
+  });
+
+  it("keep a line for What Rahat did for you, with whether the email went", () => {
+    expect(moveSummary(MOVE, { emailedTo: null, emailFailed: false })).toBe("Moved Vihaan Mehta's application to Under review");
+    expect(moveSummary({ ...MOVE, from: "submitted", to: "declined" }, { emailedTo: "karan@example.test", emailFailed: false })).toBe("Declined Vihaan Mehta's application, and emailed karan@example.test");
+    expect(moveSummary({ ...MOVE, to: "offered" }, { emailedTo: null, emailFailed: true })).toBe("Offered Vihaan Mehta a seat, but the email couldn't be sent: tell the family yourself");
+    expect(signInSummary(SIGN_IN, { email: "neha@example.test", emailed: true, movedFrom: ["Vikram Test"] })).toBe("Gave Neha Test the sign-in for Aarav Test with neha@example.test, moved from Vikram Test, and emailed them");
+  });
+});
+
+describe("carrying out a move", () => {
+  it("moves it from the step the card was proposed at, by the page's own action, and keeps the way back", async () => {
+    const a = actions();
+    const done = await moveRuntime(a).carryOut(MOVE, CTX);
+    expect(a.decide).toHaveBeenCalledWith("dev-school", uid(102), "waiting_list", "under_review", "");
+    expect(done).toMatchObject({ ok: true, summary: "Moved Vihaan Mehta's application to Under review", undoWith: { applicationId: uid(102), from: "under_review", to: "waiting_list" } });
+  });
+
+  it("passes on the page's refusal", async () => {
+    const words = applicationCopy(DEFAULT_TERMS).errors;
+    const done = await moveRuntime(actions({ decide: vi.fn(async () => ({ ok: false as const, error: words.moved })) })).carryOut(MOVE, CTX);
+    expect(done).toEqual({ ok: false, reason: "refused", words: OFFICE_WORDS.refused(words.moved) });
+  });
+
+  it("undoes it by the step back, and leaves an application moved since as it is", async () => {
+    const a = actions();
+    const undoWith = { applicationId: uid(102), from: "under_review", to: "waiting_list" };
+    expect(await moveRuntime(a).undo({ after: null, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.decide).toHaveBeenCalledWith("dev-school", uid(102), "under_review", "waiting_list", "");
+    const moved = actions({ decide: vi.fn(async () => ({ ok: false as const, error: applicationCopy(DEFAULT_TERMS).errors.moved })) });
+    expect(await moveRuntime(moved).undo({ after: null, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    const declined = actions();
+    expect(await moveRuntime(declined).undo({ after: null, undoWith: { applicationId: uid(102), from: "declined", to: "submitted" } }, CTX)).toEqual({ ok: false, words: OFFICE_WORDS.noUndo });
+    expect(declined.decide).not.toHaveBeenCalled();
+  });
+});
+
+describe("carrying out a test result", () => {
+  it("records it, and undo puts back what stood unless it was changed since", async () => {
+    const a = actions();
+    const done = await testResultRuntime(a).carryOut({ ...RESULT, before: "Absent" }, CTX);
+    expect(a.saveTestResult).toHaveBeenCalledWith("dev-school", uid(104), "Passed, 72%");
+    if (!done.ok) throw new Error("not done");
+    expect(await testResultRuntime(a).undo({ after: done.after, undoWith: done.undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.saveTestResult).toHaveBeenLastCalledWith("dev-school", uid(104), "Absent");
+    const changed = actions({ testResult: vi.fn(async () => "Failed") });
+    expect(await testResultRuntime(changed).undo({ after: done.after, undoWith: done.undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(changed.saveTestResult).not.toHaveBeenCalled();
+  });
+});
+
+describe("carrying out a sign-in", () => {
+  it("gives it by the child's record's action, and cannot be undone", async () => {
+    const a = actions();
+    const done = await signInRuntime(a).carryOut(SIGN_IN, CTX);
+    expect(a.changeSignIn).toHaveBeenCalledWith("dev-school", { studentId: uid(1), guardianId: uid(201), email: "neha@example.test" });
+    expect(done).toMatchObject({ ok: true, summary: "Gave Neha Test the sign-in for Aarav Test with neha@example.test, moved from Vikram Test, and emailed them" });
+    expect(await signInRuntime(a).undo({ after: null, undoWith: null }, CTX)).toEqual({ ok: false, words: OFFICE_WORDS.noSignInUndo });
+  });
+});

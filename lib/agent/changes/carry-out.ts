@@ -14,8 +14,8 @@
  * it is and the person is told so.
  *
  * The actions are handed in, so the tests run without a database. The
- * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts
- * and a notice's in ./notices-run.ts.
+ * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts,
+ * a notice's in ./notices-run.ts and the office's in ./office-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -26,6 +26,8 @@ import { MARKS_TOOL } from "./marks";
 import { marksRuntime } from "./marks-run";
 import { NOTICE_TOOL } from "./notices";
 import { noticeRuntime } from "./notices-run";
+import { MOVE_TOOL, SIGN_IN_TOOL, TEST_RESULT_TOOL } from "./office";
+import { moveRuntime, signInRuntime, testResultRuntime } from "./office-run";
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 
@@ -125,5 +127,8 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === REGISTER_TOOL) return registerRuntime();
   if (tool === MARKS_TOOL) return marksRuntime();
   if (tool === NOTICE_TOOL) return noticeRuntime();
+  if (tool === MOVE_TOOL) return moveRuntime();
+  if (tool === TEST_RESULT_TOOL) return testResultRuntime();
+  if (tool === SIGN_IN_TOOL) return signInRuntime();
   return null;
 }

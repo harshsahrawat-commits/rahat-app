@@ -8,7 +8,7 @@ import type { AnyRahatTool } from "./shape";
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const TEST = uid(100);
 
-const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [] };
+const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] } };
 
 const group = (id: string, label: string, subject = "Mathematics"): MarkGroup => ({ id, sessionId: "s", subjectId: "sub", subject, label, classLevelIds: [], place: 0 });
 const MATHS = group("g-maths", "Mathematics, 4-A");
