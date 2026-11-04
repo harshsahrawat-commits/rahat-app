@@ -1,9 +1,9 @@
 /**
- * A chat with Rahat as the bar and the panel draw it (the Rahat bar, pull
- * request 6): each turn is one question and Rahat's answer to it. The bar
- * shows the last turn; the panel beside the page shows them all. A chat
- * read back from its records (lib/agent/chat-read.ts, when the panel opens
- * again after the page changed) becomes turns here, so a chat looks the same
+ * A chat with Rahat as the bar, the panel and "Your chats" draw it (the
+ * Rahat bar, pull requests 6 and 7): each turn is one question and Rahat's
+ * answer to it. The bar shows the last turn; the panel beside the page and
+ * the Your chats page show them all. A chat read back from its records
+ * (lib/agent/chat-read.ts) becomes turns here, so a chat looks the same
  * whether it was just asked or read back.
  *
  * Shared by the browser and the server, so it imports nothing.
@@ -28,8 +28,20 @@ export type Turn = {
 /** One message of a chat as its read sends it. */
 export type ShownMessage = { author: "person" | "rahat"; body: string; stopped: boolean };
 
-/** A chat as its read sends it: its name and its messages in order. */
-export type ShownChat = { id: string; title: string; messages: ShownMessage[] };
+/** A chat as its read sends it: its name, its school, when it started, and its messages in order. */
+export type ShownChat = { id: string; title: string; schoolId: string; startedAt: string; messages: ShownMessage[] };
+
+/** A chat in the Your chats list: named from its first question, at the school it was asked in. */
+export type ChatRow = { id: string; title: string; schoolId: string; lastMessageAt: string };
+
+/** A chat's title, from its first question: one line of at most 120 characters (rahat_chats.title). */
+export function titleFrom(words: string): string {
+  const line = words.replace(/\s+/g, " ").trim();
+  if (line.length <= 120) return line;
+  const cut = line.slice(0, 119);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 60 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
 
 export function newTurn(words: string): Turn {
   return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false };

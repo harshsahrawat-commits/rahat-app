@@ -94,85 +94,91 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:124"
+     "at": "components/app/SideMenu.tsx:126"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:129"
+     "at": "components/app/SideMenu.tsx:131"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:135"
+     "at": "components/app/SideMenu.tsx:137"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:143"
+     "at": "components/app/SideMenu.tsx:145"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:148"
+     "at": "components/app/SideMenu.tsx:150"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:153"
+     "at": "components/app/SideMenu.tsx:155"
     },
     {
      "label": "School calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:158"
+     "at": "components/app/SideMenu.tsx:160"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:162"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:166"
+     "at": "components/app/SideMenu.tsx:168"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
+    },
+    {
+     "label": "Your chats",
+     "to": "/[school]/chats",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:182"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:179"
+     "at": "components/app/SideMenu.tsx:185"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:182"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:187"
+     "at": "components/app/SideMenu.tsx:193"
     }
    ]
   },
@@ -201,10 +207,30 @@
    "name": "The Ask Rahat box across the top of every page, staff and parent, the bar it opens (a click, or ⌘K or Ctrl+K), and the panel beside the page that \"Continue\" opens with the current chat",
    "leadsTo": [
     {
+     "label": "Your chats (at the panel's foot)",
+     "to": "/[school]/chats",
+     "when": "The panel is open; on the parent side, /parent/chats",
+     "at": "components/app/AskRahat.tsx:152",
+     "toNote": "Opens the panel's chat on the Your chats page (?chat=)"
+    },
+    {
+     "label": "Continue (on the Your chats page)",
+     "to": "/[school]/chats",
+     "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
+     "at": "components/app/AskRahat.tsx:239",
+     "toNote": "Opens the bar's chat on the page instead of the panel"
+    }
+   ]
+  },
+  {
+   "file": "components/app/rahat-chat.tsx",
+   "name": "A chat with Rahat, shared by the bar, the panel and the Your chats page: asking, and opening the page a question asks for",
+   "leadsTo": [
+    {
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
-     "when": "Every page of the staff side, a question Rahat matches to one page, in the bar or the panel (the parent side matches none yet)",
-     "at": "components/app/AskRahat.tsx:438",
+     "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
+     "at": "components/app/rahat-chat.tsx:99",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     }
    ]
@@ -404,22 +430,28 @@
      "at": "app/parent/ParentSideMenu.tsx:113"
     },
     {
+     "label": "Your chats",
+     "to": "/parent/chats",
+     "when": "Once there is a confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:123"
+    },
+    {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:123"
+     "at": "app/parent/ParentSideMenu.tsx:129"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:127"
+     "at": "app/parent/ParentSideMenu.tsx:133"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:131"
+     "at": "app/parent/ParentSideMenu.tsx:137"
     }
    ]
   },
@@ -1126,13 +1158,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     },
     {
      "label": "Sign out on this device",
@@ -1638,13 +1670,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -1897,13 +1929,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     },
     {
      "label": "See what changed (the one-time notice)",
@@ -2060,13 +2092,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -2305,13 +2337,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -2511,13 +2543,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -2735,13 +2767,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -3023,13 +3055,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -3215,13 +3247,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -3447,13 +3479,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -3673,13 +3705,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -3912,13 +3944,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -4110,13 +4142,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -4447,13 +4479,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -4830,13 +4862,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -5046,13 +5078,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -5280,13 +5312,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ],
    "access": [
@@ -5433,7 +5465,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     },
     {
      "label": "Back to your home page",
@@ -7416,7 +7448,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Go to your Rahat home",
@@ -7586,13 +7618,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:139"
+     "at": "components/app/SideMenu.tsx:141"
     },
     {
      "label": "Go to your home",
@@ -7776,7 +7808,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "Back to your home page",
@@ -14918,6 +14950,215 @@
    ],
    "differences": "None. The page never asks who is signed in; the code decides what it shows.",
    "asBuilt": "lib/documents/check.ts calls verify_document() (migration 20261101200000) with Rahat's secret key, as the server alone may; it hashes the code with sha-256 and answers only for an issue whose PDF was printed and filed, with the school's name, the kind, the number, the date, and valid or replaced. An issue whose printing failed checks as nothing. The address is sent nowhere else (no referrer) and is not indexed by search engines."
+  },
+  {
+   "route": "/[school]/chats",
+   "name": "Your chats",
+   "area": "Staff",
+   "purpose": "A member of staff's own chats with Rahat at this school of the last 30 days, laid out like Claude's (the Rahat bar, pull request 7; the owner's answer 8, 4 November 2026), from the row at the foot of the side menu or 'Your chats' in the panel beside a page. Only they read them.",
+   "shows": [
+    "On the left: a wine 'New chat' button, 'Search your chats', 'Show all chats' while a search is shown, then the chats under Today, Yesterday, Previous 7 days and Earlier, each named from its first question, the open one raised; at the foot, 'Your chats with Rahat from the last 30 days. Only you can read them.'",
+    "'Reading your chats…' while the list loads; 'No chats yet. Ask Rahat anything from the box at the top of any page.' with none; 'No chats have \"…\" in them.' when a search finds none",
+    "In the middle: the open chat's name, 'Started today at 8:12 am', the whole chat (each question in a wine-tint bubble, Rahat's answer under it, 'This answer stopped when the page was left.' under one cut off) and 'Reply to Rahat' at the foot",
+    "With no chat open (New chat): 'New chat', 'Ask Rahat anything below. The chat is kept here for 30 days.' and the box's own words in the field; the new chat joins the top of the list once Rahat starts it",
+    "A chat that has gone: 'This chat has gone. Chats are kept for 30 days after their last message.'",
+    "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue' here opens the chat on this page"
+   ],
+   "actions": [
+    {
+     "label": "Search your chats",
+     "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
+     "calls": "GET /api/rahat/chats",
+     "at": "components/app/YourChats.tsx:173"
+    },
+    {
+     "label": "Reply to Rahat (Enter)",
+     "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
+     "calls": "POST /api/rahat",
+     "at": "components/app/rahat-chat.tsx:85"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "New chat",
+     "to": "/[school]/chats",
+     "when": "Always",
+     "at": "components/app/YourChats.tsx:167"
+    },
+    {
+     "label": "Show all chats",
+     "to": "/[school]/chats",
+     "when": "Something is searched",
+     "at": "components/app/YourChats.tsx:192"
+    },
+    {
+     "label": "[a chat in the list]",
+     "to": "/[school]/chats",
+     "when": "Any chat in the list (?chat=)",
+     "at": "components/app/YourChats.tsx:215"
+    },
+    {
+     "label": "[a page Rahat opens] (a question that only asks to go to a page)",
+     "to": "/[school]/notices",
+     "when": "Every member of staff, a question Rahat matches to one page",
+     "at": "components/app/rahat-chat.tsx:99",
+     "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff opens their own chats with Rahat at this school. Nobody else's: not the principal's, not the admin's.",
+     "at": "app/[school]/chats/page.tsx:21",
+     "text": "return <YourChats where={{ side: \"staff\", school }} />;"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:137",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
+     "at": "app/[school]/layout.tsx:137",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Everything is read in the browser through GET /api/rahat/chats and /api/rahat/chat under the person's own sign-in (rahat_chats_own: their own chats while they are on the school's staff). The clock removes a chat 30 days after its last message (rahat_records_upkeep). What is waiting for the person, as cards, joins the page with the cards (pull request 8)."
+  },
+  {
+   "route": "/parent/chats",
+   "name": "Your chats (parent)",
+   "area": "Parents",
+   "purpose": "A parent's own chats with Rahat of the last 30 days, at each school of their children, laid out like Claude's (the Rahat bar, pull request 7). From the side menu once there is a child. Read by nobody else: not the school, not the teachers.",
+   "shows": [
+    "On the left: a wine 'New chat' button, 'Search your chats', 'Show all chats' while a search is shown, then the chats under Today, Yesterday, Previous 7 days and Earlier, each named from its first question, the open one raised; at the foot, 'Your chats with Rahat from the last 30 days. Only you can read them.'",
+    "'Reading your chats…' while the list loads; 'No chats yet. Ask Rahat anything from the box at the top of any page.' with none; 'No chats have \"…\" in them.' when a search finds none",
+    "In the middle: the open chat's name, 'Started today at 8:12 am', the whole chat (each question in a wine-tint bubble, Rahat's answer under it, 'This answer stopped when the page was left.' under one cut off) and 'Reply to Rahat' at the foot",
+    "With no chat open (New chat): 'New chat', 'Ask Rahat anything below. The chat is kept here for 30 days.' and the box's own words in the field; the new chat joins the top of the list once Rahat starts it",
+    "A chat that has gone: 'This chat has gone. Chats are kept for 30 days after their last message.'",
+    "The parent side menu, with 'Your chats' marked"
+   ],
+   "actions": [
+    {
+     "label": "Search your chats",
+     "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
+     "calls": "GET /api/parent/rahat/chats",
+     "at": "components/app/YourChats.tsx:173"
+    },
+    {
+     "label": "Reply to Rahat (Enter)",
+     "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
+     "calls": "POST /api/parent/rahat",
+     "at": "components/app/rahat-chat.tsx:85"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "New chat",
+     "to": "/parent/chats",
+     "when": "Always",
+     "at": "components/app/YourChats.tsx:167"
+    },
+    {
+     "label": "Show all chats",
+     "to": "/parent/chats",
+     "when": "Something is searched",
+     "at": "components/app/YourChats.tsx:192"
+    },
+    {
+     "label": "[a chat in the list]",
+     "to": "/parent/chats",
+     "when": "Any chat in the list (?chat=)",
+     "at": "components/app/YourChats.tsx:215"
+    },
+    {
+     "label": "[a page Rahat opens] (a question that only asks to go to a page)",
+     "to": "/[school]/notices",
+     "when": "Never on the parent side yet: no parent page is matched",
+     "at": "components/app/rahat-chat.tsx:99",
+     "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Everything comes through GET /api/parent/rahat/chats (every school of the family's) and /api/parent/rahat/chat, under the parent's own sign-in. A reply asks at the chat's own school; a new chat at the first child's school (schoolForBar). Rahat reads nothing of the parent's yet beyond their children's names and Sections (pull request 15)."
   }
  ]
 }

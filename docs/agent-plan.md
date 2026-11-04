@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 9717dfd
+verified: 2026-11-04 at 27c0dd5
 ---
 # Capability 2: an agent for every user
 
@@ -277,9 +277,21 @@ reverse.
    person's own sign-in (`GET /api/rahat/chat`, `GET
    /api/parent/rahat/chat`, `lib/agent/chat-read.ts`), and each question
    carries the page it was asked on. Closing it ends the chat there, as
-   closing the bar does. "Your chats" at its foot comes with the next step.
+   closing the bar does. "Your chats" at its foot opens the chat on its page.
 7. **"Your chats"** and its page, with waiting cards; the clock clears chats
-   after 30 days.
+   after 30 days. **Built**, but for the cards, which come with the cards
+   themselves (8): a row at the foot of the side menu on both sides opens a
+   page laid out like Claude's (`components/app/YourChats.tsx`, at
+   `/[school]/chats` and `/parent/chats`), with New chat, a search through
+   each chat's name and messages, the chats under Today, Yesterday,
+   Previous 7 days and Earlier, and the open chat with its reply field. It
+   reads through the bar's endpoints under the person's own sign-in (`GET
+   /api/rahat/chats`, `GET /api/parent/rahat/chats`, and `/chat` for one), so
+   only the person reads their chats; a parent's hold each school of their
+   children's. The row joins the side menu's places, so Quick links never
+   suggest the page (`20261104160000_chats_in_the_menu.sql`). The clock calls `rahat_records_upkeep()` each hour after the
+   Workspace's work (`lib/agent/clock.ts`), which removes a chat 30 days after
+   its last message and expires a card after 7 days.
 8. **Cards** in the chat, "Waiting for you" and the bell; the 7-day expiry;
    "What Rahat did for you" and the 30-minute rewind; the "From Rahat" tag and
    the "Rahat did N things for you" line.

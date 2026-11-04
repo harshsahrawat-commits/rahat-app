@@ -64,6 +64,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/me", "dev-school")).toBe("me");
     expect(currentPlace("/dev-school/memory", "dev-school")).toBe("memory");
+    expect(currentPlace("/dev-school/chats", "dev-school")).toBe("chats");
   });
 
   it("raises Classes on a Section's report cards for whoever issues them, which Classes holds rather than a row of their own", () => {

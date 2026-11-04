@@ -1,0 +1,284 @@
+"use client";
+
+/**
+ * The Your chats page, on the staff side and the parent side (the Rahat bar,
+ * pull request 7; the owner's answer 8, 4 November 2026: laid out like
+ * Claude's, the mock-up "8 (a) A Chats page like Claude's"). The person's
+ * chats with Rahat of the last 30 days, only theirs to read.
+ *
+ * On the left, a 320px column: "New chat", "Search your chats" and the
+ * chats under Today, Yesterday, Previous 7 days and Earlier
+ * (lib/agent/chat-list.ts), each named from its first question, the open one
+ * raised. In the middle, the chat: its name, when it started, the whole chat
+ * as the panel draws it (./rahat-chat.tsx), and "Reply to Rahat" at the
+ * foot. The same chat the panel beside a page holds, at a larger size.
+ *
+ * Which chat is open and what was searched for are in the address (?chat=,
+ * ?q=), so a row, "New chat" and a search are plain links and a form, and
+ * the browser's Back works. Everything is read through the bar's endpoints
+ * under the person's own sign-in (GET <endpoint>/chats and /chat), so the
+ * parent side, whose pages read nothing from the database themselves, works
+ * the same. A search looks in each chat's name and every message. A new chat
+ * takes its place at the top of the list as soon as Rahat starts it.
+ *
+ * Cards waiting for the person join this page with the cards themselves
+ * (pull request 8).
+ */
+
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { MessagesSquare, Plus, Search } from "lucide-react";
+import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
+import { chatGroups, startedWords } from "@/lib/agent/chat-list";
+import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
+import { ChatLog, useRahatChat } from "./rahat-chat";
+
+/** Where this side's chats live: its endpoint, its page, and what a request carries. */
+export type ChatsSide =
+  | { side: "staff"; school: string }
+  /** A parent's new chat asks at their first child's school (null while the family is read). */
+  | { side: "parent"; newChatSchool: string | null };
+
+function sideOf(where: ChatsSide) {
+  if (where.side === "staff") {
+    const school = { school: where.school };
+    return { endpoint: "/api/rahat", page: `/${where.school}/chats`, list: school, read: () => school, ask: () => school };
+  }
+  return {
+    endpoint: "/api/parent/rahat",
+    page: "/parent/chats",
+    list: {} as Record<string, string>,
+    read: () => ({}) as Record<string, string>,
+    ask: (schoolId: string | null) => (schoolId ? { schoolId } : null),
+  };
+}
+
+type Loaded<T> = { ok: true; value: T } | { ok: false; error: string };
+
+async function readJson<T>(url: string, pick: (said: Record<string, unknown>) => T | undefined): Promise<Loaded<T> & { status: number }> {
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    const said = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const value = said?.ok === true ? pick(said) : undefined;
+    if (res.ok && value !== undefined) return { ok: true, value, status: res.status };
+    return { ok: false, error: typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable, status: res.status };
+  } catch {
+    return { ok: false, error: BAR_WORDS.unreachable, status: 0 };
+  }
+}
+
+/** A chat's link in the list, keeping the search it was found by. */
+function chatHref(page: string, id: string, search: string): string {
+  const q = new URLSearchParams({ chat: id });
+  if (search) q.set("q", search);
+  return `${page}?${q.toString()}`;
+}
+
+export default function YourChats({ where }: { where: ChatsSide }) {
+  const ids = useId();
+  // The side's endpoints follow its school, not the parent's new-chat
+  // school, so the list is not read again when the family arrives.
+  const sideKey = where.side === "staff" ? `staff:${where.school}` : "parent";
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the endpoints follow sideKey, not the object
+  const side = useMemo(() => sideOf(where), [sideKey]);
+  // What the address asks for, read once the page is in the browser.
+  const [asked, setAsked] = useState<{ chat: string | null; search: string } | null>(null);
+  const [list, setList] = useState<Loaded<ChatRow[]> | null>(null);
+  const [open, setOpen] = useState<Loaded<ShownChat> | "gone" | null>(null);
+  const [reply, setReply] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const chat = useRahatChat(side.endpoint);
+  const { turns, setTurns, setChat, busy, slow } = chat;
+  const listQuery = new URLSearchParams(side.list).toString();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setAsked({ chat: params.get("chat"), search: (params.get("q") ?? "").trim() });
+  }, []);
+
+  // The list, or what a search found.
+  useEffect(() => {
+    if (!asked) return;
+    const q = new URLSearchParams(listQuery);
+    if (asked.search) q.set("q", asked.search);
+    void readJson(`${side.endpoint}/chats?${q.toString()}`, (said) => (Array.isArray(said.chats) ? (said.chats as ChatRow[]) : undefined)).then(setList);
+  }, [asked, side, listQuery]);
+
+  // The open chat, read back.
+  const readOpen = useCallback(
+    async (id: string) => {
+      const q = new URLSearchParams({ ...side.read(), chatId: id });
+      const read = await readJson(`${side.endpoint}/chat?${q.toString()}`, (said) => said.chat as ShownChat | undefined);
+      if (read.status === 404) {
+        setOpen("gone");
+        return;
+      }
+      setOpen(read);
+      if (read.ok) {
+        setChat(read.value.id);
+        setTurns(turnsFrom(read.value.messages));
+      }
+    },
+    [side, setChat, setTurns],
+  );
+  useEffect(() => {
+    if (asked?.chat) void readOpen(asked.chat);
+  }, [asked, readOpen]);
+
+  const openChat = open !== null && open !== "gone" && open.ok ? open.value : null;
+  const chatSchool = openChat?.schoolId ?? (where.side === "parent" ? where.newChatSchool : null);
+
+  async function send(words: string, { newChat = false } = {}) {
+    const question = words.trim();
+    if (question.length === 0 || busy) return;
+    const body = side.ask(newChat ? (where.side === "parent" ? where.newChatSchool : null) : chatSchool);
+    if (!body) {
+      setNote(BAR_WORDS.unreachable);
+      return;
+    }
+    setNote(null);
+    setReply("");
+    const before = chat.chatId.current;
+    const ended = await chat.send(question, body, { newChat });
+    if (!ended) return;
+    const id = chat.chatId.current;
+    if (!id) return;
+    const now = new Date().toISOString();
+    if (id !== before) {
+      // A new chat: into the address and at the top of the list, named as
+      // Rahat names it.
+      window.history.replaceState(null, "", chatHref(side.page, id, ""));
+      const schoolId = ("schoolId" in body ? body.schoolId : null) ?? openChat?.schoolId ?? "";
+      setOpen({ ok: true, value: { id, title: titleFrom(question), schoolId, startedAt: now, messages: [] } });
+      setList((l) => (l?.ok ? { ok: true, value: [{ id, title: titleFrom(question), schoolId, lastMessageAt: now }, ...l.value] } : l));
+    } else {
+      setList((l) => (l?.ok ? { ok: true, value: l.value.map((c) => (c.id === id ? { ...c, lastMessageAt: now } : c)) } : l));
+    }
+  }
+
+  const search = asked?.search ?? "";
+  const groups = list?.ok ? chatGroups(list.value) : [];
+  const fresh = asked !== null && !asked.chat;
+  const heading = openChat ? openChat.title : open === "gone" || (open !== null && !open.ok) ? CHATS_WORDS.title : CHATS_WORDS.newChat;
+
+  return (
+    <div className="flex h-[calc(100dvh-5rem)] min-h-[480px]">
+      <nav aria-label={CHATS_WORDS.listLabel} className="flex w-[320px] shrink-0 flex-col gap-3 overflow-y-auto border-r border-border px-3 py-5">
+        <a
+          href={side.page}
+          className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Plus size={20} strokeWidth={2} aria-hidden />
+          {CHATS_WORDS.newChat}
+        </a>
+        <form role="search" action={side.page} method="get" className="relative shrink-0">
+          <label htmlFor={`${ids}-q`} className="sr-only">
+            {CHATS_WORDS.search}
+          </label>
+          <Search size={20} strokeWidth={2} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            id={`${ids}-q`}
+            name="q"
+            type="search"
+            defaultValue={search}
+            key={search}
+            maxLength={200}
+            autoComplete="off"
+            enterKeyHint="search"
+            placeholder={CHATS_WORDS.search}
+            className="h-11 w-full rounded-lg border border-edge bg-sheet pl-10 pr-3 text-[15px] text-text placeholder:text-muted focus:outline-2 focus:outline-offset-0 focus:outline-primary"
+          />
+        </form>
+        {search ? (
+          <a href={side.page} className="self-start px-3 text-[15px] font-medium text-primary underline underline-offset-4">
+            {CHATS_WORDS.clearSearch}
+          </a>
+        ) : null}
+
+        {list === null ? (
+          <p role="status" className="px-3 text-[15px] text-muted">
+            {CHATS_WORDS.loading}
+          </p>
+        ) : !list.ok ? (
+          <p className="px-3 text-[15px]">{list.error}</p>
+        ) : groups.length === 0 ? (
+          <p className="px-3 text-[15px] text-muted">{search ? CHATS_WORDS.noneFound(search) : CHATS_WORDS.none}</p>
+        ) : (
+          groups.map((g) => (
+            <div key={g.label} className="flex flex-col">
+              <h2 className="px-3 pb-1 pt-3 text-[15px] font-medium text-muted">{g.label}</h2>
+              <ul className="flex flex-col">
+                {g.chats.map((c) => {
+                  const current = openChat?.id === c.id;
+                  return (
+                    <li key={c.id}>
+                      <a
+                        href={chatHref(side.page, c.id, search)}
+                        aria-current={current ? "page" : undefined}
+                        className={`block truncate rounded-lg px-3 py-2.5 text-[15px] text-text transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary ${
+                          current ? "bg-current-page font-semibold" : "hover:bg-text/[0.06]"
+                        }`}
+                      >
+                        {c.title}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
+        )}
+        <p className="mt-auto px-3 pt-4 text-[15px] text-muted">{CHATS_WORDS.intro}</p>
+      </nav>
+
+      <section aria-labelledby={`${ids}-title`} className="flex min-w-0 flex-1 flex-col">
+        <div className="shrink-0 border-b border-border px-12 pb-3 pt-6">
+          <h1 id={`${ids}-title`} className="truncate text-[26px] font-semibold leading-[1.2]">
+            {heading}
+          </h1>
+          {openChat ? <p className="mt-1 text-[15px] text-muted">{startedWords(openChat.startedAt)}</p> : null}
+        </div>
+
+        {open === "gone" ? (
+          <p className="max-w-[860px] px-12 py-6 text-[18px]">{CHATS_WORDS.gone}</p>
+        ) : open !== null && !open.ok ? (
+          <p className="max-w-[860px] px-12 py-6 text-[18px]">{open.error}</p>
+        ) : asked === null || (asked.chat && open === null) ? (
+          <p role="status" className="px-12 py-6 text-[18px] text-muted">
+            {CHATS_WORDS.loading}
+          </p>
+        ) : (
+          <>
+            <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={(words) => void send(words, { newChat: true })} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
+              {fresh && turns.length === 0 ? <p className="text-muted">{CHATS_WORDS.newChatHint}</p> : null}
+              {note ? <p>{note}</p> : null}
+            </ChatLog>
+            <form
+              className="shrink-0 px-12 pb-6 pt-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(reply);
+              }}
+            >
+              <label htmlFor={`${ids}-reply`} className="sr-only">
+                {openChat ? BAR_WORDS.reply : BAR_WORDS.label}
+              </label>
+              <div className="flex max-w-[860px] items-center gap-3 rounded-xl border border-edge bg-sheet px-4 focus-within:outline-2 focus-within:outline-primary">
+                <MessagesSquare size={22} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
+                <input
+                  id={`${ids}-reply`}
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  maxLength={MAX_WORDS}
+                  autoComplete="off"
+                  enterKeyHint="send"
+                  placeholder={openChat ? BAR_WORDS.reply : BAR_WORDS.box}
+                  className="h-[52px] min-w-0 flex-1 bg-transparent text-[18px] text-text placeholder:text-muted focus:outline-none"
+                />
+              </div>
+            </form>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

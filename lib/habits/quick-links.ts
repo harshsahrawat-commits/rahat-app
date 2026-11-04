@@ -28,7 +28,7 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261103220000_classes_in_the_menu.sql), and the test holds the three
+ * 20261104160000_chats_in_the_menu.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
@@ -43,6 +43,7 @@ export const MENU_PLACES: readonly string[] = [
   "/workspace",
   "/admissions",
   "/admin",
+  "/chats",
   "/memory",
   "/me",
 ];
@@ -226,6 +227,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/me": "My details",
   "/me/habits": "How Rahat arranges your screens",
   "/memory": "My memory",
+  "/chats": "Your chats",
   "/admissions": "Applications",
   "/admissions/settings": "Admissions settings",
   "/admissions/poster": "QR poster",

@@ -96,6 +96,6 @@ describe("app/[school]/layout — the Ask Rahat box", () => {
     const check = layout.indexOf("if (!found)");
     const box = layout.indexOf("<AskRahat");
     expect(box).toBeGreaterThan(check);
-    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?<AskRahat ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\} \/>\s*\{children\}/);
+    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?<AskRahat ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\} chats=\{`\/\$\{school\}\/chats`\} \/>\s*\{children\}/);
   });
 });

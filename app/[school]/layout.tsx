@@ -221,7 +221,7 @@ export default async function SchoolLayout({
             Ctrl+K (the owner's answer 7 b; components/app/AskRahat.tsx).
             Only here, after the check that the person is staff of this
             school; the route checks again before Rahat reads anything. */}
-        <AskRahat ask={{ endpoint: "/api/rahat", body: { school } }} />
+        <AskRahat ask={{ endpoint: "/api/rahat", body: { school } }} chats={`/${school}/chats`} />
         {children}
       </main>
       {/* Habits' recorder: which screen this member of staff opened, once it

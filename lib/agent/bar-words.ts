@@ -50,6 +50,24 @@ export const BAR_WORDS = {
   unreachable: "Couldn't reach Rahat. Check the connection and try again.",
 } as const;
 
+/** The Your chats page and its side-menu row (pull request 7; the owner's answer 8, 4 November 2026). */
+export const CHATS_WORDS = {
+  title: "Your chats",
+  intro: "Your chats with Rahat from the last 30 days. Only you can read them.",
+  newChat: "New chat",
+  search: "Search your chats",
+  searchButton: "Search",
+  clearSearch: "Show all chats",
+  listLabel: "Your chats with Rahat",
+  loading: "Reading your chats…",
+  none: "No chats yet. Ask Rahat anything from the box at the top of any page.",
+  noneFound: (words: string) => `No chats have "${words}" in them.`,
+  newChatHint: "Ask Rahat anything below. The chat is kept here for 30 days.",
+  gone: "This chat has gone. Chats are kept for 30 days after their last message.",
+  /** The panel's link to this page, at its foot. */
+  open: "Your chats",
+} as const;
+
 /** The key that opens the bar: ⌘K on a Mac, Ctrl+K elsewhere (the owner's answer 7 b). */
 export function opensBar(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }, mac: boolean): boolean {
   if (e.key.toLowerCase() !== "k" || e.altKey || e.shiftKey) return false;

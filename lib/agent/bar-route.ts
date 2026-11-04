@@ -3,14 +3,16 @@
  * app/api/parent/rahat for parents): reading a question from the request,
  * the checks that come before anything runs, the rate limit, and the answer
  * streamed back as lines of JSON (wire.ts). Each also reads a chat back for
- * the panel beside the page (its /chat route, pull request 6).
+ * the panel beside the page and the Your chats page (its /chat route, pull
+ * request 6), and lists the person's chats there (its /chats route, pull
+ * request 7).
  */
 
 import { NextResponse } from "next/server";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
 import { BAR_WORDS, MAX_WORDS } from "./bar-words";
-import { readChat } from "./chat-read";
+import { listChats, readChat } from "./chat-read";
 import type { Side } from "./records";
 import type { SocketEvent } from "./socket";
 import { eventStream, WIRE_TYPE } from "./wire";
@@ -65,13 +67,27 @@ export function streamed(events: AsyncGenerator<SocketEvent>): Response {
  * Rahat could not be reached (502). Reading back is not asking, so it does
  * not count against the limit.
  */
-export async function chatAnswer(db: Parameters<typeof readChat>[0], where: { schoolId: string; side: Side }, chatId: string): Promise<NextResponse> {
+export async function chatAnswer(db: Parameters<typeof readChat>[0], where: { schoolId: string | null; side: Side }, chatId: string): Promise<NextResponse> {
   try {
     const chat = await readChat(db, where, chatId);
     if (!chat) return barJson({ ok: false, error: BAR_WORDS.refused.no_chat }, 404);
     return barJson({ ok: true, chat }, 200);
   } catch (error) {
     console.error("[rahat] a chat could not be read back:", error);
+    return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
+  }
+}
+
+/** The longest search the Your chats page takes. */
+const MAX_SEARCH = 200;
+
+/** The person's chats for the Your chats page (200), or that Rahat could not be reached (502); a search too long is refused (400). */
+export async function chatsAnswer(db: Parameters<typeof listChats>[0], where: { schoolId: string | null; side: Side }, search: string | null): Promise<NextResponse> {
+  if (search !== null && search.length > MAX_SEARCH) return barJson({ ok: false, error: BAR_WORDS.unreachable }, 400);
+  try {
+    return barJson({ ok: true, chats: await listChats(db, where, search) }, 200);
+  } catch (error) {
+    console.error("[rahat] the chats could not be listed:", error);
     return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
   }
 }

@@ -28,25 +28,24 @@
  * and the key go to its field; closing it ends the chat there, as closing
  * the bar does.
  *
- * Pages are opened with a plain navigation, never the router's, because
- * Next.js 15.5 stalls an in-app move on a long page (#252).
+ * Asking and drawing a chat are shared with the Your chats page
+ * (./rahat-chat.tsx). Pages are opened with a plain navigation, never the
+ * router's, because Next.js 15.5 stalls an in-app move on a long page
+ * (#252).
  *
  * The same box on the parent side asks the parent endpoint; `ask` names
- * where to send a question and what else the request carries (the school).
+ * where to send a question and what else the request carries (the school),
+ * and `chats` the side's Your chats page.
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { usePathname } from "next/navigation";
-import { LoaderCircle, MessageCircleQuestionMark, PanelRight, X } from "lucide-react";
-import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
-import { BAR_WORDS, keyName, MAX_WORDS, opensBar } from "@/lib/agent/bar-words";
-import { newTurn, turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
-import { readEvents } from "@/lib/agent/wire";
+import { MessageCircleQuestionMark, MessagesSquare, PanelRight, X } from "lucide-react";
+import { BAR_WORDS, CHATS_WORDS, keyName, MAX_WORDS, opensBar } from "@/lib/agent/bar-words";
+import { turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
+import { AnswerView, ChatLog, useRahatChat } from "./rahat-chat";
 
 type Ask = { endpoint: string; body: Record<string, string> };
-
-/** After this long with no words, the bar says Rahat is looking. */
-const SLOW_MS = 1000;
 
 /**
  * Where the open panel is kept in this tab, so the next page opens it again
@@ -83,63 +82,7 @@ function isMac(): boolean {
   return /mac/i.test(nav.userAgentData?.platform || nav.platform || nav.userAgent);
 }
 
-function Words({ runs }: { runs: Run[] }) {
-  return runs.map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>));
-}
-
-/** Rahat's answer to one question, in the bar or the panel. */
-function AnswerView({ turn, working, onNewChat }: { turn: Turn; working: boolean; onNewChat: (() => void) | null }) {
-  return (
-    <>
-      {answerBlocks(turn.text).map((b, i) =>
-        b.type === "p" ? (
-          <p key={i}>
-            <Words runs={b.runs} />
-          </p>
-        ) : b.type === "ul" ? (
-          <ul key={i} className="flex list-disc flex-col gap-1 pl-6">
-            {b.items.map((item, j) => (
-              <li key={j}>
-                <Words runs={item} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <ol key={i} className="flex list-decimal flex-col gap-1 pl-6">
-            {b.items.map((item, j) => (
-              <li key={j}>
-                <Words runs={item} />
-              </li>
-            ))}
-          </ol>
-        ),
-      )}
-      {working ? (
-        <p className="flex items-center gap-2 text-[15px] text-muted">
-          <LoaderCircle size={20} strokeWidth={2} className="animate-spin motion-reduce:animate-none" aria-hidden />
-          {BAR_WORDS.working}
-        </p>
-      ) : null}
-      {turn.opening ? <p className="text-[15px] text-muted">{BAR_WORDS.opening(turn.opening)}</p> : null}
-      {turn.notice ? <p>{turn.notice}</p> : null}
-      {turn.error ? <p>{turn.error}</p> : null}
-      {turn.stopped ? <p className="text-[15px] text-muted">{BAR_WORDS.stoppedEarly}</p> : null}
-      {turn.needsNewChat && onNewChat ? (
-        <div>
-          <button
-            type="button"
-            onClick={onNewChat}
-            className="h-11 rounded-lg bg-primary px-4 text-[15px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {BAR_WORDS.askInNewChat}
-          </button>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/** The panel on the right, beside the page: the current chat and a field for the next question. */
+/** The panel on the right, beside the page: the current chat, a field for the next question, and Your chats. */
 function Panel({
   turns,
   busy,
@@ -148,6 +91,7 @@ function Panel({
   reply,
   setReply,
   input,
+  chatsHref,
   onSend,
   onNewChat,
   onClose,
@@ -159,20 +103,12 @@ function Panel({
   reply: string;
   setReply: (words: string) => void;
   input: RefObject<HTMLInputElement | null>;
+  chatsHref: string;
   onSend: () => void;
   onNewChat: (words: string) => void;
   onClose: () => void;
 }) {
   const ids = useId();
-  const log = useRef<HTMLDivElement>(null);
-  // The chat follows the newest words unless the person has scrolled up to
-  // read an earlier answer.
-  const stick = useRef(true);
-  useLayoutEffect(() => {
-    const el = log.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [turns, slow, note]);
-
   return (
     <aside aria-label={BAR_WORDS.panel} className="fixed inset-y-0 right-0 z-30 flex w-[460px] flex-col border-l border-border bg-sheet text-text print:hidden">
       <div className="flex shrink-0 items-center border-b border-border py-3 pl-5 pr-3">
@@ -187,66 +123,49 @@ function Panel({
         </button>
       </div>
 
-      <div
-        ref={log}
-        role="log"
-        aria-busy={busy}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-        }}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5 text-[18px] leading-[1.55]"
-      >
+      <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={onNewChat} className="flex-1 px-5 py-5">
         {note ? <p>{note}</p> : null}
-        {turns.map((turn, i) => {
-          const last = i === turns.length - 1;
-          return (
-            <div key={i} className="flex flex-col gap-4">
-              <p className="max-w-[85%] self-end whitespace-pre-wrap rounded-xl bg-primary-tint px-3.5 py-2.5">{turn.words}</p>
-              <AnswerView
-                turn={turn}
-                working={last && busy && slow && turn.text.length === 0 && !turn.opening}
-                onNewChat={last && !busy ? () => onNewChat(turn.words) : null}
-              />
-            </div>
-          );
-        })}
-      </div>
+      </ChatLog>
 
-      <form
-        className="shrink-0 border-t border-border px-5 py-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSend();
-        }}
-      >
-        <label htmlFor={`${ids}-reply`} className="sr-only">
-          {BAR_WORDS.reply}
-        </label>
-        <input
-          ref={input}
-          id={`${ids}-reply`}
-          value={reply}
-          onChange={(e) => setReply(e.target.value)}
-          maxLength={MAX_WORDS}
-          autoComplete="off"
-          enterKeyHint="send"
-          placeholder={BAR_WORDS.reply}
-          className="h-12 w-full rounded-lg border border-edge bg-bg px-3.5 text-[18px] text-text placeholder:text-muted focus:outline-2 focus:outline-offset-0 focus:outline-primary"
-        />
-      </form>
+      <div className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSend();
+          }}
+        >
+          <label htmlFor={`${ids}-reply`} className="sr-only">
+            {BAR_WORDS.reply}
+          </label>
+          <input
+            ref={input}
+            id={`${ids}-reply`}
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            maxLength={MAX_WORDS}
+            autoComplete="off"
+            enterKeyHint="send"
+            placeholder={BAR_WORDS.reply}
+            className="h-12 w-full rounded-lg border border-edge bg-bg px-3.5 text-[18px] text-text placeholder:text-muted focus:outline-2 focus:outline-offset-0 focus:outline-primary"
+          />
+        </form>
+        <a href={chatsHref} className="flex min-h-11 items-center gap-2 self-start rounded-lg text-[15px] font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          <MessagesSquare size={20} strokeWidth={2} aria-hidden />
+          {CHATS_WORDS.open}
+        </a>
+      </div>
     </aside>
   );
 }
 
-export default function AskRahat({ ask }: { ask: Ask }) {
+export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
   const ids = useId();
-  const place = usePathname();
+  const pathname = usePathname();
+  // On the Your chats page the chat is the page itself, at its full size.
+  const onChatsPage = pathname === chats;
   const dialog = useRef<HTMLDialogElement>(null);
   const barInput = useRef<HTMLInputElement>(null);
   const panelInput = useRef<HTMLInputElement>(null);
-  const running = useRef<AbortController | null>(null);
-  const chatId = useRef<string | null>(null);
   // The bar closing because its chat moved into the panel, not to end it;
   // and the panel's field taking the keyboard then (but not when the panel
   // opens again on a new page, whose own place keeps it).
@@ -255,13 +174,9 @@ export default function AskRahat({ ask }: { ask: Ask }) {
   const [mac, setMac] = useState<boolean | null>(null);
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [inChat, setInChat] = useState(false);
   const [panel, setPanel] = useState(false);
   const panelOpen = useRef(false);
   const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [slow, setSlow] = useState(false);
 
   // A chat belongs to one school: asking somewhere else (a parent moving to
   // a child at another school) starts a new one.
@@ -269,33 +184,32 @@ export default function AskRahat({ ask }: { ask: Ask }) {
   const whereNow = useRef(where);
   whereNow.current = where;
 
-  useEffect(() => setMac(isMac()), []);
-
-  const setChat = useCallback((id: string | null) => {
-    chatId.current = id;
-    setInChat(id !== null);
+  // The open panel's chat is kept for the next page as it changes.
+  const chat = useRahatChat(ask.endpoint, (id) => {
     if (panelOpen.current) keepPanel(id ? { where: whereNow.current, chatId: id } : null);
-  }, []);
+  });
+  const { turns, setTurns, inChat, chatId, setChat, busy, slow } = chat;
+  const forgetChat = chat.forget;
+
+  useEffect(() => setMac(isMac()), []);
 
   // Stops an answer still coming and forgets the chat: the next question
   // starts a new one.
   const forget = useCallback(() => {
-    running.current?.abort();
-    running.current = null;
-    setChat(null);
-    setTurns([]);
+    forgetChat();
     setNote(null);
     setDraft("");
     setReply("");
-    setBusy(false);
-    setSlow(false);
-  }, [setChat]);
+  }, [forgetChat]);
 
-  const showPanel = useCallback((on: boolean) => {
-    panelOpen.current = on;
-    setPanel(on);
-    keepPanel(on && chatId.current ? { where: whereNow.current, chatId: chatId.current } : null);
-  }, []);
+  const showPanel = useCallback(
+    (on: boolean) => {
+      panelOpen.current = on;
+      setPanel(on);
+      keepPanel(on && chatId.current ? { where: whereNow.current, chatId: chatId.current } : null);
+    },
+    [chatId],
+  );
 
   const closePanel = useCallback(() => {
     forget();
@@ -318,14 +232,19 @@ export default function AskRahat({ ask }: { ask: Ask }) {
     barInput.current?.select();
   }, []);
 
-  // "Continue": the chat leaves the bar for the panel, as it is.
+  // "Continue": the chat leaves the bar for the panel, as it is; on the
+  // Your chats page, for the page.
   const continueInPanel = useCallback(() => {
+    if (onChatsPage && chatId.current) {
+      window.location.assign(`${chats}?chat=${encodeURIComponent(chatId.current)}`);
+      return;
+    }
     continuing.current = true;
     focusPanel.current = true;
     setDraft("");
     showPanel(true);
     if (dialog.current?.open) dialog.current.close();
-  }, [showPanel]);
+  }, [onChatsPage, chats, chatId, showPanel]);
 
   useEffect(() => {
     if (!panel || !focusPanel.current) return;
@@ -351,12 +270,10 @@ export default function AskRahat({ ask }: { ask: Ask }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [mac, open]);
 
-  // Leaving the page by any other way stops the answer too.
-  useEffect(() => () => running.current?.abort(), []);
-
   // The panel this tab kept open on the page before opens again with its
   // chat, read back; a chat of another school, or one that has gone, closes
-  // it. Moving to another school without leaving the page ends the chat.
+  // it. Moving to another school without leaving the page ends the chat. On
+  // the Your chats page it stays kept, for the page after.
   const seenWhere = useRef<string | null>(null);
   useEffect(() => {
     if (seenWhere.current !== null && seenWhere.current !== where) {
@@ -364,6 +281,7 @@ export default function AskRahat({ ask }: { ask: Ask }) {
       showPanel(false);
     }
     seenWhere.current = where;
+    if (onChatsPage) return;
     const kept = keptPanel();
     if (!kept) return;
     if (kept.where !== where) {
@@ -371,8 +289,7 @@ export default function AskRahat({ ask }: { ask: Ask }) {
       return;
     }
     const controller = new AbortController();
-    chatId.current = kept.chatId;
-    setInChat(true);
+    setChat(kept.chatId);
     panelOpen.current = true;
     setPanel(true);
     const query = new URLSearchParams({ ...(JSON.parse(where) as Record<string, string>), chatId: kept.chatId });
@@ -398,66 +315,14 @@ export default function AskRahat({ ask }: { ask: Ask }) {
       }
     })();
     return () => controller.abort();
-  }, [where, ask.endpoint, forget, showPanel]);
+  }, [where, onChatsPage, ask.endpoint, chatId, setChat, setTurns, forget, showPanel]);
 
   async function send(words: string, { newChat = false } = {}) {
-    const question = words.trim();
-    if (question.length === 0 || busy) return;
-    running.current?.abort();
-    const controller = new AbortController();
-    running.current = controller;
-    if (newChat) setChat(null);
-    // The bar shows only the turn being asked; the panel keeps the chat, and
-    // a new chat in it starts clean.
-    const update = (change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
-      setTurns((all) => {
-        const last = all.at(-1);
-        if (!last) return all;
-        return [...all.slice(0, -1), { ...last, ...(typeof change === "function" ? change(last) : change) }];
-      });
-    setTurns((all) => (newChat ? [newTurn(question)] : [...all, newTurn(question)]));
     if (newChat) setNote(null);
-    setBusy(true);
-    setSlow(false);
-    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
-    try {
-      const res = await fetch(ask.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...ask.body, words: question, chatId: chatId.current, place, requestKey: crypto.randomUUID() }),
-        signal: controller.signal,
-      });
-      if (!res.ok || !res.body) {
-        const said = (await res.json().catch(() => null)) as { error?: unknown } | null;
-        update({ error: typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable });
-        return;
-      }
-      for await (const event of readEvents(res.body)) {
-        if (event.type === "go") {
-          update({ opening: event.title });
-          window.location.assign(event.href);
-          return;
-        }
-        if (event.type === "start") setChat(event.chatId);
-        else if (event.type === "text") update((t) => ({ text: t.text + event.text }));
-        else if (event.type === "end") update({ notice: event.notice });
-        else if (event.type === "refused") {
-          if (event.reason === "no_chat") setChat(null);
-          update({ error: BAR_WORDS.refused[event.reason], needsNewChat: event.reason === "new_chat" });
-        }
-      }
-    } catch {
-      if (!controller.signal.aborted) update({ error: BAR_WORDS.unreachable });
-    } finally {
-      window.clearTimeout(timer);
-      if (running.current === controller) {
-        running.current = null;
-        setBusy(false);
-        setSlow(false);
-        if (panelOpen.current) panelInput.current?.focus();
-        else barInput.current?.select();
-      }
-    }
+    const ended = await chat.send(words, ask.body, { newChat });
+    if (!ended) return;
+    if (panelOpen.current) panelInput.current?.focus();
+    else barInput.current?.select();
   }
 
   const answer = turns.at(-1) ?? null;
@@ -559,6 +424,7 @@ export default function AskRahat({ ask }: { ask: Ask }) {
           reply={reply}
           setReply={setReply}
           input={panelInput}
+          chatsHref={chat.inChat && chatId.current ? `${chats}?chat=${encodeURIComponent(chatId.current)}` : chats}
           onSend={() => {
             const words = reply;
             if (words.trim().length === 0 || busy) return;

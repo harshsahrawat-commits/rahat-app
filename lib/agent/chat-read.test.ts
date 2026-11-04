@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readChat } from "./chat-read";
+import { containsPattern, listChats, readChat } from "./chat-read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHAT = "cccccccc-0000-4000-8000-000000000001";
@@ -12,7 +12,7 @@ function db(responses: MockResponses) {
 describe("readChat", () => {
   it("reads the chat in this school and side, its messages in order, and marks an answer cut off by leaving", async () => {
     const supabase = db({
-      "rahat_chats.select": { data: { id: CHAT, title: "Who in 3-A was absent" }, error: null },
+      "rahat_chats.select": { data: { id: CHAT, title: "Who in 3-A was absent", school_id: SCHOOL, started_at: "2026-11-04T02:42:00Z" }, error: null },
       "rahat_messages.select": {
         data: [
           { author: "person", body: "Who in 3-A was absent?", run_id: "run-1" },
@@ -28,6 +28,8 @@ describe("readChat", () => {
     expect(chat).toEqual({
       id: CHAT,
       title: "Who in 3-A was absent",
+      schoolId: SCHOOL,
+      startedAt: "2026-11-04T02:42:00Z",
       messages: [
         { author: "person", body: "Who in 3-A was absent?", stopped: false },
         { author: "rahat", body: "Aarav Mehta.", stopped: false },
@@ -56,5 +58,60 @@ describe("readChat", () => {
       "rahat_messages.select": { data: null, error: { message: "permission denied" } },
     });
     await expect(readChat(supabase as never, { schoolId: SCHOOL, side: "staff" }, CHAT)).rejects.toThrow("permission denied");
+  });
+});
+
+describe("readChat on the parent side's Your chats page", () => {
+  it("leaves the school open when none is named, keeping the side", async () => {
+    const supabase = db({ "rahat_chats.select": { data: null, error: null } });
+    await readChat(supabase as never, { schoolId: null, side: "parent" }, CHAT);
+    const filters = supabase.callsFor("rahat_chats").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(filters).toEqual([
+      ["id", CHAT],
+      ["side", "parent"],
+    ]);
+  });
+});
+
+describe("listChats", () => {
+  const rows = [
+    { id: "chat-1", title: "Who in 3-A was absent", school_id: SCHOOL, last_message_at: "2026-11-04T08:00:00Z" },
+    { id: "chat-2", title: "Sports day notice", school_id: SCHOOL, last_message_at: "2026-11-03T08:00:00Z" },
+    { id: "chat-3", title: "PTM slips", school_id: SCHOOL, last_message_at: "2026-11-01T08:00:00Z" },
+  ];
+
+  it("lists the person's chats at this school on this side, newest first", async () => {
+    const supabase = db({ "rahat_chats.select": { data: rows, error: null } });
+    const chats = await listChats(supabase as never, { schoolId: SCHOOL, side: "staff" });
+    expect(chats.map((c) => c.id)).toEqual(["chat-1", "chat-2", "chat-3"]);
+    expect(chats[0]).toEqual({ id: "chat-1", title: "Who in 3-A was absent", schoolId: SCHOOL, lastMessageAt: "2026-11-04T08:00:00Z" });
+    const calls = supabase.callsFor("rahat_chats");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["side", "staff"] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "order", args: ["last_message_at", { ascending: false }] }));
+    expect(supabase.callsFor("rahat_messages")).toEqual([]);
+  });
+
+  it("finds the chats whose name or any message holds the words, in any case", async () => {
+    const supabase = db({
+      "rahat_messages.select": { data: [{ chat_id: "chat-3" }, { chat_id: "chat-3" }], error: null },
+      "rahat_chats.select": { data: rows, error: null },
+    });
+    const chats = await listChats(supabase as never, { schoolId: null, side: "parent" }, "  sports  ");
+    expect(chats.map((c) => c.id)).toEqual(["chat-2", "chat-3"]);
+    expect(supabase.callsFor("rahat_messages")).toContainEqual(expect.objectContaining({ method: "ilike", args: ["body", "%sports%"] }));
+    // The parent side lists every school of the family's.
+    expect(supabase.callsFor("rahat_chats")).not.toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", expect.anything()] }));
+  });
+
+  it("throws on a failed read rather than show no chats", async () => {
+    const supabase = db({ "rahat_chats.select": { data: null, error: { message: "timeout" } } });
+    await expect(listChats(supabase as never, { schoolId: SCHOOL, side: "staff" })).rejects.toThrow("timeout");
+  });
+});
+
+describe("containsPattern", () => {
+  it("takes the search's own wildcards literally", () => {
+    expect(containsPattern("50% of 3_A \\ B")).toBe("%50\\% of 3\\_A \\\\ B%");
   });
 });

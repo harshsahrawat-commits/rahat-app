@@ -9,7 +9,8 @@
  * places: Home, Students, the School calendar, and, for those who use them,
  * Your Class, Classes, Marks, Remarks, Notices, Admissions and School
  * set-up. At the
- * foot: My memory (everything the person noted; the memory plan, pull
+ * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
+ * My memory (everything the person noted; the memory plan, pull
  * request 5), My details, the parent side for someone who is both (never the
  * admin), then Sign out.
  *
@@ -32,6 +33,7 @@ import {
   House,
   Megaphone,
   MessageSquareText,
+  MessagesSquare,
   NotebookPen,
   School,
   Settings,
@@ -175,6 +177,10 @@ export default function SideMenu({
       }
       foot={
         <>
+          {/* Everyone's: their own chats with Rahat of the last 30 days, only theirs to read (the owner's answer 8, 4 November 2026). */}
+          <li>
+            <MenuLink href={`/${school}/chats`} icon={MessagesSquare} move="talk" label={MENU_COPY.chats} current={place === "chats"} />
+          </li>
           <li>
             <MenuLink href={`/${school}/memory`} icon={BookMarked} move="lift" label={SIGN_OUT_COPY.myMemory} current={place === "memory"} />
           </li>
