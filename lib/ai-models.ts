@@ -177,18 +177,32 @@ export const CACHE_PRICES: Record<string, { write: number; read: number }> = {
 };
 
 /**
- * The Rahat bar's model and effort until the router picks one (pull request
- * 3 of the Rahat bar), and afterwards whenever JEV does not answer: Sonnet
- * 5.5 at "medium" (the plan, /mnt/project-files/step-5/rahat-bar-plan.md,
- * section 3). Anthropic's effort advice for Sonnet 5.5, read through
- * Context7 on 4 November 2026: "for multistep tool use, start with medium",
- * and "for chat and other latency-sensitive work, start with medium or
- * low". The model is kept for the whole chat (the owner's answer 5).
+ * The Rahat bar's main model: Sonnet 5.5, for counting and comparing, every
+ * job that drafts or changes, and long questions, at the effort the router
+ * picks (lib/agent/router.ts; the plan, /mnt/project-files/step-5/
+ * rahat-bar-plan.md, section 3). When JEV does not answer, a new chat starts
+ * on it at RAHAT_BAR_EFFORT. Anthropic's effort advice for Sonnet 5.5, read
+ * through Context7 on 4 November 2026: "for multistep tool use, start with
+ * medium", and "for chat and other latency-sensitive work, start with medium
+ * or low". The model is kept for the whole chat (the owner's answer 5).
  */
 export const RAHAT_BAR_MODEL = DEFAULT_MODEL;
 
-/** Sent with RAHAT_BAR_MODEL, as above. */
+/** Sent with RAHAT_BAR_MODEL when JEV does not answer, as above. */
 export const RAHAT_BAR_EFFORT = "medium";
+
+/**
+ * The Rahat bar's light model, for a chat whose first question asks one
+ * fact ("is Aarav here today?"): Claude Haiku 5.5, at "low" (the router's
+ * table). The claude-api skill's models overview, read on 4 November 2026:
+ * the current Haiku, "the fast, low-cost model for high-volume,
+ * latency-sensitive work such as classification, routing, extraction", with
+ * adaptive thinking on by default and effort from low to max; its per-message
+ * effort, which keeps the cache, works only with thinking on, which Rahat
+ * never turns off. A chat that began on it and then needs more is offered a
+ * new chat, never switched.
+ */
+export const RAHAT_BAR_LIGHT_MODEL = "claude-haiku-5-5";
 
 /**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/

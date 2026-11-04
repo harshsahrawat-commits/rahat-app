@@ -14,6 +14,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import type { RunUsage } from "./cost";
 import type { RunOutcome } from "./loop";
+import type { RouteKind } from "./router";
 import type { ToolKind } from "./tools";
 
 export type Side = "staff" | "parent";
@@ -24,7 +25,12 @@ export type Owner = { userId: string; schoolId: string; side: Side };
 /** One tool call as a Rahat message keeps it, for the next question's replay. */
 export type StoredStep = { type: "step"; callId: string; tool: string; input: Record<string, unknown>; output: unknown };
 
-export type StoredMessage = { author: "person" | "rahat"; body: string; parts: StoredStep[] };
+/**
+ * A message as the replay reads it. A person's question carries the effort
+ * its run was answered at, so the replay puts back the same effort note
+ * before it and the chat's cached start stays the same.
+ */
+export type StoredMessage = { author: "person" | "rahat"; body: string; parts: StoredStep[]; effort?: string | null };
 
 export type ChatRecord = { id: string; model: string | null };
 
@@ -32,6 +38,8 @@ export type RunStart = {
   owner: Owner;
   chatId: string;
   routedBy: "router" | "fallback" | "chat" | "fixed";
+  /** The router's reading of the question; null when JEV did not answer. */
+  kind: RouteKind | null;
   provider: "anthropic" | "openai";
   model: string;
   effort: string;
@@ -66,7 +74,7 @@ export interface RunRecords {
   startChat(owner: Owner, chat: { title: string; model: string; place: string | null; at: Date }): Promise<string>;
   setChatModel(chatId: string, model: string): Promise<void>;
   removeChat(chatId: string): Promise<void>;
-  /** The chat's messages in order. */
+  /** The chat's messages in order, each question with its run's effort. */
   history(chatId: string): Promise<StoredMessage[]>;
   /** The run's id, or "duplicate" when its request key already started one. */
   startRun(run: RunStart): Promise<string | "duplicate">;
@@ -131,13 +139,20 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
     },
 
     async history(chatId) {
-      const read = await db.from("rahat_messages").select("author, body, parts").eq("chat_id", chatId).order("n");
+      const read = await db.from("rahat_messages").select("author, body, parts, run_id").eq("chat_id", chatId).order("n");
       if (read.error) fail("read messages", read.error);
-      return (read.data ?? []).map((m) => ({
-        author: m.author === "rahat" ? "rahat" : "person",
-        body: m.body,
-        parts: Array.isArray(m.parts) ? (m.parts as unknown as StoredStep[]).filter((p) => p?.type === "step") : [],
-      }));
+      const runs = await db.from("rahat_runs").select("id, effort").eq("chat_id", chatId);
+      if (runs.error) fail("read the chat's runs", runs.error);
+      const effortOf = new Map((runs.data ?? []).map((r) => [r.id, r.effort]));
+      return (read.data ?? []).map((m) => {
+        const author = m.author === "rahat" ? ("rahat" as const) : ("person" as const);
+        return {
+          author,
+          body: m.body,
+          parts: Array.isArray(m.parts) ? (m.parts as unknown as StoredStep[]).filter((p) => p?.type === "step") : [],
+          ...(author === "person" ? { effort: (m.run_id && effortOf.get(m.run_id)) || null } : {}),
+        };
+      });
     },
 
     async startRun(run) {
@@ -150,6 +165,7 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
           chat_id: run.chatId,
           started_by: "asked",
           routed_by: run.routedBy,
+          kind: run.kind,
           provider: run.provider,
           model: run.model,
           effort: run.effort,

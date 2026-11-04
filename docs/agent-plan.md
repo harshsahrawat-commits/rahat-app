@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 02eca87
+verified: 2026-11-04 at 89ae22f
 ---
 # Capability 2: an agent for every user
 
@@ -209,7 +209,25 @@ reverse.
    `lib/ai-models.ts`), even when the person leaves mid-answer. A step is one
    tool call; at 25 Rahat stops and says so. The staff side only: the parent
    side's line comes with the box (5), and nothing calls `ask()` until then.
-3. **The router** (decision 14).
+3. **The router** (decision 14). **Built** (`lib/agent/router.ts`): before
+   Rahat answers, one JEV request asks two things about the question (and,
+   in a chat, the one before it): which kind it is, a Choice of going to a
+   page, one fact, counting or comparing, or long; and whether it asks Rahat
+   to draft or change something, a Noul of its own because a question can be
+   both. From 0.3 the question is a job, so every job reaches Sonnet. Code
+   picks from the table: a page or one fact on Haiku 5.5 at low (a page needs
+   no model once Rahat matches pages itself, 4), counting on Sonnet 5.5 at
+   low, a job at medium, long at high; Sonnet at medium when JEV does not
+   answer within 1.5 seconds. A chat keeps its first model; each later
+   question takes its own effort through an effort-only system message placed
+   before it, which keeps the cached chat (a change to the run's own effort
+   would not), and the replay puts each earlier question back behind its own.
+   A Haiku chat given a question that needs Sonnet is not switched: the
+   person reads "Rahat needs a new chat for this one. Ask it again in a new
+   chat.", and nothing is recorded. The run keeps the kind and how it was
+   routed. The gate's thirty labelled first questions are in
+   `router-bank.ts`; `npm run test:jev:router` sends them to JEV, by hand
+   and with the owner's yes, as it costs a little.
 4. **The tool registry and the shared reads**; going to a page with no model.
 5. **The box** across the top of every page, the key and the bar, staff and
    parents.

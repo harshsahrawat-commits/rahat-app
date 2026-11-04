@@ -4,7 +4,8 @@
  * per model call, through the AI SDK's own MockLanguageModelV4 (`ai/test`,
  * read through Context7 on 4 November 2026), so no test calls a real model
  * or spends a cent. The last turn repeats, which is how a test plants a
- * model that never stops calling tools.
+ * model that never stops calling tools. Beside it, a stand-in router, so no
+ * test asks JEV either.
  *
  * Imported only by tests.
  */
@@ -12,6 +13,7 @@
 import { APICallError, simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
+import type { RouteKind, Router } from "./router";
 
 export type StandInUsage = { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
 
@@ -74,4 +76,20 @@ export function standInModel(turns: readonly StandInTurn[], modelId: string = RA
       return { stream: simulateReadableStream<Part>({ chunks, initialDelayInMs: null, chunkDelayInMs: null }) };
     },
   });
+}
+
+/**
+ * A stand-in router: it reads every question as the kind a test names (or
+ * as a function of the words), null standing for JEV not answering. It
+ * keeps what it was asked, so a test can check what JEV would have read.
+ */
+export function standInRouter(read: RouteKind | null | ((words: string, earlier: string | null) => RouteKind | null)) {
+  const asked: { words: string; earlier: string | null }[] = [];
+  const router: Router = {
+    async read(words, earlier) {
+      asked.push({ words, earlier });
+      return typeof read === "function" ? read(words, earlier) : read;
+    },
+  };
+  return { router, asked };
 }

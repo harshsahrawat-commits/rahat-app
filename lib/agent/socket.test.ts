@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { RAHAT_BAR_EFFORT, RAHAT_BAR_MODEL } from "@/lib/ai-models";
+import { RAHAT_BAR_EFFORT, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { anthropicAdapter } from "./adapters/anthropic";
 import type { Adapter } from "./adapters";
 import { memoryRecords } from "./records-in-memory";
+import type { RouteKind } from "./router";
 import { ask, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketEvent } from "./socket";
-import { standInModel, type StandInTurn } from "./stand-in";
+import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
 import type { AnyRahatTool } from "./tools";
 
 const ASKER = { userId: "user-ritu", schoolId: "school-dev", side: "staff" as const, staffId: "staff-ritu" };
@@ -19,9 +20,13 @@ const absences: AnyRahatTool = {
   run: async ({ section }: { section: string }) => ({ output: { section, absent: ["Aarav Sharma"] }, line: "1 child absent" }),
 };
 
-function setup(turns: StandInTurn[], over: { briefing?: () => Promise<{ cached: string; person: string }> } = {}) {
+type Read = RouteKind | null | ((words: string, earlier: string | null) => RouteKind | null);
+
+function setup(turns: StandInTurn[], over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read } = {}) {
   const mem = memoryRecords();
   const model = standInModel(turns);
+  // JEV reads every question as a job unless a test says otherwise.
+  const jev = standInRouter(over.read === undefined ? "job" : over.read);
   // Anthropic's own effort and cache marks, on the stand-in model.
   const adapter: Adapter = { ...anthropicAdapter, model: () => model };
   let key = 0;
@@ -33,6 +38,7 @@ function setup(turns: StandInTurn[], over: { briefing?: () => Promise<{ cached: 
         records: mem.records,
         briefing: over.briefing ?? (async () => ({ cached: "RULES AND SCHOOL", person: "You are answering Ritu Sharma, Teacher." })),
         adapterFor: () => adapter,
+        router: jev.router,
         now: () => AT,
       },
     )) {
@@ -40,8 +46,11 @@ function setup(turns: StandInTurn[], over: { briefing?: () => Promise<{ cached: 
     }
     return events;
   };
-  return { mem, model, run };
+  return { mem, model, run, jev };
 }
+
+/** Anthropic's effort note, as the stand-in model receives it. */
+const note = (effort: string) => ({ role: "system", content: "", providerOptions: { anthropic: { effort } } });
 
 describe("Rahat's socket", () => {
   it("starts a chat named from the question, records the run, the step and both messages, and ends with the cost", async () => {
@@ -58,7 +67,7 @@ describe("Rahat's socket", () => {
     expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
 
     expect(mem.runs).toHaveLength(1);
-    expect(mem.runs[0]).toMatchObject({ chatId: chat.id, routedBy: "fixed", provider: "anthropic", model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT });
+    expect(mem.runs[0]).toMatchObject({ chatId: chat.id, routedBy: "router", kind: "job", provider: "anthropic", model: RAHAT_BAR_MODEL, effort: "medium" });
     expect(mem.runs[0].end).toMatchObject({
       outcome: "done",
       reason: null,
@@ -81,33 +90,95 @@ describe("Rahat's socket", () => {
     ]);
   });
 
-  it("opens with the cached briefing, then the person's line, at the bar's effort, with the question marked for the cache", async () => {
-    const { model, run } = setup([{ text: "Nobody." }]);
+  it("opens with the cached briefing, then the person's line, then the question behind its effort note, marked for the cache", async () => {
+    const { model, run } = setup([{ text: "Nobody." }], { read: "long" });
     await run();
     const call = model.doStreamCalls[0];
     expect(call.prompt[0]).toMatchObject({ role: "system", content: "RULES AND SCHOOL", providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } } });
     expect(call.prompt[1]).toMatchObject({ role: "system", content: "You are answering Ritu Sharma, Teacher." });
     expect(call.prompt[1].providerOptions).toBeUndefined();
+    expect(call.prompt[2]).toEqual(note("high"));
     expect(call.prompt.at(-1)).toMatchObject({ role: "user", providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } } });
-    expect(call.providerOptions).toEqual({ anthropic: { effort: RAHAT_BAR_EFFORT } });
+    expect(call.prompt).toHaveLength(4);
+    // The run's own effort is never set: changing it would throw away the cached chat.
+    expect(call.providerOptions?.anthropic?.effort).toBeUndefined();
     expect(call.tools?.map((t) => t.name)).toEqual(["read_absences"]);
   });
 
-  it("continues the person's own chat on its model, replaying what came before", async () => {
-    const { mem, model, run } = setup([
-      { calls: [{ name: "read_absences", input: { section: "4-A" } }] },
-      { text: "Aarav Sharma is absent." },
-      { text: "Here is a draft for his parents." },
-    ]);
+  it("sets the effort on the whole run for a vendor with no effort note", async () => {
+    const mem = memoryRecords();
+    const model = standInModel([{ text: "Nobody." }]);
+    const plain: Adapter = { ...anthropicAdapter, model: () => model };
+    delete plain.effortNote;
+    const events: SocketEvent[] = [];
+    for await (const e of ask(
+      { asker: ASKER, words: "Who is absent?", requestKey: "plain" },
+      { records: mem.records, briefing: async () => ({ cached: "R", person: "P" }), adapterFor: () => plain, router: standInRouter("count").router, now: () => AT },
+    )) {
+      events.push(e);
+    }
+    expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
+    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { effort: "low" } });
+    expect(model.doStreamCalls[0].prompt.map((m) => m.role)).toEqual(["system", "system", "user"]);
+  });
+
+  it("continues the person's own chat on its model at the new question's effort, replaying each question behind its own note", async () => {
+    const { mem, model, run, jev } = setup(
+      [{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav Sharma is absent." }, { text: "Here is a draft for his parents." }],
+      { read: (words) => (words.startsWith("Draft") ? "job" : "count") },
+    );
     await run();
     const chatId = mem.chats[0].id;
     await run({ chatId, words: "Draft a note to his parents." });
 
     expect(mem.chats).toHaveLength(1);
-    expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "chat", model: RAHAT_BAR_MODEL });
+    expect(mem.runs[0]).toMatchObject({ routedBy: "router", kind: "count", model: RAHAT_BAR_MODEL, effort: "low" });
+    expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "chat", kind: "job", model: RAHAT_BAR_MODEL, effort: "medium" });
+    expect(jev.asked).toEqual([
+      { words: "Who is absent in 4-A today?", earlier: null },
+      { words: "Draft a note to his parents.", earlier: "Who is absent in 4-A today?" },
+    ]);
     expect(mem.messages.map((m) => m.n)).toEqual([1, 2, 3, 4]);
     const prompt = model.doStreamCalls[2].prompt;
-    expect(prompt.map((m) => m.role)).toEqual(["system", "system", "user", "assistant", "tool", "assistant", "user"]);
+    expect(prompt.map((m) => m.role)).toEqual(["system", "system", "system", "user", "assistant", "tool", "assistant", "system", "user"]);
+    expect(prompt[2]).toEqual(note("low"));
+    expect(prompt[7]).toEqual(note("medium"));
+    // The first question is read exactly as it was the first time, so its start comes from the cache.
+    expect(prompt.slice(0, 4)).toEqual(model.doStreamCalls[0].prompt.slice(0, 4).map((m) => (m.role === "user" ? { ...m, providerOptions: undefined } : m)));
+  });
+
+  it("starts a chat of one fact on the light model at low, and falls back to Sonnet at medium when JEV does not answer", async () => {
+    const light = setup([{ text: "Yes, Aarav is here." }], { read: "fact" });
+    await light.run({ words: "Is Aarav here today?" });
+    expect(light.mem.chats[0].model).toBe(RAHAT_BAR_LIGHT_MODEL);
+    expect(light.mem.runs[0]).toMatchObject({ routedBy: "router", kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+    expect(light.model.doStreamCalls[0].prompt[2]).toEqual(note("low"));
+
+    const down = setup([{ text: "Here you are." }], { read: null });
+    await down.run();
+    expect(down.mem.chats[0].model).toBe(RAHAT_BAR_MODEL);
+    expect(down.mem.runs[0]).toMatchObject({ routedBy: "fallback", kind: null, model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT });
+  });
+
+  it("asks for a new chat, and records nothing, when a chat that began on the light model gets a question it cannot take", async () => {
+    const { mem, run } = setup([{ text: "Yes." }], { read: (words) => (words.startsWith("Draft") ? "job" : words.startsWith("Who") ? "count" : "fact") });
+    await run({ words: "Is Aarav here today?" });
+    const chatId = mem.chats[0].id;
+    expect(await run({ chatId, words: "Draft a note to his parents." })).toEqual([{ type: "refused", reason: "new_chat" }]);
+    expect(await run({ chatId, words: "Who else is absent this week?" })).toEqual([{ type: "refused", reason: "new_chat" }]);
+    expect(mem.runs).toHaveLength(1);
+    expect(mem.messages).toHaveLength(2);
+
+    // A fact goes on in the same chat.
+    await run({ chatId, words: "And Diya?" });
+    expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "chat", kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+  });
+
+  it("goes on at medium on the chat's own model when JEV does not answer a later question", async () => {
+    const { mem, run } = setup([{ text: "Yes." }], { read: (words) => (words.startsWith("Is") ? "fact" : null) });
+    await run({ words: "Is Aarav here today?" });
+    await run({ chatId: mem.chats[0].id, words: "Draft a note to his parents." });
+    expect(mem.runs[1]).toMatchObject({ routedBy: "chat", kind: null, model: RAHAT_BAR_LIGHT_MODEL, effort: "medium" });
   });
 
   it("refuses a chat that is not the person's, an empty question and a question past 4,000 characters", async () => {
@@ -117,7 +188,7 @@ describe("Rahat's socket", () => {
     const other = memoryRecords();
     for await (const e of ask(
       { asker: { ...ASKER, userId: "user-someone-else" }, words: "Hello", chatId: theirs, requestKey: "k" },
-      { records: mem.records, briefing: async () => ({ cached: "", person: "" }), adapterFor: () => anthropicAdapter },
+      { records: mem.records, briefing: async () => ({ cached: "", person: "" }), adapterFor: () => anthropicAdapter, router: standInRouter("job").router },
     )) {
       expect(e).toEqual({ type: "refused", reason: "no_chat" });
     }
@@ -172,6 +243,7 @@ describe("Rahat's socket", () => {
         records: mem.records,
         briefing: async () => ({ cached: "R", person: "P" }),
         adapterFor: () => ({ ...anthropicAdapter, model: () => standInModel([{ text: "A long answer that the person does not wait for." }]) }),
+        router: standInRouter("long").router,
         now: () => AT,
       },
     );
@@ -207,6 +279,20 @@ describe("the chat in Rahat's own format", () => {
     expect(replay(history, new Set())).toEqual([
       { role: "user", content: "Who is absent?" },
       { role: "assistant", content: "Aarav." },
+    ]);
+  });
+
+  it("puts each question back behind the effort note it was asked with", () => {
+    const history = [
+      { author: "person" as const, body: "Who is absent?", parts: [], effort: "low" },
+      { author: "rahat" as const, body: "Aarav.", parts: [] },
+      { author: "person" as const, body: "Thanks.", parts: [], effort: null },
+    ];
+    expect(replay(history, new Set(), anthropicAdapter.effortNote)).toEqual([
+      note("low"),
+      { role: "user", content: "Who is absent?" },
+      { role: "assistant", content: "Aarav." },
+      { role: "user", content: "Thanks." },
     ]);
   });
 });

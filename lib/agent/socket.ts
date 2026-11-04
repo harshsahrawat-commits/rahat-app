@@ -6,9 +6,12 @@
  * cost. Nothing durable stays with the model's vendor: the chat is kept in
  * Rahat's own format and replayed on the next question.
  *
- * The model is picked once, from the chat's first message, and kept for the
- * whole chat (the owner's answer 5). Until the router (pull request 3) it is
- * RAHAT_BAR_MODEL at RAHAT_BAR_EFFORT.
+ * The router (router.ts) reads every question first. The model is picked
+ * once, from the chat's first question, and kept for the whole chat (the
+ * owner's answer 5); each question takes its own effort, set by a note
+ * placed before it so the chat's cached start is kept. A chat that began on
+ * Haiku and then needs Sonnet is not switched: the person is asked to start
+ * a new chat (NEW_CHAT), and nothing is recorded.
  *
  * When no model answers, the person reads "Rahat can't answer right now.
  * Everything else works." (the agent plan); at the step stop, "This took
@@ -20,17 +23,20 @@
  */
 
 import type { ModelMessage, SystemModelMessage } from "ai";
-import { RAHAT_BAR_EFFORT, RAHAT_BAR_MODEL } from "@/lib/ai-models";
+import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Adapter, Provider } from "./adapters";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, type LoopStep, type RunOutcome } from "./loop";
-import type { Owner, RunRecords, StoredMessage, StoredStep } from "./records";
+import type { Owner, RunRecords, RunStart, StoredMessage, StoredStep } from "./records";
+import { firstPick, laterPick, type Router } from "./router";
 import type { AnyRahatTool } from "./tools";
 
 export const CANT_ANSWER = "Rahat can't answer right now. Everything else works.";
 export const STOPPED = "This took longer than it should, so Rahat stopped. Try asking in smaller steps.";
+/** A question a Haiku chat cannot take (the plan: "Rahat suggests a new chat"). */
+export const NEW_CHAT = "Rahat needs a new chat for this one. Ask it again in a new chat.";
 
 /** The longest question a person can type (`rahat_messages`, a person's body). */
 export const MAX_WORDS = 4000;
@@ -58,7 +64,8 @@ export type AskInput = {
 };
 
 export type SocketEvent =
-  | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" }
+  /** `new_chat`: the chat began on the light model and this question needs more; the person reads NEW_CHAT. */
+  | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" | "new_chat" }
   | { type: "start"; chatId: string; runId: string }
   | { type: "text"; text: string }
   /** `notice` is the line Rahat shows in place of, or after, its words; null when it answered. */
@@ -68,6 +75,7 @@ export type SocketDeps = {
   records: RunRecords;
   briefing: (asker: Asker, today: string) => Promise<Briefing>;
   adapterFor: (provider: Provider) => Adapter;
+  router: Router;
   now?: () => Date;
 };
 
@@ -92,15 +100,22 @@ export function keptOutput(output: unknown): unknown {
 }
 
 /**
- * The chat so far as the model reads it. A Rahat message's steps are
+ * The chat so far as the model reads it. A question comes back behind the
+ * same effort note it was asked with, so what the model read last time is
+ * read the same way again, from the cache. A Rahat message's steps are
  * replayed as the tool calls and results they were, when every tool they
  * used is still on offer; otherwise only Rahat's words are, because a model
  * refuses a call to a tool it was not given.
  */
-export function replay(history: readonly StoredMessage[], toolNames: ReadonlySet<string>): ModelMessage[] {
+export function replay(
+  history: readonly StoredMessage[],
+  toolNames: ReadonlySet<string>,
+  effortNote?: (effort: string) => SystemModelMessage,
+): ModelMessage[] {
   const out: ModelMessage[] = [];
   for (const m of history) {
     if (m.author === "person") {
+      if (effortNote && m.effort) out.push(effortNote(m.effort));
       out.push({ role: "user", content: m.body });
       continue;
     }
@@ -141,34 +156,54 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     return;
   }
 
-  // The chat: the person's own one to continue, or a new one named from
-  // this question. Its model is kept for the whole chat.
-  let chatId: string;
+  // The person's own chat to continue, if they named one, and what was
+  // said in it so far.
+  const chat = input.chatId ? await records.findChat(owner, input.chatId) : null;
+  if (input.chatId && !chat) {
+    yield { type: "refused", reason: "no_chat" };
+    return;
+  }
+  const history = chat ? await records.history(chat.id) : [];
+
+  // The router reads the question (and, in a chat, the one before it). A
+  // new chat takes its model and starting effort from the table; a chat
+  // keeps its model and takes only the effort, or asks for a new chat.
+  const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
+  const kind = await deps.router.read(words, earlier).catch(() => null);
   let model: string;
-  let fresh = false;
-  if (input.chatId) {
-    const chat = await records.findChat(owner, input.chatId);
-    if (!chat) {
-      yield { type: "refused", reason: "no_chat" };
+  let effort: string;
+  let routedBy: RunStart["routedBy"];
+  if (chat) {
+    model = chat.model ?? RAHAT_BAR_MODEL;
+    const later = laterPick(model, kind);
+    if (later === "new_chat") {
+      yield { type: "refused", reason: "new_chat" };
       return;
     }
-    chatId = chat.id;
-    model = chat.model ?? RAHAT_BAR_MODEL;
-    if (!chat.model) await records.setChatModel(chatId, model);
+    effort = later.effort;
+    routedBy = "chat";
   } else {
-    model = RAHAT_BAR_MODEL;
-    chatId = await records.startChat(owner, { title: titleFrom(words), model, place: input.place ?? null, at: now() });
-    fresh = true;
+    ({ model, effort, routedBy } = firstPick(kind));
   }
   if (!isPriced(model)) throw new Error(`the Rahat bar has no price for ${model}`);
-  const effort = RAHAT_BAR_EFFORT;
 
-  const history = fresh ? [] : await records.history(chatId);
+  // The chat, named from its first question; its model is kept for the
+  // whole chat.
+  let chatId: string;
+  if (chat) {
+    chatId = chat.id;
+    if (!chat.model) await records.setChatModel(chatId, model);
+  } else {
+    chatId = await records.startChat(owner, { title: titleFrom(words), model, place: input.place ?? null, at: now() });
+  }
+  const fresh = !chat;
+
   const startedAt = now();
   const runId = await records.startRun({
     owner,
     chatId,
-    routedBy: fresh ? "fixed" : "chat",
+    routedBy,
+    kind,
     provider: PROVIDER,
     model,
     effort,
@@ -208,18 +243,22 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       }
       // The cached opening (Rahat's rules and the school), then the person's
       // line; the latest question carries the second cache mark, so each
-      // later step of this run re-reads the chat so far from the cache.
+      // later step of this run re-reads the chat so far from the cache. The
+      // effort rides on a note before each question where the vendor has
+      // one, and on the whole run where it does not.
       const instructions: SystemModelMessage[] = [
         { role: "system", content: briefing.cached, providerOptions: adapter.cacheMark },
         { role: "system", content: briefing.person },
       ];
+      const note = adapter.effortNote?.bind(adapter);
       const messages: ModelMessage[] = [
-        ...replay(history, new Set(tools.map((t) => t.name))),
+        ...replay(history, new Set(tools.map((t) => t.name)), note),
+        ...(note ? [note(effort)] : []),
         { role: "user", content: words, providerOptions: adapter.cacheMark },
       ];
       for await (const event of runLoop({
         model: adapter.model(model),
-        providerOptions: adapter.effort(effort),
+        providerOptions: note ? undefined : adapter.effort(effort),
         instructions,
         messages,
         tools,

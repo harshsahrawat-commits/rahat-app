@@ -7,13 +7,16 @@
  * "Server actions re-fetch the user"), and the school from the address; the
  * briefing is read under that same sign-in, so Rahat is told only what the
  * person may see. The records are written with the service role, which
- * only Rahat's server holds.
+ * only Rahat's server holds. The router asks JEV, when its key is set, with a
+ * short wait (router.ts); without it every question falls back to Sonnet.
  */
 
+import { jevAsker } from "@/lib/jev/system-one";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
 import { adapterFor } from "./adapters";
 import { staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
+import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import type { Asker, SocketDeps } from "./socket";
 
 export async function staffAsker(
@@ -34,6 +37,7 @@ export async function staffAsker(
       records: supabaseRecords(),
       briefing: (who, today) => staffBriefing(actor.supabase, { schoolId: who.schoolId, staffId: who.staffId, today }),
       adapterFor,
+      router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
     },
   };
 }
