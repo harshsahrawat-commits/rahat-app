@@ -207,7 +207,7 @@ export function timeInIndia(at: Date): string {
 
 /** What Rahat hands the model after it proposes a change: the card, and that nothing has changed. */
 export const CARD_WAITING =
-  "A card is now in front of the person, with Approve, Edit and Decline. Nothing has changed yet, and nothing will until they press Approve. Tell them in one sentence what it will do once they approve it, and never say it is done.";
+  "A card is now in front of the person, with Approve, Edit and Decline. Nothing has changed yet, and the card itself tells them that nothing will until they press Approve. Say in one short sentence what you proposed, say nothing about approving or saving, and never say it is done.";
 
 /** The words of a card (decision 13: "cannot be undone" is said on the card before the tap). */
 export const CARD_WORDS = {

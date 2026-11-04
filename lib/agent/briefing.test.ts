@@ -76,8 +76,14 @@ describe("what Rahat is told at the start of a question", () => {
     );
   });
 
-  it("tells Rahat to speak in its own name and never as an AI, an assistant or an agent", () => {
-    expect(RAHAT_RULES).toMatch(/Call yourself Rahat\. Never call yourself an AI, an assistant, an agent, a bot or a model/);
+  it("tells Rahat to speak in the first person under its own name, and never as an AI, an assistant or an agent", () => {
+    expect(RAHAT_RULES).toMatch(/Your name is Rahat\. Speak in the first person/);
+    expect(RAHAT_RULES).toMatch(/never about Rahat as if it were someone else/);
+    expect(RAHAT_RULES).toMatch(/Never call yourself an AI, an assistant, an agent, a bot or a model/);
+    expect(RAHAT_RULES).toMatch(/Class 8, Section 8-B, Class teacher/);
+    expect(RAHAT_RULES).toMatch(/the earliest first/);
+    expect(RAHAT_RULES).toMatch(/say nothing about approving or saving/);
+    expect(RAHAT_RULES).toMatch(/Never tell the person what you are about to look up/);
     expect(RAHAT_RULES).toMatch(/never guess/);
     expect(RAHAT_RULES).toMatch(/4 November 2026/);
   });

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 23962f1
+verified: 2026-11-04 at 6f2fdfb
 ---
 # Capability 2: an agent for every user
 
@@ -378,7 +378,7 @@ otherwise one pull request at a time.
 | 10 | The gate's pass marks and the cut rule | Anything that writes: every task in the bank, or the tool is cut; reads 95%; the second model 80% |
 | 11 | Spend limits | 4 November 2026, in place of 16 October's quarter of a dollar a run, which the owner places in testing at most: no production limit is decided before the economics session, after version 1 and the demo video. A step stop at about 25 steps a question, which only a fault reaches, with "This took longer than it should, so Rahat stopped. Try asking in smaller steps."; the cost of every question recorded by school and person; testing runs on the owner's monthly API credits |
 | 12 | A card nobody answers | Waits seven days, then expires; the task closes as not done, the log says so, the person can ask again |
-| 13 | What it is called | Rahat: "Ask Rahat", "Rahat can't answer right now. Everything else works.", "What Rahat did for you", "Noted by Rahat"; never agent, assistant or AI on screen (25 October 2026, replacing "Your agent") |
+| 13 | What it is called | Rahat: "Ask Rahat", "Rahat can't answer right now. Everything else works.", "What Rahat did for you", "Noted by Rahat"; never agent, assistant or AI on screen (25 October 2026, replacing "Your agent"); in its answers it says "I", and its name only where a person would say theirs, while the app's fixed lines keep "Rahat" (4 November 2026, #556) |
 | 14 | Which model leads | The task bank decides, on Rahat's own tasks, as a race the owner picks from (4 November 2026). JEV reads a chat's first message and code picks the model and its starting effort; the model stays for the chat, the effort changes per message. Rahat's whole menu of models stays at five to seven, never more than ten |
 | 15 | Marks typed into the bar | A card, "Save these marks"; Publish and Share stay on the mark sheet (3 November 2026) |
 | 16 | A notice's words | Rahat drafts them; the sender reads and presses Send. Remarks stay the teacher's own words (3 November 2026) |
