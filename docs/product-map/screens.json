@@ -210,14 +210,14 @@
      "label": "Your chats (at the panel's foot)",
      "to": "/[school]/chats",
      "when": "The panel is open; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:155",
+     "at": "components/app/AskRahat.tsx:158",
      "toNote": "Opens the panel's chat on the Your chats page (?chat=)"
     },
     {
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:242",
+     "at": "components/app/AskRahat.tsx:245",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
@@ -237,7 +237,7 @@
      "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
-     "at": "components/app/rahat-chat.tsx:183",
+     "at": "components/app/rahat-chat.tsx:188",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
@@ -15066,7 +15066,7 @@
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "Never on the staff side yet: only a parent's reads hand on a button",
-     "at": "components/app/rahat-chat.tsx:183",
+     "at": "components/app/rahat-chat.tsx:188",
      "toNote": "The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
@@ -15218,7 +15218,7 @@
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
-     "at": "components/app/rahat-chat.tsx:183",
+     "at": "components/app/rahat-chat.tsx:188",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {

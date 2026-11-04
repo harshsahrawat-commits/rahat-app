@@ -25,7 +25,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
-import { newTurn, type Turn } from "@/lib/agent/chat-turns";
+import { newTurn, staysOnPage, type Turn } from "@/lib/agent/chat-turns";
 import { readEvents } from "@/lib/agent/wire";
 import { CardView } from "./rahat-card";
 import { useRefreshPage } from "./use-refresh-page";
@@ -144,8 +144,13 @@ function Words({ runs }: { runs: Run[] }) {
   return runs.map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>));
 }
 
-/** Rahat's answer to one question: its words as paragraphs and lists, and the lines that go with them. */
-export function AnswerView({ turn, working, onNewChat }: { turn: Turn; working: boolean; onNewChat: (() => void) | null }) {
+/**
+ * Rahat's answer to one question: its words as paragraphs and lists, and the
+ * lines that go with them. `onStay` hears a plain press on a button that
+ * only moves to a spot on the page it was asked on (the bar closes then, so
+ * the spot is not left under it); a press that opens a new tab leaves it be.
+ */
+export function AnswerView({ turn, working, onNewChat, onStay }: { turn: Turn; working: boolean; onNewChat: (() => void) | null; onStay?: () => void }) {
   return (
     <>
       {answerBlocks(turn.text).map((b, i) =>
@@ -181,6 +186,10 @@ export function AnswerView({ turn, working, onNewChat }: { turn: Turn; working: 
             <a
               key={link.href}
               href={link.href}
+              onClick={(e) => {
+                if (!onStay || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (staysOnPage(link.href, window.location.href)) onStay();
+              }}
               className="inline-flex h-11 items-center gap-2 rounded-lg border border-edge bg-bg px-4 text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {link.title}
