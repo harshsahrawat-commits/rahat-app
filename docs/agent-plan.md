@@ -474,13 +474,16 @@ reverse.
    (`checkClaims()`, many claims at once, so no Undo: each is put back on the
    Claims page); `decide_entry_claim` accepts, refuses with a reason or puts back
    one claim (`decideClaim()`, a typed locality accepted only in a distance
-   band), undone back to how it stood unless decided again since;
+   band), undone back to how it stood unless its status, reason, band or note
+   was changed since;
    `build_entry_list` builds a Class's next list as a draft once its claims are
-   checked (`buildList()`, which replaces the draft before it, so no Undo);
+   checked (`buildList()`, which replaces the draft before it, so no Undo; a
+   card whose list was published since is refused, not built as the next one);
    `end_entry_offer` ends a seat offered on a published list as turned down,
    lapsed after the family's last day, or with the claim whose original didn't
    match, twins together (`endOffer()`, which emails the family unless they
-   turned it down, so no Undo); and `answer_admission_question` answers a
+   turned it down, so no Undo; a card whose offer ended since, or whose child
+   is on a later list since, is refused); and `answer_admission_question` answers a
    family's question (`answerQuestion()`, emailed and answered once, so no
    Undo) (`lib/agent/changes/entry-level.ts` and `entry-level-run.ts`).
    Publishing a list, which shows it to every family and emails them all, and

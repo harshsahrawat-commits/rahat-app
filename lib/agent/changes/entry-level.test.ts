@@ -69,6 +69,9 @@ function actions(over: Partial<EntryActions> = {}) {
     buildList: vi.fn(async () => ({ ok: true as const })),
     endOffer: vi.fn(async () => ({ ok: true as const, emailedTo: "neha@example.test", emailFailed: false })),
     answerQuestion: vi.fn(async () => ({ ok: true as const, emailed: true })),
+    claimNow: vi.fn(async () => null),
+    listPublished: vi.fn(async () => false),
+    offerNow: vi.fn(async () => ({ round: "first" as const, open: true })),
     ...over,
   } satisfies EntryActions;
 }
@@ -167,25 +170,56 @@ describe("carrying out the entry-level cards", () => {
   it("decides one claim from where it stood, and Undo decides it back", async () => {
     const a = actions();
     const run = decideClaimRuntime(a);
-    const done = await run.carryOut({ ...SIBLING, from: "accepted", fromNote: "Rahat's records", note: "Not at the school" }, CTX);
-    expect(a.decideClaim).toHaveBeenCalledWith("dev-school", uid(60), "accepted", "refused", "not_found", "Not at the school", null);
+    const done = await run.carryOut({ ...SIBLING, from: "accepted", fromNote: "Rahat's records", note: "Not  at the school" }, CTX);
+    expect(a.decideClaim).toHaveBeenCalledWith("dev-school", uid(60), "accepted", "refused", "not_found", "Not  at the school", null);
     if (!done.ok) throw new Error("not carried out");
+    // The claim still holds what Rahat left (the note as the database keeps it).
+    vi.mocked(a.claimNow).mockResolvedValueOnce({ status: "refused", reason: "not_found", note: "Not at the school", bandId: null });
     expect(await run.undo({ after: done.after, undoWith: done.undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.claimNow).toHaveBeenLastCalledWith(CTX.db, uid(60));
     expect(a.decideClaim).toHaveBeenLastCalledWith("dev-school", uid(60), "refused", "accepted", null, "Rahat's records", null);
 
     // A typed locality goes back to its band.
     const typed = await run.carryOut({ ...TYPED, from: "accepted", fromBandId: uid(41) }, CTX);
     if (!typed.ok) throw new Error("not carried out");
-    await run.undo({ after: typed.after, undoWith: typed.undoWith }, CTX);
+    vi.mocked(a.claimNow).mockResolvedValueOnce({ status: "accepted", reason: null, note: null, bandId: uid(42) });
+    expect(await run.undo({ after: typed.after, undoWith: typed.undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
     expect(a.decideClaim).toHaveBeenLastCalledWith("dev-school", uid(61), "accepted", "accepted", null, "", uid(41));
   });
 
   it("leaves a claim someone decided since as it is", async () => {
     const moved = claimsCopy(DEFAULT_TERMS).errors.moved;
-    const run = decideClaimRuntime(actions({ decideClaim: vi.fn(async () => ({ ok: false as const, error: moved })) }));
+    const a = actions({
+      decideClaim: vi.fn(async () => ({ ok: false as const, error: moved })),
+      claimNow: vi.fn(async () => ({ status: "refused", reason: null, note: null, bandId: null })),
+    });
+    const run = decideClaimRuntime(a);
     expect(await run.carryOut(SIBLING, CTX)).toEqual({ ok: false, reason: "refused", words: ENTRY_WORDS.refused(moved) });
+    // The database finds its status changed as Undo goes through.
     expect(await run.undo({ after: {}, undoWith: { claimId: uid(60), from: "refused", to: "unchecked", reason: null, note: null, bandId: null } }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     expect(await run.undo({ after: {}, undoWith: null }, CTX)).toEqual({ ok: false, words: ENTRY_WORDS.lost });
+    vi.mocked(a.claimNow).mockResolvedValueOnce(null);
+    expect(await run.undo({ after: {}, undoWith: { claimId: uid(60), from: "refused", to: "unchecked", reason: null, note: null, bandId: null } }, CTX)).toEqual({ ok: false, words: ENTRY_WORDS.lost });
+  });
+
+  it("leaves a claim whose band, reason or note was changed since as it is, though its status is the same", async () => {
+    const a = actions();
+    const run = decideClaimRuntime(a);
+    // Rahat moved a typed locality from the first band to the second; someone then placed it in a third.
+    const typed = await run.carryOut({ ...TYPED, from: "accepted", fromBandId: uid(41) }, CTX);
+    if (!typed.ok) throw new Error("not carried out");
+    const decided = vi.mocked(a.decideClaim).mock.calls.length;
+    vi.mocked(a.claimNow).mockResolvedValueOnce({ status: "accepted", reason: null, note: null, bandId: uid(43) });
+    expect(await run.undo({ after: typed.after, undoWith: typed.undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+
+    const refused = await run.carryOut({ ...SIBLING, note: "Not on the register" }, CTX);
+    if (!refused.ok) throw new Error("not carried out");
+    vi.mocked(a.claimNow).mockResolvedValueOnce({ status: "refused", reason: "other", note: "Not on the register", bandId: null });
+    expect(await run.undo({ after: refused.after, undoWith: refused.undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    vi.mocked(a.claimNow).mockResolvedValueOnce({ status: "refused", reason: "not_found", note: "Checked again with the school", bandId: null });
+    expect(await run.undo({ after: refused.after, undoWith: refused.undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    // Only the two cards were decided: no Undo went through.
+    expect(a.decideClaim).toHaveBeenCalledTimes(decided + 1);
   });
 
   it("builds a list, ends an offer and answers a question through the pages' own actions, none of which comes back", async () => {
@@ -201,6 +235,21 @@ describe("carrying out the entry-level cards", () => {
     expect(await answerRuntime(a).carryOut(ANSWER, CTX)).toMatchObject({ ok: true, after: { emailed: true } });
     expect(a.answerQuestion).toHaveBeenCalledWith("dev-school", uid(70), ANSWER.answer);
     expect(await answerRuntime(a).undo({ after: null, undoWith: null }, CTX)).toEqual({ ok: false, words: ENTRY_WORDS.noAnswerUndo });
+  });
+
+  it("refuses a list published since, and an offer ended or moved on since, changing nothing", async () => {
+    const a = actions({ listPublished: vi.fn(async () => true) });
+    expect(await buildListRuntime(a).carryOut(LIST, CTX)).toEqual({ ok: false, reason: "changed_since", words: ENTRY_WORDS.listMovedOn("Nursery", "first") });
+    expect(a.listPublished).toHaveBeenCalledWith(CTX.db, uid(30), uid(1), "first");
+    expect(a.buildList).not.toHaveBeenCalled();
+
+    // The child is on the second list since; the seat it ends is the one the card showed, or none.
+    for (const now of [{ round: "second" as const, open: true }, { round: "first" as const, open: false }, null]) {
+      const b = actions({ offerNow: vi.fn(async () => now) });
+      expect(await endOfferRuntime(b).carryOut({ ...OFFER, reason: "turned_down" }, CTX), JSON.stringify(now)).toEqual({ ok: false, reason: "changed_since", words: ENTRY_WORDS.offerMovedOn("Aarav Sharma") });
+      expect(b.offerNow).toHaveBeenCalledWith(CTX.db, uid(111));
+      expect(b.endOffer).not.toHaveBeenCalled();
+    }
   });
 
   it("says plainly when the page's action refuses", async () => {
