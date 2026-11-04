@@ -12,15 +12,22 @@
 
 import type { z } from "zod";
 
-/** One field Edit opens on the card, read from and written to the proposal's key of the same name. */
+/**
+ * One field Edit opens on the card, read from and written to the proposal at
+ * its key: a key of the proposal ("words"), or a path through a list in it
+ * ("marks.2.status", the third child's mark on a register card).
+ */
 export type ChangeField = {
   key: string;
   label: string;
-  kind: "text" | "date";
+  /** A choice is one of its options; a number is typed as digits and written as a number. */
+  kind: "text" | "date" | "choice" | "number";
   /** An empty optional field is written as null. */
   optional?: boolean;
   /** A line under the field. */
   hint?: string;
+  /** A choice's options, in the order shown. */
+  options?: readonly { value: string; label: string }[];
 };
 
 export type ChangeSpec<P extends Record<string, unknown> = Record<string, unknown>> = {
@@ -32,28 +39,66 @@ export type ChangeSpec<P extends Record<string, unknown> = Record<string, unknow
   schema: z.ZodType<P>;
   /** What the card reads, a line each. */
   lines(p: P): string[];
-  fields: readonly ChangeField[];
+  /** The fields Edit opens: the same on every card, or the proposal's own (one per child on a register card). */
+  fields: readonly ChangeField[] | ((p: P) => readonly ChangeField[]);
 };
 
 /** A change of any proposal, as the list of them holds it. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyChangeSpec = ChangeSpec<any>;
 
+/** The fields Edit opens on this proposal; none when the proposal is not one the change knows. */
+export function fieldsOf(spec: AnyChangeSpec, proposal: Record<string, unknown>): readonly ChangeField[] {
+  if (typeof spec.fields !== "function") return spec.fields;
+  const checked = spec.schema.safeParse(proposal);
+  return checked.success ? spec.fields(checked.data) : [];
+}
+
+const steps = (key: string) => key.split(".");
+
+/** The value at a field's key: a key of the proposal, or a path through its lists. */
+function valueAt(proposal: unknown, key: string): unknown {
+  let at: unknown = proposal;
+  for (const step of steps(key)) {
+    if (at === null || typeof at !== "object") return undefined;
+    at = (at as Record<string, unknown>)[step];
+  }
+  return at;
+}
+
+/** Writes a value at a field's key, in place; a path that leads nowhere writes nothing. */
+function writeAt(version: Record<string, unknown>, key: string, value: unknown): void {
+  const path = steps(key);
+  let at: unknown = version;
+  for (const step of path.slice(0, -1)) {
+    if (at === null || typeof at !== "object") return;
+    at = (at as Record<string, unknown>)[step];
+  }
+  if (at !== null && typeof at === "object") (at as Record<string, unknown>)[path[path.length - 1]!] = value;
+}
+
 /** The proposal's fields as Edit shows them: each as text, an empty one as "". */
 export function draftFrom(spec: AnyChangeSpec, proposal: Record<string, unknown>): Record<string, string> {
-  return Object.fromEntries(spec.fields.map((f) => [f.key, typeof proposal[f.key] === "string" ? (proposal[f.key] as string) : ""]));
+  return Object.fromEntries(
+    fieldsOf(spec, proposal).map((f) => {
+      const v = valueAt(proposal, f.key);
+      return [f.key, typeof v === "string" ? v : typeof v === "number" ? String(v) : ""];
+    }),
+  );
 }
+
+const DIGITS = /^\d+(\.\d+)?$/;
 
 /**
  * The version an edit makes, checked: the proposal with Edit's fields put
- * back (an empty optional one as null), or null when it is not one the
- * change can carry out.
+ * back (an empty optional one as null, digits in a number field as a
+ * number), or null when it is not one the change can carry out.
  */
 export function editedVersion(spec: AnyChangeSpec, proposal: Record<string, unknown>, draft: Record<string, string>): Record<string, unknown> | null {
-  const version: Record<string, unknown> = { ...proposal };
-  for (const f of spec.fields) {
+  const version = structuredClone(proposal);
+  for (const f of fieldsOf(spec, proposal)) {
     const typed = (draft[f.key] ?? "").trim();
-    version[f.key] = typed === "" && f.optional ? null : typed;
+    writeAt(version, f.key, typed === "" && f.optional ? null : f.kind === "number" && DIGITS.test(typed) ? Number(typed) : typed);
   }
   const checked = spec.schema.safeParse(version);
   return checked.success ? (checked.data as Record<string, unknown>) : null;

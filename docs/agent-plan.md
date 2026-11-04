@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 6f2fdfb
+verified: 2026-11-04 at fb67078
 ---
 # Capability 2: an agent for every user
 
@@ -315,8 +315,8 @@ reverse.
    (`add_to_diary`: "Remind me to call Aarav's mother on Friday" becomes a
    promise due that day, written by My memory's own action; Undo deletes it
    unless it was changed since); a mark in the register made where none
-   existed cannot be undone without a database change, so the register
-   follows with its own pull request. **The waiting cards are built too**
+   existed could not be undone without a database change, so the register
+   followed with its own pull request (9, below). **The waiting cards are built too**
    (8b): each card still waiting is an item of "Waiting for you" and the
    bell, tagged "From Rahat" and counted from the day it was proposed
    (`lib/waiting/rahat-card-items.ts`, read with the person's own sign-in in
@@ -334,7 +334,34 @@ reverse.
 9. to 15. **The jobs, flow by flow**, two lanes where no files are shared:
    the register and the diary; marks (decision 15; the race runs after it);
    notices (decision 16); the office; School set-up in two parts of 30;
-   parents' reads and diary.
+   parents' reads and diary. **The register is built** (9), beside the
+   diary's card of 8: three tools in `lib/agent/tools/register.ts`, under
+   the person's own sign-in. `section_attendance` reads one Section over a
+   day (each child's mark or "not marked yet", with the totals) or a stretch
+   of up to 366 days (each child's days present, absent and on leave, with
+   the dates away), for one child or all: "Who in 3-A was absent more than
+   twice in October?". `school_attendance` reads one day Section by
+   Section: "How many children are absent today, Section by Section?". Both
+   ask the database which Sections the person reads (`sections_in_scope`, as
+   the attendance policy decides), so a Section they may not read is said to
+   be one, never answered as an empty register. `mark_register` proposes
+   the card "Mark 3-A's register" for a Section the person takes, with each
+   child the person named (by name, first name, roll or admission number;
+   "which Aarav?" when two fit) and what each had before; a child already so
+   is left off, and no Section is marked all at once, as the register asks
+   (docs/school-architecture.md, part 9). Edit opens a choice of mark for
+   each child (a card's fields may now come from its proposal and reach into
+   its lists, `lib/agent/changes/spec.ts`). Approve makes each mark through
+   `markAttendance()`, and puts back those it made if a later one is
+   refused (`lib/agent/changes/register-run.ts`). Undo leaves every mark as
+   it is when any was changed since; otherwise a child who had a mark is
+   marked as before, and a mark made where there was none is taken back
+   through `takeBackAttendanceMark()` and the database's
+   `take_back_attendance_mark()` (migration
+   `20261104210000_take_back_a_fresh_mark.sql`: the person's own mark,
+   never changed since, no note, in the half hour after it was made). The
+   race's task bank starts here too (`lib/agent/task-bank.ts`), with the
+   diary's and the register's tasks.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only

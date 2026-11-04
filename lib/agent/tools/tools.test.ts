@@ -8,6 +8,7 @@ import { CALENDAR_SPAN, calendarTools, type CalendarReads } from "./calendar";
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
 import { diaryTools } from "./diary";
+import { matchChild, registerTools, type RegisterReads, type RosterChild } from "./register";
 import { CARD_WAITING } from "../cards";
 import { staffTools, TOOL_NAME, type AnyRahatTool } from "./index";
 
@@ -259,7 +260,7 @@ describe("the registry", () => {
   it("offers every member of staff the same tools, by name, each with a valid name and a description", () => {
     const one = staffTools(context()).map((t) => t.name);
     const other = staffTools(context([])).map((t) => t.name);
-    expect(one).toEqual(["add_to_diary", "find_child", "school_calendar", "section_children"]);
+    expect(one).toEqual(["add_to_diary", "find_child", "mark_register", "school_attendance", "school_calendar", "section_attendance", "section_children"]);
     expect(other).toEqual(one);
     for (const t of staffTools(context())) {
       expect(t.name).toMatch(TOOL_NAME);
@@ -283,11 +284,233 @@ describe("the registry", () => {
       if (e.type === "end") ends.push(e.outcome);
     }
     expect(ends).toEqual(["unavailable"]);
-    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "find_child", "school_calendar", "section_children"]);
+    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "find_child", "mark_register", "school_attendance", "school_calendar", "section_attendance", "section_children"]);
     const calendar = body.tools!.find((t) => t.name === "school_calendar")!;
     expect(calendar.input_schema.properties.from.type).toBe("string");
     expect(calendar.input_schema.properties.to.type).toBe("string");
     const diary = body.tools!.find((t) => t.name === "add_to_diary")!;
     expect(Object.keys(diary.input_schema.properties)).toEqual(["words", "dueOn"]);
+    const register = body.tools!.find((t) => t.name === "mark_register")!;
+    expect(Object.keys(register.input_schema.properties)).toEqual(["section", "day", "marks"]);
+  });
+});
+
+// ── The register (pull request 9) ───────────────────────────────────────────
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SEC_4A = { id: id(41), label: "4-A" };
+const SEC_4B = { id: id(42), label: "4-B" };
+const ROSTER: RosterChild[] = [
+  { id: id(1), name: "Aarav Mehta", rollNo: "1", admissionNo: "A-101" },
+  { id: id(2), name: "Riya Kapoor", rollNo: "2", admissionNo: "A-102" },
+  { id: id(3), name: "Ishaan Verma", rollNo: "3", admissionNo: "A-103" },
+  { id: id(4), name: "Aarav Shah", rollNo: "4", admissionNo: "A-104" },
+];
+
+function registerReads(over: Partial<RegisterReads> = {}) {
+  return {
+    access: vi.fn(async () => ({ reads: new Set([SEC_4A.id, SEC_4B.id]), takes: new Set([SEC_4A.id, SEC_4B.id]) })),
+    roster: vi.fn(async () => ROSTER),
+    marks: vi.fn(async () => [] as Awaited<ReturnType<RegisterReads["marks"]>>),
+    schoolDay: vi.fn(async () => ({ placed: [], marks: [] })),
+    ...over,
+  } satisfies RegisterReads;
+}
+
+const registerTool = (name: string, reads = registerReads()) => tool(registerTools(context([SEC_4A, SEC_4B]), reads), name);
+
+describe("who a name on the register picks out", () => {
+  it("finds a child by admission number, roll number, whole name, one of their names or how the name begins", () => {
+    expect(matchChild(ROSTER, "A-103")).toEqual({ found: ROSTER[2] });
+    expect(matchChild(ROSTER, "roll 2")).toEqual({ found: ROSTER[1] });
+    expect(matchChild(ROSTER, "3")).toEqual({ found: ROSTER[2] });
+    expect(matchChild(ROSTER, " riya  KAPOOR ")).toEqual({ found: ROSTER[1] });
+    expect(matchChild(ROSTER, "Riya")).toEqual({ found: ROSTER[1] });
+    expect(matchChild(ROSTER, "Verma")).toEqual({ found: ROSTER[2] });
+    expect(matchChild(ROSTER, "Aarav M")).toEqual({ found: ROSTER[0] });
+  });
+
+  it("names every child a shared first name fits, and none for a stranger", () => {
+    expect(matchChild(ROSTER, "Aarav")).toEqual({ several: [ROSTER[0], ROSTER[3]] });
+    expect(matchChild(ROSTER, "Kabir")).toEqual({ none: true });
+    expect(matchChild(ROSTER, "  ")).toEqual({ none: true });
+  });
+});
+
+describe("mark_register", () => {
+  it("proposes the named marks as a card, with each child's mark before, and writes nothing", async () => {
+    const reads = registerReads({ marks: vi.fn(async () => [{ studentId: id(2), day: "2026-11-04", status: "present" as const }]) });
+    const done = await registerTool("mark_register", reads).run(
+      { section: "4 a", day: "2026-11-04", marks: [{ child: "Aarav Mehta", status: "absent" }, { child: "Riya", status: "absent" }] },
+      undefined,
+    );
+    expect(done.card).toEqual({
+      tool: "mark_register",
+      title: "Mark 4-A's register",
+      cannotUndo: false,
+      proposal: {
+        sectionId: SEC_4A.id,
+        section: "4-A",
+        day: "2026-11-04",
+        marks: [
+          { studentId: id(1), name: "Aarav Mehta", rollNo: "1", status: "absent", was: null },
+          { studentId: id(2), name: "Riya Kapoor", rollNo: "2", status: "absent", was: "present" },
+        ],
+      },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, marks: 2 });
+    expect(reads.roster).toHaveBeenCalledWith(expect.anything(), SEC_4A.id, "2026-11-04", "2026-11-04");
+  });
+
+  it("leaves a child already so off the card, in roll order, and says who already was", async () => {
+    const reads = registerReads({
+      marks: vi.fn(async () => [
+        { studentId: id(3), day: "2026-11-04", status: "medical_leave" as const },
+        { studentId: id(2), day: "2026-11-04", status: "absent" as const },
+      ]),
+    });
+    const done = await registerTool("mark_register", reads).run(
+      {
+        section: "4-A",
+        day: "2026-11-04",
+        marks: [
+          { child: "Aarav Shah", status: "present" },
+          { child: "Riya", status: "absent" },
+          { child: "roll 1", status: "present" },
+          { child: "Ishaan", status: "present" },
+        ],
+      },
+      undefined,
+    );
+    expect((done.card?.proposal as { marks: { name: string; status: string; was: string | null }[] }).marks.map((m) => [m.name, m.status, m.was])).toEqual([
+      ["Aarav Mehta", "present", null],
+      ["Ishaan Verma", "present", "medical_leave"],
+      ["Aarav Shah", "present", null],
+    ]);
+    expect(done.output).toMatchObject({ alreadyMarkedSo: ["Riya Kapoor: Absent"] });
+  });
+
+  it("marks no Section all at once: each child is named, as the register asks", async () => {
+    const none = await registerTool("mark_register").run({ section: "4-A", day: "2026-11-04", marks: [] }, undefined);
+    expect(none.card).toBeUndefined();
+    expect(none.output).toEqual({ notProposed: expect.stringContaining("calls each child's name") });
+    expect(tool(registerTools(context()), "mark_register").description).toContain("no marking a whole Section");
+  });
+
+  it("asks which child when a name fits several or none, and proposes nothing", async () => {
+    const done = await registerTool("mark_register").run(
+      { section: "4-A", day: "2026-11-04", marks: [{ child: "Aarav", status: "absent" }, { child: "Kabir", status: "absent" }] },
+      undefined,
+    );
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({
+      unclear: [{ asked: "Aarav", children: ["Aarav Mehta (roll 1)", "Aarav Shah (roll 4)"] }, { asked: "Kabir" }],
+    });
+  });
+
+  it("proposes nothing for a day still to come, a day past the seven, a register already so, or a Section the person does not take", async () => {
+    const run = (day: string, reads = registerReads()) =>
+      registerTool("mark_register", reads).run({ section: "4-A", day, marks: [{ child: "Riya", status: "absent" }] }, undefined);
+    expect((await run("2026-11-05")).output).toEqual({ notProposed: expect.stringContaining("has not come yet") });
+    expect((await run("2026-10-28")).output).toEqual({ notProposed: expect.stringContaining("from 2026-10-29") });
+    expect((await run("2026-10-29")).card).toBeDefined();
+    const already = await run("2026-11-04", registerReads({ marks: vi.fn(async () => [{ studentId: id(2), day: "2026-11-04", status: "absent" as const }]) }));
+    expect(already.card).toBeUndefined();
+    expect(already.line).toBe("Already marked");
+    const notTheirs = await run("2026-11-04", registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>() })) }));
+    expect(notTheirs.card).toBeUndefined();
+    expect(notTheirs.output).toEqual({ notProposed: expect.stringContaining("does not take 4-A's attendance") });
+    const noSection = await registerTool("mark_register").run({ section: "9-Z", day: "2026-11-04", marks: [{ child: "Riya", status: "absent" }] }, undefined);
+    expect(noSection.output).toMatchObject({ sections: ["4-A", "4-B"] });
+  });
+});
+
+describe("section_attendance", () => {
+  const run = (input: { from: string; to: string; child?: string | null; section?: string }, reads = registerReads()) =>
+    registerTool("section_attendance", reads).run({ section: input.section ?? "4-A", from: input.from, to: input.to, child: input.child ?? null }, undefined);
+
+  it("reads one day: each child's mark or not marked yet, with the totals", async () => {
+    const reads = registerReads({
+      marks: vi.fn(async () => [
+        { studentId: id(1), day: "2026-11-04", status: "absent" as const },
+        { studentId: id(2), day: "2026-11-04", status: "present" as const },
+        { studentId: id(3), day: "2026-11-04", status: "approved_leave" as const },
+      ]),
+    });
+    const read = await run({ from: "2026-11-04", to: "2026-11-04" }, reads);
+    expect(read.output).toEqual({
+      section: "4-A",
+      day: "2026-11-04",
+      totals: { present: 1, absent: 1, onLeave: 1, notMarkedYet: 1, children: 4 },
+      children: [
+        { name: "Aarav Mehta", rollNo: "1", mark: "Absent" },
+        { name: "Riya Kapoor", rollNo: "2", mark: "Present" },
+        { name: "Ishaan Verma", rollNo: "3", mark: "Approved leave" },
+        { name: "Aarav Shah", rollNo: "4", mark: "Not marked yet" },
+      ],
+    });
+  });
+
+  it("reads a stretch of days: each child's days and the dates they were away, up to today", async () => {
+    const marks = vi.fn(async () => [
+      { studentId: id(1), day: "2026-10-06", status: "absent" as const },
+      { studentId: id(1), day: "2026-10-05", status: "absent" as const },
+      { studentId: id(1), day: "2026-10-07", status: "present" as const },
+      { studentId: id(2), day: "2026-10-05", status: "medical_leave" as const },
+    ]);
+    const read = await run({ from: "2026-10-01", to: "2026-12-31", child: "Aarav M" }, registerReads({ marks }));
+    expect(marks).toHaveBeenCalledWith(expect.anything(), SEC_4A.id, "2026-10-01", "2026-11-04");
+    expect(read.output).toEqual({
+      section: "4-A",
+      from: "2026-10-01",
+      to: "2026-11-04",
+      daysTaken: 3,
+      children: [{ name: "Aarav Mehta", rollNo: "1", present: 1, absent: 2, absentOn: ["2026-10-05", "2026-10-06"], onLeave: 0, leaveOn: [] }],
+    });
+  });
+
+  it("says plainly when the person does not see the Section's attendance, never an empty register", async () => {
+    const reads = registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4B.id]), takes: new Set<string>() })) });
+    const read = await run({ from: "2026-11-04", to: "2026-11-04" }, reads);
+    expect(read.output).toEqual({ notAllowed: expect.stringContaining("4-A") });
+    expect(reads.marks).not.toHaveBeenCalled();
+    // The school's admin reads every Section's.
+    const admin = registerReads({ access: vi.fn(async () => ({ reads: "all" as const, takes: new Set<string>() })) });
+    expect((await run({ from: "2026-11-04", to: "2026-11-04" }, admin)).output).toMatchObject({ section: "4-A" });
+  });
+
+  it("refuses days the wrong way round, too many, or still to come, and asks which child when a name fits two", async () => {
+    expect((await run({ from: "2026-11-04", to: "2026-11-01" })).output).toEqual({ notRead: expect.stringContaining("before the first") });
+    expect((await run({ from: "2025-01-01", to: "2026-11-04" })).output).toEqual({ notRead: expect.stringContaining("366") });
+    expect((await run({ from: "2026-11-05", to: "2026-11-06" })).output).toEqual({ notRead: expect.stringContaining("has not come yet") });
+    expect((await run({ from: "2026-11-04", to: "2026-11-04", child: "Aarav" })).output).toMatchObject({ children: ["Aarav Mehta (roll 1)", "Aarav Shah (roll 4)"] });
+  });
+});
+
+describe("school_attendance", () => {
+  it("counts each Section the person sees on the day, with the school's totals", async () => {
+    const reads = registerReads({
+      access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>() })),
+      schoolDay: vi.fn(async () => ({
+        placed: [
+          { sectionId: SEC_4A.id, studentId: id(1) },
+          { sectionId: SEC_4A.id, studentId: id(2) },
+          { sectionId: SEC_4B.id, studentId: id(3) },
+        ],
+        marks: [
+          { sectionId: SEC_4A.id, studentId: id(1), status: "absent" as const },
+          { sectionId: SEC_4B.id, studentId: id(3), status: "absent" as const },
+        ],
+      })),
+    });
+    const read = await registerTool("school_attendance", reads).run({ day: "2026-11-04" }, undefined);
+    expect(read.output).toEqual({
+      day: "2026-11-04",
+      sections: [{ section: "4-A", present: 0, absent: 1, onLeave: 0, notMarkedYet: 1, children: 2 }],
+      totals: { present: 0, absent: 1, onLeave: 0, notMarkedYet: 1, children: 2 },
+    });
+    const none = registerReads({ access: vi.fn(async () => ({ reads: new Set<string>(), takes: new Set<string>() })) });
+    expect((await registerTool("school_attendance", none).run({ day: "2026-11-04" }, undefined)).output).toEqual({ notAllowed: expect.any(String) });
+    expect((await registerTool("school_attendance").run({ day: "2026-11-05" }, undefined)).output).toEqual({ notRead: expect.stringContaining("has not come yet") });
   });
 });

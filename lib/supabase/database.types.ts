@@ -7889,6 +7889,7 @@ export type Database = {
       }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
+      take_back_attendance_mark: { Args: { p_mark: string }; Returns: Json }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
       // Kept by hand: the class average is empty below five marks.

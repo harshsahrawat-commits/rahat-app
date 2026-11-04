@@ -35728,6 +35728,11 @@
      "from": "screen"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/actions/attendance.ts:194",
+     "from": "screen"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "screen"

@@ -1,0 +1,353 @@
+/**
+ * The register, for every member of staff (the Rahat bar, pull request 9;
+ * the attendance register, docs/school-architecture.md, part 9): reading a
+ * Section's attendance over a day or a stretch of days, the whole school's
+ * on one day Section by Section, and proposing marks as a card.
+ *
+ * "Who in 3-A was absent more than twice in October?" reads 3-A's October;
+ * "How many children are absent today, Section by Section?" reads the
+ * school's day; "Mark Aarav and Riya absent today" proposes a card, "Mark
+ * 3-A's register", which writes nothing until the person presses Approve
+ * (lib/agent/changes/register.ts and ./register-run.ts in that folder).
+ *
+ * Every read runs under the person's own sign-in, so they read exactly the
+ * attendance their screens show them. The database is asked which Sections
+ * that is (sections_in_scope, as attendance_read decides), so a Section they
+ * may not read is said to be one, never answered as an empty register. A
+ * card is proposed only for a Section whose register the person takes.
+ *
+ * The reads are handed in, so the tests run without a database.
+ */
+
+import { z } from "zod";
+import { readSectionChildren } from "@/app/[school]/students/read";
+import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/copy";
+import { ATTENDANCE_STATUSES, addDays, compareRoll, countDay, isAttendanceStatus, isChangeable, type AttendanceStatus } from "@/lib/attendance/register";
+import { readData } from "@/lib/supabase/read-guard";
+import { CARD_WAITING } from "../cards";
+import { REGISTER_MAX, REGISTER_TOOL, RegisterMarks, registerTitle } from "../changes/register";
+import { findSection, noSuchSection, type SectionRef, type StaffToolContext } from "./context";
+import type { AnyRahatTool, RahatTool } from "./shape";
+
+/** The longest stretch one read covers: a whole session. */
+export const REGISTER_SPAN = 366;
+
+const PAGE_SIZE = 1000;
+
+/** Every row of an ordered read, a page at a time (a stretch of days passes PostgREST's 1,000 rows). */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; ) {
+    const got = readData(await page(from, from + PAGE_SIZE - 1)) ?? [];
+    if (got.length === 0) break;
+    rows.push(...got);
+    if (got.length < PAGE_SIZE) break;
+    from += got.length;
+  }
+  return rows;
+}
+
+export type RosterChild = { id: string; name: string; rollNo: string | null; admissionNo: string | null };
+export type DayMark = { studentId: string; day: string; status: AttendanceStatus };
+
+export type RegisterReads = {
+  /** The Sections whose attendance the person reads, and those whose register they take ("all": the school's admin). */
+  access(ctx: StaffToolContext): Promise<{ reads: Set<string> | "all"; takes: Set<string> }>;
+  /** The children placed in the Section on any day from..to, in roll order. */
+  roster(ctx: StaffToolContext, sectionId: string, from: string, to: string): Promise<RosterChild[]>;
+  /** The Section's marks from..to. */
+  marks(ctx: StaffToolContext, sectionId: string, from: string, to: string): Promise<DayMark[]>;
+  /** The whole school on one day: who is placed where, and every mark. */
+  schoolDay(ctx: StaffToolContext, day: string): Promise<{ placed: { sectionId: string; studentId: string }[]; marks: { sectionId: string; studentId: string; status: AttendanceStatus }[] }>;
+};
+
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+export const REAL_REGISTER_READS: RegisterReads = {
+  async access(ctx) {
+    const [sees, takes, admin] = await Promise.all([
+      ctx.db.rpc("sections_in_scope", { p_code: "attendance.see" }),
+      ctx.db.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+      ctx.db.rpc("schools_i_admin"),
+    ]);
+    const marking = new Set(ids(readData(takes)));
+    if (ids(readData(admin)).includes(ctx.schoolId)) return { reads: "all", takes: marking };
+    return { reads: new Set([...ids(readData(sees)), ...marking]), takes: marking };
+  },
+
+  async roster(ctx, sectionId, from, to) {
+    if (from === to) return readSectionChildren({ supabase: ctx.db, schoolId: ctx.schoolId }, sectionId, from);
+    const rows = await allRows((a, b) =>
+      ctx.db
+        .from("enrollments")
+        .select("id, roll_no, students!inner(id, full_name, admission_no, archived_at)")
+        .eq("school_id", ctx.schoolId)
+        .eq("section_id", sectionId)
+        .lte("valid_from", to)
+        .or(`valid_to.is.null,valid_to.gte.${from}`)
+        .is("students.archived_at", null)
+        .order("id", { ascending: true })
+        .range(a, b),
+    );
+    const seen = new Map<string, RosterChild>();
+    for (const r of rows) {
+      if (!seen.has(r.students.id)) seen.set(r.students.id, { id: r.students.id, name: r.students.full_name, admissionNo: r.students.admission_no, rollNo: r.roll_no });
+    }
+    return [...seen.values()].sort(compareRoll);
+  },
+
+  async marks(ctx, sectionId, from, to) {
+    const rows = await allRows((a, b) =>
+      ctx.db
+        .from("attendance")
+        .select("id, student_id, day, status")
+        .eq("school_id", ctx.schoolId)
+        .eq("section_id", sectionId)
+        .gte("day", from)
+        .lte("day", to)
+        .order("id", { ascending: true })
+        .range(a, b),
+    );
+    return rows.flatMap((r) => (isAttendanceStatus(r.status) ? [{ studentId: r.student_id, day: r.day, status: r.status }] : []));
+  },
+
+  async schoolDay(ctx, day) {
+    const [placed, marks] = await Promise.all([
+      allRows((a, b) =>
+        ctx.db
+          .from("enrollments")
+          .select("id, section_id, student_id")
+          .eq("school_id", ctx.schoolId)
+          .lte("valid_from", day)
+          .or(`valid_to.is.null,valid_to.gte.${day}`)
+          .order("id", { ascending: true })
+          .range(a, b),
+      ),
+      allRows((a, b) =>
+        ctx.db.from("attendance").select("id, section_id, student_id, status").eq("school_id", ctx.schoolId).eq("day", day).order("id", { ascending: true }).range(a, b),
+      ),
+    ]);
+    return {
+      placed: placed.map((p) => ({ sectionId: p.section_id, studentId: p.student_id })),
+      marks: marks.flatMap((m) => (isAttendanceStatus(m.status) ? [{ sectionId: m.section_id, studentId: m.student_id, status: m.status }] : [])),
+    };
+  },
+};
+
+const STATUS_WORDS = ATTENDANCE_COPY.statuses;
+
+/** Days between two YYYY-MM-DD dates, counting both. */
+function daysIn(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Who among the Section's children the person meant: by admission number, roll number, whole name, or a name that only one child has. */
+export function matchChild(roster: readonly RosterChild[], asked: string): { found: RosterChild } | { several: RosterChild[] } | { none: true } {
+  const key = squash(asked);
+  if (key.length === 0) return { none: true };
+  const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/.exec(key)?.[1];
+  const tries: ((c: RosterChild) => boolean)[] = [
+    (c) => c.admissionNo !== null && squash(c.admissionNo) === key,
+    (c) => roll !== undefined && c.rollNo !== null && squash(c.rollNo) === roll,
+    (c) => squash(c.name) === key,
+    // One of the names ("Aarav", "Mehta"), or how the name begins ("Aarav M").
+    (c) => squash(c.name).split(" ").includes(key) || squash(c.name).startsWith(key),
+  ];
+  for (const t of tries) {
+    const hits = roster.filter(t);
+    if (hits.length === 1) return { found: hits[0]! };
+    if (hits.length > 1) return { several: hits };
+  }
+  return { none: true };
+}
+
+const named = (c: RosterChild) => (c.rollNo ? `${c.name} (roll ${c.rollNo})` : c.name);
+
+export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL_REGISTER_READS): AnyRahatTool[] {
+  let access: ReturnType<RegisterReads["access"]> | null = null;
+  const reach = () => (access ??= reads.access(ctx));
+
+  /** The Section the model named, if the person reads its attendance; or what to hand back instead. */
+  async function readable(asked: string): Promise<{ section: SectionRef; takes: boolean } | { output: unknown; line: string }> {
+    const sections = await ctx.sections();
+    const found = findSection(sections, asked);
+    if (!found) return noSuchSection(sections, asked);
+    const { reads: may, takes } = await reach();
+    if (may !== "all" && !may.has(found.id)) {
+      return { output: { notAllowed: `This person does not see ${found.label}'s attendance.` }, line: "Not their Section's attendance" };
+    }
+    return { section: found, takes: takes.has(found.id) };
+  }
+
+  const sectionAttendance: RahatTool<{ section: string; from: string; to: string; child: string | null }> = {
+    name: "section_attendance",
+    does: "read",
+    description:
+      "One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: each child's mark, or that they are not marked yet, with the day's totals. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken. Give a child (name, roll number or admission number) to read that child only.",
+    input: z.object({
+      section: z.string().trim().min(1).max(40).describe('The Section\'s label as the school writes it, such as "4-A"'),
+      from: z.iso.date().describe("The first day, YYYY-MM-DD"),
+      to: z.iso.date().describe("The last day, YYYY-MM-DD; the same as from for one day"),
+      child: z.string().trim().min(1).max(80).nullable().describe("One child of the Section, or null for every child"),
+    }),
+    async run({ section, from, to, child }) {
+      if (to < from) return { output: { notRead: "The last day comes before the first." }, line: "Days the wrong way round" };
+      if (daysIn(from, to) > REGISTER_SPAN) return { output: { notRead: `Ask for at most ${REGISTER_SPAN} days at a time.` }, line: "Too many days" };
+      if (from > ctx.today) return { output: { notRead: `Attendance is taken on the day; ${from} has not come yet (today is ${ctx.today}).` }, line: "Days still to come" };
+      const upTo = to > ctx.today ? ctx.today : to;
+      const where = await readable(section);
+      if (!("section" in where)) return where;
+      const label = where.section.label;
+
+      let roster = await reads.roster(ctx, where.section.id, from, upTo);
+      if (child) {
+        const m = matchChild(roster, child);
+        if ("none" in m) return { output: { notFound: `No child called "${child}" was in ${label} then.` }, line: "No such child" };
+        if ("several" in m) return { output: { askWhich: `More than one child in ${label} matches "${child}".`, children: m.several.map(named) }, line: "Several children match" };
+        roster = [m.found];
+      }
+      const marks = await reads.marks(ctx, where.section.id, from, upTo);
+      const mine = new Set(roster.map((c) => c.id));
+
+      if (from === upTo) {
+        const statusOf = new Map(marks.map((m) => [m.studentId, m.status] as const));
+        const counts = countDay(roster.map((c) => statusOf.get(c.id) ?? null));
+        return {
+          output: {
+            section: label,
+            day: from,
+            totals: { present: counts.present, absent: counts.absent, onLeave: counts.onLeave, notMarkedYet: counts.notMarked, children: counts.total },
+            children: roster.map((c) => ({ name: c.name, rollNo: c.rollNo, mark: statusOf.has(c.id) ? STATUS_WORDS[statusOf.get(c.id)!] : "Not marked yet" })),
+          },
+          line: `${label} on ${from}: ${counts.absent} absent, ${counts.notMarked} not marked`,
+        };
+      }
+
+      const byChild = new Map<string, DayMark[]>();
+      for (const m of marks) if (mine.has(m.studentId)) byChild.set(m.studentId, [...(byChild.get(m.studentId) ?? []), m]);
+      const daysTaken = new Set(marks.map((m) => m.day)).size;
+      const sorted = (list: DayMark[]) => list.map((m) => m.day).sort();
+      return {
+        output: {
+          section: label,
+          from,
+          to: upTo,
+          daysTaken,
+          children: roster.map((c) => {
+            const list = byChild.get(c.id) ?? [];
+            const absent = list.filter((m) => m.status === "absent");
+            const leave = list.filter((m) => m.status === "approved_leave" || m.status === "medical_leave");
+            return {
+              name: c.name,
+              rollNo: c.rollNo,
+              present: list.filter((m) => m.status === "present").length,
+              absent: absent.length,
+              absentOn: sorted(absent),
+              onLeave: leave.length,
+              leaveOn: leave.sort((a, b) => (a.day < b.day ? -1 : 1)).map((m) => ({ day: m.day, kind: STATUS_WORDS[m.status] })),
+            };
+          }),
+        },
+        line: `${label}, ${from} to ${upTo}: ${daysTaken} days taken`,
+      };
+    },
+  };
+
+  const schoolAttendance: RahatTool<{ day: string }> = {
+    name: "school_attendance",
+    does: "read",
+    description:
+      "The whole school's attendance on one day, Section by Section: how many children are present, absent, on leave and not marked yet in each Section the person sees, with the school's totals.",
+    input: z.object({ day: z.iso.date().describe("The day, YYYY-MM-DD") }),
+    async run({ day }) {
+      if (day > ctx.today) return { output: { notRead: `Attendance is taken on the day; ${day} has not come yet (today is ${ctx.today}).` }, line: "A day still to come" };
+      const [sections, { reads: may }, school] = await Promise.all([ctx.sections(), reach(), reads.schoolDay(ctx, day)]);
+      const shown = sections.filter((s) => may === "all" || may.has(s.id));
+      if (shown.length === 0) return { output: { notAllowed: "This person does not see any Section's attendance." }, line: "No attendance to read" };
+      const statusOf = new Map(school.marks.map((m) => [`${m.sectionId}|${m.studentId}`, m.status] as const));
+      const rows = shown.map((s) => {
+        const children = [...new Set(school.placed.filter((p) => p.sectionId === s.id).map((p) => p.studentId))];
+        const c = countDay(children.map((id) => statusOf.get(`${s.id}|${id}`) ?? null));
+        return { section: s.label, present: c.present, absent: c.absent, onLeave: c.onLeave, notMarkedYet: c.notMarked, children: c.total };
+      });
+      const sum = (k: "present" | "absent" | "onLeave" | "notMarkedYet" | "children") => rows.reduce((n, r) => n + r[k], 0);
+      return {
+        output: { day, sections: rows, totals: { present: sum("present"), absent: sum("absent"), onLeave: sum("onLeave"), notMarkedYet: sum("notMarkedYet"), children: sum("children") } },
+        line: `${day}: ${sum("absent")} absent in ${rows.length} Sections`,
+      };
+    },
+  };
+
+  type MarkAsk = { section: string; day: string; marks: { child: string; status: AttendanceStatus }[] };
+  const Status = z.enum(ATTENDANCE_STATUSES);
+
+  const markRegister: RahatTool<MarkAsk> = {
+    name: REGISTER_TOOL,
+    does: "draft",
+    description:
+      "Proposes marks in one Section's attendance register for one day, as a card: each child the person named and their mark (present, absent, approved_leave or medical_leave). Name each child as the person did: name, first name, roll number or admission number. Every child is named: the school's rule is that a teacher calls each child's name, so there is no marking a whole Section or \"everyone else\" at once; say so when asked. Only today and the six days before it can be marked. It writes nothing: the person sees the marks on a card and presses Approve, Edit or Decline. When it answers that a name matches more than one child, or none, ask the person which child they mean.",
+    input: z.object({
+      section: z.string().trim().min(1).max(40).describe('The Section\'s label as the school writes it, such as "4-A"'),
+      day: z.iso.date().describe("The day, YYYY-MM-DD"),
+      marks: z
+        .array(z.object({ child: z.string().trim().min(1).max(80).describe("The child as the person named them"), status: Status }))
+        .max(REGISTER_MAX)
+        .describe("Each child the person named and the mark each gets"),
+    }),
+    async run({ section, day, marks }) {
+      if (day > ctx.today) return { output: { notProposed: `Attendance is taken on the day; ${day} has not come yet (today is ${ctx.today}).` }, line: "A day still to come" };
+      if (!isChangeable(day, ctx.today)) {
+        return { output: { notProposed: `Only today and the six days before it can be marked (from ${addDays(ctx.today, -6)}). Older days can't be changed.` }, line: "The day is locked" };
+      }
+      if (marks.length === 0) return { output: { notProposed: "Name each child and their mark: a teacher calls each child's name, so no Section is marked all at once." }, line: "Nothing to propose" };
+      const sections = await ctx.sections();
+      const found = findSection(sections, section);
+      if (!found) return noSuchSection(sections, section);
+      const { takes } = await reach();
+      if (!takes.has(found.id)) {
+        return { output: { notProposed: `This person does not take ${found.label}'s attendance, so its register can't be marked for them.` }, line: "Not their register" };
+      }
+
+      const roster = await reads.roster(ctx, found.id, day, day);
+      const unclear: { asked: string; children?: string[] }[] = [];
+      const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
+      for (const m of marks) {
+        const hit = matchChild(roster, m.child);
+        if ("found" in hit) asked.set(hit.found.id, { child: hit.found, status: m.status });
+        else unclear.push("several" in hit ? { asked: m.child, children: hit.several.map(named) } : { asked: m.child });
+      }
+      if (unclear.length > 0) {
+        return {
+          output: { notProposed: `Some names do not pick out one child of ${found.label} on ${day}. Ask the person which child they mean.`, unclear },
+          line: "Some names are not clear",
+        };
+      }
+
+      const now = new Map((await reads.marks(ctx, found.id, day, day)).map((m) => [m.studentId, m.status] as const));
+      const already = [...asked.values()].filter((a) => now.get(a.child.id) === a.status);
+      const proposal = {
+        sectionId: found.id,
+        section: found.label,
+        day,
+        marks: roster
+          .filter((c) => asked.has(c.id) && now.get(c.id) !== asked.get(c.id)!.status)
+          .map((c) => ({ studentId: c.id, name: c.name, rollNo: c.rollNo, status: asked.get(c.id)!.status, was: now.get(c.id) ?? null })),
+      };
+      const alreadyWords = already.map((a) => `${a.child.name}: ${STATUS_WORDS[a.status]}`);
+      if (proposal.marks.length === 0) {
+        return { output: { notProposed: "The register already shows these marks, so there is nothing to change.", already: alreadyWords }, line: "Already marked" };
+      }
+      const checked = RegisterMarks.safeParse(proposal);
+      if (!checked.success) return { output: { notProposed: "These marks could not be put on a card." }, line: "Nothing to propose" };
+      return {
+        output: { waiting: CARD_WAITING, marks: proposal.marks.length, ...(alreadyWords.length > 0 ? { alreadyMarkedSo: alreadyWords } : {}) },
+        line: `Card waiting: ${proposal.marks.length} ${proposal.marks.length === 1 ? "mark" : "marks"} in ${found.label}`,
+        card: { tool: REGISTER_TOOL, title: registerTitle(found.label), proposal: checked.data, cannotUndo: false },
+      };
+    },
+  };
+
+  return [markRegister, schoolAttendance, sectionAttendance];
+}

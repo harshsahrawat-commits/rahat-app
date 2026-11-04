@@ -11576,6 +11576,127 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
     });
+
+    // Rahat's Undo of a register card puts back "no mark" where a child had
+    // none: the one way the signed-in roles remove a mark (20261104210000).
+    describe("taking back a fresh mark, for Rahat's Undo (20261104210000)", () => {
+      const takeBack = (mark: string) => rowOf<{ said: { outcome: string } }>("select public.take_back_attendance_mark($1) as said", [mark]);
+      /** A mark made today where none existed. */
+      const freshMark = (status = "absent") =>
+        rowOf<{ id: string }>(
+          `insert into attendance (school_id, section_id, student_id, day, status)
+           values ($1, $2, $3, ${TODAY}, '${status}') returning id`,
+          [S1, s.secPriA, s.stuPriA],
+        );
+      const stillThere = async (id: string) => (await client.query("select 1 from attendance where id = $1", [id])).rowCount === 1;
+
+      it("takes back the person's own fresh mark, and the ledger keeps it with who took it back", async () => {
+        const tpri = await staffIdOf(TPRI);
+        await inTx(async (as) => {
+          await as(TPRI);
+          const mark = await freshMark();
+          expect((await takeBack(mark.id)).said).toEqual({
+            outcome: "taken_back",
+            section_id: s.secPriA,
+            student_id: s.stuPriA,
+            day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          });
+          expect(await stillThere(mark.id)).toBe(false);
+          await as(null);
+          expect(
+            await rowOf(
+              `select actor_id, payload->>'status' as status from events
+                where entity_type = 'attendance' and entity_id = $1 and action = 'attendance.deleted'`,
+              [mark.id],
+            ),
+          ).toEqual({ actor_id: tpri, status: "absent" });
+        });
+      });
+
+      it("leaves a mark as it is when it was made by someone else, set again, given a note, or replaced an earlier one", async () => {
+        await inTx(async (as) => {
+          await as(TPRI);
+          const mark = await freshMark();
+          // Made by someone else: TSEC takes every Section's register too.
+          await as(TSEC);
+          expect((await takeBack(mark.id)).said).toEqual({ outcome: "changed_since" });
+          expect(await stillThere(mark.id)).toBe(true);
+        });
+        for (const since of ["update attendance set notes = 'Came at 10' where id = $1", "update attendance set status = 'present' where id = $1"]) {
+          await inTx(async (as) => {
+            // Given a note, or set again (here by the maker herself): the
+            // ledger holds the earlier version, so it is not as she made it.
+            await as(TPRI);
+            const mark = await freshMark();
+            await client.query(since, [mark.id]);
+            expect((await takeBack(mark.id)).said, since).toEqual({ outcome: "changed_since" });
+            expect(await stillThere(mark.id), since).toBe(true);
+          });
+        }
+        await inTx(async (as) => {
+          // A mark that replaced an earlier one is put back by marking again,
+          // never removed: the earlier version is in the ledger. A note
+          // added and taken away again leaves the same trace.
+          await as(TPRI);
+          const mark = await freshMark("present");
+          await client.query("update attendance set status = 'absent' where id = $1", [mark.id]);
+          expect((await takeBack(mark.id)).said).toEqual({ outcome: "changed_since" });
+          expect(await stillThere(mark.id)).toBe(true);
+          // A mark that is not there.
+          expect((await takeBack("00000000-0000-0000-0000-0000000000ab")).said).toEqual({ outcome: "gone" });
+        });
+      });
+
+      it("refuses anyone who does not take the register, another school's mark, and no sign-in", async () => {
+        for (const uid of [P1, OFF, CNS, ADM, CUSTA]) {
+          await inTx(async (as) => {
+            await as(TPRI);
+            const mark = await freshMark();
+            await as(uid);
+            expect((await attempt("select public.take_back_attendance_mark($1)", [mark.id]))?.hint, uid).toBe(
+              "attendance_not_yours",
+            );
+            await as(TPRI);
+            expect(await stillThere(mark.id), uid).toBe(true);
+          });
+        }
+        await inTx(async (as) => {
+          await as(TPRI);
+          expect(await hintFrom("select public.take_back_attendance_mark($1)", [s.attS2])).toBe("attendance_not_yours");
+          await as(null);
+          expect(await hintFrom("select public.take_back_attendance_mark($1)", [s.attPriA])).toBe("attendance_sign_in");
+        });
+        expect(
+          await rowOf(
+            `select has_function_privilege('anon', 'public.take_back_attendance_mark(uuid)', 'execute') as anon,
+                    has_function_privilege('authenticated', 'public.take_back_attendance_mark(uuid)', 'execute') as signed_in`,
+          ),
+        ).toEqual({ anon: false, signed_in: true });
+      });
+
+      it("takes back only in the half hour after the mark, and only on a day the register can change", async () => {
+        const tpri = await staffIdOf(TPRI);
+        await inTx(async (as) => {
+          await as(TPRI);
+          const mark = await freshMark();
+          // Forty minutes ago, written past the guard as the Rahat team would.
+          await as(null);
+          await client.query("set local session_replication_role = replica");
+          await client.query("update attendance set marked_at = now() - interval '40 minutes' where id = $1", [mark.id]);
+          const old = await insId(
+            `insert into attendance (school_id, section_id, session_id, student_id, day, status, marked_by, marked_at)
+             select $1, $2, sec.session_id, $3, ${TODAY} - 7, 'absent', $4, now() from sections sec where sec.id = $2 returning id`,
+            [S1, s.secPriA, s.stuPriA, tpri],
+          );
+          await client.query("set local session_replication_role = origin");
+          await as(TPRI);
+          expect(await hintFrom("select public.take_back_attendance_mark($1)", [mark.id])).toBe("attendance_take_back_closed");
+          expect(await hintFrom("select public.take_back_attendance_mark($1)", [old])).toBe("attendance_locked");
+          expect(await stillThere(mark.id)).toBe(true);
+          expect(await stillThere(old)).toBe(true);
+        });
+      });
+    });
   });
 
   // ── Staff presets, the in-charge's Classes, abilities and own details (#225)

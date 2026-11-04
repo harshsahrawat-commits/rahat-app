@@ -65,6 +65,12 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.future };
     case "attendance_needs_place":
       return { ok: false, error: words.notInClass };
+    case "attendance_take_back_closed":
+      return { ok: false, error: words.takeBackClosed };
+    case "attendance_not_yours":
+      return { ok: false, error: words.notTeacher };
+    case "attendance_sign_in":
+      return { ok: false, error: words.signIn };
   }
   if (error.code === "42501") return { ok: false, error: words.notTeacher };
   console.error(`[attendance] ${where} failed:`, error);
@@ -163,4 +169,43 @@ export async function saveAttendanceNote(
   });
   revalidatePath("/[school]", "layout");
   return { ok: true };
+}
+
+export type TakeBackResult =
+  | { ok: true; outcome: "taken_back" | "changed_since" }
+  | { ok: false; error: string };
+
+/**
+ * Takes back a mark the person made in the last half hour where the child
+ * had none, so the child is not marked again (migration 20261104210000).
+ * Rahat's Undo of a register card calls it; the register has no button for
+ * it, as a wrong tap there is put right by tapping the right mark. The
+ * database decides: only the person's own mark, never changed since and
+ * with no note; anything else is left as it is and answered
+ * "changed_since", as is a mark already gone.
+ */
+export async function takeBackAttendanceMark(slug: string, input: { markId: string }): Promise<TakeBackResult> {
+  if (!isUuid(input.markId)) return { ok: false, error: words.notInClass };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notTeacher };
+  }
+  const { actor } = gate;
+  if (!takesAttendance(actor)) return { ok: false, error: words.notTeacher };
+
+  const { data, error } = await actor.supabase.rpc("take_back_attendance_mark", { p_mark: input.markId });
+  if (error) return refusal(error, "take back");
+  const said = (data ?? {}) as { outcome?: string; section_id?: string; student_id?: string; day?: string };
+  if (said.outcome !== "taken_back") return { ok: true, outcome: "changed_since" };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "attendance",
+    entityId: input.markId,
+    action: "attendance.taken_back",
+    payload: { section_id: said.section_id ?? null, student_id: said.student_id ?? null, day: said.day ?? null },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, outcome: "taken_back" };
 }
