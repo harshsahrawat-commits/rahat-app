@@ -74,6 +74,15 @@ describe("Rahat's loop", () => {
     expect(end.usage.input).toBe(2000);
   });
 
+  it("keeps the words written before a tool call and after it as two paragraphs", async () => {
+    const { end, text } = await play([
+      { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }], text: "Let me look at 4-A." },
+      { text: "Aarav Sharma is absent today." },
+    ]);
+    expect(text).toBe("Let me look at 4-A.\n\nAarav Sharma is absent today.");
+    expect(end.text).toBe(text);
+  });
+
   it("tells the model a step failed without its error's words, and goes on", async () => {
     const { end, recorded } = await play([{ calls: [{ name: "read_broken", input: {} }] }, { text: "I could not read that." }]);
     expect(recorded[0]).toMatchObject({ tool: "read_broken", ok: false, line: "This step could not be done." });

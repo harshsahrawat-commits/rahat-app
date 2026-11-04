@@ -82,7 +82,8 @@ describe("what Rahat is told at the start of a question", () => {
     expect(RAHAT_RULES).toMatch(/Never call yourself an AI, an assistant, an agent, a bot or a model/);
     expect(RAHAT_RULES).toMatch(/Class 8, Section 8-B, Class teacher/);
     expect(RAHAT_RULES).toMatch(/the earliest first/);
-    expect(RAHAT_RULES).toMatch(/do not repeat the card's words/);
+    expect(RAHAT_RULES).toMatch(/say nothing about approving or saving/);
+    expect(RAHAT_RULES).toMatch(/Never tell the person what you are about to look up/);
     expect(RAHAT_RULES).toMatch(/never guess/);
     expect(RAHAT_RULES).toMatch(/4 November 2026/);
   });

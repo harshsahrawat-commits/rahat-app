@@ -144,6 +144,10 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
   let text = "";
   let failure: { outcome: RunOutcome; reason: string } | null = null;
   let finishReason: string | null = null;
+  // Whether a model call has ended since the last words: the model may
+  // write before a tool call and again after it, and the two are separate
+  // paragraphs, never one run-on line ("to the end of November.I can't see").
+  let afterStep = false;
 
   try {
     const result = streamText({
@@ -168,9 +172,12 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
     for await (const part of result.stream) {
       if (part.type === "text-delta") {
         if (part.text.length === 0) continue;
-        text += part.text;
-        yield { type: "text", text: part.text };
+        const gap = !afterStep || text.length === 0 || text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n";
+        afterStep = false;
+        text += gap + part.text;
+        yield { type: "text", text: gap + part.text };
       } else if (part.type === "finish-step") {
+        afterStep = true;
         modelSteps += 1;
         usage = addUsage(usage, usageOf(part.usage));
       } else if (part.type === "finish") {
