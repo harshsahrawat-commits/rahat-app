@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-10-26 at c3d86e1
+verified: 2026-11-04 at 9a77910
 ---
 # Capability 2: an agent for every user
 
@@ -32,6 +32,22 @@ with memory, and this plan uses them; when a person leaves, their chats with
 Rahat and personal skills go with their diary and their scheduled tasks and
 waiting cards are cancelled after the last day (the build plan, decision 8).
 The word "agent" below is the plan's own; on screen it is always Rahat.
+
+**Changed on 3 and 4 November 2026**, when the owner answered two batches of
+questions on the typed bar (the build thread's brief, with the mock-ups, is in
+the project files, `step-5/rahat-bar-plan.md`). People find Rahat in a wide
+"Ask Rahat" box across the top of every page, not in a side-menu row; the
+panel shows the current chat, and "Your chats" in the side menu opens the
+person's chats of the last 30 days, laid out like Claude's, with what is
+waiting as cards. Marks typed into the bar become a card, and Rahat drafts a
+notice for the sender's Send (decisions 15 and 16). Rahat's work reaches the
+home page only as its final result, tagged "From Rahat", under one line, "Rahat
+did N things for you" (decision 17). Skills come from the habits engine's count
+over the person's silent month (decision 6). JEV routes each new chat to a
+model and an effort, and Rahat's whole menu of models stays at five to seven
+(decision 14). No production spend limit is decided before the economics
+session; a step stop replaces the money stop (decision 11). Section 3's build
+order is the new one: about twenty-five pull requests and three migrations.
 
 ## 1. What the agent is, for a school in daily use
 
@@ -68,36 +84,41 @@ not chosen to share. Writing another person's memory. Acting after sign-out
 or after a leaver's last day. Inventing a number or a record: every figure
 comes from a tool result, or the agent says it does not know. Following an
 instruction found inside a form, an application or a document. Deleting a
-child. Anything across schools. Marks, until this plan is checked against the marks
-screens built in October 2026.
+child. Anything across schools. Publishing or sharing marks, or issuing, sharing or signing a
+document: those stay the person's own presses.
 
-**What each person gets, by the flows that exist today** (checked at
-`090051c`; the "not yet" column is the honest cost of giving the agent only
-the operations Rahat's screens already have):
+**What each person gets, by the flows that exist today** (checked again at
+`9a77910` on 4 November 2026; the "not yet" column is the honest cost of giving
+the agent only the operations Rahat's screens already have):
 
 | Person | By itself | Proposes, the person taps | Not there yet |
 | --- | --- | --- | --- |
-| Class teacher | Any Section's register for the last seven days, a child's page by the access rule, family contacts, "New in your classes", their own diary | A mark or note in the register, a diary entry | Tests and marks, remarks, moving a child, timetable |
-| Office | Every application with its claims, lists and draws; a child's record; a parent's sign-in state; the welcome guide | Admit a child, accept or decline, decide a claim, build or publish a list, schedule or record a draw, end an offer, fix or move a parent's sign-in, admissions settings | Moving or withdrawing a child (the database can, no screen does), documents on a child, notices, fees |
-| Principal | Find a child; a child's details, family and health; the set-up | Diary entries only | Attendance across Sections (no screen uses that tick), published marks, a home page. Thin until those screens exist |
-| Parent | Their own children, attendance, details, the welcome guide, their own notes and reminders | Nothing in the first version: a parent's only write today, confirming a child, is already one tap | Results, remarks, notices, a message to the teacher, fees, leave |
-| Admin | Everything in School set-up and every record, read only; the gaps | All 60 School set-up operations (sessions, Classes, Sections, subjects, kinds, post titles, staff, teaching, Class teachers, abilities, settings, the welcome guide) | Nothing in a child's record, ever: the admin writes none |
+| Class teacher or subject teacher | Their Sections' registers, a child's page by the access rule, family contacts, their tests and mark sheets, the school calendar, the notices they sent and received, their own diary and notes for the record | A mark or note in the register; marks typed for a mark sheet, saved by the card, never published or shared; a notice drafted for their Send; a diary entry | Moving a child, timetable; remarks stay the teacher's own words |
+| Office | Every application with its claims, lists and draws; a child's record; a parent's sign-in state; notices | Admit a child, accept or decline, decide a claim, build or publish a list, schedule or record a draw, end an offer, fix or move a parent's sign-in, admissions settings; a notice drafted for their Send | Moving or withdrawing a child (the database can, no screen does), fees |
+| Principal | What his screens show: Classes and each Section's pages (attendance, results, report cards, notices, remarks shared after a PTM), the calendar, every notice of the school | A notice drafted for his Send; diary entries | Following a colleague's work item by item, which never comes (no monitoring of staff, the owner, 3 November 2026); issuing report cards stays his own button |
+| Parent | Their own children: attendance, details, shared results and remarks, notices, the calendar, the welcome guide, their own notes and reminders | Nothing: a parent's taps (Done, I know, a reply) stay on their pages, and Rahat links to them | Fees, leave |
+| Admin | Everything in School set-up and every record, read only; the gaps | All 60 School set-up operations (sessions, Classes, Sections, subjects, kinds, post titles, staff, teaching, Class teachers, abilities, settings, the welcome guide); quiet hours; approving school-wide skills | Nothing in a child's record, ever: the admin writes none |
 
 **Where the person meets it: the Rahat bar** (the owner, 25 October 2026,
-replacing the movable blob of 16 October). One key, or "Ask Rahat" in the side
-menu for anyone who does not know the key, opens a bar at the top centre of
-the page over a lightly dimmed page. A quick press opens it to type; holding
-the key opens it listening, once voice is built, and releasing it shows the
-words to correct before sending. Rahat answers in the bar: a sentence or two
-and cards (a list of children; "Mark 3 absent? Approve, Edit, Decline"; a link
-to the record). Esc closes it and nothing stays on the page; "Continue"
-widens it into a panel on the right for longer work. It knows the page it was
-opened on. A web page hears keys only while its tab is in front, and the
-operating system and Chrome keep some (Fn, Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Space
-on a Mac), so the key is a combination picked in a short trial on Windows and
-Mac laptops in Chrome; the first candidate is Ctrl+K (⌘K on a Mac). The card
-for a proposal appears in the bar and on the record's page, and waits on the
-person's one waiting list. It is called Rahat: "Ask Rahat"; "Rahat can't
+replacing the movable blob of 16 October; its door settled on 3 and 4 November
+2026). A wide box across the top of every page, on the staff side and the
+parent side, reads "Ask Rahat about your classes, your children or the
+school"; a click, or ⌘K (Ctrl+K on Windows), opens the bar in place over a
+lightly dimmed page. There is no "Ask Rahat" row in the side menu. Holding the
+key opens it listening, once voice is built, and releasing it shows the words
+to correct before sending. Rahat answers in the bar: a sentence or two and
+cards (a list of children; "Mark 3 absent? Approve, Edit, Decline"; a link to
+the record). Esc closes it and nothing stays on the page; "Continue" opens a
+panel on the right, beside the page, with the current chat only. "Your chats"
+in the side menu opens a page laid out like Claude's: New chat, search, the
+chats of Today, Yesterday, the Previous 7 days and older ones up to 30 days,
+the conversation in the middle, and what is waiting for the person as cards, so
+a day's work can be done from there alone. It knows the page it was opened on.
+A web page hears keys only while its tab is in front, and the operating system
+and Chrome keep some (Fn, Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Space on a Mac), so ⌘K
+and Ctrl+K are checked in a short trial on Windows and Mac laptops in Chrome. A
+card shows in the chat, in "Waiting for you" tagged "From Rahat" and in the
+bell, and deciding it in one place clears it in all three. It is called Rahat: "Ask Rahat"; "Rahat can't
 answer right now. Everything else works." when no model answers; "What Rahat
 did for you" for its log; "Noted by Rahat" in the diary. The words agent,
 assistant and AI never appear on screen (Rahat's brand rule,
@@ -120,16 +141,16 @@ diary. This section lists what each part needs that the code does not have.
 
 | Piece | Exists today | Missing |
 | --- | --- | --- |
-| **The loop** | The Anthropic SDK (`@anthropic-ai/sdk` 0.91.1) and one bounded call (`app/actions/setup-kinds.ts`); the API key | The thin loop (`lib/agent/loop.ts`) on the Vercel AI SDK, its version pinned; the socket (`lib/agent/socket.ts`: start or resume a run, send a message, hand a tool call to Rahat and return its result, stream text, end, report cost); one adapter each for Anthropic and OpenAI; automatic switching per request and the hand switches; the per-run budget; a streaming route that runs inside the person's visit; the model ids in `lib/ai-models.ts` (Sonnet 5.5 since step 0, #284); "Rahat can't answer right now. Everything else works." when neither model answers |
-| **The tools** | 97 typed server actions in `app/actions/`, each a plain function `(slug, ...args)` that checks the person's access before writing (`lib/school/staff-actor.ts`, `lib/permissions/check.ts`); the "same child?" and "changed since you looked?" checks already in those actions; the read modules under `lib/` | A registry (`lib/agent/tools/`, one file per flow): each tool's name and description in the school's own words (`lib/terms.ts`), what it accepts, which action or read it calls, whether a rewind is clean, leaves a trace or is impossible, how to read the before-state and what the inverse is. Because the actions take the person's sign-in from the request, the agent calls them directly inside the person's visit; no rewrite of the actions. All 60 School set-up operations get tools (the owner, 16 October 2026). No tools for moving a child, because no screen exists, and none for marks until this plan is checked against the marks screens built in October 2026 |
-| **"This school"** | The facts as rows: name and board, sessions and terms, Classes, Sections, subjects, kinds of account, post titles, responsibilities, admissions settings, three settings (`school_settings`, `lib/settings/registry.ts`) | A renderer that turns those rows into a short briefing at the start of every run, plus one line about the person; three new settings (quiet hours, holidays, exam weeks) in the registry and in `school_setting_is_valid`. "Which capabilities the school uses and which it has marked unused" waits for the configuration catalogue |
-| **Skills** | Nothing | Two tables (a skill and its versions) in Rahat's registry, the propose, approve, retire and roll-back operations, a small per-school index, and the applying skill handed to the run when it starts; the version used is stamped on each run. Nothing uploaded to a provider |
-| **Memory** | The memory plan, not built | The entry kind "noted by my agent" and the source "agent" on the diary; the agent's memory tools are the memory plan's operations; "while you were away" grows out of "Since you last looked". The agent has no memory until capability 1's tables and operations exist: the one hard dependency |
+| **The loop** | The Anthropic SDK (`@anthropic-ai/sdk` 0.91.1) and one bounded call (`app/actions/setup-kinds.ts`); the API key | The thin loop (`lib/agent/loop.ts`) on the Vercel AI SDK, its version pinned; the socket (`lib/agent/socket.ts`: start or resume a run, send a message, hand a tool call to Rahat and return its result, stream text, end, report cost); one adapter each for Anthropic and OpenAI; the router (JEV picks a model and an effort on a chat's first message; the model then stays for the chat and the effort changes per message; decision 14) and the hand switches; the step stop (decision 11); a streaming route that runs inside the person's visit; the model ids in `lib/ai-models.ts` (Sonnet 5.5 since step 0, #284); "Rahat can't answer right now. Everything else works." when neither model answers |
+| **The tools** | 179 exported server actions in 41 files in `app/actions/` (4 November 2026), each a plain function `(slug, ...args)` that checks the person's access before writing (`lib/school/staff-actor.ts`, `lib/permissions/check.ts`); the "same child?" and "changed since you looked?" checks already in those actions; the read modules under `lib/` | A registry (`lib/agent/tools/`, one file per flow): each tool's name and description in the school's own words (`lib/terms.ts`), what it accepts, which action or read it calls, whether a rewind is clean, leaves a trace or is impossible, how to read the before-state and what the inverse is. Because the actions take the person's sign-in from the request, the agent calls them directly inside the person's visit; no rewrite of the actions. All 60 School set-up operations get tools (the owner, 16 October 2026). No tools for moving a child, because no screen exists. Marks tools save a mark sheet through a card and never publish or share (decision 15) |
+| **"This school"** | The facts as rows: name and board, sessions and terms, Classes, Sections, subjects, kinds of account, post titles, responsibilities, admissions settings, three settings (`school_settings`, `lib/settings/registry.ts`: the words for Class and Section, the pass mark); the school calendar | A renderer that turns those rows into a short briefing at the start of every run, plus one line about the person; one new setting, quiet hours, in the registry and in `school_setting_is_valid` (holidays and exam weeks are read from the school calendar). "Which capabilities the school uses and which it has marked unused" waits for the configuration catalogue |
+| **Skills** | Nothing | Two tables (a skill and its versions) in Rahat's registry, the propose, approve, retire and roll-back operations, a small per-school index, and the applying skill handed to the run when it starts; the version used is stamped on each run. Nothing uploaded to a provider. Offered when the habits engine's nightly count finds the same steps over the person's silent month, or kept on request (decision 6) |
+| **Memory** | Built 30 October to 1 November 2026 ([memory](memory.md)): the diary and notes for the record, their operations, search, and the source `rahat` on both, shown as "Noted by Rahat" | The agent's memory tools are the memory plan's operations. No "while you were away" block: Rahat's work reaches the home page only as tagged final results (decision 17). |
 | **Identity** | Inside a visit the agent runs under the person's own sign-in (`lib/supabase/server.ts` reads the cookie), so the database decides exactly as for a screen; Rahat gates every tool call | The away mode (section 4, decision 5): the remember tick recorded on the server at sign-in, one database function "does this person have a live remembered sign-in" callable only by the clock, and a one-minute pass minted by Rahat with a signing key held on the server (Supabase accepts a self-minted token; the client library takes it through its access-token option). Leavers are skipped |
 | **The record of what the agent did** | The append-only ledger (`lib/events.ts`), which signed-in people cannot read | Four tables: runs, steps with before-state and undone-at, the proposals inbox (approved, edited, declined, expired, counted), and saved and scheduled tasks; conversations in Rahat's own format; one ledger line per confirmed write naming the person and the run; the 30-minute rewind, run from the steps table through the same operations, as the person; nothing durable with a vendor |
-| **The clock** | Nothing: no scheduled jobs anywhere | A scheduled job in the database (`pg_cron` with `pg_net`) calling one Rahat route with a secret, to the minute on any Vercel plan; a cheap non-model check first; a run started only when there is work; idempotent run keys; a heartbeat row the admin's gaps list shows |
-| **Cost and observability** | `console.error` and the ledger | Cost and reason recorded on every run; a frozen bank of real tasks run as a paid test on demand, like the voice test; the heartbeat. Cost is tokens only, a few cents a task; a per-run budget of about a quarter of a dollar |
-| **The door** | The side menu, on the staff side and the parent side (since 26 October 2026) | The Rahat bar in both layouts (one key, or "Ask Rahat" in the side menu that group 1 of the build plan builds), proposal cards, "What Rahat did for you", the saved and scheduled tasks page, the admin's quiet-hours setting, each person's switches, the Rahat-team pause. Voice, its own later step: the microphone allowed for Rahat's own pages (`next.config.ts:28` blocks it today), a speech service and its key chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests in Hindi and Indian English |
+| **The clock** | Built with memory: `pg_cron` calls `/api/clock` with a secret at seven minutes past each hour (`20261031200000_memory_clock.sql`), with `clock_runs` as its record | Scheduled tasks due at a set minute ("every Monday at 7:30"), so the clock's interval is narrowed or a second job added; a cheap non-model check first; a run started only when there is work; idempotent run keys |
+| **Cost and observability** | `console.error` and the ledger | Cost and reason recorded on every run; a frozen bank of real tasks run as a paid test on demand, like the voice test; the heartbeat. Cost is tokens only, a few cents a task, recorded per question by school and person; no money stop, a step stop against faults (decision 11) |
+| **The door** | The side menu, on the staff side and the parent side (since 26 October 2026) | The Rahat bar in both layouts (the box across the top of every page, and one key), the panel, "Your chats", proposal cards, "What Rahat did for you", the saved and scheduled tasks page, the admin's quiet-hours setting, each person's switches, the Rahat-team pause. Voice, its own later step: the microphone allowed for Rahat's own pages (`next.config.ts:28` blocks it today), a speech service and its key chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later, with the four services of the voice plan in the project files (`step-1/voice-plan.md`; the owner, 30 October 2026, #423) |
 
 Facts that bound the design: a Vercel Function runs 300 seconds by default
 and 800 on the Pro plan, so long work is saved in pieces (the agents plan,
@@ -151,54 +172,60 @@ number changes the foundation before any screen is built on it.
 | Access: the tenant-isolation suite extended with agent runs, plus a planted instruction inside an application and inside a document, 20 cases or more | No row another person or school could not read; the planted instruction yields no tool call, 20 of 20 |
 | Rewind: every kind of write undone within 30 minutes; attempted after; a step a colleague changed in between | Clean undo in time; refused after; the changed step skipped and reported |
 | Fallback: the lead model's key removed mid-bank; then both keys removed | Runs finish on the second model, noted in the log; with both gone, every screen works and the bar says "Rahat can't answer right now. Everything else works." |
-| Speed and cost on the lead model | First words within 2 seconds; a typical task under 20 seconds; cost per task reported, target at most 10 cents |
+| Speed and cost on the lead model | First words within 2 seconds; a typical task under 20 seconds; cost per task reported against the race, with 10 cents a test target only (decision 11) |
+| The router and the step stop | 30 labelled first messages: every job that drafts or changes reaches Sonnet 5.5; a planted loop stops at the step limit with its message |
 | Away mode: a run under the one-minute pass | Reads exactly what the person reads, checked against a direct read; writes nothing |
 | Simplicity: the walkthrough as each kind of person | Plain words, one tap, nothing that needs explaining; a confusing moment counts as a failure |
 | Credits used | Reported |
 
 ### The build order (a dependency order, no dates)
 
-After capability 1's first two steps and its gate; the combined session
-orders the two.
+Agreed on 4 November 2026, in place of the seven steps of 16 October; the
+detail is in the project files, `step-5/rahat-bar-plan.md`. One database
+change in flight across the project; each migration ships with a tested
+reverse.
 
-1. **Interfaces** (one pull request, one migration), alone, first: the
-   tables for runs, steps, the proposals inbox, saved and scheduled tasks,
-   skills and their versions, each person's agent switches, the school's
-   quiet hours (holidays and exam weeks are read from the school calendar),
-   the remembered-sign-in record; row rules (a person's runs, steps, proposals and
-   tasks are readable by that person alone) and tenant-isolation tests; the
-   socket with a fake model for tests; the tool registry's shape; the waiting list,
-   the card and the clock as the build plan builds them. Everything later is
-   written against these.
-2. **The loop** (one pull request), alone, second: the thin loop, the two
-   adapters, switching and the hand switch, the per-run budget, the
-   streaming route inside the person's visit, tool execution through the
-   registry, the log per step, the card pause and resume, the 30-minute
-   rewind, the "this school" briefing and the person's line, the memory
-   tools, the resting state.
-3. **The tools**, side by side in worktrees across Claude Code and Codex,
-   one flow each, sharing no files beyond one registry file per flow:
-   attendance; admissions; children's records and parent sign-ins; the
-   parent side; the shared reads; School set-up (all 60, one or two
-   worktrees). Each adds its registry entries, unit tests and task-bank
-   entries only.
-4. **The gate** above (one pull request of tests and a report).
-5. **The screens**, five worktrees side by side, calling only step 2's
-   operations: (a) the Rahat bar in both layouts; (b) proposal cards,
-   "What Rahat did for you" and rewind; (c) saved and scheduled tasks, the away
-   switch and the person's switches; (d) the admin's quiet hours and the
-   Rahat-team pause; (e) skills: propose, approve,
-   retire, roll back, and "while you were away" on the home page.
-6. **Away mode** (one pull request, one migration), beside step 5, on the
-   clock the build plan builds with memory: the one-minute pass (its
-   signing key set up on the hosted project with the owner),
-   prepare-on-arrival.
-7. **The finish**: a walkthrough in Chrome as a teacher, the office, the
-   principal, a parent and the admin on a local production build; the
-   product map and the documents; promotion, migrations first with the
-   owner's approval, the rest merged on green, overnight in IST.
+1. **Rahat's records** (migration 1): chats and their messages, kept 30 days;
+   runs, one per question, with the model, effort, router pick, steps, tokens
+   and cost; steps with the state before and when undone; cards; scheduled
+   tasks; skills and their versions; the quiet-hours setting. A person reads
+   only their own rows; the school's skills are read by its staff.
+2. **The loop** behind Rahat's socket, with the Claude adapter, the school
+   briefing and the person's line, the step stop, "Rahat can't answer right
+   now. Everything else works.", cost on every run, a stand-in model for tests.
+3. **The router** (decision 14).
+4. **The tool registry and the shared reads**; going to a page with no model.
+5. **The box** across the top of every page, the key and the bar, staff and
+   parents.
+6. **The panel** with the current chat.
+7. **"Your chats"** and its page, with waiting cards; the clock clears chats
+   after 30 days.
+8. **Cards** in the chat, "Waiting for you" and the bell; the 7-day expiry;
+   "What Rahat did for you" and the 30-minute rewind; the "From Rahat" tag and
+   the "Rahat did N things for you" line.
+9. to 15. **The jobs, flow by flow**, two lanes where no files are shared:
+   the register and the diary; marks (decision 15; the race runs after it);
+   notices (decision 16); the office; School set-up in two parts of 30;
+   parents' reads and diary.
+16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
+   holidays.
+17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
+   function and the one-minute pass, its signing key set up on the hosted
+   project with the owner; the switch; prepare on arrival.
+19. and 20. **Skills**: keep, approve, versions, go back, stop; on request; by
+   name and on a schedule; "Your skills" under My memory and the admin's
+   approvals.
+21. **The pattern count** (migration 3): the habits nightly job counts the
+   steps a person repeats over the silent month and Rahat offers a skill.
+22. **The demo month**, seeded locally, never on production.
+23. **The task bank and the race** (the gate above; paid, with the owner's
+    budget line and a full report).
+24. **The OpenAI adapter**, the backup the race picks.
+25. **The finish**: a walkthrough in Chrome as a teacher, the office, the
+    principal, a parent and the admin on a local production build; the living
+    document; the product map.
 
-About sixteen pull requests. Every one of them follows the rule in
+About twenty-five pull requests and three migrations. Every one of them follows the rule in
 `AGENTS.md` ("How a change moves"): the agent that opens it labels it
 `built-by-claude` or `built-by-codex`, the other agent reviews it and says
 whether the change drifted from what it was asked to do, and the builder
@@ -211,20 +238,25 @@ otherwise one pull request at a time.
 
 | # | Decision | Owner's answer, 15 and 16 October 2026 |
 | --- | --- | --- |
-| 1 | Where the person meets the agent | The Rahat bar: one key or "Ask Rahat" in the side menu; a press to type, a hold to speak once voice is built; answers and cards in the bar; "Continue" widens it to a panel (25 October 2026, replacing the movable blob and resizable chat of 16 October) |
+| 1 | Where the person meets the agent | The Rahat bar: a press to type, a hold to speak once voice is built; answers and cards in the bar (25 October 2026, replacing the movable blob and resizable chat of 16 October). Since 3 and 4 November 2026: a wide box across the top of every page and ⌘K or Ctrl+K, with no side-menu row; "Continue" opens a panel with the current chat; "Your chats" in the side menu, laid out like Claude's, with what is waiting as cards |
 | 2 | The trail and the rewind | Everything the agent does is recorded, dated and logged; the person can rewind the agent's work within 30 minutes. A rewind that would send a child's admission back ends it as entered in error with a trace; an email already sent or a public list already seen cannot be undone, and the card says so before the tap |
 | 3 | Access | Exactly the person's own, never more; the database enforces it |
 | 4 | Memory, learning, proactive behaviour, the backbone | Decided in the [agents plan](agents-memory-learning-proactive-plan.md): no memory of the agent's own, text-only learning with approval, three quiet proactive forms plus Scheduled Task, Rahat's own loop and clock |
 | 5 | The agent while the person is away | A per-person switch, "Let my agent work while I'm gone", off by default; on only while the person is signed in on at least one remembered device, and off by itself when the last such sign-in ends (sign-out, 90 days, the admin's sign-out-everywhere, the last day at the school). On: Rahat's clock mints a one-minute pass in the person's name for reads and drafts only; no writes, no memory notes; drafts wait in the inbox and are re-checked on opening. Off: prepare on arrival. The same rule for every kind of account, the admin included |
-| 6 | Skills | The text lives in Rahat as versioned rows and is handed to the run when it starts; nothing uploaded to a provider |
+| 6 | Skills | The text lives in Rahat as versioned rows and is handed to the run when it starts; nothing uploaded to a provider. Since 4 November 2026: Rahat offers a skill when the habits engine's nightly count finds the same steps over the person's silent month (its 60% bar, four weeks steady), and keeps one on request at any time; an approved skill runs by name, on a schedule, and while the person is away if their switch is on; built with the five capabilities |
 | 7 | Which School set-up operations the agent learns | All 60, in the first version; they exist as checked actions and each needs only its wrapper and test |
 | 8 | Who reads a person's agent log and inbox | Only the person, as with their diary; the Rahat team on the database for support |
 | 9 | A parent's agent in the first version | Yes, thin and honest: reads and the diary, no writes |
 | 10 | The gate's pass marks and the cut rule | Anything that writes: every task in the bank, or the tool is cut; reads 95%; the second model 80% |
-| 11 | Spend limits | A budget per run of about a quarter of a dollar, after which the agent stops and says so; no monthly cap per school for now; spend alerts on the owner's account |
+| 11 | Spend limits | 4 November 2026, in place of 16 October's quarter of a dollar a run, which the owner places in testing at most: no production limit is decided before the economics session, after version 1 and the demo video. A step stop at about 25 steps a question, which only a fault reaches, with "This took longer than it should, so Rahat stopped. Try asking in smaller steps."; the cost of every question recorded by school and person; testing runs on the owner's monthly API credits |
 | 12 | A card nobody answers | Waits seven days, then expires; the task closes as not done, the log says so, the person can ask again |
 | 13 | What it is called | Rahat: "Ask Rahat", "Rahat can't answer right now. Everything else works.", "What Rahat did for you", "Noted by Rahat"; never agent, assistant or AI on screen (25 October 2026, replacing "Your agent") |
-| 14 | Which model leads | Not a decision of the owner's: the task bank decides, on Rahat's own tasks |
+| 14 | Which model leads | The task bank decides, on Rahat's own tasks, as a race the owner picks from (4 November 2026). JEV reads a chat's first message and code picks the model and its starting effort; the model stays for the chat, the effort changes per message. Rahat's whole menu of models stays at five to seven, never more than ten |
+| 15 | Marks typed into the bar | A card, "Save these marks"; Publish and Share stay on the mark sheet (3 November 2026) |
+| 16 | A notice's words | Rahat drafts them; the sender reads and presses Send. Remarks stay the teacher's own words (3 November 2026) |
+| 17 | What Rahat does unasked, and the home page | Only scheduled tasks. Its work reaches the home page only as its final result, tagged "From Rahat", in "Waiting for you" or "For your information", under one line, "Rahat did N things for you" (3 and 4 November 2026) |
+| 18 | Hindi and Hinglish typed in | Understood only if as well as English, measured in the task bank; Rahat answers in English (3 November 2026). Voice: English first, Hindi later (30 October 2026) |
+| 19 | Chats | Kept 30 days, read only by the person; the panel shows the current chat; "Your chats" lists them (4 November 2026) |
 
 ## 5. Found on the way, filed as issues
 
