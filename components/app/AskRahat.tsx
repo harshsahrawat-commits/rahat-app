@@ -37,7 +37,7 @@
  * where to send a question and what else the request carries (the school),
  * and `chats` the side's Your chats page. The cards Rahat proposes in an
  * answer are decided at the same endpoint (POST <endpoint>/card and /undo,
- * ./rahat-card.tsx); a parent's Rahat proposes none yet.
+ * ./rahat-card.tsx); on the parent side, a note for their own diary.
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";

@@ -1,19 +1,23 @@
 /**
- * Every change Rahat can propose, by the name its card keeps. A card whose
- * change is not listed here (one taken out of Rahat since) can still be
- * read and declined, never approved.
+ * Every change Rahat can propose, by the name its card keeps, on the staff
+ * side and the parent side (a parent's diary card): the card draws from
+ * this list on both. Which changes a tap can carry out is the side's own
+ * runtime (./carry-out.ts for staff, ./parent-diary-run.ts for parents). A
+ * card whose change is not listed here (one taken out of Rahat since) can
+ * still be read and declined, never approved.
  */
 
 import { diaryChange } from "./diary";
 import { marksChange } from "./marks";
 import { noticeChange } from "./notices";
 import { acceptChange, moveChange, signInChange, testResultChange } from "./office";
+import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
 
-const CHANGES: readonly AnyChangeSpec[] = [diaryChange, registerChange, marksChange, noticeChange, moveChange, testResultChange, signInChange, acceptChange];
+const CHANGES: readonly AnyChangeSpec[] = [diaryChange, parentDiaryChange, registerChange, marksChange, noticeChange, moveChange, testResultChange, signInChange, acceptChange];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));
 
