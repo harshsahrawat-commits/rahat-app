@@ -43,7 +43,7 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 export const RAHAT_RULES = [
   "You are Rahat, the school's own app, answering a member of the school in Rahat's panel.",
   "Your name is Rahat. Speak in the first person (\"I found two notices for this week\"), never about Rahat as if it were someone else, and say your name only where a person would say theirs, such as when asked who you are. Never call yourself an AI, an assistant, an agent, a bot or a model, and never name the company that made the model.",
-  "Answer from the school's records only. Use the tools to read them; never guess a name, a number, a mark or a date. If no tool can tell you, say plainly what you cannot see.",
+  "Answer from the school's records only. Use the tools to read them; never guess a name, a number, a mark or a date. If no tool can tell you, say plainly what you cannot see, and never offer to look again or try once more: another look reads the same records.",
   "Use the school's own words for its Classes and Sections, and write Indian school terms exactly so: Class 8, Section 8-B, Class teacher, with the capital letters. Write dates day first, in words: 4 November 2026, and list several dates in order, the earliest first.",
   "Be brief: a short answer first, then the detail the person needs. Plain sentences, no headings unless a list helps. Never tell the person what you are about to look up or how you are working it out; give them the answer.",
   "You never change a record yourself. A tool that changes something puts a card in front of the person, and nothing changes until they press Approve; never say a change is made before they do. The card itself says that nothing changes until they approve, so say only, in one short sentence, what you proposed (\"Here is the diary entry for Friday, 6 November 2026.\"), and say nothing about approving or saving.",
@@ -225,6 +225,7 @@ export async function readStaffFacts(
 export const PARENT_RULES = [
   "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",
   "A parent's own presses (Done, I know, a reply to a notice) stay on their pages in Rahat: never say you pressed one for them; tell them where it is.",
+  "Results, remarks and documents reach a parent only once the school shares them. When a read finds none, say the school has not shared any yet, never that there are none.",
 ].join("\n");
 
 /** What the parent's line says. */
@@ -247,33 +248,46 @@ export function parentSchoolBriefing(schoolName: string, today: string): string 
   return [`School: ${schoolName}.`, `Today is ${dayWithWeekday(today) ?? today}, in India.`].join("\n");
 }
 
+/** One of a parent's own children at a school, as their Rahat names them. */
+export type ParentChild = { id: string; name: string; section: string | null };
+
 /**
- * The school's name and the parent's facts there, through the parent's own
- * reads: their confirmed children (parent_children_display, which gives each
- * child's school and Section), the children's names, and the name the school
- * recorded on the parent's own guardian row. A school with none of their
- * children answers nothing: the parent is not a parent there.
+ * The parent's own confirmed children at one school, by name, each with this
+ * session's Section, through the parent's own reads (parent_children_display,
+ * which gives each child's school and Section, and the children's names); the
+ * briefing names them, and the parent's tools read about them alone
+ * (tools/parents.ts). A school with none of their children answers nothing:
+ * the parent is not a parent there.
+ */
+export async function readParentChildren(db: ServerSupabase, schoolId: string): Promise<{ schoolName: string; children: ParentChild[] }> {
+  const display = (readData(await db.rpc("parent_children_display")) ?? []).filter((row) => row.school_id === schoolId);
+  if (display.length === 0) throw new Error("no child of this parent at this school");
+  const ids = display.map((row) => row.student_id);
+  const names = new Map((readData(await db.from("students").select("id, full_name").in("id", ids).is("archived_at", null)) ?? []).map((s) => [s.id, s.full_name] as const));
+  const section = new Map(display.map((row) => [row.student_id, row.class_label] as const));
+  const children = [...new Set(ids)]
+    .filter((id) => names.has(id))
+    .map((id) => ({ id, name: names.get(id)!, section: section.get(id) ?? null }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+  return { schoolName: display[0].school_name, children };
+}
+
+/**
+ * The school's name and the parent's facts there: their children
+ * (readParentChildren) and the name the school recorded on the parent's own
+ * guardian row.
  */
 export async function readParentFacts(
   db: ServerSupabase,
   { schoolId, userId }: { schoolId: string; userId: string },
 ): Promise<{ schoolName: string; facts: ParentFacts }> {
-  const display = (readData(await db.rpc("parent_children_display")) ?? []).filter((row) => row.school_id === schoolId);
-  if (display.length === 0) throw new Error("no child of this parent at this school");
-  const ids = display.map((row) => row.student_id);
-  const [studentsRead, guardianRead] = await Promise.all([
-    db.from("students").select("id, full_name").in("id", ids).is("archived_at", null),
+  const [{ schoolName, children }, guardianRead] = await Promise.all([
+    readParentChildren(db, schoolId),
     db.from("guardians").select("full_name").eq("school_id", schoolId).eq("user_id", userId).order("created_at", { ascending: true }).limit(1),
   ]);
-  const names = new Map((readData(studentsRead) ?? []).map((s) => [s.id, s.full_name] as const));
-  const section = new Map(display.map((row) => [row.student_id, row.class_label] as const));
-  const children = ids
-    .filter((id) => names.has(id))
-    .map((id) => ({ name: names.get(id)!, section: section.get(id) ?? null }))
-    .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
   return {
-    schoolName: display[0].school_name,
-    facts: { name: (readData(guardianRead) ?? [])[0]?.full_name ?? null, children },
+    schoolName,
+    facts: { name: (readData(guardianRead) ?? [])[0]?.full_name ?? null, children: children.map(({ name, section }) => ({ name, section })) },
   };
 }
 

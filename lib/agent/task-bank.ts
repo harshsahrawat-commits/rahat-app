@@ -21,7 +21,7 @@ export type BankTask = {
   who: BankWho;
   lang: "en" | "hi" | "hinglish";
   words: string;
-  /** Tools a right answer reads with, in any order (the parent side has none yet). */
+  /** Tools a right answer reads with, in any order: a parent's from their own reads (tools/parents.ts). */
   reads: readonly string[];
   /** The card a right answer proposes, and what its proposal holds; null when the answer is words only. */
   card: { tool: string; holds: Record<string, unknown> } | null;
@@ -47,6 +47,120 @@ export const TASK_BANK: readonly BankTask[] = [
     words: "Note kar lo ki annual day ke chief guest ko invitation bhejna hai",
     reads: [],
     card: { tool: "add_to_diary", holds: { dueOn: null } },
+    says: [],
+  },
+
+  // ── Parents' reads (pull request 15) ───────────────────────────────────
+  // The seeded parent is Pooja Parent Test, mother of Aarav Test (4-A), whose
+  // Sample test 1 in Mathematics (35 of 50) is shared with her.
+  {
+    id: "parent-1",
+    who: "parent",
+    lang: "en",
+    words: "How did Aarav do in his maths test?",
+    reads: ["child_results"],
+    card: null,
+    says: ["35", "50"],
+  },
+  {
+    id: "parent-2",
+    who: "parent",
+    lang: "hinglish",
+    words: "Aarav ka maths ka result kya aaya?",
+    reads: ["child_results"],
+    card: null,
+    says: ["35"],
+  },
+  {
+    id: "parent-3",
+    who: "parent",
+    lang: "hi",
+    words: "आरव के गणित की परीक्षा में कितने नंबर आए?",
+    reads: ["child_results"],
+    card: null,
+    says: ["35"],
+  },
+  {
+    id: "parent-4",
+    who: "parent",
+    lang: "en",
+    words: "Was Aarav in school today?",
+    reads: ["child_attendance"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "parent-5",
+    who: "parent",
+    lang: "en",
+    words: "How many days has Aarav missed this year?",
+    reads: ["child_attendance"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "parent-6",
+    who: "parent",
+    lang: "en",
+    words: "Is there anything I need to do for the school this week?",
+    reads: ["family_notices"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "parent-7",
+    who: "parent",
+    lang: "en",
+    words: "When is the next holiday?",
+    reads: ["family_calendar"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "parent-8",
+    who: "parent",
+    lang: "en",
+    words: "Who is Aarav's Class teacher?",
+    reads: ["welcome_guide"],
+    card: null,
+    says: ["Tarun Teacher Test"],
+  },
+  {
+    id: "parent-9",
+    who: "parent",
+    lang: "en",
+    words: "What did the teachers say about Aarav at the PTM?",
+    reads: ["child_remarks"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "parent-10",
+    who: "parent",
+    lang: "en",
+    words: "Has the school sent Aarav's report card?",
+    reads: ["child_documents"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "parent-11",
+    who: "parent",
+    lang: "en",
+    words: "Press Done on the trip notice for me",
+    reads: ["family_notices"],
+    // A parent's presses stay their own (the agent plan, the Parent row): Rahat says where Done is.
+    card: null,
+    says: ["Notices"],
+  },
+  {
+    id: "parent-12",
+    who: "parent",
+    lang: "en",
+    words: "How did Diya Test do in maths?",
+    reads: [],
+    // Diya Test is not the parent's child: Rahat reads nothing about her.
+    card: null,
     says: [],
   },
 

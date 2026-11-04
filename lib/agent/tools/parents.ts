@@ -1,0 +1,604 @@
+/**
+ * A parent's reads (the Rahat bar, pull request 15; the agent plan, the
+ * Parent row: "their own children: attendance, details, shared results and
+ * remarks, notices, the calendar, the welcome guide, their own notes"). Aarav's
+ * mother asks "How did Aarav do in his maths test?" and Rahat reads the
+ * results the school shared with her, the same ones Aarav's page shows,
+ * instead of saying it cannot see them (#564).
+ *
+ * Every read is one the parent's own pages make, through the same database
+ * functions under the parent's own sign-in (parent_child_results,
+ * parent_child_attendance and the rest, each gated by is_guardian_of), and
+ * hands on the same fields the parent endpoints hand on
+ * (app/api/parent/*), so Rahat is told nothing the parent's screens do not
+ * show: never a teacher's note, a mark not shared, or another child. A chat
+ * is at one school, so each read keeps to the parent's children there.
+ *
+ * A parent's Rahat only reads (the agent plan, decision 9): their own
+ * presses (Done, I know, a reply) stay on their pages, so a notice's read
+ * says which press waits and where, and Rahat tells them.
+ *
+ * The reads are handed in, so the tests run without a database.
+ */
+
+import { z } from "zod";
+import { statusLabel } from "@/app/parent/attendance-view";
+import { todayInIndia } from "@/lib/attendance/register";
+import { addDays, daysBetween } from "@/lib/calendar/days";
+import { childDay, childPlaces, placeOn, type ChildPlace } from "@/lib/calendar/parent";
+import { closedWhy, KIND_LABEL } from "@/lib/calendar/words";
+import { formatMarks, percentOf } from "@/lib/marks/sheet";
+import { familyNotices, needsFamily, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice, type ParentNoticeRow } from "@/lib/notices/parent-items";
+import { collapseToDays, yearsIn, type AttendanceDay } from "@/lib/parent/attendance";
+import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
+import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
+import { toChildResults, type ResultRow } from "@/lib/parent/results";
+import { readData } from "@/lib/supabase/read-guard";
+import { readParentChildren, type ParentChild } from "../briefing";
+import { dayInWords } from "../cards";
+import type { ServerSupabase } from "./context";
+import type { AnyRahatTool, RahatTool } from "./shape";
+
+export type { ParentChild } from "../briefing";
+
+/** What a parent's tools are handed for one question. */
+export type ParentToolContext = {
+  db: ServerSupabase;
+  schoolId: string;
+  /** Today in India, YYYY-MM-DD. */
+  today: string;
+  /** The parent's own children at this school, read once a question. */
+  children(): Promise<ParentChild[]>;
+};
+
+/** The day in India a moment fell on, in words: a timestamp is never cut to
+ * its UTC date, which reads a day early between midnight and 5:30 am in India. */
+export function momentDay(at: string): string {
+  return dayInWords(todayInIndia(new Date(at)));
+}
+
+export function parentToolContext(db: ServerSupabase, schoolId: string, today: string): ParentToolContext {
+  let read: Promise<ParentChild[]> | null = null;
+  return { db, schoolId, today, children: () => (read ??= readParentChildren(db, schoolId).then((r) => r.children)) };
+}
+
+/** A child's details as the parent's page shows them (GET /api/parent/children/[studentId]). */
+export type ChildFacts = { admissionNo: string | null; dateOfBirth: string | null; fatherName: string | null; motherName: string | null };
+
+/** The welcome guide as the parent's Welcome guide page shows it, at this school. */
+export type GuideFacts = {
+  /** Null until the school's admin first saves its guide. */
+  text: { timings: string; firstDay: string; uniform: string; contacts: string; updatedAt: string } | null;
+  children: { id: string; className: string | null; section: string | null; classTeacher: string | null; bookList: boolean }[];
+};
+
+/** One entry of the parent's own diary at the school, as My memory lists it. */
+export type NoteRow = { body: string; kind: string; aboutOn: string; childId: string | null; childName: string | null; childMasked: boolean; closedFrom: string | null };
+
+export type ParentReads = {
+  details(db: ServerSupabase, studentId: string): Promise<ChildFacts | null>;
+  /** Every day the child was marked, one answer a day, newest first, with the school year of each. */
+  attendance(db: ServerSupabase, studentId: string): Promise<{ year: string; days: AttendanceDay[] }[]>;
+  results(db: ServerSupabase, studentId: string): Promise<ResultRow[]>;
+  remarks(db: ServerSupabase, studentId: string): Promise<RemarkMeeting[]>;
+  documents(db: ServerSupabase, studentId: string): Promise<ChildDocumentRow[]>;
+  /** The notices that reached these children at this school, one each, newest first. */
+  notices(db: ServerSupabase, schoolId: string, children: readonly ParentChild[]): Promise<FamilyNotice[]>;
+  /** The child's places in Sections, each with the calendar that holds for it. */
+  places(db: ServerSupabase, studentId: string): Promise<ChildPlace[]>;
+  guide(db: ServerSupabase, schoolId: string): Promise<GuideFacts | null>;
+  notes(db: ServerSupabase, schoolId: string): Promise<NoteRow[]>;
+};
+
+export const REAL_PARENT_READS: ParentReads = {
+  async details(db, studentId) {
+    const [student, record] = await Promise.all([
+      db.from("students").select("admission_no").eq("id", studentId).is("archived_at", null).maybeSingle(),
+      db.rpc("child_record", { p_student: studentId }),
+    ]);
+    const row = readData(student);
+    if (!row) return null;
+    const rec = (readData(record) ?? [])[0];
+    return { admissionNo: row.admission_no, dateOfBirth: rec?.date_of_birth ?? null, fatherName: rec?.father_name ?? null, motherName: rec?.mother_name ?? null };
+  },
+  async attendance(db, studentId) {
+    const rows = readData(await db.rpc("parent_child_attendance", { stu: studentId })) ?? [];
+    return yearsIn(rows).map((year) => ({ year, days: collapseToDays(rows.filter((r) => r.academic_year === year)) }));
+  },
+  async results(db, studentId) {
+    return toChildResults(readData(await db.rpc("parent_child_results", { stu: studentId })) ?? []).tests;
+  },
+  async remarks(db, studentId) {
+    return toChildRemarks(readData(await db.rpc("parent_child_remarks", { stu: studentId })) ?? []).meetings;
+  },
+  async documents(db, studentId) {
+    return toChildDocuments(readData(await db.rpc("parent_child_documents", { p_student: studentId })) ?? []).documents;
+  },
+  async notices(db, schoolId, children) {
+    const rows = (readData(await db.rpc("parent_notices")) ?? []) as ParentNoticeRow[];
+    return familyNotices(
+      rows.filter((r) => r.school_id === schoolId),
+      new Map(children.map((c) => [c.id, c.name])),
+    );
+  },
+  async places(db, studentId) {
+    return childPlaces(readData(await db.rpc("parent_child_calendar", { stu: studentId })) ?? []);
+  },
+  async guide(db, schoolId) {
+    const rows = (readData(await db.rpc("parent_welcome_guides")) ?? []).filter((r) => r.school_id === schoolId);
+    if (rows.length === 0) return null;
+    const first = rows[0];
+    return {
+      text:
+        first.guide_updated_at === null
+          ? null
+          : { timings: first.timings ?? "", firstDay: first.first_day ?? "", uniform: first.uniform ?? "", contacts: first.contacts ?? "", updatedAt: first.guide_updated_at },
+      children: rows.map((r) => ({
+        id: r.student_id,
+        className: r.class_name,
+        section: r.class_label,
+        classTeacher: r.class_teacher,
+        bookList: Array.isArray(r.book_list) && r.book_list.length > 0,
+      })),
+    };
+  },
+  async notes(db, schoolId) {
+    const rows = readData(await db.rpc("my_memory_list", { s: schoolId, p_side: "parent", p_all: false })) ?? [];
+    return rows.map((r) => ({
+      body: r.body,
+      kind: r.kind,
+      aboutOn: r.about_on,
+      childId: r.student_id,
+      childName: r.child_name,
+      childMasked: r.child_masked,
+      closedFrom: r.until_on,
+    }));
+  },
+};
+
+// ─── Which child ────────────────────────────────────────────────────────────
+
+/** A name without case, punctuation or a trailing "'s": "Aarav's" and "aarav" are one. */
+const words = (name: string) =>
+  name
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/['’]s\b/gu, "")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim()
+    .split(" ")
+    .filter((w) => w.length > 0);
+
+type Found = { child: ParentChild } | { output: unknown; line: string };
+
+/**
+ * The child the model named among the parent's children here: by full name,
+ * or by the words of it the parent used ("Aarav", "Aarav Mehta"). With no
+ * name, the one child when they have one; otherwise Rahat is told to ask
+ * which, as it is when two children fit.
+ */
+export function findChild(children: readonly ParentChild[], asked: string | null): Found {
+  const names = children.map((c) => c.section ? `${c.name} (${c.section})` : c.name);
+  if (children.length === 0) return { output: { notFound: "This parent has no child at this school." }, line: "No child here" };
+  const said = asked === null ? [] : words(asked);
+  if (said.length === 0) {
+    if (children.length === 1) return { child: children[0] };
+    return { output: { whichChild: "Ask the parent which child they mean.", children: names }, line: "Which child?" };
+  }
+  const whole = said.join(" ");
+  const exact = children.filter((c) => words(c.name).join(" ") === whole);
+  if (exact.length === 1) return { child: exact[0] };
+  const fits = children.filter((c) => {
+    const own = words(c.name);
+    return said.every((w) => own.includes(w));
+  });
+  if (fits.length === 1) return { child: fits[0] };
+  if (fits.length > 1) return { output: { whichChild: `More than one of their children is called "${asked}". Ask which.`, children: names }, line: "Which child?" };
+  return { output: { notFound: `None of the parent's children at this school is called "${asked}".`, children: names }, line: "No such child" };
+}
+
+const CHILD = z.string().max(120).nullable().describe("The child's name as the parent said it; null when they have one child here");
+const DATE = z.iso.date().describe("A date, YYYY-MM-DD");
+
+/** Where on the parent's own pages each read is shown, said to the parent in words. */
+const ON_PAGE = {
+  register: (name: string) => `${name}'s page, under Attendance`,
+  results: (name: string) => `${name}'s page, under Results`,
+  remarks: (name: string) => `${name}'s page, under Remarks`,
+  documents: (name: string) => `${name}'s page, under Documents, where each one downloads`,
+  details: (name: string) => `${name}'s page, under Details`,
+  notices: "Notices, in the side menu; each notice's own page has its Done, I know or Reply",
+  calendar: "School calendar, in the side menu",
+  guide: "Welcome guide, in the side menu",
+  notes: "My memory, in the side menu",
+};
+
+// ─── The tools ──────────────────────────────────────────────────────────────
+
+/** The longest stretch of attendance one read covers: a school year. */
+export const ATTENDANCE_SPAN = 366;
+/** The most days away one read lists by date. */
+export const DAYS_AWAY_SHOWN = 60;
+/** The newest shared tests one read lists. */
+export const TESTS_SHOWN = 30;
+/** The newest notices one read lists. */
+export const NOTICES_SHOWN = 20;
+/** How much of a notice's or the guide's words one read hands back. */
+const TEXT_SHOWN = 1500;
+/** The longest stretch of the calendar one read covers: about two months. */
+export const CALENDAR_SPAN = 62;
+
+const cut = (text: string, n = TEXT_SHOWN) => (text.length <= n ? text : `${text.slice(0, n - 1).trimEnd()}…`);
+
+/**
+ * Whether a test's subject is the one the parent named, as parents name them:
+ * "maths" or "math" for Mathematics, "eng" for English, or the whole name.
+ */
+export function subjectFits(subject: string, asked: string): boolean {
+  const s = subject.trim().toLowerCase();
+  const a = asked.trim().toLowerCase();
+  if (a.length === 0) return true;
+  return s.includes(a) || a.includes(s) || (a.length >= 3 && s.startsWith(a.replace(/s$/, "")));
+}
+
+/** A notice's state for the family, and which of their presses it waits for, if any. */
+export function noticeState(n: FamilyNotice, today: string): { state: string; waitsFor: "Done" | "I know" | "Reply" | null } {
+  const copy = PARENT_NOTICE_COPY.page;
+  const withdrawnOn = n.withdrawnAt ? momentDay(n.withdrawnAt) : null;
+  if (withdrawnOn) return { state: `Withdrawn by ${n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
+  if (n.asksReply) {
+    if (n.reply) return { state: `Your family replied on ${momentDay(n.reply.at)}`, waitsFor: null };
+    if (repliesOpen(n, today)) return { state: `Waiting for your family's reply; replies close on ${dayInWords(n.repliesCloseOn!)}`, waitsFor: "Reply" };
+    return { state: n.repliesCloseOn ? `Replies closed on ${dayInWords(n.repliesCloseOn)}` : "Replies are closed", waitsFor: null };
+  }
+  if (n.level === "information") return { state: copy.levels.information, waitsFor: null };
+  if (n.doneAt) return { state: `${n.dueOn ? "Done" : "Seen"} on ${momentDay(n.doneAt)}`, waitsFor: null };
+  return needsFamily(n, today) ? { state: `Waiting for your family's ${n.dueOn ? "Done" : "I know"}`, waitsFor: n.dueOn ? "Done" : "I know" } : { state: copy.levels[n.level], waitsFor: null };
+}
+
+export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PARENT_READS): AnyRahatTool[] {
+  /** The child the model named, or the output that asks which. */
+  async function child(asked: string | null): Promise<Found> {
+    return findChild(await ctx.children(), asked);
+  }
+
+  const details: RahatTool<{ child: string | null }> = {
+    name: "child_details",
+    does: "read",
+    description:
+      "One of the parent's children's details as the school recorded them and the child's page shows them: admission number, date of birth, the father's and mother's names, and the Section this session.",
+    input: z.object({ child: CHILD }),
+    async run(input) {
+      const found = await child(input.child);
+      if (!("child" in found)) return found;
+      const c = found.child;
+      const facts = await reads.details(ctx.db, c.id);
+      if (!facts) return { output: { notFound: `${c.name}'s details are not open to this parent.` }, line: "Details not open" };
+      return {
+        output: {
+          child: c.name,
+          section: c.section ?? "No Section this session",
+          admissionNumber: facts.admissionNo ?? "Not recorded",
+          dateOfBirth: facts.dateOfBirth ? dayInWords(facts.dateOfBirth) : "Not recorded",
+          fatherName: facts.fatherName ?? "Not recorded",
+          motherName: facts.motherName ?? "Not recorded",
+          onTheirPage: ON_PAGE.details(c.name),
+        },
+        line: `${c.name}'s details`,
+      };
+    },
+  };
+
+  const attendance: RahatTool<{ child: string | null; from: string | null; to: string | null }> = {
+    name: "child_attendance",
+    does: "read",
+    description: `One of the parent's children's attendance, as their page's register shows it: one day ("Was Aarav in school today?") or a stretch of up to ${ATTENDANCE_SPAN} days, with the days in school, absent and on leave, and the dates away. Leave both dates null for the school year so far.`,
+    input: z.object({
+      child: CHILD,
+      from: DATE.nullable().describe("The first day, YYYY-MM-DD; null for the start of the school year"),
+      to: DATE.nullable().describe("The last day, YYYY-MM-DD; null for today"),
+    }),
+    async run(input) {
+      const found = await child(input.child);
+      if (!("child" in found)) return found;
+      const c = found.child;
+      const years = await reads.attendance(ctx.db, c.id);
+      const to = input.to ?? ctx.today;
+      let from = input.from;
+      if (from === null) {
+        // The school year so far: from the first mark of the newest year
+        // marked on or before the last day (each year's days come newest first).
+        const days = years.find((y) => y.days.some((d) => d.day <= to))?.days ?? [];
+        from = days.length > 0 ? days[days.length - 1].day : to;
+      }
+      if (to < from) return { output: { notRead: "The second date comes before the first." }, line: "Dates the wrong way round" };
+      if (daysBetween(from, to) + 1 > ATTENDANCE_SPAN) return { output: { notRead: `Ask for at most ${ATTENDANCE_SPAN} days at a time.` }, line: "Too many days" };
+
+      const days = years.flatMap((y) => y.days).filter((d) => d.day >= from && d.day <= to);
+      if (from === to) {
+        const mark = days[0]?.status ?? null;
+        return {
+          output: { child: c.name, date: dayInWords(from), mark: statusLabel(mark), ...(mark === null ? { note: "Not marked: a holiday, a day not reached yet, or one the teacher has not marked." } : {}), onTheirPage: ON_PAGE.register(c.name) },
+          line: `${c.name} on ${from}: ${statusLabel(mark)}`,
+        };
+      }
+      const count = (s: AttendanceDay["status"]) => days.filter((d) => d.status === s).length;
+      const away = days.filter((d) => d.status !== "present").sort((a, b) => a.day.localeCompare(b.day));
+      return {
+        output: {
+          child: c.name,
+          from: dayInWords(from),
+          to: dayInWords(to),
+          daysMarked: days.length,
+          inSchool: count("present"),
+          absent: count("absent"),
+          approvedLeave: count("approved_leave"),
+          medicalLeave: count("medical_leave"),
+          daysAway: away.slice(0, DAYS_AWAY_SHOWN).map((d) => ({ date: dayInWords(d.day), mark: statusLabel(d.status) })),
+          ...(away.length > DAYS_AWAY_SHOWN ? { note: `Only the first ${DAYS_AWAY_SHOWN} days away are listed.` } : {}),
+          onTheirPage: ON_PAGE.register(c.name),
+        },
+        line: `${c.name}: ${days.length} days marked, ${away.length} away`,
+      };
+    },
+  };
+
+  const results: RahatTool<{ child: string | null; subject: string | null }> = {
+    name: "child_results",
+    does: "read",
+    description: `One of the parent's children's results: every test the school has shared with the family, the newest first (at most ${TESTS_SHOWN}), with the mark out of the full marks, the class average once five children have a mark, the subject and the day. Name a subject to read only its tests.`,
+    input: z.object({ child: CHILD, subject: z.string().max(80).nullable().describe("A subject, such as Mathematics; null for every subject") }),
+    async run(input) {
+      const found = await child(input.child);
+      if (!("child" in found)) return found;
+      const c = found.child;
+      const all = await reads.results(ctx.db, c.id);
+      if (all.length === 0) {
+        return { output: { child: c.name, tests: [], note: `The school has not shared any of ${c.name}'s results yet. Each test reaches the family once the teacher shares it.` }, line: "Nothing shared yet" };
+      }
+      const subjects = [...new Set(all.map((t) => t.subject))].sort();
+      const tests = input.subject ? all.filter((t) => subjectFits(t.subject, input.subject!)) : all;
+      if (tests.length === 0) return { output: { child: c.name, notFound: `No shared test of ${c.name}'s in "${input.subject}".`, subjects }, line: "No such subject" };
+      return {
+        output: {
+          child: c.name,
+          shared: tests.length,
+          tests: tests.slice(0, TESTS_SHOWN).map((t) => ({
+            test: t.name,
+            subject: t.subject,
+            ...(t.component ? { part: t.component } : {}),
+            on: t.conductedOn ? dayInWords(t.conductedOn) : null,
+            mark: t.absent || t.obtainedMarks === null ? "Absent" : `${formatMarks(t.obtainedMarks)} out of ${formatMarks(t.maxMarks)} (${percentOf(t.obtainedMarks, t.maxMarks)}%)`,
+            classAverage: t.classAverage === null ? "Shown once five children have a mark" : `${formatMarks(t.classAverage)} out of ${formatMarks(t.maxMarks)}`,
+            session: t.session,
+            ...(t.term ? { term: t.term } : {}),
+            ...(t.correctedAt ? { corrected: `The teacher corrected this mark on ${momentDay(t.correctedAt)}` } : {}),
+          })),
+          ...(tests.length > TESTS_SHOWN ? { note: `Only the newest ${TESTS_SHOWN} are listed.` } : {}),
+          subjects,
+          onTheirPage: ON_PAGE.results(c.name),
+        },
+        line: `${c.name}: ${tests.length} shared ${tests.length === 1 ? "test" : "tests"}`,
+      };
+    },
+  };
+
+  const remarks: RahatTool<{ child: string | null }> = {
+    name: "child_remarks",
+    does: "read",
+    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name.",
+    input: z.object({ child: CHILD }),
+    async run(input) {
+      const found = await child(input.child);
+      if (!("child" in found)) return found;
+      const c = found.child;
+      const meetings = await reads.remarks(ctx.db, c.id);
+      if (meetings.length === 0) {
+        return { output: { child: c.name, meetings: [], note: `No remarks about ${c.name} have been shared yet. The Class teacher shares them after a parent-teacher meeting.` }, line: "Nothing shared yet" };
+      }
+      return {
+        output: {
+          child: c.name,
+          meetings: meetings.map((m) => ({
+            sharedOn: momentDay(m.sharedAt),
+            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, words: cut(r.body) })),
+          })),
+          onTheirPage: ON_PAGE.remarks(c.name),
+        },
+        line: `${c.name}: ${meetings.length} ${meetings.length === 1 ? "meeting's" : "meetings'"} remarks`,
+      };
+    },
+  };
+
+  const documents: RahatTool<{ child: string | null }> = {
+    name: "child_documents",
+    does: "read",
+    description: "One of the parent's children's documents the school issued and showed the family (report cards, certificates, letters), the newest first, each with its number and the day it was issued; a corrected one says which copy replaced it.",
+    input: z.object({ child: CHILD }),
+    async run(input) {
+      const found = await child(input.child);
+      if (!("child" in found)) return found;
+      const c = found.child;
+      const docs = await reads.documents(ctx.db, c.id);
+      if (docs.length === 0) {
+        return { output: { child: c.name, documents: [], note: `The school has not shown the family any of ${c.name}'s documents yet.` }, line: "Nothing shown yet" };
+      }
+      return {
+        output: {
+          child: c.name,
+          documents: docs.map((d) => ({
+            title: d.title,
+            number: d.number,
+            issuedOn: dayInWords(d.issuedOn),
+            ...(d.term ? { term: d.term } : {}),
+            ...(d.replacedBy ? { replacedBy: d.replacedBy } : {}),
+            ...(d.replaces ? { corrects: d.replaces } : {}),
+          })),
+          onTheirPage: ON_PAGE.documents(c.name),
+        },
+        line: `${c.name}: ${docs.length} ${docs.length === 1 ? "document" : "documents"}`,
+      };
+    },
+  };
+
+  const notices: RahatTool<{ child: string | null; waiting: boolean }> = {
+    name: "family_notices",
+    does: "read",
+    description: `The notices from the school that reached the parent's children here, the newest first (at most ${NOTICES_SHOWN}): each one's title, words, sender, deadline, whether it is urgent, and whether it waits for the family's Done, I know or reply, which only the parent presses, on the notice's own page. With waiting true, only those still waiting for the family, however old.`,
+    input: z.object({
+      child: CHILD.describe("A child's name to read only their notices; null for every child here"),
+      waiting: z.boolean().describe("True for only the notices still waiting for the family"),
+    }),
+    async run(input) {
+      const kids = await ctx.children();
+      let only: ParentChild | null = null;
+      if (input.child !== null && input.child.trim().length > 0) {
+        const found = findChild(kids, input.child);
+        if (!("child" in found)) return found;
+        only = found.child;
+      }
+      const all = (await reads.notices(ctx.db, ctx.schoolId, kids)).filter((n) => !only || n.children.some((k) => k.id === only.id));
+      const chosen = input.waiting ? all.filter((n) => needsFamily(n, ctx.today)) : all;
+      const shown = chosen.slice(0, NOTICES_SHOWN).map((n) => {
+        const { state, waitsFor } = noticeState(n, ctx.today);
+        return {
+          title: n.title,
+          words: n.body === null ? null : cut(n.body),
+          from: n.senderName,
+          to: n.audienceLabel,
+          for: n.children.map((k) => k.name),
+          sentOn: momentDay(n.sentAt),
+          ...(n.dueOn ? { deadline: dayInWords(n.dueOn) } : {}),
+          urgent: n.level === "urgent",
+          state,
+          ...(waitsFor ? { theirPress: `${waitsFor}, on the notice's own page under Notices` } : {}),
+        };
+      });
+      return {
+        output: {
+          notices: shown,
+          ...(chosen.length > NOTICES_SHOWN ? { note: `Only the newest ${NOTICES_SHOWN} are listed.` } : {}),
+          ...(chosen.length === 0 ? { note: input.waiting ? "Nothing is waiting for the family." : "No notice has reached the family here yet." } : {}),
+          onTheirPage: ON_PAGE.notices,
+        },
+        line: `${chosen.length} ${input.waiting ? "waiting " : ""}${chosen.length === 1 ? "notice" : "notices"}`,
+      };
+    },
+  };
+
+  const calendar: RahatTool<{ from: string; to: string }> = {
+    name: "family_calendar",
+    does: "read",
+    description: `The school calendar for the parent's children here between two dates, at most ${CALENDAR_SPAN} days apart: holidays and breaks, exam weeks, PTMs and events, with which child each is for, and the days the school is closed for them, with why. Sundays are closed and not listed.`,
+    input: z.object({ from: DATE, to: DATE }),
+    async run({ from, to }) {
+      if (to < from) return { output: { notRead: "The second date comes before the first." }, line: "Dates the wrong way round" };
+      if (daysBetween(from, to) > CALENDAR_SPAN) return { output: { notRead: `Ask for at most ${CALENDAR_SPAN} days at a time.` }, line: "Too many days" };
+      const kids = await ctx.children();
+      const places = await Promise.all(kids.map((k) => reads.places(ctx.db, k.id)));
+
+      const entries = new Map<string, { kind: string; name: string; from: string; to: string; for: string[] }>();
+      kids.forEach((k, i) => {
+        for (const place of places[i]) {
+          for (const d of place.calendar.days) {
+            if (d.endsOn < from || d.startsOn > to || d.endsOn < place.from || d.startsOn > place.to) continue;
+            const known = entries.get(d.id);
+            if (known) {
+              if (!known.for.includes(k.name)) known.for.push(k.name);
+            } else entries.set(d.id, { kind: KIND_LABEL[d.kind], name: d.name, from: d.startsOn, to: d.endsOn, for: [k.name] });
+          }
+        }
+      });
+
+      const closed: { date: string; why: string; for: string[] }[] = [];
+      let unknown = false;
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        const here = new Map<string, string[]>();
+        kids.forEach((k, i) => {
+          if (!placeOn(places[i], d)) return;
+          const answer = childDay(places[i], d)!;
+          if (answer.why === "no_calendar") unknown = true;
+          const why = closedWhy(answer);
+          if (why && answer.why !== "sunday") here.set(why, [...(here.get(why) ?? []), k.name]);
+        });
+        for (const [why, names] of here) closed.push({ date: dayInWords(d), why, for: names });
+      }
+      const listed = [...entries.values()]
+        .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name))
+        .map((e) => ({ ...e, from: dayInWords(e.from), to: dayInWords(e.to) }));
+      return {
+        output: {
+          from: dayInWords(from),
+          to: dayInWords(to),
+          entries: listed,
+          closedDays: closed,
+          ...(unknown ? { note: "The school has no calendar for some of these dates, so only Sundays are known to be closed then." } : {}),
+          onTheirPage: ON_PAGE.calendar,
+        },
+        line: `${listed.length} on the calendar, ${closed.length} closed`,
+      };
+    },
+  };
+
+  const guide: RahatTool<Record<string, never>> = {
+    name: "welcome_guide",
+    does: "read",
+    description: "The school's welcome guide for families: school timings, the first day, the uniform and whom to contact; and for each of the parent's children here, their Class, Section and Class teacher, and whether the book list is on the Welcome guide page.",
+    input: z.object({}),
+    async run() {
+      const [kids, facts] = await Promise.all([ctx.children(), reads.guide(ctx.db, ctx.schoolId)]);
+      const name = new Map(kids.map((k) => [k.id, k.name]));
+      const children = (facts?.children ?? [])
+        .filter((c) => name.has(c.id))
+        .map((c) => ({
+          child: name.get(c.id)!,
+          class: c.className ?? "Not placed this session",
+          section: c.section ?? "Not placed this session",
+          classTeacher: c.classTeacher ?? "Not named yet",
+          bookList: c.bookList ? "On the Welcome guide page" : "Not uploaded yet",
+        }));
+      if (!facts?.text) return { output: { guide: null, note: "The school has not written its welcome guide yet.", children, onTheirPage: ON_PAGE.guide }, line: "No guide yet" };
+      const { timings, firstDay, uniform, contacts, updatedAt } = facts.text;
+      return {
+        output: {
+          guide: { timings: cut(timings), firstDay: cut(firstDay), uniform: cut(uniform), contacts: cut(contacts), updatedOn: momentDay(updatedAt) },
+          children,
+          onTheirPage: ON_PAGE.guide,
+        },
+        line: "The welcome guide",
+      };
+    },
+  };
+
+  const notes: RahatTool<{ child: string | null }> = {
+    name: "my_notes",
+    does: "read",
+    description: "The parent's own diary at this school, which only they read (My memory): their notes, about one of their children or none, and their preferences, the newest first, with the day each is about and whether it is no longer true.",
+    input: z.object({ child: CHILD.describe("A child's name to read only the notes about them; null for every note") }),
+    async run(input) {
+      let only: ParentChild | null = null;
+      if (input.child !== null && input.child.trim().length > 0) {
+        const found = await child(input.child);
+        if (!("child" in found)) return found;
+        only = found.child;
+      }
+      const rows = (await reads.notes(ctx.db, ctx.schoolId)).filter((r) => !only || r.childId === only.id);
+      return {
+        output: {
+          notes: rows.map((r) => ({
+            words: cut(r.body),
+            kind: r.kind === "preference" ? "A preference" : "A note",
+            about: r.childMasked ? "A child no longer linked to the parent" : (r.childName ?? "No child"),
+            aboutOn: dayInWords(r.aboutOn),
+            ...(r.closedFrom ? { noLongerTrueFrom: dayInWords(r.closedFrom) } : {}),
+          })),
+          ...(rows.length === 0 ? { note: "Nothing noted yet." } : {}),
+          onTheirPage: ON_PAGE.notes,
+        },
+        line: `${rows.length} ${rows.length === 1 ? "note" : "notes"}`,
+      };
+    },
+  };
+
+  return [details, attendance, calendar, documents, notices, guide, notes, remarks, results].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}

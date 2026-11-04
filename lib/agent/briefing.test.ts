@@ -85,6 +85,8 @@ describe("what Rahat is told at the start of a question", () => {
     expect(RAHAT_RULES).toMatch(/say nothing about approving or saving/);
     expect(RAHAT_RULES).toMatch(/Never tell the person what you are about to look up/);
     expect(RAHAT_RULES).toMatch(/never guess/);
+    // #564: a second look reads the same records, so Rahat never offers one.
+    expect(RAHAT_RULES).toMatch(/never offer to look again/);
     expect(RAHAT_RULES).toMatch(/4 November 2026/);
   });
 });
@@ -126,6 +128,7 @@ describe("what Rahat is told when a parent asks", () => {
     expect(students).not.toContain("s-kabir");
     expect(JSON.stringify(db.callsFor("guardians"))).toContain("u-neha");
     expect(PARENT_RULES).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
+    expect(PARENT_RULES).toMatch(/say the school has not shared any yet, never that there are none/);
   });
 
   it("refuses a school where the parent has no child, rather than a briefing about nobody", async () => {
