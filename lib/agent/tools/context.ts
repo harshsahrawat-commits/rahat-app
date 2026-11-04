@@ -1,0 +1,66 @@
+/**
+ * What a member of staff's tools are handed for one question: the person's
+ * own sign-in (so the database decides what each read returns, exactly as
+ * for their screens), the school from the address, today in India, and this
+ * session's Sections, read once and shared by the tools that name one.
+ *
+ * The model names a Section by the label the briefing gave it ("4-A",
+ * "Nursery"); findSection matches it whatever its spacing, dash or case.
+ */
+
+import { sectionLabel } from "@/lib/school/labels";
+import { readData } from "@/lib/supabase/read-guard";
+import type { createClient } from "@/lib/supabase/server";
+
+export type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
+
+export type SectionRef = { id: string; label: string };
+
+export type StaffToolContext = {
+  db: ServerSupabase;
+  schoolId: string;
+  /** Today in India, YYYY-MM-DD. */
+  today: string;
+  /** This session's Sections, read on first use and kept for the question. */
+  sections(): Promise<SectionRef[]>;
+};
+
+export function staffToolContext(db: ServerSupabase, schoolId: string, today: string): StaffToolContext {
+  let read: Promise<SectionRef[]> | null = null;
+  return { db, schoolId, today, sections: () => (read ??= readSessionSections(db, schoolId)) };
+}
+
+/** This session's Sections with their labels, as the briefing names them; none without a session. */
+export async function readSessionSections(db: ServerSupabase, schoolId: string): Promise<SectionRef[]> {
+  const school = readData(await db.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle());
+  const sessionId = school?.current_session_id ?? null;
+  if (!sessionId) return [];
+  const rows = readData(await db.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).eq("session_id", sessionId)) ?? [];
+  return rows
+    .filter((s) => s.class_levels)
+    .map((s) => ({ id: s.id, label: sectionLabel({ name: s.class_levels!.name, shortName: s.class_levels!.short_name }, s.name) }));
+}
+
+/**
+ * A label without its spacing, dashes or case: "4 a", "4-A" and "4A" are one.
+ * Letters and numbers of any script stay, with their vowel signs, so a school
+ * whose Sections are "4-अ" and "4-ब" keeps them apart (sections_name_check
+ * allows any name).
+ */
+const squash = (label: string) => label.normalize("NFC").toUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
+/** The Section the model named, or null when none (or more than one) is called that. */
+export function findSection(sections: readonly SectionRef[], asked: string): SectionRef | null {
+  const key = squash(asked);
+  if (key.length === 0) return null;
+  const found = sections.filter((s) => squash(s.label) === key);
+  return found.length === 1 ? found[0] : null;
+}
+
+/** What a tool hands back when the model names a Section the school does not have: the ones it does. */
+export function noSuchSection(sections: readonly SectionRef[], asked: string) {
+  return {
+    output: { notFound: `No Section called "${asked}" this session.`, sections: sections.map((s) => s.label) },
+    line: "No such Section",
+  };
+}

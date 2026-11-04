@@ -9,8 +9,11 @@
  * person may see. The records are written with the service role, which
  * only Rahat's server holds. The router asks JEV, when its key is set, with a
  * short wait (router.ts); without it every question falls back to Sonnet.
+ * The tools are the registry's for staff (tools/index.ts), each run under
+ * the same sign-in, for today in India.
  */
 
+import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
 import { adapterFor } from "./adapters";
@@ -18,10 +21,11 @@ import { staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import type { Asker, SocketDeps } from "./socket";
+import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 
 export async function staffAsker(
   slug: string,
-): Promise<{ ok: true; asker: Asker; deps: SocketDeps } | { ok: false; refusal: StaffRefusal }> {
+): Promise<{ ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[] } | { ok: false; refusal: StaffRefusal }> {
   const found = await staffForAction(slug);
   if (!found.ok) return found;
   const { actor } = found;
@@ -39,5 +43,6 @@ export async function staffAsker(
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
     },
+    tools: staffTools(staffToolContext(actor.supabase, actor.schoolId, todayInIndia())),
   };
 }

@@ -1,7 +1,6 @@
 /**
- * What a Rahat tool is, as the loop sees it. The registry of real tools, one
- * file per flow under lib/agent/tools/, comes with pull request 4 of the
- * Rahat bar; this is the shape they fill.
+ * What a Rahat tool is, as the loop sees it: the shape every tool in the
+ * registry (./index.ts, one file per flow beside it) fills.
  *
  * A tool calls the same operation a screen calls, inside the person's own
  * visit and under their sign-in (docs/ai-execution-rules.md, "Give agents
