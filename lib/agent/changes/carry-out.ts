@@ -26,8 +26,8 @@ import { MARKS_TOOL } from "./marks";
 import { marksRuntime } from "./marks-run";
 import { NOTICE_TOOL } from "./notices";
 import { noticeRuntime } from "./notices-run";
-import { MOVE_TOOL, SIGN_IN_TOOL, TEST_RESULT_TOOL } from "./office";
-import { moveRuntime, signInRuntime, testResultRuntime } from "./office-run";
+import { ACCEPT_TOOL, MOVE_TOOL, SIGN_IN_TOOL, TEST_RESULT_TOOL } from "./office";
+import { acceptRuntime, moveRuntime, signInRuntime, testResultRuntime } from "./office-run";
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 
@@ -130,5 +130,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === MOVE_TOOL) return moveRuntime();
   if (tool === TEST_RESULT_TOOL) return testResultRuntime();
   if (tool === SIGN_IN_TOOL) return signInRuntime();
+  if (tool === ACCEPT_TOOL) return acceptRuntime();
   return null;
 }

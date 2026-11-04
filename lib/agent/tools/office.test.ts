@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ParentOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { CARD_WAITING } from "../cards";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
-import { applicationsNamed, classNamed, officeTools, type ApplicationDetail, type OfficeApplication, type OfficeClass, type OfficeReads } from "./office";
+import { applicationsNamed, classNamed, officeTools, type AcceptContext, type ApplicationDetail, type OfficeApplication, type OfficeClass, type OfficeReads } from "./office";
 import type { AnyRahatTool } from "./shape";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -30,6 +30,7 @@ const app = (n: number, over: Partial<OfficeApplication>): OfficeApplication => 
   classId: uid(8),
   className: "Class VIII",
   standardLevel: 8,
+  sessionId: uid(26),
   session: "2026-27",
   submittedAt: "2026-11-02T05:00:00Z",
   ageOutsideRule: false,
@@ -74,12 +75,30 @@ const parent = (n: number, over: Partial<ParentOnRecord>): ParentOnRecord => ({
   ...over,
 });
 
+const SEC_8A = uid(81);
+const SEC_8B = uid(82);
+const ACCEPTING: AcceptContext = {
+  entryLevel: false,
+  people: [
+    { id: uid(301), name: "Ritika Kapoor", email: "ritika.kapoor@example.test", forSignIn: true },
+    { id: uid(302), name: "Sameer Kapoor", email: null, forSignIn: false },
+  ],
+  known: [],
+  sections: [
+    { id: SEC_8A, label: "8-A", capacity: 35, children: 31, nextRoll: "32" },
+    { id: SEC_8B, label: "8-B", capacity: 35, children: 34, nextRoll: "35" },
+  ],
+  suggestedAdmissionNo: "2026/015",
+};
+
 function officeReads(over: Partial<OfficeReads> = {}) {
   return {
     classes: vi.fn(async () => CLASSES),
     applications: vi.fn(async () => [ANIKA, VIHAAN, ANAYA, KABIR]),
     detail: vi.fn(async () => DETAIL),
     children: vi.fn(async () => ({ children: [{ id: uid(1), name: "Aarav Test", admissionNo: "DEV-001", where: "4-A" }], more: false })),
+    acceptContext: vi.fn(async () => ACCEPTING),
+    sameChildren: vi.fn(async () => []),
     parents: vi.fn(async () => [parent(1, {}), parent(2, { name: "Vikram Test", relation: "father", email: null, isPrimary: false, signsIn: true, signInEmail: "vikram@example.test", state: "confirmed", at: "2026-10-01" })]),
     ...over,
   } satisfies OfficeReads;
@@ -109,8 +128,11 @@ describe("finding an application and a Class", () => {
 describe("the office's reads", () => {
   it("say plainly to a teacher that applications are not their work, and read nothing", async () => {
     const reads = officeReads();
-    for (const name of ["applications", "application", "parent_sign_ins", "move_application", "record_test_result", "give_parent_sign_in"]) {
-      const done = await tool(name, reads, TEACHER).run({ status: null, className: null, search: null, application: "Anaya", child: "Aarav", parent: "mother", email: null, to: "under_review", note: null, result: "Pass" }, undefined);
+    for (const name of ["applications", "application", "parent_sign_ins", "move_application", "record_test_result", "give_parent_sign_in", "accept_application"]) {
+      const done = await tool(name, reads, TEACHER).run(
+        { status: null, className: null, search: null, application: "Anaya", child: "Aarav", parent: "mother", email: null, to: "under_review", note: null, result: "Pass", section: null, notPlacedYet: false, admissionNo: null, admittedOn: null, notTheSameChild: false },
+        undefined,
+      );
       expect(done.output, name).toEqual({ notForThisPerson: expect.stringContaining("staff who admit children") });
       expect(done.card, name).toBeUndefined();
     }
@@ -247,5 +269,75 @@ describe("give_parent_sign_in", () => {
     ).run({ child: "Aarav", parent: "mother", email: null }, undefined);
     expect(two.output).toEqual({ several: expect.stringContaining("Ask the person which"), children: ["Aarav Test, 4-A, admission no. DEV-001", "Aarav Singh, 6-B, admission no. DEV-009"] });
     expect(two.card).toBeUndefined();
+  });
+});
+
+describe("accept_application", () => {
+  const ASK = { application: "Anaya", section: null, notPlacedYet: false, admissionNo: null, admittedOn: null, notTheSameChild: false };
+
+  it("proposes the Section with the most free seats, the next admission and roll numbers and today, and cannot be undone", async () => {
+    const reads = officeReads();
+    const done = await tool("accept_application", reads).run(ASK, undefined);
+    expect(done.card).toEqual({
+      tool: "accept_application",
+      title: "Accept Anaya Kapoor and admit",
+      cannotUndo: true,
+      proposal: {
+        applicationId: uid(101),
+        reference: "ADM-5EED-0001",
+        from: "submitted",
+        fullName: "Anaya Kapoor",
+        dateOfBirth: "2013-04-11",
+        classLevelId: uid(8),
+        className: "Class VIII",
+        session: "2026-27",
+        sectionId: SEC_8A,
+        sections: [
+          { id: SEC_8A, label: "8-A", seats: "31 of 35" },
+          { id: SEC_8B, label: "8-B", seats: "34 of 35" },
+        ],
+        admissionNo: "2026/015",
+        rollNo: "32",
+        admittedOn: "2026-11-04",
+        links: [],
+        differentFrom: [],
+        signIn: { name: "Ritika Kapoor", email: "ritika.kapoor@example.test", joins: false },
+      },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, application: "Anaya Kapoor (ADM-5EED-0001)", into: "8-A", admissionNo: "2026/015" });
+    expect(reads.sameChildren).toHaveBeenCalledWith(expect.anything(), "Anaya Kapoor", "2013-04-11", "2026/015");
+  });
+
+  it("takes the Section, number and day the person gave, or no Section, and links a parent the school already has", async () => {
+    const known = officeReads({
+      acceptContext: vi.fn(async () => ({ ...ACCEPTING, known: [{ personId: uid(301), guardianId: uid(401), name: "Ritika Kapoor", by: "email" as const, signsIn: true, children: [] }] })),
+    });
+    const named = await tool("accept_application", known).run({ ...ASK, section: "8 b", admissionNo: "2026/020", admittedOn: "2026-11-06" }, undefined);
+    expect(named.card?.proposal).toMatchObject({ sectionId: SEC_8B, rollNo: "35", admissionNo: "2026/020", admittedOn: "2026-11-06", links: [{ personId: uid(301), guardianId: uid(401), name: "Ritika Kapoor" }], signIn: { joins: true } });
+    const later = await tool("accept_application").run({ ...ASK, notPlacedYet: true }, undefined);
+    expect(later.card?.proposal).toMatchObject({ sectionId: null, rollNo: null });
+    const none = await tool("accept_application").run({ ...ASK, section: "8-C" }, undefined);
+    expect(none.output).toEqual({ notProposed: 'Class VIII has no Section called "8-C" in 2026-27.', sections: ["8-A", "8-B"] });
+  });
+
+  it("asks first when a child with the same name and date of birth is on the register, and refuses a number another child has", async () => {
+    const twin = officeReads({ sameChildren: vi.fn(async () => [{ id: uid(500), name: "Anaya Kapoor", admissionNo: "2025/002", place: "7-A", sameNumber: false }]) });
+    const asked = await tool("accept_application", twin).run(ASK, undefined);
+    expect(asked.output).toEqual({ notProposed: expect.stringContaining("Ask the person whether this is a different child"), children: ["Anaya Kapoor, 7-A, admission no. 2025/002"] });
+    expect(asked.card).toBeUndefined();
+    const told = await tool("accept_application", twin).run({ ...ASK, notTheSameChild: true }, undefined);
+    expect(told.card?.proposal).toMatchObject({ differentFrom: [{ id: uid(500), name: "Anaya Kapoor", place: "7-A" }] });
+    const taken = officeReads({ sameChildren: vi.fn(async () => [{ id: uid(501), name: "Riya Sharma", admissionNo: "2026/015", place: "3-A", sameNumber: true }]) });
+    const refused = await tool("accept_application", taken).run(ASK, undefined);
+    expect(refused.output).toEqual({ notProposed: expect.stringMatching(/^Admission number 2026\/015 is already Riya Sharma's/) });
+  });
+
+  it("refuses an application already accepted, one to reopen first, and an entry-level child", async () => {
+    const done = officeReads({ applications: vi.fn(async () => [{ ...ANAYA, status: "accepted" as const }]) });
+    expect((await tool("accept_application", done).run(ASK, undefined)).output).toEqual({ notProposed: "Anaya Kapoor has already been admitted from this application." });
+    const declined = officeReads({ applications: vi.fn(async () => [{ ...ANAYA, status: "declined" as const }]) });
+    expect((await tool("accept_application", declined).run(ASK, undefined)).output).toEqual({ notProposed: "Anaya Kapoor's application is declined. To accept it, reopen it first." });
+    const entry = officeReads({ acceptContext: vi.fn(async () => ({ ...ACCEPTING, entryLevel: true })) });
+    expect((await tool("accept_application", entry).run(ASK, undefined)).output).toEqual({ notProposed: expect.stringContaining("admitted from the lists") });
   });
 });

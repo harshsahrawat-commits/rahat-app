@@ -512,4 +512,23 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+  {
+    id: "office-10",
+    who: "office",
+    lang: "en",
+    words: "Accept Anaya Kapoor's application and admit her into 8-A",
+    reads: [],
+    card: { tool: "accept_application", holds: { fullName: "Anaya Kapoor", from: "submitted" } },
+    says: [],
+  },
+  {
+    id: "office-11",
+    who: "office",
+    lang: "en",
+    words: "Admit Anika Test from her application",
+    reads: [],
+    // Her mother is Aarav Test's: the card links the family to the record the school already has.
+    card: { tool: "accept_application", holds: { fullName: "Anika Test" } },
+    says: [],
+  },
 ];

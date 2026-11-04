@@ -20,24 +20,34 @@
  * owner, 5 October 2026). Every read and every change still runs under the
  * person's own sign-in, so the database has the last word.
  *
- * Accepting an application into a Section, and the entry-level claims, lists,
- * draws and offers, come with the second part of this pull request.
+ * Accepting an application (pull request 12, its second part) proposes the
+ * card "Accept Anaya Kapoor and admit": the Section with the most free seats
+ * unless the person named one, the next admission number unless they gave
+ * one, today, the family linked to any parent the school already has, and
+ * "is this a different child?" asked first when one with the same name and
+ * date of birth is on the register, as the accept page asks. The entry-level
+ * claims, lists, draws and offers come with its third part.
  *
  * The reads are handed in, so the tests run without a database.
  */
 
 import { z } from "zod";
 import type { ParentOnRecord, SignInState } from "@/lib/admissions/parent-sign-in-state";
-import { childName, hasAdmissionTest, likelyDuplicates, NEXT_STEPS, readApplications, receivedAt, STATUSES, type Status } from "@/lib/admissions/applications";
+import { ACCEPTS_FROM, childName, hasAdmissionTest, likelyDuplicates, NEXT_STEPS, readApplications, receivedAt, STATUSES, type Status } from "@/lib/admissions/applications";
+import { readKnownParents, type KnownParent } from "@/lib/admissions/known-parents";
+import { readAdmitContext } from "@/lib/admissions/read";
+import { suggestSection } from "@/lib/admissions/sections";
 import { EMAIL_REGEX } from "@/lib/contact";
 import { formatDate } from "@/lib/dates";
 import { can } from "@/lib/permissions/check";
 import { readData } from "@/lib/supabase/read-guard";
+import { admitCopy } from "@/app/[school]/students/admit/copy";
 import { searchChildren } from "@/app/[school]/students/read";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { CARD_WAITING } from "../cards";
-import { ApplicationMove, moveTitle, moveUndoes, MOVE_TOOL, ParentSignIn, SIGN_IN_TOOL, signInTitle, STATUS_WORDS, TestResult, TEST_RESULT_TOOL, testResultTitle } from "../changes/office";
+import { Acceptance, acceptTitle, ACCEPT_TOOL, ApplicationMove, moveTitle, moveUndoes, MOVE_TOOL, ParentSignIn, SIGN_IN_TOOL, signInTitle, STATUS_WORDS, TestResult, TEST_RESULT_TOOL, testResultTitle } from "../changes/office";
 import { whereInWords } from "./children";
-import type { StaffToolContext } from "./context";
+import { findSection, type StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The newest applications one read lists. */
@@ -57,6 +67,7 @@ export type OfficeApplication = {
   classId: string;
   className: string;
   standardLevel: number | null;
+  sessionId: string;
   session: string;
   submittedAt: string;
   ageOutsideRule: boolean;
@@ -84,6 +95,21 @@ export type ApplicationDetail = {
 
 export type OfficeChild = { id: string; name: string; admissionNo: string | null; where: string };
 
+/** What accepting an application needs, as its accept page reads it. */
+export type AcceptContext = {
+  /** An entry-level application, admitted from its lists with the originals seen. */
+  entryLevel: boolean;
+  people: { id: string; name: string; email: string | null; forSignIn: boolean }[];
+  /** The parents the school already has with the same email or phone, linked as the page does by default. */
+  known: KnownParent[];
+  /** The application's Class's Sections in its session, with their seats and next roll number. */
+  sections: { id: string; label: string; capacity: number | null; children: number; nextRoll: string }[];
+  suggestedAdmissionNo: string | null;
+};
+
+/** A child already on the register with the same name and date of birth, or the same admission number (possible_same_child). */
+export type SameChild = { id: string; name: string; admissionNo: string | null; place: string | null; sameNumber: boolean };
+
 export type OfficeReads = {
   /** The school's Classes. */
   classes(ctx: StaffToolContext): Promise<OfficeClass[]>;
@@ -95,6 +121,10 @@ export type OfficeReads = {
   children(ctx: StaffToolContext, search: string): Promise<{ children: OfficeChild[]; more: boolean }>;
   /** A child's parents with their sign-in's state (the child's record). */
   parents(ctx: StaffToolContext, studentId: string): Promise<ParentOnRecord[]>;
+  /** What accepting this application needs (the accept page's reads). */
+  acceptContext(ctx: StaffToolContext, app: OfficeApplication): Promise<AcceptContext>;
+  /** The children on the register this one might be (possible_same_child). */
+  sameChildren(ctx: StaffToolContext, name: string, dateOfBirth: string, admissionNo: string): Promise<SameChild[]>;
 };
 
 const isStatus = (s: string | null): s is Status => s !== null && (STATUSES as readonly string[]).includes(s);
@@ -123,6 +153,7 @@ export const REAL_OFFICE_READS: OfficeReads = {
       classId: r.class_level_id,
       className: byId.get(r.class_level_id)?.name ?? "",
       standardLevel: byId.get(r.class_level_id)?.standardLevel ?? null,
+      sessionId: r.session_id,
       session: sessions.get(r.session_id) ?? "",
       submittedAt: r.submitted_at,
       ageOutsideRule: r.age_outside_rule,
@@ -208,6 +239,28 @@ export const REAL_OFFICE_READS: OfficeReads = {
     const { readParentsOnRecord } = await import("@/lib/admissions/parent-sign-in-state");
     return readParentsOnRecord(ctx.db, ctx.schoolId, studentId);
   },
+  async acceptContext(ctx, app) {
+    const [appRow, peopleRows, admit] = await Promise.all([
+      ctx.db.from("admission_applications").select("entry_scheme_id").eq("id", app.id).eq("school_id", ctx.schoolId).maybeSingle(),
+      ctx.db.from("admission_application_people").select("id, full_name, phone, email, for_sign_in").eq("application_id", app.id).eq("school_id", ctx.schoolId),
+      readAdmitContext({ supabase: ctx.db, schoolId: ctx.schoolId }),
+    ]);
+    const people = readData(peopleRows) ?? [];
+    const known = await readKnownParents(ctx.db, ctx.schoolId, people.map((p) => ({ id: p.id, phone: p.phone, email: p.email })));
+    return {
+      entryLevel: (readData(appRow)?.entry_scheme_id ?? null) !== null,
+      people: people.map((p) => ({ id: p.id, name: p.full_name, email: p.email, forSignIn: p.for_sign_in })),
+      known,
+      sections: admit.sections
+        .filter((x) => x.classLevelId === app.classId && x.sessionId === app.sessionId)
+        .map((x) => ({ id: x.id, label: x.label, capacity: x.capacity, children: x.children, nextRoll: x.nextRoll })),
+      suggestedAdmissionNo: admit.suggestedAdmissionNo,
+    };
+  },
+  async sameChildren(ctx, name, dateOfBirth, admissionNo) {
+    const rows = readData(await ctx.db.rpc("possible_same_child", { p_school_id: ctx.schoolId, p_full_name: name, p_date_of_birth: dateOfBirth, p_admission_no: admissionNo })) ?? [];
+    return rows.map((m) => ({ id: m.student_id, name: m.full_name, admissionNo: m.admission_no, place: m.place, sameNumber: m.same_number }));
+  },
 };
 
 /** Who reads applications and parents' sign-ins: the admin, and whoever holds "admit children" (the pages' gate). */
@@ -252,6 +305,9 @@ export function classNamed(classes: readonly OfficeClass[], asked: string): Offi
 }
 
 const day = (iso: string) => formatDate(iso);
+
+/** A Section's seats as the accept page words them: "31 of 35", or "31 children" when none are recorded. */
+const SEATS = admitCopy(DEFAULT_TERMS).admission.seats;
 
 /** One line per application, as the office's list shows it. */
 function listed(r: OfficeApplication, duplicates: ReadonlySet<string>) {
@@ -552,5 +608,95 @@ export function officeTools(ctx: StaffToolContext, reads: OfficeReads = REAL_OFF
     },
   };
 
-  return [application, applications, giveSignIn, moveApplication, parentSignIns, recordTestResult];
+  type AcceptAsk = { application: string; section: string | null; notPlacedYet: boolean; admissionNo: string | null; admittedOn: string | null; notTheSameChild: boolean };
+
+  const acceptApplication: RahatTool<AcceptAsk> = {
+    name: ACCEPT_TOOL,
+    does: "draft",
+    description: [
+      "Proposes, as a card, accepting an application and admitting the child, as its accept page does: into the Class applied for, in the Section the person named (or, with section null, the one with the most free seats, as the page suggests; or none with notPlacedYet), with the admission number the person gave (or, with null, the next one Rahat suggests), admitted today unless they gave a day. The family is linked to any parent the school already has. It changes nothing until the person presses Approve, and then the parent gets their sign-in with a welcome email and the Class teacher is told, so it cannot be undone.",
+      "When it answers that a child with the same name and date of birth is already on the register, tell the person who, and ask whether this is a different child; only if they say so, propose again with notTheSameChild true. When it answers with several applications, ask which. An entry-level child is admitted from the lists on the application's page.",
+    ].join(" "),
+    input: z.object({
+      application: z.string().trim().min(1).max(80).describe("The child's name as the family wrote it, part of it, or the reference"),
+      section: z.string().trim().min(1).max(40).nullable().describe('The Section\'s label ("8-A"), or null for the suggested one'),
+      notPlacedYet: z.boolean().describe("true only when the person said not to place the child in a Section yet"),
+      admissionNo: z.string().trim().min(1).max(30).nullable().describe("The admission number the person gave, or null for Rahat's suggestion"),
+      admittedOn: z.iso.date().nullable().describe("YYYY-MM-DD when the person gave a day, else null for today"),
+      notTheSameChild: z.boolean().describe("true only after the person said this child is not the one on the register Rahat named"),
+    }),
+    async run({ application: asked, section, notPlacedYet, admissionNo, admittedOn, notTheSameChild }) {
+      if (!readsAdmissions(ctx)) return { output: OFFICE_REFUSALS.notOffice, line: "Not this person's work" };
+      if (!decidesAdmissions(ctx)) return { output: OFFICE_REFUSALS.adminOnlySees, line: "The admin only sees" };
+      const one = await oneApplication(asked);
+      if (!("app" in one)) return one;
+      const { app } = one;
+      if (app.status === "accepted") return { output: { notProposed: `${app.child} has already been admitted from this application.` }, line: "Already admitted" };
+      const from = app.status;
+      // The statuses an application is accepted from, as accept_admission_application holds them.
+      if (!ACCEPTS_FROM.includes(from)) {
+        return { output: { notProposed: `${app.child}'s application is ${STATUS_WORDS[from].toLowerCase()}. To accept it, reopen it first.` }, line: "Reopen it first" };
+      }
+      const at = await reads.acceptContext(ctx, app);
+      if (at.entryLevel) return { output: { notProposed: "An entry-level child is admitted from the lists, on the application's own page, where the office ticks the originals it has seen." }, line: "Admitted from the lists" };
+
+      let place: AcceptContext["sections"][number] | null = null;
+      if (!notPlacedYet) {
+        if (section) {
+          const found = findSection(at.sections, section);
+          if (!found) {
+            return { output: { notProposed: `${app.className} has no Section called "${section}" in ${app.session}.`, sections: at.sections.map((x) => x.label) }, line: "No such Section" };
+          }
+          place = at.sections.find((x) => x.id === found.id)!;
+        } else {
+          const suggested = suggestSection(at.sections);
+          place = at.sections.find((x) => x.id === suggested) ?? null;
+        }
+      }
+      const number = (admissionNo ?? at.suggestedAdmissionNo ?? "").trim();
+      if (!number) return { output: { notProposed: "Rahat has no admission number to suggest. Ask the person for one." }, line: "Which admission number?" };
+      const day = admittedOn ?? ctx.today;
+
+      const same = await reads.sameChildren(ctx, app.child, app.dateOfBirth, number);
+      const byNumber = same.find((c) => c.sameNumber);
+      if (byNumber) return { output: { notProposed: `Admission number ${number} is already ${byNumber.name}'s. Ask the person for another, or leave it to Rahat's suggestion.` }, line: "Admission number taken" };
+      if (same.length > 0 && !notTheSameChild) {
+        return {
+          output: {
+            notProposed: "A child with the same name and date of birth is already on the register. Ask the person whether this is a different child.",
+            children: same.map((c) => [c.name, c.place, c.admissionNo && `admission no. ${c.admissionNo}`].filter(Boolean).join(", ")),
+          },
+          line: "The same child?",
+        };
+      }
+
+      const signInPerson = at.people.find((p) => p.forSignIn && p.email) ?? null;
+      const checked = Acceptance.safeParse({
+        applicationId: app.id,
+        reference: app.reference,
+        from,
+        fullName: app.child,
+        dateOfBirth: app.dateOfBirth,
+        classLevelId: app.classId,
+        className: app.className,
+        session: app.session,
+        sectionId: place?.id ?? null,
+        sections: at.sections.map((x) => ({ id: x.id, label: x.label, seats: SEATS(x.children, x.capacity) })),
+        admissionNo: number,
+        rollNo: place ? place.nextRoll : null,
+        admittedOn: day,
+        links: at.known.map((k) => ({ personId: k.personId, guardianId: k.guardianId, name: k.name })),
+        differentFrom: same.map((c) => ({ id: c.id, name: c.name, place: c.place })),
+        signIn: signInPerson ? { name: signInPerson.name, email: signInPerson.email!, joins: at.known.some((k) => k.personId === signInPerson.id && k.signsIn) } : null,
+      });
+      if (!checked.success) return { output: { notProposed: "This admission could not be put on a card." }, line: "Nothing to propose" };
+      return {
+        output: { waiting: CARD_WAITING, application: `${app.child} (${app.reference})`, into: place ? place.label : `${app.className}, not placed yet`, admissionNo: number },
+        line: `Card waiting: admit ${app.reference} into ${place ? place.label : app.className}`,
+        card: { tool: ACCEPT_TOOL, title: acceptTitle(app.child), proposal: checked.data, cannotUndo: true },
+      };
+    },
+  };
+
+  return [acceptApplication, application, applications, giveSignIn, moveApplication, parentSignIns, recordTestResult];
 }

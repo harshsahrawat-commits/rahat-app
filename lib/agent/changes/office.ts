@@ -19,6 +19,8 @@
 import { z } from "zod";
 import { NEXT_STEPS, STATUSES, type Status } from "@/lib/admissions/applications";
 import { EMAIL_REGEX } from "@/lib/contact";
+import { formatDate } from "@/lib/dates";
+import { dayInWords } from "../cards";
 import type { ChangeSpec } from "./spec";
 
 export const MOVE_TOOL = "move_application";
@@ -188,5 +190,90 @@ export function signInSummary(p: Pick<ParentSignIn, "parent" | "child">, done: {
   const moved = done.movedFrom.length > 0 ? `, moved from ${done.movedFrom.join(" and ")}` : "";
   const mail = done.emailed ? ", and emailed them" : ", but the welcome email couldn't be sent: tell the family how to sign in yourself";
   const line = `Gave ${p.parent} the sign-in for ${p.child} with ${done.email}${moved}${mail}`;
+  return line.length <= 300 ? line : `${line.slice(0, 299)}…`;
+}
+
+export const ACCEPT_TOOL = "accept_application";
+
+const Place = z.object({ id: Id, label: Words(60), seats: z.string().trim().max(60) });
+
+export const Acceptance = z
+  .object({
+    applicationId: Id,
+    reference: Words(20),
+    /** The status the card was proposed at, so two people can't accept at once. */
+    from: z.enum(["submitted", "under_review", "waiting_list", "offered"]),
+    /** The child's name as it will be recorded. */
+    fullName: Words(120),
+    dateOfBirth: z.iso.date(),
+    classLevelId: Id,
+    className: Words(40),
+    session: Words(40),
+    /** The Section the child is placed in; null: admitted into the Class, not placed yet. */
+    sectionId: Id.nullable(),
+    /** The Class's Sections in the application's session, for Edit. */
+    sections: z.array(Place).max(40),
+    admissionNo: Words(30),
+    /** Only with a Section; null leaves it empty. */
+    rollNo: z.string().trim().min(1).max(10).nullable(),
+    admittedOn: z.iso.date(),
+    /** The family's people linked to the parent the school already has, as the page does by default. */
+    links: z.array(z.object({ personId: Id, guardianId: Id, name: Words(170) })).max(3),
+    /** The children on the register with the same name and date of birth, whom the person said this one is not. */
+    differentFrom: z.array(z.object({ id: Id, name: Words(170), place: z.string().trim().max(80).nullable() })).max(10),
+    /** Who gets the sign-in and the welcome email, as the family chose on the form. */
+    signIn: z.object({ name: Words(170), email: z.string().trim().max(254), joins: z.boolean() }).nullable(),
+  })
+  .refine((a) => a.sectionId === null || a.sections.some((s) => s.id === a.sectionId), { message: "a Section of the Class" })
+  .refine((a) => a.sectionId !== null || a.rollNo === null, { message: "a roll number needs a Section" });
+export type Acceptance = z.infer<typeof Acceptance>;
+
+const sectionOf = (a: Pick<Acceptance, "sectionId" | "sections">) => a.sections.find((s) => s.id === a.sectionId) ?? null;
+
+export const acceptChange: ChangeSpec<Acceptance> = {
+  tool: ACCEPT_TOOL,
+  title: "Accept and admit",
+  schema: Acceptance,
+  lines: (a) => {
+    const section = sectionOf(a);
+    return [
+      `${a.fullName}, born ${formatDate(a.dateOfBirth)}, into ${a.className}, ${section ? section.label : "not placed in a Section yet"}, ${a.session} (${a.reference})`,
+      `Admission number ${a.admissionNo}${section && a.rollNo ? `, roll number ${a.rollNo}` : ""}, admitted on ${dayInWords(a.admittedOn)}`,
+      ...a.links.map((l) => `${l.name}: the record the school already has is used, so this parent isn't recorded twice`),
+      ...a.differentFrom.map((c) => `Not the same child as ${c.name}${c.place ? ` (${c.place})` : ""}, as you said`),
+      a.signIn
+        ? a.signIn.joins
+          ? `${a.signIn.name} already signs in to Rahat: ${a.fullName} joins that sign-in, and an email goes to them at once`
+          : `${a.signIn.name} gets a Rahat sign-in for ${a.signIn.email}, with a welcome email at once`
+        : "The family chose no email for a sign-in: give one later on the child's record",
+      ...(section ? [`${section.label}'s Class teacher is told of the new child.`] : []),
+    ];
+  },
+  fields: (a) => [
+    { key: "fullName", label: "The child's name", kind: "text", hint: "As it will be recorded." },
+    { key: "admissionNo", label: "Admission number", kind: "text" },
+    {
+      key: "sectionId",
+      label: "Section",
+      kind: "choice",
+      optional: true,
+      options: [...a.sections.map((s) => ({ value: s.id, label: s.seats ? `${s.label} · ${s.seats}` : s.label })), { value: "", label: "Not placed yet" }],
+    },
+    { key: "rollNo", label: "Roll number", kind: "text", optional: true, hint: "Leave it empty for none." },
+    { key: "admittedOn", label: "Admitted on", kind: "date" },
+  ],
+};
+
+export const acceptTitle = (child: string) => `Accept ${child} and admit`;
+
+export function acceptSummary(a: Pick<Acceptance, "fullName" | "admissionNo" | "sectionId" | "sections" | "className">, signIn: { ok: true; email: string; emailed: boolean; kind: "created" | "existing" } | { ok: false; error: string }): string {
+  const section = sectionOf(a);
+  const into = section ? section.label : `${a.className}, not placed yet`;
+  const mail = !signIn.ok
+    ? `; the parent's sign-in couldn't be given: ${signIn.error}`
+    : signIn.emailed
+      ? `, and emailed ${signIn.email} the sign-in`
+      : "; the welcome email couldn't be sent: tell the family how to sign in yourself";
+  const line = `Admitted ${a.fullName} into ${into}, admission number ${a.admissionNo}${mail}`;
   return line.length <= 300 ? line : `${line.slice(0, 299)}…`;
 }

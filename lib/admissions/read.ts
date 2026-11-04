@@ -41,7 +41,8 @@ async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
-export async function readAdmitContext(actor: StaffActor): Promise<AdmitContext> {
+/** Reads what admitting needs; only the person's own client and the school are used. */
+export async function readAdmitContext(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<AdmitContext> {
   const { supabase, schoolId } = actor;
   const [school, classRows, sessionRows] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
