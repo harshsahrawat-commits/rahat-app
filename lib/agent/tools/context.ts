@@ -41,8 +41,13 @@ export async function readSessionSections(db: ServerSupabase, schoolId: string):
     .map((s) => ({ id: s.id, label: sectionLabel({ name: s.class_levels!.name, shortName: s.class_levels!.short_name }, s.name) }));
 }
 
-/** A label without its spacing, dashes or case: "4 a", "4-A" and "4A" are one. */
-const squash = (label: string) => label.toUpperCase().replace(/[^A-Z0-9]/g, "");
+/**
+ * A label without its spacing, dashes or case: "4 a", "4-A" and "4A" are one.
+ * Letters and numbers of any script stay, with their vowel signs, so a school
+ * whose Sections are "4-अ" and "4-ब" keeps them apart (sections_name_check
+ * allows any name).
+ */
+const squash = (label: string) => label.normalize("NFC").toUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
 /** The Section the model named, or null when none (or more than one) is called that. */
 export function findSection(sections: readonly SectionRef[], asked: string): SectionRef | null {

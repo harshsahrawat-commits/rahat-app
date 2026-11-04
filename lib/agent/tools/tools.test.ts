@@ -42,6 +42,19 @@ describe("the Section a tool names", () => {
     expect(findSection([...SECTIONS, { id: "x", label: "4 A" }], "4-A")).toBeNull();
   });
 
+  it("keeps Sections named in another script apart", () => {
+    const hindi = [
+      { id: "a", label: "4-अ" },
+      { id: "b", label: "4-ब" },
+      { id: "c", label: "5-कि" },
+    ];
+    expect(findSection(hindi, "4-अ")).toEqual(hindi[0]);
+    expect(findSection(hindi, "4 ब")).toEqual(hindi[1]);
+    expect(findSection(hindi, "5कि")).toEqual(hindi[2]);
+    expect(findSection(hindi, "5-क")).toBeNull();
+    expect(findSection(hindi, "4")).toBeNull();
+  });
+
   it("comes from this session's Sections, labelled as the briefing labels them, and none without a session", async () => {
     const db = createMockSupabase({
       responses: {
