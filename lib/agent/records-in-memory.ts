@@ -1,0 +1,73 @@
+/**
+ * Rahat's records kept in memory, for the socket's tests: the same
+ * RunRecords shape as the real ones (records.ts), with the rules the
+ * database keeps that the socket relies on (a request key starts one run,
+ * a chat is found only by its owner, a message's place is the next one).
+ *
+ * Imported only by tests.
+ */
+
+import type { ChatRecord, Owner, RunEnd, RunRecords, RunStart, StepRecord, StoredStep } from "./records";
+
+export type MemoryChat = Owner & ChatRecord & { title: string; place: string | null; startedAt: Date; lastMessageAt: Date };
+export type MemoryMessage = { chatId: string; runId: string; n: number; author: "person" | "rahat"; body: string; parts: StoredStep[] };
+export type MemoryRun = RunStart & { id: string; end: RunEnd | null };
+
+export function memoryRecords() {
+  const chats: MemoryChat[] = [];
+  const messages: MemoryMessage[] = [];
+  const runs: MemoryRun[] = [];
+  const steps: StepRecord[] = [];
+  let next = 0;
+  const id = (kind: string) => `${kind}-${(next += 1)}`;
+
+  const records: RunRecords = {
+    async findChat(owner, chatId) {
+      const c = chats.find((x) => x.id === chatId && x.userId === owner.userId && x.schoolId === owner.schoolId && x.side === owner.side);
+      return c ? { id: c.id, model: c.model } : null;
+    },
+    async startChat(owner, chat) {
+      const c: MemoryChat = { ...owner, id: id("chat"), model: chat.model, title: chat.title, place: chat.place, startedAt: chat.at, lastMessageAt: chat.at };
+      chats.push(c);
+      return c.id;
+    },
+    async setChatModel(chatId, model) {
+      const c = chats.find((x) => x.id === chatId);
+      if (c) c.model = model;
+    },
+    async removeChat(chatId) {
+      const i = chats.findIndex((x) => x.id === chatId);
+      if (i >= 0) chats.splice(i, 1);
+    },
+    async history(chatId) {
+      return messages
+        .filter((m) => m.chatId === chatId)
+        .sort((a, b) => a.n - b.n)
+        .map((m) => ({ author: m.author, body: m.body, parts: m.parts }));
+    },
+    async startRun(run) {
+      if (runs.some((r) => r.requestKey === run.requestKey)) return "duplicate";
+      const r: MemoryRun = { ...run, id: id("run"), end: null };
+      runs.push(r);
+      return r.id;
+    },
+    async addMessage(_owner, m) {
+      const n = messages.filter((x) => x.chatId === m.chatId).length + 1;
+      messages.push({ chatId: m.chatId, runId: m.runId, n, author: m.author, body: m.body, parts: m.parts });
+    },
+    async addStep(step) {
+      steps.push(step);
+    },
+    async endRun(runId, end) {
+      const r = runs.find((x) => x.id === runId);
+      if (!r) throw new Error("no run");
+      if (r.end) throw new Error("a finished run is kept as it was");
+      r.end = end;
+    },
+    async touchChat(chatId, at) {
+      const c = chats.find((x) => x.id === chatId);
+      if (c) c.lastMessageAt = at;
+    },
+  };
+  return { records, chats, messages, runs, steps };
+}

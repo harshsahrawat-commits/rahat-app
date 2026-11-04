@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-30 at 6de35ac
+verified: 2026-11-04 at 02eca87
 ---
 # Choosing how Rahat uses AI
 
@@ -41,10 +41,12 @@ This document does not replace either.
   during school hours, and a hosted harness in beta, with no service-level
   agreement, no zero data retention and session state that no backup can
   continue, cannot promise that. The specialist roster is still open.
-- **The agent for every user is planned, not built.** What it is, its tools,
-  the gate and the build order are in the [agent plan](agent-plan.md), agreed
-  on 16 October 2026; its memory, learning and proactive behaviour are in the
-  agents plan.
+- **The agent for every user is being built** (the Rahat bar, from 4 November
+  2026). What it is, its tools, the gate and the build order are in the
+  [agent plan](agent-plan.md), agreed on 16 October 2026; its memory,
+  learning and proactive behaviour are in the agents plan. Built so far:
+  Rahat's records (`20261104120000_rahat_records.sql`) and the loop behind
+  Rahat's socket (`lib/agent/`), which nothing calls until the box arrives.
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,
@@ -99,8 +101,9 @@ are listed in
 The parent-remark draft and roster parsing left with the old class pages in
 step 5a, and the form reader with the paperwork pipeline (#210). The
 drafter's code was retired on 30 October 2026: no AI writes a remark, which
-stays in the teacher's own words (the owner). Nothing in
-Rahat is agentic yet. Personal agents, their persistent memory and
+stays in the teacher's own words (the owner). Rahat's own loop is built
+(`lib/agent/`, above) but no screen reaches it yet, so nothing a person
+does is agentic yet. Personal agents, their persistent memory and
 communication are not implemented. The feature inventory and existing
 dependencies are in
 [issue #157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).

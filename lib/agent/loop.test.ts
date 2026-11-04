@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { runLoop, type LoopEvent, type LoopInput, type LoopStep } from "./loop";
+import { standInModel, type StandInTurn } from "./stand-in";
+import type { AnyRahatTool } from "./tools";
+
+const absences: AnyRahatTool = {
+  name: "read_absences",
+  does: "read",
+  description: "The children of a Section absent on a day.",
+  input: z.object({ section: z.string(), day: z.string() }),
+  run: async ({ section }: { section: string }) => ({ output: { section, absent: ["Aarav Sharma"] }, line: "1 child absent" }),
+};
+
+const broken: AnyRahatTool = {
+  name: "read_broken",
+  does: "read",
+  description: "Always fails.",
+  input: z.object({}),
+  run: async () => {
+    throw new Error("database down, with a private detail");
+  },
+};
+
+async function play(turns: StandInTurn[], over: Partial<LoopInput> = {}) {
+  const recorded: LoopStep[] = [];
+  const events: LoopEvent[] = [];
+  for await (const e of runLoop({
+    model: standInModel(turns),
+    instructions: [{ role: "system", content: "Rules." }],
+    messages: [{ role: "user", content: "Who is absent in 4-A today?" }],
+    tools: [absences, broken],
+    onStep: async (s) => {
+      recorded.push(s);
+    },
+    maxRetries: 0,
+    ...over,
+  })) {
+    events.push(e);
+  }
+  const end = events.at(-1);
+  if (end?.type !== "end") throw new Error("no end");
+  const text = events.flatMap((e) => (e.type === "text" ? [e.text] : [])).join("");
+  return { end, text, recorded };
+}
+
+describe("Rahat's loop", () => {
+  it("streams the words and ends done, with the usage of every model call", async () => {
+    const { end, text } = await play([{ text: "Nobody is absent in 4-A today.", usage: { input: 500, output: 20, cacheRead: 4000, cacheWrite: 0 } }]);
+    expect(text).toBe("Nobody is absent in 4-A today.");
+    expect(end).toMatchObject({ outcome: "done", reason: null, text, modelSteps: 1, steps: [] });
+    expect(end.usage).toEqual({ input: 500, output: 20, cacheRead: 4000, cacheWrite: 0 });
+  });
+
+  it("hands a tool call to Rahat, records the step before the model reads it, and answers", async () => {
+    const { end, text, recorded } = await play([
+      { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }] },
+      { text: "Aarav Sharma is absent today." },
+    ]);
+    expect(text).toBe("Aarav Sharma is absent today.");
+    expect(recorded).toEqual([
+      {
+        n: 1,
+        callId: "call-0-0",
+        tool: "read_absences",
+        does: "read",
+        input: { section: "4-A", day: "2026-11-04" },
+        output: { section: "4-A", absent: ["Aarav Sharma"] },
+        line: "1 child absent",
+        ok: true,
+      },
+    ]);
+    expect(end).toMatchObject({ outcome: "done", modelSteps: 2 });
+    expect(end.usage.input).toBe(2000);
+  });
+
+  it("tells the model a step failed without its error's words, and goes on", async () => {
+    const { end, recorded } = await play([{ calls: [{ name: "read_broken", input: {} }] }, { text: "I could not read that." }]);
+    expect(recorded[0]).toMatchObject({ tool: "read_broken", ok: false, line: "This step could not be done." });
+    expect(JSON.stringify(recorded[0].output)).not.toContain("private detail");
+    expect(end.outcome).toBe("done");
+  });
+
+  it("stops a model that keeps calling tools at the step stop, and runs nothing past it", async () => {
+    const { end, recorded } = await play([{ calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }] }], {
+      stepStop: 3,
+    });
+    expect(recorded.map((s) => s.n)).toEqual([1, 2, 3]);
+    expect(end).toMatchObject({ outcome: "stopped", reason: "step_stop" });
+    expect(end.steps).toHaveLength(3);
+  });
+
+  it("counts parallel calls one by one, and does not run those past the stop", async () => {
+    const call = { name: "read_absences", input: { section: "4-A", day: "2026-11-04" } };
+    const { end, recorded } = await play([{ calls: [call, call, call] }], { stepStop: 2 });
+    expect(recorded).toHaveLength(2);
+    expect(end.outcome).toBe("stopped");
+  });
+
+  it("says the model is unavailable when its service does not answer", async () => {
+    const { end, text } = await play([{ down: true }]);
+    expect(text).toBe("");
+    expect(end).toMatchObject({ outcome: "unavailable", reason: "model_unavailable" });
+  });
+
+  it("ends failed when a step cannot be put on record, and goes no further", async () => {
+    const { end } = await play(
+      [{ calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }] }, { text: "Should never be said." }],
+      {
+        onStep: async () => {
+          throw new Error("records down");
+        },
+      },
+    );
+    expect(end).toMatchObject({ outcome: "failed", reason: "step_not_recorded" });
+    expect(end.text).not.toContain("Should never be said.");
+  });
+
+  it("ends cancelled when the person stops it", async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const { end } = await play([{ text: "Too late." }], { abortSignal: stop.signal });
+    expect(end.outcome).toBe("cancelled");
+  });
+});
