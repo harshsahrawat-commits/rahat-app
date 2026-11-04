@@ -98,7 +98,7 @@ function markProblem(typed: string, max: number): string | null {
 const asCard = (typed: string) => (ABSENT.test(typed.trim()) ? "absent" : formatMarks(Number(typed.trim())));
 
 export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS_READS): AnyRahatTool[] {
-  const notFound = (testId: string) => ({
+  const noSuchTest = (testId: string) => ({
     output: { notFound: `No test ${testId} that this person can read. Read my_tests for the ids of their tests.` },
     line: "No such test",
   });
@@ -155,7 +155,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
     input: z.object({ testId: z.guid().describe("The test's id, from my_tests") }),
     async run({ testId }) {
       const page = await reads.page(ctx, testId);
-      if (!page) return notFound(testId);
+      if (!page) return noSuchTest(testId);
       const t = page.test;
       return {
         output: {
@@ -196,7 +196,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
     async run({ testId, marks }) {
       if (marks.length === 0) return { output: { notProposed: "Name each child and their mark." }, line: "Nothing to propose" };
       const page = await reads.page(ctx, testId);
-      if (!page) return notFound(testId);
+      if (!page) return noSuchTest(testId);
       const t = page.test;
       if (!page.mine) {
         return {
