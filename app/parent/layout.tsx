@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
+import ParentAskRahat from "./ParentAskRahat";
 import ParentSideMenu from "./ParentSideMenu";
 import ParentListsProvider from "./ParentLists";
 import { PARENT_COPY } from "./copy";
@@ -56,6 +57,9 @@ export default async function ParentLayout({
       <div className="flex min-h-dvh">
         <ParentSideMenu name={user.email || PARENT_COPY.menuName} startCollapsed={startCollapsed} />
         <main id="main" className="min-w-0 flex-1">
+          {/* The Ask Rahat box across the top of every parent page, at a
+              school of the parent's own children (./ParentAskRahat.tsx). */}
+          <ParentAskRahat />
           {children}
         </main>
       </div>

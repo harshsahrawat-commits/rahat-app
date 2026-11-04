@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/lib/settings/registry";
-import { clockInWords, RAHAT_RULES, schoolBriefing, staffLine, type SchoolFacts } from "./briefing";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { clockInWords, PARENT_RULES, parentBriefing, parentLine, RAHAT_RULES, schoolBriefing, staffLine, type SchoolFacts } from "./briefing";
 
 const school: SchoolFacts = {
   name: "Dev School",
@@ -79,5 +80,52 @@ describe("what Rahat is told at the start of a question", () => {
     expect(RAHAT_RULES).toMatch(/Call yourself Rahat\. Never call yourself an AI, an assistant, an agent, a bot or a model/);
     expect(RAHAT_RULES).toMatch(/never guess/);
     expect(RAHAT_RULES).toMatch(/4 November 2026/);
+  });
+});
+
+describe("what Rahat is told when a parent asks", () => {
+  const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+  const OTHER = "aaaaaaaa-0000-4000-8000-000000000002";
+
+  it("names the parent and their children at this school with their Sections", () => {
+    expect(parentLine({ name: "Mrs Neha Mehta", children: [{ name: "Aarav Mehta", section: "3-A" }] })).toBe(
+      "You are answering Mrs Neha Mehta, a parent at this school. Their child here: Aarav Mehta (3-A).",
+    );
+    expect(parentLine({ name: null, children: [{ name: "Aarav Mehta", section: "3-A" }, { name: "Riya Mehta", section: null }] })).toBe(
+      "You are answering a parent, a parent at this school. Their children here: Aarav Mehta (3-A), Riya Mehta.",
+    );
+  });
+
+  it("opens with Rahat's rules, the parent's rules and the school, the same for every parent of it today, then the parent's line", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.parent_children_display": {
+          data: [
+            { student_id: "s-riya", school_id: SCHOOL, school_name: "Dev School", class_label: "5-B" },
+            { student_id: "s-aarav", school_id: SCHOOL, school_name: "Dev School", class_label: "3-A" },
+            { student_id: "s-kabir", school_id: OTHER, school_name: "Other School", class_label: "1-A" },
+          ],
+          error: null,
+        },
+        "students.select": { data: [{ id: "s-aarav", full_name: "Aarav Mehta" }, { id: "s-riya", full_name: "Riya Mehta" }], error: null },
+        "guardians.select": { data: [{ full_name: "Mrs Neha Mehta" }], error: null },
+      },
+    });
+    const b = await parentBriefing(db as never, { schoolId: SCHOOL, userId: "u-neha", today: "2026-11-04" });
+    expect(b.cached).toBe(`${RAHAT_RULES}\n${PARENT_RULES}\n\nSchool: Dev School.\nToday is Wednesday, 4 November 2026, in India.`);
+    expect(b.person).toBe("You are answering Mrs Neha Mehta, a parent at this school. Their children here: Aarav Mehta (3-A), Riya Mehta (5-B).");
+    // Only this school's children are asked for, and only the parent's own guardian row.
+    const students = JSON.stringify(db.callsFor("students"));
+    expect(students).toContain("s-aarav");
+    expect(students).not.toContain("s-kabir");
+    expect(JSON.stringify(db.callsFor("guardians"))).toContain("u-neha");
+    expect(PARENT_RULES).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
+  });
+
+  it("refuses a school where the parent has no child, rather than a briefing about nobody", async () => {
+    const db = createMockSupabase({
+      responses: { "rpc.parent_children_display": { data: [{ student_id: "s-kabir", school_id: OTHER, school_name: "Other School", class_label: "1-A" }], error: null } },
+    });
+    await expect(parentBriefing(db as never, { schoolId: SCHOOL, userId: "u-neha", today: "2026-11-04" })).rejects.toThrow();
   });
 });

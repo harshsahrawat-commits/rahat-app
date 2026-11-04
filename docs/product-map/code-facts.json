@@ -1010,7 +1010,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -1492,7 +1492,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -2061,7 +2061,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -2675,7 +2675,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -3291,7 +3291,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -3898,7 +3898,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -4502,7 +4502,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -5161,7 +5161,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -5814,7 +5814,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -6412,7 +6412,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -6952,7 +6952,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -7534,7 +7534,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -8131,7 +8131,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -8790,7 +8790,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -9500,7 +9500,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -10103,7 +10103,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -10721,7 +10721,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -11352,7 +11352,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -11919,7 +11919,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -12524,7 +12524,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -13042,7 +13042,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -13543,7 +13543,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -14043,7 +14043,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -14571,7 +14571,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -15126,7 +15126,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -15659,7 +15659,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -16196,7 +16196,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -16691,7 +16691,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -17211,7 +17211,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -17732,7 +17732,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -18223,7 +18223,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -18718,7 +18718,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -19215,7 +19215,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -19727,7 +19727,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -20244,7 +20244,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -20751,7 +20751,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -21253,7 +21253,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -21755,7 +21755,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -22258,7 +22258,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -22845,7 +22845,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -23353,7 +23353,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -23854,7 +23854,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -24367,7 +24367,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -24882,7 +24882,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -25407,7 +25407,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -25908,7 +25908,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -26388,7 +26388,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -26904,7 +26904,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -27404,7 +27404,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -27918,7 +27918,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -28489,7 +28489,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -29018,7 +29018,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -29520,7 +29520,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -30040,7 +30040,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -30534,7 +30534,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -31041,7 +31041,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -31551,7 +31551,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -32058,7 +32058,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -32539,7 +32539,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -33059,7 +33059,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -33559,7 +33559,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -34096,7 +34096,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -34687,7 +34687,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -35189,7 +35189,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -35714,7 +35714,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -36379,7 +36379,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -36982,7 +36982,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -37473,7 +37473,7 @@
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/AskRahat.tsx:136",
+     "at": "components/app/AskRahat.tsx:143",
      "from": "layout"
     },
     {
@@ -38264,11 +38264,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -38326,7 +38332,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -38491,11 +38497,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -38529,7 +38541,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -38666,11 +38678,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -38728,7 +38746,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -38865,11 +38883,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -38927,7 +38951,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -39068,11 +39092,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -39130,7 +39160,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -39267,11 +39297,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -39329,7 +39365,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -39463,11 +39499,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -39525,7 +39567,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {
@@ -39715,11 +39757,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/AskRahat.tsx:143",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -39753,7 +39801,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:45",
+     "at": "app/parent/layout.tsx:46",
      "from": "layout"
     },
     {

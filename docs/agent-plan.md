@@ -258,8 +258,16 @@ reverse.
    come, a page to open, or the line to show in place of an answer. While the
    bar stays open the next question goes into the same chat; closing it stops
    an answer still coming, recorded as cancelled, and the next opening starts
-   a new chat. Twenty questions a minute a person at most. The parent side
-   follows.
+   a new chat. Twenty questions a minute a person at most. **The parent side
+   is built too**: the same box on every parent page
+   (`app/parent/ParentAskRahat.tsx`) sends to `POST /api/parent/rahat`, at
+   the school of the child whose page is open or else the first child's;
+   `parentAsker` takes the session the parent endpoints share and a school
+   where the parent has a confirmed child (`memory_side_open`), and the
+   parent's briefing (`parentBriefing`) gives Rahat the school, today, the
+   parent's rules and their children there with their Sections. Parents get
+   no tools until their own pull request (15), so Rahat says plainly what it
+   cannot see yet.
 6. **The panel** with the current chat.
 7. **"Your chats"** and its page, with waiting cards; the clock clears chats
    after 30 days.

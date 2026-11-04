@@ -16,6 +16,7 @@ import {
   opensAfterConfirming,
   parentPlace,
   pendingCard,
+  schoolForBar,
   uploadedOn,
   type ChildRow,
   type GuideSchool,
@@ -625,5 +626,31 @@ describe("the parent surface's data path", () => {
     expect(readFileSync(path.join(HERE, "layout.tsx"), "utf8")).toContain(
       "auth.getUser()",
     );
+  });
+});
+
+describe("the school a parent's question to Rahat is asked at", () => {
+  const kid = (id: string, schoolId: string, schoolName: string, fullName: string): ChildRow => ({
+    id,
+    fullName,
+    schoolId,
+    schoolName,
+    classLabel: null,
+    identityConfirmed: true,
+    identityConfirmedAt: null,
+  });
+  const family = [kid("k-1", "school-b", "Bright School", "Kabir Mehta"), kid("k-2", "school-a", "Bright School", "Aarav Mehta"), kid("k-3", "school-c", "Other School", "Riya Mehta")];
+
+  it("is the school of the child whose page is open", () => {
+    expect(schoolForBar(family, "/parent/children/k-3")).toBe("school-c");
+  });
+
+  it("is the first child's school, in the family list's order, anywhere else", () => {
+    expect(schoolForBar(family, "/parent")).toBe(menuChildren(family)[0]!.schoolId);
+    expect(schoolForBar(family, "/parent/children/someone-else")).toBe(menuChildren(family)[0]!.schoolId);
+  });
+
+  it("is none for a person with no confirmed child", () => {
+    expect(schoolForBar([], "/parent")).toBeNull();
   });
 });
