@@ -6,7 +6,7 @@ import { noticeTools, NOTICES_SHOWN, type NoticeReads, type ReceivedRow, type Se
 import type { AnyRahatTool } from "./shape";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [] };
+const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] } };
 
 const SEC_3A = uid(31);
 const SEC_3B = uid(32);

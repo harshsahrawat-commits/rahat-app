@@ -27,6 +27,7 @@
 import { readMenuReach } from "@/app/[school]/menu-reach";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
+import { isAdminRole } from "@/lib/roles";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
@@ -48,7 +49,7 @@ export async function staffAsker(
   } = await actor.supabase.auth.getUser();
   if (!user) return { ok: false, refusal: "sign_in" };
   const asker: Asker = { userId: user.id, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
-  const ctx = staffToolContext(actor.supabase, actor.schoolId, todayInIndia());
+  const ctx = staffToolContext(actor.supabase, actor.schoolId, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes });
   return {
     ok: true,
     asker,

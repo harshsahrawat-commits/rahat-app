@@ -16,6 +16,14 @@ export type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
 export type SectionRef = { id: string; label: string };
 
+/** Who the person is at the school, as the pages' own gates ask it. */
+export type StaffWho = {
+  /** The school's admin, who reads every record and changes none of a child's. */
+  admin: boolean;
+  /** The permission codes the person holds anywhere in the school (my_codes). */
+  codes: readonly string[];
+};
+
 export type StaffToolContext = {
   db: ServerSupabase;
   schoolId: string;
@@ -23,11 +31,12 @@ export type StaffToolContext = {
   today: string;
   /** This session's Sections, read on first use and kept for the question. */
   sections(): Promise<SectionRef[]>;
+  who: StaffWho;
 };
 
-export function staffToolContext(db: ServerSupabase, schoolId: string, today: string): StaffToolContext {
+export function staffToolContext(db: ServerSupabase, schoolId: string, today: string, who: StaffWho): StaffToolContext {
   let read: Promise<SectionRef[]> | null = null;
-  return { db, schoolId, today, sections: () => (read ??= readSessionSections(db, schoolId)) };
+  return { db, schoolId, today, who, sections: () => (read ??= readSessionSections(db, schoolId)) };
 }
 
 /** This session's Sections with their labels, as the briefing names them; none without a session. */
