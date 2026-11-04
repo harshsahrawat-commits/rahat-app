@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at f03ebd1
+verified: 2026-11-04 at 58fbded
 ---
 # Capability 2: an agent for every user
 
@@ -377,6 +377,23 @@ reverse.
    any was changed since, and otherwise gives each child the mark they had
    (a number, absent, or none). Publish and Share stay the teacher's presses
    on the mark sheet. No database change. The task bank gains marks' tasks.
+   **Notices are built** (11; decision 16): three tools in
+   `lib/agent/tools/notices.ts`, through the notices pages' own database
+   answers under the person's own sign-in. `notices_for_me` lists the
+   notices that reached the person (`staff_notices`), `sent_notices` those
+   they sent with how many each reached and marked it done; `draft_notice`
+   proposes the card "Send a notice to Parents of 3-A" with the words Rahat
+   wrote from the person's few (no fact of its own), who it goes to among
+   the groups the person may write to (`notice_audiences`, a child by
+   `notice_children`, "which Aarav?" when two fit) and how many it reaches
+   today (`notice_reach`), any deadline, Urgent, and a reply asked of one
+   child's parents. Edit opens the title, the words in a box of several lines
+   and the deadline. Approve sends it through `sendNotice()`, keyed by the
+   card so a second press sends nothing more
+   (`lib/agent/changes/notices-run.ts`). A sent notice cannot be called back
+   (decision 2), so the card says so before the tap and has no Undo; the
+   sender can withdraw it under Notices. No remark is ever written. No
+   database change.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only

@@ -20,8 +20,8 @@ import type { z } from "zod";
 export type ChangeField = {
   key: string;
   label: string;
-  /** A choice is one of its options; a number is typed as digits and written as a number. */
-  kind: "text" | "date" | "choice" | "number";
+  /** A choice is one of its options; a number is typed as digits and written as a number; long text gets a box of several lines (a notice's words). */
+  kind: "text" | "long" | "date" | "choice" | "number";
   /** An empty optional field is written as null. */
   optional?: boolean;
   /** A line under the field. */

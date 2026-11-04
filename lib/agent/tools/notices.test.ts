@@ -1,0 +1,144 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AudienceRow } from "@/lib/notices/compose";
+import { CARD_WAITING } from "../cards";
+import type { ServerSupabase, StaffToolContext } from "./context";
+import { noticeTools, NOTICES_SHOWN, type NoticeReads, type ReceivedRow, type SentRow } from "./notices";
+import type { AnyRahatTool } from "./shape";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [] };
+
+const SEC_3A = uid(31);
+const SEC_3B = uid(32);
+const CLASS_6 = uid(6);
+const CLASS_7 = uid(7);
+
+/** A Class teacher of 3-A who may also write to 3-B's parents and to the teachers of Classes 6 and 7. */
+const ROWS: AudienceRow[] = [
+  { audience: "section", target_id: SEC_3B, label: "3-B", sort_order: 2 },
+  { audience: "section", target_id: SEC_3A, label: "3-A", sort_order: 1 },
+  { audience: "staff_classes", target_id: CLASS_7, label: "Class 7", sort_order: 7 },
+  { audience: "staff_classes", target_id: CLASS_6, label: "Class 6", sort_order: 6 },
+];
+
+const DRAFT = { audience: "section" as const, to: ["3 a"], title: "PTM on Saturday", body: "Dear parents,\nThe PTM is on Saturday at 10 am.", deadline: null, urgent: false, asksReply: false };
+
+function noticeReads(over: Partial<NoticeReads> = {}) {
+  return {
+    audiences: vi.fn(async () => ROWS),
+    children: vi.fn(async () => [{ id: uid(1), name: "Aarav Mehta", admissionNo: "A-101", place: "3-A" }]),
+    reach: vi.fn(async () => ({ count: 32, noSignIn: 3 })),
+    sent: vi.fn(async (): Promise<SentRow[]> => []),
+    received: vi.fn(async (): Promise<ReceivedRow[]> => []),
+    ...over,
+  } as NoticeReads & { audiences: ReturnType<typeof vi.fn>; children: ReturnType<typeof vi.fn>; reach: ReturnType<typeof vi.fn> };
+}
+
+const noticeTool = (name: string, reads: NoticeReads = noticeReads()): AnyRahatTool => noticeTools(ctx, reads).find((t) => t.name === name)!;
+
+describe("draft_notice", () => {
+  it("proposes the notice Rahat wrote as a card that cannot be undone, with who it reaches today, and sends nothing", async () => {
+    const reads = noticeReads();
+    const done = await noticeTool("draft_notice", reads).run(DRAFT, undefined);
+    expect(done.card).toEqual({
+      tool: "draft_notice",
+      title: "Send a notice to Parents of 3-A",
+      cannotUndo: true,
+      proposal: {
+        audience: "section",
+        targets: [SEC_3A],
+        to: "Parents of 3-A",
+        reaches: 32,
+        noSignIn: 3,
+        title: "PTM on Saturday",
+        body: "Dear parents,\nThe PTM is on Saturday at 10 am.",
+        dueOn: null,
+        urgent: false,
+        asksReply: false,
+      },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, to: "Parents of 3-A", reaches: "Reaches 32 families today." });
+    expect(reads.reach).toHaveBeenCalledWith(ctx, "section", [SEC_3A]);
+  });
+
+  it("names several Classes in the school's order, and all staff with no targets", async () => {
+    const reads = noticeReads({ audiences: vi.fn(async () => [...ROWS, { audience: "staff", target_id: null, label: "All staff", sort_order: 0 }]) });
+    const classes = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "staff_classes", to: ["class 7", "Class 6"] }, undefined);
+    expect(classes.card?.proposal).toMatchObject({ targets: [CLASS_6, CLASS_7], to: "Teachers of Class 6, Class 7" });
+    const staff = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "staff", to: [] }, undefined);
+    expect(staff.card?.proposal).toMatchObject({ audience: "staff", targets: [], to: "All staff" });
+    expect((staff.output as { reaches: string }).reaches).toBe("Reaches 32 members of staff today.");
+  });
+
+  it("finds one child's parents by name, asks which when several fit, and asks a reply only of one child's parents", async () => {
+    const one = await noticeTool("draft_notice").run({ ...DRAFT, audience: "child", to: ["Aarav"], asksReply: true }, undefined);
+    expect(one.card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: true });
+    const twins = noticeReads({
+      children: vi.fn(async () => [
+        { id: uid(1), name: "Aarav Mehta", admissionNo: "A-101", place: "3-A" },
+        { id: uid(2), name: "Aarav Singh", admissionNo: null, place: "5-B" },
+      ]),
+    });
+    const several = await noticeTool("draft_notice", twins).run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
+    expect(several.card).toBeUndefined();
+    expect(several.output).toEqual({ notProposed: expect.stringContaining("Ask the person"), children: ["Aarav Mehta, 3-A, admission no. A-101", "Aarav Singh, 5-B"] });
+    const exact = await noticeTool("draft_notice", twins).run({ ...DRAFT, audience: "child", to: ["Aarav Singh"] }, undefined);
+    expect(exact.card?.proposal).toMatchObject({ targets: [uid(2)] });
+    const reply = await noticeTool("draft_notice").run({ ...DRAFT, asksReply: true }, undefined);
+    expect(reply.card).toBeUndefined();
+  });
+
+  it("says who the person may write to when they ask for a group not theirs, and proposes nothing", async () => {
+    const school = await noticeTool("draft_notice").run({ ...DRAFT, audience: "school", to: [] }, undefined);
+    expect(school.card).toBeUndefined();
+    expect(school.output).toEqual({
+      notProposed: expect.stringContaining("can't send a notice"),
+      mayWriteTo: [
+        { audience: "section", means: "Parents of a Section", choices: ["3-A", "3-B"] },
+        { audience: "child", means: "One child's parents" },
+        { audience: "staff_classes", means: "Teachers of some Classes", choices: ["Class 6", "Class 7"] },
+      ],
+    });
+    const other = await noticeTool("draft_notice").run({ ...DRAFT, to: ["4-A"] }, undefined);
+    expect(other.output).toEqual({ notProposed: expect.stringContaining("4-A"), choices: ["3-A", "3-B"] });
+    const none = await noticeTool("draft_notice", noticeReads({ audiences: vi.fn(async () => []) })).run(DRAFT, undefined);
+    expect(none.output).toEqual({ notProposed: expect.stringContaining("may not send notices") });
+  });
+
+  it("proposes nothing for a deadline that has passed, a group with nobody in it today, or one out of reach", async () => {
+    const reads = noticeReads();
+    expect((await noticeTool("draft_notice", reads).run({ ...DRAFT, deadline: "2026-11-03" }, undefined)).output).toEqual({ notProposed: expect.stringContaining("has passed") });
+    expect(reads.audiences).not.toHaveBeenCalled();
+    expect((await noticeTool("draft_notice", noticeReads({ reach: vi.fn(async () => ({ count: 0, noSignIn: 0 })) })).run(DRAFT, undefined)).output).toEqual({ notProposed: "Nobody is in this group today." });
+    expect((await noticeTool("draft_notice", noticeReads({ reach: vi.fn(async () => null) })).run(DRAFT, undefined)).output).toMatchObject({ notProposed: expect.any(String) });
+  });
+
+  it("keeps a deadline and Urgent the person gave, and the title on one line", async () => {
+    const done = await noticeTool("draft_notice").run({ ...DRAFT, title: "Science fair:\n bring your model", deadline: "2026-11-06", urgent: true }, undefined);
+    expect(done.card?.proposal).toMatchObject({ title: "Science fair: bring your model", dueOn: "2026-11-06", urgent: true });
+  });
+});
+
+describe("sent_notices and notices_for_me", () => {
+  it("lists the notices the person sent with how each is going", async () => {
+    const sent: SentRow = { title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", dueOn: null, withdrawn: false, recipients: 32, noSignIn: 3, done: 20, toParents: true, asksReply: false, replies: 0 };
+    const read = await noticeTool("sent_notices", noticeReads({ sent: vi.fn(async () => [sent]) })).run({}, undefined);
+    expect(read.output).toEqual({
+      notices: [{ title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", deadline: null, reached: 32, childrenWithNoParentOnRahat: 3, markedDone: 20, withdrawn: false }],
+    });
+    expect((await noticeTool("sent_notices").run({}, undefined)).output).toEqual({ none: "You haven't sent a notice yet." });
+  });
+
+  it("lists the notices that reached the person, newest first, leaving out withdrawn ones and cutting long words", async () => {
+    const row = (n: number, over: Partial<ReceivedRow> = {}): ReceivedRow => ({ title: `Notice ${n}`, body: "Short", from: "Mr Rao", to: "All staff", sentAt: "2026-11-03T05:00:00Z", dueOn: null, doneAt: null, forMe: true, withdrawn: false, ...over });
+    const rows = [row(0, { body: "x".repeat(2000) }), row(1, { withdrawn: true }), row(2, { forMe: false, to: "Parents of the whole school" }), ...Array.from({ length: NOTICES_SHOWN }, (_, i) => row(10 + i))];
+    const read = await noticeTool("notices_for_me", noticeReads({ received: vi.fn(async () => rows) })).run({}, undefined);
+    const out = read.output as { notices: { title: string; words: string; forThisPerson: boolean; done?: boolean }[]; olderNotListed?: number };
+    expect(out.notices).toHaveLength(NOTICES_SHOWN);
+    expect(out.notices.map((n) => n.title)).not.toContain("Notice 1");
+    expect(out.notices[0]!.words.length).toBeLessThanOrEqual(600);
+    expect(out.notices[1]).toMatchObject({ title: "Notice 2", forThisPerson: false });
+    expect(out.notices[1]).not.toHaveProperty("done");
+    expect(out.olderNotListed).toBe(2);
+  });
+});
