@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at ec5131d
+verified: 2026-11-04 at 9717dfd
 ---
 # Capability 2: an agent for every user
 
@@ -268,7 +268,16 @@ reverse.
    parent's rules and their children there with their Sections. Parents get
    no tools until their own pull request (15), so Rahat says plainly what it
    cannot see yet.
-6. **The panel** with the current chat.
+6. **The panel** with the current chat. **Built**: "Continue" under an
+   answer in the bar moves the chat into a panel on the right, beside the
+   page, which narrows to make room (`components/app/AskRahat.tsx`), so a
+   teacher keeps the register in view while she asks. It holds the current
+   chat only and a field for the next question, and stays open from page to
+   page in that browser tab: each page reads the chat back under the
+   person's own sign-in (`GET /api/rahat/chat`, `GET
+   /api/parent/rahat/chat`, `lib/agent/chat-read.ts`), and each question
+   carries the page it was asked on. Closing it ends the chat there, as
+   closing the bar does. "Your chats" at its foot comes with the next step.
 7. **"Your chats"** and its page, with waiting cards; the clock clears chats
    after 30 days.
 8. **Cards** in the chat, "Waiting for you" and the bell; the 7-day expiry;

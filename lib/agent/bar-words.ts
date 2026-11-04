@@ -28,6 +28,13 @@ export const BAR_WORDS = {
   opening: (title: string) => `Opening ${title}…`,
   /** The button under NEW_CHAT, which asks the same words again in a new chat. */
   askInNewChat: "Ask in a new chat",
+  /** The bar's button that moves the chat into the panel beside the page (pull request 6). */
+  continue: "Continue",
+  /** The panel's name, its heading and its field for the next question. */
+  panel: "Rahat",
+  reply: "Reply to Rahat",
+  /** Under an answer that broke off because the page was left before it came. */
+  stoppedEarly: "This answer stopped when the page was left.",
   refused: {
     empty: "Type a question first.",
     too_long: "That's more than Rahat can read at once. Ask in fewer words.",

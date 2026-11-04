@@ -116,6 +116,15 @@
     top: 1rem;
   }
 
+  /* The Rahat panel open beside the page (components/app/AskRahat.tsx, which
+     marks the root element while it is open): the page narrows by the
+     panel's 460px rather than sit under it. A printed page keeps its width. */
+  @media screen {
+    :root[data-rahat-panel] #main {
+      margin-right: 460px;
+    }
+  }
+
   /* The open side menu's places and Quick links when they scroll on a short
      screen (components/app/MenuFrame.tsx): a soft shadow along the bottom edge
      while more is below, which matters on a Mac that hides scroll bars. The
