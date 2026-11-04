@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 9a77910
+verified: 2026-11-04 at bd7f028
 ---
 # Capability 2: an agent for every user
 
@@ -189,7 +189,14 @@ reverse.
    runs, one per question, with the model, effort, router pick, steps, tokens
    and cost; steps with the state before and when undone; cards; scheduled
    tasks; skills and their versions; the quiet-hours setting. A person reads
-   only their own rows; the school's skills are read by its staff.
+   only their own rows; the school's skills are read by its staff. **Built**
+   (`20261104120000_rahat_records.sql`): Rahat's server writes the records
+   with the service role; a person's own taps (decide a card, stop a
+   scheduled task, edit, go back on or stop a skill, the admin's answer on a
+   school's skill, remove a chat) go through functions that check the record
+   is theirs; `rahat_records_upkeep()` is the clock's housekeeping (7-day
+   expiry, 30-day removal of words, a leaver's records with their diary),
+   which pull requests 7 and 8 call. Runs hold numbers only.
 2. **The loop** behind Rahat's socket, with the Claude adapter, the school
    briefing and the person's line, the step stop, "Rahat can't answer right
    now. Everything else works.", cost on every run, a stand-in model for tests.

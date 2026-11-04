@@ -99,6 +99,7 @@
     "20261103180000_documents_section_report_cards.sql": "sha256:0864b38e8537edf3af44e6bfbad04dc0bea96123bc8623a3cd20a0acd3f99a7c",
     "20261103200000_documents_report_cards_to_families.sql": "sha256:9f23f4be12b15a3c7318b279657ab5a227a420964bd019eb77ccdacfed677043",
     "20261103220000_classes_in_the_menu.sql": "sha256:120542462bfc7bf731ca7e62245ab07ffa92141c0dd9cbd5c2f971a3c7a61262",
-    "20261103230000_principal_reads_every_notice.sql": "sha256:dd9ead6afd89cbacb152756affbbfd8032e44a6befde618cc101e975cc423a78"
+    "20261103230000_principal_reads_every_notice.sql": "sha256:dd9ead6afd89cbacb152756affbbfd8032e44a6befde618cc101e975cc423a78",
+    "20261104120000_rahat_records.sql": "sha256:3365646c386eba331c05a3ec4142b2921eba24e241896345488843dcf8929e04"
   }
 }
