@@ -21,12 +21,15 @@
  * writes nothing (./shape.ts). The register's came next (pull request 9):
  * its reads and its card (./register.ts). Then marks (pull request 10):
  * the person's tests, a mark sheet, and marks saved by card (./marks.ts).
+ * Then notices (pull request 11): the notices that reached the person, the
+ * ones they sent, and a notice Rahat writes for their Send (./notices.ts).
  */
 
 import { calendarTools } from "./calendar";
 import { childrenTools } from "./children";
 import { diaryTools } from "./diary";
 import { marksTools } from "./marks";
+import { noticeTools } from "./notices";
 import { registerTools } from "./register";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
@@ -36,7 +39,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

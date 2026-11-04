@@ -172,6 +172,15 @@ export function CardView({ card: given }: { card: ShownCard }) {
                     </option>
                   ))}
                 </select>
+              ) : f.kind === "long" ? (
+                <textarea
+                  id={`${ids}-${f.key}`}
+                  rows={6}
+                  value={draft[f.key] ?? ""}
+                  onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                  aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                  className="rounded-lg border border-edge bg-bg px-3 py-2 text-[18px] leading-[1.5] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
+                />
               ) : (
                 <input
                   id={`${ids}-${f.key}`}
@@ -194,7 +203,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
       ) : (
         <ul className="flex flex-col">
           {lines.map((line, i) => (
-            <li key={i} className={`border-b border-border px-4 py-2.5 ${i === 0 ? "text-[18px]" : "text-[15px] text-muted"}`}>
+            <li key={i} className={`whitespace-pre-line border-b border-border px-4 py-2.5 ${i === 0 ? "text-[18px]" : "text-[15px] text-muted"}`}>
               {line}
             </li>
           ))}
