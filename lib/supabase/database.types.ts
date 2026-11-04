@@ -3980,7 +3980,7 @@ export type Database = {
           id: string
           outcome: string | null
           outcome_reason: string | null
-          proposal: Json
+          proposal: NonNullable<Json>
           run_id: string | null
           school_id: string
           side: string
@@ -4001,7 +4001,7 @@ export type Database = {
           id?: string
           outcome?: string | null
           outcome_reason?: string | null
-          proposal: Json
+          proposal: NonNullable<Json>
           run_id?: string | null
           school_id: string
           side: string
@@ -4022,7 +4022,7 @@ export type Database = {
           id?: string
           outcome?: string | null
           outcome_reason?: string | null
-          proposal?: Json
+          proposal?: NonNullable<Json>
           run_id?: string | null
           school_id?: string
           side?: string
@@ -4106,7 +4106,7 @@ export type Database = {
           chat_id: string
           id: string
           n: number
-          parts: Json
+          parts: NonNullable<Json>
           run_id: string | null
           school_id: string
           sent_at: string
@@ -4117,7 +4117,7 @@ export type Database = {
           chat_id: string
           id?: string
           n: number
-          parts?: Json
+          parts?: NonNullable<Json>
           run_id?: string | null
           school_id: string
           sent_at?: string
@@ -4128,7 +4128,7 @@ export type Database = {
           chat_id?: string
           id?: string
           n?: number
-          parts?: Json
+          parts?: NonNullable<Json>
           run_id?: string | null
           school_id?: string
           sent_at?: string
@@ -4505,7 +4505,7 @@ export type Database = {
           does: string
           done_at: string
           id: string
-          input: Json
+          input: NonNullable<Json>
           n: number
           result: string | null
           run_id: string
@@ -4524,7 +4524,7 @@ export type Database = {
           does: string
           done_at?: string
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           n: number
           result?: string | null
           run_id: string
@@ -4543,7 +4543,7 @@ export type Database = {
           does?: string
           done_at?: string
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           n?: number
           result?: string | null
           run_id?: string
