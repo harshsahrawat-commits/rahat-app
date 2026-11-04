@@ -18,10 +18,10 @@
  * (app/api/parent/rahat/route.ts): the session the parent endpoints share,
  * the school checked as one where they have a confirmed child
  * (memory_side_open, the rule their records are read by), the parent's
- * briefing, and no tools yet: a parent's reads come with their own pull
- * request (the Rahat bar plan, 15), so until then Rahat answers from the
- * briefing and says plainly what it cannot see. No page is matched without
- * a model on the parent side yet either.
+ * briefing, and the parent's reads (tools/parents.ts, the Rahat bar plan,
+ * 15): what their own pages show about their own children at that school,
+ * each read under the same session. No page is matched without a model on
+ * the parent side yet.
  */
 
 import { readMenuReach } from "@/app/[school]/menu-reach";
@@ -37,6 +37,7 @@ import { matchPage } from "./pages";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
+import { parentToolContext, parentTools } from "./tools/parents";
 
 export async function staffAsker(
   slug: string,
@@ -89,6 +90,6 @@ export async function parentAsker(
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
     },
-    tools: [],
+    tools: parentTools(parentToolContext(session.supabase, schoolId, todayInIndia())),
   };
 }

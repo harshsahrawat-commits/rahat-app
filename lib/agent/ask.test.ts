@@ -14,17 +14,46 @@ function session(open: { data: unknown; error: unknown }) {
 }
 
 describe("a parent asking Rahat", () => {
-  it("asks on the parent side, as the parent, at a school where they have a confirmed child, with no tools yet", async () => {
+  it("asks on the parent side, as the parent, at a school where they have a confirmed child, with the parent's reads", async () => {
     const s = session({ data: true, error: null });
     const found = await parentAsker(s, SCHOOL);
     expect(found.ok).toBe(true);
     if (!found.ok) return;
     expect(found.asker).toEqual({ userId: "u-neha", schoolId: SCHOOL, side: "parent", staffId: null });
-    expect(found.tools).toEqual([]);
+    expect(found.tools.map((t) => t.name)).toEqual(["child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
+    expect(found.tools.every((t) => t.does === "read")).toBe(true);
     expect(found.deps.pages).toBeUndefined();
     expect((s as { supabase: ReturnType<typeof createMockSupabase> }).supabase.callsFor("rpc.memory_side_open")[0].args).toEqual([
       { s: SCHOOL, p_side: "parent" },
     ]);
+  });
+
+  it("reads under the parent's own session, about their own children at this school only", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "u-neha" },
+      responses: {
+        "rpc.memory_side_open": { data: true, error: null },
+        "rpc.parent_children_display": {
+          data: [
+            { student_id: "s-aarav", school_id: SCHOOL, school_name: "Dev School", class_label: "3-A" },
+            { student_id: "s-kabir", school_id: "other-school", school_name: "Other School", class_label: "1-A" },
+          ],
+          error: null,
+        },
+        "students.select": { data: [{ id: "s-aarav", full_name: "Aarav Mehta" }], error: null },
+        "rpc.parent_child_results": {
+          data: [{ test_id: "t1", test_name: "Sample test 1", subject: "Mathematics", component: null, conducted_on: "2026-10-28", max_marks: 50, obtained_marks: 35, status: "marked", class_average: null, first_shared_at: "2026-10-30T06:00:00Z", corrected_at: null, session_name: "2026-27", term_name: null }],
+          error: null,
+        },
+      },
+    });
+    const found = await parentAsker({ supabase, user: { id: "u-neha" }, via: "cookie" } as never, SCHOOL);
+    if (!found.ok) throw new Error("refused");
+    const results = found.tools.find((t) => t.name === "child_results")!;
+    const out = await results.run(results.input.parse({ child: "Aarav", subject: "maths" }), undefined);
+    expect(out.output).toMatchObject({ child: "Aarav Mehta", tests: [{ test: "Sample test 1", mark: "35 out of 50 (70%)" }] });
+    expect(supabase.callsFor("rpc.parent_child_results")[0].args).toEqual([{ stu: "s-aarav" }]);
+    expect(JSON.stringify(supabase.callsFor("students"))).not.toContain("s-kabir");
   });
 
   it("refuses a school where they have no confirmed child, and says try again when the check fails", async () => {
