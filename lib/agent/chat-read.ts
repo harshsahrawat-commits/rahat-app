@@ -77,6 +77,35 @@ export async function withChanges(db: ServerSupabase, rows: readonly CardRow[], 
   return rows.map((r) => shownCard(r, changes.find((c) => c.card_id === r.id) ?? null, now));
 }
 
+/** A card waiting for the person, with the chat it was proposed in (null once that chat has gone) and when. */
+export type WaitingCardRead = { card: ShownCard; chat: { id: string; title: string } | null; createdAt: string };
+
+/**
+ * The person's cards waiting at this school and side, the newest first, for
+ * "Waiting for you", the bell (app/[school]/waiting.ts) and Your chats: only
+ * their own (rahat_cards_own), still waiting and inside their 7 days, even
+ * before the clock's next pass marks an old one expired. A failed read throws.
+ */
+export async function readWaitingCards(db: ServerSupabase, where: { schoolId: string; side: Side }, now: Date = new Date()): Promise<WaitingCardRead[]> {
+  const rows = (readData(
+    await db
+      .from("rahat_cards")
+      .select(`${CARD_COLUMNS}, chat_id, created_at`)
+      .eq("school_id", where.schoolId)
+      .eq("side", where.side)
+      .eq("status", "waiting")
+      .gt("expires_at", now.toISOString())
+      .order("created_at", { ascending: false }),
+  ) ?? []) as (CardRow & { chat_id: string | null; created_at: string })[];
+  const chatIds = [...new Set(rows.map((r) => r.chat_id).filter((id): id is string => id !== null))];
+  const chats = chatIds.length === 0 ? [] : (readData(await db.from("rahat_chats").select("id, title").in("id", chatIds)) ?? []);
+  const titles = new Map(chats.map((c) => [c.id, c.title] as const));
+  return rows.map((r) => {
+    const title = r.chat_id ? titles.get(r.chat_id) : undefined;
+    return { card: shownCard(r, null, now), chat: r.chat_id && title !== undefined ? { id: r.chat_id, title } : null, createdAt: r.created_at };
+  });
+}
+
 /** The most chats the list shows; the clock removes a chat 30 days after its last message. */
 export const CHAT_LIST_MAX = 200;
 

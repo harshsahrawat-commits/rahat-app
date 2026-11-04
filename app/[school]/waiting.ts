@@ -30,7 +30,11 @@
  *   - a Section's report cards waiting for the person to issue, and the
  *     cards of the person's own Section that came back to them
  *     (lib/waiting/report-card-items.ts, read in
- *     ./report-cards/waiting-reads.ts; pull request 11).
+ *     ./report-cards/waiting-reads.ts; pull request 11);
+ *   - the changes Rahat proposed to the person in a chat that still wait
+ *     for Approve, tagged "From Rahat", until they are decided anywhere or
+ *     expire (lib/waiting/rahat-card-items.ts, read in
+ *     lib/agent/chat-read.ts; the Rahat bar, pull request 8b).
  * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
@@ -77,6 +81,8 @@ import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
 import { cardsSentBackItem, cardsToIssueItem } from "@/lib/waiting/report-card-items";
+import { rahatCardItem } from "@/lib/waiting/rahat-card-items";
+import { readWaitingCards } from "@/lib/agent/chat-read";
 import { schoolWords } from "./admin/school-words";
 import { schoolCalendars } from "./calendar-reads";
 import { staffGuesses } from "./guesses";
@@ -101,7 +107,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, guesses] = await Promise.all([
+  const [registers, admissions, setup, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, guesses] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -112,6 +118,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     myIssueRequests(slug),
     cardsToIssue(slug),
     cardsSentBack(slug),
+    readWaitingCards(actor.supabase, { schoolId: actor.schoolId, side: "staff" }),
     staffGuesses(slug).catch((error: unknown) => {
       console.error("[waiting] couldn't read the person's guesses; the plain order stands:", error);
       return NO_GUESSES;
@@ -125,7 +132,8 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     ...cardsWaiting.map((c) => cardsToIssueItem(slug, c)),
     ...cardsBack.map((c) => cardsSentBackItem(slug, c)),
   ];
-  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises, ...requests], calendars);
+  const fromRahat = rahatCards.map((c) => rahatCardItem(slug, c));
+  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat], calendars);
   return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
 

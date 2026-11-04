@@ -64,6 +64,9 @@ export const CHATS_WORDS = {
   noneFound: (words: string) => `No chats have "${words}" in them.`,
   newChatHint: "Ask Rahat anything below. The chat is kept here for 30 days.",
   gone: "This chat has gone. Chats are kept for 30 days after their last message.",
+  /** The cards waiting for the person, above a new chat (pull request 8b). */
+  waiting: "Waiting for you",
+  fromChat: "From your chat:",
   /** The panel's link to this page, at its foot. */
   open: "Your chats",
 } as const;

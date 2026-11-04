@@ -23,8 +23,11 @@
  *
  * A chat's cards show under the answers they came with, decided here as in
  * the panel (./rahat-card.tsx; on the staff side only, as a parent's Rahat
- * proposes none yet). The cards waiting for the person, in a list of their
- * own, come next (the Rahat bar, pull request 8b).
+ * proposes none yet). Above a new chat, the cards still waiting for the
+ * person, from every chat, the newest first, each with a link to its chat
+ * (GET <endpoint>/cards; the Rahat bar, pull request 8b), so the day's cards
+ * can be decided here alone; "Waiting for you" and the bell open this page
+ * for them (lib/waiting/rahat-card-items.ts).
  */
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
@@ -32,7 +35,8 @@ import { MessagesSquare, Plus, Search } from "lucide-react";
 import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
 import { chatGroups, startedWords } from "@/lib/agent/chat-list";
 import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
-import { CardsContext } from "./rahat-card";
+import type { ShownCard } from "@/lib/agent/cards";
+import { CardsContext, CardView } from "./rahat-card";
 import { ChatLog, useRahatChat } from "./rahat-chat";
 
 /** Where this side's chats live: its endpoint, its page, and what a request carries. */
@@ -69,6 +73,9 @@ async function readJson<T>(url: string, pick: (said: Record<string, unknown>) =>
   }
 }
 
+/** A card waiting for the person, with the chat it was proposed in, as GET <endpoint>/cards answers. */
+type WaitingCard = { card: ShownCard; chat: { id: string; title: string } | null };
+
 /** A chat's link in the list, keeping the search it was found by. */
 function chatHref(page: string, id: string, search: string): string {
   const q = new URLSearchParams({ chat: id });
@@ -89,6 +96,8 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const [open, setOpen] = useState<Loaded<ShownChat> | "gone" | null>(null);
   const [reply, setReply] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  // The cards waiting for the person, read for a new chat on the staff side.
+  const [waiting, setWaiting] = useState<Loaded<WaitingCard[]> | null>(null);
   const chat = useRahatChat(side.endpoint);
   const { turns, setTurns, setChat, busy, slow } = chat;
   const listQuery = new URLSearchParams(side.list).toString();
@@ -105,6 +114,12 @@ export default function YourChats({ where }: { where: ChatsSide }) {
     if (asked.search) q.set("q", asked.search);
     void readJson(`${side.endpoint}/chats?${q.toString()}`, (said) => (Array.isArray(said.chats) ? (said.chats as ChatRow[]) : undefined)).then(setList);
   }, [asked, side, listQuery]);
+
+  // The cards waiting, above a new chat.
+  useEffect(() => {
+    if (!asked || asked.chat || where.side !== "staff") return;
+    void readJson(`${side.endpoint}/cards?${listQuery}`, (said) => (Array.isArray(said.cards) ? (said.cards as WaitingCard[]) : undefined)).then(setWaiting);
+  }, [asked, side, listQuery, where.side]);
 
   // The open chat, read back.
   const readOpen = useCallback(
@@ -253,10 +268,43 @@ export default function YourChats({ where }: { where: ChatsSide }) {
         ) : (
           <>
             <CardsContext.Provider value={cardsAt}>
-              <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={(words) => void send(words, { newChat: true })} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
-                {fresh && turns.length === 0 ? <p className="text-muted">{CHATS_WORDS.newChatHint}</p> : null}
-                {note ? <p>{note}</p> : null}
-              </ChatLog>
+              {fresh && turns.length === 0 ? (
+                // A new chat, before its first question: the cards waiting
+                // for the person, read from the top (the log below keeps
+                // to its foot as answers arrive).
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-12 py-6 text-[18px] leading-[1.55] [&>*]:max-w-[860px]">
+                  <p className="text-muted">{CHATS_WORDS.newChatHint}</p>
+                  {note ? <p>{note}</p> : null}
+                  {waiting && (!waiting.ok || waiting.value.length > 0) ? (
+                    <section aria-labelledby={`${ids}-waiting`} className="flex flex-col gap-4 pt-4">
+                      <h2 id={`${ids}-waiting`} className="text-[22px] font-semibold leading-[1.3]">
+                        {CHATS_WORDS.waiting}
+                      </h2>
+                      {!waiting.ok ? (
+                        <p>{waiting.error}</p>
+                      ) : (
+                        waiting.value.map(({ card, chat: from }) => (
+                          <div key={card.id} className="flex flex-col gap-2">
+                            <CardView card={card} />
+                            {from ? (
+                              <p className="text-[15px] text-muted">
+                                {CHATS_WORDS.fromChat}{" "}
+                                <a href={chatHref(side.page, from.id, "")} className="font-medium text-primary underline underline-offset-4">
+                                  {from.title}
+                                </a>
+                              </p>
+                            ) : null}
+                          </div>
+                        ))
+                      )}
+                    </section>
+                  ) : null}
+                </div>
+              ) : (
+                <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={(words) => void send(words, { newChat: true })} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
+                  {note ? <p>{note}</p> : null}
+                </ChatLog>
+              )}
             </CardsContext.Provider>
             <form
               className="shrink-0 px-12 pb-6 pt-4"

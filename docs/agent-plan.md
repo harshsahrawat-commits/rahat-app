@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at e487d7c
+verified: 2026-11-04 at edee5e4
 ---
 # Capability 2: an agent for every user
 
@@ -316,10 +316,15 @@ reverse.
    promise due that day, written by My memory's own action; Undo deletes it
    unless it was changed since); a mark in the register made where none
    existed cannot be undone without a database change, so the register
-   follows with its own pull request. Still to come (8b): the cards in
-   "Waiting for you" tagged "From Rahat" and in the bell, "What Rahat did
-   for you" as a list, the "Rahat did N things for you" line, and the cards
-   waiting on Your chats.
+   follows with its own pull request. **The waiting cards are built too**
+   (8b): each card still waiting is an item of "Waiting for you" and the
+   bell, tagged "From Rahat" and counted from the day it was proposed
+   (`lib/waiting/rahat-card-items.ts`, read with the person's own sign-in in
+   `lib/agent/chat-read.ts`), opening Your chats, which lists every waiting
+   card above a new chat (`GET /api/rahat/cards`); an answer that brings a
+   card, and a tap on a card anywhere, read the page's lists again
+   (`router.refresh()`), so deciding it once clears it everywhere. Still to come (8c): "What Rahat did for you" as a
+   list, and the "Rahat did N things for you" line.
 9. to 15. **The jobs, flow by flow**, two lanes where no files are shared:
    the register and the diary; marks (decision 15; the race runs after it);
    notices (decision 16); the office; School set-up in two parts of 30;

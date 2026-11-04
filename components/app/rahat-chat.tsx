@@ -11,13 +11,15 @@
  * the chat it continues, the page it was asked on, and a fresh request key,
  * so a retried request starts one run. A card Rahat proposes arrives with
  * its words and is drawn under them (./rahat-card.tsx), decided where the
- * place's CardsContext says. A question Rahat answers by opening
+ * place's CardsContext says; once that answer ends, the page's server part
+ * is read again (router.refresh), so the card's item joins "Waiting for
+ * you" and the bell's count at once. A question Rahat answers by opening
  * a page opens it with a plain navigation, never the router's, because
  * Next.js 15.5 stalls an in-app move on a long page (#252).
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
@@ -35,6 +37,7 @@ const SLOW_MS = 1000;
  */
 export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) => void) {
   const place = usePathname();
+  const router = useRouter();
   const running = useRef<AbortController | null>(null);
   const chatId = useRef<string | null>(null);
   const busyNow = useRef(false);
@@ -84,6 +87,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
     setBusy(true);
     setSlow(false);
     const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    let proposed = false;
     try {
       const res = await fetch(endpoint, {
         method: "POST",
@@ -104,7 +108,10 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         }
         if (event.type === "start") setChat(event.chatId);
         else if (event.type === "text") update((t) => ({ text: t.text + event.text }));
-        else if (event.type === "card") update((t) => ({ cards: [...t.cards, event.card] }));
+        else if (event.type === "card") {
+          proposed = true;
+          update((t) => ({ cards: [...t.cards, event.card] }));
+        }
         else if (event.type === "end") update({ notice: event.notice });
         else if (event.type === "refused") {
           if (event.reason === "no_chat") setChat(null);
@@ -123,6 +130,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         setBusy(false);
         setSlow(false);
       }
+      if (proposed) router.refresh();
     }
   }
 
