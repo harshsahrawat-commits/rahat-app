@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { containsPattern, listChats, readChat } from "./chat-read";
+import { containsPattern, listChats, readChat, readWaitingCards } from "./chat-read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHAT = "cccccccc-0000-4000-8000-000000000001";
@@ -153,6 +153,56 @@ describe("listChats", () => {
   it("throws on a failed read rather than show no chats", async () => {
     const supabase = db({ "rahat_chats.select": { data: null, error: { message: "timeout" } } });
     await expect(listChats(supabase as never, { schoolId: SCHOOL, side: "staff" })).rejects.toThrow("timeout");
+  });
+});
+
+describe("readWaitingCards", () => {
+  const row = (id: string, chat: string | null, created: string) => ({
+    id,
+    run_id: "run-1",
+    tool: "add_to_diary",
+    title: "Add to your diary",
+    proposal: { words: "Call Aarav's mother", dueOn: null },
+    final: null,
+    edited: false,
+    cannot_undo: false,
+    status: "waiting",
+    outcome: null,
+    outcome_reason: null,
+    expires_at: "2026-11-11T02:42:00Z",
+    chat_id: chat,
+    created_at: created,
+  });
+  const NOW = new Date("2026-11-04T10:00:00Z");
+
+  it("reads the person's cards still waiting and inside their 7 days at this school and side, each with its chat", async () => {
+    const supabase = db({
+      "rahat_cards.select": { data: [row("card-2", "chat-2", "2026-11-04T09:00:00Z"), row("card-1", "chat-gone", "2026-11-04T08:00:00Z"), row("card-0", null, "2026-11-03T08:00:00Z")], error: null },
+      "rahat_chats.select": { data: [{ id: "chat-2", title: "Remind me" }], error: null },
+    });
+    const cards = await readWaitingCards(supabase as never, { schoolId: SCHOOL, side: "staff" }, NOW);
+    expect(cards.map((c) => [c.card.id, c.card.state, c.chat, c.createdAt])).toEqual([
+      ["card-2", "waiting", { id: "chat-2", title: "Remind me" }, "2026-11-04T09:00:00Z"],
+      ["card-1", "waiting", null, "2026-11-04T08:00:00Z"],
+      ["card-0", "waiting", null, "2026-11-03T08:00:00Z"],
+    ]);
+    const filters = supabase.callsFor("rahat_cards").filter((c) => c.method === "eq" || c.method === "gt" || c.method === "order").map((c) => [c.method, ...c.args]);
+    expect(filters).toEqual([
+      ["eq", "school_id", SCHOOL],
+      ["eq", "side", "staff"],
+      ["eq", "status", "waiting"],
+      ["gt", "expires_at", NOW.toISOString()],
+      ["order", "created_at", { ascending: false }],
+    ]);
+    expect(supabase.callsFor("rahat_chats")).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["chat-2", "chat-gone"]] }));
+  });
+
+  it("reads no chats when nothing waits, and throws on a failed read rather than say nothing waits", async () => {
+    const none = db({ "rahat_cards.select": { data: [], error: null } });
+    expect(await readWaitingCards(none as never, { schoolId: SCHOOL, side: "staff" }, NOW)).toEqual([]);
+    expect(none.callsFor("rahat_chats")).toEqual([]);
+    const failed = db({ "rahat_cards.select": { data: null, error: { message: "timeout" } } });
+    await expect(readWaitingCards(failed as never, { schoolId: SCHOOL, side: "staff" }, NOW)).rejects.toThrow("timeout");
   });
 });
 

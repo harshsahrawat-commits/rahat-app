@@ -18,8 +18,14 @@
  *
  * Where a card is decided comes from CardsContext (the bar's endpoint and
  * the school); without it a card is drawn with no buttons.
+ *
+ * A waiting card is also an item of "Waiting for you" and the bell (pull
+ * request 8b), which the server draws. After a tap here, the page's server
+ * part is read again (router.refresh), so the item leaves both at once, and
+ * a promise the change wrote, or an Undo took away, shows there as it is now.
  */
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { CARD_WORDS, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
@@ -70,6 +76,7 @@ function stateWords(card: ShownCard): string | null {
 
 export function CardView({ card: given }: { card: ShownCard }) {
   const at = useContext(CardsContext);
+  const router = useRouter();
   const ids = useId();
   const spec = changeSpec(given.tool);
   const [card, setCard] = useState(given);
@@ -108,10 +115,14 @@ export function CardView({ card: given }: { card: ShownCard }) {
       setCard(answer.card as ShownCard);
       setEditing(false);
       setSaid(typeof answer.words === "string" ? answer.words : null);
+      router.refresh();
       return;
     }
     setSaid(errorOf(answer));
-    if (status === 404 || status === 409 || status === 410) setClosed(true);
+    if (status === 404 || status === 409 || status === 410) {
+      setClosed(true);
+      router.refresh();
+    }
   }
 
   async function undo() {
@@ -123,6 +134,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
     setNow(new Date());
     if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
       setCard({ ...card, change: { ...card.change, undo: answer.undo } });
+      router.refresh();
       return;
     }
     setSaid(errorOf(answer));

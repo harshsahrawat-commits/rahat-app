@@ -43,9 +43,10 @@ export const BELL_DAYS = 3;
 /**
  * What the card says before how long an undated item has waited ("Asked 3
  * days ago"); "Sent back" for a document returned to its sender; "The
- * oldest came in" for one card that stands for several.
+ * oldest came in" for one card that stands for several; "Proposed" for a
+ * change Rahat proposed in a chat, waiting for Approve (./rahat-card-items.ts).
  */
-export type ArrivedVerb = "Asked" | "Sent" | "Sent back" | "Applied" | "The oldest came in";
+export type ArrivedVerb = "Asked" | "Sent" | "Sent back" | "Applied" | "The oldest came in" | "Proposed";
 
 export type WaitingItem = {
   /** Stable for the same piece of work, so a person's clearing can name it. */
@@ -91,6 +92,11 @@ export type WaitingItem = {
    * plan, pull request 9): beside Done it carries "Not a promise".
    */
   promiseByRahat?: boolean;
+  /**
+   * Rahat's own work, such as a card it proposed, waiting for Approve: the
+   * card carries the "From Rahat" tag (the agent plan, decision 17).
+   */
+  fromRahat?: boolean;
 };
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
@@ -210,6 +216,8 @@ export const BELL_COPY = {
   failed: "Couldn't load what's waiting for you. Reload the page to try again.",
   home: "Go to your home page",
   urgent: "Urgent",
+  /** The tag on Rahat's own work (the agent plan, decision 17). */
+  fromRahat: "From Rahat",
   /** The tab title: "(2) Rahat". */
   title: (count: number, title: string) => (count > 0 ? `(${count}) ${title}` : title),
 } as const;

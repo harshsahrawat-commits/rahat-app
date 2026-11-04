@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-04 at e487d7c
+verified: 2026-11-04 at edee5e4
 ---
 # Choosing how Rahat uses AI
 
@@ -50,7 +50,9 @@ This document does not replace either.
   with no model (`lib/agent/`), the box, the panel and Your chats, and the
   cards in the chat with the first change, the diary: a tool for a change
   only proposes a card, and Rahat's server carries out the version the
-  person approved, under their own sign-in, with a 30-minute Undo.
+  person approved, under their own sign-in, with a 30-minute Undo; a card
+  still waiting is also in "Waiting for you" and the bell, tagged "From
+  Rahat", and deciding it anywhere clears it everywhere.
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,
