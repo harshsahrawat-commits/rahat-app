@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at be39445
+verified: 2026-11-04 at ae3241d
 ---
 # Capability 2: an agent for every user
 
@@ -238,7 +238,17 @@ reverse.
    Aarav?"), `section_children` (a Section's children in roll order; a
    Section the school does not have is answered with the ones it has) and
    `school_calendar` (what is on between two dates and the closed days with
-   why). `staffAsker` hands them to the socket. Going to a page is next.
+   why). `staffAsker` hands them to the socket. A Section's label is matched
+   whatever its spacing, dashes or case, in any script. **Going to a page is
+   built** (`lib/agent/pages.ts`): a question JEV reads as going to a page is
+   matched by Rahat itself first. Less the words that only ask to go
+   somewhere ("open", "take me to", "the", "page") and at most one Section's
+   label, it must be exactly one page's words, and a page the person's own
+   side menu leads to (`app/[school]/menu-reach.ts`, now read by the layout
+   and by Rahat alike, with the Quick links' rule). Then the bar opens the
+   page with no model and nothing recorded: "open 8-B's register", "take me
+   to the notices page", "show me School set-up". Anything else, two pages,
+   or a page the person does not have, goes to Haiku as before.
 5. **The box** across the top of every page, the key and the bar, staff and
    parents.
 6. **The panel** with the current chat.

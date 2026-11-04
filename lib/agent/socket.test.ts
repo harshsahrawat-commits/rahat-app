@@ -5,7 +5,7 @@ import { anthropicAdapter } from "./adapters/anthropic";
 import type { Adapter } from "./adapters";
 import { memoryRecords } from "./records-in-memory";
 import type { RouteKind } from "./router";
-import { ask, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketEvent } from "./socket";
+import { ask, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
 import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
 import type { AnyRahatTool } from "./tools";
 
@@ -22,7 +22,10 @@ const absences: AnyRahatTool = {
 
 type Read = RouteKind | null | ((words: string, earlier: string | null) => RouteKind | null);
 
-function setup(turns: StandInTurn[], over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read } = {}) {
+function setup(
+  turns: StandInTurn[],
+  over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read; pages?: SocketDeps["pages"] } = {},
+) {
   const mem = memoryRecords();
   const model = standInModel(turns);
   // JEV reads every question as a job unless a test says otherwise.
@@ -39,6 +42,7 @@ function setup(turns: StandInTurn[], over: { briefing?: () => Promise<{ cached: 
         briefing: over.briefing ?? (async () => ({ cached: "RULES AND SCHOOL", person: "You are answering Ritu Sharma, Teacher." })),
         adapterFor: () => adapter,
         router: jev.router,
+        pages: over.pages,
         now: () => AT,
       },
     )) {
@@ -172,6 +176,49 @@ describe("Rahat's socket", () => {
     // A fact goes on in the same chat.
     await run({ chatId, words: "And Diya?" });
     expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "chat", kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+  });
+
+  it("opens a page Rahat matches with no model and nothing recorded, and answers one it cannot match", async () => {
+    const asked: string[] = [];
+    const pages: SocketDeps["pages"] = async (words) => {
+      asked.push(words);
+      return words.includes("register") ? { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" } : null;
+    };
+    const { mem, model, run } = setup([{ text: "The register is under Your Class." }], { read: (words) => (words.startsWith("Is") ? "fact" : "go"), pages });
+
+    expect(await run({ words: "  Open 4-A's register " })).toEqual([{ type: "go", href: "/dev-school/sections/s-4a/attendance", title: "4-A register" }]);
+    expect(asked).toEqual(["Open 4-A's register"]);
+    expect(model.doStreamCalls).toHaveLength(0);
+    expect(mem.chats).toHaveLength(0);
+    expect(mem.runs).toHaveLength(0);
+    expect(mem.messages).toHaveLength(0);
+
+    // Not a page Rahat can match: the model answers, on the light model.
+    await run({ words: "Where do I find the late-comers list?" });
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(mem.runs[0]).toMatchObject({ routedBy: "router", kind: "go", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+
+    // Inside a chat too, a matched page opens without touching the chat.
+    expect(await run({ chatId: mem.chats[0].id, words: "Open 4-A's register" })).toEqual([
+      { type: "go", href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+    ]);
+    expect(mem.runs).toHaveLength(1);
+
+    // Only a question read as going to a page is matched.
+    await run({ words: "Is the register open?" });
+    expect(asked).toHaveLength(3);
+  });
+
+  it("answers with the model when matching a page fails", async () => {
+    const { mem, model, run } = setup([{ text: "Here." }], {
+      read: "go",
+      pages: async () => {
+        throw new Error("menu read failed");
+      },
+    });
+    await run({ words: "Open the notices page" });
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(mem.runs[0]).toMatchObject({ kind: "go", end: { outcome: "done" } });
   });
 
   it("goes on at medium on the chat's own model when JEV does not answer a later question", async () => {

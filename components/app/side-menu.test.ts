@@ -23,6 +23,8 @@ const parentMenu = stripComments(readFileSync(path.join(here, "../../app/parent/
 const layouts = ["../../app/[school]/layout.tsx", "../../app/parent/layout.tsx"].map((file) =>
   stripComments(readFileSync(path.join(here, file), "utf8")),
 );
+// Which places a member of staff has, read for the layout and for Rahat's bar alike.
+const reach = stripComments(readFileSync(path.join(here, "../../app/[school]/menu-reach.ts"), "utf8"));
 const row = stripComments(readFileSync(path.join(here, "MenuRow.tsx"), "utf8"));
 const signOut = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "utf8"));
 const bell = stripComments(readFileSync(path.join(here, "Bell.tsx"), "utf8"));
@@ -172,12 +174,12 @@ describe("what the staff menu holds", () => {
   it("gives the principal and the admin Classes, under Home, in the school's own word for its Classes", () => {
     expect(menu.indexOf("/classes`")).toBeGreaterThan(menu.indexOf("/your-class`"));
     expect(menu.indexOf("/classes`")).toBeLessThan(menu.indexOf("/students`"));
-    expect(layouts[0]).toMatch(/const seesClasses = classesFor\(role\);/);
+    expect(reach).toMatch(/const seesClasses = classesFor\(role\);/);
     expect(layouts[0]).toMatch(/classes=\{seesClasses \? \(words\?\.terms\.Classes \?\? DEFAULT_TERMS\.Classes\) : null\}/);
   });
 
   it("gives the principal and the admin Marks only when they keep a group's marks, since Classes holds every Section's results", () => {
-    expect(layouts[0]).toMatch(/const usesMarks = keepsMarks \|\| \(seesResults && !seesClasses\);/);
+    expect(reach).toMatch(/const usesMarks = keepsMarks \|\| \(seesResults && !seesClasses\);/);
     // A Section's results opened from Classes raise Classes for someone with no Marks row.
     expect(menu).toMatch(/const place = found === "marks" && !usesMarks && classes \? "classes" : found;/);
   });

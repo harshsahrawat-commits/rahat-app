@@ -11,7 +11,9 @@
  * owner's answer 5); each question takes its own effort, set by a note
  * placed before it so the chat's cached start is kept. A chat that began on
  * Haiku and then needs Sonnet is not switched: the person is asked to start
- * a new chat (NEW_CHAT), and nothing is recorded.
+ * a new chat (NEW_CHAT), and nothing is recorded. A question the router
+ * reads as going to a page is first matched by Rahat itself (pages.ts): a
+ * match opens the page with no model and nothing recorded.
  *
  * When no model answers, the person reads "Rahat can't answer right now.
  * Everything else works." (the agent plan); at the step stop, "This took
@@ -66,6 +68,8 @@ export type AskInput = {
 export type SocketEvent =
   /** `new_chat`: the chat began on the light model and this question needs more; the person reads NEW_CHAT. */
   | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" | "new_chat" }
+  /** Rahat matched a page to go to (pages.ts); no model ran and nothing was recorded. */
+  | { type: "go"; href: string; title: string }
   | { type: "start"; chatId: string; runId: string }
   | { type: "text"; text: string }
   /** `notice` is the line Rahat shows in place of, or after, its words; null when it answered. */
@@ -76,6 +80,8 @@ export type SocketDeps = {
   briefing: (asker: Asker, today: string) => Promise<Briefing>;
   adapterFor: (provider: Provider) => Adapter;
   router: Router;
+  /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
+  pages?: (words: string) => Promise<{ href: string; title: string } | null>;
   now?: () => Date;
 };
 
@@ -170,6 +176,13 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // keeps its model and takes only the effort, or asks for a new chat.
   const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
   const kind = await deps.router.read(words, earlier).catch(() => null);
+  if (kind === "go" && deps.pages) {
+    const page = await deps.pages(words).catch(() => null);
+    if (page) {
+      yield { type: "go", href: page.href, title: page.title };
+      return;
+    }
+  }
   let model: string;
   let effort: string;
   let routedBy: RunStart["routedBy"];
