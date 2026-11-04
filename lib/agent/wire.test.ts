@@ -7,6 +7,23 @@ const EVENTS: SocketEvent[] = [
   { type: "start", chatId: "chat-1", runId: "run-1" },
   { type: "text", text: "Aarav Mehta is absent " },
   { type: "text", text: "in 3-A today — ठीक है." },
+  {
+    type: "card",
+    card: {
+      id: "card-1",
+      runId: "run-1",
+      tool: "add_to_diary",
+      title: "Add to your diary",
+      proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" },
+      final: null,
+      edited: false,
+      cannotUndo: false,
+      state: "waiting",
+      failed: null,
+      expiresAt: "2026-11-11T04:30:00Z",
+      change: null,
+    },
+  },
   { type: "end", outcome: "done", notice: null },
 ];
 

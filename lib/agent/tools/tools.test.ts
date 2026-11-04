@@ -7,6 +7,8 @@ import { runLoop } from "../loop";
 import { CALENDAR_SPAN, calendarTools, type CalendarReads } from "./calendar";
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
+import { diaryTools } from "./diary";
+import { CARD_WAITING } from "../cards";
 import { staffTools, TOOL_NAME, type AnyRahatTool } from "./index";
 
 const SECTIONS = [
@@ -218,15 +220,51 @@ describe("the school calendar tool", () => {
   });
 });
 
+describe("add_to_diary", () => {
+  const diary = () => tool(diaryTools(context()), "add_to_diary");
+
+  it("proposes a promise as a card and writes nothing, telling the model nothing has changed", async () => {
+    const done = await diary().run({ words: "  Call Aarav's mother ", dueOn: "2026-11-06" }, undefined);
+    expect(done.card).toEqual({ tool: "add_to_diary", title: "Add to your diary", proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" }, cannotUndo: false });
+    expect(done.output).toEqual({ waiting: CARD_WAITING });
+    expect(done.line).toBe("Card waiting: add to diary");
+    expect(diary().does).toBe("draft");
+  });
+
+  it("proposes a note with no day, and one due today", async () => {
+    expect((await diary().run({ words: "Aarav's mother prefers calls after 5", dueOn: null }, undefined)).card?.proposal).toEqual({
+      words: "Aarav's mother prefers calls after 5",
+      dueOn: null,
+    });
+    expect((await diary().run({ words: "Check the fee list", dueOn: "2026-11-04" }, undefined)).card).toBeDefined();
+  });
+
+  it("proposes nothing for a day that has passed, or no words, and says why", async () => {
+    const past = await diary().run({ words: "Call Aarav's mother", dueOn: "2026-11-03" }, undefined);
+    expect(past.card).toBeUndefined();
+    expect(past.output).toEqual({ notProposed: expect.stringContaining("today is 2026-11-04") });
+    const empty = await diary().run({ words: "   ", dueOn: null }, undefined);
+    expect(empty.card).toBeUndefined();
+    expect(empty.line).toBe("Nothing to propose");
+  });
+
+  it("takes a date as YYYY-MM-DD or null", () => {
+    const input = diary().input;
+    expect(input.safeParse({ words: "Call", dueOn: null }).success).toBe(true);
+    expect(input.safeParse({ words: "Call", dueOn: "Friday" }).success).toBe(false);
+  });
+});
+
 describe("the registry", () => {
   it("offers every member of staff the same tools, by name, each with a valid name and a description", () => {
     const one = staffTools(context()).map((t) => t.name);
     const other = staffTools(context([])).map((t) => t.name);
-    expect(one).toEqual(["find_child", "school_calendar", "section_children"]);
+    expect(one).toEqual(["add_to_diary", "find_child", "school_calendar", "section_children"]);
     expect(other).toEqual(one);
     for (const t of staffTools(context())) {
       expect(t.name).toMatch(TOOL_NAME);
-      expect(t.does).toBe("read");
+      // A tool reads, or proposes a card; none changes a record itself.
+      expect(["read", "draft"]).toContain(t.does);
       expect(t.description.length).toBeGreaterThan(30);
     }
   });
@@ -245,9 +283,11 @@ describe("the registry", () => {
       if (e.type === "end") ends.push(e.outcome);
     }
     expect(ends).toEqual(["unavailable"]);
-    expect(body.tools?.map((t) => t.name)).toEqual(["find_child", "school_calendar", "section_children"]);
+    expect(body.tools?.map((t) => t.name)).toEqual(["add_to_diary", "find_child", "school_calendar", "section_children"]);
     const calendar = body.tools!.find((t) => t.name === "school_calendar")!;
     expect(calendar.input_schema.properties.from.type).toBe("string");
     expect(calendar.input_schema.properties.to.type).toBe("string");
+    const diary = body.tools!.find((t) => t.name === "add_to_diary")!;
+    expect(Object.keys(diary.input_schema.properties)).toEqual(["words", "dueOn"]);
   });
 });

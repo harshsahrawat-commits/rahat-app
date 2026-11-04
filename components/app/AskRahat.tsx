@@ -35,7 +35,9 @@
  *
  * The same box on the parent side asks the parent endpoint; `ask` names
  * where to send a question and what else the request carries (the school),
- * and `chats` the side's Your chats page.
+ * and `chats` the side's Your chats page. The cards Rahat proposes in an
+ * answer are decided at the same endpoint (POST <endpoint>/card and /undo,
+ * ./rahat-card.tsx); a parent's Rahat proposes none yet.
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
@@ -43,6 +45,7 @@ import { usePathname } from "next/navigation";
 import { MessageCircleQuestionMark, MessagesSquare, PanelRight, X } from "lucide-react";
 import { BAR_WORDS, CHATS_WORDS, keyName, MAX_WORDS, opensBar } from "@/lib/agent/bar-words";
 import { turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
+import { CardsContext } from "./rahat-card";
 import { AnswerView, ChatLog, useRahatChat } from "./rahat-chat";
 
 type Ask = { endpoint: string; body: Record<string, string> };
@@ -329,7 +332,7 @@ export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
   const waiting = busy && answer !== null && answer.text.length === 0 && !answer.opening;
 
   return (
-    <>
+    <CardsContext.Provider value={ask}>
       <div className="flex h-20 items-center justify-center border-b border-border px-12 print:hidden">
         <button
           type="button"
@@ -435,6 +438,6 @@ export default function AskRahat({ ask, chats }: { ask: Ask; chats: string }) {
           onClose={closePanel}
         />
       ) : null}
-    </>
+    </CardsContext.Provider>
   );
 }

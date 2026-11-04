@@ -1,6 +1,6 @@
 /**
  * Rahat's records of a question (migration 20261104120000): the chat, its
- * messages, the run with its cost, and each step. Rahat's server writes them
+ * messages, the run with its cost, each step, and the cards it proposed. Rahat's server writes them
  * with the service role, under the column grants and guard triggers that
  * migration sets, and a person only ever reads their own.
  *
@@ -15,7 +15,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import type { RunUsage } from "./cost";
 import type { RunOutcome } from "./loop";
 import type { RouteKind } from "./router";
-import type { ToolKind } from "./tools";
+import type { CardProposal, ToolKind } from "./tools";
 
 export type Side = "staff" | "parent";
 
@@ -80,6 +80,8 @@ export interface RunRecords {
   startRun(run: RunStart): Promise<string | "duplicate">;
   addMessage(owner: Owner, m: { chatId: string; runId: string; author: "person" | "rahat"; body: string; parts: StoredStep[]; at: Date }): Promise<void>;
   addStep(step: StepRecord): Promise<void>;
+  /** A card a step proposed, waiting for the person (7 days, the table's own default). Answers its id and when it expires. */
+  addCard(owner: Owner, card: CardProposal & { runId: string; chatId: string }): Promise<{ id: string; expiresAt: string }>;
   endRun(runId: string, end: RunEnd): Promise<void>;
   touchChat(chatId: string, at: Date): Promise<void>;
 }
@@ -213,6 +215,26 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
         done_at: step.doneAt.toISOString(),
       });
       if (added.error) fail("add step", added.error);
+    },
+
+    async addCard(owner, card) {
+      const made = await db
+        .from("rahat_cards")
+        .insert({
+          school_id: owner.schoolId,
+          user_id: owner.userId,
+          side: owner.side,
+          run_id: card.runId,
+          chat_id: card.chatId,
+          tool: card.tool,
+          title: card.title,
+          proposal: card.proposal as NonNullable<Json>,
+          cannot_undo: card.cannotUndo,
+        })
+        .select("id, expires_at")
+        .single();
+      if (made.error || !made.data) fail("add card", made.error);
+      return { id: made.data.id, expiresAt: made.data.expires_at };
     },
 
     async endRun(runId, end) {

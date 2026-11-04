@@ -8,16 +8,19 @@
  */
 
 import type { ChatRecord, Owner, RunEnd, RunRecords, RunStart, StepRecord, StoredStep } from "./records";
+import type { CardProposal } from "./tools";
 
 export type MemoryChat = Owner & ChatRecord & { title: string; place: string | null; startedAt: Date; lastMessageAt: Date };
 export type MemoryMessage = { chatId: string; runId: string; n: number; author: "person" | "rahat"; body: string; parts: StoredStep[] };
 export type MemoryRun = RunStart & { id: string; end: RunEnd | null };
+export type MemoryCard = Owner & CardProposal & { id: string; runId: string; chatId: string; expiresAt: string };
 
 export function memoryRecords() {
   const chats: MemoryChat[] = [];
   const messages: MemoryMessage[] = [];
   const runs: MemoryRun[] = [];
   const steps: StepRecord[] = [];
+  const cards: MemoryCard[] = [];
   let next = 0;
   const id = (kind: string) => `${kind}-${(next += 1)}`;
 
@@ -63,6 +66,11 @@ export function memoryRecords() {
     async addStep(step) {
       steps.push(step);
     },
+    async addCard(owner, card) {
+      const c: MemoryCard = { ...owner, ...card, id: id("card"), expiresAt: "2026-11-11T04:30:00.000Z" };
+      cards.push(c);
+      return { id: c.id, expiresAt: c.expiresAt };
+    },
     async endRun(runId, end) {
       const r = runs.find((x) => x.id === runId);
       if (!r) throw new Error("no run");
@@ -74,5 +82,5 @@ export function memoryRecords() {
       if (c) c.lastMessageAt = at;
     },
   };
-  return { records, chats, messages, runs, steps };
+  return { records, chats, messages, runs, steps, cards };
 }

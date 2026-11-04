@@ -10,11 +10,14 @@
  * (rahat_chats_own, supabase/migrations/20261104120000_rahat_records.sql);
  * the school and side here keep a chat to the place it was asked in. Only
  * what the person saw goes back: who said it and the words, never the tool
- * calls a message carries for the model.
+ * calls a message carries for the model, and the cards Rahat proposed
+ * under the answer they came with, as they stand now (decided, done,
+ * undone or expired), so a card decided anywhere reads the same here.
  */
 
 import { readData } from "@/lib/supabase/read-guard";
 import type { createClient } from "@/lib/supabase/server";
+import { CARD_COLUMNS, CHANGE_COLUMNS, shownCard, type CardRow, type ChangeRow, type ShownCard } from "./cards";
 import type { ChatRow, ShownChat } from "./chat-turns";
 import type { Side } from "./records";
 
@@ -25,16 +28,28 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
  * read throws. The school is left open only on the parent side's Your chats
  * page, whose list holds every school of the family's (listChats).
  */
-export async function readChat(db: ServerSupabase, where: { schoolId: string | null; side: Side }, chatId: string): Promise<ShownChat | null> {
+export async function readChat(
+  db: ServerSupabase,
+  where: { schoolId: string | null; side: Side },
+  chatId: string,
+  now: Date = new Date(),
+): Promise<ShownChat | null> {
   let read = db.from("rahat_chats").select("id, title, school_id, started_at").eq("id", chatId);
   if (where.schoolId) read = read.eq("school_id", where.schoolId);
   const chat = readData(await read.eq("side", where.side).maybeSingle());
   if (!chat) return null;
-  const [messageRead, runRead] = await Promise.all([
+  const [messageRead, runRead, cardRead] = await Promise.all([
     db.from("rahat_messages").select("author, body, run_id").eq("chat_id", chat.id).order("n"),
     db.from("rahat_runs").select("id, outcome").eq("chat_id", chat.id),
+    db.from("rahat_cards").select(CARD_COLUMNS).eq("chat_id", chat.id).order("created_at"),
   ]);
   const messages = readData(messageRead) ?? [];
+  const cards = await withChanges(db, (readData(cardRead) ?? []) as CardRow[], now);
+  // Each card under the answer of the question it was proposed in; one
+  // whose question has gone, after the last answer.
+  const answered = new Set(messages.filter((m) => m.author !== "person" && m.run_id).map((m) => m.run_id));
+  const cardsOf = (runId: string | null, last: boolean) => cards.filter((c) => (c.runId !== null && answered.has(c.runId) ? c.runId === runId : last));
+  const lastRahat = messages.findLastIndex((m) => m.author !== "person");
   // An answer cut off by the person leaving the page is marked, so the
   // panel can say why it stops.
   const cancelled = new Set((readData(runRead) ?? []).filter((r) => r.outcome === "cancelled").map((r) => r.id));
@@ -43,12 +58,23 @@ export async function readChat(db: ServerSupabase, where: { schoolId: string | n
     title: chat.title,
     schoolId: chat.school_id,
     startedAt: chat.started_at,
-    messages: messages.map((m) => ({
-      author: m.author === "person" ? "person" : "rahat",
-      body: m.body,
-      stopped: m.author !== "person" && m.run_id !== null && cancelled.has(m.run_id),
-    })),
+    messages: messages.map((m, i) => {
+      const shown = { author: m.author === "person" ? ("person" as const) : ("rahat" as const), body: m.body, stopped: m.author !== "person" && m.run_id !== null && cancelled.has(m.run_id) };
+      if (m.author === "person") return shown;
+      const mine = cardsOf(m.run_id, i === lastRahat);
+      return mine.length > 0 ? { ...shown, cards: mine } : shown;
+    }),
   };
+}
+
+/** The cards as the person sees them, each approved one with its change step. A failed read throws. */
+export async function withChanges(db: ServerSupabase, rows: readonly CardRow[], now: Date): Promise<ShownCard[]> {
+  const approved = rows.filter((r) => r.status === "approved").map((r) => r.id);
+  const changes =
+    approved.length === 0
+      ? []
+      : ((readData(await db.from("rahat_steps").select(CHANGE_COLUMNS).eq("does", "change").in("card_id", approved)) ?? []) as ChangeRow[]);
+  return rows.map((r) => shownCard(r, changes.find((c) => c.card_id === r.id) ?? null, now));
 }
 
 /** The most chats the list shows; the clock removes a chat 30 days after its last message. */

@@ -1,0 +1,182 @@
+/**
+ * Rahat's cards as a person sees them (the agent plan, decisions 2, 12 and
+ * 13; the Rahat bar plan, answer 8): what Rahat proposes to change, waiting
+ * for Approve, Edit or Decline, and what became of it. One card is one row
+ * of `rahat_cards` (migration 20261104120000), so the chat, "Waiting for
+ * you" and the bell show the same card and deciding it once clears it
+ * everywhere. A card waits 7 days and then expires; an approved card's
+ * change can be undone for 30 minutes.
+ *
+ * Shared by the browser and the server, so it imports nothing that runs
+ * only on the server.
+ */
+
+/** What became of a card, as the person reads it. */
+export type CardState =
+  /** Waiting for Approve, Edit or Decline. */
+  | "waiting"
+  /** Approved, and Rahat has not yet recorded what came of it. */
+  | "approved"
+  /** Approved and carried out. */
+  | "done"
+  /** Approved, and it could not be carried out; nothing was changed. */
+  | "failed"
+  | "declined"
+  /** Nobody answered it in 7 days (decision 12). */
+  | "expired"
+  /** Cancelled after the person's last day at the school. */
+  | "cancelled";
+
+/** The change a card carried out: its line in "What Rahat did for you", and its Undo. */
+export type ShownChange = {
+  stepId: string;
+  summary: string;
+  doneAt: string;
+  /** What an Undo did, once one was pressed. */
+  undo: "undone" | "changed_since" | null;
+};
+
+export type ShownCard = {
+  id: string;
+  /** The question it was proposed in, so a chat read back shows it under Rahat's answer. */
+  runId: string | null;
+  tool: string;
+  title: string;
+  /** What Rahat proposed, and the version the person approved (their edit, or the proposal). */
+  proposal: Record<string, unknown>;
+  final: Record<string, unknown> | null;
+  edited: boolean;
+  cannotUndo: boolean;
+  state: CardState;
+  /** Why it could not be carried out, as a short code. */
+  failed: string | null;
+  expiresAt: string;
+  change: ShownChange | null;
+};
+
+/** A card's row, as the person's own read of `rahat_cards` returns it. */
+export type CardRow = {
+  id: string;
+  run_id: string | null;
+  tool: string;
+  title: string;
+  proposal: unknown;
+  final: unknown;
+  edited: boolean;
+  cannot_undo: boolean;
+  status: string;
+  outcome: string | null;
+  outcome_reason: string | null;
+  expires_at: string;
+};
+
+/** The columns of `rahat_cards` a CardRow reads. */
+export const CARD_COLUMNS = "id, run_id, tool, title, proposal, final, edited, cannot_undo, status, outcome, outcome_reason, expires_at";
+
+/** The change step of an approved card, as the person's own read of `rahat_steps` returns it. */
+export type ChangeRow = { id: string; card_id: string | null; summary: string | null; done_at: string; undo_outcome: string | null };
+
+export const CHANGE_COLUMNS = "id, card_id, summary, done_at, undo_outcome";
+
+/** How long an approved change can be undone (the agent plan, decision 2). */
+export const UNDO_MINUTES = 30;
+
+const asObject = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+
+/** A card's state from its row: a waiting card past its 7 days is expired, even before the clock's next pass marks it. */
+export function cardState(row: Pick<CardRow, "status" | "outcome" | "expires_at">, now: Date): CardState {
+  if (row.status === "waiting") return Date.parse(row.expires_at) <= now.getTime() ? "expired" : "waiting";
+  if (row.status === "approved") return row.outcome === "done" ? "done" : row.outcome === "failed" ? "failed" : "approved";
+  if (row.status === "declined" || row.status === "expired" || row.status === "cancelled") return row.status;
+  return "cancelled";
+}
+
+export function shownCard(row: CardRow, change: ChangeRow | null, now: Date): ShownCard {
+  return {
+    id: row.id,
+    runId: row.run_id,
+    tool: row.tool,
+    title: row.title,
+    proposal: asObject(row.proposal) ?? {},
+    final: asObject(row.final),
+    edited: row.edited,
+    cannotUndo: row.cannot_undo,
+    state: cardState(row, now),
+    failed: row.outcome === "failed" ? row.outcome_reason : null,
+    expiresAt: row.expires_at,
+    change:
+      change && change.summary
+        ? {
+            stepId: change.id,
+            summary: change.summary,
+            doneAt: change.done_at,
+            undo: change.undo_outcome === "undone" || change.undo_outcome === "changed_since" ? change.undo_outcome : null,
+          }
+        : null,
+  };
+}
+
+/** When a change's Undo closes. */
+export function undoUntil(doneAt: string): Date {
+  return new Date(Date.parse(doneAt) + UNDO_MINUTES * 60_000);
+}
+
+/** Whether a card's change can still be undone: carried out, not undone, inside its 30 minutes, and not one that cannot be. */
+export function undoOpen(card: Pick<ShownCard, "state" | "cannotUndo" | "change">, now: Date): boolean {
+  return card.state === "done" && !card.cannotUndo && card.change !== null && card.change.undo === null && now < undoUntil(card.change.doneAt);
+}
+
+const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "2026-11-06" as "Friday, 6 November 2026" (Rahat writes dates day first, in words). */
+export function dayInWords(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1));
+  if (Number.isNaN(date.getTime())) return iso;
+  const parts = Object.fromEntries(DAY.formatToParts(date).map((p) => [p.type, p.value]));
+  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}`;
+}
+
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+
+/** A moment as the time of day in India: "4:35 pm". */
+export function timeInIndia(at: Date): string {
+  const parts = Object.fromEntries(TIME.formatToParts(at).map((p) => [p.type, p.value]));
+  return `${parts.hour}:${parts.minute} ${(parts.dayPeriod ?? "").toLowerCase()}`.trim();
+}
+
+/** What Rahat hands the model after it proposes a change: the card, and that nothing has changed. */
+export const CARD_WAITING =
+  "A card is now in front of the person, with Approve, Edit and Decline. Nothing has changed yet, and nothing will until they press Approve. Tell them in one sentence what it will do once they approve it, and never say it is done.";
+
+/** The words of a card (decision 13: "cannot be undone" is said on the card before the tap). */
+export const CARD_WORDS = {
+  approve: "Approve",
+  edit: "Edit",
+  decline: "Decline",
+  back: "Back",
+  waiting: "Nothing changes until you press Approve.",
+  cannotUndo: "Once it is done, this cannot be undone.",
+  working: "Rahat is doing this…",
+  approved: "Approved.",
+  done: "Done.",
+  undo: "Undo",
+  undoUntil: (at: Date) => `You can undo this until ${timeInIndia(at)}.`,
+  undoing: "Undoing…",
+  undone: "Undone. It is back as it was before Rahat changed it.",
+  changedSince: "Rahat left this as it is, because it was changed after Rahat did it.",
+  declined: "Declined. Nothing was changed.",
+  expired: "Nobody answered this card in 7 days, so it expired. Nothing was changed. Ask Rahat again if you still need it.",
+  cancelled: "This card was cancelled. Nothing was changed.",
+  failed: "Rahat couldn't do this, so nothing was changed.",
+  edited: "Approved with your changes.",
+  refused: {
+    decided: "This card was already decided.",
+    expired: "This card has expired. Ask Rahat again if you still need it.",
+    gone: "This card has gone. Ask Rahat again if you still need it.",
+    unknown: "Rahat can't carry out this card any more. Ask Rahat again.",
+    notValid: "Check what you changed, then press Approve again.",
+    undoClosed: "Undo was open for 30 minutes, and that time has passed.",
+    undoDone: "This was already undone.",
+  },
+} as const;

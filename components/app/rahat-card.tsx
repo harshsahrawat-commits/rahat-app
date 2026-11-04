@@ -1,0 +1,257 @@
+"use client";
+
+/**
+ * One of Rahat's cards, as the bar, the panel and the Your chats page draw
+ * it under Rahat's answer (the agent plan, decisions 2, 12 and 13; the Rahat
+ * bar, pull request 8; the look of the mock-up "1 (a) Marks typed into the
+ * bar"): what Rahat proposes to change, in the change's own lines
+ * (lib/agent/changes/), "Nothing changes until you press Approve.", and
+ * Approve, Edit and Decline. "Cannot be undone" is said before the tap when
+ * it applies. Edit opens the change's fields in place, checked by the same
+ * rule the server checks with, and Approve then carries out the edited
+ * version.
+ *
+ * After the tap the card says what came of it. A change carried out keeps
+ * its line ("Added to your diary: …") and Undo for 30 minutes; Undo asks
+ * POST <endpoint>/undo, which leaves the record as it is when it was changed
+ * since. A card decided elsewhere, declined, expired or cancelled says so.
+ *
+ * Where a card is decided comes from CardsContext (the bar's endpoint and
+ * the school); without it a card is drawn with no buttons.
+ */
+
+import { createContext, useContext, useEffect, useId, useState } from "react";
+import { BAR_WORDS } from "@/lib/agent/bar-words";
+import { CARD_WORDS, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
+import { changeSpec, draftFrom, editedVersion } from "@/lib/agent/changes";
+
+/** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
+export type CardsAt = { endpoint: string; body: Record<string, string> };
+
+export const CardsContext = createContext<CardsAt | null>(null);
+
+const BUTTON = "h-11 rounded-lg px-4 text-[15px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+const PRIMARY = `${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`;
+const PLAIN = `${BUTTON} border border-edge bg-bg text-text hover:bg-text/[0.06]`;
+
+async function tap(at: CardsAt, path: "card" | "undo", payload: Record<string, unknown>) {
+  try {
+    const res = await fetch(`${at.endpoint}/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...at.body, ...payload }),
+    });
+    const said = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return { status: res.status, said };
+  } catch {
+    return { status: 0, said: null };
+  }
+}
+
+const errorOf = (said: Record<string, unknown> | null) => (typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable);
+
+/** What the card says about itself once it is no longer waiting. */
+function stateWords(card: ShownCard): string | null {
+  switch (card.state) {
+    case "approved":
+      return card.edited ? CARD_WORDS.edited : CARD_WORDS.approved;
+    case "declined":
+      return CARD_WORDS.declined;
+    case "expired":
+      return CARD_WORDS.expired;
+    case "cancelled":
+      return CARD_WORDS.cancelled;
+    case "failed":
+      return CARD_WORDS.failed;
+    default:
+      return null;
+  }
+}
+
+export function CardView({ card: given }: { card: ShownCard }) {
+  const at = useContext(CardsContext);
+  const ids = useId();
+  const spec = changeSpec(given.tool);
+  const [card, setCard] = useState(given);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<"approve" | "decline" | "undo" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  // Decided somewhere else since it was drawn: no more buttons.
+  const [closed, setClosed] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  const canUndo = undoOpen(card, now);
+  // Undo closes by itself after its 30 minutes.
+  useEffect(() => {
+    if (!canUndo) return;
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [canUndo]);
+
+  const shown = card.final ?? card.proposal;
+  const lines = spec ? spec.lines(spec.schema.safeParse(shown).success ? shown : card.proposal) : [];
+  const version = editing && spec ? editedVersion(spec, card.proposal, draft) : null;
+  const waiting = card.state === "waiting" && !closed;
+
+  async function decide(decision: "approve" | "decline") {
+    if (!at || busy) return;
+    if (decision === "approve" && editing && !version) {
+      setSaid(CARD_WORDS.refused.notValid);
+      return;
+    }
+    setBusy(decision);
+    setSaid(null);
+    const { status, said: answer } = await tap(at, "card", { cardId: card.id, decision, ...(decision === "approve" && editing ? { final: version } : {}) });
+    setBusy(null);
+    if (status === 200 && answer?.ok === true && answer.card) {
+      setCard(answer.card as ShownCard);
+      setEditing(false);
+      setSaid(typeof answer.words === "string" ? answer.words : null);
+      return;
+    }
+    setSaid(errorOf(answer));
+    if (status === 404 || status === 409 || status === 410) setClosed(true);
+  }
+
+  async function undo() {
+    if (!at || busy || !card.change) return;
+    setBusy("undo");
+    setSaid(null);
+    const { status, said: answer } = await tap(at, "undo", { stepId: card.change.stepId });
+    setBusy(null);
+    setNow(new Date());
+    if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
+      setCard({ ...card, change: { ...card.change, undo: answer.undo } });
+      return;
+    }
+    setSaid(errorOf(answer));
+    if (status === 404 || status === 409) setClosed(true);
+  }
+
+  return (
+    <section aria-labelledby={`${ids}-title`} className="flex flex-col rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h3 id={`${ids}-title`} className="text-[18px] font-medium leading-snug">
+          {card.title}
+        </h3>
+      </div>
+
+      {editing && spec ? (
+        <div className="flex flex-col gap-4 px-4 py-3">
+          {spec.fields.map((f) => (
+            <div key={f.key} className="flex flex-col gap-1">
+              <label htmlFor={`${ids}-${f.key}`} className="text-[15px] font-medium">
+                {f.label}
+              </label>
+              <input
+                id={`${ids}-${f.key}`}
+                type={f.kind === "date" ? "date" : "text"}
+                value={draft[f.key] ?? ""}
+                onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                aria-describedby={f.hint ? `${ids}-${f.key}-hint` : undefined}
+                className="h-11 rounded-lg border border-edge bg-bg px-3 text-[18px] text-text focus:outline-2 focus:outline-offset-0 focus:outline-primary"
+              />
+              {f.hint ? (
+                <p id={`${ids}-${f.key}-hint`} className="text-[15px] text-muted">
+                  {f.hint}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ul className="flex flex-col">
+          {lines.map((line, i) => (
+            <li key={i} className={`border-b border-border px-4 py-2.5 ${i === 0 ? "text-[18px]" : "text-[15px] text-muted"}`}>
+              {line}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-col gap-3 px-4 py-3">
+        {waiting ? (
+          <p className="text-[15px] text-muted">
+            {CARD_WORDS.waiting}
+            {card.cannotUndo ? ` ${CARD_WORDS.cannotUndo}` : ""}
+          </p>
+        ) : null}
+
+        {card.state === "done" && card.change ? (
+          <div role="status" className="flex flex-col gap-1">
+            <p className="text-[15px] font-medium">
+              {CARD_WORDS.done} {card.change.summary.replace(/\.$/, "")}.
+            </p>
+            {card.change.undo === "undone" ? <p className="text-[15px]">{CARD_WORDS.undone}</p> : null}
+            {card.change.undo === "changed_since" ? <p className="text-[15px]">{CARD_WORDS.changedSince}</p> : null}
+            {canUndo && !closed ? <p className="text-[15px] text-muted">{CARD_WORDS.undoUntil(undoUntil(card.change.doneAt))}</p> : null}
+          </div>
+        ) : card.state === "done" ? (
+          <p role="status" className="text-[15px] font-medium">
+            {CARD_WORDS.done}
+          </p>
+        ) : stateWords(card) ? (
+          <p role="status" className="text-[15px]">
+            {stateWords(card)}
+          </p>
+        ) : null}
+
+        {said ? (
+          <p role="alert" className="text-[15px]">
+            {said}
+          </p>
+        ) : null}
+        {busy === "approve" ? <p className="text-[15px] text-muted">{CARD_WORDS.working}</p> : null}
+        {busy === "undo" ? <p className="text-[15px] text-muted">{CARD_WORDS.undoing}</p> : null}
+
+        {at && waiting ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy !== null || !spec} onClick={() => void decide("approve")} className={PRIMARY}>
+              {CARD_WORDS.approve}
+            </button>
+            {editing ? (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setEditing(false);
+                  setSaid(null);
+                }}
+                className={PLAIN}
+              >
+                {CARD_WORDS.back}
+              </button>
+            ) : spec && spec.fields.length > 0 ? (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setDraft(draftFrom(spec, card.proposal));
+                  setEditing(true);
+                  setSaid(null);
+                }}
+                className={PLAIN}
+              >
+                {CARD_WORDS.edit}
+              </button>
+            ) : null}
+            {editing ? null : (
+              <button type="button" disabled={busy !== null} onClick={() => void decide("decline")} className={PLAIN}>
+                {CARD_WORDS.decline}
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        {at && canUndo && !closed ? (
+          <div>
+            <button type="button" disabled={busy !== null} onClick={() => void undo()} className={PLAIN}>
+              {CARD_WORDS.undo}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

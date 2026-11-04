@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-04 at 27c0dd5
+verified: 2026-11-04 at e487d7c
 ---
 # Capability 2: an agent for every user
 
@@ -238,7 +238,8 @@ reverse.
    Aarav?"), `section_children` (a Section's children in roll order; a
    Section the school does not have is answered with the ones it has) and
    `school_calendar` (what is on between two dates and the closed days with
-   why). `staffAsker` hands them to the socket. A Section's label is matched
+   why). The diary's `add_to_diary`, the first tool for a change, joined
+   them with the cards (8). `staffAsker` hands them to the socket. A Section's label is matched
    whatever its spacing, dashes or case, in any script. **Going to a page is
    built** (`lib/agent/pages.ts`): a question JEV reads as going to a page is
    matched by Rahat itself first. Less the words that only ask to go
@@ -294,7 +295,31 @@ reverse.
    its last message and expires a card after 7 days.
 8. **Cards** in the chat, "Waiting for you" and the bell; the 7-day expiry;
    "What Rahat did for you" and the 30-minute rewind; the "From Rahat" tag and
-   the "Rahat did N things for you" line.
+   the "Rahat did N things for you" line. **The cards in the chat are built,
+   with the first change, the diary** (8a): a tool for a change writes
+   nothing; it proposes a card (`lib/agent/tools/shape.ts`), which the
+   socket keeps with the step, recorded as a draft, and streams under
+   Rahat's words; a chat read back shows each card under its answer as it
+   stands now. The card (`components/app/rahat-card.tsx`) reads the
+   change's own lines (`lib/agent/changes/`), "Nothing changes until you
+   press Approve.", and Approve, Edit or Decline; Edit opens the change's
+   fields, checked by the rule the server checks with. `POST
+   /api/rahat/card` finds the person's own card under their sign-in,
+   decides it through `rahat_decide_card()` (a second tap anywhere is told
+   it was already decided), carries out exactly the approved version through
+   the screen's own action, and records the change step, with its state
+   after and its way back, on the card's question, and the card's outcome
+   (`lib/agent/card-decide.ts`). Undo on the card, for 30 minutes and once,
+   goes to `POST /api/rahat/undo`, which leaves a record changed since as it
+   is and says so. The diary came first because its way back is clean
+   (`add_to_diary`: "Remind me to call Aarav's mother on Friday" becomes a
+   promise due that day, written by My memory's own action; Undo deletes it
+   unless it was changed since); a mark in the register made where none
+   existed cannot be undone without a database change, so the register
+   follows with its own pull request. Still to come (8b): the cards in
+   "Waiting for you" tagged "From Rahat" and in the bell, "What Rahat did
+   for you" as a list, the "Rahat did N things for you" line, and the cards
+   waiting on Your chats.
 9. to 15. **The jobs, flow by flow**, two lanes where no files are shared:
    the register and the diary; marks (decision 15; the race runs after it);
    notices (decision 16); the office; School set-up in two parts of 30;

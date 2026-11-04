@@ -44,7 +44,7 @@ export function eventStream(events: AsyncGenerator<SocketEvent>, onFault: (error
   });
 }
 
-const TYPES = new Set(["refused", "go", "start", "text", "end"]);
+const TYPES = new Set(["refused", "go", "start", "text", "card", "end"]);
 
 /** One line as an event, or null when it is not one (a cut line, a stray byte). */
 export function eventFrom(line: string): SocketEvent | null {

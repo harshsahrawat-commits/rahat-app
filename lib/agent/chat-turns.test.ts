@@ -27,6 +27,30 @@ describe("turnsFrom", () => {
     ]);
   });
 
+  it("keeps the cards Rahat proposed under the answer they came with", () => {
+    const card = {
+      id: "card-1",
+      runId: "run-1",
+      tool: "add_to_diary",
+      title: "Add to your diary",
+      proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" },
+      final: null,
+      edited: false,
+      cannotUndo: false,
+      state: "waiting" as const,
+      failed: null,
+      expiresAt: "2026-11-11T04:30:00Z",
+      change: null,
+    };
+    const turns = turnsFrom([
+      { author: "person", body: "Remind me to call Aarav's mother on Friday", stopped: false },
+      { author: "rahat", body: "Approve the card and it goes in your diary.", stopped: false, cards: [card] },
+      { author: "person", body: "Thanks", stopped: false },
+      { author: "rahat", body: "You're welcome.", stopped: false },
+    ]);
+    expect(turns.map((t) => t.cards)).toEqual([[card], []]);
+  });
+
   it("drops a message of Rahat's with no question before it", () => {
     expect(turnsFrom([{ author: "rahat", body: "Hello.", stopped: false }])).toEqual([]);
   });

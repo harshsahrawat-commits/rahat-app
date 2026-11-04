@@ -43,6 +43,7 @@ export const RAHAT_RULES = [
   "Answer from the school's records only. Use the tools to read them; never guess a name, a number, a mark or a date. If no tool can tell you, say plainly what you cannot see.",
   "Use the school's own words for its Classes and Sections, and Indian school terms. Write dates day first, in words: 4 November 2026.",
   "Be brief: a short answer first, then the detail the person needs. Plain sentences, no headings unless a list helps.",
+  "You never change a record yourself. A tool that changes something puts a card in front of the person, and nothing changes until they press Approve; never say a change is made before they do.",
   "Write in English.",
 ].join("\n");
 

@@ -46,6 +46,52 @@ describe("readChat", () => {
     expect(supabase.callsFor("rahat_messages")).toContainEqual(expect.objectContaining({ method: "order", args: ["n"] }));
   });
 
+  it("puts each card under the answer of its question, as it stands now, with an approved card's change", async () => {
+    const card = (id: string, run: string | null, status: string, outcome: string | null = null) => ({
+      id,
+      run_id: run,
+      tool: "add_to_diary",
+      title: "Add to your diary",
+      proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" },
+      final: status === "approved" ? { words: "Call Aarav's mother", dueOn: "2026-11-06" } : null,
+      edited: false,
+      cannot_undo: false,
+      status,
+      outcome,
+      outcome_reason: null,
+      expires_at: "2026-11-11T02:42:00Z",
+    });
+    const supabase = db({
+      "rahat_chats.select": { data: { id: CHAT, title: "Remind me", school_id: SCHOOL, started_at: "2026-11-04T02:42:00Z" }, error: null },
+      "rahat_messages.select": {
+        data: [
+          { author: "person", body: "Remind me to call Aarav's mother on Friday", run_id: "run-1" },
+          { author: "rahat", body: "Approve the card.", run_id: "run-1" },
+          { author: "person", body: "And note that she prefers calls after 5", run_id: "run-2" },
+          { author: "rahat", body: "Approve this one too.", run_id: "run-2" },
+        ],
+        error: null,
+      },
+      "rahat_runs.select": { data: [{ id: "run-1", outcome: "done" }, { id: "run-2", outcome: "done" }], error: null },
+      "rahat_cards.select": { data: [card("card-1", "run-1", "approved", "done"), card("card-2", "run-2", "waiting"), card("card-3", null, "declined")], error: null },
+      "rahat_steps.select": {
+        data: [{ id: "step-9", card_id: "card-1", summary: "Added to your diary: Call Aarav's mother", done_at: "2026-11-04T02:43:00Z", undo_outcome: null }],
+        error: null,
+      },
+    });
+    const chat = await readChat(supabase as never, { schoolId: SCHOOL, side: "staff" }, CHAT, new Date("2026-11-04T02:50:00Z"));
+    const rahat = chat!.messages.filter((m) => m.author === "rahat");
+    expect(rahat[0].cards?.map((c) => [c.id, c.state, c.change?.stepId ?? null])).toEqual([["card-1", "done", "step-9"]]);
+    // A card whose question has gone shows after the last answer.
+    expect(rahat[1].cards?.map((c) => [c.id, c.state])).toEqual([
+      ["card-2", "waiting"],
+      ["card-3", "declined"],
+    ]);
+    expect(chat!.messages.filter((m) => m.author === "person").every((m) => m.cards === undefined)).toBe(true);
+    expect(supabase.callsFor("rahat_cards")).toContainEqual(expect.objectContaining({ method: "eq", args: ["chat_id", CHAT] }));
+    expect(supabase.callsFor("rahat_steps")).toContainEqual(expect.objectContaining({ method: "in", args: ["card_id", ["card-1"]] }));
+  });
+
   it("answers null for a chat that is not the person's here, without reading its messages", async () => {
     const supabase = db({ "rahat_chats.select": { data: null, error: null } });
     expect(await readChat(supabase as never, { schoolId: SCHOOL, side: "parent" }, CHAT)).toBeNull();
