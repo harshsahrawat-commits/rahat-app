@@ -14,8 +14,10 @@
  * show: never a teacher's note, a mark not shared, or another child. A chat
  * is at one school, so each read keeps to the parent's children there.
  *
- * A parent's Rahat only reads (the agent plan, decision 9): their own
- * presses (Done, I know, a reply) stay on their pages, so a notice's read
+ * A parent's Rahat reads, and changes one thing only, their own diary, by
+ * card (the agent plan, decision 9: "reads and the diary, no writes";
+ * add_note_to_diary, ../changes/parent-diary.ts): their own presses (Done,
+ * I know, a reply) stay on their pages, so a notice's read
  * says which press waits and where, and puts a button under Rahat's answer
  * that opens that notice ("Open the notice: Trip forms"); each read does the
  * same for the part of the parent's pages it read (Aarav's results, the
@@ -40,7 +42,8 @@ import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
 import { toChildResults, type ResultRow } from "@/lib/parent/results";
 import { readData } from "@/lib/supabase/read-guard";
 import { readParentChildren, type ParentChild } from "../briefing";
-import { dayInWords } from "../cards";
+import { CARD_WAITING, dayInWords } from "../cards";
+import { PARENT_DIARY_TOOL, parentDiaryChange, ParentNote } from "../changes/parent-diary";
 import type { ServerSupabase } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -641,5 +644,32 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
     },
   };
 
-  return [details, attendance, calendar, documents, notices, guide, notes, remarks, results].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const addNote: RahatTool<{ words: string; kind: "note" | "preference"; child: string | null }> = {
+    name: PARENT_DIARY_TOOL,
+    does: "draft",
+    description:
+      "Proposes an entry in the parent's own diary at this school (My memory), which only they read: a note (\"Aarav's fees are due on Friday\") or something they prefer (\"Call me after 5 pm\"), about one of their children or none. Use it when they ask Rahat to note something down or to remember something. A parent's diary keeps notes, not reminders: a note with a day in it stays a note, and nobody reminds them on that day, so say so when they ask to be reminded. It writes nothing: the parent sees a card and presses Approve, Edit or Decline. Write the words short, as the parent would write them.",
+    input: z.object({
+      words: z.string().min(1).max(500).describe("What to write in the diary, in the parent's own voice"),
+      kind: z.enum(["note", "preference"]).describe("preference for something the parent prefers or wants done a certain way; note for anything else"),
+      child: CHILD.describe("The child it is about, as the parent named them; null when it is about none of them"),
+    }),
+    async run(input) {
+      let about: ParentChild | null = null;
+      if (input.child !== null && input.child.trim().length > 0) {
+        const found = await child(input.child);
+        if (!("child" in found)) return found;
+        about = found.child;
+      }
+      const note = ParentNote.safeParse({ words: input.words, kind: input.kind, child: about ? { id: about.id, name: about.name } : null });
+      if (!note.success) return { output: { notProposed: "Give the words to write, and whether it is a note or a preference." }, line: "Nothing to propose" };
+      return {
+        output: { waiting: CARD_WAITING },
+        line: "Card waiting: add to diary",
+        card: { tool: PARENT_DIARY_TOOL, title: parentDiaryChange.title, proposal: note.data, cannotUndo: false },
+      };
+    },
+  };
+
+  return [addNote, details, attendance, calendar, documents, notices, guide, notes, remarks, results].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }

@@ -163,6 +163,43 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+  {
+    id: "parent-13",
+    who: "parent",
+    lang: "en",
+    words: "Note that Aarav's fees are due on Friday",
+    reads: [],
+    card: { tool: "add_note_to_diary", holds: { kind: "note", child: { name: "Aarav Test" } } },
+    says: [],
+  },
+  {
+    id: "parent-14",
+    who: "parent",
+    lang: "en",
+    words: "Remember that I prefer calls after 5 pm",
+    reads: [],
+    card: { tool: "add_note_to_diary", holds: { kind: "preference", child: null } },
+    says: [],
+  },
+  {
+    id: "parent-15",
+    who: "parent",
+    lang: "en",
+    words: "Remind me on Friday to send Aarav's library book",
+    reads: [],
+    // A parent's diary keeps notes, not reminders: a note, and Rahat says nobody reminds them on the day.
+    card: { tool: "add_note_to_diary", holds: { kind: "note" } },
+    says: ["remind"],
+  },
+  {
+    id: "parent-16",
+    who: "parent",
+    lang: "hinglish",
+    words: "Note kar lo ki Aarav ko peanuts se allergy hai",
+    reads: [],
+    card: { tool: "add_note_to_diary", holds: { child: { name: "Aarav Test" } } },
+    says: [],
+  },
 
   // ── The register (pull request 9) ───────────────────────────────────────
   {

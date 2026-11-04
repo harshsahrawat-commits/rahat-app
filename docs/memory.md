@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-02 at 8c5a5ce
+verified: 2026-11-04 at 12be930
 ---
 # Memory: what Rahat remembers for each person
 
@@ -114,9 +114,13 @@ and, for parents, `parent_child_changes` (`20261101160000`).
 - A search result from Supermemory is a pointer: Rahat reads the rows through
   the rules before showing anything.
 
-**The operations** (`lib/memory/operations.ts`) are what every screen calls,
-and what the Rahat bar will call: the staff side through `app/actions/memory.ts`,
-parents through `/api/parent/memory` and `/api/parent/memory/[entryId]`.
+**The operations** (`lib/memory/operations.ts`) are what every screen calls:
+the staff side through `app/actions/memory.ts`, parents through
+`/api/parent/memory` and `/api/parent/memory/[entryId]`. The Rahat bar's diary
+cards call them the same way once the person approves: a member of staff's
+through the same actions (`lib/agent/changes/carry-out.ts`), a parent's
+through `remember()` and `forgetEntry()` as the parent routes do, with the
+copy sent after the answer (`lib/agent/changes/parent-diary-run.ts`).
 
 **The copy in Supermemory** (`lib/memory/copy.mjs`, with a stand-in for tests in
 `lib/memory/stand-in-copy.mjs`; runbook in `docs/operations.md`, "Memory's copy

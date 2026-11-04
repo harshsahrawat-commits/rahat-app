@@ -22,9 +22,10 @@
  * takes its place at the top of the list as soon as Rahat starts it.
  *
  * A chat's cards show under the answers they came with, decided here as in
- * the panel (./rahat-card.tsx; on the staff side only, as a parent's Rahat
- * proposes none yet). Above a new chat, the cards still waiting for the
- * person, from every chat, the newest first, each with a link to its chat
+ * the panel (./rahat-card.tsx; on the parent side, a note for their diary,
+ * decided at the chat's own school). On the staff side, above a new chat,
+ * the cards still waiting for the person, from every chat, the newest
+ * first, each with a link to its chat
  * (GET <endpoint>/cards; the Rahat bar, pull request 8b), so the day's cards
  * can be decided here alone; "Waiting for you" and the bell open this page
  * for them (lib/waiting/rahat-card-items.ts).
@@ -42,7 +43,7 @@ import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
 import { chatGroups, startedWords } from "@/lib/agent/chat-list";
 import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
 import { DONE_WORDS, type DoneChange, type ShownCard } from "@/lib/agent/cards";
-import { CardsContext, CardView } from "./rahat-card";
+import { CardsContext, CardView, type CardsAt } from "./rahat-card";
 import { ChangeRow } from "./rahat-done";
 import { ChatLog, useRahatChat } from "./rahat-chat";
 
@@ -190,7 +191,8 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const search = asked?.search ?? "";
   const groups = list?.ok ? chatGroups(list.value) : [];
   const fresh = asked !== null && !asked.chat;
-  const cardsAt = where.side === "staff" ? { endpoint: side.endpoint, body: { school: where.school } } : null;
+  // A parent's cards are decided at the school of the chat they came in.
+  const cardsAt: CardsAt | null = where.side === "staff" ? { endpoint: side.endpoint, body: { school: where.school } } : chatSchool ? { endpoint: side.endpoint, body: { schoolId: chatSchool } } : null;
   const heading = openChat
     ? openChat.title
     : open === "gone" || (open !== null && !open.ok)

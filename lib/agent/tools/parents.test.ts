@@ -3,6 +3,7 @@ import type { ChildPlace } from "@/lib/calendar/parent";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { ResultRow } from "@/lib/parent/results";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { PARENT_DIARY_TOOL, parentDiaryChange } from "../changes/parent-diary";
 import type { ServerSupabase } from "./context";
 import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
 import { ownPath, TOOL_NAME, type AnyRahatTool } from "./shape";
@@ -78,15 +79,53 @@ const tool = (name: string, r: ParentReads = reads(), ctx: ParentToolContext = c
 const run = (t: AnyRahatTool, input: unknown) => t.run(t.input.parse(input), undefined);
 
 describe("the parent's tools", () => {
-  it("are named once each, in name order, and only read", () => {
+  it("are named once each, in name order, and only read, but for the diary card", () => {
     const tools = parentTools(context(), reads());
     const names = tools.map((t) => t.name);
-    expect(names).toEqual(["child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
+    expect(names).toEqual(["add_note_to_diary", "child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
     for (const t of tools) {
       expect(t.name).toMatch(TOOL_NAME);
-      expect(t.does).toBe("read");
+      expect(t.does).toBe(t.name === PARENT_DIARY_TOOL ? "draft" : "read");
       expect(t.description).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     }
+  });
+});
+
+describe("add_note_to_diary", () => {
+  // A card keeps a child's real id, as the database gives it.
+  const KABIR: ParentChild = { id: "bbbbbbbb-0000-4000-8000-000000000001", name: "Kabir Mehta", section: "2-A" };
+  const MIRA: ParentChild = { id: "bbbbbbbb-0000-4000-8000-000000000002", name: "Mira Mehta", section: null };
+
+  it("proposes a note about the child the parent named, as a card, and writes nothing", async () => {
+    const r = reads();
+    const out = await run(tool(PARENT_DIARY_TOOL, r, context([KABIR, MIRA])), { words: "Kabir's fees are due on Friday", kind: "note", child: "Kabir" });
+    expect(out.card).toEqual({
+      tool: PARENT_DIARY_TOOL,
+      title: "Add to your diary",
+      proposal: { words: "Kabir's fees are due on Friday", kind: "note", child: { id: KABIR.id, name: "Kabir Mehta" } },
+      cannotUndo: false,
+    });
+    expect(out.line).toBe("Card waiting: add to diary");
+    expect(parentDiaryChange.schema.safeParse(out.card!.proposal).success).toBe(true);
+    for (const read of Object.values(r)) expect(read).not.toHaveBeenCalled();
+  });
+
+  it("proposes a preference about no child, even with two children, and asks which child for a name that fits two", async () => {
+    const none = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR, MIRA])), { words: "Call me after 5 pm", kind: "preference", child: null });
+    expect(none.card?.proposal).toEqual({ words: "Call me after 5 pm", kind: "preference", child: null });
+    const both = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR, MIRA])), { words: "Picked up by their grandfather", kind: "note", child: "Mehta" });
+    expect(both.card).toBeUndefined();
+    expect(both.line).toBe("Which child?");
+    const nobody = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR])), { words: "Note", kind: "note", child: "Riya" });
+    expect(nobody.card).toBeUndefined();
+    expect(nobody.line).toBe("No such child");
+  });
+
+  it("proposes nothing it could not write", async () => {
+    const blank = await run(tool(PARENT_DIARY_TOOL, reads(), context([KABIR])), { words: "   ", kind: "note", child: null });
+    expect(blank.card).toBeUndefined();
+    expect(blank.line).toBe("Nothing to propose");
+    expect(() => tool(PARENT_DIARY_TOOL).input.parse({ words: "Remind me", kind: "promise", child: null })).toThrow();
   });
 });
 

@@ -129,6 +129,7 @@ describe("what Rahat is told when a parent asks", () => {
     expect(JSON.stringify(db.callsFor("guardians"))).toContain("u-neha");
     expect(PARENT_RULES).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     expect(PARENT_RULES).toMatch(/say the school has not shared any yet, never that there are none/);
+    expect(PARENT_RULES).toMatch(/never promise to remind them of anything/);
   });
 
   it("refuses a school where the parent has no child, rather than a briefing about nobody", async () => {
