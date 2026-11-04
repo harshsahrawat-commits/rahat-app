@@ -4,7 +4,7 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { ResultRow } from "@/lib/parent/results";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { ServerSupabase } from "./context";
-import { findChild, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
+import { findChild, momentDay, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
 
 const AARAV: ParentChild = { id: "s-aarav", name: "Aarav Mehta", section: "3-A" };
@@ -87,6 +87,14 @@ describe("the parent's tools", () => {
       expect(t.does).toBe("read");
       expect(t.description).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     }
+  });
+});
+
+describe("the day a moment fell on", () => {
+  it("is the day in India, never the UTC date cut from the timestamp", () => {
+    expect(momentDay("2026-11-03T20:00:00Z")).toBe("Wednesday, 4 November 2026");
+    expect(momentDay("2026-11-03T18:29:59Z")).toBe("Tuesday, 3 November 2026");
+    expect(momentDay("2026-11-04T05:00:00+00:00")).toBe("Wednesday, 4 November 2026");
   });
 });
 
@@ -246,6 +254,9 @@ describe("family_notices", () => {
     expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Waiting for your family's I know", waitsFor: "I know" });
     expect(noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-07" }), "2026-11-04")).toMatchObject({ waitsFor: "Reply" });
     expect(noticeState(notice({ doneAt: "2026-11-03T08:00:00Z" }), "2026-11-04")).toEqual({ state: "Done on Tuesday, 3 November 2026", waitsFor: null });
+    // Pressed at 1:30 am in India on the 4th: still the 3rd in UTC, and the notice page says the 4th.
+    expect(noticeState(notice({ doneAt: "2026-11-03T20:00:00Z" }), "2026-11-04")).toEqual({ state: "Done on Wednesday, 4 November 2026", waitsFor: null });
+    expect(noticeState(notice({ asksReply: true, reply: { text: "Yes, he will come", at: "2026-11-03T19:00:00Z" } }), "2026-11-04").state).toBe("Your family replied on Wednesday, 4 November 2026");
     expect(noticeState(notice({ level: "information" }), "2026-11-04")).toEqual({ state: "For information", waitsFor: null });
     expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", body: null }), "2026-11-04").waitsFor).toBeNull();
   });

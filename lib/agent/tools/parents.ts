@@ -23,6 +23,7 @@
 
 import { z } from "zod";
 import { statusLabel } from "@/app/parent/attendance-view";
+import { todayInIndia } from "@/lib/attendance/register";
 import { addDays, daysBetween } from "@/lib/calendar/days";
 import { childDay, childPlaces, placeOn, type ChildPlace } from "@/lib/calendar/parent";
 import { closedWhy, KIND_LABEL } from "@/lib/calendar/words";
@@ -49,6 +50,12 @@ export type ParentToolContext = {
   /** The parent's own children at this school, read once a question. */
   children(): Promise<ParentChild[]>;
 };
+
+/** The day in India a moment fell on, in words: a timestamp is never cut to
+ * its UTC date, which reads a day early between midnight and 5:30 am in India. */
+export function momentDay(at: string): string {
+  return dayInWords(todayInIndia(new Date(at)));
+}
 
 export function parentToolContext(db: ServerSupabase, schoolId: string, today: string): ParentToolContext {
   let read: Promise<ParentChild[]> | null = null;
@@ -237,15 +244,15 @@ export function subjectFits(subject: string, asked: string): boolean {
 /** A notice's state for the family, and which of their presses it waits for, if any. */
 export function noticeState(n: FamilyNotice, today: string): { state: string; waitsFor: "Done" | "I know" | "Reply" | null } {
   const copy = PARENT_NOTICE_COPY.page;
-  const withdrawnOn = n.withdrawnAt ? dayInWords(n.withdrawnAt.slice(0, 10)) : null;
+  const withdrawnOn = n.withdrawnAt ? momentDay(n.withdrawnAt) : null;
   if (withdrawnOn) return { state: `Withdrawn by ${n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
   if (n.asksReply) {
-    if (n.reply) return { state: `Your family replied on ${dayInWords(n.reply.at.slice(0, 10))}`, waitsFor: null };
+    if (n.reply) return { state: `Your family replied on ${momentDay(n.reply.at)}`, waitsFor: null };
     if (repliesOpen(n, today)) return { state: `Waiting for your family's reply; replies close on ${dayInWords(n.repliesCloseOn!)}`, waitsFor: "Reply" };
     return { state: n.repliesCloseOn ? `Replies closed on ${dayInWords(n.repliesCloseOn)}` : "Replies are closed", waitsFor: null };
   }
   if (n.level === "information") return { state: copy.levels.information, waitsFor: null };
-  if (n.doneAt) return { state: `${n.dueOn ? "Done" : "Seen"} on ${dayInWords(n.doneAt.slice(0, 10))}`, waitsFor: null };
+  if (n.doneAt) return { state: `${n.dueOn ? "Done" : "Seen"} on ${momentDay(n.doneAt)}`, waitsFor: null };
   return needsFamily(n, today) ? { state: `Waiting for your family's ${n.dueOn ? "Done" : "I know"}`, waitsFor: n.dueOn ? "Done" : "I know" } : { state: copy.levels[n.level], waitsFor: null };
 }
 
@@ -365,7 +372,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
             classAverage: t.classAverage === null ? "Shown once five children have a mark" : `${formatMarks(t.classAverage)} out of ${formatMarks(t.maxMarks)}`,
             session: t.session,
             ...(t.term ? { term: t.term } : {}),
-            ...(t.correctedAt ? { corrected: `The teacher corrected this mark on ${dayInWords(t.correctedAt.slice(0, 10))}` } : {}),
+            ...(t.correctedAt ? { corrected: `The teacher corrected this mark on ${momentDay(t.correctedAt)}` } : {}),
           })),
           ...(tests.length > TESTS_SHOWN ? { note: `Only the newest ${TESTS_SHOWN} are listed.` } : {}),
           subjects,
@@ -393,7 +400,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
         output: {
           child: c.name,
           meetings: meetings.map((m) => ({
-            sharedOn: dayInWords(m.sharedAt.slice(0, 10)),
+            sharedOn: momentDay(m.sharedAt),
             remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, words: cut(r.body) })),
           })),
           onTheirPage: ON_PAGE.remarks(c.name),
@@ -460,7 +467,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           from: n.senderName,
           to: n.audienceLabel,
           for: n.children.map((k) => k.name),
-          sentOn: dayInWords(n.sentAt.slice(0, 10)),
+          sentOn: momentDay(n.sentAt),
           ...(n.dueOn ? { deadline: dayInWords(n.dueOn) } : {}),
           urgent: n.level === "urgent",
           state,
@@ -554,7 +561,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       const { timings, firstDay, uniform, contacts, updatedAt } = facts.text;
       return {
         output: {
-          guide: { timings: cut(timings), firstDay: cut(firstDay), uniform: cut(uniform), contacts: cut(contacts), updatedOn: dayInWords(updatedAt.slice(0, 10)) },
+          guide: { timings: cut(timings), firstDay: cut(firstDay), uniform: cut(uniform), contacts: cut(contacts), updatedOn: momentDay(updatedAt) },
           children,
           onTheirPage: ON_PAGE.guide,
         },
