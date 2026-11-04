@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-04 at 02eca87
+verified: 2026-11-04 at 89ae22f
 ---
 # Choosing how Rahat uses AI
 
@@ -45,8 +45,9 @@ This document does not replace either.
   2026). What it is, its tools, the gate and the build order are in the
   [agent plan](agent-plan.md), agreed on 16 October 2026; its memory,
   learning and proactive behaviour are in the agents plan. Built so far:
-  Rahat's records (`20261104120000_rahat_records.sql`) and the loop behind
-  Rahat's socket (`lib/agent/`), which nothing calls until the box arrives.
+  Rahat's records (`20261104120000_rahat_records.sql`), the loop behind
+  Rahat's socket and its router (`lib/agent/`), which nothing calls until the
+  box arrives.
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,
@@ -341,7 +342,11 @@ For each feature, put a short decision in its issue or design brief:
 
 **Prefer visible school capability over speculative infrastructure.** Do not
 create a general agent framework, model router, new memory engine or broad
-specialist roster before a feature demonstrates why it is necessary. Document
+specialist roster before a feature demonstrates why it is necessary. The
+Rahat bar's router (`lib/agent/router.ts`) is not a general one: one JEV
+request on each question and a fixed table of two Claude models, which the
+owner chose so a one-fact question costs a fraction of a job (the agent
+plan, decision 14, 4 November 2026). Document
 an actual limitation when reopening a choice. Avoid another TaskOS detour.
 
 ## Source review

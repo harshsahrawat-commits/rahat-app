@@ -147,6 +147,11 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
       model: input.model,
       instructions: input.instructions,
       messages: input.messages,
+      // The socket puts an effort note before each question (a system
+      // message the SDK refuses inside the messages unless told), and only
+      // the socket writes system messages: the person's words are always the
+      // user's.
+      allowSystemInMessages: true,
       tools,
       providerOptions: input.providerOptions,
       maxOutputTokens: input.maxOutputTokens ?? MAX_OUTPUT_TOKENS,

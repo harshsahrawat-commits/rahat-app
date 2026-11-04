@@ -43,7 +43,12 @@ export function memoryRecords() {
       return messages
         .filter((m) => m.chatId === chatId)
         .sort((a, b) => a.n - b.n)
-        .map((m) => ({ author: m.author, body: m.body, parts: m.parts }));
+        .map((m) => ({
+          author: m.author,
+          body: m.body,
+          parts: m.parts,
+          ...(m.author === "person" ? { effort: runs.find((r) => r.id === m.runId)?.effort ?? null } : {}),
+        }));
     },
     async startRun(run) {
       if (runs.some((r) => r.requestKey === run.requestKey)) return "duplicate";
