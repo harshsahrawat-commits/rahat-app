@@ -12,6 +12,10 @@
  *   left as it is. The history keeps both steps.
  * - A test result goes through saveTestResult(); Undo puts back the result
  *   that stood, unless it was changed since.
+ * - An acceptance goes through acceptApplication(), from the status the card
+ *   was proposed at, with the children the person said this one is not: it
+ *   admits the child, gives the family's sign-in with a welcome email and
+ *   tells the Class teacher, so it cannot be called back, and Undo says so.
  * - A sign-in goes through changeParentSignIn(), which emails the parent: it
  *   cannot be called back, so Undo answers that it can't, and points to the
  *   child's record.
@@ -20,6 +24,7 @@
  */
 
 import type { decideApplication, saveTestResult } from "@/app/actions/admission-decisions";
+import type { acceptApplication } from "@/app/actions/accept-application";
 import type { changeParentSignIn } from "@/app/actions/parent-sign-in";
 import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
 import { STATUSES, type Status } from "@/lib/admissions/applications";
@@ -27,9 +32,10 @@ import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
-import { ApplicationMove, moveSummary, moveUndoes, ParentSignIn, signInSummary, TestResult, testResultSummary } from "./office";
+import { Acceptance, acceptSummary, ApplicationMove, moveSummary, moveUndoes, ParentSignIn, signInSummary, TestResult, testResultSummary } from "./office";
 
 export type OfficeActions = {
+  accept: typeof acceptApplication;
   decide: typeof decideApplication;
   saveTestResult: typeof saveTestResult;
   changeSignIn: typeof changeParentSignIn;
@@ -41,6 +47,7 @@ export type OfficeActions = {
 // secret key, in a server-only module that the tests of every other card never
 // load.
 const REAL: OfficeActions = {
+  accept: async (...args) => (await import("@/app/actions/accept-application")).acceptApplication(...args),
   decide: async (...args) => (await import("@/app/actions/admission-decisions")).decideApplication(...args),
   saveTestResult: async (...args) => (await import("@/app/actions/admission-decisions")).saveTestResult(...args),
   changeSignIn: async (...args) => (await import("@/app/actions/parent-sign-in")).changeParentSignIn(...args),
@@ -58,6 +65,8 @@ export const OFFICE_WORDS = {
   noUndo: "This can't be undone from here: the family was emailed. Open the application to take the next step.",
   noSignInUndo: "A sign-in that was given can't be called back: the welcome email went. To take it away, use the child's record.",
   lost: "Rahat can't find what it changed.",
+  noAcceptUndo: "An admission can't be taken back from here: the family's welcome email and the Class teacher's note went at once. Open the child's record.",
+  sameChild: (names: string) => `Another child with the same name and date of birth is on the register (${names}). Ask Rahat again, so it can check with you first.`,
 } as const;
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
@@ -144,6 +153,43 @@ export function signInRuntime(actions: OfficeActions = REAL): ChangeRuntime {
 
     async undo() {
       return { ok: false, words: OFFICE_WORDS.noSignInUndo };
+    },
+  };
+}
+
+export function acceptRuntime(actions: OfficeActions = REAL): ChangeRuntime {
+  return {
+    async carryOut(final, ctx) {
+      const parsed = Acceptance.safeParse(final);
+      if (!parsed.success) return { ok: false, reason: "not_valid", words: "The child's details or the Section were not right." };
+      const a = parsed.data;
+      const done = await actions.accept(ctx.slug, a.applicationId, {
+        from: a.from,
+        fullName: a.fullName,
+        dateOfBirth: a.dateOfBirth,
+        admissionNo: a.admissionNo,
+        classLevelId: a.classLevelId,
+        sectionId: a.sectionId,
+        rollNo: a.rollNo ?? "",
+        admittedOn: a.admittedOn,
+        links: a.links.map((l) => ({ personId: l.personId, guardianId: l.guardianId })),
+        differentFrom: a.differentFrom.map((c) => c.id),
+      });
+      if (!done.ok) {
+        if (done.sameChildren && done.sameChildren.length > 0) return { ok: false, reason: "same_child", words: OFFICE_WORDS.sameChild(done.sameChildren.map((c) => c.name).join(", ")) };
+        return { ok: false, reason: "refused", words: OFFICE_WORDS.refused(done.error) };
+      }
+      return {
+        ok: true,
+        summary: acceptSummary(a, done.signIn),
+        before: { status: a.from },
+        after: { applicationId: a.applicationId, studentId: done.id, sectionId: a.sectionId, admissionNo: a.admissionNo },
+        undoWith: { studentId: done.id },
+      };
+    },
+
+    async undo() {
+      return { ok: false, words: OFFICE_WORDS.noAcceptUndo };
     },
   };
 }

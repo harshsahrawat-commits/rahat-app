@@ -425,9 +425,23 @@ reverse.
    correcting it, through `changeParentSignIn()`; the card names any other
    parent who lets go (one parent signs in for a child) and, since a welcome
    email goes at once, cannot be undone (`lib/agent/changes/office.ts` and
-   `office-run.ts`). Accepting an application, and the entry-level claims,
-   lists, draws and offers, come with the second part. No database change. The
-   task bank gains the office's tasks.
+   `office-run.ts`). **Accepting an application is built too** (12, its
+   second part): `accept_application` proposes the card "Accept Anaya Kapoor
+   and admit", as the accept page fills its form: the Class applied for, the
+   Section with the most free seats unless the person named one (or none, not
+   placed yet), its next roll number, the next admission number unless the
+   person gave one, today unless they gave a day, and the family linked to any
+   parent the school already has. A child with the same name and date of birth
+   already on the register is named first, and the card is proposed only once
+   the person says this one is different, as the page asks; an admission
+   number another child has is refused. Edit opens the name, the numbers, the
+   Section and the day. Approve admits through `acceptApplication()`, which
+   gives the family's sign-in with a welcome email and tells the Class
+   teacher, so the card cannot be undone (decision 2: no way to enter an
+   admission in error exists yet, #575). An entry-level child is admitted from the
+   lists on the application's page, where the originals are ticked. The
+   entry-level claims, lists, draws and offers come with the third part. No
+   database change. The task bank gains the office's tasks.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
