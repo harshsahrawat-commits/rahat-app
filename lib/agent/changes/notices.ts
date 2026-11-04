@@ -79,6 +79,9 @@ export const noticeChange: ChangeSpec<NoticeDraft> = {
     { key: "title", label: "Title", kind: "text", hint: "The short line everyone sees first." },
     { key: "body", label: "The notice", kind: "long" },
     { key: "dueOn", label: "Deadline", kind: "date", optional: true, hint: "If they need to do something by a day. Leave it empty for none." },
+    // Rahat ticks it by the notices page's own rule; the sender can untick it
+    // before sending, since a sent notice cannot be called back.
+    { key: "urgent", label: "Urgent", kind: "check", hint: "They must know it or act on it today or tomorrow. It goes to the top of their list." },
   ],
 };
 

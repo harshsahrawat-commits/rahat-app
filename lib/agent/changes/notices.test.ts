@@ -44,17 +44,25 @@ describe("the notice card", () => {
     expect(noticeChange.lines({ ...CARD, audience: "staff", targets: [], to: "All staff", reaches: 12 })[0]).toBe("To All staff: 12 members of staff today");
   });
 
-  it("opens Edit with the title, the words in a box of several lines and the deadline, and checks the edit as the server does", () => {
+  it("opens Edit with the title, the words in a box of several lines, the deadline and Urgent, and checks the edit as the server does", () => {
     expect(fieldsOf(noticeChange, CARD).map((f) => [f.key, f.kind])).toEqual([
       ["title", "text"],
       ["body", "long"],
       ["dueOn", "date"],
+      ["urgent", "check"],
     ]);
-    expect(draftFrom(noticeChange, CARD)).toEqual({ title: "PTM on Saturday", body: CARD.body, dueOn: "" });
-    expect(editedVersion(noticeChange, CARD, { title: "PTM moved to Monday", body: "It is on Monday.", dueOn: "2026-11-09" })).toEqual({ ...CARD, title: "PTM moved to Monday", body: "It is on Monday.", dueOn: "2026-11-09" });
+    expect(draftFrom(noticeChange, CARD)).toEqual({ title: "PTM on Saturday", body: CARD.body, dueOn: "", urgent: "" });
+    expect(draftFrom(noticeChange, { ...CARD, urgent: true }).urgent).toBe("yes");
+    expect(editedVersion(noticeChange, CARD, { title: "PTM moved to Monday", body: "It is on Monday.", dueOn: "2026-11-09", urgent: "" })).toEqual({ ...CARD, title: "PTM moved to Monday", body: "It is on Monday.", dueOn: "2026-11-09" });
     expect(editedVersion(noticeChange, CARD, { title: "", body: "x", dueOn: "" })).toBeNull();
     expect(editedVersion(noticeChange, CARD, { title: "x".repeat(121), body: "x", dueOn: "" })).toBeNull();
     expect(editedVersion(noticeChange, CARD, { title: "Two\nlines", body: "x", dueOn: "" })).toBeNull();
+  });
+
+  it("lets the sender untick the Urgent Rahat ticked, or tick it, before sending", () => {
+    const urgent = { ...CARD, urgent: true };
+    expect(editedVersion(noticeChange, urgent, { ...draftFrom(noticeChange, urgent), urgent: "" })).toEqual(CARD);
+    expect(editedVersion(noticeChange, CARD, { ...draftFrom(noticeChange, CARD), urgent: "yes" })).toEqual(urgent);
   });
 
   it("refuses a reply asked of more than one child's parents, and targets that do not fit who it is for", () => {
