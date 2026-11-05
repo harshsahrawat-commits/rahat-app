@@ -35,8 +35,8 @@ import { acceptRuntime, moveRuntime, signInRuntime, testResultRuntime } from "./
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 import { setupRuntimes } from "./setup-run";
-import { KEEP_SKILL_TOOL } from "./skills";
-import { keepSkillRuntime } from "./skills-run";
+import { ANSWER_SKILL_TOOL, CHANGE_SKILL_TOOL, KEEP_SKILL_TOOL, STOP_SKILL_TOOL, USE_VERSION_TOOL } from "./skills";
+import { answerSkillRuntime, changeSkillRuntime, keepSkillRuntime, stopSkillRuntime, goBackRuntime } from "./skills-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -144,5 +144,9 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === END_OFFER_TOOL) return endOfferRuntime();
   if (tool === ANSWER_TOOL) return answerRuntime();
   if (tool === KEEP_SKILL_TOOL) return keepSkillRuntime();
+  if (tool === CHANGE_SKILL_TOOL) return changeSkillRuntime();
+  if (tool === USE_VERSION_TOOL) return goBackRuntime();
+  if (tool === STOP_SKILL_TOOL) return stopSkillRuntime();
+  if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
   return setupRuntimes()[tool] ?? null;
 }

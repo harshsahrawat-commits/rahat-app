@@ -7,8 +7,12 @@ import { skillsTools, type SkillReads } from "./skills";
 
 const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-06", sections: async () => [], who: { admin: false, codes: [] } };
 
+const NAMES = ["Friday absences", "PTM slips", "friday absences", "Old one"];
+/** A skill's id, as the database gives one: a uuid, one a name. */
+const idOf = (name: string) => `00000000-0000-4000-8000-${String(NAMES.indexOf(name) + 1).padStart(12, "0")}`;
+
 const found = (name: string, over: Partial<FoundSkill> = {}): FoundSkill => ({
-  skillId: `skill-${name}`,
+  skillId: idOf(name),
   versionId: `version-${name}`,
   n: 1,
   name,
@@ -17,14 +21,21 @@ const found = (name: string, over: Partial<FoundSkill> = {}): FoundSkill => ({
   status: "active",
   origin: "asked",
   proposedByMe: true,
+  proposedBy: "user-sharma",
   ...over,
 });
 
+const VERSIONS = [
+  { n: 1, steps: "List who in 3-A was absent this week", writtenAt: "2026-10-23T09:00:00Z" },
+  { n: 2, steps: "List who in 3-A was absent twice or more this week\nDraft a note to each of their families", writtenAt: "2026-10-30T09:00:00Z" },
+];
+
 function reads(skills: FoundSkill[] = [], me: string | null = "user-sharma"): SkillReads {
-  return { me: vi.fn(async () => me), skills: vi.fn(async () => skills) };
+  return { me: vi.fn(async () => me), skills: vi.fn(async () => skills), versions: vi.fn(async () => VERSIONS), staffName: vi.fn(async () => "Mrs Sunita Sharma") };
 }
 
-const tool = (name: string, r: SkillReads = reads()): AnyRahatTool => skillsTools(ctx, r).find((t) => t.name === name)!;
+const tool = (name: string, r: SkillReads = reads(), c: StaffToolContext = ctx): AnyRahatTool => skillsTools(c, r).find((t) => t.name === name)!;
+const ADMIN: StaffToolContext = { ...ctx, who: { admin: true, codes: [] } };
 
 const FRIDAY = {
   name: "Friday  absences",
@@ -97,5 +108,114 @@ describe("my_skills", () => {
     const done = await tool("my_skills").run({}, undefined);
     expect(done.output).toMatchObject({ skills: [] });
     expect(done.line).toBe("No skills");
+  });
+});
+
+describe("skill_versions", () => {
+  it("lists every version of the skill named, with its steps and day, and the one in use", async () => {
+    const r = reads([found("Friday absences", { n: 2 })]);
+    const done = await tool("skill_versions", r).run({ skill: "friday absences", whose: null }, undefined);
+    expect(done.output).toEqual({
+      skill: "Friday absences",
+      inUse: 2,
+      versions: [
+        { version: 1, written: "2026-10-23", steps: ["List who in 3-A was absent this week"] },
+        { version: 2, written: "2026-10-30", steps: ["List who in 3-A was absent twice or more this week", "Draft a note to each of their families"] },
+      ],
+    });
+    expect(r.versions).toHaveBeenCalledWith(ctx, idOf("Friday absences"));
+  });
+
+  it("names the skills there are when none has that name", async () => {
+    const done = await tool("skill_versions", reads([found("Friday absences")])).run({ skill: "Monday register", whose: null }, undefined);
+    expect(done.output).toEqual({ notFound: 'No skill called "Monday register".', skills: ["Friday absences"] });
+  });
+});
+
+describe("change_skill", () => {
+  it("proposes the new steps as a card on the version in use, the person's own first", async () => {
+    const r = reads([found("Friday absences", { scope: "school", skillId: "00000000-0000-4000-8000-000000000099" }), found("Friday absences", { n: 2 })]);
+    const done = await tool("change_skill", r).run({ skill: "Friday absences", whose: null, steps: ["List who in 3-A was absent", "2. Draft the notes"] }, undefined);
+    expect(done.card).toEqual({
+      tool: "change_skill",
+      title: "Change a skill's steps",
+      cannotUndo: false,
+      proposal: { skillId: idOf("Friday absences"), name: "Friday absences", steps: "List who in 3-A was absent\nDraft the notes", fromVersion: 2 },
+    });
+  });
+
+  it("tells someone who is not the admin that the school's skills are the admin's, and lets the admin propose", async () => {
+    const school = [found("PTM slips", { scope: "school" })];
+    const teacher = await tool("change_skill", reads(school)).run({ skill: "PTM slips", whose: "school", steps: ["List the children"] }, undefined);
+    expect(teacher.card).toBeUndefined();
+    expect(teacher.output).toEqual({ notProposed: '"PTM slips" is the school\'s skill: only the school\'s admin changes or stops it.' });
+    const admin = await tool("change_skill", reads(school), ADMIN).run({ skill: "PTM slips", whose: "school", steps: ["List the children"] }, undefined);
+    expect(admin.card?.proposal).toMatchObject({ skillId: idOf("PTM slips"), steps: "List the children" });
+  });
+
+  it("proposes nothing for the steps it already has, or a skill that is stopped", async () => {
+    const same = await tool("change_skill", reads([found("Friday absences")])).run(
+      { skill: "Friday absences", whose: "mine", steps: ["List who in 3-A was absent twice or more this week", "Draft a note to each of their families"] },
+      undefined,
+    );
+    expect(same.line).toBe("No change");
+    const stopped = await tool("change_skill", reads([found("Friday absences", { status: "stopped" })])).run({ skill: "Friday absences", whose: null, steps: ["x"] }, undefined);
+    expect(stopped.line).toBe("No such skill");
+  });
+});
+
+describe("use_skill_version", () => {
+  it("proposes going back to a version the skill has, with its steps on the card", async () => {
+    const done = await tool("use_skill_version", reads([found("Friday absences", { n: 2 })])).run({ skill: "Friday absences", whose: null, version: 1 }, undefined);
+    expect(done.card).toEqual({
+      tool: "use_skill_version",
+      title: "Go back to an older version",
+      cannotUndo: false,
+      proposal: { skillId: idOf("Friday absences"), name: "Friday absences", version: 1, fromVersion: 2, steps: "List who in 3-A was absent this week" },
+    });
+  });
+
+  it("proposes nothing for the version in use or one it does not have", async () => {
+    const r = reads([found("Friday absences", { n: 2 })]);
+    expect((await tool("use_skill_version", r).run({ skill: "Friday absences", whose: null, version: 2 }, undefined)).line).toBe("Already in use");
+    expect((await tool("use_skill_version", r).run({ skill: "Friday absences", whose: null, version: 5 }, undefined)).output).toEqual({ notProposed: '"Friday absences" has no version 5.', versions: [1, 2] });
+  });
+});
+
+describe("stop_skill", () => {
+  it("proposes stopping the skill for good, as a card that cannot be undone", async () => {
+    const done = await tool("stop_skill", reads([found("Friday absences")])).run({ skill: "Friday absences", whose: null }, undefined);
+    expect(done.card).toEqual({ tool: "stop_skill", title: "Stop using a skill", cannotUndo: true, proposal: { skillId: idOf("Friday absences"), name: "Friday absences", scope: "personal" } });
+    const teacher = await tool("stop_skill", reads([found("PTM slips", { scope: "school" })])).run({ skill: "PTM slips", whose: null }, undefined);
+    expect(teacher.card).toBeUndefined();
+  });
+});
+
+describe("answer_school_skill", () => {
+  const waiting = [found("PTM slips", { scope: "school", status: "waiting", proposedBy: "user-sharma" })];
+
+  it("proposes the admin's answer on a waiting school skill, naming who proposed it, as a card that cannot be undone", async () => {
+    const r = reads(waiting);
+    const done = await tool("answer_school_skill", r, ADMIN).run({ skill: "PTM slips", approve: true }, undefined);
+    expect(done.card).toEqual({
+      tool: "answer_school_skill",
+      title: "Approve a skill for the school",
+      cannotUndo: true,
+      proposal: {
+        skillId: idOf("PTM slips"),
+        name: "PTM slips",
+        approve: true,
+        proposedBy: "Mrs Sunita Sharma",
+        steps: "List who in 3-A was absent twice or more this week\nDraft a note to each of their families",
+      },
+    });
+    expect(r.staffName).toHaveBeenCalledWith(ADMIN, "user-sharma");
+    expect((await tool("answer_school_skill", reads(waiting), ADMIN).run({ skill: "PTM slips", approve: false }, undefined)).card?.title).toBe("Decline a skill for the school");
+  });
+
+  it("is the admin's alone, and only for a skill still waiting", async () => {
+    expect((await tool("answer_school_skill", reads(waiting)).run({ skill: "PTM slips", approve: true }, undefined)).line).toBe("Not the admin");
+    const active = await tool("answer_school_skill", reads([found("PTM slips", { scope: "school" })]), ADMIN).run({ skill: "PTM slips", approve: true }, undefined);
+    expect(active.output).toEqual({ notProposed: '"PTM slips" is not waiting for an answer: it is in use.' });
   });
 });
