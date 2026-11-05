@@ -39,7 +39,7 @@ describe("a scheduled task's answer on the home page", () => {
     expect(firstSentence("## Missing marks\n\nMore below.")).toBe("Missing marks");
     expect(firstSentence("- **4-A** scored 6.5 on average. Then 4-B.")).toBe("4-A scored 6.5 on average.");
     expect(firstSentence("See [the register](/dev-school/sections/s/attendance) for `4-A`! It is open.")).toBe("See the register for 4-A!");
-    expect(firstSentence("Rahat can't answer right now. Everything else works.")).toBe("Rahat can't answer right now.");
+    expect(firstSentence("Rahat is taking longer than usual. Please ask again in a minute.")).toBe("Rahat is taking longer than usual.");
   });
 
   it("carries a line that ends in a colon on with the list it introduces, never stopping at the colon (#608)", () => {
@@ -119,6 +119,38 @@ describe("reading the person's scheduled runs' answers", () => {
     expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["side", "staff"] }));
     expect(runs).toContainEqual(expect.objectContaining({ method: "in", args: ["started_by", ["on_arrival", "while_away"]] }));
     expect(runs).toContainEqual(expect.objectContaining({ method: "gte", args: ["ended_at", "2026-10-30T12:00:00.000Z"] }));
+  });
+
+  it("reads a task the backup answered once, from the backup's run, and leaves it out when Claude's run had proposed a card", async () => {
+    const run = (id: string, chat: string, reason: string | null) => ({ id, chat_id: chat, ended_at: "2026-11-06T10:31:00.000Z", started_by: "on_arrival", started_at: "2026-11-06T10:30:00.000Z", reason });
+    const db = createMockSupabase({
+      user: { id: "user-sharma" },
+      responses: {
+        "rahat_runs.select": {
+          data: [run("run-backup-2", "chat-2", null), run("run-claude-2", "chat-2", "backup"), run("run-backup-1", "chat-1", null), run("run-claude-1", "chat-1", "backup")],
+          error: null,
+        },
+        // Claude's run of chat 2 proposed a card before the backup took over.
+        "rahat_cards.select": { data: [{ run_id: "run-claude-2" }], error: null },
+        "rahat_messages.select": {
+          data: [
+            { run_id: "run-backup-1", n: 2, body: "Nobody was absent this week.", parts: [{ type: "took_over", runId: "run-claude-1" }] },
+            { run_id: "run-backup-2", n: 2, body: "Approve the card.", parts: [{ type: "took_over", runId: "run-claude-2" }] },
+          ],
+          error: null,
+        },
+        "rahat_chats.select": {
+          data: [
+            { id: "chat-1", title: "Monday absences" },
+            { id: "chat-2", title: "Remind 7-A" },
+          ],
+          error: null,
+        },
+      },
+    });
+    expect(await readTaskResults(db as unknown as ServerSupabase, "school-dev", NOW)).toEqual([
+      { runId: "run-backup-1", chatId: "chat-1", title: "Monday absences", answer: "Nobody was absent this week.", endedAt: "2026-11-06T10:31:00.000Z", awayAt: null },
+    ]);
   });
 
   it("reads nothing more when no scheduled run ended, and throws when the read fails", async () => {

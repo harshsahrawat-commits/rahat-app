@@ -7,7 +7,20 @@
  * (the owner, 17 October 2026).
  */
 
-export const CANT_ANSWER = "Rahat can't answer right now. Everything else works.";
+/**
+ * When neither Claude nor the backup answers (both vendors down at once, or a
+ * fault in Rahat). The owner's words of 5 November 2026, in place of "Rahat
+ * can't answer right now. Everything else works.", which the owner found would
+ * breed fear and distrust: say it with optimism.
+ */
+export const CANT_ANSWER = "Rahat is taking longer than usual. Please ask again in a minute.";
+/**
+ * Shown in place of Rahat's words so far when Claude broke off partway
+ * through an answer and the backup carries on with the same question (the
+ * owner's words of 5 November 2026; socket.ts). The backup's answer replaces
+ * it as soon as its words come.
+ */
+export const ROADBLOCK = "We hit a roadblock, but we're going to still help you.";
 export const STOPPED = "This took longer than it should, so Rahat stopped. Try asking in smaller steps.";
 /** A question a Haiku chat cannot take (the plan: "Rahat suggests a new chat"). */
 export const NEW_CHAT = "Rahat needs a new chat for this one. Ask it again in a new chat.";

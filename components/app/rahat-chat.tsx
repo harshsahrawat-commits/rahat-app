@@ -24,7 +24,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { usePathname } from "next/navigation";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
-import { BAR_WORDS } from "@/lib/agent/bar-words";
+import { BAR_WORDS, ROADBLOCK } from "@/lib/agent/bar-words";
 import { newTurn, staysOnPage, type Turn } from "@/lib/agent/chat-turns";
 import { readEvents } from "@/lib/agent/wire";
 import { CardView } from "./rahat-card";
@@ -110,6 +110,8 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
           return true;
         }
         if (event.type === "start") setChat(event.chatId);
+        // Claude broke off and the backup carries on: its words replace the ones so far.
+        else if (event.type === "roadblock") update({ text: "", roadblock: true });
         else if (event.type === "text") update((t) => ({ text: t.text + event.text }));
         else if (event.type === "card") {
           proposed = true;
@@ -198,7 +200,12 @@ export function AnswerView({ turn, working, onNewChat, onStay }: { turn: Turn; w
           ))}
         </div>
       ) : null}
-      {working ? (
+      {turn.roadblock && turn.text.length === 0 && !turn.notice ? (
+        <p className="flex items-center gap-2 text-[15px] text-muted">
+          <LoaderCircle size={20} strokeWidth={2} className="animate-spin motion-reduce:animate-none" aria-hidden />
+          {ROADBLOCK}
+        </p>
+      ) : working ? (
         <p className="flex items-center gap-2 text-[15px] text-muted">
           <LoaderCircle size={20} strokeWidth={2} className="animate-spin motion-reduce:animate-none" aria-hidden />
           {BAR_WORDS.working}

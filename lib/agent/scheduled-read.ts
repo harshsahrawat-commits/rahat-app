@@ -18,6 +18,8 @@ import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { TASK_RESULT_DAYS, type TaskResult } from "@/lib/waiting/rahat-task-items";
+import { HANDED_TO_BACKUP } from "./backup";
+import { tookOver } from "./chat-read";
 import type { ScheduleRules } from "./schedule";
 import type { ServerSupabase } from "./tools/context";
 
@@ -117,7 +119,9 @@ const TASK_RESULTS_MAX = 50;
  * (lib/waiting/rahat-task-items.ts): only their own runs (rahat_runs_own),
  * read under their sign-in. Left out: a run whose chat has gone (nothing to
  * open), and one that proposed a card, which waits in "Waiting for you"
- * instead. A failed read throws.
+ * instead. A run of Claude's that handed its question to the backup is left
+ * out too: the backup's run holds the answer, and the cards Claude's steps
+ * proposed count as the backup's (socket.ts, step 24). A failed read throws.
  */
 export async function readTaskResults(db: ServerSupabase, schoolId: string, now: Date = new Date()): Promise<TaskResult[]> {
   const since = new Date(now.getTime() - TASK_RESULT_DAYS * 86_400_000).toISOString();
@@ -125,7 +129,7 @@ export async function readTaskResults(db: ServerSupabase, schoolId: string, now:
     readData(
       await db
         .from("rahat_runs")
-        .select("id, chat_id, ended_at, started_by, started_at")
+        .select("id, chat_id, ended_at, started_by, started_at, reason")
         .eq("school_id", schoolId)
         .eq("side", "staff")
         .in("started_by", ["on_arrival", "while_away"])
@@ -140,7 +144,7 @@ export async function readTaskResults(db: ServerSupabase, schoolId: string, now:
   const runIds = runs.map((r) => r.id);
   const [cards, messages, chats] = await Promise.all([
     db.from("rahat_cards").select("run_id").in("run_id", runIds),
-    db.from("rahat_messages").select("run_id, n, body").in("run_id", runIds).eq("author", "rahat"),
+    db.from("rahat_messages").select("run_id, n, body, parts").in("run_id", runIds).eq("author", "rahat"),
     db.from("rahat_chats").select("id, title").in("id", [...new Set(runs.map((r) => r.chat_id))]),
   ]);
   const carded = new Set((readData(cards) ?? []).map((c) => c.run_id));
@@ -151,9 +155,11 @@ export async function readTaskResults(db: ServerSupabase, schoolId: string, now:
     if (m.run_id === null) continue;
     const kept = answers.get(m.run_id);
     if (!kept || m.n > kept.n) answers.set(m.run_id, { n: m.n, body: m.body });
+    // A card of the Claude run the backup took over is this run's.
+    if (tookOver(m.parts).some((id) => carded.has(id))) carded.add(m.run_id);
   }
   return runs
-    .filter((r) => !carded.has(r.id) && titles.has(r.chat_id))
+    .filter((r) => r.reason !== HANDED_TO_BACKUP && !carded.has(r.id) && titles.has(r.chat_id))
     .map((r) => ({
       runId: r.id,
       chatId: r.chat_id,
