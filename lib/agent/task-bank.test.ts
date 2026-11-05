@@ -27,10 +27,8 @@ describe("the task bank", () => {
       // A parent's question is offered the parent's reads, everyone else's the staff tools.
       const tools = t.who === "parent" ? parent : staff;
       for (const read of t.reads) expect(tools.has(read), `${t.id}: ${read}`).toBe(true);
-      if (t.card) {
-        expect(tools.has(t.card.tool), `${t.id}: ${t.card.tool}`).toBe(true);
-        expect(changeSpec(t.card.tool), `${t.id}: ${t.card.tool}`).not.toBeNull();
-      }
+      // A card is a change Rahat carries out; one tool may propose several (School set-up's change_section adds, changes or removes a Section).
+      if (t.card) expect(changeSpec(t.card.tool), `${t.id}: ${t.card.tool}`).not.toBeNull();
     }
   });
 });

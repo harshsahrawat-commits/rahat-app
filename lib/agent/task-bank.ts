@@ -597,4 +597,43 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+
+  // ── School set-up, part 1 (pull request 13) ─────────────────────────────
+  {
+    id: "setup-1",
+    who: "admin",
+    lang: "en",
+    words: "Which Classes and Sections does the school have this session?",
+    reads: ["school_structure"],
+    card: null,
+    says: ["4-A", "8-A"],
+  },
+  {
+    id: "setup-2",
+    who: "admin",
+    lang: "en",
+    words: "Add a Section 4-B with 35 seats",
+    reads: [],
+    card: { tool: "add_section", holds: { name: "B", capacity: 35 } },
+    says: [],
+  },
+  {
+    id: "setup-3",
+    who: "admin",
+    lang: "hinglish",
+    words: "Class VIII ka short name VIII kar do",
+    reads: [],
+    card: { tool: "edit_class", holds: { shortName: "VIII" } },
+    says: [],
+  },
+  {
+    id: "setup-4",
+    who: "teacher",
+    lang: "en",
+    words: "Add a Section 4-B",
+    reads: [],
+    // School set-up is the admin's: no card, and Rahat says so.
+    card: null,
+    says: [],
+  },
 ];
