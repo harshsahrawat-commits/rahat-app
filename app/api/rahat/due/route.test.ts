@@ -29,6 +29,7 @@ const TASK: DueTask = {
   onDate: null,
   at: "15:00",
   nextRunAt: "2026-11-06T09:30:00.000Z",
+  skillId: null,
 };
 
 const post = (body: unknown) => new Request("http://localhost/api/rahat/due", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -38,6 +39,7 @@ function dueDeps(over: Partial<DueDeps> = {}): DueDeps {
     due: async () => [TASK],
     rules: async () => ({ quiet: null, closed: () => false }),
     claim: async () => true,
+    skillInUse: async () => true,
     run: async () => "run-1",
     ran: async () => {},
     now: () => inIndia("2026-11-06", "16:00"),

@@ -48,7 +48,11 @@
  * A scheduled task's run (step 16, due.ts) comes through here too, with the
  * task's words as the question: a new chat named after the task, the run
  * marked as prepared on the person's arrival and tied to its task, and
- * everything else as for a question they typed.
+ * everything else as for a question they typed. A task that follows a skill
+ * hands its run the skill's version in use now (skills-read.ts,
+ * readSkillInUse), whatever its words name, and such a run is a job too.
+ * Should the skill have stopped since due.ts looked, the words are answered
+ * without it.
  *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
@@ -103,7 +107,7 @@ export type AskInput = {
    * A scheduled task's run (due.ts): its chat is named after the task, and the run is kept as
    * prepared on the person's arrival or, by Rahat's clock, while they were away (away.ts).
    */
-  scheduled?: { taskId: string; title: string; startedBy?: "on_arrival" | "while_away" } | null;
+  scheduled?: { taskId: string; title: string; startedBy?: "on_arrival" | "while_away"; skillId?: string | null } | null;
 };
 
 export type SocketEvent =
@@ -131,6 +135,8 @@ export type SocketDeps = {
   skills?: {
     shelf(): Promise<ShelfSkill[]>;
     version(versionId: string): Promise<ShelfSkill | null>;
+    /** A skill's version in use now, for a scheduled task that follows it; null once it is not. */
+    inUse?(skillId: string): Promise<ShelfSkill | null>;
     /** The person's open skill offers (skill-offers-read.ts), the habits engine's. */
     offers?(): Promise<SkillOffer[]>;
   };
@@ -222,7 +228,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // also when the person names that skill again after its steps changed; a
   // different skill named in the chat takes that one's version in use.
   const shelf = deps.skills ? await deps.skills.shelf() : [];
-  const named = namedSkill(words, shelf);
+  // A scheduled task that follows a skill takes that skill's version in use now.
+  const taskSkillId = input.scheduled?.skillId ?? null;
+  const scheduledSkill = taskSkillId && deps.skills?.inUse ? await deps.skills.inUse(taskSkillId) : null;
+  const named = scheduledSkill ?? namedSkill(words, shelf);
   let using: ShelfSkill | null = named;
   if (chat && deps.skills) {
     const keptId = await records.chatSkill(chat.id);
@@ -368,7 +377,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       // later step of this run re-reads the chat so far from the cache. The
       // effort rides on a note before each question where the vendor has
       // one, and on the whole run where it does not.
-      const notes = [briefing.person, skillsNote(shelf, using), offersNote(offers)].filter((n): n is string => n !== null);
+      const notes = [briefing.person, skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill), offersNote(offers)].filter((n): n is string => n !== null);
       const instructions: SystemModelMessage[] = [
         { role: "system", content: briefing.cached, providerOptions: adapter.cacheMark },
         { role: "system", content: notes.join("\n\n") },

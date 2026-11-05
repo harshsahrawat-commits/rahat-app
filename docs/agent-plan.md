@@ -819,8 +819,21 @@ reverse.
    These are the person's own taps on their own screen, so they go straight
    to the same skill functions (`app/actions/skills.ts`), with no card. A
    skill is kept from the Rahat bar, never from the page. No database
-   change. Next: on a schedule, with step 16 (`readSkillInUse` gives a
-   scheduled run its skill's version).
+   change. **On a schedule is built too** (19, its last part; no database
+   change, since migration 1 gave tasks `skill_id`): `schedule_task` takes
+   the name of one of the person's skills in use, or finds one whose whole
+   name is in the task's words, and its "Schedule it" card says "Follows the
+   skill "Friday absences""; Approve keeps the skill on the task only while
+   the person's own read still finds it in use. Each run takes the skill's
+   version in use at that moment (`readSkillInUse`), so a change to its
+   steps reaches the schedule, stamps it on the run and is a job whatever
+   the words read; Rahat is told it is a scheduled task that follows the
+   skill. Once the skill is no longer in use (stopped by the person, or the
+   school's by the admin), the task stops at its next time with no run,
+   also while the person is away, and the scheduled tasks view says "Its
+   skill is no longer in use, so Rahat won't run it again" at once. Your
+   skills says "On a schedule: every Friday at 3 pm" under each skill the
+   person has on one, and Stop using it says such a task won't run again.
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.
    **Built** (migration `20261105120000_skills_from_habits`). A job is what

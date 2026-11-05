@@ -330,6 +330,25 @@ describe("Rahat's socket", () => {
       expect(String(model.doStreamCalls[1].prompt[1].content)).not.toContain("This chat uses");
     });
 
+    it("hands a scheduled task's run the version of its skill in use now, as a job, whatever its words name", async () => {
+      const newer = { ...FRIDAY, versionId: "version-friday-3", n: 3, steps: "List who in 4-A was absent this week\nDraft a note to each family" };
+      const inUse: string[] = [];
+      const skills = { ...shelfOf([FRIDAY]), inUse: async (id: string) => (inUse.push(id), id === FRIDAY.skillId ? newer : null) };
+      const { mem, model, run } = setup([{ text: "Two notes are waiting for you." }], { read: "fact", skills });
+      await run({ words: "Tell me who was absent this week", scheduled: { taskId: "task-friday", title: "Friday absences", skillId: FRIDAY.skillId } });
+      expect(inUse).toEqual([FRIDAY.skillId]);
+      const person = String(model.doStreamCalls[0].prompt[1].content);
+      expect(person).toContain(`This is one of the person's scheduled tasks, and it follows their skill "Friday absences" (version 3). Follow its steps in order`);
+      expect(person).toContain("1. List who in 4-A was absent this week\n2. Draft a note to each family");
+      expect(mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-3", scheduledTaskId: "task-friday", kind: "fact", model: RAHAT_BAR_MODEL, effort: "medium" });
+
+      // Its skill stopped since: the words are answered without it.
+      const gone = setup([{ text: "Nobody was absent." }], { skills: { ...shelfOf([]), inUse: async () => null } });
+      await gone.run({ words: "Tell me who was absent this week", scheduled: { taskId: "task-friday", title: "Friday absences", skillId: FRIDAY.skillId } });
+      expect(gone.mem.runs[0].skillVersionId).toBeNull();
+      expect(String(gone.model.doStreamCalls[0].prompt[1].content)).not.toContain("scheduled tasks");
+    });
+
     it("never matches a page for a question that names a skill, and gives it at least a job's model and effort", async () => {
       const asked: string[] = [];
       const pages: SocketDeps["pages"] = async (words) => {

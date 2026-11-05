@@ -29,6 +29,7 @@ function writes(over: Partial<TaskWrites> = {}) {
     card: vi.fn(async () => ({ schoolId: SCHOOL, userId: SHARMA, side: "staff" })),
     rules: vi.fn(async () => ({ quiet: QUIET, closed: (d: string) => d === "2026-11-13", why: (d: string) => (d === "2026-11-13" ? "Diwali break" : null) })),
     running: vi.fn(async () => 0),
+    skillInUse: vi.fn(async () => true),
     keep: vi.fn(async () => ({ ok: true as const, taskId: TASK })),
     read: vi.fn(async () => ({ lastRunAt: null, stoppedAt: null })),
     remove: vi.fn(async () => {}),
@@ -50,6 +51,14 @@ describe("the Schedule it card", () => {
       "Its answer waits on your home page, tagged From Rahat",
     ]);
     expect(scheduleChange.lines({ ...FRIDAY, days: null, onDate: "2026-11-09", at: "7:30 am" })[1]).toBe("On Monday, 9 November 2026 at 7:30 am");
+    expect(scheduleChange.lines({ ...FRIDAY, skill: { id: "eeeeeeee-0000-4000-8000-000000000001", name: "Friday absences" } })).toEqual([
+      '"Friday marks"',
+      "Every Friday at 3 pm",
+      "Tell me which of my tests still have missing marks",
+      'Follows the skill "Friday absences"',
+      "Skipped on days the school is closed",
+      "Its answer waits on your home page, tagged From Rahat",
+    ]);
     expect(changeSpec(SCHEDULE_TOOL)).toBe(scheduleChange);
     expect(scheduleChange.title).toBe("Schedule it");
   });
@@ -88,6 +97,7 @@ describe("keeping a scheduled task", () => {
       onDate: null,
       at: "15:00",
       nextRunAt: new Date("2026-11-06T09:30:00.000Z"),
+      skillId: null,
     });
     expect(done).toEqual({
       ok: true,
@@ -96,6 +106,26 @@ describe("keeping a scheduled task", () => {
       after: { taskId: TASK, title: "Friday marks", when: "Every Friday at 3 pm", nextRunAt: "2026-11-06T09:30:00.000Z" },
       undoWith: { task: TASK },
     });
+  });
+
+  it("keeps the skill a task follows, while the person can still use it", async () => {
+    const SKILL = "eeeeeeee-0000-4000-8000-000000000001";
+    const withSkill = { ...FRIDAY, title: "Friday absences", words: "Do my Friday absences", skill: { id: SKILL, name: "Friday absences" } };
+    const w = writes();
+    const done = await scheduleRuntime(w).carryOut(withSkill, ctx);
+    expect(w.skillInUse).toHaveBeenCalledWith(ctx.db, SCHOOL, SHARMA, SKILL);
+    expect(w.keep).toHaveBeenCalledWith(expect.objectContaining({ title: "Friday absences", skillId: SKILL }));
+    expect(done).toMatchObject({ ok: true, after: { skill: "Friday absences" } });
+
+    // Stopped since the card was proposed (or a school's skill the person may not use): nothing kept.
+    const gone = writes({ skillInUse: vi.fn(async () => false) });
+    expect(await scheduleRuntime(gone).carryOut(withSkill, ctx)).toEqual({ ok: false, reason: "skill_gone", words: TASK_WORDS.skillGone });
+    expect(gone.keep).not.toHaveBeenCalled();
+
+    // A task with no skill never asks.
+    const plain = writes();
+    await scheduleRuntime(plain).carryOut(FRIDAY, ctx);
+    expect(plain.skillInUse).not.toHaveBeenCalled();
   });
 
   it("is refused for someone else's card, inside quiet hours, on a closed day, a date passed, or too many tasks", async () => {

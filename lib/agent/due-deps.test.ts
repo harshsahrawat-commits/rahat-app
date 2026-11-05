@@ -28,6 +28,7 @@ const TASK: DueTask = {
   onDate: null,
   at: "15:00",
   nextRunAt: "2026-11-06T09:30:00+00:00",
+  skillId: null,
 };
 
 function wire(person: MockSupabase, service: MockSupabase) {
@@ -46,7 +47,7 @@ describe("the real reads, writes and run of a person's due tasks", () => {
       user: { id: ASKER.userId },
       responses: {
         "rahat_scheduled_tasks.select": {
-          data: [{ id: TASK.id, title: TASK.title, words: TASK.words, weekdays: [5], on_date: null, at_time: "15:00:00", next_run_at: TASK.nextRunAt }],
+          data: [{ id: TASK.id, title: TASK.title, words: TASK.words, weekdays: [5], on_date: null, at_time: "15:00:00", next_run_at: TASK.nextRunAt, skill_id: null }],
           error: null,
         },
       },
@@ -125,6 +126,29 @@ describe("the real reads, writes and run of a person's due tasks", () => {
     events.current = [{ type: "start", chatId: "chat-1", runId: "run-2" }] satisfies SocketEvent[];
     expect(await deps.run(TASK, "key-2")).toBe("run-2");
     expect(asked[0]).toMatchObject({ scheduled: { taskId: TASK.id, title: TASK.title, startedBy: "while_away" } });
+  });
+
+  it("reads whether a task's skill is still in use under the person's sign-in, and hands the run its skill", async () => {
+    const SKILL = "eeeeeeee-0000-4000-8000-000000000001";
+    const skill = (status: string) =>
+      createMockSupabase({
+        user: { id: ASKER.userId },
+        responses: {
+          "rahat_skills.select": { data: { id: SKILL, current_version: 2, status, name: "Friday absences", scope: "personal", side: "staff" }, error: null },
+          "rahat_skill_versions.select": { data: { id: "version-2", skill_id: SKILL, n: 2, steps: "List who was absent" }, error: null },
+        },
+      });
+    const service = createMockSupabase({ user: null, responses: {} });
+    const person = skill("active");
+    expect(await wire(person, service).skillInUse(SKILL)).toBe(true);
+    expect(person.callsFor("rahat_skills")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", SKILL] }));
+    expect(await wire(skill("stopped"), service).skillInUse(SKILL)).toBe(false);
+    expect(service.calls).toEqual([]);
+
+    const deps = wire(createMockSupabase({ user: { id: ASKER.userId }, responses: {} }), service);
+    events.current = [{ type: "start", chatId: "chat-1", runId: "run-3" }] satisfies SocketEvent[];
+    expect(await deps.run({ ...TASK, skillId: SKILL }, "key-3")).toBe("run-3");
+    expect(asked[0]).toMatchObject({ scheduled: { taskId: TASK.id, skillId: SKILL } });
   });
 
   it("keeps when the task ran last, and the run", async () => {

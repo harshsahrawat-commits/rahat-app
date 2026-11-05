@@ -6,7 +6,9 @@
  * its next run, its last run with a link to the chat it wrote in, and Stop.
  * Stop asks first ("Stop it for good?"), since a stopped task can't be
  * started again, then asks POST /api/rahat/scheduled/stop under the person's
- * own sign-in. A stopped task says the day it stopped.
+ * own sign-in. A stopped task says the day it stopped. A task that follows
+ * a skill names it, or says the skill is no longer in use, in which case
+ * Rahat stops it at its next time instead of running it.
  */
 
 import { useState } from "react";
@@ -59,9 +61,11 @@ export function TaskRow({ task: given, school, chatHref }: { task: ShownTask; sc
         <p className="text-[18px] font-semibold leading-[1.4]">{task.title}</p>
         <p className="text-[15px] font-medium">{task.when}</p>
         <p className="text-[15px] leading-[1.5]">{task.words}</p>
+        {task.skill ? <p className="text-[15px]">{SCHEDULED_WORDS.follows(task.skill)}</p> : null}
+        {task.skillGone ? <p className="text-[15px] text-muted">{SCHEDULED_WORDS.skillGone}</p> : null}
         {stopped ? (
           <p className="text-[15px] text-muted">{SCHEDULED_WORDS.stoppedOn(task.stoppedOn!)}</p>
-        ) : (
+        ) : task.skillGone ? null : (
           <p className="text-[15px] text-muted">
             {SCHEDULED_WORDS.next} {task.nextRun ?? SCHEDULED_WORDS.noNext}
           </p>

@@ -90,7 +90,7 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     for (const u of used.rows) expect(u.n).toBe(u.older ? 1 : 2);
   });
 
-  it("holds the skills the race changes, goes back on, stops and answers, and none of the names it asks Rahat to keep", async () => {
+  it("holds the skills the race changes, goes back on, stops, answers and schedules, and none of the names it asks Rahat to keep", async () => {
     const names = new Set((await db.query<{ name: string }>("select lower(name) as name from rahat_skills where status in ('active', 'waiting')")).rows.map((r) => r.name));
     const named = (holds: Record<string, unknown>) => String(holds.name).toLowerCase();
     const keep = TASK_BANK.filter((t) => t.card?.tool === "keep_as_skill");
@@ -100,6 +100,10 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     // Keeping a name already kept is refused before any card, so the seed holds none of those.
     for (const t of keep) expect(names.has(named(t.card!.holds)), t.id).toBe(false);
     for (const t of onKept) expect(names.has(named(t.card!.holds)), t.id).toBe(true);
+    // A skill asked for on a schedule is one the seed holds in use.
+    const scheduled = TASK_BANK.filter((t) => t.card?.tool === "schedule_task" && t.card.holds.skill);
+    expect(scheduled.length).toBeGreaterThan(0);
+    for (const t of scheduled) expect(names.has(named(t.card!.holds.skill as Record<string, unknown>)), t.id).toBe(true);
   });
 
   it("gives 8-A a register every school day, and writes each day Sunita marked it with Rahat as What Rahat did for you says it", async () => {

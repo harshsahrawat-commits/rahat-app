@@ -37,6 +37,8 @@ export type FoundTask = {
   lastChatId: string | null;
   stoppedAt: string | null;
   createdAt: string;
+  /** The skill each run follows, or null. */
+  skillId: string | null;
 };
 
 /** The most scheduled tasks a person keeps running at once: roomy for a week's routine, and a stop on a loop. */
@@ -48,7 +50,7 @@ export async function readScheduledTasks(db: ServerSupabase, schoolId: string, u
     readData(
       await db
         .from("rahat_scheduled_tasks")
-        .select("id, title, words, weekdays, on_date, at_time, next_run_at, last_run_at, last_run_id, stopped_at, created_at")
+        .select("id, title, words, weekdays, on_date, at_time, next_run_at, last_run_at, last_run_id, stopped_at, created_at, skill_id")
         .eq("school_id", schoolId)
         .eq("user_id", userId)
         .eq("side", "staff"),
@@ -72,6 +74,7 @@ export async function readScheduledTasks(db: ServerSupabase, schoolId: string, u
       lastChatId: r.last_run_id ? (chats.get(r.last_run_id) ?? null) : null,
       stoppedAt: r.stopped_at,
       createdAt: r.created_at,
+      skillId: r.skill_id ?? null,
     }),
   );
   return tasks.sort((a, b) => {

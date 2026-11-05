@@ -38,6 +38,7 @@ describe("the reads behind Your skills", () => {
         },
         "rahat_runs.select": { data: [{ skill_version_id: "v2", started_at: "2026-11-06T08:00:00Z" }] },
         "staff.select": { data: [{ user_id: "user-bose", full_name: "Ms Anita Bose" }, { user_id: "user-sharma", full_name: "Mrs Sunita Sharma" }] },
+        "rahat_scheduled_tasks.select": { data: [{ skill_id: "skill-1", title: "Friday absences", weekdays: [5], on_date: null, at_time: "15:00:00" }] },
       },
     });
     const page = await readSkillsPage(db as unknown as ServerSupabase, "school-1", "user-sharma");
@@ -48,6 +49,12 @@ describe("the reads behind Your skills", () => {
     expect(page.versions.map((v) => v.id)).toEqual(["v1", "v2", "v3"]);
     expect(page.uses).toEqual([{ versionId: "v2", startedAt: "2026-11-06T08:00:00Z" }]);
     expect(page.names.get("user-bose")).toBe("Ms Anita Bose");
+    expect(page.schedules).toEqual([{ skillId: "skill-1", title: "Friday absences", weekdays: [5], onDate: null, at: "15:00" }]);
+    // The person's own running tasks only, that follow these skills.
+    const tasks = db.callsFor("rahat_scheduled_tasks");
+    expect(tasks).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", "user-sharma"] }));
+    expect(tasks).toContainEqual(expect.objectContaining({ method: "is", args: ["stopped_at", null] }));
+    expect(tasks).toContainEqual(expect.objectContaining({ method: "in", args: ["skill_id", ["skill-1", "skill-2"]] }));
     // The person's own runs only, of these versions.
     const runs = db.callsFor("rahat_runs");
     expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", "user-sharma"] }));
@@ -57,7 +64,7 @@ describe("the reads behind Your skills", () => {
 
   it("reads nothing more when the person has no skills", async () => {
     const db = createMockSupabase({ user: { id: "user-sharma" }, responses: { "rahat_skills.select": { data: [] } } });
-    expect(await readSkillsPage(db as unknown as ServerSupabase, "school-1", "user-sharma")).toEqual({ skills: [], versions: [], uses: [], names: new Map() });
+    expect(await readSkillsPage(db as unknown as ServerSupabase, "school-1", "user-sharma")).toEqual({ skills: [], versions: [], uses: [], names: new Map(), schedules: [] });
     expect(db.callsFor("rahat_skill_versions")).toHaveLength(0);
   });
 

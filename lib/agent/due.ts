@@ -13,9 +13,13 @@
  *     date runs once and is then stopped. A run is skipped when none of the
  *     task's days since it fell due had the school open (the calendar may
  *     have closed the day since the task was kept).
+ *   - A task that follows a skill no longer in use (the person stopped it,
+ *     or the admin stopped the school's) is stopped instead of run: its
+ *     job was the skill's.
  *   - Run it as a question the person asked, under their own sign-in, with
  *     the task's words, in a new chat named after the task, marked as
- *     prepared on arrival and tied to the task (socket.ts). Its request key
+ *     prepared on arrival and tied to the task (socket.ts), following the
+ *     version of its skill in use at that moment, if it has one. Its request key
  *     is made from the task and the moment it fell due, so the same due run
  *     starts once whatever happens.
  *   - Record it on the task: when it ran last, and the run.
@@ -49,6 +53,8 @@ export type DueTask = {
   at: string;
   /** The moment it fell due, exactly as stored: the claim compares against it. */
   nextRunAt: string;
+  /** The skill each run follows, or null. */
+  skillId: string | null;
 };
 
 export type DueDeps = {
@@ -60,6 +66,8 @@ export type DueDeps = {
    * stopped; `stop` ends a task on one date. False when another visit claimed it first.
    */
   claim(taskId: string, was: string, next: Date | null, stop: boolean): Promise<boolean>;
+  /** Whether a skill is still one the person can use (their own in use, or the school's approved). */
+  skillInUse(skillId: string): Promise<boolean>;
   /** Runs the task's words as the person's question; answers the run's id, or null when none started. */
   run(task: DueTask, requestKey: string): Promise<string | null>;
   /** Keeps the run on the task: when it ran last, and which run. */
@@ -96,6 +104,11 @@ export async function runDue(deps: DueDeps, mode: DueMode = "on_arrival"): Promi
   let held = 0;
   const quietEnd = mode === "while_away" ? quietEndAfter(now, rules.quiet) : null;
   for (const task of due) {
+    // A task whose skill is no longer in use is stopped, not run, also inside quiet hours.
+    if (task.skillId !== null && !(await deps.skillInUse(task.skillId))) {
+      if (await deps.claim(task.id, task.nextRunAt, null, true)) skipped += 1;
+      continue;
+    }
     if (quietEnd !== null) {
       if (await deps.claim(task.id, task.nextRunAt, quietEnd, false)) held += 1;
       continue;
