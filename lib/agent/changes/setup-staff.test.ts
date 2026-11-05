@@ -55,7 +55,12 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(addStaffChange.lines(ADD)).toEqual(["Ravi Kumar, ravi@school.test", "Kind of account: Teacher. Post title: PGT.", "Joined on 1 Nov 2026", WELCOME_LINE]);
     expect(addStaffChange.lines(DRIVER)).toEqual(["Mohan Lal", "Kind of account: Driver. Post title: none.", "Driver has no sign-in, so nothing is emailed: they are on record only."]);
     expect(editStaffChange.lines(EDIT)).toEqual(["Tarun Teacher Test", "Left on: 31 Mar 2027 (it was none). After that day they can no longer sign in."]);
-    expect(signOutChange.lines({ staffId: uid(51), name: "Tarun Teacher Test" })[1]).toContain("can't be undone");
+    // The card's own last words say these can't be undone (CARD_WORDS.cannotUndo), so no line says it again.
+    expect(signOutChange.lines({ staffId: uid(51), name: "Tarun Teacher Test" })).toEqual([
+      "Tarun Teacher Test is signed out of Rahat on every device, at once.",
+      "They can sign in again with a new six-digit code.",
+    ]);
+    expect(WELCOME_LINE).not.toContain("undone");
     expect(removeStaffChange.lines({ staffId: uid(51), name: "Tarun Teacher Test" }).at(-1)).toBe(REMOVAL_LINE);
   });
 

@@ -42,8 +42,14 @@ const Id = z.guid();
 const Day = z.iso.date();
 const Name = (max: number) => z.string().trim().min(1).max(max);
 
-/** A removal's last line: it cannot come back from the card. */
-export const REMOVAL_LINE = "A removal can't be undone from here: add it again in School set-up if it was a mistake.";
+/**
+ * A removal's last line: what to do if it was a mistake. The card's own last
+ * words already say it cannot be undone (CARD_WORDS.cannotUndo), so the line
+ * does not say it again.
+ */
+export const REMOVAL_LINE = "If it was a mistake, add it again in School set-up.";
+/** Undo's answer for a removal, which no card offers Undo for (card-decide.ts refuses first). */
+export const REMOVAL_NO_UNDO = "A removal can't be undone from here: add it again in School set-up if it was a mistake.";
 
 const dates = (startsOn: string, endsOn: string) => `${formatDate(startsOn)} to ${formatDate(endsOn)}`;
 
