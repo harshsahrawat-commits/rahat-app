@@ -555,7 +555,20 @@ reverse.
    ends its teachers' teaching of it there, so it has no Undo and says so
    (`lib/agent/changes/setup-lists.ts` and `setup-lists-run.ts`). A card
    whose list, Class's subjects or word for Class changed since it was made
-   is refused. Staff and post titles follow. No database change.
+   is refused. No database change. **Its staff and post titles**
+   (13, `lib/agent/tools/setup-staff.ts`) add `school_staff`, a read of each
+   person's kind of account, post title and dates; `change_staff`, which
+   adds a person, changes their details or the day they left, signs them out
+   of every device or removes them; and `change_post_title`, which adds,
+   renames, stops using, uses again or removes a post title, each through
+   the Staff page's own action (`app/actions/setup-staff.ts`). Adding a
+   person with a sign-in creates it and emails them a welcome, so that card,
+   like signing out and removing, has no Undo and says so; a person on
+   record with no sign-in is removed again unless given work since. A
+   person's details and a post title are put back unless changed since, and
+   a card whose person or post title changed since it was made is refused
+   (`lib/agent/changes/setup-staff.ts` and `setup-staff-run.ts`). No
+   database change.
    **School set-up's second part is begun** (14, its first piece,
    `lib/agent/tools/setup-teaching.ts`), for the admin alone: who teaches
    what. `who_teaches_what` reads a session's teaching as the "Who teaches
@@ -751,8 +764,23 @@ reverse.
    was proposed is refused with nothing done. Undo puts back the version that
    was in use, unless the skill moved on since; stopping and the admin's
    answer cannot be undone (a stopped or declined skill stays so, and an
-   approved one may be in use across the staff). No database change. Next:
-   "Your skills"; on a schedule with step 16 (`readSkillInUse` gives a
+   approved one may be in use across the staff). No database change.
+   **"Your skills" is built** (20; `app/[school]/memory/skills`, mock-up 4),
+   reached from the last section of My memory, which says how many skills
+   are in use and, for the admin, how many wait for an answer. It lists the
+   person's own skills ("Yours") and the school's in use ("From the
+   school"), each with its steps, "Version 2, written on 30 October. Used 6
+   times, last on 6 November" (the person's own runs of its versions), and,
+   where they may change it, Edit the steps, Older versions (each with "Use
+   this version again") and Stop using it, which asks first. The admin also
+   sees "Waiting for your answer", with Approve for all staff and Decline,
+   and each such skill waits in the admin's "Waiting for you" and the bell
+   until answered (`lib/waiting/skill-items.ts`); whoever proposed a school
+   skill sees it under "Waiting for the admin".
+   These are the person's own taps on their own screen, so they go straight
+   to the same skill functions (`app/actions/skills.ts`), with no card. A
+   skill is kept from the Rahat bar, never from the page. No database
+   change. Next: on a schedule, with step 16 (`readSkillInUse` gives a
    scheduled run its skill's version).
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.

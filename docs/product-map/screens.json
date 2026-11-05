@@ -1292,11 +1292,11 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:112",
+     "at": "app/[school]/waiting.ts:116",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
     }
    ],
-   "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
+   "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up, and each skill a member of staff proposed for the whole school ('Approve a skill for the school: PTM slips', 'Proposed by Mrs Sunita Sharma', with 'Answer', which opens Your skills). The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
    "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed. The calendar changes come from calendar_announcements (migration 20261030140000), every one of the last 30 days for every member of staff, whichever Classes the day is for. A colleague's new note is read from record_notes through the person's own row-level security (the children their details rule reaches), for the children in the Sections they are Class teacher of and the groups they teach today; nothing new is stored and no database function is added (lib/memory/new-notes.ts). The principal, the office, the counsellor and the admin are told only of the children they are Class teacher of or teach (the memory plan, Q3)."
   },
   {
@@ -1311,7 +1311,8 @@
     "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due …' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, …', 'Only you, promise, by …') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
     "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
-    "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'"
+    "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'",
+    "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Open your skills'"
    ],
    "actions": [
     {
@@ -1386,13 +1387,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:324"
+     "at": "app/[school]/memory/page.tsx:340"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:386"
+     "at": "app/[school]/memory/page.tsx:402"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1405,6 +1406,12 @@
      "to": "/[school]/memory",
      "when": "Any other card: its whole list on this page",
      "at": "components/memory/MemoryCards.tsx:40"
+    },
+    {
+     "label": "Open your skills",
+     "to": "/[school]/memory/skills",
+     "when": "The cards show (nothing searched, no card opened)",
+     "at": "app/[school]/memory/page.tsx:269"
     }
    ],
    "access": [
@@ -1428,7 +1435,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:79",
+     "at": "app/[school]/memory/page.tsx:80",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -1452,6 +1459,105 @@
    ],
    "differences": null,
    "asBuilt": "Search and 'Related' read Supermemory (the memory plan, pull request 8), and nothing it answers shows unless the person's own reads returned that row; a page waits for it 3 seconds at most. With no key, out of credit, down or slow, the words are matched in the person's own notes and 'Related' is not offered (no key) or finds nothing. Only a note's current wording is shown, so a match on its older wording alone does not bring it up. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
+  },
+  {
+   "route": "/[school]/memory/skills",
+   "name": "Your skills",
+   "area": "Staff",
+   "purpose": "The steps Rahat follows when a member of staff says a skill's name in the Rahat bar: their own skills and the school's, each with its steps, its version and how often they used it, with Edit the steps, Older versions and Stop using it where they may change it; and, for the admin, the skills a member of staff proposed for the whole school, with Approve and Decline.",
+   "shows": [
+    "'← My memory', the heading 'Your skills' and one line: steps Rahat follows when you say a skill's name in the Rahat bar, and a skill never sends or changes anything without your tap",
+    "With no skills: how to keep one ('keep this as a skill' in the Rahat bar)",
+    "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve for all staff' and Decline",
+    "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit the steps', 'Older versions' (when it has more than one) and 'Stop using it'",
+    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November', its steps; the admin also has 'Edit the steps', 'Older versions' and 'Stop using it'",
+    "'Waiting for the admin', for whoever proposed a school skill: 'Proposed by you on 4 November. Version 1' and its steps"
+   ],
+   "actions": [
+    {
+     "label": "Edit the steps",
+     "does": "Opens the steps, one a line; 'Save the steps' writes a new version, which the skill then uses, and keeps the one in use under Older versions",
+     "calls": "app/actions/skills.ts changeSkillSteps (rahat_skill_new_version)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:68"
+    },
+    {
+     "label": "Use this version again",
+     "does": "Under Older versions: the skill uses that version's steps again",
+     "calls": "app/actions/skills.ts goBackToSkillVersion (rahat_skill_use_version)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:117"
+    },
+    {
+     "label": "Stop using it",
+     "does": "After the question, stops the skill for good; a stopped skill can't be started again",
+     "calls": "app/actions/skills.ts stopSkill (rahat_stop_skill)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:151"
+    },
+    {
+     "label": "Approve for all staff",
+     "does": "The admin's answer: every member of staff can use the skill",
+     "calls": "app/actions/skills.ts answerSchoolSkill (rahat_decide_school_skill)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:158"
+    },
+    {
+     "label": "Decline",
+     "does": "After the question, the admin declines the skill; nobody uses it and it can't be approved later",
+     "calls": "app/actions/skills.ts answerSchoolSkill (rahat_decide_school_skill)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:169"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← My memory",
+     "to": "/[school]/memory",
+     "when": null,
+     "at": "app/[school]/memory/skills/page.tsx:64"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens their own page: their own skills and the school's, and for the admin the school's skills waiting for an answer.",
+     "at": "app/[school]/memory/skills/page.tsx:47",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:138",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own page is under their own school's address.",
+     "at": "app/[school]/layout.tsx:138",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Each member of staff sees their own skills and the school's in use; the admin also sees the school's skills waiting, and changes or stops the school's skills; whoever proposed a school skill sees it while it waits. By the row rule of rahat_skills. Parents keep no skills.",
+   "asBuilt": "Read under the person's own sign-in (app/[school]/memory/skills/read.ts): rahat_skills in use or waiting, every version, and the person's own runs that followed one of them, for 'Used 6 times'. Each press goes straight to the skill functions of migration 20261104120000, which let only a skill's owner, or the admin for a school's skill, change it. A skill is kept from the Rahat bar, never from this page."
   },
   {
    "route": "/[school]/me",

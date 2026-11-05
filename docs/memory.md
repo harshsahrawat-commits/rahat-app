@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-04 at 12be930
+verified: 2026-11-05 at e1ef9c8
 ---
 # Memory: what Rahat remembers for each person
 
@@ -166,7 +166,9 @@ want of credit but cannot warn before it (#452).
   I like to work" (layout B,
   `components/memory/cards.ts`, the owner's choice of 1 November 2026 over one
   long list, which looked cluttered). Each entry can show "Related": notes like
-  it that the reader may read.
+  it that the reader may read. Last, "Your skills": how many skills are in use
+  and the way to `/[school]/memory/skills`, the steps Rahat follows by name
+  ([the agent plan](agent-plan.md), step 20).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
   record", "What changed" and "See … as of" a date. The admin sees only the
