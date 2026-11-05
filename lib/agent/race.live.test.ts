@@ -1,0 +1,223 @@
+import { describe, expect, it, vi } from "vitest";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import type { ApiSession } from "@/lib/supabase/api-session";
+import { RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type Contestant, type RaceAnswer } from "./race";
+import { runRace, type RaceSeat } from "./race-run";
+import { standInModel } from "./stand-in";
+import { TASK_BANK, type BankWho } from "./task-bank";
+import type { ServerSupabase } from "./tools/context";
+
+// The admin client's module is for Next.js's server only; here it is a script on the Mac.
+vi.mock("server-only", () => ({}));
+
+/**
+ * The race's paid run (the Rahat bar plan, step 23b; ./race.ts holds the
+ * contestants, the score and the report, ./race-run.ts asks the questions):
+ * `npm run race`, on the Mac, with the everyday local stack running and
+ * freshly seeded (`supabase db reset`), since the task bank's questions name
+ * the seeded dev school's people and children (supabase/seed.sql).
+ *
+ * What it does, in order:
+ *   1. Refuses any Supabase that is not on this machine, and prints only
+ *      its host.
+ *   2. Signs in the seeded person for each kind of person in the bank (the
+ *      teacher, the principal, the office, the admin, the counsellor and the
+ *      parent) by a six-digit code the stack's Auth hands it, as the test
+ *      bank's runner does (scripts/test-bank/bank.mjs); no email is sent. A
+ *      sign-in is renewed after 30 minutes.
+ *   3. Asks each of the race's questions (raceSet) of each contestant, as a
+ *      new chat under that person's own sign-in, with their real briefing,
+ *      tools and JEV, through Rahat's own socket: the same path a question
+ *      typed into the bar takes. Each answer is added to answers.jsonl as it
+ *      comes, so a run that stops can be started again and asks only what is
+ *      left.
+ *   4. Writes the report (raceReport) beside the answers and prints where.
+ *
+ * SKIPPED BY DEFAULT: it spends the owner's Claude and OpenAI credits, about
+ * US$35 and US$9 for the whole race (the owner, 4 November 2026). Run it only
+ * after the owner's "go", with ANTHROPIC_API_KEY, OPENAI_API_KEY and
+ * TYPESAFE_API_KEY in .env.local beside the stack's own keys.
+ *
+ * Environment: RACE_DIR, where the answers and the report go (default
+ * ~/Desktop/Rahat race); RACE_ONLY, contestants' ids separated by commas, to
+ * run some of them (RACE_ONLY=haiku); RACE_SIZE, fewer questions than the
+ * race's 60, for a check that costs cents (RACE_SIZE=2); RACE_PARALLEL, how
+ * many contestants answer at once (default 3; each one's questions are still
+ * asked one at a time); RACE_STOP_AT_USD, a spend after which no further
+ * question is asked (none by default). It prints task ids, outcomes, waits
+ * and costs, never a key or what anyone typed.
+ *
+ * RACE_STAND_IN=1 runs the same path with a stand-in in place of every
+ * model and of JEV, so it costs nothing: it checks the sign-ins, the
+ * briefings, the records and the report on the Mac before any credit is
+ * spent, and keeps its answers apart (answers-stand-in.jsonl).
+ *
+ * Afterwards the race's chats and waiting cards stay on the local stack;
+ * `supabase db reset` clears them. Nothing here reaches production.
+ */
+
+const KEYS = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "TYPESAFE_API_KEY"] as const;
+
+try {
+  const text = readFileSync(".env.local", "utf8");
+  for (const key of KEYS) {
+    if (process.env[key]) continue;
+    const match = text.match(new RegExp(`^${key}=(.+)$`, "m"));
+    if (match) process.env[key] = match[1]!.trim().replace(/^["']|["']$/g, "");
+  }
+} catch {
+  // No .env.local: nothing to load.
+}
+
+const SKIP = process.env.SKIP_RACE !== "0";
+const DIR = resolve(process.env.RACE_DIR ?? join(homedir(), "Desktop", "Rahat race"));
+const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
+const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? 3));
+const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : null;
+const STAND_IN = process.env.RACE_STAND_IN === "1";
+
+/** The seeded dev school (supabase/seed.sql), and who answers for each kind of person in the bank. */
+const SCHOOL = "dev-school";
+const SEATS: Record<BankWho, string> = {
+  teacher: "teacher@dev-school.test",
+  principal: "principal@dev-school.test",
+  office: "office@dev-school.test",
+  admin: "admin@dev-school.test",
+  counsellor: "counsellor@dev-school.test",
+  parent: "parent@dev-school.test",
+};
+
+/** A sign-in older than this is renewed before its next question; Auth's own lasts an hour. */
+const SIGN_IN_FOR_MS = 30 * 60_000;
+
+const say = (what: string) => console.log(`[race ${new Date().toISOString().slice(11, 19)}] ${what}`);
+
+/** Thrown by a seat once the spend passes RACE_STOP_AT_USD: that contestant's lane stops there. */
+class SpendReached extends Error {}
+
+describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
+  it("asks the race's questions of each contestant and writes the report", { timeout: 6 * 60 * 60_000 }, async () => {
+    for (const key of STAND_IN ? KEYS.slice(0, 3) : KEYS) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
+    if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw new Error(`the race runs only on the local stack, not ${url.host}`);
+    say(`local stack at ${url.host}${STAND_IN ? ", stand-in models: nothing is spent" : ""}`);
+
+    const contestants = ONLY.length ? RACE_CONTESTANTS.filter((c) => ONLY.includes(c.id)) : [...RACE_CONTESTANTS];
+    const unknown = ONLY.filter((id) => !RACE_CONTESTANTS.some((c) => c.id === id));
+    if (unknown.length) throw new Error(`no contestant ${unknown.join(", ")}`);
+    const tasks = raceSet(TASK_BANK, SIZE);
+
+    mkdirSync(DIR, { recursive: true });
+    const answersFile = join(DIR, STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl");
+    const kept: RaceAnswer[] = existsSync(answersFile)
+      ? readFileSync(answersFile, "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.parse(l) as RaceAnswer)
+      : [];
+    const done = new Set(kept.map((a) => `${a.contestantId}|${a.taskId}`));
+    let spent = kept.reduce((n, a) => n + a.costUsd, 0);
+    const left = contestants.map((c) => ({ c, tasks: tasks.filter((t) => !done.has(`${c.id}|${t.id}`)) })).filter((l) => l.tasks.length > 0);
+    say(`${tasks.length} questions, ${contestants.length} contestants; ${left.reduce((n, l) => n + l.tasks.length, 0)} answers still to get, ${kept.length} kept from before (US$${spent.toFixed(4)})`);
+
+    const admin = createClient<Database>(url.origin, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const school = await admin.from("schools").select("id").eq("slug", SCHOOL).maybeSingle();
+    if (school.error || !school.data) throw new Error(`there is no school at /${SCHOOL}: run supabase db reset`);
+    const schoolId = school.data.id;
+
+    // Imported here, after the keys are loaded, since the socket's vendors read them.
+    const { awayAsker, parentAsker } = await import("./ask");
+
+    const signedIn = new Map<BankWho, { db: SupabaseClient<Database>; at: number }>();
+    async function personFor(who: BankWho): Promise<SupabaseClient<Database>> {
+      const had = signedIn.get(who);
+      if (had && Date.now() - had.at < SIGN_IN_FOR_MS) return had.db;
+      const email = SEATS[who];
+      const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+      const code = link.data?.properties?.email_otp;
+      if (link.error || !code) throw new Error(`could not get a sign-in code for ${email}: ${link.error?.message ?? "none came back"}`);
+      const db = createClient<Database>(url.origin, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error } = await db.auth.verifyOtp({ email, token: code, type: "email" });
+      if (error) throw new Error(`${email} could not sign in: ${error.message}`);
+      signedIn.set(who, { db, at: Date.now() });
+      return db;
+    }
+
+    /** The person's own seat; with RACE_STAND_IN, every model and JEV a stand-in. */
+    function asSeat(found: RaceSeat): RaceSeat {
+      if (!STAND_IN) return found;
+      const { deps } = found;
+      return {
+        ...found,
+        deps: {
+          ...deps,
+          adapterFor: (p) => ({ ...deps.adapterFor(p), model: (id: string) => standInModel([{ text: "A stand-in's answer." }], id) }),
+          router: { read: async () => null },
+        },
+      };
+    }
+
+    async function seatFor(who: BankWho): Promise<RaceSeat> {
+      if (STOP_AT !== null && spent >= STOP_AT) throw new SpendReached(`US$${spent.toFixed(4)} spent, at or past RACE_STOP_AT_USD`);
+      const db = await personFor(who);
+      const {
+        data: { user },
+      } = await db.auth.getUser();
+      if (!user) throw new Error(`${SEATS[who]} is not signed in`);
+      if (who === "parent") {
+        const found = await parentAsker({ supabase: db as unknown as ApiSession["supabase"], user, via: "bearer" }, schoolId);
+        if (!found.ok) throw new Error(`${SEATS[who]} cannot ask as a parent at /${SCHOOL} (${found.refusal})`);
+        return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools });
+      }
+      const found = await awayAsker(db as unknown as ServerSupabase, { userId: user.id, schoolId });
+      if (!found.ok) throw new Error(`${SEATS[who]} cannot ask as staff at /${SCHOOL} (${found.refusal})`);
+      return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools });
+    }
+
+    const byId = new Map(tasks.map((t) => [t.id, t] as const));
+    const heard: RaceAnswer[] = [];
+    const onAnswer = (a: RaceAnswer) => {
+      appendFileSync(answersFile, JSON.stringify(a) + "\n");
+      heard.push(a);
+      spent += a.costUsd;
+      const score = scoreAnswer(byId.get(a.taskId)!, a);
+      say(`${a.contestantId} ${a.taskId}: ${score.right ? "right" : `wrong (${score.misses.join("; ")})`}, ${(a.totalMs / 1000).toFixed(1)} s, US$${a.costUsd.toFixed(4)} (US$${spent.toFixed(4)} in all)`);
+    };
+
+    // The contestants dealt into lanes that answer at once; within a lane, one question at a time.
+    const lanes: { c: Contestant; tasks: typeof tasks }[][] = Array.from({ length: Math.min(PARALLEL, left.length) }, () => []);
+    left.forEach((l, i) => lanes[i % lanes.length]!.push(l));
+    const stopped: string[] = [];
+    await Promise.all(
+      lanes.map(async (lane) => {
+        for (const l of lane) {
+          try {
+            await runRace({ tasks: l.tasks, contestants: [l.c], seatFor, onAnswer });
+          } catch (e) {
+            if (!(e instanceof SpendReached)) throw e;
+            stopped.push(l.c.id);
+            say(`${l.c.id} stopped: ${e.message}`);
+            return;
+          }
+        }
+      }),
+    );
+
+    const answers = [...kept, ...heard];
+    const ranOn = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+    const reportFile = join(DIR, `report-${STAND_IN ? "stand-in-" : ""}${new Date().toISOString().slice(0, 10)}.md`);
+    writeFileSync(reportFile, raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }));
+    say(`report written to ${reportFile}`);
+    say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");
+
+    if (stopped.length === 0) {
+      const got = new Set(answers.map((a) => `${a.contestantId}|${a.taskId}`));
+      for (const c of contestants) for (const t of tasks) expect(got.has(`${c.id}|${t.id}`), `${c.id} ${t.id}`).toBe(true);
+    }
+  });
+});

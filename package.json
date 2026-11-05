@@ -28,6 +28,7 @@
     "school:signin": "node scripts/school-import/school-signin.mjs",
     "nextgen:stack": "node scripts/nextgen/stack.mjs",
     "habits:demo": "SKIP_HABITS_DEMO=0 vitest run lib/habits/demo-month.live.test.ts",
+    "race": "SKIP_RACE=0 vitest run lib/agent/race.live.test.ts",
     "bank": "node scripts/test-bank/bank.mjs",
     "memory:reindex": "node scripts/memory/memory-reindex.mjs",
     "memory:gate": "SKIP_MEMORY_GATE=0 vitest run lib/memory/gate.live.test.ts",

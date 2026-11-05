@@ -91,7 +91,7 @@ import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, STEP_STOP, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
-import { firstPick, laterPick, type RouteKind, type Router } from "./router";
+import { firstPick, laterPick, type ModelPick, type RouteKind, type Router } from "./router";
 import { offersNote, todaysOffers, type SkillOffer } from "./skill-offers";
 import { followedSkill, namedSkill, skillsNote, type ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
@@ -157,6 +157,12 @@ export type SocketDeps = {
   backup?: Backup | null;
   /** Claude's health from the server's own questions (claude-health.ts): while it is failing, questions skip Claude for the backup. */
   health?: ClaudeHealth;
+  /**
+   * A new chat's model and effort in place of the router's table, from the
+   * router's reading of the question: only the race's contestants pick
+   * (race.ts). The bar itself always takes the table.
+   */
+  pick?: (kind: RouteKind | null) => ModelPick & { routedBy: RunStart["routedBy"] };
   /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
   pages?: (words: string) => Promise<{ href: string; title: string } | null>;
   /** The person's skills (skills-read.ts): the ones they can use, and a version a chat already uses. Staff only. */
@@ -319,7 +325,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     effort = later.effort;
     routedBy = "chat";
   } else {
-    ({ model, effort, routedBy } = firstPick(pickKind));
+    ({ model, effort, routedBy } = deps.pick ? deps.pick(pickKind) : firstPick(pickKind));
   }
   if (!isPriced(model)) throw new Error(`the Rahat bar has no price for ${model}`);
   const backup = deps.backup ?? null;

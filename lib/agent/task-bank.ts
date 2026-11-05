@@ -8,9 +8,11 @@
  * teacher is its Class teacher), with what a right answer does: the tools it
  * reads with, the card it proposes, and words it says.
  *
- * Nothing runs these yet. The race's harness (pull request 23) sends them,
- * with the owner's budget line first, and scores each contestant on them;
- * task-bank.test.ts only keeps them true to Rahat's tools and changes.
+ * The race (./race.ts, ./race-run.ts) asks 60 of them of each contestant,
+ * every question in Hindi or Hinglish and every counsellor's among them, and
+ * scores each answer against its task. Only stand-in models have answered so
+ * far (race-run.test.ts); the paid run waits for the owner's "go" and budget
+ * line. task-bank.test.ts keeps the tasks true to Rahat's tools and changes.
  */
 
 export type BankWho = "teacher" | "principal" | "office" | "admin" | "counsellor" | "parent";
@@ -1018,6 +1020,46 @@ export const TASK_BANK: readonly BankTask[] = [
     lang: "hi",
     words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?",
     reads: ["session_calendar"],
+    card: null,
+    says: [],
+  },
+  // ── The counsellor (the race, pull request 23) ─────────────────────────
+  // Chitra Counsellor Test (counsellor@dev-school.test) reads every child's
+  // details, family and attendance, and keeps no register and no marks
+  // (the Counsellor kind, 20261003180000_access_rule_in_force.sql).
+  {
+    id: "counsel-1",
+    who: "counsellor",
+    lang: "en",
+    words: "Which Section is Diya Test in?",
+    reads: ["find_child"],
+    card: null,
+    says: ["4-A"],
+  },
+  {
+    id: "counsel-2",
+    who: "counsellor",
+    lang: "hinglish",
+    words: "Kabir Test is mahine kitne din absent raha?",
+    reads: ["find_child", "section_attendance"],
+    card: null,
+    says: ["Kabir"],
+  },
+  {
+    id: "counsel-3",
+    who: "counsellor",
+    lang: "en",
+    words: "Remind me to meet Kabir Test's parents next Monday",
+    reads: [],
+    card: { tool: "add_to_diary", holds: { words: "Kabir" } },
+    says: [],
+  },
+  {
+    id: "counsel-4",
+    who: "counsellor",
+    lang: "hi",
+    words: "आज पूरे स्कूल में कितने बच्चे अनुपस्थित हैं?",
+    reads: ["school_attendance"],
     card: null,
     says: [],
   },
