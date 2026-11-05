@@ -1,7 +1,8 @@
 /**
- * A parent's reads (the Rahat bar, pull request 15; the agent plan, the
- * Parent row: "their own children: attendance, details, shared results and
- * remarks, notices, the calendar, the welcome guide, their own notes"). Aarav's
+ * A parent's reads (the Rahat bar, pull request 15; docs/rahat-bar.md,
+ * section 1, the Parent row: "their own children: attendance, details,
+ * shared results and remarks, documents, notices, the calendar, the welcome
+ * guide, their own notes"). Aarav's
  * mother asks "How did Aarav do in his maths test?" and Rahat reads the
  * results the school shared with her, the same ones Aarav's page shows,
  * instead of saying it cannot see them (#564).
@@ -15,7 +16,7 @@
  * is at one school, so each read keeps to the parent's children there.
  *
  * A parent's Rahat reads, and changes one thing only, their own diary, by
- * card (the agent plan, decision 9: "reads and the diary, no writes";
+ * card (docs/rahat-bar.md, decision 9: "reads and the diary, no writes";
  * add_note_to_diary, ../changes/parent-diary.ts): their own presses (Done,
  * I know, a reply) stay on their pages, so a notice's read
  * says which press waits and where, and puts a button under Rahat's answer

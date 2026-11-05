@@ -2,7 +2,7 @@
 
 /**
  * One of Rahat's cards, as the bar, the panel and the Your chats page draw
- * it under Rahat's answer (the agent plan, decisions 2, 12 and 13; the Rahat
+ * it under Rahat's answer (docs/rahat-bar.md, decisions 2, 12 and 13; the Rahat
  * bar, pull request 8; the look of the mock-up "1 (a) Marks typed into the
  * bar"): what Rahat proposes to change, in the change's own lines
  * (lib/agent/changes/), "Nothing changes until you press Approve.", and

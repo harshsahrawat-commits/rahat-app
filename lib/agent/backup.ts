@@ -1,6 +1,6 @@
 /**
  * The Rahat bar's backup: OpenAI's model, which answers a question when
- * Claude cannot (the agent plan, step 24; the owner's backbone decision of
+ * Claude cannot (docs/rahat-bar.md, section 3; the owner's backbone decision of
  * 16 October 2026: "switching between them is automatic per request, with
  * hand switches that need no release; a backup's answer is noted only in the
  * agent log"). The socket (socket.ts) does the switching; this reads the

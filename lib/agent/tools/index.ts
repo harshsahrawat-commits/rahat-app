@@ -1,5 +1,5 @@
 /**
- * Rahat's tool registry (the agent plan, "The tools"; pull request 4 of the
+ * Rahat's tool registry (docs/rahat-bar.md, section 4; pull request 4 of the
  * Rahat bar): one file per flow beside this one, each a function that takes
  * the person's context for one question and gives its tools.
  *

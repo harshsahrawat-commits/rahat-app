@@ -1,6 +1,6 @@
 /**
- * A stand-in model for the loop's and the socket's tests (the agent plan,
- * build order 2: "a stand-in model for tests"): it plays a script, one turn
+ * A stand-in model for the loop's and the socket's tests (docs/rahat-bar.md,
+ * section 3: "Tests run on stand-in models"): it plays a script, one turn
  * per model call, through the AI SDK's own MockLanguageModelV4 (`ai/test`,
  * read through Context7 on 4 November 2026), so no test calls a real model
  * or spends a cent. The last turn repeats, which is how a test plants a

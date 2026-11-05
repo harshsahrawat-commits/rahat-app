@@ -1,7 +1,7 @@
 /**
  * Rahat's loop: the thin part that asks a model, hands its tool calls to
  * Rahat's tools, gives the results back and repeats until the model answers
- * (the agent plan, "The loop"; docs/ai-execution-rules.md: "it starts or
+ * (docs/rahat-bar.md, section 3; docs/ai-execution-rules.md: "it starts or
  * resumes a run, sends a message, hands tool calls to Rahat and returns
  * their results, streams text, ends, and reports cost").
  *

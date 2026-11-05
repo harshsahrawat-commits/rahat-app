@@ -41,20 +41,16 @@ This document does not replace either.
   during school hours, and a hosted harness in beta, with no service-level
   agreement, no zero data retention and session state that no backup can
   continue, cannot promise that. The specialist roster is still open.
-- **The agent for every user is being built** (the Rahat bar, from 4 November
-  2026). What it is, its tools, the gate and the build order are in the
-  [agent plan](agent-plan.md), agreed on 16 October 2026; its memory,
-  learning and proactive behaviour are in the agents plan. Built so far:
-  Rahat's records (`20261104120000_rahat_records.sql`), the loop behind
-  Rahat's socket, its router, the first read-only tools, going to a page
-  with no model (`lib/agent/`), the box, the panel and Your chats, and the
-  cards in the chat with the first change, the diary: a tool for a change
-  only proposes a card, and Rahat's server carries out the version the
-  person approved, under their own sign-in, with a 30-minute Undo; a card
-  still waiting is also in "Waiting for you" and the bell, tagged "From
-  Rahat", and deciding it anywhere clears it everywhere; "What Rahat did for
-  you" lists every change with its Undo, and the home page opens it with
-  "Rahat did N things for you".
+- **The agent for every user is built** (the Rahat bar, 4 and 5 November
+  2026), on Rahat's own loop behind its socket (`lib/agent/`), with Claude
+  leading and OpenAI's model as the backup. What it does, its tools and
+  cards, scheduled tasks, away mode and skills are described in
+  [the Rahat bar](rahat-bar.md); its memory, learning and proactive
+  behaviour were decided in the agents plan. A tool for a change only
+  proposes a card, and Rahat's server carries out the version the person
+  approved, under their own sign-in, with a 30-minute Undo where the change
+  can come back. The task bank and the race that pick the lead model are
+  still to run ([the agent plan](agent-plan.md)).
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,

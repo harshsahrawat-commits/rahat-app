@@ -6,7 +6,7 @@
  * Each is carried out by the School set-up page's own action once the admin
  * presses Approve (./setup-lists-run.ts).
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap.
  * - Classes, Sections or subjects added are taken away again by Undo, unless
  *   something was put on them since.

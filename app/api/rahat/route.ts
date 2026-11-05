@@ -12,8 +12,8 @@ export const maxDuration = 300;
 
 /**
  * POST /api/rahat — a question to Rahat from the bar on a member of staff's
- * page (the Rahat bar, pull request 5; the agent plan, "Where the person
- * meets it"). Body `{ school, words, chatId?, place?, requestKey }`: the
+ * page (the Rahat bar, pull request 5; docs/rahat-bar.md,
+ * section 2). Body `{ school, words, chatId?, place?, requestKey }`: the
  * school is the one in the address, chatId the chat the bar is in (a new
  * chat when left out), place the page it was asked on, and requestKey the
  * browser's own id for this question, so a retried request starts one run.

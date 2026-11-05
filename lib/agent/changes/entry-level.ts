@@ -11,7 +11,7 @@
  * shows the list to every family and emails them all, and a draw is a
  * witnessed event (the owner is asked whether the bar should do them too).
  *
- * Decision 2 of the agent plan: what emails a family cannot be called back,
+ * Decision 2 of docs/rahat-bar.md: what emails a family cannot be called back,
  * and the card says so before the tap. An answer and an offer ended are
  * emailed; the checks settle many claims at once; a list built replaces the
  * draft before it. So those cards cannot be undone, and one claim decided

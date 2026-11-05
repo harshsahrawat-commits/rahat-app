@@ -1,5 +1,5 @@
 /**
- * The router (the agent plan, decision 14; the plan's brief,
+ * The router (docs/rahat-bar.md, decision 14; the plan's brief,
  * `step-5/rahat-bar-plan.md`, section 3): before Rahat answers, JEV reads the
  * question and code picks the model and the effort from one table.
  *

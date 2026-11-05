@@ -1,5 +1,5 @@
 // A month of Rahat jobs for NextGen's demo (#600; the Rahat bar plan, step
-// 22; docs/agent-plan.md). The demo video shows Rahat offering a teacher a
+// 22; docs/rahat-bar.md, section 7). The demo video shows Rahat offering a teacher a
 // skill on NextGen ("Keep as a skill … you did this the same way on 17 of
 // the last 20 days"), and the offer comes only after a month of one job done
 // the same way with Rahat's tools (migration

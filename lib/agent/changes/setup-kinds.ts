@@ -13,7 +13,7 @@
  * schema refuses them. The Admin kind is fixed, and a kind whose people never
  * sign in takes no ticks.
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap. A kind added is retired again by Undo unless someone was
  * put on it or it changed since (a kind is never deleted). A kind changed,
  * put back to Rahat's default, retired or used again is put back by Undo

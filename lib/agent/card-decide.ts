@@ -1,5 +1,5 @@
 /**
- * A person's tap on one of Rahat's cards, and on Undo (the agent plan,
+ * A person's tap on one of Rahat's cards, and on Undo (docs/rahat-bar.md,
  * decision 2; the Rahat bar, pull request 8): what POST /api/rahat/card and
  * POST /api/rahat/undo do, and on the parent side POST
  * /api/parent/rahat/card and /undo (lib/agent/parent-card-route.ts).

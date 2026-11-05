@@ -2,7 +2,7 @@
 
 /**
  * Runs the member of staff's due scheduled tasks now that they are in Rahat
- * (the Rahat bar, step 16b; the agent plan, decision 5, "prepare on
+ * (the Rahat bar, step 16b; docs/rahat-bar.md, decision 5, "prepare on
  * arrival"): once the page is on their screen, it asks POST /api/rahat/due
  * once, and when a task ran, reads the page again so its answer shows under
  * "For your information", tagged "From Rahat".

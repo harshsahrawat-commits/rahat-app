@@ -17,7 +17,7 @@ found, and only then is anything built. So **nothing here is built**, and
 nothing is built from this plan alone. Four documents are given inputs and are
 not repeated: the [memory document](memory.md) (capability 1), the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
-learning, proactive behaviour and the backbone), the [agent plan](agent-plan.md)
+learning, proactive behaviour and the backbone), the [Rahat bar](rahat-bar.md)
 (capability 2) and the [communication plan](communication-plan.md)
 (capability 3). The code facts below were checked at `78fc873`; check them
 again before building. The owner's framing, from the reference document of

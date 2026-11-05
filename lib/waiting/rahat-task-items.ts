@@ -1,6 +1,6 @@
 /**
  * A scheduled task's answer, as an item of "For your information" (the Rahat
- * bar, step 16b; the agent plan, decision 17): when Rahat ran one of the
+ * bar, step 16b; docs/rahat-bar.md, decision 17): when Rahat ran one of the
  * person's tasks on their arrival (lib/agent/due.ts), its answer waits on the
  * home page and in the bell's list, tagged "From Rahat": the task's name and
  * the answer's first sentence, opening the chat with the whole answer. One

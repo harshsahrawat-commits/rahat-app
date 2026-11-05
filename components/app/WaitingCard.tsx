@@ -12,7 +12,7 @@
  * own promises carries "Done" (`promise`, ./PromiseDoneButton.tsx): the side
  * drawing it hands that button in, as it does Clear (./InformationCard.tsx).
  * Rahat's own work, such as a card it proposed, carries the "From Rahat"
- * tag before its words (`fromRahat`; the agent plan, decision 17).
+ * tag before its words (`fromRahat`; docs/rahat-bar.md, decision 17).
  *
  * No hooks, so the home page draws it on the server and the bell's panel in
  * the browser.

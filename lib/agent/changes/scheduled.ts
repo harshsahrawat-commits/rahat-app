@@ -1,5 +1,5 @@
 /**
- * Scheduled tasks (the Rahat bar, step 16; the agent plan, decision 17):
+ * Scheduled tasks (the Rahat bar, step 16; docs/rahat-bar.md, decision 17):
  * "Every Friday at 3 pm, tell me whose marks are still missing" becomes a
  * card, "Schedule it", that reads its name, what Rahat does each time and
  * when, and that it is skipped when the school is closed. Once approved,
@@ -12,7 +12,7 @@
  * A task can follow one of the person's skills ("every Friday at 3 pm, do my
  * Friday absences"): the card names the skill, and each run takes the
  * skill's version in use at that moment, so a change to its steps reaches
- * the schedule (the agent plan, steps 19 and 20). Once the skill is no
+ * the schedule (docs/rahat-bar.md, section 7). Once the skill is no
  * longer in use, the task stops at its next time instead of running.
  *
  * Stopping a task is its own card, for good: a stopped task can't be started
