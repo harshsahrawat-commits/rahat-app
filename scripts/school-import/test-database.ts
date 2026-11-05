@@ -68,10 +68,13 @@ create table if not exists auth.identities (
   created_at timestamptz,
   updated_at timestamptz
 );
-create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null);
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null, created_at timestamptz not null default now(), not_after timestamptz);
 create table if not exists auth.refresh_tokens (id bigint generated always as identity primary key, user_id varchar(255));
 create or replace function auth.uid() returns uuid language sql stable as $f$
   select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid;
+$f$;
+create or replace function auth.jwt() returns jsonb language sql stable as $f$
+  select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb;
 $f$;
 create or replace function public.rls_auto_enable() returns void language plpgsql as $f$ begin end $f$;
 grant usage on schema auth to anon, authenticated, service_role;

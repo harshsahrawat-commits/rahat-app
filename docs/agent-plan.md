@@ -730,7 +730,24 @@ reverse.
    evening is never run again the next morning.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
    function and the one-minute pass, its signing key set up on the hosted
-   project with the owner; the switch; prepare on arrival.
+   project with the owner; the switch; prepare on arrival. **Migration 2 is
+   built** (17a; `20261105200000_rahat_while_away.sql`). A remembered
+   sign-in is recorded on the person's next visit, under their own sign-in
+   (`rahat_note_remembered_sign_in()`): the session their token names, with
+   its start and its 90 days taken from Supabase Auth, not from the caller.
+   It is live while those days last and its `auth.sessions` row exists, so
+   signing out and the admin's "sign out everywhere" end it with no hook.
+   The switch is one per person and school, off by default
+   (`rahat_away_switches`): `rahat_set_away()` turns it on only from a
+   device that is a live remembered sign-in of a member of the school's
+   staff, and off from anywhere; `rahat_away_state()` reads it. It goes off
+   with the person's last remembered sign-in: the clock skips them at once,
+   and recording the next one leaves it off. For the clock alone,
+   `rahat_away_due()` lists the staff tasks due whose person has the switch
+   on, a live remembered sign-in and is still on the staff, and the pg_cron
+   job `rahat-away` asks it every five minutes, posting to
+   `/api/clock/tasks` (the hourly clock's address and secret) only when it
+   finds one. Nobody reads either table directly.
 19. and 20. **Skills**: keep, approve, versions, go back, stop; on request; by
    name and on a schedule; "Your skills" under My memory and the admin's
    approvals. **Keeping one on request and using it by name are built** (19,
