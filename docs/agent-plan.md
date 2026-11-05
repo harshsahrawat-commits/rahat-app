@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at b055b68
+verified: 2026-11-05 at 5422ec7
 ---
 # Capability 2: an agent for every user
 
@@ -669,7 +669,32 @@ reverse.
    (`lib/agent/changes/setup-calendar.ts` and `setup-calendar-run.ts`). The
    year planner is an upload, read on its page. No database change.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
-   holidays.
+   holidays. **The card and the scheduled tasks view are built** (16a;
+   `lib/agent/schedule.ts`, `scheduled-read.ts`, `scheduled-view.ts`,
+   `tools/scheduled.ts`, `changes/scheduled.ts` and `scheduled-run.ts`).
+   `schedule_task` proposes the card "Schedule it": a name ("Friday marks"),
+   what Rahat asks itself each time, in the person's words, and when, on days
+   of the week from Monday to Saturday or once on a date, at a time of day
+   as the person says it ("3 pm"); Edit opens a tick box for each day. A time
+   inside the school's quiet hours, a day the whole school is closed, a date
+   that has passed, a Sunday, a name already running and a twenty-first
+   running task are refused before the card, with what to ask instead.
+   Approve keeps the task through Rahat's server with the service role, the
+   one writer migration 1 gives tasks, after reading the card under the
+   person's sign-in for its school and person, with its first run worked out
+   then: the next of its days the school calendar has the whole school open,
+   at its time in Indian time, or at the end of the quiet hours if the admin
+   has since moved them over it. Undo takes the task away while it has not
+   run, and stops it once it has. `stop_scheduled_task` proposes stopping one
+   for good, through `rahat_stop_task()` as the person, and cannot be undone;
+   `my_scheduled_tasks` lists them. "Scheduled tasks" under "What Rahat did
+   for you" on Your chats (`?view=scheduled`, no side-menu row) lists each
+   with when, its next and last runs (opening the chat) and Stop, the
+   person's own press (`GET /api/rahat/scheduled`, `POST
+   /api/rahat/scheduled/stop`); a done "Schedule it" card links to it. A
+   parent keeps no scheduled tasks. No database change. Next (16b): a due
+   task runs when the person next opens Rahat, and its answer waits on the
+   home page tagged "From Rahat".
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
    function and the one-minute pass, its signing key set up on the hosted
    project with the owner; the switch; prepare on arrival.
