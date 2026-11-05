@@ -9,13 +9,34 @@
  * the school's, as the database lets them see. The card writes nothing: the
  * skill is kept only once they approve it (lib/agent/changes/skills.ts and
  * skills-run.ts).
+ *
+ * Then (its second part) a skill's versions, and cards to change its steps,
+ * go back to an older version and stop using it: the person's own skills,
+ * and the school's for the admin, as the skill functions allow. The admin
+ * also answers a skill proposed for the school (Approve or Decline). A
+ * member of staff who is not the admin is told that the school's skills are
+ * the admin's to change, before any card.
  */
 
 import { z } from "zod";
 import { CARD_WAITING } from "../cards";
-import { KEEP_SKILL_TOOL, KeepSkill, keepSkillChange } from "../changes/skills";
-import { readSkills, type FoundSkill } from "../skills-read";
+import {
+  ANSWER_SKILL_TOOL,
+  answerTitle,
+  CHANGE_SKILL_TOOL,
+  ChangeSkill,
+  changeSkillChange,
+  KEEP_SKILL_TOOL,
+  KeepSkill,
+  keepSkillChange,
+  STOP_SKILL_TOOL,
+  stopSkillChange,
+  USE_VERSION_TOOL,
+  useVersionChange,
+} from "../changes/skills";
+import { readSkills, readSkillVersions, type FoundSkill, type SkillVersion } from "../skills-read";
 import { keptSteps, sameSkillName, SKILL_MAX_STEPS, SKILL_NAME_MAX, SKILL_STEP_MAX, skillName, stepList } from "../skills";
+import { readData } from "@/lib/supabase/read-guard";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
@@ -31,6 +52,9 @@ export type SkillReads = {
   /** The person's own user, from their sign-in. */
   me(ctx: StaffToolContext): Promise<string | null>;
   skills(ctx: StaffToolContext, userId: string): Promise<FoundSkill[]>;
+  versions(ctx: StaffToolContext, skillId: string): Promise<SkillVersion[]>;
+  /** A member of staff's name at the school, by their sign-in, or null. */
+  staffName(ctx: StaffToolContext, userId: string): Promise<string | null>;
 };
 
 const REAL_READS: SkillReads = {
@@ -41,7 +65,34 @@ const REAL_READS: SkillReads = {
     return user?.id ?? null;
   },
   skills: (ctx, userId) => readSkills(ctx.db, ctx.schoolId, userId),
+  versions: (ctx, skillId) => readSkillVersions(ctx.db, ctx.schoolId, skillId),
+  async staffName(ctx, userId) {
+    const rows = readData(await ctx.db.from("staff").select("full_name").eq("school_id", ctx.schoolId).eq("user_id", userId).limit(1)) ?? [];
+    return rows[0]?.full_name ?? null;
+  },
 };
+
+/** Which skill the person means: theirs, the school's, or either (their own first). */
+const Whose = z.enum(["mine", "school"]).nullable().describe('"mine" for their own skill, "school" for the school\'s, null when they did not say');
+
+type Whose = z.infer<typeof Whose>;
+
+/** The skill a tool names, among those in use or waiting, or what to tell the model instead. */
+function pick(found: readonly FoundSkill[], name: string, whose: Whose): { skill: FoundSkill } | { output: unknown; line: string } {
+  const named = found.filter((s) => sameSkillName(s.name, name) && (s.status === "active" || s.status === "waiting"));
+  const mine = named.find((s) => s.scope === "personal");
+  const school = named.find((s) => s.scope === "school");
+  const skill = whose === "mine" ? mine : whose === "school" ? school : (mine ?? school);
+  if (skill) return { skill };
+  const names = found.filter((s) => s.status === "active" || s.status === "waiting").map((s) => s.name);
+  return { output: { notFound: `No skill called "${name}".`, skills: names }, line: "No such skill" };
+}
+
+/** Only the admin changes or stops the school's skills (rahat_skill_to_change); say so before any card. */
+function notTheAdmins(ctx: StaffToolContext, skill: FoundSkill) {
+  if (skill.scope !== "school" || ctx.who.admin) return null;
+  return { output: { notProposed: `"${skill.name}" is the school's skill: only the school's admin changes or stops it.` }, line: "The admin's skill" };
+}
 
 export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READS): AnyRahatTool[] {
   const mySkills: RahatTool<Record<string, never>> = {
@@ -111,5 +162,132 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
     },
   };
 
-  return [keepAsSkill, mySkills];
+  const skillVersions: RahatTool<{ skill: string; whose: Whose }> = {
+    name: "skill_versions",
+    does: "read",
+    description:
+      "Lists every version of one of the person's skills, or of the school's, with each version's steps and the day it was written, and which version is in use. Use it before going back to an older version, or when they ask how a skill changed.",
+    input: z.object({ skill: z.string().min(1).max(SKILL_NAME_MAX).describe("The skill's name"), whose: Whose }),
+    async run(input) {
+      const userId = await reads.me(ctx);
+      if (!userId) return { output: { notFound: "The person is not signed in." }, line: "Not signed in" };
+      const found = pick(await reads.skills(ctx, userId), input.skill, input.whose);
+      if (!("skill" in found)) return found;
+      const versions = await reads.versions(ctx, found.skill.skillId);
+      return {
+        output: {
+          skill: found.skill.name,
+          inUse: found.skill.n,
+          versions: versions.map((v) => ({ version: v.n, written: v.writtenAt.slice(0, 10), steps: stepList(v.steps) })),
+        },
+        line: `${versions.length} version${versions.length === 1 ? "" : "s"}`,
+      };
+    },
+  };
+
+  const changeSkill: RahatTool<{ skill: string; whose: Whose; steps: string[] }> = {
+    name: CHANGE_SKILL_TOOL,
+    does: "draft",
+    description:
+      "Proposes new steps for one of the person's skills (or, for the admin, one of the school's): a new version, which the skill then uses, while the steps in use now stay as an older version. Give the whole list of steps, changed as the person asked. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
+    input: z.object({
+      skill: z.string().min(1).max(SKILL_NAME_MAX).describe("The skill's name"),
+      whose: Whose,
+      steps: z.array(z.string().min(1).max(SKILL_STEP_MAX)).min(1).max(SKILL_MAX_STEPS).describe("All its steps, in order, as they should be"),
+    }),
+    async run(input) {
+      const userId = await reads.me(ctx);
+      if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
+      const found = pick(await reads.skills(ctx, userId), input.skill, input.whose);
+      if (!("skill" in found)) return found;
+      const refused = notTheAdmins(ctx, found.skill);
+      if (refused) return refused;
+      const steps = keptSteps(input.steps.join("\n"));
+      const proposal = ChangeSkill.safeParse({ skillId: found.skill.skillId, name: found.skill.name, steps: steps ?? "", fromVersion: found.skill.n });
+      if (!proposal.success || steps === null) return { output: { notProposed: `Give 1 to ${SKILL_MAX_STEPS} steps, each one short line.` }, line: "Nothing to propose" };
+      if (steps === found.skill.steps) return { output: { notProposed: "Those are the steps it already has." }, line: "No change" };
+      return {
+        output: { waiting: CARD_WAITING },
+        line: "Card waiting: change a skill",
+        card: { tool: CHANGE_SKILL_TOOL, title: changeSkillChange.title, proposal: proposal.data, cannotUndo: false },
+      };
+    },
+  };
+
+  const useOlderVersion: RahatTool<{ skill: string; whose: Whose; version: number }> = {
+    name: USE_VERSION_TOOL,
+    does: "draft",
+    description:
+      "Proposes going back to another version of one of the person's skills (or, for the admin, one of the school's), so the skill uses that version's steps again. Read skill_versions first for the version's number. It writes nothing: the person sees a card and presses Approve or Decline.",
+    input: z.object({
+      skill: z.string().min(1).max(SKILL_NAME_MAX).describe("The skill's name"),
+      whose: Whose,
+      version: z.number().int().min(1).describe("The version to use again"),
+    }),
+    async run(input) {
+      const userId = await reads.me(ctx);
+      if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
+      const found = pick(await reads.skills(ctx, userId), input.skill, input.whose);
+      if (!("skill" in found)) return found;
+      const refused = notTheAdmins(ctx, found.skill);
+      if (refused) return refused;
+      if (input.version === found.skill.n) return { output: { notProposed: `"${found.skill.name}" already uses version ${input.version}.` }, line: "Already in use" };
+      const versions = await reads.versions(ctx, found.skill.skillId);
+      const wanted = versions.find((v) => v.n === input.version);
+      if (!wanted) return { output: { notProposed: `"${found.skill.name}" has no version ${input.version}.`, versions: versions.map((v) => v.n) }, line: "No such version" };
+      const proposal = { skillId: found.skill.skillId, name: found.skill.name, version: wanted.n, fromVersion: found.skill.n, steps: wanted.steps };
+      return {
+        output: { waiting: CARD_WAITING },
+        line: "Card waiting: go back to an older version",
+        card: { tool: USE_VERSION_TOOL, title: useVersionChange.title, proposal, cannotUndo: false },
+      };
+    },
+  };
+
+  const stopSkill: RahatTool<{ skill: string; whose: Whose }> = {
+    name: STOP_SKILL_TOOL,
+    does: "draft",
+    description:
+      "Proposes stopping one of the person's skills for good (or, for the admin, one of the school's), when they ask to stop using it or delete it. A stopped skill can't be started again; the person can keep a new one. It writes nothing: the person sees a card that says it cannot be undone, and presses Approve or Decline.",
+    input: z.object({ skill: z.string().min(1).max(SKILL_NAME_MAX).describe("The skill's name"), whose: Whose }),
+    async run(input) {
+      const userId = await reads.me(ctx);
+      if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
+      const found = pick(await reads.skills(ctx, userId), input.skill, input.whose);
+      if (!("skill" in found)) return found;
+      const refused = notTheAdmins(ctx, found.skill);
+      if (refused) return refused;
+      const proposal = { skillId: found.skill.skillId, name: found.skill.name, scope: found.skill.scope };
+      return {
+        output: { waiting: CARD_WAITING },
+        line: "Card waiting: stop using a skill",
+        card: { tool: STOP_SKILL_TOOL, title: stopSkillChange.title, proposal, cannotUndo: true },
+      };
+    },
+  };
+
+  const answerSchoolSkill: RahatTool<{ skill: string; approve: boolean }> = {
+    name: ANSWER_SKILL_TOOL,
+    does: "draft",
+    description:
+      "For the school's admin only: proposes their answer on a skill a member of staff proposed for the whole school, Approve (every member of staff can then use it) or Decline. Use my_skills to see the skills waiting for the admin. It writes nothing: the admin sees a card that says it cannot be undone, and presses Approve or Decline.",
+    input: z.object({ skill: z.string().min(1).max(SKILL_NAME_MAX).describe("The waiting skill's name"), approve: z.boolean().describe("True to approve it for all staff, false to decline it") }),
+    async run(input) {
+      if (!ctx.who.admin) return { output: { notProposed: "Only the school's admin answers a skill proposed for the school." }, line: "Not the admin" };
+      const userId = await reads.me(ctx);
+      if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
+      const found = pick(await reads.skills(ctx, userId), input.skill, "school");
+      if (!("skill" in found)) return found;
+      if (found.skill.status !== "waiting") return { output: { notProposed: `"${found.skill.name}" is not waiting for an answer: it is ${STATUS_WORDS[found.skill.status]}.` }, line: "Not waiting" };
+      const proposedBy = found.skill.proposedBy ? await reads.staffName(ctx, found.skill.proposedBy) : null;
+      const proposal = { skillId: found.skill.skillId, name: found.skill.name, approve: input.approve, proposedBy, steps: found.skill.steps };
+      return {
+        output: { waiting: CARD_WAITING },
+        line: `Card waiting: ${input.approve ? "approve" : "decline"} a skill for the school`,
+        card: { tool: ANSWER_SKILL_TOOL, title: answerTitle(input.approve), proposal, cannotUndo: true },
+      };
+    },
+  };
+
+  return [answerSchoolSkill, changeSkill, keepAsSkill, mySkills, skillVersions, stopSkill, useOlderVersion];
 }

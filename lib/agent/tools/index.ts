@@ -33,8 +33,9 @@
  * the person's, as the office's pages do. Then School set-up, part 1 (pull
  * request 13): the school's structure, and cards for its sessions, terms,
  * Classes and Sections (./setup.ts), for the admin. Then skills
- * (pull request 19): the person's skills and a card to keep one
- * (./skills.ts).
+ * (pull request 19): the person's skills and their versions, and cards to
+ * keep one, change its steps, go back to an older version, stop it, and the
+ * admin's answer on one proposed for the school (./skills.ts).
  */
 
 import { calendarTools } from "./calendar";
