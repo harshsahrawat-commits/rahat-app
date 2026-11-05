@@ -21,6 +21,12 @@
  *   - Record it on the task: when it ran last, and the run.
  * Runs on arrival ignore the quiet hours, because the person is there.
  *
+ * Rahat's clock uses the same rule for a person who is away, with "Let Rahat
+ * work while I'm gone" on (step 17b; lib/agent/away.ts): one task at a time,
+ * marked as prepared while they were away, and keeping the quiet hours. A
+ * task due inside them (the admin moved them over its time after it was
+ * kept) is held to their end, without a run, and the clock runs it then.
+ *
  * Its answer reaches the home page as "For your information", tagged "From
  * Rahat" (lib/waiting/rahat-task-items.ts); a card it proposed waits in
  * "Waiting for you" as any card does.
@@ -30,7 +36,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { nextRun, type ScheduleRules } from "./schedule";
+import { nextRun, quietEndAfter, type ScheduleRules } from "./schedule";
 
 /** One of the person's tasks whose time has come, as their own read finds it. */
 export type DueTask = {
@@ -70,17 +76,30 @@ export function dueRunKey(taskId: string, dueAt: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${((parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** What one visit did: how many tasks ran, and how many were moved on without a run. */
-export type DueOutcome = { ran: number; skipped: number };
+/**
+ * What one visit (or one call of the clock) did: how many tasks ran, how
+ * many were moved on without a run, and how many the clock held to the end
+ * of the quiet hours.
+ */
+export type DueOutcome = { ran: number; skipped: number; held: number };
 
-export async function runDue(deps: DueDeps): Promise<DueOutcome> {
+/** On arrival (the person is there), or while they are away (Rahat's clock, which keeps the quiet hours). */
+export type DueMode = "on_arrival" | "while_away";
+
+export async function runDue(deps: DueDeps, mode: DueMode = "on_arrival"): Promise<DueOutcome> {
   const now = deps.now();
   const due = (await deps.due(now)).slice(0, MAX_DUE_RUNS);
-  if (due.length === 0) return { ran: 0, skipped: 0 };
+  if (due.length === 0) return { ran: 0, skipped: 0, held: 0 };
   const rules = await deps.rules();
   let ran = 0;
   let skipped = 0;
+  let held = 0;
+  const quietEnd = mode === "while_away" ? quietEndAfter(now, rules.quiet) : null;
   for (const task of due) {
+    if (quietEnd !== null) {
+      if (await deps.claim(task.id, task.nextRunAt, quietEnd, false)) held += 1;
+      continue;
+    }
     const when = { weekdays: task.weekdays, onDate: task.onDate, at: task.at };
     // Did one of its days come, with the school open, between falling due and now?
     // Quiet hours do not hold back a run on arrival.
@@ -102,5 +121,5 @@ export async function runDue(deps: DueDeps): Promise<DueOutcome> {
     await deps.ran(task.id, runId, now);
     ran += 1;
   }
-  return { ran, skipped };
+  return { ran, skipped, held };
 }

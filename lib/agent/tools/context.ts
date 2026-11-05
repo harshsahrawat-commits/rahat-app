@@ -26,6 +26,14 @@ export type StaffWho = {
 
 export type StaffToolContext = {
   db: ServerSupabase;
+  /**
+   * The person's own user id, from whoever built the context: their sign-in
+   * for a question they typed, or Rahat's clock for a task run while they
+   * are away, whose client (a one-minute pass, lib/supabase/away.ts) cannot
+   * ask Supabase Auth who it is. A tool takes the person from here, never
+   * from db.auth.
+   */
+  userId: string;
   schoolId: string;
   /** Today in India, YYYY-MM-DD. */
   today: string;
@@ -34,9 +42,9 @@ export type StaffToolContext = {
   who: StaffWho;
 };
 
-export function staffToolContext(db: ServerSupabase, schoolId: string, today: string, who: StaffWho): StaffToolContext {
+export function staffToolContext(db: ServerSupabase, schoolId: string, today: string, who: StaffWho, userId: string): StaffToolContext {
   let read: Promise<SectionRef[]> | null = null;
-  return { db, schoolId, today, who, sections: () => (read ??= readSessionSections(db, schoolId)) };
+  return { db, userId, schoolId, today, who, sections: () => (read ??= readSessionSections(db, schoolId)) };
 }
 
 /** This session's Sections with their labels, as the briefing names them; none without a session. */

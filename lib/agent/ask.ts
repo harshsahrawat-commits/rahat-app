@@ -16,6 +16,12 @@
  * person's skills are read under the same sign-in (skills-read.ts), so a
  * skill they name is handed to the run (socket.ts).
  *
+ * awayAsker is the same for a member of staff who is away, for Rahat's clock
+ * ("Let Rahat work while I'm gone", away-deps.ts): the reads go through a
+ * client that speaks as them by one-minute passes, and who they are comes
+ * from the clock, not from Supabase Auth. The tools take the person from
+ * their context, never from a sign-in (tools/context.ts).
+ *
  * parentAsker is the same for a parent at one of their children's schools
  * (app/api/parent/rahat/route.ts): the session the parent endpoints share,
  * the school checked as one where they have a confirmed child
@@ -30,7 +36,7 @@ import { readMenuReach } from "@/app/[school]/menu-reach";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { isAdminRole } from "@/lib/roles";
-import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
+import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
 import { parentBriefing, staffBriefing } from "./briefing";
@@ -44,9 +50,10 @@ import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
 
-export async function staffAsker(
-  slug: string,
-): Promise<{ ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; db: ServerSupabase } | { ok: false; refusal: StaffRefusal }> {
+/** What a member of staff's question is asked with: who asks, the socket's reads and vendors, their tools and their client. */
+type StaffAsking = { ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; db: ServerSupabase };
+
+export async function staffAsker(slug: string): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
   const found = await staffForAction(slug);
   if (!found.ok) return found;
   const { actor } = found;
@@ -54,8 +61,35 @@ export async function staffAsker(
     data: { user },
   } = await actor.supabase.auth.getUser();
   if (!user) return { ok: false, refusal: "sign_in" };
-  const asker: Asker = { userId: user.id, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
-  const ctx = staffToolContext(actor.supabase, actor.schoolId, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes });
+  return staffAsking(actor, user.id, { pages: true });
+}
+
+/**
+ * The same for a member of staff who is away, for Rahat's clock
+ * (./away-deps.ts): the client speaks as them through one-minute passes
+ * and cannot ask Supabase Auth who it is, so who they are is the clock's
+ * (rahat_away_due) and the school is named by its id. Nothing here asks
+ * for a page: a scheduled task's run is never a move to one (socket.ts).
+ */
+export async function awayAsker(
+  db: ServerSupabase,
+  who: { userId: string; schoolId: string },
+): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
+  const found = await staffActorAt(db, who.userId, { id: who.schoolId });
+  if (!found.ok) return found;
+  return staffAsking(found.actor, who.userId, { pages: false });
+}
+
+function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): StaffAsking {
+  const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
+  const ctx = staffToolContext(actor.supabase, actor.schoolId, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId);
+  const pages: SocketDeps["pages"] = async (question) => {
+    const [sections, reach] = await Promise.all([
+      ctx.sections(),
+      readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
+    ]);
+    return matchPage(question, { school: actor.slug, sections, reach });
+  };
   return {
     ok: true,
     asker,
@@ -64,21 +98,15 @@ export async function staffAsker(
       briefing: (_who, today) => staffBriefing(actor.supabase, { schoolId: actor.schoolId, staffId: actor.staffId, today }),
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
-      pages: async (question) => {
-        const [sections, reach] = await Promise.all([
-          ctx.sections(),
-          readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId: user.id, role: actor.role, codes: actor.codes, today: ctx.today }),
-        ]);
-        return matchPage(question, { school: slug, sections, reach });
-      },
+      ...(o.pages ? { pages } : {}),
       skills: {
-        shelf: () => readShelf(actor.supabase, actor.schoolId, user.id),
+        shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
         version: (versionId) => readSkillVersion(actor.supabase, actor.schoolId, versionId),
         offers: () => readOpenOffers(actor.supabase, actor.schoolId, todayInIndia()),
       },
     },
     tools: staffTools(ctx),
-    // The person's own sign-in, for what a caller reads beside the question (a scheduled task's run, due.ts).
+    // The person's own client, for what a caller reads beside the question (a scheduled task's run, due.ts).
     db: actor.supabase,
   };
 }

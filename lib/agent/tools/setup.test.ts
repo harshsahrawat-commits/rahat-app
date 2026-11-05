@@ -7,7 +7,7 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0"
 
 const ADMIN: StaffWho = { admin: true, codes: ["setup.school"] };
 const PRINCIPAL: StaffWho = { admin: false, codes: ["pupils.admit", "attendance.take"] };
-const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-04", sections: async () => [], who });
+const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, userId: "user-sharma", schoolId: "school-dev", today: "2026-11-04", sections: async () => [], who });
 
 const NOW: SetupSession = {
   id: uid(26),

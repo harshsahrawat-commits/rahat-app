@@ -4,7 +4,7 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 // The real records are written with the service role; nothing here writes.
 vi.mock("./records", () => ({ supabaseRecords: () => ({}) }));
 
-import { parentAsker } from "./ask";
+import { awayAsker, parentAsker } from "./ask";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 
@@ -60,5 +60,45 @@ describe("a parent asking Rahat", () => {
   it("refuses a school where they have no confirmed child, and says try again when the check fails", async () => {
     expect(await parentAsker(session({ data: false, error: null }), SCHOOL)).toEqual({ ok: false, refusal: "not_parent" });
     expect(await parentAsker(session({ data: null, error: { message: "down" } }), SCHOOL)).toEqual({ ok: false, refusal: "try_again" });
+  });
+});
+
+describe("a member of staff who is away, for Rahat's clock", () => {
+  /** A client that speaks as the person through a one-minute pass: it cannot ask Supabase Auth who it is. */
+  function passClient(staff: { data: unknown; error?: unknown }) {
+    const db = createMockSupabase({
+      user: null,
+      responses: {
+        "schools.select": { data: { id: SCHOOL, slug: "dev-school" }, error: null },
+        "staff.select": staff,
+        "rpc.my_codes": { data: ["sec-4a"], error: null },
+      },
+    });
+    vi.spyOn(db.auth, "getUser").mockImplementation(() => {
+      throw new Error("a pass's client cannot ask who is signed in");
+    });
+    return db;
+  }
+
+  it("asks on the staff side as the person the clock names, at the school named by its id, with their tools and no page moves", async () => {
+    const db = passClient({ data: { id: "staff-sharma", role: "teacher", full_name: "Neeta Sharma" }, error: null });
+    const found = await awayAsker(db as never, { userId: "user-sharma", schoolId: SCHOOL });
+    expect(found.ok).toBe(true);
+    if (!found.ok) return;
+    expect(found.asker).toEqual({ userId: "user-sharma", schoolId: SCHOOL, side: "staff", staffId: "staff-sharma" });
+    expect(found.deps.pages).toBeUndefined();
+    expect(found.deps.skills).toBeDefined();
+    expect(found.tools.map((t) => t.name)).toContain("my_scheduled_tasks");
+    expect(found.db).toBe(db);
+    expect(db.callsFor("schools").find((c) => c.method === "eq")?.args).toEqual(["id", SCHOOL]);
+    expect(db.callsFor("staff").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["user_id", "user-sharma"],
+    ]);
+  });
+
+  it("refuses a person who is no longer on that school's staff, and says try again when a read fails", async () => {
+    expect(await awayAsker(passClient({ data: null, error: null }) as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "not_staff" });
+    expect(await awayAsker(passClient({ data: null, error: { message: "down" } }) as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "try_again" });
   });
 });

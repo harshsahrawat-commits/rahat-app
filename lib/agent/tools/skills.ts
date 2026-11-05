@@ -56,7 +56,7 @@ const STATUS_WORDS: Record<FoundSkill["status"], string> = {
 
 /** What the tools read, handed in so the tests run without a database. */
 export type SkillReads = {
-  /** The person's own user, from their sign-in. */
+  /** The person's own user, as the context names them. */
   me(ctx: StaffToolContext): Promise<string | null>;
   skills(ctx: StaffToolContext, userId: string): Promise<FoundSkill[]>;
   versions(ctx: StaffToolContext, skillId: string): Promise<SkillVersion[]>;
@@ -67,12 +67,7 @@ export type SkillReads = {
 };
 
 const REAL_READS: SkillReads = {
-  async me(ctx) {
-    const {
-      data: { user },
-    } = await ctx.db.auth.getUser();
-    return user?.id ?? null;
-  },
+  me: async (ctx) => ctx.userId,
   skills: (ctx, userId) => readSkills(ctx.db, ctx.schoolId, userId),
   versions: (ctx, skillId) => readSkillVersions(ctx.db, ctx.schoolId, skillId),
   async staffName(ctx, userId) {

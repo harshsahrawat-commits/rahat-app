@@ -52,7 +52,7 @@ export type RunStart = {
   /** The skill version handed to the run (skills.ts), when one applied. */
   skillVersionId?: string | null;
   /** Asked by the person (the default), or a scheduled task's run, prepared when they arrived (step 16). */
-  startedBy?: "asked" | "on_arrival";
+  startedBy?: "asked" | "on_arrival" | "while_away";
   /** The scheduled task the run is for, when it is one's. */
   scheduledTaskId?: string | null;
   requestKey: string;

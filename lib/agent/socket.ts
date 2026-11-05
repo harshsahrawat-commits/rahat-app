@@ -99,8 +99,11 @@ export type AskInput = {
   requestKey: string;
   tools?: readonly AnyRahatTool[];
   signal?: AbortSignal;
-  /** A scheduled task's run, prepared on the person's arrival (due.ts): its chat is named after the task. */
-  scheduled?: { taskId: string; title: string } | null;
+  /**
+   * A scheduled task's run (due.ts): its chat is named after the task, and the run is kept as
+   * prepared on the person's arrival or, by Rahat's clock, while they were away (away.ts).
+   */
+  scheduled?: { taskId: string; title: string; startedBy?: "on_arrival" | "while_away" } | null;
 };
 
 export type SocketEvent =
@@ -298,7 +301,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     model,
     effort,
     skillVersionId: using?.versionId ?? null,
-    ...(input.scheduled ? { startedBy: "on_arrival" as const, scheduledTaskId: input.scheduled.taskId } : {}),
+    ...(input.scheduled ? { startedBy: input.scheduled.startedBy ?? "on_arrival", scheduledTaskId: input.scheduled.taskId } : {}),
     requestKey: input.requestKey,
     startedAt,
   });

@@ -1419,7 +1419,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -2015,7 +2015,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -2618,7 +2618,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -3286,7 +3286,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -3931,7 +3931,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -4572,7 +4572,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -5075,7 +5075,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -5783,7 +5783,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -6605,7 +6605,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -7155,7 +7155,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -7821,7 +7821,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -8442,7 +8442,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -9093,7 +9093,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -9776,7 +9776,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -10540,7 +10540,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -11167,7 +11167,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -11824,7 +11824,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -12309,7 +12309,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -12925,7 +12925,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -13554,7 +13554,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -14111,7 +14111,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -14661,7 +14661,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -15200,7 +15200,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -15757,7 +15757,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -16356,7 +16356,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -16923,7 +16923,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -17504,7 +17504,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -18038,7 +18038,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -18597,7 +18597,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -19152,7 +19152,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -19675,7 +19675,7 @@
    "gates": [
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -20230,7 +20230,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -20754,7 +20754,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -21300,7 +21300,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -21856,7 +21856,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -22412,7 +22412,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -22953,7 +22953,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -23494,7 +23494,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -24035,7 +24035,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -24577,7 +24577,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -25213,7 +25213,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -25750,7 +25750,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -26295,7 +26295,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -26842,7 +26842,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -27371,7 +27371,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -27945,7 +27945,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -28485,7 +28485,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -28994,7 +28994,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -29569,7 +29569,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -30088,7 +30088,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -30661,7 +30661,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -31271,7 +31271,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -31881,7 +31881,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -32424,7 +32424,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -32965,7 +32965,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -33611,7 +33611,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -34068,7 +34068,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -34614,7 +34614,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -35173,7 +35173,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -35709,7 +35709,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -36259,7 +36259,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -36803,7 +36803,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -37342,7 +37342,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -37923,7 +37923,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -38538,7 +38538,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -39079,7 +39079,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -39663,7 +39663,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -40357,7 +40357,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -40994,7 +40994,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -41539,7 +41539,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -42162,7 +42162,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -42394,7 +42394,7 @@
    "gates": [
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "screen"
     },
     {
@@ -42648,7 +42648,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -42877,7 +42877,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -43106,7 +43106,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -43339,7 +43339,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -43568,7 +43568,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -43794,7 +43794,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],
@@ -44052,7 +44052,7 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "lib/school/staff-actor.ts:94",
+     "at": "lib/school/staff-actor.ts:109",
      "from": "layout"
     }
    ],

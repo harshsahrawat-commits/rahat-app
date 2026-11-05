@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockInIndia, clockWords, inIndia, insideQuiet, nextRun, readClock, runWords, weekdaysOf, whenWords } from "./schedule";
+import { clockInIndia, clockWords, inIndia, insideQuiet, nextRun, quietEndAfter, readClock, runWords, weekdaysOf, whenWords } from "./schedule";
 
 const QUIET = { from: "21:00", to: "06:00" };
 const OPEN = { closed: () => false, quiet: QUIET };
@@ -49,6 +49,14 @@ describe("quiet hours", () => {
     expect(insideQuiet("13:30", { from: "13:00", to: "14:00" })).toBe(true);
     expect(insideQuiet("14:00", { from: "13:00", to: "14:00" })).toBe(false);
     expect(insideQuiet("22:00", null)).toBe(false);
+  });
+
+  it("end the next morning from the evening, the same morning after midnight, and are nothing outside them", () => {
+    expect(iso(quietEndAfter(inIndia("2026-11-06", "22:00"), QUIET))).toBe(inIndia("2026-11-07", "06:00").toISOString());
+    expect(iso(quietEndAfter(inIndia("2026-11-07", "02:30"), QUIET))).toBe(inIndia("2026-11-07", "06:00").toISOString());
+    expect(iso(quietEndAfter(inIndia("2026-11-06", "13:30"), { from: "13:00", to: "14:00" }))).toBe(inIndia("2026-11-06", "14:00").toISOString());
+    expect(quietEndAfter(inIndia("2026-11-06", "06:00"), QUIET)).toBeNull();
+    expect(quietEndAfter(inIndia("2026-11-06", "22:00"), null)).toBeNull();
   });
 });
 
