@@ -911,4 +911,42 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "save_welcome_guide", holds: {} },
     says: [],
   },
+  // ── School set-up, the calendar (pull request 14, part 2) ────────────
+  // The seeded dev school has no calendar yet: its whole school's Saturdays start it.
+  {
+    id: "calendar-1",
+    who: "admin",
+    lang: "en",
+    words: "Has this session's calendar been started, and which Saturdays are we closed?",
+    reads: ["session_calendar"],
+    card: null,
+    says: ["Saturdays"],
+  },
+  {
+    id: "calendar-2",
+    who: "admin",
+    lang: "en",
+    words: "We are closed on the second and fourth Saturdays this session",
+    reads: [],
+    card: { tool: "set_saturdays", holds: { classId: null, from: null, to: "second_fourth_off" } },
+    says: [],
+  },
+  {
+    id: "calendar-3",
+    who: "admin",
+    lang: "hinglish",
+    words: "Diwali ki chhutti 9 se 11 November tak calendar mein daal do",
+    reads: [],
+    card: null,
+    says: ["Saturday"],
+  },
+  {
+    id: "calendar-4",
+    who: "admin",
+    lang: "hi",
+    words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?",
+    reads: ["session_calendar"],
+    card: null,
+    says: [],
+  },
 ];

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 13399b3
+verified: 2026-11-05 at b055b68
 ---
 # Capability 2: an agent for every user
 
@@ -646,8 +646,28 @@ reverse.
    with the new word changed since. A card whose setting, Classes, details or
    guide changed since it was made is refused
    (`lib/agent/changes/setup-settings.ts` and `setup-settings-run.ts`). The
-   book lists are uploads, made on their page. No database change. The
-   calendar follows.
+   book lists are uploads, made on their page. No database change. **The
+   session's calendar** (14, `lib/agent/tools/setup-calendar.ts`) closes
+   School set-up, as the Calendar page keeps it. `session_calendar` reads a
+   session's Saturdays, the whole school's and each Class's own, and every
+   day on it. `change_saturdays` proposes the whole school's Saturdays, one
+   Class's own, or a Class following the school's again; the whole school's
+   first Saturdays start the calendar, and since the page has no way to take
+   them back, that card has no Undo and says so. `change_calendar_day`
+   proposes a day added, changed (keeping what is not named, and its length
+   when moved) or taken off, saying before the card what the page would
+   refuse. "Tell staff and families?" is asked before the tap: when the
+   admin asks and the day is in the next seven days, the card shows the
+   sentence it sends to every member of staff and the families of the day's
+   Classes, and has no Undo; approved after the day has left the window, the
+   day is saved and nobody is told, as the page would not ask. Each goes
+   through the page's own action (`app/actions/setup-calendar.ts`). Otherwise
+   a day added is taken off again by Undo, a day changed is changed back and
+   a day taken off is put back as a new day like it, and the Saturdays go
+   back as they were, each unless it changed since; a card whose day or
+   Saturdays changed since it was made is refused
+   (`lib/agent/changes/setup-calendar.ts` and `setup-calendar-run.ts`). The
+   year planner is an upload, read on its page. No database change.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
