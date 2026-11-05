@@ -44,12 +44,23 @@ const cap = (line: string) => (line.length <= 300 ? line : `${line.slice(0, 299)
 
 // ── Saturdays ──────────────────────────────────────────────────────────────
 
-/** A week's Saturdays inside a sentence: "open every Saturday", "second and fourth Saturdays off". */
+/** A week's Saturdays as a label: "open every Saturday", "second and fourth Saturdays off". */
 export const SATURDAY_WORDS: Record<Saturdays, string> = {
   all: "open every Saturday",
   none: "closed every Saturday",
   second_fourth_off: "second and fourth Saturdays off",
   first_third_off: "first and third Saturdays off",
+};
+/**
+ * A week's Saturdays as the end of a sentence about who keeps them: "The whole
+ * school has the second and fourth Saturdays off", "Class X is open every
+ * Saturday". The labels above read badly after "is" (issue #602).
+ */
+export const SATURDAY_CLAUSE: Record<Saturdays, string> = {
+  all: "is open every Saturday",
+  none: "is closed every Saturday",
+  second_fourth_off: "has the second and fourth Saturdays off",
+  first_third_off: "has the first and third Saturdays off",
 };
 const SATURDAY_OPTIONS = SATURDAYS.map((s) => ({ value: s, label: SATURDAY_WORDS[s].charAt(0).toUpperCase() + SATURDAY_WORDS[s].slice(1) }));
 const Sat = z.enum(SATURDAYS);
@@ -77,7 +88,7 @@ export type SaturdaysSet = z.infer<typeof SaturdaysSet>;
 
 /** The whole school's first Saturdays start the session's calendar: the page cannot take them back. */
 export const startsCalendar = (s: Pick<SaturdaysSet, "classId" | "from">) => s.classId === null && s.from === null;
-export const CALENDAR_STARTS_LINE = "This starts the session's calendar, and can't be undone from here: change the Saturdays later if it was a mistake.";
+export const CALENDAR_STARTS_LINE = "This starts the session's calendar: if it was a mistake, change the Saturdays later.";
 
 export const saturdaysChange: ChangeSpec<SaturdaysSet> = {
   tool: SET_SATURDAYS_TOOL,
@@ -86,13 +97,13 @@ export const saturdaysChange: ChangeSpec<SaturdaysSet> = {
   lines: (s) => {
     if (s.classId === null) {
       return s.from === null
-        ? [`The whole school is ${SATURDAY_WORDS[s.to!]} in ${s.session}`, CALENDAR_STARTS_LINE]
-        : [`The whole school becomes ${SATURDAY_WORDS[s.to!]} in ${s.session} (it is ${SATURDAY_WORDS[s.from]} now)`, "Classes with Saturdays of their own keep them."];
+        ? [`The whole school ${SATURDAY_CLAUSE[s.to!]} in ${s.session}`, CALENDAR_STARTS_LINE]
+        : [`The whole school ${SATURDAY_CLAUSE[s.to!]} in ${s.session} (now it ${SATURDAY_CLAUSE[s.from]})`, "Classes with Saturdays of their own keep them."];
     }
-    if (s.to === null) return [`${s.className} follows the school's Saturdays again in ${s.session}: ${SATURDAY_WORDS[s.school!]}`, `It is ${SATURDAY_WORDS[s.from!]} now.`];
+    if (s.to === null) return [`${s.className} follows the school's Saturdays again in ${s.session}, so it ${SATURDAY_CLAUSE[s.school!]}`, `Now it ${SATURDAY_CLAUSE[s.from!]}.`];
     return s.from === null
-      ? [`${s.className} is ${SATURDAY_WORDS[s.to]} in ${s.session}, Saturdays of its own`, `The rest of the school stays ${SATURDAY_WORDS[s.school!]}.`]
-      : [`${s.className} becomes ${SATURDAY_WORDS[s.to]} in ${s.session} (it is ${SATURDAY_WORDS[s.from]} now)`];
+      ? [`${s.className} ${SATURDAY_CLAUSE[s.to]} in ${s.session}, Saturdays of its own`, `The rest of the school ${SATURDAY_CLAUSE[s.school!]}, as now.`]
+      : [`${s.className} ${SATURDAY_CLAUSE[s.to]} in ${s.session} (now it ${SATURDAY_CLAUSE[s.from]})`];
   },
   fields: (s) => (s.to === null ? [] : [{ key: "to", label: "Saturdays", kind: "choice", options: SATURDAY_OPTIONS }]),
 };
@@ -142,7 +153,7 @@ export function dayWords(d: DaySnap): string {
 }
 
 const told = (classes: string | null) => `Every member of staff and the families of ${classes ?? "every child"} are told`;
-export const TELL_LINE = "Telling can't be taken back, so this can't be undone from here.";
+export const TELL_LINE = "A message can't be taken back once it is sent.";
 export const NOT_TOLD_LINE = "Nobody is told, though it is in the next seven days.";
 
 export const DaySave = DaySnap.extend({
@@ -218,7 +229,7 @@ export const SETUP_CALENDAR_TITLES = {
 
 export const SETUP_CALENDAR_SUMMARIES = {
   saturdays: (s: SaturdaysSet) =>
-    cap(s.to === null ? `${s.className} follows the school's Saturdays again in ${s.session}` : `${s.className ?? "The whole school"} is ${SATURDAY_WORDS[s.to]} in ${s.session}`),
+    cap(s.to === null ? `${s.className} follows the school's Saturdays again in ${s.session}` : `${s.className ?? "The whole school"} ${SATURDAY_CLAUSE[s.to]} in ${s.session}`),
   saveDay: (d: DaySave, toldOutcome: "told" | "not_told" | string) =>
     cap(`${d.before ? "Changed" : "Put on the calendar"}: ${d.name.trim()}, ${when(d)}${toldOutcome === "told" ? "; staff and families were told" : toldOutcome === "not_told" ? "" : `; telling staff and families failed (${toldOutcome}), so tell them from the Calendar page`}`),
   removeDay: (d: DayRemove, toldOutcome: "told" | "not_told" | string) =>

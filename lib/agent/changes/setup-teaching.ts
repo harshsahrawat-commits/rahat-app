@@ -87,7 +87,7 @@ export const GroupSectionAdd = z.object({
 export type GroupSectionAdd = z.infer<typeof GroupSectionAdd>;
 
 /** Adding a Section to a group: the page has no way to take one out again. */
-export const SECTION_STAYS_LINE = "It can't be undone from here: a Section stays part of a group until the group is closed.";
+export const SECTION_STAYS_LINE = "A Section stays part of a group until the group is closed.";
 
 export const addGroupSectionChange: ChangeSpec<GroupSectionAdd> = {
   tool: ADD_GROUP_SECTION_TOOL,
@@ -108,7 +108,7 @@ export const GroupClose = z.object({
 });
 export type GroupClose = z.infer<typeof GroupClose>;
 
-export const CLOSE_LINE = "Closing can't be undone: the group is kept under Earlier, and nothing is deleted.";
+export const CLOSE_LINE = "The group is kept under Earlier, and nothing is deleted.";
 
 export const closeGroupChange: ChangeSpec<GroupClose> = {
   tool: CLOSE_GROUP_TOOL,
@@ -136,7 +136,7 @@ export const TeacherAssign = z.object({
 export type TeacherAssign = z.infer<typeof TeacherAssign>;
 
 /** A teacher given a group: their days on it stay on its record. */
-export const ASSIGN_STAYS_LINE = "It can't be undone from here: if it was a mistake, end it under Who teaches what.";
+export const ASSIGN_STAYS_LINE = "If it was a mistake, end it under Who teaches what.";
 
 export const assignTeacherChange: ChangeSpec<TeacherAssign> = {
   tool: ASSIGN_TEACHER_TOOL,
@@ -163,7 +163,7 @@ export const TeachingEnd = z
   .refine((t) => t.on >= t.from, { message: "it cannot end before it started" });
 export type TeachingEnd = z.infer<typeof TeachingEnd>;
 
-export const END_STAYS_LINE = "It can't be undone from here: give them the group again from a later day if it was a mistake.";
+export const END_STAYS_LINE = "If it was a mistake, give them the group again from a later day.";
 
 export const endTeachingChange: ChangeSpec<TeachingEnd> = {
   tool: END_TEACHING_TOOL,

@@ -267,13 +267,14 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     description: [
       "Proposes, as a card, one of the Staff page's steps on the school's kinds of account: add a kind (its name, what a person of that kind does, and the codes it can do); change a kind's name, description, codes or reach; put one of Rahat's defaults back to Rahat's ticks and reach (back_to_default, keeping the school's name and description); retire a kind (nobody new is put on it; those on it keep it); or use a retired one again.",
       "Codes are from the catalogue kinds_of_account gives. For add, can is every code the kind gets. For change, can replaces the whole list, or add and remove tick and untick codes on what it has. reach is school (every child) or own (only the children in their care: their Class teacher's Section, the groups they teach, the Classes they are in charge of). School set-up and managing staff stay the Admin's and are never on a kind; the Admin kind is fixed; a kind whose people never sign in takes no codes.",
+      "Before adding a kind, look at the school's kinds with kinds_of_account: when one already covers the job (such as Library and laboratory for a librarian), say so and offer it instead of a new one.",
       "Everyone on a kind gets a change at once. Every step can be undone from the card except where the kind changed since. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
       do: z.enum(["add", "change", "back_to_default", "retire", "use_again"]),
       kind: KIND.nullable().describe("The kind's name as the school has it, for every step but add"),
       name: KIND.nullable().describe("For add, the new kind's name; for change, a new name, or null to keep it"),
-      description: z.string().trim().min(1).max(800).nullable().describe("What a person of this kind does, in plain words; for change, null to keep it"),
+      description: z.string().trim().min(1).max(800).nullable().describe("What a person of this kind does, in the admin's own words; never write one they did not give: ask them. For change, null to keep it"),
       reach: z.enum(["school", "own"]).nullable().describe("school or own; null for every child on add, or to keep it on change"),
       can: z.array(KindCode).max(40).nullable(),
       add: z.array(KindCode).max(40).nullable(),

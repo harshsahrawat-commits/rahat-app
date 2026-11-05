@@ -237,7 +237,7 @@ export function endsTeaching(before: Way, after: Way): boolean {
 
 /** The words a card says when it ends teaching that Undo could not bring back. */
 export const ENDS_TEACHING_LINE =
-  "Taking a subject away from a Class, or no longer teaching it to the whole Section, ends its teachers' teaching of it there. That can't be undone from here.";
+  "Taking a subject away from a Class, or no longer teaching it to the whole Section, ends its teachers' teaching of it there.";
 
 const Entry = z.object({ subjectId: Id, subject: SubjectName, before: Way, after: Way });
 
