@@ -42,7 +42,8 @@
  * The person's line also names the skills they can say, and, on the day of
  * a job the habits engine found they do the same way, that Rahat may offer
  * to keep it as a skill once it has done it (skill-offers.ts); never in a
- * chat that already follows a skill.
+ * chat that already follows a skill. While such an offer is open, a short
+ * question takes a job's model and effort too, since it may be that job.
  *
  * A scheduled task's run (step 16, due.ts) comes through here too, with the
  * task's words as the question: a new chat named after the task, the run
@@ -54,7 +55,7 @@
  */
 
 import type { ModelMessage, SystemModelMessage } from "ai";
-import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
+import { RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import type { ShownCard } from "./cards";
@@ -245,7 +246,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // question that names a skill is a job, however short it reads.
   const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
   const kind = await deps.router.read(words, earlier).catch(() => null);
-  const pickKind: RouteKind | null = named && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
+  // A question asked while an offer is open may be that job, and only a
+  // job's effort reliably does it and then makes the offer: in the browser
+  // check of 5 November 2026, "Mark 8-A's register for today: ..." read as a
+  // count, and at its low effort Rahat proposed the register and said nothing
+  // of the offer. A chat begun on the lighter model keeps its own pick, as a
+  // job there would ask for a new chat.
+  const offerJob = offers.length > 0 && (chat ? (chat.model ?? RAHAT_BAR_MODEL) !== RAHAT_BAR_LIGHT_MODEL : true);
+  const pickKind: RouteKind | null = (named || offerJob) && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
   // A scheduled task's run is never a move to a page: nobody is there to be
   // moved, so its words are answered like any other question.
   if (kind === "go" && !named && !input.scheduled && deps.pages) {
