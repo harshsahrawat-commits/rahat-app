@@ -39,8 +39,32 @@ describe("a scheduled task's answer on the home page", () => {
     expect(firstSentence("## Missing marks\n\nMore below.")).toBe("Missing marks");
     expect(firstSentence("- **4-A** scored 6.5 on average. Then 4-B.")).toBe("4-A scored 6.5 on average.");
     expect(firstSentence("See [the register](/dev-school/sections/s/attendance) for `4-A`! It is open.")).toBe("See the register for 4-A!");
-    expect(firstSentence("Here are the tests with missing marks:\n1. 7-A Maths")).toBe("Here are the tests with missing marks:");
     expect(firstSentence("Rahat can't answer right now. Everything else works.")).toBe("Rahat can't answer right now.");
+  });
+
+  it("carries a line that ends in a colon on with the list it introduces, never stopping at the colon (#608)", () => {
+    expect(firstSentence("Section 4-A has 3 children:\n\n- Aarav Sharma\n- **Diya Rao**\n- Kabir Singh")).toBe(
+      "Section 4-A has 3 children: Aarav Sharma, Diya Rao and Kabir Singh",
+    );
+    expect(firstSentence("Here are the tests with missing marks:\n1. 7-A Maths: 4\n2) 7-B Maths: 2.")).toBe(
+      "Here are the tests with missing marks: 7-A Maths: 4 and 7-B Maths: 2",
+    );
+    expect(firstSentence("One child was absent:\n- Aarav Sharma\n\nNobody else.")).toBe("One child was absent: Aarav Sharma");
+    expect(firstSentence("Absent more than twice:\n- Aarav Mehta, 4 days\n- Diya Rao, 3 days")).toBe(
+      "Absent more than twice: Aarav Mehta, 4 days; and Diya Rao, 3 days",
+    );
+  });
+
+  it("names as many of the list as fit and counts the rest", () => {
+    const names = ["Aarav Sharma", "Diya Rao", "Kabir Singh", "Riya Verma", "Ishaan Gupta", "Ananya Iyer", "Vihaan Nair", "Saanvi Das", "Arjun Mehta", "Meera Pillai"];
+    const said = firstSentence(`Section 4-A has 10 children who were absent on Monday:\n${names.map((n) => `- ${n}`).join("\n")}`);
+    expect(said.length).toBeLessThanOrEqual(140);
+    expect(said).toBe("Section 4-A has 10 children who were absent on Monday: Aarav Sharma, Diya Rao, Kabir Singh, Riya Verma, Ishaan Gupta, Ananya Iyer and 4 more");
+  });
+
+  it("carries a colon on with the next line when no list follows, and keeps a colon with nothing after it", () => {
+    expect(firstSentence("Here is what I found:\n\nNobody was absent this week. All 32 were in.")).toBe("Here is what I found: Nobody was absent this week.");
+    expect(firstSentence("Here is what I found:")).toBe("Here is what I found:");
   });
 
   it("cuts a long first sentence at a word, with an ellipsis", () => {
