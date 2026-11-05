@@ -4,21 +4,12 @@
  * (rahat_skills_read, migration 20261104120000): their own skills at the
  * school, the school's once approved, and the school's waiting ones for the
  * admin and for whoever proposed one. "Used 6 times" counts the person's own
- * runs that followed one of the skill's versions (rahat_runs_own), leaving
- * out a run that only talked about a skill: one that read the skills or a
- * skill's versions, or proposed changing, going back on, stopping or
- * answering one (#599). Such a question names the skill, so its run carries
- * the version, but Rahat did not do the skill's job in it.
+ * runs that followed one of the skill's versions (rahat_runs_own).
  */
 
-import { ANSWER_SKILL_TOOL, CHANGE_SKILL_TOOL, STOP_SKILL_TOOL, USE_VERSION_TOOL } from "@/lib/agent/changes/skills";
 import type { PageSkill, PageUse, PageVersion } from "@/lib/agent/skills-page";
 import type { ServerSupabase } from "@/lib/agent/tools/context";
-import { MY_SKILLS_TOOL, SKILL_VERSIONS_TOOL } from "@/lib/agent/tools/skills";
 import { readData } from "@/lib/supabase/read-guard";
-
-/** The tools of a run that talked about a skill rather than follow it. */
-export const SKILL_TALK_TOOLS = [MY_SKILLS_TOOL, SKILL_VERSIONS_TOOL, CHANGE_SKILL_TOOL, USE_VERSION_TOOL, STOP_SKILL_TOOL, ANSWER_SKILL_TOOL];
 
 export type SkillsPageReads = {
   skills: PageSkill[];
@@ -64,19 +55,13 @@ export async function readSkillsPage(db: ServerSupabase, schoolId: string, userI
   ]);
   const versions: PageVersion[] = (readData(versionRows) ?? []).map((v) => ({ id: v.id, skillId: v.skill_id, n: v.n, steps: v.steps, writtenAt: v.written_at }));
   const versionIds = versions.map((v) => v.id);
-  // The steps are read by tool, not by run, so the read stays short however
-  // many runs there are; under the person's sign-in they are their own runs'
-  // (rahat_steps_own).
-  const [runRes, talkRes] =
+  const useRows =
     versionIds.length > 0
-      ? await Promise.all([
-          db.from("rahat_runs").select("id, skill_version_id, started_at").eq("school_id", schoolId).eq("user_id", userId).in("skill_version_id", versionIds),
-          db.from("rahat_steps").select("run_id").eq("school_id", schoolId).in("tool", SKILL_TALK_TOOLS),
-        ])
-      : [null, null];
-  const talked = new Set((talkRes ? (readData(talkRes) ?? []) : []).map((t) => t.run_id));
-  const useRows = runRes ? (readData(runRes) ?? []) : [];
-  const uses: PageUse[] = useRows.flatMap((u) => (u.skill_version_id && !talked.has(u.id) ? [{ versionId: u.skill_version_id, startedAt: u.started_at }] : []));
+      ? (readData(
+          await db.from("rahat_runs").select("skill_version_id, started_at").eq("school_id", schoolId).eq("user_id", userId).in("skill_version_id", versionIds),
+        ) ?? [])
+      : [];
+  const uses: PageUse[] = useRows.flatMap((u) => (u.skill_version_id ? [{ versionId: u.skill_version_id, startedAt: u.started_at }] : []));
   const names = new Map((staffRes ? (readData(staffRes) ?? []) : []).flatMap((p) => (p.user_id && p.full_name ? [[p.user_id, p.full_name] as const] : [])));
   return { skills, versions, uses, names };
 }

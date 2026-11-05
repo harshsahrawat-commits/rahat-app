@@ -772,9 +772,7 @@ reverse.
    are in use and, for the admin, how many wait for an answer. It lists the
    person's own skills ("Yours") and the school's in use ("From the
    school"), each with its steps, "Version 2, written on 30 October. Used 6
-   times, last on 6 November" (the person's own runs of its versions, but
-   for a run that only read the skills or proposed changing, going back on,
-   stopping or answering one, #599), and,
+   times, last on 6 November" (the person's own runs of its versions), and,
    where they may change it, Edit the steps, Older versions (each with "Use
    this version again") and Stop using it, which asks first. The admin also
    sees "Waiting for your answer", with Approve for all staff and Decline,

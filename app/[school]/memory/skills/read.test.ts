@@ -36,15 +36,7 @@ describe("the reads behind Your skills", () => {
             { id: "v3", skill_id: "skill-2", n: 1, steps: "Slips", written_at: "2026-10-21T04:00:00Z" },
           ],
         },
-        "rahat_runs.select": {
-          data: [
-            { id: "run-1", skill_version_id: "v2", started_at: "2026-11-06T08:00:00Z" },
-            // "Change my Friday absences skill so...": it named the skill, so
-            // its run carries the version, but it proposed new steps (#599).
-            { id: "run-2", skill_version_id: "v2", started_at: "2026-11-06T09:00:00Z" },
-          ],
-        },
-        "rahat_steps.select": { data: [{ run_id: "run-2" }] },
+        "rahat_runs.select": { data: [{ skill_version_id: "v2", started_at: "2026-11-06T08:00:00Z" }] },
         "staff.select": { data: [{ user_id: "user-bose", full_name: "Ms Anita Bose" }, { user_id: "user-sharma", full_name: "Mrs Sunita Sharma" }] },
       },
     });
@@ -60,11 +52,6 @@ describe("the reads behind Your skills", () => {
     const runs = db.callsFor("rahat_runs");
     expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", "user-sharma"] }));
     expect(runs).toContainEqual(expect.objectContaining({ method: "in", args: ["skill_version_id", ["v1", "v2", "v3"]] }));
-    // A run that only talked about a skill is found by its tools, not run by run.
-    const steps = db.callsFor("rahat_steps");
-    expect(steps).toContainEqual(
-      expect.objectContaining({ method: "in", args: ["tool", ["my_skills", "skill_versions", "change_skill", "use_skill_version", "stop_skill", "answer_school_skill"]] }),
-    );
     expect(db.callsFor("rahat_skills")).toContainEqual(expect.objectContaining({ method: "in", args: ["status", ["active", "waiting"]] }));
   });
 
@@ -72,7 +59,6 @@ describe("the reads behind Your skills", () => {
     const db = createMockSupabase({ user: { id: "user-sharma" }, responses: { "rahat_skills.select": { data: [] } } });
     expect(await readSkillsPage(db as unknown as ServerSupabase, "school-1", "user-sharma")).toEqual({ skills: [], versions: [], uses: [], names: new Map() });
     expect(db.callsFor("rahat_skill_versions")).toHaveLength(0);
-    expect(db.callsFor("rahat_steps")).toHaveLength(0);
   });
 
   it("stops on a failed read rather than show no skills", async () => {

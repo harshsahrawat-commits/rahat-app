@@ -47,10 +47,6 @@ import { readData } from "@/lib/supabase/read-guard";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
-/** The two reads' names, which Your skills also needs (a run that only read a skill is not a use of it). */
-export const MY_SKILLS_TOOL = "my_skills";
-export const SKILL_VERSIONS_TOOL = "skill_versions";
-
 const STATUS_WORDS: Record<FoundSkill["status"], string> = {
   active: "in use",
   waiting: "waiting for the admin's approval",
@@ -118,7 +114,7 @@ function inTheirWords(toolWord: string) {
 
 export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READS): AnyRahatTool[] {
   const mySkills: RahatTool<Record<string, never>> = {
-    name: MY_SKILLS_TOOL,
+    name: "my_skills",
     does: "read",
     description:
       "Lists the skills the person can use: their own and the school's, each with its steps, its version and whether it is in use. A skill is a short list of steps the person uses by saying its name (\"Friday absences\"). Use it when they ask what skills they have, or what a skill's steps are.",
@@ -192,7 +188,7 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
   };
 
   const skillVersions: RahatTool<{ skill: string; whose: Whose }> = {
-    name: SKILL_VERSIONS_TOOL,
+    name: "skill_versions",
     does: "read",
     description:
       "Lists every version of one of the person's skills, or of the school's, with each version's steps and the day it was written, and which version is in use. Use it before going back to an older version, or when they ask how a skill changed.",
