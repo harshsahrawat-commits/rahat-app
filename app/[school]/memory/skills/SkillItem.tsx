@@ -132,7 +132,19 @@ export default function SkillItem({ slug, card, mode }: { slug: string; card: Sk
 
       {mode === "change" && !editing ? (
         <div className="flex shrink-0 flex-col items-start gap-2 lg:w-[240px]">
-          <SecondaryButton type="button" busy={pending} aria-label={COPY.editLabel(card.name)} onClick={() => setEditing(true)}>
+          <SecondaryButton
+            type="button"
+            busy={pending}
+            aria-label={COPY.editLabel(card.name)}
+            onClick={() => {
+              // The steps as they are now: after "Use this version again"
+              // the page is read again, and a draft kept from before would
+              // put the replaced version back on Save.
+              setDraft(card.stepsText);
+              setError(null);
+              setEditing(true);
+            }}
+          >
             {COPY.edit}
           </SecondaryButton>
           {card.older.length > 0 ? (
