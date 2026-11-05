@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 3b7c0e2
+verified: 2026-11-05 at ff269ed
 ---
 # Capability 2: an agent for every user
 
@@ -886,7 +886,12 @@ reverse.
    `supabase/seed.integration.test.ts` replays the seed after the
    migrations, which nothing else in CI did, and keeps the bank's skill
    names in step with it. NextGen's own demo month (`npm run habits:demo`)
-   holds visits only so far; its Rahat jobs come with the filming.
+   has the same job for 4-B's Class teacher (`lib/habits/demo-rahat-month.ts`,
+   #600): on five in six of the school days they have visits they mark 4-B's
+   register with Rahat, naming each child, and the register gets the marks
+   of any day it did not hold, so Rahat offers them the job as a skill on the
+   first day of filming. `lib/habits/demo-month.integration.test.ts` runs that month
+   through the nightly job.
 23. **The task bank and the race** (the gate above; paid, with the owner's
     budget line and a full report).
 24. **The OpenAI adapter**, the backup the race picks. **The adapter is
