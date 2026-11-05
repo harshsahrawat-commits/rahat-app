@@ -2,7 +2,7 @@
 
 /**
  * One skill on "Your skills" (lib/agent/skills-page.ts, mock-up 4): its
- * name, its line and its steps, with the presses beside them. The owner's
+ * name, its line, when it runs on a schedule and its steps, with the presses beside them. The owner's
  * own skill (or, for the admin, the school's) has Edit the steps, Older
  * versions (each with "Use this version again") and Stop using it, which
  * asks first because it cannot be undone (the two-step pattern of
@@ -59,6 +59,11 @@ export default function SkillItem({ slug, card, mode }: { slug: string; card: Sk
       <div className="min-w-0 flex-1">
         <h3 className="font-heading font-semibold text-text text-[22px] leading-[1.3]">{card.name}</h3>
         <p className="mt-1 text-muted text-[15px] leading-[1.5]">{card.line}</p>
+        {card.schedules.map((w) => (
+          <p key={w} className="mt-1 text-text text-[15px] leading-[1.5]">
+            {w}
+          </p>
+        ))}
 
         {editing ? (
           <form
@@ -155,7 +160,7 @@ export default function SkillItem({ slug, card, mode }: { slug: string; card: Sk
           <ConfirmRemove
             label={COPY.stop}
             ariaLabel={COPY.stopLabel(card.name)}
-            question={COPY.stopQuestion(card.name, card.scope === "school")}
+            question={COPY.stopQuestion(card.name, card.scope === "school", card.schedules.length > 0)}
             confirmLabel={COPY.stopConfirm}
             pendingLabel={COPY.stopping}
             cancelLabel={COPY.cancel}

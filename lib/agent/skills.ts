@@ -124,9 +124,11 @@ export function namedSkill(question: string, shelf: readonly ShelfSkill[]): Shel
  * What Rahat is told about the person's skills, after the person's line: the
  * names they can say, and the steps of the one this chat uses. The same text
  * for every question of a chat that uses a skill, so the chat's cached start
- * stays the same.
+ * stays the same. A scheduled task that follows a skill (`scheduled`) is
+ * told to follow its steps whatever the task's words say, since nobody is
+ * there to ask.
  */
-export function skillsNote(shelf: readonly ShelfSkill[], using: ShelfSkill | null): string | null {
+export function skillsNote(shelf: readonly ShelfSkill[], using: ShelfSkill | null, scheduled = false): string | null {
   const lines: string[] = [];
   if (shelf.length > 0) {
     const names = shelf.map((s) => `"${s.name}"${s.scope === "school" ? " (the school's)" : ""}`).join("; ");
@@ -134,7 +136,9 @@ export function skillsNote(shelf: readonly ShelfSkill[], using: ShelfSkill | nul
   }
   if (using) {
     lines.push(
-      `This chat uses the skill "${using.name}" (version ${using.n}). When the person asks for it, follow its steps in order with your tools, for today; every change is still a card for them to approve, and you never send anything yourself. If they are asking for something else, answer that.`,
+      scheduled
+        ? `This is one of the person's scheduled tasks, and it follows their skill "${using.name}" (version ${using.n}). Follow its steps in order with your tools, for today; every change is still a card for them to approve, and you never send anything yourself.`
+        : `This chat uses the skill "${using.name}" (version ${using.n}). When the person asks for it, follow its steps in order with your tools, for today; every change is still a card for them to approve, and you never send anything yourself. If they are asking for something else, answer that.`,
       "Its steps:",
       ...numberedSteps(using.steps),
     );

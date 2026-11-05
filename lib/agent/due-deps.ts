@@ -7,7 +7,9 @@
  * next run on and keeping its last run are Rahat's server's, with the
  * service role, which migration 20261104120000 lets change only those
  * columns. The run itself is the socket's, as for a question the person
- * typed (staffAsker and ask), so it reads and proposes exactly as they may.
+ * typed (staffAsker and ask), so it reads and proposes exactly as they may;
+ * a task's skill is read under their sign-in too (skills-read.ts,
+ * readSkillInUse), and the socket hands the run its version in use.
  * Rahat's clock uses the same deps while the person is away (./away-deps.ts,
  * with awayAsker): the run is then kept as started "while_away".
  */
@@ -16,6 +18,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { DueDeps, DueMode, DueTask } from "./due";
 import { readScheduleRules } from "./scheduled-read";
+import { readSkillInUse } from "./skills-read";
 import { ask, type Asker, type SocketDeps } from "./socket";
 import type { AnyRahatTool } from "./tools";
 import type { ServerSupabase } from "./tools/context";
@@ -32,7 +35,7 @@ export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: Socke
         readData(
           await db
             .from("rahat_scheduled_tasks")
-            .select("id, title, words, weekdays, on_date, at_time, next_run_at")
+            .select("id, title, words, weekdays, on_date, at_time, next_run_at, skill_id")
             .eq("school_id", asker.schoolId)
             .eq("user_id", asker.userId)
             .eq("side", "staff")
@@ -51,10 +54,12 @@ export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: Socke
             onDate: r.on_date,
             at: r.at_time.slice(0, 5),
             nextRunAt: r.next_run_at!,
+            skillId: r.skill_id ?? null,
           }),
         );
     },
     rules: () => readScheduleRules(db, asker.schoolId),
+    skillInUse: async (skillId) => (await readSkillInUse(db, asker.schoolId, skillId)) !== null,
     async claim(taskId, was, next, stop) {
       const admin = await service();
       const moved = await admin
@@ -69,7 +74,7 @@ export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: Socke
     },
     async run(task, requestKey) {
       let runId: string | null = null;
-      for await (const event of ask({ asker, words: task.words, chatId: null, place: null, requestKey, tools: who.tools, scheduled: { taskId: task.id, title: task.title, startedBy: mode } }, who.deps)) {
+      for await (const event of ask({ asker, words: task.words, chatId: null, place: null, requestKey, tools: who.tools, scheduled: { taskId: task.id, title: task.title, startedBy: mode, skillId: task.skillId } }, who.deps)) {
         if (event.type === "start") runId = event.runId;
       }
       return runId;

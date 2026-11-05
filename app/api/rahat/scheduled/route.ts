@@ -2,6 +2,7 @@ import { barJson } from "@/lib/agent/bar-route";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { readScheduledTasks } from "@/lib/agent/scheduled-read";
 import { shownTask } from "@/lib/agent/scheduled-view";
+import { readShelf } from "@/lib/agent/skills-read";
 import { staffForAction } from "@/lib/school/staff-actor";
 
 export const runtime = "nodejs";
@@ -14,8 +15,9 @@ export const runtime = "nodejs";
  *
  * Who is asking is the signed-in person's staff row in that school
  * (staffForAction); the tasks are read under their own sign-in, so only
- * their own come back (lib/agent/scheduled-read.ts). Answers
- * `{ ok: true, tasks: [{ id, title, words, when, nextRun, lastRun, lastChatId, stoppedOn }] }`;
+ * their own come back (lib/agent/scheduled-read.ts), with the skills they
+ * can use, to name the skill a task follows. Answers
+ * `{ ok: true, tasks: [{ id, title, words, when, nextRun, lastRun, lastChatId, stoppedOn, skill, skillGone }] }`;
  * refused with words: no school (400), a signed-out person (401), someone
  * not on this school's staff (403) and the school not answering (502).
  */
@@ -36,7 +38,9 @@ export async function GET(req: Request) {
     } = await actor.supabase.auth.getUser();
     if (!user) return barJson({ ok: false, error: BAR_WORDS.signIn }, 401);
     const tasks = await readScheduledTasks(actor.supabase, actor.schoolId, user.id);
-    return barJson({ ok: true, tasks: tasks.map(shownTask) }, 200);
+    const shelf = tasks.some((t) => t.skillId !== null) ? await readShelf(actor.supabase, actor.schoolId, user.id) : [];
+    const skills = new Map(shelf.map((s) => [s.skillId, s.name] as const));
+    return barJson({ ok: true, tasks: tasks.map((t) => shownTask(t, skills)) }, 200);
   } catch (error) {
     console.error("[rahat] scheduled tasks could not be read:", error instanceof Error ? error.message : "error");
     return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);

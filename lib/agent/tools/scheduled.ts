@@ -11,6 +11,12 @@
  * inside them, a day the school is closed and a date that has passed are
  * refused here, before any card, with what to do instead.
  *
+ * A task can follow one of the person's skills ("every Friday at 3 pm, do my
+ * Friday absences"): named by the model, or found in the task's words as
+ * the socket finds a skill's name in a question (../skills.ts, namedSkill).
+ * Each run then takes the skill's version in use at that moment
+ * (../due.ts, socket.ts).
+ *
  * The reads are the person's own (lib/agent/scheduled-read.ts). The cards
  * write nothing: the task is kept, or stopped, only once they approve
  * (lib/agent/changes/scheduled.ts and scheduled-run.ts).
@@ -21,6 +27,8 @@ import { CARD_WAITING } from "../cards";
 import { SCHEDULE_TOOL, scheduleChange, STOP_TASK_TOOL, stopTaskChange, TASK_TITLE_MAX, TASK_WORDS_MAX, type ScheduleTask } from "../changes/scheduled";
 import { clockWords, insideQuiet, nextRun, readClock, runWords, TASK_DAYS, whenWords, type TaskDay } from "../schedule";
 import { MAX_RUNNING_TASKS, readScheduledTasks, readScheduleRules, type FoundTask, type ScheduleFacts } from "../scheduled-read";
+import { namedSkill, sameSkillName, SKILL_NAME_MAX, type ShelfSkill } from "../skills";
+import { readShelf } from "../skills-read";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
@@ -30,6 +38,8 @@ export type ScheduledReads = {
   me(ctx: StaffToolContext): Promise<string | null>;
   tasks(ctx: StaffToolContext, userId: string): Promise<FoundTask[]>;
   rules(ctx: StaffToolContext): Promise<ScheduleFacts>;
+  /** The skills the person can use now: their own in use and the school's approved. */
+  skills(ctx: StaffToolContext, userId: string): Promise<ShelfSkill[]>;
   now(): Date;
 };
 
@@ -37,6 +47,7 @@ const REAL_READS: ScheduledReads = {
   me: async (ctx) => ctx.userId,
   tasks: (ctx, userId) => readScheduledTasks(ctx.db, ctx.schoolId, userId),
   rules: (ctx) => readScheduleRules(ctx.db, ctx.schoolId),
+  skills: (ctx, userId) => readShelf(ctx.db, ctx.schoolId, userId),
   now: () => new Date(),
 };
 
@@ -53,11 +64,13 @@ const DAY_KEY: Record<Exclude<(typeof WEEKDAYS)[number], "sunday">, TaskDay> = {
 
 const sameTitle = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
 
-/** A task as the model reads it. */
-function shown(t: FoundTask) {
+/** A task as the model reads it, with the name of the skill it follows while that skill is in use. */
+function shown(t: FoundTask, shelf: readonly ShelfSkill[]) {
+  const skill = t.skillId === null ? null : (shelf.find((s) => s.skillId === t.skillId)?.name ?? "no longer in use");
   return {
     title: t.title,
     asks: t.words,
+    ...(skill === null ? {} : { followsSkill: skill }),
     when: whenWords(t),
     status: t.stoppedAt === null ? "running" : "stopped",
     nextRun: t.nextRunAt ? runWords(new Date(t.nextRunAt)) : null,
@@ -77,21 +90,23 @@ export function scheduledTools(ctx: StaffToolContext, reads: ScheduledReads = RE
       if (!userId) return { output: { notFound: "The person is not signed in." }, line: "Not signed in" };
       const tasks = await reads.tasks(ctx, userId);
       if (tasks.length === 0) return { output: { tasks: [], note: "The person has no scheduled tasks. They can ask for one: \"every Friday at 3 pm, tell me whose marks are still missing\"." }, line: "No scheduled tasks" };
-      return { output: { tasks: tasks.map(shown) }, line: `${tasks.length} scheduled task${tasks.length === 1 ? "" : "s"}` };
+      const shelf = tasks.some((t) => t.skillId !== null) ? await reads.skills(ctx, userId) : [];
+      return { output: { tasks: tasks.map((t) => shown(t, shelf)) }, line: `${tasks.length} scheduled task${tasks.length === 1 ? "" : "s"}` };
     },
   };
 
-  const schedule: RahatTool<{ title: string; words: string; days: (typeof WEEKDAYS)[number][]; onDate: string | null; at: string }> = {
+  const schedule: RahatTool<{ title: string; words: string; days: (typeof WEEKDAYS)[number][]; onDate: string | null; at: string; skill: string | null }> = {
     name: SCHEDULE_TOOL,
     does: "draft",
     description:
-      "Proposes a scheduled task: something Rahat does for the person by itself at a time, every week on given days (\"every Friday at 3 pm, tell me whose marks are still missing\") or once on a date. Each time, Rahat asks itself the task's words as the person and puts the answer on their home page; a change it proposes waits for their Approve as a card. Write the words as the person would ask it at that moment, without the time (\"Tell me which of my tests still have missing marks\"). Name it in two to four words (\"Friday marks\"). Give days of the week, or one date, never both. It runs only on days the school is open and never inside the school's quiet hours. Not for a reminder to do something themselves: that goes in their diary. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
+      "Proposes a scheduled task: something Rahat does for the person by itself at a time, every week on given days (\"every Friday at 3 pm, tell me whose marks are still missing\") or once on a date. Each time, Rahat asks itself the task's words as the person and puts the answer on their home page; a change it proposes waits for their Approve as a card. Write the words as the person would ask it at that moment, without the time (\"Tell me which of my tests still have missing marks\"). Name it in two to four words (\"Friday marks\"). Give days of the week, or one date, never both. It runs only on days the school is open and never inside the school's quiet hours. When the person asks for one of their skills on a schedule (\"do my Friday absences every Friday at 3 pm\"), give the skill's name in skill: each run then follows its steps as they are that day. Not for a reminder to do something themselves: that goes in their diary. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
     input: z.object({
       title: z.string().min(1).max(TASK_TITLE_MAX).describe("Its name, two to four words: \"Friday marks\""),
       words: z.string().min(1).max(TASK_WORDS_MAX).describe("What Rahat asks itself each time, as the person would ask it, without the time"),
       days: z.array(z.enum(WEEKDAYS)).max(7).describe("The days of the week it runs on; empty for a task on one date"),
       onDate: z.string().nullable().describe("The one date it runs on, YYYY-MM-DD; null for a weekly task"),
       at: z.string().min(1).max(20).describe("The time of day, as the person said it: \"3 pm\", \"7:30 am\", \"15:00\""),
+      skill: z.string().max(200).nullable().describe("The name of the person's skill each run follows, when they asked for one; null for none"),
     }),
     async run(input) {
       const title = input.title.trim().replace(/\s+/g, " ");
@@ -118,7 +133,20 @@ export function scheduledTools(ctx: StaffToolContext, reads: ScheduledReads = RE
 
       const userId = await reads.me(ctx);
       if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
-      const [rules, tasks] = await Promise.all([reads.rules(ctx), reads.tasks(ctx, userId)]);
+      const [rules, tasks, shelf] = await Promise.all([reads.rules(ctx), reads.tasks(ctx, userId), reads.skills(ctx, userId)]);
+      // The skill it follows: the one the model named, or one whose whole name is in its words.
+      const askedSkill = input.skill?.trim() ?? "";
+      const skill = askedSkill.length > 0 ? (shelf.find((s) => sameSkillName(s.name, askedSkill)) ?? null) : namedSkill(words, shelf);
+      if (askedSkill.length > 0 && !skill) {
+        return {
+          output: {
+            notProposed: `The person has no skill called "${askedSkill.slice(0, SKILL_NAME_MAX)}" in use.`,
+            skills: shelf.map((s) => s.name),
+          },
+          line: "No such skill",
+        };
+      }
+      if (skill) proposal.skill = { id: skill.skillId, name: skill.name };
       if (rules.quiet && insideQuiet(at, rules.quiet)) {
         return {
           output: { notProposed: `${clockWords(at)} is inside the school's quiet hours, ${clockWords(rules.quiet.from)} to ${clockWords(rules.quiet.to)}, when Rahat starts no work. Ask the person for another time.` },

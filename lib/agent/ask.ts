@@ -44,7 +44,7 @@ import { supabaseRecords } from "./records";
 import { matchPage } from "./pages";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import { readOpenOffers } from "./skill-offers-read";
-import { readShelf, readSkillVersion } from "./skills-read";
+import { readShelf, readSkillInUse, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import type { ServerSupabase } from "./tools/context";
@@ -102,6 +102,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
         version: (versionId) => readSkillVersion(actor.supabase, actor.schoolId, versionId),
+        inUse: (skillId) => readSkillInUse(actor.supabase, actor.schoolId, skillId),
         offers: () => readOpenOffers(actor.supabase, actor.schoolId, todayInIndia()),
       },
     },
