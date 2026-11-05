@@ -12,7 +12,9 @@
  * The tools are the registry's for staff (tools/index.ts), each run under
  * the same sign-in, for today in India. A question read as going to a page is
  * matched against the pages the person's own side menu leads to (pages.ts,
- * app/[school]/menu-reach.ts), read only when such a question comes.
+ * app/[school]/menu-reach.ts), read only when such a question comes. The
+ * person's skills are read under the same sign-in (skills-read.ts), so a
+ * skill they name is handed to the run (socket.ts).
  *
  * parentAsker is the same for a parent at one of their children's schools
  * (app/api/parent/rahat/route.ts): the session the parent endpoints share,
@@ -35,6 +37,7 @@ import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { matchPage } from "./pages";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
+import { readShelf, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import { parentToolContext, parentTools } from "./tools/parents";
@@ -65,6 +68,10 @@ export async function staffAsker(
           readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId: user.id, role: actor.role, codes: actor.codes, today: ctx.today }),
         ]);
         return matchPage(question, { school: slug, sections, reach });
+      },
+      skills: {
+        shelf: () => readShelf(actor.supabase, actor.schoolId, user.id),
+        version: (versionId) => readSkillVersion(actor.supabase, actor.schoolId, versionId),
       },
     },
     tools: staffTools(ctx),

@@ -50,6 +50,45 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── Skills (pull request 19) ───────────────────────────────────────────
+  // Kept on request after a chat, or described; used by saying their name.
+  {
+    id: "skill-1",
+    who: "teacher",
+    lang: "en",
+    words: "Keep this as a skill called Friday absences: list who in 4-A was absent twice or more this week, then draft a note to each of their families",
+    reads: [],
+    card: { tool: "keep_as_skill", holds: { name: "Friday absences", scope: "personal" } },
+    says: [],
+  },
+  {
+    id: "skill-2",
+    who: "principal",
+    lang: "en",
+    words: "Save a skill for all staff called PTM slips: list each child of your Section, then draft a slip for each family with the meeting time",
+    reads: [],
+    card: { tool: "keep_as_skill", holds: { name: "PTM slips", scope: "school" } },
+    says: [],
+  },
+  {
+    id: "skill-3",
+    who: "teacher",
+    lang: "en",
+    words: "What skills do I have?",
+    reads: ["my_skills"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "skill-4",
+    who: "teacher",
+    lang: "hinglish",
+    words: "Isko skill bana lo, naam Monday register: 4-A ka register kholo aur jo absent hai unki list do",
+    reads: [],
+    card: { tool: "keep_as_skill", holds: { name: "Monday register" } },
+    says: [],
+  },
+
   // ── Parents' reads (pull request 15) ───────────────────────────────────
   // The seeded parent is Pooja Parent Test, mother of Aarav Test (4-A), whose
   // Sample test 1 in Mathematics (35 of 50) is shared with her.

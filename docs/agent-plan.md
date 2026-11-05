@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 5ddfb78
+verified: 2026-11-05 at 6a40fe9
 ---
 # Capability 2: an agent for every user
 
@@ -547,7 +547,29 @@ reverse.
    project with the owner; the switch; prepare on arrival.
 19. and 20. **Skills**: keep, approve, versions, go back, stop; on request; by
    name and on a schedule; "Your skills" under My memory and the admin's
-   approvals.
+   approvals. **Keeping one on request and using it by name are built** (19,
+   its first part; `lib/agent/skills.ts`, `skills-read.ts`,
+   `tools/skills.ts`, `changes/skills.ts` and `skills-run.ts`).
+   `keep_as_skill` proposes the card "Keep as a skill" with a name the person
+   would say ("Friday absences"), its steps one a line (at most 12, each
+   written so it works on another day) and who uses it; Edit opens all three.
+   Approve keeps it through Rahat's server with the service role, the one
+   writer migration 1 gives skills, after reading the card under the
+   person's sign-in for its school and person: the person's own is in use at
+   once, a school's waits for the admin, and the admin's own Approve on a
+   school's skill is the admin's answer. Undo removes it unless it changed
+   since. `my_skills` lists the person's skills and the school's with their
+   steps. A skill is used by saying its name: before the router, Rahat
+   matches a skill's whole name in the question itself, hands that version's
+   steps to the run after the person's line (which also names the skills
+   they can say) and stamps the version on the run as it starts, since a
+   run's skill is written once; such a question is a job, never a page. A
+   chat keeps the skill it used, at that version, for its later questions,
+   also when the person names that skill again after its steps changed.
+   The steps only guide Rahat: every change is still a card. A parent keeps
+   no skills. No database change. Next: change, go back, stop and the
+   admin's answer by card; then "Your skills"; on a schedule with step 16
+   (`readSkillInUse` gives a scheduled run its skill's version).
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.
 22. **The demo month**, seeded locally, never on production.
