@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 6a40fe9
+verified: 2026-11-05 at 8b0a8f8
 ---
 # Capability 2: an agent for every user
 
@@ -583,9 +583,22 @@ reverse.
    chat keeps the skill it used, at that version, for its later questions,
    also when the person names that skill again after its steps changed.
    The steps only guide Rahat: every change is still a card. A parent keeps
-   no skills. No database change. Next: change, go back, stop and the
-   admin's answer by card; then "Your skills"; on a schedule with step 16
-   (`readSkillInUse` gives a scheduled run its skill's version).
+   no skills. **Changing a skill by card is built too** (19, its second
+   part): `skill_versions` lists a skill's versions with their steps and
+   days; `change_skill` proposes new steps (a new version, the one in use
+   kept under Older versions), `use_skill_version` going back to another
+   version, `stop_skill` stopping it for good, and `answer_school_skill` the
+   admin's Approve or Decline on a skill proposed for the school, naming who
+   proposed it. Each is carried out under the person's own sign-in through
+   migration 1's skill functions, which let only a skill's owner, or the
+   admin for a school's skill, change it; a member of staff who is not the
+   admin is told so before any card. A card on a skill that changed since it
+   was proposed is refused with nothing done. Undo puts back the version that
+   was in use, unless the skill moved on since; stopping and the admin's
+   answer cannot be undone (a stopped or declined skill stays so, and an
+   approved one may be in use across the staff). No database change. Next:
+   "Your skills"; on a schedule with step 16 (`readSkillInUse` gives a
+   scheduled run its skill's version).
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.
 22. **The demo month**, seeded locally, never on production.

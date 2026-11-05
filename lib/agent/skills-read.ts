@@ -10,7 +10,8 @@
  * match a skill the question names and to hand its version to the run;
  * readSkillVersion gives back the version a chat already uses, and
  * readSkillInUse a skill's version in use now, for a run that starts from a
- * skill rather than from words (a scheduled task's, plan step 16).
+ * skill rather than from words (a scheduled task's, plan step 16), and
+ * readSkillVersions every version, for "Older versions".
  */
 
 import { readData } from "@/lib/supabase/read-guard";
@@ -25,7 +26,12 @@ export type FoundSkill = ShelfSkill & {
   origin: "asked" | "pattern";
   /** The person's own proposal, for a school's skill. */
   proposedByMe: boolean;
+  /** Who proposed it, while they have a sign-in. */
+  proposedBy: string | null;
 };
+
+/** One of a skill's versions, as written. */
+export type SkillVersion = { n: number; steps: string; writtenAt: string };
 
 const STATUSES = new Set(["active", "waiting", "declined", "stopped"]);
 
@@ -67,6 +73,7 @@ export async function readSkills(db: ServerSupabase, schoolId: string, userId: s
       status: s.status as FoundSkill["status"],
       origin: s.origin === "pattern" ? "pattern" : "asked",
       proposedByMe: s.proposed_by === userId,
+      proposedBy: s.proposed_by,
     });
   }
   return found.sort(byName);
@@ -98,4 +105,11 @@ export async function readSkillInUse(db: ServerSupabase, schoolId: string, skill
   if (!s || s.status !== "active") return null;
   const v = readData(await db.from("rahat_skill_versions").select("id").eq("skill_id", skillId).eq("n", s.current_version).maybeSingle());
   return v ? readSkillVersion(db, schoolId, v.id) : null;
+}
+
+/** Every version of a skill the person reads, the first first. */
+export async function readSkillVersions(db: ServerSupabase, schoolId: string, skillId: string): Promise<SkillVersion[]> {
+  const rows =
+    readData(await db.from("rahat_skill_versions").select("n, steps, written_at").eq("skill_id", skillId).eq("school_id", schoolId).order("n")) ?? [];
+  return rows.map((v) => ({ n: v.n, steps: v.steps, writtenAt: v.written_at }));
 }

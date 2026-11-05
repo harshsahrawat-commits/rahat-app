@@ -35,8 +35,9 @@
  * Classes and Sections (./setup.ts), and its second half: the usual Classes
  * and several Classes' Sections at once, the school's subjects and how each
  * Class is taught them (./setup-lists.ts), for the admin. Then skills
- * (pull request 19): the person's skills and a card to keep one
- * (./skills.ts).
+ * (pull request 19): the person's skills and their versions, and cards to
+ * keep one, change its steps, go back to an older version, stop it, and the
+ * admin's answer on one proposed for the school (./skills.ts).
  */
 
 import { calendarTools } from "./calendar";

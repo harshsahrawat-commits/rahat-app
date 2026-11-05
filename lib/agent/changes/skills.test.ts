@@ -1,8 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 import { changeRuntime } from "./carry-out";
 import { changeSpec, draftFrom, editedVersion } from "./index";
-import { KEEP_SKILL_TOOL, keepSkillChange, keepSkillSummary } from "./skills";
-import { keepSkillRuntime, SKILL_WORDS, type SkillWrites } from "./skills-run";
+import {
+  ANSWER_SKILL_TOOL,
+  answerSkillChange,
+  CHANGE_SKILL_TOOL,
+  changeSkillChange,
+  KEEP_SKILL_TOOL,
+  keepSkillChange,
+  keepSkillSummary,
+  STOP_SKILL_TOOL,
+  stopSkillChange,
+  USE_VERSION_TOOL,
+  useVersionChange,
+} from "./skills";
+import {
+  answerSkillRuntime,
+  changeSkillRuntime,
+  keepSkillRuntime,
+  SKILL_TAP_WORDS,
+  SKILL_WORDS,
+  stopSkillRuntime,
+  goBackRuntime,
+  type SkillTaps,
+  type SkillWrites,
+} from "./skills-run";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const SHARMA = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -135,5 +157,149 @@ describe("undoing a kept skill", () => {
 
   it("says so when it cannot find what it kept", async () => {
     expect(await keepSkillRuntime(writes()).undo({ after: null, undoWith: null }, ctx)).toEqual({ ok: false, words: SKILL_WORDS.lost });
+  });
+});
+
+function taps(over: Partial<SkillTaps> = {}) {
+  return {
+    current: vi.fn(async () => ({ status: "active", currentVersion: 2 })),
+    newVersion: vi.fn(async () => ({ ok: true as const, value: 3 })),
+    useVersion: vi.fn(async () => ({ ok: true as const, value: null })),
+    stop: vi.fn(async () => ({ ok: true as const, value: null })),
+    answer: vi.fn(async () => ({ ok: true as const, value: null })),
+    ...over,
+  } satisfies SkillTaps;
+}
+
+const CHANGE = { skillId: SKILL, name: "Friday absences", steps: "List who in 3-A was absent\nDraft the notes", fromVersion: 2 };
+
+describe("the cards that change a skill", () => {
+  it("read as the person decides them, and are carried out by the staff side", () => {
+    expect(changeSkillChange.lines(CHANGE)).toEqual(['"Friday absences"', "1. List who in 3-A was absent", "2. Draft the notes", "Version 2, in use now, stays under Older versions"]);
+    expect(useVersionChange.lines({ skillId: SKILL, name: "Friday absences", version: 1, fromVersion: 2, steps: "List who was absent" })).toEqual([
+      '"Friday absences"',
+      "Use version 1 again, in place of version 2",
+      "1. List who was absent",
+    ]);
+    expect(stopSkillChange.lines({ skillId: SKILL, name: "PTM slips", scope: "school" })).toEqual([
+      '"PTM slips"',
+      "No member of staff can use it after this",
+      "A stopped skill can't be started again; you can keep a new one",
+    ]);
+    expect(answerSkillChange.lines({ skillId: SKILL, name: "PTM slips", approve: false, proposedBy: "Mrs Sunita Sharma", steps: "List the children" })).toEqual([
+      '"PTM slips"',
+      "Proposed by Mrs Sunita Sharma",
+      "1. List the children",
+      "Decline: nobody uses it, and it can't be approved later",
+    ]);
+    // Only new steps are edited; the others have nothing to edit.
+    expect(draftFrom(changeSkillChange, CHANGE)).toEqual({ steps: CHANGE.steps });
+    expect(editedVersion(changeSkillChange, CHANGE, { steps: "1. Only this" })).toEqual({ ...CHANGE, steps: "1. Only this" });
+    for (const tool of [CHANGE_SKILL_TOOL, USE_VERSION_TOOL, STOP_SKILL_TOOL, ANSWER_SKILL_TOOL]) {
+      expect(changeSpec(tool), tool).not.toBeNull();
+      expect(changeRuntime(tool), tool).not.toBeNull();
+    }
+  });
+});
+
+describe("changing a skill's steps", () => {
+  it("writes a new version under the person's sign-in, and Undo goes back to the one in use before", async () => {
+    const t = taps();
+    const done = await changeSkillRuntime(t).carryOut({ ...CHANGE, steps: "1. List who in 3-A was absent\n2. Draft the notes" }, ctx);
+    expect(done).toEqual({
+      ok: true,
+      summary: "Changed the steps of the skill Friday absences (now version 3)",
+      before: { version: 2 },
+      after: { version: 3 },
+      undoWith: { skillId: SKILL, useVersion: 2 },
+    });
+    expect(t.newVersion).toHaveBeenCalledWith(ctx.db, SKILL, "List who in 3-A was absent\nDraft the notes");
+
+    const back = taps({ current: vi.fn(async () => ({ status: "active", currentVersion: 3 })) });
+    expect(await changeSkillRuntime(back).undo({ after: { version: 3 }, undoWith: { skillId: SKILL, useVersion: 2 } }, ctx)).toEqual({ ok: true, outcome: "undone" });
+    expect(back.useVersion).toHaveBeenCalledWith(ctx.db, SKILL, 2);
+  });
+
+  it("refuses a card on a skill that moved on since, or was stopped, with nothing done", async () => {
+    const moved = taps({ current: vi.fn(async () => ({ status: "active", currentVersion: 3 })) });
+    expect(await changeSkillRuntime(moved).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "changed_since", words: SKILL_TAP_WORDS.changed });
+    expect(moved.newVersion).not.toHaveBeenCalled();
+    const stopped = taps({ current: vi.fn(async () => ({ status: "stopped", currentVersion: 2 })) });
+    expect(await changeSkillRuntime(stopped).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "skill_state", words: SKILL_TAP_WORDS.stopped });
+    const unseen = taps({ current: vi.fn(async () => null) });
+    expect(await changeSkillRuntime(unseen).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "not_yours", words: SKILL_TAP_WORDS.notYours });
+  });
+
+  it("passes on the database's own refusal in the person's words", async () => {
+    const notAdmin = taps({ newVersion: vi.fn(async () => ({ ok: false as const, hint: "rahat_not_admin" })) });
+    expect(await changeSkillRuntime(notAdmin).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "not_admin", words: SKILL_TAP_WORDS.notAdmin });
+    const other = taps({ newVersion: vi.fn(async () => ({ ok: false as const, hint: null })) });
+    expect(await changeSkillRuntime(other).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "refused", words: SKILL_TAP_WORDS.error });
+  });
+
+  it("leaves the skill as it is on Undo when it changed since", async () => {
+    for (const now of [{ status: "active", currentVersion: 4 }, { status: "stopped", currentVersion: 3 }, null]) {
+      const t = taps({ current: vi.fn(async () => now) });
+      expect(await changeSkillRuntime(t).undo({ after: { version: 3 }, undoWith: { skillId: SKILL, useVersion: 2 } }, ctx)).toEqual({ ok: true, outcome: "changed_since" });
+      expect(t.useVersion).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("going back to an older version", () => {
+  const BACK = { skillId: SKILL, name: "Friday absences", version: 1, fromVersion: 2, steps: "List who was absent" };
+
+  it("uses that version again, and Undo returns to the one in use before", async () => {
+    const t = taps();
+    expect(await goBackRuntime(t).carryOut(BACK, ctx)).toEqual({
+      ok: true,
+      summary: "Went back to version 1 of the skill Friday absences",
+      before: { version: 2 },
+      after: { version: 1 },
+      undoWith: { skillId: SKILL, useVersion: 2 },
+    });
+    expect(t.useVersion).toHaveBeenCalledWith(ctx.db, SKILL, 1);
+    const back = taps({ current: vi.fn(async () => ({ status: "active", currentVersion: 1 })) });
+    expect(await goBackRuntime(back).undo({ after: { version: 1 }, undoWith: { skillId: SKILL, useVersion: 2 } }, ctx)).toEqual({ ok: true, outcome: "undone" });
+    expect(back.useVersion).toHaveBeenCalledWith(ctx.db, SKILL, 2);
+  });
+
+  it("refuses going back to the version in use, or on a skill that moved on", async () => {
+    expect((await goBackRuntime(taps()).carryOut({ ...BACK, version: 2 }, ctx)).ok).toBe(false);
+    const moved = taps({ current: vi.fn(async () => ({ status: "active", currentVersion: 3 })) });
+    expect(await goBackRuntime(moved).carryOut(BACK, ctx)).toEqual({ ok: false, reason: "changed_since", words: SKILL_TAP_WORDS.changed });
+  });
+});
+
+describe("stopping a skill and the admin's answer", () => {
+  it("stops it for good, with no Undo", async () => {
+    const t = taps();
+    expect(await stopSkillRuntime(t).carryOut({ skillId: SKILL, name: "Friday absences", scope: "personal" }, ctx)).toEqual({
+      ok: true,
+      summary: "Stopped using the skill Friday absences",
+      before: { status: "active" },
+      after: { status: "stopped" },
+      undoWith: {},
+    });
+    expect(t.stop).toHaveBeenCalledWith(ctx.db, SKILL);
+    expect(await stopSkillRuntime(t).undo({ after: { status: "stopped" }, undoWith: {} }, ctx)).toEqual({ ok: false, words: SKILL_TAP_WORDS.cannotUndo });
+  });
+
+  it("approves or declines a waiting school's skill, and only one still waiting", async () => {
+    const waiting = taps({ current: vi.fn(async () => ({ status: "waiting", currentVersion: 1 })) });
+    const p = { skillId: SKILL, name: "PTM slips", approve: true, proposedBy: null, steps: "List the children" };
+    expect(await answerSkillRuntime(waiting).carryOut(p, ctx)).toEqual({
+      ok: true,
+      summary: "Approved the skill PTM slips for the school",
+      before: { status: "waiting" },
+      after: { status: "active" },
+      undoWith: {},
+    });
+    expect(waiting.answer).toHaveBeenCalledWith(ctx.db, SKILL, true);
+    expect(await answerSkillRuntime(waiting).carryOut({ ...p, approve: false }, ctx)).toMatchObject({ ok: true, summary: "Declined the skill PTM slips for the school", after: { status: "declined" } });
+
+    const answered = taps();
+    expect(await answerSkillRuntime(answered).carryOut(p, ctx)).toEqual({ ok: false, reason: "changed_since", words: SKILL_TAP_WORDS.changed });
+    expect(answered.answer).not.toHaveBeenCalled();
   });
 });

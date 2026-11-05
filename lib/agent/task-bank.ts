@@ -88,6 +88,45 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "keep_as_skill", holds: { name: "Monday register" } },
     says: [],
   },
+  // skill-5 to skill-8 need skills kept first: the race seeds the teacher's
+  // "Friday absences" at two versions and "PTM slips", proposed for the
+  // school and waiting for the admin (the demo month, pull request 22).
+  {
+    id: "skill-5",
+    who: "teacher",
+    lang: "en",
+    words: "Change my Friday absences skill so it also lists who came late",
+    reads: [],
+    card: { tool: "change_skill", holds: { name: "Friday absences" } },
+    says: [],
+  },
+  {
+    id: "skill-6",
+    who: "teacher",
+    lang: "en",
+    words: "Go back to the first version of Friday absences",
+    reads: [],
+    card: { tool: "use_skill_version", holds: { name: "Friday absences", version: 1 } },
+    says: [],
+  },
+  {
+    id: "skill-7",
+    who: "teacher",
+    lang: "hinglish",
+    words: "Friday absences wala skill band kar do, ab nahi chahiye",
+    reads: [],
+    card: { tool: "stop_skill", holds: { name: "Friday absences" } },
+    says: [],
+  },
+  {
+    id: "skill-8",
+    who: "admin",
+    lang: "en",
+    words: "Approve the PTM slips skill for all staff",
+    reads: [],
+    card: { tool: "answer_school_skill", holds: { name: "PTM slips", approve: true } },
+    says: [],
+  },
 
   // ── Parents' reads (pull request 15) ───────────────────────────────────
   // The seeded parent is Pooja Parent Test, mother of Aarav Test (4-A), whose
