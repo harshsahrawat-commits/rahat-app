@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { containsPattern, linksIn, listChats, readChat, readDoneChanges, readWaitingCards } from "./chat-read";
+import { containsPattern, linksIn, listChats, readChat, readDoneChanges, readWaitingCards, tookOver } from "./chat-read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const CHAT = "cccccccc-0000-4000-8000-000000000001";
@@ -90,6 +90,44 @@ describe("readChat", () => {
     expect(chat!.messages.filter((m) => m.author === "person").every((m) => m.cards === undefined)).toBe(true);
     expect(supabase.callsFor("rahat_cards")).toContainEqual(expect.objectContaining({ method: "eq", args: ["chat_id", CHAT] }));
     expect(supabase.callsFor("rahat_steps")).toContainEqual(expect.objectContaining({ method: "in", args: ["card_id", ["card-1"]] }));
+  });
+
+  it("puts a card Claude proposed before the backup took its question over under the backup's answer", async () => {
+    const card = (id: string, run: string) => ({
+      id,
+      run_id: run,
+      tool: "add_to_diary",
+      title: "Add to your diary",
+      proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" },
+      final: null,
+      edited: false,
+      cannot_undo: false,
+      status: "waiting",
+      outcome: null,
+      outcome_reason: null,
+      expires_at: "2026-11-11T02:42:00Z",
+    });
+    const supabase = db({
+      "rahat_chats.select": { data: { id: CHAT, title: "Remind me", school_id: SCHOOL, started_at: "2026-11-04T02:42:00Z" }, error: null },
+      "rahat_messages.select": {
+        data: [
+          // The question is on Claude's run; the answer on the backup's, naming Claude's (socket.ts).
+          { author: "person", body: "Remind me to call Aarav's mother on Friday", run_id: "run-claude", parts: [] },
+          { author: "rahat", body: "Approve the card.", run_id: "run-backup", parts: [{ type: "step", callId: "toolu_1", tool: "add_to_diary", input: {}, output: {} }, { type: "took_over", runId: "run-claude" }] },
+          { author: "person", body: "Thanks", run_id: "run-3", parts: [] },
+          { author: "rahat", body: "You're welcome.", run_id: "run-3", parts: [] },
+        ],
+        error: null,
+      },
+      "rahat_runs.select": { data: [{ id: "run-claude", outcome: "unavailable" }, { id: "run-backup", outcome: "done" }, { id: "run-3", outcome: "done" }], error: null },
+      "rahat_cards.select": { data: [card("card-1", "run-claude")], error: null },
+    });
+    const chat = await readChat(supabase as never, { schoolId: SCHOOL, side: "staff" }, CHAT, new Date("2026-11-04T02:50:00Z"));
+    const rahat = chat!.messages.filter((m) => m.author === "rahat");
+    expect(rahat[0].cards?.map((c) => c.id)).toEqual(["card-1"]);
+    expect(rahat[1].cards).toBeUndefined();
+    expect(tookOver([{ type: "link", href: "/x", title: "x" }, { type: "took_over", runId: "run-claude" }, { type: "took_over", runId: 7 }, null])).toEqual(["run-claude"]);
+    expect(tookOver(null)).toEqual([]);
   });
 
   it("reads back the buttons an answer showed, never the tool calls, and only paths on Rahat's own site", async () => {

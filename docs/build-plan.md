@@ -246,8 +246,10 @@ builds, with what changed on 25 October.
   scheduled tasks page; "Your skills"; the switches; the admin's quiet hours.
 - Words on screen: "Ask Rahat" for the entry and the bar's prompt; "Your
   chats"; "From Rahat"; "Rahat did N things for you"; "This took longer than
-  it should, so Rahat stopped. Try asking in smaller steps."; "Rahat can't
-  answer right now. Everything else works." when no model answers; "What Rahat
+  it should, so Rahat stopped. Try asking in smaller steps."; "Rahat is
+  taking longer than usual. Please ask again in a minute." when no model
+  answers (the owner, 5 November 2026, replacing "Rahat can't answer right
+  now. Everything else works."); "What Rahat
   did for you" for the log; "Noted by Rahat" in the diary. The words agent,
   assistant and AI stay off the screens, so the away switch's words change by
   the same rule when it is built ("Let my agent work while I'm gone" today).

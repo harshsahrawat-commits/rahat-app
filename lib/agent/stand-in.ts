@@ -23,7 +23,9 @@ export type StandInTurn =
   /** Tool calls, after some words or none. */
   | { calls: { name: string; input: Record<string, unknown> }[]; text?: string; usage?: StandInUsage }
   /** The model's service failing, as Anthropic's overloaded answer does. */
-  | { down: true };
+  | { down: true }
+  /** Words, then the answer breaking off, as a stream does when the service fails partway. */
+  | { breaksOff: string };
 
 /** A part of a model's stream, as the SDK's model specification types it. */
 type Stream = Awaited<ReturnType<MockLanguageModelV4["doStream"]>>["stream"];
@@ -63,7 +65,10 @@ export function standInModel(turns: readonly StandInTurn[], modelId: string = RA
         });
       }
       const chunks: Part[] = [{ type: "stream-start", warnings: [] } as Part];
-      if ("calls" in turn) {
+      if ("breaksOff" in turn) {
+        chunks.push(...words(turn.breaksOff, `t${n}`).slice(0, -1));
+        chunks.push({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } } as Part);
+      } else if ("calls" in turn) {
         if (turn.text) chunks.push(...words(turn.text, `t${n}`));
         turn.calls.forEach((c, i) =>
           chunks.push({ type: "tool-call", toolCallId: `call-${n}-${i}`, toolName: c.name, input: JSON.stringify(c.input) } as Part),

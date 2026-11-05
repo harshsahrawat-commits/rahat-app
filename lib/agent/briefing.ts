@@ -12,7 +12,8 @@
  * Everything is read through the person's own sign-in, so row-level
  * security decides what Rahat is told exactly as it decides what a screen
  * shows. A failed read throws (readData), and the question ends with "Rahat
- * can't answer right now" rather than a briefing with a hole in it.
+ * is taking longer than usual" (CANT_ANSWER) rather than a briefing with a
+ * hole in it.
  *
  * A parent is told less, because a parent reads less: the school's name and
  * today, Rahat's rules for a parent, and their own children at this school
@@ -36,8 +37,8 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
  * parents in its own name: never as an AI, an assistant, an agent or a bot
  * (the product rule for every screen). In its answers it says "I", and its
  * name only where a person would say theirs (the owner, 4 November 2026,
- * #556); the app's own fixed lines ("Rahat can't answer right now") keep
- * its name. English only, until the race shows Hindi and Hinglish answers
+ * #556); the app's own fixed lines ("Rahat is taking longer than usual")
+ * keep its name. English only, until the race shows Hindi and Hinglish answers
  * are as good (the owner's answer 6).
  */
 export const RAHAT_RULES = [
