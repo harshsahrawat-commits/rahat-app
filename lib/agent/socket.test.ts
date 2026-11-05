@@ -281,6 +281,22 @@ describe("Rahat's socket", () => {
       expect(later).toContain("1. List who in 4-A was absent");
     });
 
+    it("keeps the chat's version when the person names the same skill again after it changed, and takes another skill named in the chat at its version in use", async () => {
+      const newer = { ...FRIDAY, versionId: "version-friday-3", n: 3, steps: "Something else" };
+      const ptm: ShelfSkill = { ...FRIDAY, skillId: "skill-ptm", versionId: "version-ptm-1", n: 1, name: "PTM slips", steps: "Print the PTM slips for 4-A" };
+      const shelf = [FRIDAY, ptm];
+      const skills = { ...shelfOf([], [FRIDAY, newer, ptm]), shelf: async () => shelf };
+      const { mem, model, run } = setup([{ text: "Two notes." }, { text: "Again." }, { text: "Slips." }], { skills });
+      await run({ words: "Friday absences" });
+      shelf.splice(0, 1, newer);
+      await run({ chatId: mem.chats[0].id, words: "Friday absences again, for 4-B" });
+      expect(mem.runs[1].skillVersionId).toBe("version-friday-2");
+      expect(String(model.doStreamCalls[1].prompt[1].content)).toContain('This chat uses the skill "Friday absences" (version 2).');
+      await run({ chatId: mem.chats[0].id, words: "Now PTM slips" });
+      expect(mem.runs[2].skillVersionId).toBe("version-ptm-1");
+      expect(String(model.doStreamCalls[2].prompt[1].content)).toContain('This chat uses the skill "PTM slips" (version 1).');
+    });
+
     it("drops a chat's skill once it is no longer in use", async () => {
       const { mem, model, run } = setup([{ text: "Done." }, { text: "Here." }], { skills: shelfOf([FRIDAY], []) });
       await run({ words: "Friday absences" });

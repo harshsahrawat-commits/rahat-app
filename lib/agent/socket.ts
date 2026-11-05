@@ -200,14 +200,17 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   }
   const history = chat ? await records.history(chat.id) : [];
 
-  // The skill this question names, or the one its chat already uses (at the
-  // version it used), handed to the run and stamped on it.
+  // The skill this question names, or the one its chat already uses, handed
+  // to the run and stamped on it. A chat keeps the version it started with,
+  // also when the person names that skill again after its steps changed; a
+  // different skill named in the chat takes that one's version in use.
   const shelf = deps.skills ? await deps.skills.shelf() : [];
   const named = namedSkill(words, shelf);
   let using: ShelfSkill | null = named;
-  if (!using && chat && deps.skills) {
-    const kept = await records.chatSkill(chat.id);
-    if (kept) using = await deps.skills.version(kept);
+  if (chat && deps.skills) {
+    const keptId = await records.chatSkill(chat.id);
+    const kept = keptId ? await deps.skills.version(keptId) : null;
+    if (kept && (!named || named.skillId === kept.skillId)) using = kept;
   }
 
   // The router reads the question (and, in a chat, the one before it). A
