@@ -19,9 +19,14 @@ import type { ServerSupabase } from "./tools/context";
 
 export type RememberedNote = "recorded" | "not_remembered" | "refused" | "failed";
 
-export async function noteRememberedDevice(db: ServerSupabase, marker: string | undefined, now: Date): Promise<RememberedNote> {
+/** Whether this device's marker says the person ticked "Remember this device" and its 90 days have not run out. */
+export function markerRemembered(marker: string | undefined, now: Date): boolean {
   const policy = sessionPolicy({ marker, now: Math.floor(now.getTime() / 1000) });
-  if (!policy.known || !policy.remembered || policy.expired) return "not_remembered";
+  return policy.known && policy.remembered && !policy.expired;
+}
+
+export async function noteRememberedDevice(db: ServerSupabase, marker: string | undefined, now: Date): Promise<RememberedNote> {
+  if (!markerRemembered(marker, now)) return "not_remembered";
   const noted = await db.rpc("rahat_note_remembered_sign_in");
   if (noted.error) {
     console.error("[rahat] recording a remembered device failed:", noted.error.code, noted.error.message);

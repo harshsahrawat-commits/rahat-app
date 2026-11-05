@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardState, changeUndoOpen, dayInWords, DONE_WORDS, doneWhen, furtherAlong, shownCard, thingsSinceYesterday, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
+import { cardState, changeUndoOpen, dayInWords, DONE_WORDS, doneWhen, furtherAlong, preparedAway, shownCard, thingsSinceYesterday, timeInIndia, undoOpen, undoUntil, type CardRow } from "./cards";
 
 const NOW = new Date("2026-11-04T10:00:00Z");
 
@@ -103,6 +103,12 @@ describe("What Rahat did for you", () => {
     expect(doneWhen("2026-11-02T11:05:00Z", now)).toBe("2 November at 4:35 pm");
     // 11:30 pm UTC on 3 November is already 4 November in India.
     expect(doneWhen("2026-11-03T23:30:00Z", now)).toBe("Today at 5:00 am");
+  });
+
+  it("says inside a sentence when Rahat prepared something while the person was away", () => {
+    expect(preparedAway("2026-11-04T09:30:00Z", now)).toBe("Prepared while you were away, today at 3:00 pm");
+    expect(preparedAway("2026-11-03T03:40:00Z", now)).toBe("Prepared while you were away, yesterday at 9:10 am");
+    expect(preparedAway("2026-11-02T11:05:00Z", now)).toBe("Prepared while you were away, 2 November at 4:35 pm");
   });
 
   it("offers Undo for 30 minutes, once, and never on a change that cannot be undone", () => {

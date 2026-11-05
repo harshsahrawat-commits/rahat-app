@@ -33,7 +33,7 @@
 
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
-import { CARD_WORDS, furtherAlong, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
+import { CARD_WORDS, furtherAlong, preparedAway, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
 import { changeSpec, draftFrom, editedVersion, fieldsOf, TICKED } from "@/lib/agent/changes";
 import { SCHEDULE_TOOL } from "@/lib/agent/changes/scheduled";
 import { scheduledHref, SCHEDULED_WORDS } from "@/lib/agent/scheduled-view";
@@ -145,7 +145,8 @@ export function CardView({ card: given }: { card: ShownCard }) {
     setBusy(null);
     if (status === 200 && answer?.ok === true && answer.card) {
       setEditing(false);
-      settle(answer.card as ShownCard, typeof answer.words === "string" ? answer.words : null);
+      // The answer is the card as the decision left it; when it was prepared stays as read.
+      settle({ ...(answer.card as ShownCard), awayAt: card.awayAt }, typeof answer.words === "string" ? answer.words : null);
       return;
     }
     setSaid(errorOf(answer));
@@ -176,6 +177,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
         <h3 id={`${ids}-title`} className="text-[18px] font-medium leading-snug">
           {card.title}
         </h3>
+        {card.awayAt ? <p className="mt-0.5 text-[15px] text-muted">{preparedAway(card.awayAt, now)}</p> : null}
       </div>
 
       {editing && spec ? (

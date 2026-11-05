@@ -46,7 +46,7 @@ export const BELL_DAYS = 3;
  * oldest came in" for one card that stands for several; "Proposed" for a
  * change Rahat proposed in a chat, waiting for Approve (./rahat-card-items.ts).
  */
-export type ArrivedVerb = "Asked" | "Sent" | "Sent back" | "Applied" | "The oldest came in" | "Proposed";
+export type ArrivedVerb = "Asked" | "Sent" | "Sent back" | "Applied" | "The oldest came in" | "Proposed" | "Prepared while you were away";
 
 export type WaitingItem = {
   /** Stable for the same piece of work, so a person's clearing can name it. */

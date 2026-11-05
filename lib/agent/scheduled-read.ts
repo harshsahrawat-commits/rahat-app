@@ -122,7 +122,7 @@ export async function readTaskResults(db: ServerSupabase, schoolId: string, now:
     readData(
       await db
         .from("rahat_runs")
-        .select("id, chat_id, ended_at")
+        .select("id, chat_id, ended_at, started_by, started_at")
         .eq("school_id", schoolId)
         .eq("side", "staff")
         .in("started_by", ["on_arrival", "while_away"])
@@ -132,7 +132,7 @@ export async function readTaskResults(db: ServerSupabase, schoolId: string, now:
         .order("ended_at", { ascending: false })
         .limit(TASK_RESULTS_MAX),
     ) ?? []
-  ).filter((r): r is { id: string; chat_id: string; ended_at: string } => r.chat_id !== null && r.ended_at !== null);
+  ).filter((r): r is typeof r & { chat_id: string; ended_at: string } => r.chat_id !== null && r.ended_at !== null);
   if (runs.length === 0) return [];
   const runIds = runs.map((r) => r.id);
   const [cards, messages, chats] = await Promise.all([
@@ -151,5 +151,12 @@ export async function readTaskResults(db: ServerSupabase, schoolId: string, now:
   }
   return runs
     .filter((r) => !carded.has(r.id) && titles.has(r.chat_id))
-    .map((r) => ({ runId: r.id, chatId: r.chat_id, title: titles.get(r.chat_id)!, answer: answers.get(r.id)?.body ?? "", endedAt: r.ended_at }));
+    .map((r) => ({
+      runId: r.id,
+      chatId: r.chat_id,
+      title: titles.get(r.chat_id)!,
+      answer: answers.get(r.id)?.body ?? "",
+      endedAt: r.ended_at,
+      awayAt: r.started_by === "while_away" ? r.started_at : null,
+    }));
 }

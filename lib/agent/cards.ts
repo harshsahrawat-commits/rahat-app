@@ -52,6 +52,12 @@ export type ShownCard = {
   failed: string | null;
   expiresAt: string;
   change: ShownChange | null;
+  /**
+   * When Rahat's clock started the run that proposed it, for a card prepared
+   * while the person was away (the Rahat bar, step 18a); absent otherwise.
+   * Read with the chat (chat-read.ts, withChanges).
+   */
+  awayAt?: string | null;
 };
 
 /** A card's row, as the person's own read of `rahat_cards` returns it. */
@@ -185,6 +191,17 @@ export function doneWhen(doneAt: string, now: Date): string {
   const today = dayInIndia(now);
   const words = day === today ? "Today" : day === dayBefore(today) ? "Yesterday" : SHORT_DAY.format(at);
   return `${words} at ${timeInIndia(at)}`;
+}
+
+/** The same moment inside a sentence: "today at 4:35 pm", "yesterday at 9:10 am", "2 November at 4:35 pm". */
+export function whenInSentence(at: string, now: Date): string {
+  const words = doneWhen(at, now);
+  return words.startsWith("Today") || words.startsWith("Yesterday") ? words[0]!.toLowerCase() + words.slice(1) : words;
+}
+
+/** The line on a card, or a home item, from a run Rahat's clock made while the person was away (step 18a). */
+export function preparedAway(at: string, now: Date): string {
+  return `Prepared while you were away, ${whenInSentence(at, now)}`;
 }
 
 /** How many changes Rahat made for the person today and yesterday, in India, that still stand: the home page's opening line. */

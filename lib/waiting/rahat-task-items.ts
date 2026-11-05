@@ -3,7 +3,8 @@
  * bar, step 16b; the agent plan, decision 17): when Rahat ran one of the
  * person's tasks on their arrival (lib/agent/due.ts), its answer waits on the
  * home page and in the bell's list, tagged "From Rahat": the task's name and
- * the answer's first sentence, opening the chat with the whole answer.
+ * the answer's first sentence, opening the chat with the whole answer. One
+ * Rahat's clock ran while they were away (step 18a) says so, and when.
  *
  * Only the final answer shows, never the steps. A run that proposed a card
  * makes no item here, because the card already waits in "Waiting for you"
@@ -14,6 +15,7 @@
  * Pure: no Supabase, no React.
  */
 
+import { preparedAway } from "@/lib/agent/cards";
 import type { InfoItem } from "./information";
 
 /** How long a task's answer stays on the home page, in days (the steps 16-18 plan). */
@@ -34,6 +36,8 @@ export type TaskResult = {
   /** Rahat's last message in that run, as written. */
   answer: string;
   endedAt: string;
+  /** When Rahat's clock started the run, for one it made while the person was away (step 18a); null for one made on their arrival. */
+  awayAt: string | null;
 };
 
 /** How much of the answer the item shows. */
@@ -68,12 +72,13 @@ export function firstSentence(answer: string): string {
   return `${(space > SHOWN / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-export function rahatTaskItem(slug: string, r: TaskResult): InfoItem {
+export function rahatTaskItem(slug: string, r: TaskResult, now: Date = new Date()): InfoItem {
   const said = firstSentence(r.answer);
   return {
     key: `rahat-task:${r.runId}`,
     what: `${r.title}: ${said || RAHAT_TASK_ITEM_COPY.noWords}`,
-    detail: null,
+    // "Prepared while you were away, today at 3:00 pm" for a run Rahat's clock made (the Rahat bar, step 18a).
+    detail: r.awayAt ? preparedAway(r.awayAt, now) : null,
     arrivedAt: r.endedAt,
     href: `/${slug}/chats?chat=${encodeURIComponent(r.chatId)}`,
     action: RAHAT_TASK_ITEM_COPY.action,
