@@ -8,7 +8,7 @@
  * a new family reads. Each is carried out by the Settings or Welcome guide
  * page's own action once the admin presses Approve (./setup-settings-run.ts).
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap. Every one of these is put back by Undo, unless it changed
  * since: a setting to its value before, the Classes to their names before,
  * the details and the guide to their words before. The book lists and the

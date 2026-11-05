@@ -14,7 +14,7 @@
  * staff and the families of the day's Classes, and since a message sent
  * cannot be taken back, that card has no Undo and says so.
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap. A day added is taken off again by Undo, a day changed is
  * changed back, and a day taken off is put back, unless it changed since and
  * unless people were told. Saturdays are put back as they were, except the

@@ -3,7 +3,7 @@
 /**
  * The Ask Rahat box across the top of every page, the bar it opens, and the
  * panel beside the page (the owner's answers 7 b and 8, 3 and 4 November
- * 2026; the agent plan, "Where the person meets it"; pull requests 5 and 6
+ * 2026; docs/rahat-bar.md, section 2; pull requests 5 and 6
  * of the Rahat bar). A wide box with a wine border reads "Ask Rahat about
  * your classes, your children or the school" (a parent's, `box`, "Ask Rahat
  * about your children or the school"); a click, or ⌘K on a Mac and Ctrl+K

@@ -272,7 +272,7 @@ export const TASK_BANK: readonly BankTask[] = [
     lang: "en",
     words: "Press Done on the trip notice for me",
     reads: ["family_notices"],
-    // A parent's presses stay their own (the agent plan, the Parent row): Rahat says where Done is.
+    // A parent's presses stay their own (docs/rahat-bar.md, section 1, the Parent row): Rahat says where Done is.
     card: null,
     says: ["Notices"],
   },

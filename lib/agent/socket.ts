@@ -1,6 +1,6 @@
 /**
- * Rahat's socket: the one door every question to Rahat goes through (the
- * agent plan, "The loop"). It starts or continues the person's chat, records
+ * Rahat's socket: the one door every question to Rahat goes through (docs/rahat-bar.md,
+ * section 3). It starts or continues the person's chat, records
  * the run, opens with the school's briefing and the person's line, runs the
  * loop, streams the words back, keeps every step, and ends the run with its
  * cost. Nothing durable stays with the model's vendor: the chat is kept in

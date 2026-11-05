@@ -1,6 +1,6 @@
 /**
- * Scheduled tasks, for every member of staff (the Rahat bar, step 16; the
- * agent plan, decision 17): the person's scheduled tasks, a "Schedule it"
+ * Scheduled tasks, for every member of staff (the Rahat bar, step 16; docs/rahat-bar.md,
+ * decision 17): the person's scheduled tasks, a "Schedule it"
  * card for a new one ("every Friday at 3 pm, tell me whose marks are still
  * missing") and a card to stop one.
  *

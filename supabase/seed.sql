@@ -484,7 +484,7 @@ values
   ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e3', 'father', 'Vikram Test', '9800000002', null, false, false);
 
 -- 9. The Rahat bar's skills, and a month of Rahat (the Rahat bar plan, step
---    22: the demo month; docs/agent-plan.md). Fake, like everything here.
+--    22: the demo month; docs/rahat-bar.md, section 7). Fake, like everything here.
 --    - Tarun Teacher Test keeps "Friday absences", written a month ago and
 --      changed two weeks ago, and used it on the Fridays since, so Your
 --      skills shows it at version 2 with an older version, and the race's

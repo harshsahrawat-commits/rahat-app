@@ -5,7 +5,7 @@
  * School set-up page's own action once the admin presses Approve
  * (./setup-run.ts).
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap. Something added is undone by removing it again, unless
  * something was put on it since; something changed is undone by changing it
  * back, unless it was changed again since; the current session is undone by

@@ -1,5 +1,5 @@
 /**
- * "Let Rahat work while I'm gone" (the Rahat bar, step 17b; docs/agent-plan.md,
+ * "Let Rahat work while I'm gone" (the Rahat bar, step 17b; docs/rahat-bar.md,
  * decision 5): Rahat's clock runs a member of staff's scheduled tasks on time
  * while they are away. POST /api/clock/tasks calls this when the database's
  * five-minute job has found work (migration 20261105200000, rahat_away_due).

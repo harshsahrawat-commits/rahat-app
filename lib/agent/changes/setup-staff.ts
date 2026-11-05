@@ -5,7 +5,7 @@
  * carried out by the Staff page's own action once the admin presses Approve
  * (./setup-staff-run.ts).
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap.
  * - A person added with a sign-in gets their sign-in and a welcome email the
  *   moment the admin approves: an email cannot be taken back, so the card

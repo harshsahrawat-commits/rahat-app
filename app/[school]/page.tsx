@@ -31,8 +31,8 @@
  *     sent to School set-up instead (#404).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
- * 2 things for you") and opens "What Rahat did for you" on Your chats (the
- * agent plan, decision 17; the Rahat bar, pull request 8c); Rahat's cards
+ * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
+ * decision 17; the Rahat bar, pull request 8c); Rahat's cards
  * still waiting are in "Waiting for you", tagged "From Rahat".
  * The first time Rahat changes anything for the person from how they use it
  * (habits, capability 4), one line under the greeting says so, once, with a

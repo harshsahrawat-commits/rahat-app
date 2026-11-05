@@ -1,5 +1,5 @@
 /**
- * Skills, the pure half (the agent plan, decision 6; the Rahat bar plan,
+ * Skills, the pure half (docs/rahat-bar.md, decision 6; the Rahat bar plan,
  * answer 4 and pull request 19): a skill is a short list of steps, in the
  * person's own words, that Rahat follows when the person names it ("Friday
  * absences"). Mrs Sharma keeps one by asking ("keep what we just did as a

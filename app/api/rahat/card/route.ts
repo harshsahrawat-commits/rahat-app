@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /**
  * POST /api/rahat/card — a member of staff's Approve or Decline on one of
- * Rahat's cards (the Rahat bar, pull request 8; the agent plan, decision 2).
+ * Rahat's cards (the Rahat bar, pull request 8; docs/rahat-bar.md, decision 2).
  * Body `{ school, cardId, decision: "approve" | "decline", final? }`: the
  * school in the address, the card, and for an Approve after Edit the version
  * the person approved (left out, the proposal as it was).

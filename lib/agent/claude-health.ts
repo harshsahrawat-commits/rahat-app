@@ -1,6 +1,6 @@
 /**
  * Claude's health as Rahat's own questions show it: a circuit breaker
- * (the agent plan, step 24; the owner's choice of 5 November 2026, option
+ * (docs/rahat-bar.md, section 3; the owner's choice of 5 November 2026, option
  * a). When Claude's service fails twice in a row, every question goes
  * straight to the backup for five minutes, so nobody waits for Claude's
  * retries first; then one question tries Claude again. If it answers, Claude

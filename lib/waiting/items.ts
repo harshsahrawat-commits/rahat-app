@@ -94,7 +94,7 @@ export type WaitingItem = {
   promiseByRahat?: boolean;
   /**
    * Rahat's own work, such as a card it proposed, waiting for Approve: the
-   * card carries the "From Rahat" tag (the agent plan, decision 17).
+   * card carries the "From Rahat" tag (docs/rahat-bar.md, decision 17).
    */
   fromRahat?: boolean;
 };
@@ -216,7 +216,7 @@ export const BELL_COPY = {
   failed: "Couldn't load what's waiting for you. Reload the page to try again.",
   home: "Go to your home page",
   urgent: "Urgent",
-  /** The tag on Rahat's own work (the agent plan, decision 17). */
+  /** The tag on Rahat's own work (docs/rahat-bar.md, decision 17). */
   fromRahat: "From Rahat",
   /** The tab title: "(2) Rahat". */
   title: (count: number, title: string) => (count > 0 ? `(${count}) ${title}` : title),

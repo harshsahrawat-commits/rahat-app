@@ -1,6 +1,6 @@
 /**
- * What Rahat is told at the start of every question (the agent plan,
- * "This school"): Rahat's own rules, a short briefing on the school, and one
+ * What Rahat is told at the start of every question (docs/rahat-bar.md,
+ * section 3): Rahat's own rules, a short briefing on the school, and one
  * line about the person asking.
  *
  * The order is the prompt cache's (the models recommendation, section 4):
@@ -19,7 +19,7 @@
  * today, Rahat's rules for a parent, and their own children at this school
  * with their Sections, read through the parent's own functions
  * (parent_children_display, their guardian row). A parent's Rahat only
- * reads; their own presses stay on their pages (the agent plan: "Parents").
+ * reads; their own presses stay on their pages (docs/rahat-bar.md, section 4, "Parents").
  */
 
 import { readMyClasses } from "@/lib/school/new-in-my-classes";
@@ -219,9 +219,9 @@ export async function readStaffFacts(
 
 /**
  * What a parent's Rahat keeps to, on top of Rahat's own rules: their own
- * children only, and their own presses stay theirs (the agent plan, the
- * Parent row: "a parent's taps (Done, I know, a reply) stay on their pages,
- * and Rahat links to them").
+ * children only, and their own presses stay theirs (docs/rahat-bar.md,
+ * section 1, the Parent row: "their Done, I know and Reply stay on their
+ * pages, and Rahat links to them").
  */
 export const PARENT_RULES = [
   "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",

@@ -216,7 +216,7 @@ export const RAHAT_BAR_LIGHT_MODEL = "claude-haiku-5-5";
 
 /**
  * The Rahat bar's backup, which answers a question when Claude cannot
- * (the agent plan, step 24): OpenAI's GPT-6.1 Terra, the owner's first
+ * (docs/rahat-bar.md, section 3): OpenAI's GPT-6.1 Terra, the owner's first
  * candidate, with Sol second (4 November 2026), so the model menu stays at
  * five (Sonnet 5.5, Opus 5.5, Haiku 5.5, JEV and this one). OpenAI's model
  * page, read through Context7 on 5 November 2026: "a fast, efficient model

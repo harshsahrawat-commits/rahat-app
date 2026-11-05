@@ -1,6 +1,6 @@
 /**
  * Running a member of staff's due scheduled tasks when they next open Rahat
- * (the Rahat bar, step 16b; the agent plan, decision 5, "prepare on
+ * (the Rahat bar, step 16b; docs/rahat-bar.md, decision 5, "prepare on
  * arrival"): until "while I'm gone" exists, and whenever its switch is off,
  * Rahat does a task's work the first time the person is in Rahat after the
  * task's time. POST /api/rahat/due calls this once per visit.
