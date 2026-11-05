@@ -42,7 +42,7 @@ import {
 import { OFFER_KEY_MAX, type SkillOffer } from "../skill-offers";
 import { readOpenOffers } from "../skill-offers-read";
 import { readSkills, readSkillVersions, type FoundSkill, type SkillVersion } from "../skills-read";
-import { keptSteps, sameSkillName, SKILL_MAX_STEPS, SKILL_NAME_MAX, SKILL_STEP_MAX, skillName, stepList } from "../skills";
+import { keptSteps, sameSkillName, SKILL_MAX_STEPS, SKILL_NAME_MAX, SKILL_STEP_MAX, skillName, stepList, toolWordIn } from "../skills";
 import { readData } from "@/lib/supabase/read-guard";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
@@ -99,6 +99,14 @@ function notTheAdmins(ctx: StaffToolContext, skill: FoundSkill) {
   return { output: { notProposed: `"${skill.name}" is the school's skill: only the school's admin changes or stops it.` }, line: "The admin's skill" };
 }
 
+/** Steps that name a tool go back to the model, before any card: the person reads them on the card and on Your skills. */
+function inTheirWords(toolWord: string) {
+  return {
+    output: { notProposed: `"${toolWord}" is a tool's name, which the person never sees. Write each step in their own words, such as "Check 8-A's register for the day".` },
+    line: "Steps not in plain words",
+  };
+}
+
 export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READS): AnyRahatTool[] {
   const mySkills: RahatTool<Record<string, never>> = {
     name: "my_skills",
@@ -130,7 +138,7 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
     name: KEEP_SKILL_TOOL,
     does: "draft",
     description:
-      "Proposes keeping a skill: a short list of steps, in the person's own words, that you follow next time they say its name. Use it when the person asks to keep or save what you just did, or a routine they describe, as a skill. Write each step as one short instruction that works on another day: name the Class or Section and the kind of work, never this time's children or dates (\"List who in 3-A was absent twice or more this week\", \"Draft a note to each of their families, in the words used last time\"). Name it in two to four words the person would say (\"Friday absences\"). Set forWholeSchool only when they ask for it to be the school's, for all staff; the admin approves it first. Pass offer only when your instructions offer this job as a skill. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
+      "Proposes keeping a skill: a short list of steps, in the person's own words, that you follow next time they say its name. Use it when the person asks to keep or save what you just did, or a routine they describe, as a skill. Write each step as one short instruction that works on another day: name the Class or Section and the kind of work, never this time's children or dates (\"List who in 3-A was absent twice or more this week\", \"Draft a note to each of their families, in the words used last time\"). Write the steps in the person's words, as they would say them, never a tool's name (\"Check 8-A's register for the day\", not section_attendance). Name it in two to four words the person would say (\"Friday absences\"). Set forWholeSchool only when they ask for it to be the school's, for all staff; the admin approves it first. Pass offer only when your instructions offer this job as a skill. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
     input: z.object({
       name: z.string().min(1).max(SKILL_NAME_MAX).describe("The skill's name, two to four words the person would say"),
       steps: z.array(z.string().min(1).max(SKILL_STEP_MAX)).min(1).max(SKILL_MAX_STEPS).describe("Its steps in order, one short instruction each"),
@@ -147,6 +155,8 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
           line: "Nothing to propose",
         };
       }
+      const toolWord = toolWordIn(steps);
+      if (toolWord) return inTheirWords(toolWord);
       const userId = await reads.me(ctx);
       if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
       // A name already in use, theirs or the school's, would be refused at Approve: say so now.
@@ -215,6 +225,8 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
       const steps = keptSteps(input.steps.join("\n"));
       const proposal = ChangeSkill.safeParse({ skillId: found.skill.skillId, name: found.skill.name, steps: steps ?? "", fromVersion: found.skill.n });
       if (!proposal.success || steps === null) return { output: { notProposed: `Give 1 to ${SKILL_MAX_STEPS} steps, each one short line.` }, line: "Nothing to propose" };
+      const toolWord = toolWordIn(steps);
+      if (toolWord) return inTheirWords(toolWord);
       if (steps === found.skill.steps) return { output: { notProposed: "Those are the steps it already has." }, line: "No change" };
       return {
         output: { waiting: CARD_WAITING },

@@ -62,7 +62,7 @@ export function offersNote(offers: readonly SkillOffer[]): string | null {
   const lines = [
     "The person often does the same job with you, and has not kept it as a skill yet:",
     ...offers.map((o) => `- with ${o.tools.join(", ")}, ${offerEvidence(o)} (offer "${o.key}")`),
-    "If this chat is that job, do it as usual. Once you have proposed its last card, also propose keeping it as a skill with keep_as_skill, passing that offer, with a short name they would say and steps written from what you just did. Say in one sentence that you noticed they do this often. Otherwise, say nothing about it.",
+    "If this chat is that job, do it as usual. Once you have proposed its last card, also propose keeping it as a skill with keep_as_skill, passing that offer, with a short name they would say and steps written from what you just did, in their words and never a tool's name. Say in one sentence that you noticed they do this often. Otherwise, say nothing about it.",
   ];
   return lines.join("\n");
 }

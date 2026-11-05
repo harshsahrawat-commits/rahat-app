@@ -58,6 +58,21 @@ export function keptSteps(steps: string): string | null {
   return list.join("\n");
 }
 
+// A tool's name as Rahat's tools spell them ("section_attendance",
+// "mark_register"): words joined by "_", which no teacher writes.
+const TOOL_WORD = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/i;
+
+/**
+ * The first tool's name in steps Rahat wrote, or null. A skill's steps are
+ * read by the person on its card and on Your skills, so they are in the
+ * person's words; the model, told which tools a job used, can copy one in
+ * ("Check the Section's register with section_attendance"), as the browser
+ * check of 5 November 2026 found.
+ */
+export function toolWordIn(steps: string): string | null {
+  return TOOL_WORD.exec(steps)?.[0] ?? null;
+}
+
 /** The steps numbered for a card or a page: "1. List who…". */
 export function numberedSteps(steps: string): string[] {
   return stepList(steps).map((step, i) => `${i + 1}. ${step}`);

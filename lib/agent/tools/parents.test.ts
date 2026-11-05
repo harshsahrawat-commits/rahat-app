@@ -226,9 +226,9 @@ describe("child_attendance", () => {
 
   it("answers one day with the register's own words", async () => {
     const today = await run(tool("child_attendance", r()), { child: null, from: "2026-11-04", to: "2026-11-04" });
-    expect(today.output).toMatchObject({ child: "Aarav Mehta", date: "Wednesday, 4 November 2026", mark: "In school" });
+    expect(today.output).toMatchObject({ child: "Aarav Mehta", date: "Wednesday, 4 November 2026", attendance: "In school" });
     const unmarked = await run(tool("child_attendance", r()), { child: null, from: "2026-11-01", to: "2026-11-01" });
-    expect(unmarked.output).toMatchObject({ mark: "Not marked" });
+    expect(unmarked.output).toMatchObject({ attendance: "Not marked" });
   });
 
   it("counts a stretch and lists the days away, the earliest first", async () => {
@@ -240,9 +240,9 @@ describe("child_attendance", () => {
       medicalLeave: 1,
       approvedLeave: 0,
       daysAway: [
-        { date: "Friday, 9 October 2026", mark: "Absent" },
-        { date: "Monday, 12 October 2026", mark: "Medical leave" },
-        { date: "Tuesday, 3 November 2026", mark: "Absent" },
+        { date: "Friday, 9 October 2026", attendance: "Absent" },
+        { date: "Monday, 12 October 2026", attendance: "Medical leave" },
+        { date: "Tuesday, 3 November 2026", attendance: "Absent" },
       ],
     });
   });

@@ -226,7 +226,9 @@ reverse.
    A Haiku chat given a question that needs Sonnet is not switched: the
    person reads "Rahat needs a new chat for this one. Ask it again in a new
    chat.", and nothing is recorded. The run keeps the kind and how it was
-   routed. The gate's thirty labelled first questions are in
+   routed. A question that names a skill, or one asked while the person has
+   an open skill offer (21), takes at least a job's model and effort, since
+   it may be that job. The gate's thirty labelled first questions are in
    `router-bank.ts`; `npm run test:jev:router` sends them to JEV, by hand
    and with the owner's yes, as it costs a little.
 4. **The tool registry and the shared reads**; going to a page with no model.
@@ -833,7 +835,10 @@ reverse.
    of `rahat_skill_offers`, the person's own. On its weekday (any day for an
    every-day one) Rahat's line for the question names it
    (`lib/agent/skill-offers.ts`), and once Rahat has done that job in the
-   chat it proposes `keep_as_skill` with the offer, whose card adds "You did
+   chat it proposes `keep_as_skill` with the offer (while an offer is open,
+   a short question is answered at a job's effort, which the browser check
+   found the offer needs; steps that name a tool, "section_attendance", go
+   back to the model before any card), whose card adds "You did
    this the same way on 3 of the last 4 Fridays. Decline, and Rahat won't
    offer it again for four weeks." The offer and its numbers are the
    database's, never the model's. The answer is recorded from the card by a

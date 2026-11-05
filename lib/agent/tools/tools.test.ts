@@ -293,7 +293,14 @@ describe("the registry", () => {
     const diary = body.tools!.find((t) => t.name === "add_to_diary")!;
     expect(Object.keys(diary.input_schema.properties)).toEqual(["words", "dueOn"]);
     const register = body.tools!.find((t) => t.name === "mark_register")!;
-    expect(Object.keys(register.input_schema.properties)).toEqual(["section", "day", "marks"]);
+    expect(Object.keys(register.input_schema.properties)).toEqual(["section", "day", "children"]);
+    // Rahat takes its words from the tool: a day's attendance is never "marks",
+    // which in a school are a test's (the browser check of 5 November 2026).
+    expect(JSON.stringify(register.input_schema)).not.toMatch(/\bmarks?\b/i);
+    expect(register.description).toContain("never as marks");
+    expect(register.description.replace("never as marks", "")).not.toMatch(/\bmarks?\b/i);
+    const sectionRegister = body.tools!.find((t) => t.name === "section_attendance")!;
+    expect(sectionRegister.description).not.toMatch(/\bmarks?\b/i);
   });
 });
 
@@ -343,7 +350,7 @@ describe("mark_register", () => {
   it("proposes the named marks as a card, with each child's mark before, and writes nothing", async () => {
     const reads = registerReads({ marks: vi.fn(async () => [{ studentId: id(2), day: "2026-11-04", status: "present" as const }]) });
     const done = await registerTool("mark_register", reads).run(
-      { section: "4 a", day: "2026-11-04", marks: [{ child: "Aarav Mehta", status: "absent" }, { child: "Riya", status: "absent" }] },
+      { section: "4 a", day: "2026-11-04", children: [{ child: "Aarav Mehta", status: "absent" }, { child: "Riya", status: "absent" }] },
       undefined,
     );
     expect(done.card).toEqual({
@@ -360,7 +367,7 @@ describe("mark_register", () => {
         ],
       },
     });
-    expect(done.output).toEqual({ waiting: CARD_WAITING, marks: 2 });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, children: 2 });
     expect(reads.roster).toHaveBeenCalledWith(expect.anything(), SEC_4A.id, "2026-11-04", "2026-11-04");
   });
 
@@ -375,7 +382,7 @@ describe("mark_register", () => {
       {
         section: "4-A",
         day: "2026-11-04",
-        marks: [
+        children: [
           { child: "Aarav Shah", status: "present" },
           { child: "Riya", status: "absent" },
           { child: "roll 1", status: "present" },
@@ -393,7 +400,7 @@ describe("mark_register", () => {
   });
 
   it("marks no Section all at once: each child is named, as the register asks", async () => {
-    const none = await registerTool("mark_register").run({ section: "4-A", day: "2026-11-04", marks: [] }, undefined);
+    const none = await registerTool("mark_register").run({ section: "4-A", day: "2026-11-04", children: [] }, undefined);
     expect(none.card).toBeUndefined();
     expect(none.output).toEqual({ notProposed: expect.stringContaining("calls each child's name") });
     expect(tool(registerTools(context()), "mark_register").description).toContain("no marking a whole Section");
@@ -401,7 +408,7 @@ describe("mark_register", () => {
 
   it("asks which child when a name fits several or none, and proposes nothing", async () => {
     const done = await registerTool("mark_register").run(
-      { section: "4-A", day: "2026-11-04", marks: [{ child: "Aarav", status: "absent" }, { child: "Kabir", status: "absent" }] },
+      { section: "4-A", day: "2026-11-04", children: [{ child: "Aarav", status: "absent" }, { child: "Kabir", status: "absent" }] },
       undefined,
     );
     expect(done.card).toBeUndefined();
@@ -412,7 +419,7 @@ describe("mark_register", () => {
 
   it("proposes nothing for a day still to come, a day past the seven, a register already so, or a Section the person does not take", async () => {
     const run = (day: string, reads = registerReads()) =>
-      registerTool("mark_register", reads).run({ section: "4-A", day, marks: [{ child: "Riya", status: "absent" }] }, undefined);
+      registerTool("mark_register", reads).run({ section: "4-A", day, children: [{ child: "Riya", status: "absent" }] }, undefined);
     expect((await run("2026-11-05")).output).toEqual({ notProposed: expect.stringContaining("has not come yet") });
     expect((await run("2026-10-28")).output).toEqual({ notProposed: expect.stringContaining("from 2026-10-29") });
     expect((await run("2026-10-29")).card).toBeDefined();
@@ -422,7 +429,7 @@ describe("mark_register", () => {
     const notTheirs = await run("2026-11-04", registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>() })) }));
     expect(notTheirs.card).toBeUndefined();
     expect(notTheirs.output).toEqual({ notProposed: expect.stringContaining("does not take 4-A's attendance") });
-    const noSection = await registerTool("mark_register").run({ section: "9-Z", day: "2026-11-04", marks: [{ child: "Riya", status: "absent" }] }, undefined);
+    const noSection = await registerTool("mark_register").run({ section: "9-Z", day: "2026-11-04", children: [{ child: "Riya", status: "absent" }] }, undefined);
     expect(noSection.output).toMatchObject({ sections: ["4-A", "4-B"] });
   });
 });
@@ -445,10 +452,10 @@ describe("section_attendance", () => {
       day: "2026-11-04",
       totals: { present: 1, absent: 1, onLeave: 1, notMarkedYet: 1, children: 4 },
       children: [
-        { name: "Aarav Mehta", rollNo: "1", mark: "Absent" },
-        { name: "Riya Kapoor", rollNo: "2", mark: "Present" },
-        { name: "Ishaan Verma", rollNo: "3", mark: "Approved leave" },
-        { name: "Aarav Shah", rollNo: "4", mark: "Not marked yet" },
+        { name: "Aarav Mehta", rollNo: "1", attendance: "Absent" },
+        { name: "Riya Kapoor", rollNo: "2", attendance: "Present" },
+        { name: "Ishaan Verma", rollNo: "3", attendance: "Approved leave" },
+        { name: "Aarav Shah", rollNo: "4", attendance: "Not marked yet" },
       ],
     });
   });
