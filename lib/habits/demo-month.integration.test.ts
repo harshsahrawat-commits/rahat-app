@@ -3,8 +3,9 @@
 // database with NextGen's people under made-up ids: what the walkthrough
 // films must be there the morning after, as the pages read it. The class
 // chooser by the day for the cover teacher, the usual order for the Class
-// teachers, and suggested Quick links, each a change row in force with its
-// line.
+// teachers, suggested Quick links, each a change row in force with its
+// line, and Rahat's offer to keep the 4-B Class teacher's register job as a
+// skill (./demo-rahat-month.ts, #600).
 //
 // ./demo-month.test.ts holds the months to the plain rule; this holds the
 // rows. Self-skips when RLS_TEST_DATABASE_URL is unset; `npm run test:rls`
@@ -14,6 +15,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { COVER_TEACHER, demoScenario, type DemoPerson } from "./demo-month";
+import { RAHAT_ROUTINE, RAHAT_TEACHER, rahatDays, rahatRegisterJob, writeRahatJobs } from "./demo-rahat-month";
 import { MENU_PLACES } from "./quick-links";
 import { addDays, madeUpId, simulateYear } from "./simulated-year";
 
@@ -90,6 +92,10 @@ dbDescribe("the demo's months, through the nightly summary", () => {
         ],
       );
     }
+    // The 4-B Class teacher's month of marking the register with Rahat.
+    const children = Array.from({ length: 32 }, (_, i) => ({ studentId: madeUpId(`child:4-B:${i}`), name: `Child ${i + 1} Test`, status: i === 3 ? ("absent" as const) : ("present" as const) }));
+    const jobs = rahatDays(months.days).map((day) => rahatRegisterJob(day, "4-B", children));
+    await writeRahatJobs((sql, params) => db.query(sql, params), SCHOOL, userOf(RAHAT_TEACHER), jobs);
     // The morning of filming, as the clock runs it at 2 a.m. in India.
     result = (
       await db.query<{ r: Record<string, number> }>("select habits_nightly($1::date, 100000, $2::timestamptz) as r", [
@@ -144,5 +150,18 @@ dbDescribe("the demo's months, through the nightly summary", () => {
       if (beyond.includes(p.email)) expect(links.length, p.email).toBeGreaterThanOrEqual(1);
       else expect(links, p.email).toEqual([]);
     }
+  });
+
+  it("offers the 4-B Class teacher the register job as a skill, and nobody else anything", async () => {
+    const offers = await db.query<{ user_id: string; key: string; tools: string[]; days: number; out_of: number; card_id: string | null; declined_until: string | null; kept_at: string | null }>(
+      "select user_id, key, tools, days, out_of, card_id, declined_until, kept_at from rahat_skill_offers where school_id = $1",
+      [SCHOOL],
+    );
+    expect(offers.rows).toEqual([
+      expect.objectContaining({ user_id: userOf(RAHAT_TEACHER), key: RAHAT_ROUTINE, tools: ["mark_register", "section_attendance"], card_id: null, declined_until: null, kept_at: null }),
+    ]);
+    // Done on most of the teacher's last 20 days, well over the 60% bar.
+    const [offer] = offers.rows;
+    expect(offer!.days / offer!.out_of).toBeGreaterThanOrEqual(0.6);
   });
 });
