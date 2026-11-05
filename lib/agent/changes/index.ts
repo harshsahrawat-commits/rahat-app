@@ -16,6 +16,7 @@ import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
 import { SETUP_LIST_CHANGES } from "./setup-lists";
+import { SETUP_STAFF_CHANGES } from "./setup-staff";
 import { answerSkillChange, changeSkillChange, keepSkillChange, stopSkillChange, useVersionChange } from "./skills";
 import type { AnyChangeSpec } from "./spec";
 
@@ -38,6 +39,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   answerChange,
   ...SETUP_CHANGES,
   ...SETUP_LIST_CHANGES,
+  ...SETUP_STAFF_CHANGES,
   keepSkillChange,
   changeSkillChange,
   useVersionChange,

@@ -17,8 +17,8 @@
  * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts,
  * a notice's in ./notices-run.ts, the office's in ./office-run.ts, its
  * entry-level cards' in ./entry-level-run.ts, School set-up's in
- * ./setup-run.ts and ./setup-lists-run.ts, and a kept skill's in
- * ./skills-run.ts.
+ * ./setup-run.ts, ./setup-lists-run.ts and ./setup-staff-run.ts, and a kept
+ * skill's in ./skills-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -37,6 +37,7 @@ import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 import { setupListRuntimes } from "./setup-lists-run";
 import { setupRuntimes } from "./setup-run";
+import { setupStaffRuntimes } from "./setup-staff-run";
 import { ANSWER_SKILL_TOOL, CHANGE_SKILL_TOOL, KEEP_SKILL_TOOL, STOP_SKILL_TOOL, USE_VERSION_TOOL } from "./skills";
 import { answerSkillRuntime, changeSkillRuntime, keepSkillRuntime, stopSkillRuntime, goBackRuntime } from "./skills-run";
 
@@ -150,5 +151,5 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === USE_VERSION_TOOL) return goBackRuntime();
   if (tool === STOP_SKILL_TOOL) return stopSkillRuntime();
   if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
-  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? null;
+  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? null;
 }
