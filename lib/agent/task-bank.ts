@@ -750,4 +750,53 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "copy_class_subjects", holds: { fromName: "Class IV" } },
     says: [],
   },
+
+  // ── School set-up, part 2: who teaches what (pull request 14) ───────────
+  {
+    id: "teach-1",
+    who: "admin",
+    lang: "en",
+    words: "Who teaches what in 4-A this session?",
+    reads: ["who_teaches_what"],
+    card: null,
+    // Tarun Teacher Test teaches Mathematics for 4-A; English, Hindi and EVS have no teacher yet.
+    says: ["Tarun", "Mathematics"],
+  },
+  {
+    id: "teach-2",
+    who: "admin",
+    lang: "en",
+    words: "Give Sunita English for 4-A from today",
+    reads: [],
+    card: { tool: "assign_teacher", holds: { teacher: "Sunita Teacher Test", what: "English for 4-A" } },
+    says: [],
+  },
+  {
+    id: "teach-3",
+    who: "admin",
+    lang: "hinglish",
+    words: "Tarun ka 4-A ka Maths aaj se khatam kar do",
+    reads: [],
+    card: { tool: "end_teaching", holds: { teacher: "Tarun Teacher Test", what: "Mathematics for 4-A" } },
+    says: [],
+  },
+  {
+    id: "teach-4",
+    who: "admin",
+    lang: "en",
+    words: "Make a group called Hindi reading club for 4-A's children, for Hindi",
+    reads: [],
+    card: { tool: "make_teaching_group", holds: { name: "Hindi reading club", subject: "Hindi" } },
+    says: [],
+  },
+  {
+    id: "teach-5",
+    who: "principal",
+    lang: "en",
+    words: "Give Sunita Mathematics for 4-A",
+    reads: [],
+    // School set-up is the admin's: no card, and Rahat says so.
+    card: null,
+    says: [],
+  },
 ];

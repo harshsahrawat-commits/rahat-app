@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 8b0a8f8
+verified: 2026-11-05 at bf8ac76
 ---
 # Capability 2: an agent for every user
 
@@ -556,6 +556,31 @@ reverse.
    (`lib/agent/changes/setup-lists.ts` and `setup-lists-run.ts`). A card
    whose list, Class's subjects or word for Class changed since it was made
    is refused. Staff and post titles follow. No database change.
+   **School set-up's second part is begun** (14, its first piece,
+   `lib/agent/tools/setup-teaching.ts`), for the admin alone: who teaches
+   what. `who_teaches_what` reads a session's teaching as the "Who teaches
+   what" page shows it: each Section's subjects taught to the whole Section
+   with their teachers now (a teacher holds a group through their last day),
+   the groups the admin made with the Sections their children come from, and
+   the groups with no teacher; or one Section's, or what one teacher teaches
+   now and taught earlier. `change_teaching_group` proposes making a group
+   for an offered subject from one Class's Sections, adding a Section of the
+   same Class to one, or closing one (its teachers' teaching of it ends that
+   day; it is kept under Earlier); Rahat's own groups for whole-Section
+   subjects are neither made nor closed here. `change_teacher` proposes
+   giving a teacher a group from a day (Rahat's group named by subject and
+   Section, "Mathematics for 4-A", or the admin's by its name), for someone
+   who can sign in and has not left, or ending their teaching of it on their
+   last day, never before it started. Each goes through the page's own
+   action (`app/actions/setup-teaching.ts`). School set-up deletes nothing
+   here, so a group made by a card is undone by closing it again, unless a
+   teacher or another Section was given it since; the rest have no Undo and
+   say so, since the page has no way to take a Section out of a group,
+   reopen one, or take back a teacher's days on a group. A card to close a
+   group whose teachers changed since it was made is refused
+   (`lib/agent/changes/setup-teaching.ts` and `setup-teaching-run.ts`). No
+   database change. Class teachers and responsibilities, kinds of account,
+   abilities, settings, the calendar and the welcome guide follow.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
