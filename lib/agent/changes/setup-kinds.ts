@@ -88,6 +88,10 @@ export const REACH_WORDS: Record<KindReach, string> = {
   school: "Its ticks reach every child in the school.",
   own: "Its ticks reach only the children in their care: their Class teacher's Section, the groups they teach and the Classes they are in charge of.",
 };
+/** A kind that can do nothing has no records to reach, so the card says only that. */
+export const NOTHING_TICKED_LINE = "They can do nothing in Rahat until a box is ticked.";
+/** Whose records a kind's ticks reach, said only when something is ticked. */
+const reachLine = (reach: KindReach, codes: readonly string[]) => (codes.length > 0 ? REACH_WORDS[reach] : NOTHING_TICKED_LINE);
 const REACH_OPTIONS = [
   { value: "school", label: "Every child in the school" },
   { value: "own", label: "Only the children in their care" },
@@ -128,8 +132,7 @@ export const makeKindChange: ChangeSpec<KindMake> = {
     return [
       `${k.name} joins the school's kinds of account`,
       cap(`What they do: ${k.description}`),
-      can.length > 0 ? cap(`They can: ${canWords(can)}.`) : "They can do nothing in Rahat until a box is ticked.",
-      REACH_WORDS[k.reach],
+      ...(can.length > 0 ? [cap(`They can: ${canWords(can)}.`), REACH_WORDS[k.reach]] : [NOTHING_TICKED_LINE]),
       "Staff can then be put on it.",
     ];
   },
@@ -183,7 +186,7 @@ export const changeKindChange: ChangeSpec<KindChange> = {
     k.name !== k.before.name ? `${k.before.name} is renamed ${k.name}` : `${k.name} changes`,
     ...(k.description !== k.before.description ? [cap(`What they do: ${k.description}`)] : []),
     ...codeLines(k.before.codes, ticked(k.ticks)),
-    ...(k.reach !== k.before.reach ? [REACH_WORDS[k.reach]] : []),
+    ...(k.reach !== k.before.reach && !k.noSignIn ? [reachLine(k.reach, ticked(k.ticks))] : []),
     peopleLine(k.holders),
   ],
   fields: (k) => [
@@ -213,7 +216,7 @@ export const resetKindChange: ChangeSpec<KindReset> = {
   lines: (k) => [
     `${k.name} goes back to Rahat's default ticks`,
     ...codeLines(k.before.codes, k.codes),
-    ...(k.reach !== k.before.reach ? [REACH_WORDS[k.reach]] : []),
+    ...(k.reach !== k.before.reach ? [reachLine(k.reach, k.codes)] : []),
     "Its name and description stay as the school wrote them.",
     peopleLine(k.holders),
   ],
@@ -267,8 +270,8 @@ export const AbilityGive = z
 export type AbilityGive = z.infer<typeof AbilityGive>;
 
 /** Giving, taking away or ending: the ability is in force from its first day, and kept with its dates. */
-export const ABILITY_STAYS_LINE = "It can't be undone from here: if it was a mistake, end it on their page under Staff.";
-export const ABILITY_ENDED_LINE = "It can't be undone from here: give it again from a later day if it was a mistake.";
+export const ABILITY_STAYS_LINE = "If it was a mistake, end it on their page under Staff.";
+export const ABILITY_ENDED_LINE = "If it was a mistake, give it again from a later day.";
 
 export const giveAbilityChange: ChangeSpec<AbilityGive> = {
   tool: GIVE_ABILITY_TOOL,

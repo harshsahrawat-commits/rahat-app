@@ -68,7 +68,7 @@ describe("Rahat's School set-up, the calendar", () => {
   it("reads the session's calendar as the Calendar page shows it", async () => {
     expect((await run(asAdmin(), "session_calendar", { session: null, from: null, to: null })).output).toEqual({
       session: { name: "2026-27", dates: "1 Apr 2026 to 31 Mar 2027" },
-      saturdays: "The whole school is second and fourth Saturdays off",
+      saturdays: "The whole school has the second and fourth Saturdays off",
       classesWithTheirOwnSaturdays: [{ class: "Nursery", saturdays: "closed every Saturday" }],
       days: [
         { kind: "Holiday or break", name: "Diwali break", dates: "9 Nov 2026 to 11 Nov 2026", for: "The whole school" },
@@ -88,7 +88,9 @@ describe("Rahat's School set-up, the calendar", () => {
     expect(change.card).toMatchObject({ cannotUndo: false, proposal: { from: "second_fourth_off", to: "all", school: "second_fourth_off" } });
     expect((await run(asAdmin(), "change_saturdays", { ...SAT, saturdays: "second_fourth_off" })).output).toMatchObject({ notProposed: expect.stringContaining("already") });
     expect((await run(asAdmin(), "change_saturdays", { ...SAT, saturdays: "follow_school" })).card).toBeUndefined();
-    expect(CALENDAR_STARTS_LINE).toContain("can't be undone");
+    // The card's own last words say it can't be undone (CARD_WORDS.cannotUndo); the line says what to do instead.
+    expect(CALENDAR_STARTS_LINE).not.toContain("undone");
+    expect(CALENDAR_STARTS_LINE).toContain("change the Saturdays later");
   });
 
   it("proposes a Class's own Saturdays, or following the school's again", async () => {
@@ -96,7 +98,7 @@ describe("Rahat's School set-up, the calendar", () => {
     expect(own.card).toMatchObject({ title: "Class X: closed every Saturday", cannotUndo: false, proposal: { classId: uid(20), className: "Class X", from: null, to: "none", weekId: null } });
     const follow = await run(asAdmin(), "change_saturdays", { ...SAT, className: "nursery", saturdays: "follow_school" });
     expect(follow.card).toMatchObject({ title: "Nursery follows the school's Saturdays", proposal: { from: "none", to: null, weekId: uid(50) } });
-    expect((await run(asAdmin(), "change_saturdays", { ...SAT, className: "UKG", saturdays: "follow_school" })).output).toMatchObject({ notProposed: "UKG follows the school's Saturdays already: second and fourth Saturdays off." });
+    expect((await run(asAdmin(), "change_saturdays", { ...SAT, className: "UKG", saturdays: "follow_school" })).output).toMatchObject({ notProposed: "UKG follows the school's Saturdays already, so it has the second and fourth Saturdays off." });
     expect((await run(asAdmin(), "change_saturdays", { ...SAT, className: "UKG", saturdays: "second_fourth_off" })).card).toBeUndefined();
     expect((await run(asAdmin(), "change_saturdays", { ...SAT, className: "Class XIII", saturdays: "all" })).output).toMatchObject({ notFound: expect.stringContaining("Class XIII") });
     expect((await run(asAdmin(reads({ school: null, classWeeks: [] })), "change_saturdays", { ...SAT, className: "UKG", saturdays: "all" })).output).toMatchObject({ notProposed: expect.stringContaining("has not started") });

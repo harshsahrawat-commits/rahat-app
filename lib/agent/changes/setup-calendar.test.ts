@@ -64,10 +64,10 @@ describe("School set-up's cards for the calendar", () => {
   });
 
   it("read what the Saturdays become, saying the first ones start the calendar", () => {
-    expect(saturdaysChange.lines(FIRST)).toEqual(["The whole school is second and fourth Saturdays off in 2026-27", CALENDAR_STARTS_LINE]);
-    expect(saturdaysChange.lines(SCHOOL_CHANGE)).toEqual(["The whole school becomes open every Saturday in 2026-27 (it is second and fourth Saturdays off now)", "Classes with Saturdays of their own keep them."]);
-    expect(saturdaysChange.lines(CLASS_OWN)).toEqual(["Nursery is closed every Saturday in 2026-27, Saturdays of its own", "The rest of the school stays second and fourth Saturdays off."]);
-    expect(saturdaysChange.lines(CLASS_FOLLOWS)).toEqual(["Nursery follows the school's Saturdays again in 2026-27: second and fourth Saturdays off", "It is closed every Saturday now."]);
+    expect(saturdaysChange.lines(FIRST)).toEqual(["The whole school has the second and fourth Saturdays off in 2026-27", CALENDAR_STARTS_LINE]);
+    expect(saturdaysChange.lines(SCHOOL_CHANGE)).toEqual(["The whole school is open every Saturday in 2026-27 (now it has the second and fourth Saturdays off)", "Classes with Saturdays of their own keep them."]);
+    expect(saturdaysChange.lines(CLASS_OWN)).toEqual(["Nursery is closed every Saturday in 2026-27, Saturdays of its own", "The rest of the school has the second and fourth Saturdays off, as now."]);
+    expect(saturdaysChange.lines(CLASS_FOLLOWS)).toEqual(["Nursery follows the school's Saturdays again in 2026-27, so it has the second and fourth Saturdays off", "Now it is closed every Saturday."]);
     expect(fieldsOf(saturdaysChange, CLASS_FOLLOWS)).toEqual([]);
     expect(editedVersion(saturdaysChange, SCHOOL_CHANGE, { to: "none" })).toMatchObject({ to: "none" });
     expect(editedVersion(saturdaysChange, SCHOOL_CHANGE, { to: "second_fourth_off" })).toBeNull();
@@ -112,7 +112,7 @@ describe("School set-up's cards for the calendar", () => {
   it("set the Saturdays through the page's own actions, and undo them except the first", async () => {
     const a = actions();
     const first = await runtimes(a, { school: null }).set_saturdays!.carryOut(FIRST, CTX);
-    expect(first).toMatchObject({ ok: true, summary: "The whole school is second and fourth Saturdays off in 2026-27" });
+    expect(first).toMatchObject({ ok: true, summary: "The whole school has the second and fourth Saturdays off in 2026-27" });
     expect(a.saveCalendarWeek).toHaveBeenCalledWith("dev-school", { sessionId: SESSION, classLevelId: null, saturdays: "second_fourth_off" });
     expect(await runtimes(a).set_saturdays!.undo(undoOf(first), CTX)).toEqual({ ok: false, words: expect.stringContaining("start the calendar") });
 

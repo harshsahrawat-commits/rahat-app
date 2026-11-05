@@ -13,6 +13,7 @@ import {
   KIND_CODES,
   kindInUseChange,
   makeKindChange,
+  NOTHING_TICKED_LINE,
   REACH_WORDS,
   resetKindChange,
   SETUP_KIND_CHANGES,
@@ -120,7 +121,17 @@ describe("School set-up's cards for kinds of account and abilities", () => {
       REACH_WORDS.school,
       "Staff can then be put on it.",
     ]);
-    expect(makeKindChange.lines({ ...MAKE, ticks: ticksFor([]) })[2]).toBe("They can do nothing in Rahat until a box is ticked.");
+    // With nothing ticked there are no records to reach, so the card does not say whose they would be (#602).
+    expect(makeKindChange.lines({ ...MAKE, ticks: ticksFor([]) })).toEqual([
+      "Bus conductor joins the school's kinds of account",
+      "What they do: Rides the school bus and needs the parents' numbers of the children on it.",
+      NOTHING_TICKED_LINE,
+      "Staff can then be put on it.",
+    ]);
+    expect(changeKindChange.lines({ ...CHANGE, reach: "own", ticks: ticksFor([]) })).not.toContain(REACH_WORDS.own);
+    expect(changeKindChange.lines({ ...CHANGE, reach: "own", ticks: ticksFor([]) })).toContain(NOTHING_TICKED_LINE);
+    expect(resetKindChange.lines({ ...RESET, codes: [] })).toContain(NOTHING_TICKED_LINE);
+    expect(resetKindChange.lines({ ...RESET, codes: [] })).not.toContain(REACH_WORDS.own);
     expect(changeKindChange.lines(CHANGE)).toEqual([
       "Office changes",
       "They can now: see and record children's health information.",

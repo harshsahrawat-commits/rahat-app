@@ -57,8 +57,8 @@ export function dayBefore(day: string): string {
 }
 
 /** Giving, handing over or ending: who held what stays on the record with its dates. */
-export const HELD_STAYS_LINE = "It can't be undone from here: if it was a mistake, end it on the Staff page.";
-export const ENDED_STAYS_LINE = "It can't be undone from here: give it to them again from a later day if it was a mistake.";
+export const HELD_STAYS_LINE = "If it was a mistake, end it on the Staff page.";
+export const ENDED_STAYS_LINE = "If it was a mistake, give it to them again from a later day.";
 
 // ── Class teachers ────────────────────────────────────────────────────────
 
