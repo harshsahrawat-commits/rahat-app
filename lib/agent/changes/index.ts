@@ -16,8 +16,13 @@ import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
 import { SETUP_LIST_CHANGES } from "./setup-lists";
+import { SETUP_KIND_CHANGES } from "./setup-kinds";
+import { SETUP_DUTY_CHANGES } from "./setup-responsibilities";
+import { SETUP_CALENDAR_CHANGES } from "./setup-calendar";
+import { SETUP_SETTINGS_CHANGES } from "./setup-settings";
 import { SETUP_TEACHING_CHANGES } from "./setup-teaching";
 import { answerSkillChange, changeSkillChange, keepSkillChange, stopSkillChange, useVersionChange } from "./skills";
+import { SCHEDULED_CHANGES } from "./scheduled";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -40,11 +45,16 @@ const CHANGES: readonly AnyChangeSpec[] = [
   ...SETUP_CHANGES,
   ...SETUP_LIST_CHANGES,
   ...SETUP_TEACHING_CHANGES,
+  ...SETUP_DUTY_CHANGES,
+  ...SETUP_KIND_CHANGES,
+  ...SETUP_SETTINGS_CHANGES,
+  ...SETUP_CALENDAR_CHANGES,
   keepSkillChange,
   changeSkillChange,
   useVersionChange,
   stopSkillChange,
   answerSkillChange,
+  ...SCHEDULED_CHANGES,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));

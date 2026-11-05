@@ -1,0 +1,205 @@
+import { describe, expect, it, vi } from "vitest";
+import { defaultKind } from "@/lib/permissions/catalogue";
+import { KIND_CODES, ticked, type KindChange } from "../changes/setup-kinds";
+import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
+import type { SetupClass, SetupSession } from "./setup";
+import { setupKindTools, type KindPerson, type KindRow, type PersonAbility, type SetupKindReads } from "./setup-kinds";
+import type { TeachSection } from "./setup-teaching";
+import type { AnyRahatTool } from "./shape";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+const ADMIN: StaffWho = { admin: true, codes: ["setup.school"] };
+const TEACHER: StaffWho = { admin: false, codes: ["attendance.take"] };
+const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, schoolId: uid(1), today: "2026-11-05", sections: async () => [], who });
+
+const NOW: SetupSession = { id: uid(26), name: "2026-27", startsOn: "2026-04-01", endsOn: "2027-03-31", current: true, terms: [], hasSections: true, hasSubjects: true };
+const SECTIONS: TeachSection[] = [
+  { id: uid(41), label: "4-A", classId: uid(14), className: "Class IV" },
+  { id: uid(43), label: "8-A", classId: uid(18), className: "Class VIII" },
+];
+const CLASSES: SetupClass[] = [
+  { id: uid(11), name: "Class I", shortName: "1", standardLevel: 1 },
+  { id: uid(12), name: "Class II", shortName: "2", standardLevel: 2 },
+  { id: uid(14), name: "Class IV", shortName: "4", standardLevel: 4 },
+];
+const preset = (key: string) => defaultKind(key)!;
+const kind = (n: number, key: string | null, over: Partial<KindRow> = {}): KindRow => ({
+  id: uid(n),
+  name: key ? preset(key).name : "",
+  description: key ? preset(key).description : "",
+  codes: key ? [...preset(key).codes] : [],
+  reach: key ? preset(key).reach : "school",
+  builtInKey: key,
+  noSignIn: key ? preset(key).noSignIn === true : false,
+  retired: false,
+  ...over,
+});
+const KINDS: KindRow[] = [
+  kind(30, "admin"),
+  kind(31, "teacher"),
+  kind(32, "office", { codes: [...preset("office").codes, "health.manage"] }),
+  kind(33, "support"),
+  kind(34, null, { name: "Bus conductor", description: "Rides the school bus.", codes: ["pupils.family"], retired: true }),
+];
+const person = (n: number, name: string, kindId: string | null, over: Partial<KindPerson> = {}): KindPerson => ({ id: uid(n), name, kindId, signsIn: true, left: false, ...over });
+const PEOPLE: KindPerson[] = [
+  person(60, "Anita Admin Test", uid(30)),
+  person(61, "Tarun Teacher Test", uid(31)),
+  person(62, "Sunita Teacher Test", uid(31)),
+  person(63, "Omkar Office Test", uid(32)),
+  person(64, "Ramesh Guard Test", uid(33), { signsIn: false }),
+  person(65, "Old Teacher Test", uid(31), { left: true }),
+];
+const ability = (n: number, staff: number, code: string, over: Partial<PersonAbility> = {}): PersonAbility => ({
+  id: uid(n),
+  staffId: uid(staff),
+  code,
+  given: true,
+  scope: "school",
+  classIds: null,
+  sectionId: null,
+  from: "2026-04-01",
+  to: null,
+  ...over,
+});
+const ABILITIES: PersonAbility[] = [
+  ability(51, 62, "health.manage"),
+  ability(52, 61, "attendance.mark", { given: false, scope: "section", sectionId: uid(43) }),
+  ability(53, 61, "pupils.family", { from: "2025-04-01", to: "2026-03-31", scope: "classes", classIds: [uid(11), uid(12)] }),
+  ability(54, 62, "reports.issue", { from: "2026-10-01" }),
+];
+
+function reads(over: Partial<SetupKindReads> = {}): SetupKindReads {
+  return {
+    sessions: vi.fn(async () => [NOW]),
+    classes: vi.fn(async () => CLASSES),
+    sections: vi.fn(async () => SECTIONS),
+    kinds: vi.fn(async () => KINDS),
+    people: vi.fn(async () => PEOPLE),
+    abilities: vi.fn(async () => ABILITIES),
+    ...over,
+  };
+}
+
+const named = (tools: AnyRahatTool[], name: string) => tools.find((t) => t.name === name)!;
+const run = (tools: AnyRahatTool[], name: string, input: unknown) => named(tools, name).run(named(tools, name).input.parse(input), undefined);
+const asAdmin = (r: SetupKindReads = reads()) => setupKindTools(ctxFor(ADMIN), r);
+
+const READ = { kind: null, person: null };
+const KIND = { do: "add", kind: null, name: null, description: null, reach: null, can: null, add: null, remove: null };
+const ABILITY = { do: "give", person: null, ability: null, where: null, classes: null, section: null, on: null };
+
+describe("Rahat's School set-up, kinds of account and abilities", () => {
+  it("is the admin's: anyone else gets no card", async () => {
+    const tools = setupKindTools(ctxFor(TEACHER), reads());
+    for (const [name, input] of [
+      ["kinds_of_account", READ],
+      ["change_kind_of_account", { ...KIND, name: "Bus conductor", description: "Rides the bus." }],
+      ["change_ability", { ...ABILITY, person: "Sunita", ability: "health.manage" }],
+    ] as const) {
+      const out = await run(tools, name, input);
+      expect(out.card, name).toBeUndefined();
+      expect(out.output, name).toMatchObject({ notForThisPerson: expect.stringContaining("admin") });
+    }
+  });
+
+  it("reads the kinds as the Staff page holds them, one kind with its people, and one person's abilities", async () => {
+    const all = (await run(asAdmin(), "kinds_of_account", READ)).output as { kinds: Record<string, unknown>[]; catalogue: string[] };
+    expect(all.kinds.map((k) => k.name)).toEqual(["Admin", "Teacher", "Office", "Support, no access", "Bus conductor"]);
+    expect(all.kinds[0]).toMatchObject({ fixed: expect.stringContaining("cannot be changed") });
+    expect(all.kinds[1]).toMatchObject({ people: 2, rahats: "One of Rahat's defaults", reach: expect.stringContaining("in their care") });
+    expect(all.kinds[2]).toMatchObject({ people: 1, rahats: "One of Rahat's defaults, changed from Rahat's ticks", canDo: expect.arrayContaining(["See and record children's health information"]) });
+    expect(all.kinds[3]).toMatchObject({ noSignIn: expect.any(String) });
+    expect(all.kinds[4]).toMatchObject({ retired: expect.any(String), schoolsOwn: true });
+    expect(all.catalogue).toHaveLength(KIND_CODES.length);
+    expect(all.catalogue.some((c) => c.startsWith("setup.manage"))).toBe(false);
+
+    expect((await run(asAdmin(), "kinds_of_account", { ...READ, kind: "teacher" })).output).toMatchObject({ name: "Teacher", peopleOnIt: ["Tarun Teacher Test", "Sunita Teacher Test"] });
+    expect((await run(asAdmin(), "kinds_of_account", { ...READ, person: "Tarun" })).output).toMatchObject({
+      person: "Tarun Teacher Test",
+      kind: { name: "Teacher" },
+      abilitiesNow: ["Taken away: take any Section's attendance, in 8-A (from 1 Apr 2026)"],
+      abilitiesEarlier: ["Given: see a child's family: parents' names, phone numbers and emails, in Class I and Class II (1 Apr 2025 to 31 Mar 2026)"],
+    });
+    expect((await run(asAdmin(), "kinds_of_account", { ...READ, person: "Ramesh" })).output).toMatchObject({ noAbilities: expect.stringContaining("never signs in") });
+  });
+
+  it("proposes a new kind with the ticks the admin named, and makes no model call for it", async () => {
+    const out = await run(asAdmin(), "change_kind_of_account", { ...KIND, name: "Transport in-charge", description: "Plans the bus routes and calls parents when a bus is late.", can: ["pupils.family", "attendance.see"] });
+    expect(out.card).toMatchObject({ tool: "make_kind", title: "Add the kind of account Transport in-charge", cannotUndo: false, proposal: { name: "Transport in-charge", reach: "school", schoolId: uid(1) } });
+    expect(ticked((out.card!.proposal as { ticks: { code: string; on: boolean }[] }).ticks)).toEqual(["pupils.family", "attendance.see"]);
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, name: "Transport", description: null })).output).toMatchObject({ notProposed: expect.stringContaining("what a person of this kind does") });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, name: "bus  Conductor", description: "Rides." })).output).toMatchObject({ notProposed: expect.stringContaining("retired: use it again") });
+    // School set-up and managing staff are not even a code the bar can name.
+    expect(() => named(asAdmin(), "change_kind_of_account").input.parse({ ...KIND, name: "Deputy", description: "Helps.", can: ["setup.manage"] })).toThrow();
+  });
+
+  it("changes a kind on what it has, and refuses the Admin's, a no-change and ticks for a kind with no sign-in", async () => {
+    const out = await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "change", kind: "office", add: ["remarks.write"], remove: ["health.manage"] });
+    expect(out.card).toMatchObject({ tool: "change_kind", title: "Change the kind of account Office", proposal: { kindId: uid(32), holders: 1, noSignIn: false } });
+    const p = out.card!.proposal as KindChange;
+    expect(ticked(p.ticks)).toContain("remarks.write");
+    expect(ticked(p.ticks)).not.toContain("health.manage");
+    expect(p.before.codes).toContain("health.manage");
+
+    const renamed = await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "change", kind: "Teacher", name: "Class teacher", reach: "school" });
+    expect(renamed.card?.proposal).toMatchObject({ name: "Class teacher", reach: "school", before: { name: "Teacher", reach: "own" } });
+
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "change", kind: "Admin", add: ["health.manage"] })).output).toMatchObject({ notProposed: expect.stringContaining("Admin kind is fixed") });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "change", kind: "Office", add: ["health.manage"] })).output).toMatchObject({ notProposed: "That is how Office is already." });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "change", kind: "Support", add: ["health.manage"] })).output).toMatchObject({ notProposed: expect.stringContaining("never sign in") });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "change", kind: "Teacher", name: "Office" })).output).toMatchObject({ notProposed: "The school already has a kind called Office." });
+  });
+
+  it("puts one of Rahat's kinds back to its default, retires a kind and uses one again", async () => {
+    const back = await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "back_to_default", kind: "Office" });
+    expect(back.card).toMatchObject({ tool: "reset_kind", title: "Put Office back to Rahat's default", proposal: { kindId: uid(32), reach: "school" } });
+    expect((back.card!.proposal as { codes: string[] }).codes).not.toContain("health.manage");
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "back_to_default", kind: "Teacher" })).output).toMatchObject({ notProposed: "Teacher has Rahat's default ticks already." });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "back_to_default", kind: "Bus conductor" })).output).toMatchObject({ notProposed: expect.stringContaining("school's own kind") });
+
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "retire", kind: "Office" })).card).toMatchObject({ tool: "kind_in_use", title: "Retire the kind Office", proposal: { inUse: false, holders: 1 } });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "use_again", kind: "Bus conductor" })).card).toMatchObject({ tool: "kind_in_use", title: "Use the kind Bus conductor again", proposal: { inUse: true } });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "retire", kind: "Bus conductor" })).output).toMatchObject({ notProposed: "Bus conductor is retired already." });
+    expect((await run(asAdmin(), "change_kind_of_account", { ...KIND, do: "retire", kind: "Admin" })).output).toMatchObject({ notProposed: expect.stringContaining("fixed") });
+  });
+
+  it("gives one person an ability, for the school, some Classes or one Section, from a day", async () => {
+    const health = await run(asAdmin(), "change_ability", { ...ABILITY, person: "Tarun", ability: "health.manage", on: "2026-11-09" });
+    expect(health.card).toMatchObject({ tool: "give_ability", title: "Give Tarun Teacher Test an ability", cannotUndo: true, proposal: { staffId: uid(61), code: "health.manage", given: true, scope: "school", from: "2026-11-09" } });
+    const classes = await run(asAdmin(), "change_ability", { ...ABILITY, person: "Sunita", ability: "pupils.admit", classes: ["Class I", "class ii"] });
+    expect(classes.card?.proposal).toMatchObject({ scope: "classes", classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"], from: "2026-11-05" });
+    const section = await run(asAdmin(), "change_ability", { ...ABILITY, do: "take_away", person: "Sunita", ability: "remarks.write", section: "4a" });
+    expect(section.card).toMatchObject({ title: "Take an ability away from Sunita Teacher Test", proposal: { given: false, scope: "section", sectionId: uid(41), section: "4-A" } });
+  });
+
+  it("refuses an ability for the admin, someone who never signs in, one their kind already gives everyone, one it doesn't give, or one they have", async () => {
+    const said = async (input: object) => (await run(asAdmin(), "change_ability", { ...ABILITY, ...input })).output;
+    expect(await said({ person: "Anita", ability: "health.manage" })).toMatchObject({ notProposed: expect.stringContaining("abilities are for other staff") });
+    expect(await said({ person: "Ramesh", ability: "health.manage" })).toMatchObject({ notProposed: expect.stringContaining("never signs in") });
+    expect(await said({ person: "Omkar", ability: "health.manage" })).toMatchObject({ notProposed: expect.stringContaining("already lets them") });
+    // The Teacher kind gives health information for the children in their care: that one can be taken away.
+    expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "take_away", person: "Sunita", ability: "health.manage" })).card).toMatchObject({ tool: "give_ability", proposal: { given: false } });
+    expect(await said({ do: "take_away", person: "Sunita", ability: "pupils.admit" })).toMatchObject({ notProposed: "Sunita Teacher Test's kind of account, Teacher, doesn't give that, so there is nothing to take away." });
+    expect(await said({ do: "take_away", person: "Sunita", ability: "reports.issue" })).toMatchObject({ notProposed: expect.stringContaining("end that instead") });
+    expect(await said({ person: "Sunita", ability: "health.manage" })).toMatchObject({ notProposed: expect.stringContaining("has that already") });
+    expect(await said({ person: "Old Teacher", ability: "health.manage" })).toMatchObject({ notProposed: "Old Teacher Test has left the school." });
+    expect(await said({ person: "Sunita", ability: null })).toMatchObject({ notFound: "Ask the admin which ability." });
+    expect(await said({ person: "Sunita", ability: "health.manage", section: "9-Z" })).toMatchObject({ notFound: expect.stringContaining("9-Z") });
+    // A feature not built is not an ability the bar can name.
+    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "fees.manage" })).toThrow();
+  });
+
+  it("ends one of a person's abilities on its last day", async () => {
+    const out = await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "health.manage", on: "2026-11-30" });
+    expect(out.card).toMatchObject({
+      tool: "end_ability",
+      title: "End an ability of Sunita Teacher Test",
+      cannotUndo: true,
+      proposal: { abilityId: uid(51), what: "Given: see and record children's health information, across the school", from: "2026-04-01", on: "2026-11-30" },
+    });
+    expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "remarks.write" })).output).toMatchObject({ notProposed: expect.stringContaining("no ability to") });
+    expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "health.manage", on: "2026-03-01" })).output).toMatchObject({ notProposed: expect.stringContaining("can't be before") });
+  });
+});

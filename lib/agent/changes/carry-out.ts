@@ -17,8 +17,8 @@
  * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts,
  * a notice's in ./notices-run.ts, the office's in ./office-run.ts, its
  * entry-level cards' in ./entry-level-run.ts, School set-up's in
- * ./setup-run.ts and ./setup-lists-run.ts, and a kept skill's in
- * ./skills-run.ts.
+ * ./setup-run.ts and ./setup-lists-run.ts, a kept skill's in
+ * ./skills-run.ts, and a scheduled task's in ./scheduled-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -36,10 +36,15 @@ import { acceptRuntime, moveRuntime, signInRuntime, testResultRuntime } from "./
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 import { setupListRuntimes } from "./setup-lists-run";
+import { setupKindRuntimes } from "./setup-kinds-run";
+import { setupCalendarRuntimes } from "./setup-calendar-run";
+import { setupSettingsRuntimes } from "./setup-settings-run";
+import { setupDutyRuntimes } from "./setup-responsibilities-run";
 import { setupTeachingRuntimes } from "./setup-teaching-run";
 import { setupRuntimes } from "./setup-run";
 import { ANSWER_SKILL_TOOL, CHANGE_SKILL_TOOL, KEEP_SKILL_TOOL, STOP_SKILL_TOOL, USE_VERSION_TOOL } from "./skills";
 import { answerSkillRuntime, changeSkillRuntime, keepSkillRuntime, stopSkillRuntime, goBackRuntime } from "./skills-run";
+import { scheduledRuntimes } from "./scheduled-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -151,5 +156,5 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === USE_VERSION_TOOL) return goBackRuntime();
   if (tool === STOP_SKILL_TOOL) return stopSkillRuntime();
   if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
-  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? null;
+  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? null;
 }

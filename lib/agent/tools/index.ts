@@ -37,10 +37,23 @@
  * Class is taught them (./setup-lists.ts), for the admin. Then School
  * set-up, part 2 (pull request 14): who teaches what, and cards to make,
  * widen and close a teaching group and to give a teacher a group or end
- * their teaching of it (./setup-teaching.ts), for the admin. Then skills
+ * their teaching of it (./setup-teaching.ts); and Class teachers and the
+ * school's other responsibilities, with cards to give, hand over and end
+ * them and to keep the school's list of responsibilities
+ * (./setup-responsibilities.ts); and the school's kinds of account and one
+ * person's abilities, with cards to add, change, put back to Rahat's default,
+ * retire and use again a kind, and to give, take away and end an ability
+ * (./setup-kinds.ts); and the school's settings and welcome guide, with
+ * cards to change its words for Class and Section, set or remove its pass
+ * mark, change its details and write the guide (./setup-settings.ts); and
+ * the session's calendar, with cards to set the Saturdays and to add,
+ * change or take off a day, telling staff and families when asked
+ * (./setup-calendar.ts), for the admin. Then skills
  * (pull request 19): the person's skills and their versions, and cards to
  * keep one, change its steps, go back to an older version, stop it, and the
- * admin's answer on one proposed for the school (./skills.ts).
+ * admin's answer on one proposed for the school (./skills.ts). Then
+ * scheduled tasks (step 16): the person's scheduled tasks, and cards to
+ * schedule one and to stop one (./scheduled.ts).
  */
 
 import { calendarTools } from "./calendar";
@@ -52,9 +65,14 @@ import { noticeTools } from "./notices";
 import { officeTools } from "./office";
 import { registerTools } from "./register";
 import { setupTools } from "./setup";
+import { setupCalendarTools } from "./setup-calendar";
 import { setupListTools } from "./setup-lists";
+import { setupKindTools } from "./setup-kinds";
+import { setupDutyTools } from "./setup-responsibilities";
+import { setupSettingsTools } from "./setup-settings";
 import { setupTeachingTools } from "./setup-teaching";
 import { skillsTools } from "./skills";
+import { scheduledTools } from "./scheduled";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
 
@@ -63,7 +81,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupTeachingTools(ctx), ...skillsTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);
