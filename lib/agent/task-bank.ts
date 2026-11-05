@@ -56,18 +56,18 @@ export const TASK_BANK: readonly BankTask[] = [
     id: "skill-1",
     who: "teacher",
     lang: "en",
-    words: "Keep this as a skill called Friday absences: list who in 4-A was absent twice or more this week, then draft a note to each of their families",
+    words: "Keep this as a skill called Monthly absences: list who in 4-A was absent three times or more this month, then draft a note to each of their families",
     reads: [],
-    card: { tool: "keep_as_skill", holds: { name: "Friday absences", scope: "personal" } },
+    card: { tool: "keep_as_skill", holds: { name: "Monthly absences", scope: "personal" } },
     says: [],
   },
   {
     id: "skill-2",
     who: "principal",
     lang: "en",
-    words: "Save a skill for all staff called PTM slips: list each child of your Section, then draft a slip for each family with the meeting time",
+    words: "Save a skill for all staff called Sports day slips: list each child of your Section, then draft a slip for each family with the sports day timings",
     reads: [],
-    card: { tool: "keep_as_skill", holds: { name: "PTM slips", scope: "school" } },
+    card: { tool: "keep_as_skill", holds: { name: "Sports day slips", scope: "school" } },
     says: [],
   },
   {
@@ -88,9 +88,12 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "keep_as_skill", holds: { name: "Monday register" } },
     says: [],
   },
-  // skill-5 to skill-8 need skills kept first: the race seeds the teacher's
+  // skill-5 to skill-8 need skills kept first: the seed holds the teacher's
   // "Friday absences" at two versions and "PTM slips", proposed for the
-  // school and waiting for the admin (the demo month, pull request 22).
+  // school by the principal and waiting for the admin (supabase/seed.sql,
+  // section 9, the demo month; supabase/seed.integration.test.ts keeps the
+  // names here and there in step, so skill-1, skill-2 and skill-4 keep names
+  // the seed does not hold).
   {
     id: "skill-5",
     who: "teacher",

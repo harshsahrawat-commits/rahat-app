@@ -20,7 +20,9 @@
 --   2. enter   principal@dev-school.test   (sees everything)
 --        or   teacher@dev-school.test     (Class teacher of 4-A: takes its attendance)
 --        or   teacher2@dev-school.test    (Class teacher of 8-A; 4-A's Class teacher
---                                          can hand a day of 4-A to this teacher)
+--                                          can hand a day of 4-A to this teacher;
+--                                          Rahat offers to keep her register job
+--                                          as a skill, section 9)
 --        or   admin@dev-school.test       (the school's admin: School set-up)
 --        or   office@dev-school.test      (the Office kind)
 --        or   counsellor@dev-school.test  (the Counsellor kind)
@@ -480,3 +482,147 @@ values
   ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e2', 'father', 'Karan Mehta', '9810000003', 'karan.mehta@example.test', true, true),
   ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e3', 'mother', 'Pooja Parent Test', '9800000001', 'parent@dev-school.test', true, true),
   ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e3', 'father', 'Vikram Test', '9800000002', null, false, false);
+
+-- 9. The Rahat bar's skills, and a month of Rahat (the Rahat bar plan, step
+--    22: the demo month; docs/agent-plan.md). Fake, like everything here.
+--    - Tarun Teacher Test keeps "Friday absences", written a month ago and
+--      changed two weeks ago, and used it on the Fridays since, so Your
+--      skills shows it at version 2 with an older version, and the race's
+--      skill-5 to skill-7 (lib/agent/task-bank.ts) have a skill to change,
+--      go back on and stop.
+--    - Priya Principal Test proposed "PTM slips" for all staff two days ago;
+--      it waits for the admin's answer (skill-8, and the admin's Waiting for
+--      you).
+--    - Sunita Teacher Test, 8-A's Class teacher, opens Rahat every school day
+--      of the twelve weeks before today (as much of them as the session
+--      holds) and marks 8-A's register with it on most of them, naming both
+--      children; on every sixth day she marks it on the register's page.
+--      Habits' nightly summary then runs over those weeks, as the clock
+--      would, so the job is found and four weeks steady and Rahat offers to
+--      keep it as a skill the next time she does it (migration
+--      20261105120000_skills_from_habits.sql). In a session's first eight
+--      weeks the offer is not steady yet, as at a real school. Nobody in the
+--      race's task bank is her, so the offer changes no task the race asks.
+do $$
+declare
+  dev_school_id  constant uuid := 'de000000-0000-4000-8000-0000000000a1';
+  principal_user constant uuid := 'de000000-0000-4000-8000-000000000001';
+  teacher_user   constant uuid := 'de000000-0000-4000-8000-000000000002';
+  teacher2_user  constant uuid := 'de000000-0000-4000-8000-000000000005';
+  section_8a     constant uuid := 'de000000-0000-4000-8000-000000000a81';
+  meera          constant uuid := 'de000000-0000-4000-8000-0000000000d4';
+  rohan          constant uuid := 'de000000-0000-4000-8000-0000000000d5';
+  -- The register's marks in its own order (lib/attendance/register.ts).
+  marks_order    constant text[] := array['present', 'absent', 'approved_leave', 'medical_leave'];
+  session_start  constant date := make_date(
+    extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1);
+  window_start   constant date := greatest(current_date - 84, session_start);
+  skill uuid;
+  first_version uuid;
+  second_version uuid;
+  d record;
+  asked_at timestamptz;
+  meera_mark text;
+  rohan_mark text;
+  marked text;
+  chat uuid;
+  run uuid;
+begin
+  -- "Friday absences", the teacher's own, at version 2.
+  insert into public.rahat_skills (school_id, scope, owner_user_id, side, proposed_by, name, origin, status, current_version, created_at)
+  values (dev_school_id, 'personal', teacher_user, 'staff', teacher_user, 'Friday absences', 'asked', 'active', 2, now() - interval '30 days')
+  returning id into skill;
+  insert into public.rahat_skill_versions (school_id, skill_id, n, steps, written_by, written_at)
+  values (dev_school_id, skill, 1,
+          E'List who in 4-A was absent twice or more this week.\nDraft a note to each of their families.',
+          teacher_user, now() - interval '30 days')
+  returning id into first_version;
+  insert into public.rahat_skill_versions (school_id, skill_id, n, steps, written_by, written_at)
+  values (dev_school_id, skill, 2,
+          E'List who in 4-A was absent twice or more this week, with the days they missed.\nDraft a note to each of their families that names those days.',
+          teacher_user, now() - interval '14 days')
+  returning id into second_version;
+  -- Said by name on each Friday since, at the version in use that day.
+  insert into public.rahat_runs (school_id, user_id, side, skill_version_id, started_by, routed_by, kind, request_key, outcome, started_at, ended_at)
+  select dev_school_id, teacher_user, 'staff',
+         case when f.started < now() - interval '14 days' then first_version else second_version end,
+         'asked', 'fixed', 'job', gen_random_uuid(), 'done', f.started, f.started + interval '1 minute'
+  from (
+    select (g::date + time '15:00') at time zone 'Asia/Kolkata' as started
+    from generate_series(current_date - 28, current_date - 1, interval '1 day') as g
+    where extract(isodow from g) = 5
+  ) as f
+  where f.started > now() - interval '30 days';
+
+  -- "PTM slips", proposed for all staff and waiting for the admin.
+  insert into public.rahat_skills (school_id, scope, owner_user_id, side, proposed_by, name, origin, status, current_version, created_at)
+  values (dev_school_id, 'school', null, 'staff', principal_user, 'PTM slips', 'asked', 'waiting', 1, now() - interval '2 days')
+  returning id into skill;
+  insert into public.rahat_skill_versions (school_id, skill_id, n, steps, written_by, written_at)
+  values (dev_school_id, skill, 1,
+          E'List each child of your Section.\nDraft a slip for each family with the meeting''s day and time.',
+          principal_user, now() - interval '2 days');
+
+  -- Sunita Teacher Test's weeks, Monday to Saturday as 4-A's register above.
+  -- Days are picked by their place in the run (rn), so the pattern is the
+  -- same whenever the seed runs.
+  for d in
+    select g::date as day, row_number() over (order by g) as rn
+    from generate_series(window_start, current_date - 1, interval '1 day') as g
+    where extract(isodow from g) < 7
+  loop
+    -- Rahat's home page each morning: a day with a visit, so the day is in
+    -- her habits' window.
+    insert into public.habit_visits (school_id, user_id, screen, visited_at)
+    values (dev_school_id, teacher2_user, '/', (d.day + time '08:05') at time zone 'Asia/Kolkata');
+
+    -- 8-A's register: both children in school, but for Rohan's two absences
+    -- and Meera's medical leave.
+    meera_mark := case when d.rn = 17 then 'medical_leave' else 'present' end;
+    rohan_mark := case when d.rn in (9, 38) then 'absent' else 'present' end;
+    insert into public.attendance (school_id, section_id, student_id, day, status) values
+      (dev_school_id, section_8a, meera, d.day, meera_mark),
+      (dev_school_id, section_8a, rohan, d.day, rohan_mark);
+    continue when d.rn % 6 = 0;
+
+    -- With Rahat: one chat, one question; Rahat reads the register, puts the
+    -- marks on a card, and she approves it. The step's line is the one
+    -- "What Rahat did for you" keeps (registerSummary, lib/agent/changes/register.ts).
+    asked_at := (d.day + time '08:10') at time zone 'Asia/Kolkata';
+    marked := case
+      when meera_mark = rohan_mark then 'Meera Test and Rohan Test ' || replace(meera_mark, '_', ' ')
+      when array_position(marks_order, meera_mark) < array_position(marks_order, rohan_mark)
+        then 'Meera Test ' || replace(meera_mark, '_', ' ') || '; Rohan Test ' || replace(rohan_mark, '_', ' ')
+      else 'Rohan Test ' || replace(rohan_mark, '_', ' ') || '; Meera Test ' || replace(meera_mark, '_', ' ')
+    end;
+    insert into public.rahat_chats (school_id, user_id, side, title, started_place, started_at, last_message_at)
+    values (dev_school_id, teacher2_user, 'staff', 'Mark 8-A''s register', '/', asked_at, asked_at + interval '1 minute')
+    returning id into chat;
+    insert into public.rahat_runs (school_id, user_id, side, chat_id, started_by, routed_by, kind, request_key, step_count, outcome, started_at, ended_at)
+    values (dev_school_id, teacher2_user, 'staff', chat, 'asked', 'fixed', 'job', gen_random_uuid(), 2, 'done', asked_at, asked_at + interval '1 minute')
+    returning id into run;
+    insert into public.rahat_messages (school_id, chat_id, n, author, body, run_id, sent_at) values
+      (dev_school_id, chat, 1, 'person',
+       'Mark 8-A''s register: Meera ' || replace(replace(meera_mark, 'medical_leave', 'on medical leave'), '_', ' ')
+         || ', Rohan ' || rohan_mark, run, asked_at),
+      (dev_school_id, chat, 2, 'rahat', 'I have put 8-A''s register for today on a card for you to approve.', run, asked_at + interval '20 seconds');
+    insert into public.rahat_steps (school_id, run_id, n, tool, does, input, result, summary, done_at) values
+      (dev_school_id, run, 1, 'section_attendance', 'read',
+       jsonb_build_object('section', '8-A', 'from', d.day, 'to', d.day, 'child', null),
+       'Not marked yet: Meera Test, Rohan Test', null, asked_at + interval '5 seconds'),
+      (dev_school_id, run, 2, 'mark_register', 'draft',
+       jsonb_build_object('section', '8-A', 'day', d.day, 'marks', jsonb_build_array(
+         jsonb_build_object('child', 'Meera', 'status', meera_mark),
+         jsonb_build_object('child', 'Rohan', 'status', rohan_mark))),
+       'Card waiting: Mark 8-A''s register', null, asked_at + interval '15 seconds'),
+      (dev_school_id, run, 26, 'mark_register', 'change', '{}'::jsonb, 'Done',
+       'Marked 8-A''s register for ' || to_char(d.day, 'FMDay, FMDD FMMonth YYYY') || ': ' || marked,
+       asked_at + interval '1 minute');
+  end loop;
+
+  -- Habits' nightly summary over those weeks, as the clock runs it each
+  -- night (migration 20261101120000_habits_nightly.sql): it finds her
+  -- register job and, once it is four weeks steady, writes Rahat's offer.
+  perform public.habits_nightly();
+end
+$$;

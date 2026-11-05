@@ -779,7 +779,20 @@ reverse.
    by hand on the pages are not counted, since a skill replays Rahat's tools.
    `lib/agent/skill-offers.integration.test.ts` runs a made-up term through
    the nightly job.
-22. **The demo month**, seeded locally, never on production.
+22. **The demo month**, seeded locally, never on production. **Built**, in
+   the dev school's seed (`supabase/seed.sql`, section 9) with the pattern
+   count: the teacher's "Friday absences" at two versions, used on the
+   Fridays since, and the principal's "PTM slips" waiting for the admin,
+   which the race's skill-5 to skill-8 change, go back on, stop and answer;
+   and twelve weeks of Sunita Teacher Test (teacher2, 8-A) opening Rahat
+   each school day and marking 8-A's register with it on five days in six,
+   with the habits nightly job run over them, so Rahat offers her that job
+   as a skill ("on 16 of the last 20 days you used Rahat"). She is nobody in
+   the task bank, so the offer changes none of the race's questions.
+   `supabase/seed.integration.test.ts` replays the seed after the
+   migrations, which nothing else in CI did, and keeps the bank's skill
+   names in step with it. NextGen's own demo month (`npm run habits:demo`)
+   holds visits only so far; its Rahat jobs come with the filming.
 23. **The task bank and the race** (the gate above; paid, with the owner's
     budget line and a full report).
 24. **The OpenAI adapter**, the backup the race picks.
