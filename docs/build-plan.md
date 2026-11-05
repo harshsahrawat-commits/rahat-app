@@ -12,7 +12,7 @@ after a fresh read of the five capability plans against `main` at `6340e86`.
 It puts together:
 
 1. [Memory](memory.md): persistent, dated memory for every person (built).
-2. [The Rahat bar](agent-plan.md): each person asks Rahat in ordinary words
+2. [The Rahat bar](rahat-bar.md): each person asks Rahat in ordinary words
    (planned as "an agent for every user").
 3. [Requests](communication-plan.md): one person's Rahat carrying a message to
    another's (planned as "agents talking to each other").
@@ -230,7 +230,7 @@ builds, with what changed on 25 October.
   migrations, with who-may-read rules for each kind of viewer) comes at step 6
   or later, after habits and the Rahat bar.
 
-**2. The Rahat bar** ([plan](agent-plan.md); about twenty-five pull requests and three migrations, since 4 November 2026)
+**2. The Rahat bar** ([as built](rahat-bar.md); the task bank and the race in [its plan](agent-plan.md); about twenty-five pull requests and six migrations, since 4 November 2026)
 
 - Back end: chats, kept 30 days; runs and steps with the 30-minute rewind and
   the cost of every question; proposals, which are cards on the one waiting

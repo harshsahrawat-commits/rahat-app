@@ -19,8 +19,8 @@ things before fixing the agents' memory arrangement: what the industry does
 about an agent's memory, what "self-improvement" should mean, and what
 "proactive" should mean inside a school. This document is that research and
 the decisions it led to. **Nothing here is built.** The full capability 2
-specification (the Rahat bar, the tools, the log of what Rahat did) is the
-[agent plan](agent-plan.md), and the [build plan](build-plan.md) puts it
+specification (the Rahat bar, the tools, the log of what Rahat did) is described in
+[the Rahat bar](rahat-bar.md), and the [build plan](build-plan.md) puts it
 together with the memory plan and the other three (#325).
 
 Decisions taken before this research, which it respects and does not reopen:
