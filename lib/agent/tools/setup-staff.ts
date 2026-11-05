@@ -24,6 +24,7 @@ import { z } from "zod";
 import { readAllStaff } from "@/app/[school]/admin/staff/read";
 import { EMAIL_REGEX } from "@/lib/contact";
 import { formatDate } from "@/lib/dates";
+import { cleanName } from "@/lib/school/validate";
 import { readData } from "@/lib/supabase/read-guard";
 import { listed } from "../changes/setup-lists";
 import {
@@ -96,7 +97,10 @@ export const REAL_SETUP_STAFF_READS: SetupStaffReads = {
 
 /** More than a list in a chat can hold: past this, the read gives a count and asks for a name. */
 const MOST_LISTED = 150;
-const DATE = z.iso.date().nullable();
+/** A day, "none" to clear it, or null to leave it as it is. */
+const DAY = z.union([z.iso.date(), z.literal("none")]).nullable();
+/** The day asked for: "none" clears it, null keeps what there is. */
+const dayAsked = (asked: string | null, now: string | null) => (asked === "none" ? null : (asked ?? now));
 const PERSON = z.string().trim().min(1).max(80);
 const TITLE = z.string().trim().min(1).max(40);
 
@@ -167,7 +171,7 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
     does: "draft",
     description: [
       "Proposes, as a card, one of the Staff page's steps: add a member of staff (name, kind of account, the email their sign-in uses unless their kind has no sign-in, and their post title and joining day if given), change a person's name, kind of account, post title, joining day or leaving day (the day they left; after it they can no longer sign in), sign a person out of every device, or remove a person added by mistake.",
-      'person is the existing person\'s full name, for edit, sign_out and remove. kind and postTitle are the school\'s own names for them; postTitle "none" takes a title away. For edit, give only what changes. Approving an add creates their sign-in and emails them, so it can\'t be undone; signing out and removing can\'t be undone either; a change can. Only for the school\'s admin.',
+      'person is the existing person\'s full name, for edit, sign_out and remove. kind and postTitle are the school\'s own names for them; postTitle "none" takes a title away, and joinedOn or leftOn "none" clears that day (leftOn "none" for someone who has come back). For edit, give only what changes; null leaves a detail as it is. Approving an add creates their sign-in and emails them, so it can\'t be undone; signing out and removing can\'t be undone either; a change can. Only for the school\'s admin.',
     ].join(" "),
     input: z.object({
       do: z.enum(["add", "edit", "sign_out", "remove"]),
@@ -176,8 +180,8 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
       email: z.string().trim().min(3).max(254).nullable(),
       kind: z.string().trim().min(1).max(40).nullable(),
       postTitle: TITLE.nullable(),
-      joinedOn: DATE.describe("YYYY-MM-DD, or null"),
-      leftOn: DATE.describe("YYYY-MM-DD, or null"),
+      joinedOn: DAY.describe('YYYY-MM-DD, "none" to clear it, or null'),
+      leftOn: DAY.describe('YYYY-MM-DD, "none" to clear it, or null'),
     }),
     async run(a) {
       const no = notTheAdmin(ctx);
@@ -212,7 +216,7 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
           if (t?.archived) return not(`${t.name} is no longer used: use it again first, or choose another.`, "Title not used");
           title = t;
         }
-        const p = StaffAdd.safeParse({ name: a.name, email, kindId: k.id, kind: k.name, noSignIn: k.noSignIn, designationId: title?.id ?? null, designation: title?.name ?? null, joinedOn: a.joinedOn });
+        const p = StaffAdd.safeParse({ name: cleanName(a.name), email, kindId: k.id, kind: k.name, noSignIn: k.noSignIn, designationId: title?.id ?? null, designation: title?.name ?? null, joinedOn: dayAsked(a.joinedOn, null) });
         if (!p.success) return not("This person could not be put on a card.", "Nothing to propose");
         return card(ADD_STAFF_TOOL, SETUP_STAFF_TITLES.addStaff(p.data.name), p.data, !k.noSignIn, `add ${p.data.name}`);
       }
@@ -245,13 +249,13 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
         const p = StaffEdit.safeParse({
           staffId: who.id,
           before,
-          name: a.name ?? who.name,
+          name: a.name ? cleanName(a.name) : who.name,
           kindId: k.id,
           kind: k.name,
           designationId,
           designation: titleName(titles, designationId),
-          joinedOn: a.joinedOn ?? who.joinedOn,
-          leftOn: a.leftOn ?? who.leftOn,
+          joinedOn: dayAsked(a.joinedOn, who.joinedOn),
+          leftOn: dayAsked(a.leftOn, who.leftOn),
         });
         if (!p.success) return not(`That leaves ${who.name} as they are, or leaving before they joined.`, "Nothing to change");
         return card(EDIT_STAFF_TOOL, SETUP_STAFF_TITLES.editStaff(who.name), p.data, false, `change ${who.name}`);
@@ -282,7 +286,7 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
         if (!a.name) return not("Ask the admin for the post title.", "Which title?");
         const twin = named(titles, a.name);
         if (twin) return not(`The school already has the post title ${twin.name}${twin.archived ? ", no longer used: use it again instead" : ""}.`, "Already there");
-        const p = TitleAdd.safeParse({ name: a.name });
+        const p = TitleAdd.safeParse({ name: cleanName(a.name) });
         if (!p.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(ADD_TITLE_TOOL, SETUP_STAFF_TITLES.addTitle(p.data.name), p.data, false, `add ${p.data.name}`);
       }
@@ -293,7 +297,7 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
         if (!a.name) return not(`Ask the admin what ${t.name} is called now.`, "New name?");
         const twin = titles.find((x) => x.id !== t.id && squash(x.name) === squash(a.name!));
         if (twin) return not(`The school already has the post title ${twin.name}.`, "Already there");
-        const p = TitleRename.safeParse({ designationId: t.id, before: t.name, name: a.name });
+        const p = TitleRename.safeParse({ designationId: t.id, before: t.name, name: cleanName(a.name) });
         if (!p.success) return not(`That leaves ${t.name} as it is.`, "Nothing to change");
         return card(RENAME_TITLE_TOOL, SETUP_STAFF_TITLES.renameTitle(t.name), p.data, false, `rename ${t.name}`);
       }

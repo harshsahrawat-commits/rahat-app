@@ -14,6 +14,8 @@
  *   back.
  * - A card is carried out only on what it showed: a person or a post title
  *   someone changed since the card was made is refused.
+ * - Names are kept as the page saves them (cleanName: trimmed, inner spaces
+ *   folded to one), so an Undo compares like with like.
  *
  * The actions and the reads are handed in, so the tests run without a database.
  */
@@ -29,6 +31,7 @@ import type {
   signOutEverywhere,
   updateStaffMember,
 } from "@/app/actions/setup-staff";
+import { cleanName } from "@/lib/school/validate";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
@@ -86,14 +89,17 @@ export const SETUP_STAFF_WORDS = {
   signedOut: "Signing out can't be undone: they sign in again with a new six-digit code.",
 } as const;
 
-/** A person's details as the card keeps them, for comparing with how they are now. */
+/** A person's details as the page saves them, for comparing with how they are now. */
 const saved = (d: { name: string; kindId: string; designationId: string | null; joinedOn: string | null; leftOn: string | null }): StaffNow => ({
-  name: d.name,
+  name: cleanName(d.name),
   kindId: d.kindId,
   designationId: d.designationId,
   joinedOn: d.joinedOn,
   leftOn: d.leftOn,
 });
+
+/** The post title as the card showed it: same name, used or not as it said. */
+const sameTitle = (t: { name: string; archived: boolean } | null, name: string, archived: boolean) => t !== null && t.name === name && t.archived === archived;
 
 /** An undo the page's own action refused: "changed since" unless it was the sign-in or the database. */
 const undoRefused = (error: string) => (REAL_TROUBLE.includes(error) ? { ok: false as const, words: error } : { ok: true as const, outcome: "changed_since" as const });
@@ -158,7 +164,7 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
     add_post_title: runtime(
       TitleAdd,
       "That post title is not right.",
-      async (t, ctx) => ({ done: await actions.addDesignation(ctx.slug, t.name), before: null, after: (id) => ({ designationId: id ?? null, name: t.name }) }),
+      async (t, ctx) => ({ done: await actions.addDesignation(ctx.slug, t.name), before: null, after: (id) => ({ designationId: id ?? null, name: cleanName(t.name) }) }),
       SETUP_STAFF_SUMMARIES.addTitle,
       async (c, ctx) => {
         const id = str(c.undoWith?.designationId);
@@ -173,7 +179,7 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
     rename_post_title: runtime(
       TitleRename,
       "That post title is not right.",
-      async (t, ctx) => ({ done: await actions.renameDesignation(ctx.slug, t.designationId, t.name), before: { name: t.before }, after: () => ({ designationId: t.designationId, now: t.name, before: t.before }) }),
+      async (t, ctx) => ({ done: await actions.renameDesignation(ctx.slug, t.designationId, t.name), before: { name: t.before }, after: () => ({ designationId: t.designationId, now: cleanName(t.name), before: t.before }) }),
       SETUP_STAFF_SUMMARIES.renameTitle,
       async (c, ctx) => {
         const id = str(c.undoWith?.designationId);
@@ -189,31 +195,31 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
     stop_post_title: runtime(
       TitleRef,
       "That is not one of the school's post titles.",
-      async (t, ctx) => ({ done: await actions.archiveDesignation(ctx.slug, t.designationId), before: { used: true }, after: () => ({ designationId: t.designationId, used: false }) }),
+      async (t, ctx) => ({ done: await actions.archiveDesignation(ctx.slug, t.designationId), before: { used: true }, after: () => ({ designationId: t.designationId, name: t.name, used: false }) }),
       SETUP_STAFF_SUMMARIES.stopTitle,
       async (c, ctx) => {
         const id = str(c.undoWith?.designationId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        if ((await now.title(ctx.db, id))?.archived !== true) return { ok: true, outcome: "changed_since" };
+        if (!sameTitle(await now.title(ctx.db, id), str(c.undoWith?.name) ?? "", true)) return { ok: true, outcome: "changed_since" };
         const back = await actions.restoreDesignation(ctx.slug, id);
         return back.ok ? { ok: true, outcome: "undone" } : undoRefused(back.error);
       },
-      async (t, ctx) => (await now.title(ctx.db, t.designationId))?.archived === false,
+      async (t, ctx) => sameTitle(await now.title(ctx.db, t.designationId), t.name, false),
     ),
 
     restore_post_title: runtime(
       TitleRef,
       "That is not one of the school's post titles.",
-      async (t, ctx) => ({ done: await actions.restoreDesignation(ctx.slug, t.designationId), before: { used: false }, after: () => ({ designationId: t.designationId, used: true }) }),
+      async (t, ctx) => ({ done: await actions.restoreDesignation(ctx.slug, t.designationId), before: { used: false }, after: () => ({ designationId: t.designationId, name: t.name, used: true }) }),
       SETUP_STAFF_SUMMARIES.restoreTitle,
       async (c, ctx) => {
         const id = str(c.undoWith?.designationId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        if ((await now.title(ctx.db, id))?.archived !== false) return { ok: true, outcome: "changed_since" };
+        if (!sameTitle(await now.title(ctx.db, id), str(c.undoWith?.name) ?? "", false)) return { ok: true, outcome: "changed_since" };
         const back = await actions.archiveDesignation(ctx.slug, id);
         return back.ok ? { ok: true, outcome: "undone" } : undoRefused(back.error);
       },
-      async (t, ctx) => (await now.title(ctx.db, t.designationId))?.archived === true,
+      async (t, ctx) => sameTitle(await now.title(ctx.db, t.designationId), t.name, true),
     ),
 
     remove_post_title: runtime(
@@ -222,6 +228,7 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
       async (t, ctx) => ({ done: await actions.removeDesignation(ctx.slug, t.designationId), before: { name: t.name }, after: () => ({ designationId: t.designationId, removed: true }) }),
       SETUP_STAFF_SUMMARIES.removeTitle,
       noUndo,
+      async (t, ctx) => (await now.title(ctx.db, t.designationId))?.name === t.name,
     ),
   };
 }

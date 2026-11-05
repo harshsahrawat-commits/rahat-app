@@ -92,6 +92,11 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(await setupStaffRuntimes(actions(), now()).add_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     const held = actions({ removeStaffMember: vi.fn(async () => ({ ok: false as const, error: "They have teaching on record." })) });
     expect(await setupStaffRuntimes(held, asAdded).add_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+
+    // A name typed with extra spaces on the card is saved folded by the page, and Undo still knows them.
+    const spaced = await setupStaffRuntimes(actions(), asAdded).add_staff_member!.carryOut({ ...DRIVER, name: " Mohan  Lal " }, CTX);
+    const spacedWith = spaced.ok ? spaced.undoWith : null;
+    expect(await setupStaffRuntimes(actions(), asAdded).add_staff_member!.undo({ after: spacedWith, undoWith: spacedWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
   });
 
   it("changes a person only as the card showed them, and back unless changed again", async () => {
@@ -154,5 +159,24 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(a.restoreDesignation).toHaveBeenCalledWith("dev-school", uid(41));
     expect(await setupStaffRuntimes(a, asBefore).stop_post_title!.undo({ after: stopWith, undoWith: stopWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     expect(await setupStaffRuntimes(a, asBefore).restore_post_title!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+
+    // Renamed since the card was made: stop, use again and remove are refused, and nothing is written.
+    const b = actions();
+    const renamedSince = now({ title: vi.fn(async () => ({ name: "Librarian", archived: false })) });
+    const renamedStopped = now({ title: vi.fn(async () => ({ name: "Librarian", archived: true })) });
+    expect(await setupStaffRuntimes(b, renamedSince).stop_post_title!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(await setupStaffRuntimes(b, renamedStopped).restore_post_title!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(await setupStaffRuntimes(b, renamedSince).remove_post_title!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(b.archiveDesignation).not.toHaveBeenCalled();
+    expect(b.restoreDesignation).not.toHaveBeenCalled();
+    expect(b.removeDesignation).not.toHaveBeenCalled();
+    // Renamed after it was stopped: Undo leaves it as it is.
+    expect(await setupStaffRuntimes(b, renamedStopped).stop_post_title!.undo({ after: stopWith, undoWith: stopWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+
+    // A title typed with extra spaces is saved folded by the page, and Undo still finds it.
+    const c = actions();
+    const spaced = await setupStaffRuntimes(c, now()).add_post_title!.carryOut({ name: "Lab  assistant" }, CTX);
+    const spacedWith = spaced.ok ? spaced.undoWith : null;
+    expect(await setupStaffRuntimes(c, now()).add_post_title!.undo({ after: spacedWith, undoWith: spacedWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
   });
 });

@@ -108,6 +108,14 @@ describe("Rahat's School set-up for staff and post titles", () => {
     expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", kind: "Driver" })).line).toBe("Sign-in differs");
     expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", kind: "Office", postTitle: "none" })).card).toMatchObject({ proposal: { kind: "Office", designationId: null } });
     expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", leftOn: "2020-01-01" })).line).toBe("Nothing to change");
+    // "none" clears a day; null leaves it as it is.
+    const left: SetupPerson[] = [{ ...STAFF[0], leftOn: "2026-03-31" }, STAFF[1]];
+    const back = await run(asAdmin(reads({ staff: vi.fn(async () => left) })), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", leftOn: "none" });
+    expect(back.card).toMatchObject({ proposal: { leftOn: null, joinedOn: "2023-04-01", before: { leftOn: "2026-03-31" } } });
+    expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", joinedOn: "none" })).card).toMatchObject({ proposal: { joinedOn: null, leftOn: null } });
+    expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", leftOn: "none" })).line).toBe("Nothing to change");
+    // A name with extra spaces is put on the card as the page saves it.
+    expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", name: "Tarun  Teacher Test", leftOn: "2027-03-31" })).card).toMatchObject({ proposal: { name: "Tarun Teacher Test" } });
   });
 
   it("signs out or removes a person, with no Undo", async () => {
@@ -120,6 +128,7 @@ describe("Rahat's School set-up for staff and post titles", () => {
   it("proposes each step on the post titles", async () => {
     expect((await run(asAdmin(), "change_post_title", { ...TITLE, name: "Lab assistant" })).card).toMatchObject({ tool: "add_post_title", proposal: { name: "Lab assistant" } });
     expect((await run(asAdmin(), "change_post_title", { ...TITLE, name: "clerk" })).line).toBe("Already there");
+    expect((await run(asAdmin(), "change_post_title", { ...TITLE, name: " Lab  assistant " })).card).toMatchObject({ proposal: { name: "Lab assistant" } });
     expect((await run(asAdmin(), "change_post_title", { ...TITLE, do: "rename", title: "PGT", name: "PGT (Senior)" })).card).toMatchObject({ tool: "rename_post_title", proposal: { before: "PGT", name: "PGT (Senior)" } });
     expect((await run(asAdmin(), "change_post_title", { ...TITLE, do: "rename", title: "PGT", name: "librarian" })).line).toBe("Already there");
     expect((await run(asAdmin(), "change_post_title", { ...TITLE, do: "stop", title: "Librarian" })).card).toMatchObject({ tool: "stop_post_title", cannotUndo: false });
