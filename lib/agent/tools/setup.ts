@@ -122,22 +122,25 @@ export const REAL_SETUP_READS: SetupReads = {
 
 export const SETUP_REFUSAL = { notAdmin: { notForThisPerson: "School set-up is the school's admin's work. This person is not the admin, so ask the admin." } } as const;
 
-const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+export const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 const dates = (a: string, b: string) => `${formatDate(a)} to ${formatDate(b)}`;
-const not = (words: string, line: string): ToolOutcome => ({ output: { notProposed: words }, line });
+export const not = (words: string, line: string): ToolOutcome => ({ output: { notProposed: words }, line });
 
-const SESSION = z.string().trim().min(1).max(40);
+export const SESSION = z.string().trim().min(1).max(40);
+
+/** The session the admin named, else the current one. */
+export function sessionNamed(all: readonly SetupSession[], asked: string | null): SetupSession | ToolOutcome {
+  const found = asked ? all.find((s) => squash(s.name) === squash(asked)) : all.find((s) => s.current);
+  if (found) return found;
+  return asked ? { output: { notFound: `No session called "${asked}".`, sessions: all.map((s) => s.name) }, line: "No such session" } : { output: { none: "The school has no current session yet." }, line: "No session" };
+}
 const DATE = z.iso.date().nullable();
 
-export function setupTools(ctx: StaffToolContext, reads: SetupReads = REAL_SETUP_READS): AnyRahatTool[] {
-  const refused = () => (ctx.who.admin ? null : { output: SETUP_REFUSAL.notAdmin, line: "Not this person's work" });
+/** School set-up is the admin's: anyone else is told so, with no card. */
+export const notTheAdmin = (ctx: StaffToolContext): ToolOutcome | null => (ctx.who.admin ? null : { output: SETUP_REFUSAL.notAdmin, line: "Not this person's work" });
 
-  /** The session the admin named, else the current one. */
-  function sessionNamed(all: readonly SetupSession[], asked: string | null): SetupSession | ToolOutcome {
-    const found = asked ? all.find((s) => squash(s.name) === squash(asked)) : all.find((s) => s.current);
-    if (found) return found;
-    return asked ? { output: { notFound: `No session called "${asked}".`, sessions: all.map((s) => s.name) }, line: "No such session" } : { output: { none: "The school has no current session yet." }, line: "No session" };
-  }
+export function setupTools(ctx: StaffToolContext, reads: SetupReads = REAL_SETUP_READS): AnyRahatTool[] {
+  const refused = () => notTheAdmin(ctx);
 
   /** Sections of a session with their labels, as findSection matches them. */
   function labelled(classes: readonly SetupClass[], sections: readonly SetupSection[]) {
@@ -417,6 +420,6 @@ export function setupTools(ctx: StaffToolContext, reads: SetupReads = REAL_SETUP
 }
 
 /** A card waiting for the admin. */
-function card(tool: string, title: string, proposal: Record<string, unknown>, cannotUndo: boolean, what: string): ToolOutcome {
+export function card(tool: string, title: string, proposal: Record<string, unknown>, cannotUndo: boolean, what: string): ToolOutcome {
   return { output: { waiting: CARD_WAITING, card: title }, line: `Card waiting: ${what}`, card: { tool, title, proposal, cannotUndo } };
 }
