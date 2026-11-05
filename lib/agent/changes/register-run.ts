@@ -59,11 +59,13 @@ const REAL: RegisterActions = { mark: markAttendance, takeBack: takeBackAttendan
 /** One mark Rahat made, as its change step keeps it for Undo. */
 type Made = { studentId: string; name: string; markId: string; status: AttendanceStatus; markedAt: string; notes: string | null; was: AttendanceStatus | null };
 
+// The words a person reads speak of attendance, never of "marks", which in a
+// school are a test's (lib/agent/briefing.ts says the same to Rahat).
 const WORDS = {
-  nothing: "The register already shows these marks, so nothing was changed.",
+  nothing: "The register already shows this attendance, so nothing was changed.",
   refused: (name: string, why: string) => `Rahat couldn't mark ${name}: ${why}`,
-  partial: "Some marks were made before that and could not be put back. Check the register.",
-  lost: "Rahat can't find the marks it made.",
+  partial: "Some children were marked before that and could not be put back. Check the register.",
+  lost: "Rahat can't find the attendance it marked.",
 } as const;
 
 function made(v: unknown): Made[] | null {

@@ -347,7 +347,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       if (from === to) {
         const mark = days[0]?.status ?? null;
         return {
-          output: { child: c.name, date: dayInWords(from), mark: statusLabel(mark), ...(mark === null ? { note: "Not marked: a holiday, a day not reached yet, or one the teacher has not marked." } : {}), onTheirPage: ON_PAGE.register(c.name) },
+          output: { child: c.name, date: dayInWords(from), attendance: statusLabel(mark), ...(mark === null ? { note: "Not marked: a holiday, a day not reached yet, or one the teacher has not marked." } : {}), onTheirPage: ON_PAGE.register(c.name) },
           line: `${c.name} on ${from}: ${statusLabel(mark)}`,
           links: [BUTTON.register(c)],
         };
@@ -364,7 +364,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           absent: count("absent"),
           approvedLeave: count("approved_leave"),
           medicalLeave: count("medical_leave"),
-          daysAway: away.slice(0, DAYS_AWAY_SHOWN).map((d) => ({ date: dayInWords(d.day), mark: statusLabel(d.status) })),
+          daysAway: away.slice(0, DAYS_AWAY_SHOWN).map((d) => ({ date: dayInWords(d.day), attendance: statusLabel(d.status) })),
           ...(away.length > DAYS_AWAY_SHOWN ? { note: `Only the first ${DAYS_AWAY_SHOWN} days away are listed.` } : {}),
           onTheirPage: ON_PAGE.register(c.name),
         },

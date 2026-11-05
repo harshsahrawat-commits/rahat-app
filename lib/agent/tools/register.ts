@@ -2,7 +2,7 @@
  * The register, for every member of staff (the Rahat bar, pull request 9;
  * the attendance register, docs/school-architecture.md, part 9): reading a
  * Section's attendance over a day or a stretch of days, the whole school's
- * on one day Section by Section, and proposing marks as a card.
+ * on one day Section by Section, and proposing a day's attendance as a card.
  *
  * "Who in 3-A was absent more than twice in October?" reads 3-A's October;
  * "How many children are absent today, Section by Section?" reads the
@@ -185,7 +185,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
     name: "section_attendance",
     does: "read",
     description:
-      "One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: each child's mark, or that they are not marked yet, with the day's totals. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken. Give a child (name, roll number or admission number) to read that child only.",
+      "One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: whether each child is present, absent or on leave, or not marked yet, with the day's totals. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken. Give a child (name, roll number or admission number) to read that child only.",
     input: z.object({
       section: z.string().trim().min(1).max(40).describe('The Section\'s label as the school writes it, such as "4-A"'),
       from: z.iso.date().describe("The first day, YYYY-MM-DD"),
@@ -219,7 +219,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
             section: label,
             day: from,
             totals: { present: counts.present, absent: counts.absent, onLeave: counts.onLeave, notMarkedYet: counts.notMarked, children: counts.total },
-            children: roster.map((c) => ({ name: c.name, rollNo: c.rollNo, mark: statusOf.has(c.id) ? STATUS_WORDS[statusOf.get(c.id)!] : "Not marked yet" })),
+            children: roster.map((c) => ({ name: c.name, rollNo: c.rollNo, attendance: statusOf.has(c.id) ? STATUS_WORDS[statusOf.get(c.id)!] : "Not marked yet" })),
           },
           line: `${label} on ${from}: ${counts.absent} absent, ${counts.notMarked} not marked`,
         };
@@ -280,28 +280,31 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
     },
   };
 
-  type MarkAsk = { section: string; day: string; marks: { child: string; status: AttendanceStatus }[] };
+  type MarkAsk = { section: string; day: string; children: { child: string; status: AttendanceStatus }[] };
   const Status = z.enum(ATTENDANCE_STATUSES);
 
   const markRegister: RahatTool<MarkAsk> = {
     name: REGISTER_TOOL,
     does: "draft",
     description:
-      "Proposes marks in one Section's attendance register for one day, as a card: each child the person named and their mark (present, absent, approved_leave or medical_leave). Name each child as the person did: name, first name, roll number or admission number. Every child is named: the school's rule is that a teacher calls each child's name, so there is no marking a whole Section or \"everyone else\" at once; say so when asked. Only today and the six days before it can be marked. It writes nothing: the person sees the marks on a card and presses Approve, Edit or Decline. When it answers that a name matches more than one child, or none, ask the person which child they mean.",
+      "Proposes one day's attendance in one Section's register, as a card: each child the person named and whether they are present, absent, approved_leave or medical_leave. Name each child as the person did: name, first name, roll number or admission number. Every child is named: the school's rule is that a teacher calls each child's name, so there is no marking a whole Section or \"everyone else\" at once; say so when asked. Only today and the six days before it can be marked. It writes nothing: the person sees the register on a card and presses Approve, Edit or Decline. When it answers that a name matches more than one child, or none, ask the person which child they mean. Speak of this as the register or attendance, never as marks, which are a test's.",
+    // The model takes its words from here: told of "marks", it called a
+    // day's attendance "the marks for 8-A" in the browser check of 5 November
+    // 2026, though a school's marks are a test's. So the field is "children".
     input: z.object({
       section: z.string().trim().min(1).max(40).describe('The Section\'s label as the school writes it, such as "4-A"'),
       day: z.iso.date().describe("The day, YYYY-MM-DD"),
-      marks: z
+      children: z
         .array(z.object({ child: z.string().trim().min(1).max(80).describe("The child as the person named them"), status: Status }))
         .max(REGISTER_MAX)
-        .describe("Each child the person named and the mark each gets"),
+        .describe("Each child the person named, and whether they are present, absent or on leave"),
     }),
-    async run({ section, day, marks }) {
+    async run({ section, day, children }) {
       if (day > ctx.today) return { output: { notProposed: `Attendance is taken on the day; ${day} has not come yet (today is ${ctx.today}).` }, line: "A day still to come" };
       if (!isChangeable(day, ctx.today)) {
         return { output: { notProposed: `Only today and the six days before it can be marked (from ${addDays(ctx.today, -6)}). Older days can't be changed.` }, line: "The day is locked" };
       }
-      if (marks.length === 0) return { output: { notProposed: "Name each child and their mark: a teacher calls each child's name, so no Section is marked all at once." }, line: "Nothing to propose" };
+      if (children.length === 0) return { output: { notProposed: "Name each child and whether they are present, absent or on leave: a teacher calls each child's name, so no Section is marked all at once." }, line: "Nothing to propose" };
       const sections = await ctx.sections();
       const found = findSection(sections, section);
       if (!found) return noSuchSection(sections, section);
@@ -313,7 +316,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const roster = await reads.roster(ctx, found.id, day, day);
       const unclear: { asked: string; children?: string[] }[] = [];
       const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
-      for (const m of marks) {
+      for (const m of children) {
         const hit = matchChild(roster, m.child);
         if ("found" in hit) asked.set(hit.found.id, { child: hit.found, status: m.status });
         else unclear.push("several" in hit ? { asked: m.child, children: hit.several.map(named) } : { asked: m.child });
@@ -337,13 +340,13 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       };
       const alreadyWords = already.map((a) => `${a.child.name}: ${STATUS_WORDS[a.status]}`);
       if (proposal.marks.length === 0) {
-        return { output: { notProposed: "The register already shows these marks, so there is nothing to change.", already: alreadyWords }, line: "Already marked" };
+        return { output: { notProposed: "The register already shows this attendance, so there is nothing to change.", already: alreadyWords }, line: "Already marked" };
       }
       const checked = RegisterMarks.safeParse(proposal);
-      if (!checked.success) return { output: { notProposed: "These marks could not be put on a card." }, line: "Nothing to propose" };
+      if (!checked.success) return { output: { notProposed: "This attendance could not be put on a card." }, line: "Nothing to propose" };
       return {
-        output: { waiting: CARD_WAITING, marks: proposal.marks.length, ...(alreadyWords.length > 0 ? { alreadyMarkedSo: alreadyWords } : {}) },
-        line: `Card waiting: ${proposal.marks.length} ${proposal.marks.length === 1 ? "mark" : "marks"} in ${found.label}`,
+        output: { waiting: CARD_WAITING, children: proposal.marks.length, ...(alreadyWords.length > 0 ? { alreadyMarkedSo: alreadyWords } : {}) },
+        line: `Card waiting: ${proposal.marks.length} ${proposal.marks.length === 1 ? "child" : "children"} in ${found.label}`,
         card: { tool: REGISTER_TOOL, title: registerTitle(found.label), proposal: checked.data, cannotUndo: false },
       };
     },
