@@ -34,7 +34,10 @@
  *   - the changes Rahat proposed to the person in a chat that still wait
  *     for Approve, tagged "From Rahat", until they are decided anywhere or
  *     expire (lib/waiting/rahat-card-items.ts, read in
- *     lib/agent/chat-read.ts; the Rahat bar, pull request 8b).
+ *     lib/agent/chat-read.ts; the Rahat bar, pull request 8b);
+ *   - for the admin, the skills a member of staff proposed for the whole
+ *     school, until the admin answers (lib/waiting/skill-items.ts; the
+ *     Rahat bar, pull request 20).
  * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
@@ -82,6 +85,7 @@ import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
 import { cardsSentBackItem, cardsToIssueItem } from "@/lib/waiting/report-card-items";
 import { rahatCardItem } from "@/lib/waiting/rahat-card-items";
+import { schoolSkillItem } from "@/lib/waiting/skill-items";
 import { readWaitingCards } from "@/lib/agent/chat-read";
 import { schoolWords } from "./admin/school-words";
 import { schoolCalendars } from "./calendar-reads";
@@ -107,10 +111,11 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, guesses] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, guesses] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
+    isAdminRole(actor.role) ? skillsToAnswer(actor, slug) : [],
     staffNotices(slug),
     readTestsToMark(actor, today),
     promiseItems(actor, slug),
@@ -133,7 +138,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     ...cardsBack.map((c) => cardsSentBackItem(slug, c)),
   ];
   const fromRahat = rahatCards.map((c) => rahatCardItem(slug, c));
-  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat], calendars);
+  const items = inSchoolDays([...registers, ...admissions, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat], calendars);
   return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
 
@@ -158,6 +163,30 @@ async function promiseItems(actor: StaffActor, slug: string): Promise<WaitingIte
         .not("due_on", "is", null),
     ) ?? [];
   return rows.map((r) => promiseItem(slug, r as OpenPromise));
+}
+
+/**
+ * For the admin, the skills a member of staff proposed for the whole school
+ * that wait for their answer, with who proposed each. Only the admin reads a
+ * school's waiting skills (rahat_skills_read, migration 20261104120000).
+ */
+async function skillsToAnswer(actor: StaffActor, slug: string): Promise<WaitingItem[]> {
+  const rows =
+    readData(
+      await actor.supabase
+        .from("rahat_skills")
+        .select("id, name, created_at, proposed_by")
+        .eq("school_id", actor.schoolId)
+        .eq("side", "staff")
+        .eq("scope", "school")
+        .eq("status", "waiting"),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const people = [...new Set(rows.map((r) => r.proposed_by).filter((p): p is string => p !== null))];
+  const names =
+    people.length > 0 ? (readData(await actor.supabase.from("staff").select("user_id, full_name").eq("school_id", actor.schoolId).in("user_id", people)) ?? []) : [];
+  const nameOf = new Map(names.flatMap((n) => (n.user_id && n.full_name ? [[n.user_id, n.full_name] as const] : [])));
+  return rows.map((r) => schoolSkillItem(slug, { id: r.id, name: r.name, createdAt: r.created_at, proposedBy: r.proposed_by ? (nameOf.get(r.proposed_by) ?? null) : null }));
 }
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */

@@ -164,7 +164,7 @@ function taps(over: Partial<SkillTaps> = {}) {
   return {
     current: vi.fn(async () => ({ status: "active", currentVersion: 2 })),
     newVersion: vi.fn(async () => ({ ok: true as const, value: 3 })),
-    useVersion: vi.fn(async () => ({ ok: true as const, value: null })),
+    goBack: vi.fn(async () => ({ ok: true as const, value: null })),
     stop: vi.fn(async () => ({ ok: true as const, value: null })),
     answer: vi.fn(async () => ({ ok: true as const, value: null })),
     ...over,
@@ -217,7 +217,7 @@ describe("changing a skill's steps", () => {
 
     const back = taps({ current: vi.fn(async () => ({ status: "active", currentVersion: 3 })) });
     expect(await changeSkillRuntime(back).undo({ after: { version: 3 }, undoWith: { skillId: SKILL, useVersion: 2 } }, ctx)).toEqual({ ok: true, outcome: "undone" });
-    expect(back.useVersion).toHaveBeenCalledWith(ctx.db, SKILL, 2);
+    expect(back.goBack).toHaveBeenCalledWith(ctx.db, SKILL, 2);
   });
 
   it("refuses a card on a skill that moved on since, or was stopped, with nothing done", async () => {
@@ -241,7 +241,7 @@ describe("changing a skill's steps", () => {
     for (const now of [{ status: "active", currentVersion: 4 }, { status: "stopped", currentVersion: 3 }, null]) {
       const t = taps({ current: vi.fn(async () => now) });
       expect(await changeSkillRuntime(t).undo({ after: { version: 3 }, undoWith: { skillId: SKILL, useVersion: 2 } }, ctx)).toEqual({ ok: true, outcome: "changed_since" });
-      expect(t.useVersion).not.toHaveBeenCalled();
+      expect(t.goBack).not.toHaveBeenCalled();
     }
   });
 });
@@ -258,10 +258,10 @@ describe("going back to an older version", () => {
       after: { version: 1 },
       undoWith: { skillId: SKILL, useVersion: 2 },
     });
-    expect(t.useVersion).toHaveBeenCalledWith(ctx.db, SKILL, 1);
+    expect(t.goBack).toHaveBeenCalledWith(ctx.db, SKILL, 1);
     const back = taps({ current: vi.fn(async () => ({ status: "active", currentVersion: 1 })) });
     expect(await goBackRuntime(back).undo({ after: { version: 1 }, undoWith: { skillId: SKILL, useVersion: 2 } }, ctx)).toEqual({ ok: true, outcome: "undone" });
-    expect(back.useVersion).toHaveBeenCalledWith(ctx.db, SKILL, 2);
+    expect(back.goBack).toHaveBeenCalledWith(ctx.db, SKILL, 2);
   });
 
   it("refuses going back to the version in use, or on a skill that moved on", async () => {
