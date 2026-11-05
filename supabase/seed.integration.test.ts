@@ -70,7 +70,7 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     const skills = await db.query<{ name: string; scope: string; owner_user_id: string | null; proposed_by: string; status: string; current_version: number; versions: number[]; uses: number }>(
       `select k.name, k.scope, k.owner_user_id, k.proposed_by, k.status, k.current_version,
               array_agg(v.n order by v.n) as versions,
-              (select count(*)::int from rahat_runs r where r.skill_version_id in (select id from rahat_skill_versions where skill_id = k.id)) as uses
+              (select count(*)::int from rahat_runs r where r.followed_skill and r.skill_version_id in (select id from rahat_skill_versions where skill_id = k.id)) as uses
          from rahat_skills k join rahat_skill_versions v on v.skill_id = k.id
         where k.school_id = $1
         group by k.id order by k.name`,

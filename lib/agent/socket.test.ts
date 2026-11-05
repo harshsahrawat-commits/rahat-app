@@ -330,6 +330,25 @@ describe("Rahat's socket", () => {
       expect(String(model.doStreamCalls[1].prompt[1].content)).not.toContain("This chat uses");
     });
 
+    it("records a run as following its skill only when it did the skill's job, not when it only talked about the skill", async () => {
+      const mySkills = { name: "my_skills", does: "read" as const, description: "The person's skills.", input: z.object({}), run: async () => ({ output: { skills: ["Friday absences"] }, line: "1 skill" }) };
+      // A step of the skill's own job: a use.
+      const used = setup([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav was absent." }], { skills: shelfOf([FRIDAY]) });
+      await used.run({ words: "Friday absences" });
+      expect(used.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: true } });
+      // Only the skill tools (changing it, reading it): stamped, so the chat keeps its skill, but no use.
+      const talked = setup([{ calls: [{ name: "my_skills", input: {} }] }, { text: "It has two steps." }], { skills: shelfOf([FRIDAY]) });
+      await talked.run({ words: "What does my Friday absences skill do?", tools: [mySkills, absences] });
+      expect(talked.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: false } });
+      // Words only, or no skill at all: no use.
+      const words = setup([{ text: "For which Section?" }], { skills: shelfOf([FRIDAY]) });
+      await words.run({ words: "Friday absences" });
+      expect(words.mem.runs[0].end).toMatchObject({ followedSkill: false });
+      const none = setup([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav." }], { skills: shelfOf([FRIDAY]) });
+      await none.run();
+      expect(none.mem.runs[0]).toMatchObject({ skillVersionId: null, end: { followedSkill: false } });
+    });
+
     it("hands a scheduled task's run the version of its skill in use now, as a job, whatever its words name", async () => {
       const newer = { ...FRIDAY, versionId: "version-friday-3", n: 3, steps: "List who in 4-A was absent this week\nDraft a note to each family" };
       const inUse: string[] = [];

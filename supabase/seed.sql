@@ -542,10 +542,11 @@ begin
           E'List who in 4-A was absent twice or more this week, with the days they missed.\nDraft a note to each of their families that names those days.',
           teacher_user, now() - interval '14 days')
   returning id into second_version;
-  -- Said by name on each Friday since, at the version in use that day.
-  insert into public.rahat_runs (school_id, user_id, side, skill_version_id, started_by, routed_by, kind, request_key, outcome, started_at, ended_at)
+  -- Said by name on each Friday since, at the version in use that day, and
+  -- each time doing its job (followed_skill, the uses Your skills counts).
+  insert into public.rahat_runs (school_id, user_id, side, skill_version_id, followed_skill, started_by, routed_by, kind, request_key, outcome, started_at, ended_at)
   select dev_school_id, teacher_user, 'staff',
-         case when f.started < now() - interval '14 days' then first_version else second_version end,
+         case when f.started < now() - interval '14 days' then first_version else second_version end, true,
          'asked', 'fixed', 'job', gen_random_uuid(), 'done', f.started, f.started + interval '1 minute'
   from (
     select (g::date + time '15:00') at time zone 'Asia/Kolkata' as started

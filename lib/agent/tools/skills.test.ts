@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CARD_WAITING } from "../cards";
 import type { SkillOffer } from "../skill-offers";
+import { SKILL_TOOL_NAMES } from "../skills";
 import type { FoundSkill } from "../skills-read";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import type { AnyRahatTool } from "./shape";
@@ -263,5 +264,17 @@ describe("answer_school_skill", () => {
     expect((await tool("answer_school_skill", reads(waiting)).run({ skill: "PTM slips", approve: true }, undefined)).line).toBe("Not the admin");
     const active = await tool("answer_school_skill", reads([found("PTM slips", { scope: "school" })]), ADMIN).run({ skill: "PTM slips", approve: true }, undefined);
     expect(active.output).toEqual({ notProposed: '"PTM slips" is not waiting for an answer: it is in use.' });
+  });
+});
+
+describe("the skill tools' names", () => {
+  it("are the ones a run that only talks about a skill takes, as the database's habits_skill_tools() lists them", async () => {
+    const names = skillsTools(ctx).map((t) => t.name).sort();
+    expect([...SKILL_TOOL_NAMES].sort()).toEqual(names);
+    // The migration that keeps this list in the database (habits_skill_tools()).
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync("supabase/migrations/20261105120000_skills_from_habits.sql", "utf8");
+    const listed = /array\[([^\]]+)\]/.exec(sql.slice(sql.indexOf("function public.habits_skill_tools()")))![1];
+    expect(listed.split(",").map((n) => n.trim().replace(/'/g, "")).sort()).toEqual(names);
   });
 });

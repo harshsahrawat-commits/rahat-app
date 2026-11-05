@@ -4,7 +4,9 @@
  * (rahat_skills_read, migration 20261104120000): their own skills at the
  * school, the school's once approved, and the school's waiting ones for the
  * admin and for whoever proposed one. "Used 6 times" counts the person's own
- * runs that followed one of the skill's versions (rahat_runs_own). "On a
+ * runs that did one of the skill's versions' job (rahat_runs_own,
+ * followed_skill): a question that only changed, stopped or read the skill
+ * is not a use (issue #599). "On a
  * schedule" lists the person's own running scheduled tasks that follow a
  * skill (rahat_scheduled_tasks_own).
  */
@@ -69,7 +71,13 @@ export async function readSkillsPage(db: ServerSupabase, schoolId: string, userI
   const useRows =
     versionIds.length > 0
       ? (readData(
-          await db.from("rahat_runs").select("skill_version_id, started_at").eq("school_id", schoolId).eq("user_id", userId).in("skill_version_id", versionIds),
+          await db
+            .from("rahat_runs")
+            .select("skill_version_id, started_at")
+            .eq("school_id", schoolId)
+            .eq("user_id", userId)
+            .eq("followed_skill", true)
+            .in("skill_version_id", versionIds),
         ) ?? [])
       : [];
   const uses: PageUse[] = useRows.flatMap((u) => (u.skill_version_id ? [{ versionId: u.skill_version_id, startedAt: u.started_at }] : []));

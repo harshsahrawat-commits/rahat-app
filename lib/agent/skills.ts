@@ -24,6 +24,28 @@ export const SKILL_MAX_STEPS = 12;
 /** One step's words at most. */
 export const SKILL_STEP_MAX = 300;
 
+/**
+ * The skill tools themselves (tools/skills.ts): keeping, reading, changing,
+ * going back on, stopping or answering a skill. A run that took only these
+ * talked about a skill rather than doing its job, so it is no use of it
+ * ("Used 3 times" on Your skills, `rahat_runs.followed_skill`); the same list
+ * as the database's habits_skill_tools(), which no routine counts.
+ */
+export const SKILL_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "keep_as_skill",
+  "change_skill",
+  "use_skill_version",
+  "stop_skill",
+  "answer_school_skill",
+  "my_skills",
+  "skill_versions",
+]);
+
+/** Whether a run with a skill did its job: at least one step that is not a skill tool. */
+export function followedSkill(using: { versionId: string } | null, tools: readonly string[]): boolean {
+  return using !== null && tools.some((t) => !SKILL_TOOL_NAMES.has(t));
+}
+
 /** Whose a skill is: the person's own, or the school's (for all staff, once the admin approves it). */
 export type SkillScope = "personal" | "school";
 

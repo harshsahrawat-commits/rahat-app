@@ -71,7 +71,7 @@ import { runLoop, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
 import { firstPick, laterPick, type RouteKind, type Router } from "./router";
 import { offersNote, todaysOffers, type SkillOffer } from "./skill-offers";
-import { namedSkill, skillsNote, type ShelfSkill } from "./skills";
+import { followedSkill, namedSkill, skillsNote, type ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
 import { ownPath, type PageLink } from "./tools/shape";
 
@@ -427,7 +427,17 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     ];
     const endedAt = now();
     await records.addMessage(owner, { chatId, runId, author: "rahat", body: body.slice(0, 20000), parts, at: endedAt });
-    await records.endRun(runId, { outcome, reason, stepCount: steps.length, usage, costUsd: costUsd(model, usage), firstTextAt, endedAt });
+    await records.endRun(runId, {
+      outcome,
+      reason,
+      stepCount: steps.length,
+      usage,
+      costUsd: costUsd(model, usage),
+      firstTextAt,
+      endedAt,
+      // Counted as a use of its skill only when it did the skill's job, not when it only talked about the skill (#599).
+      followedSkill: followedSkill(using, steps.map((s) => s.tool)),
+    });
     await records.touchChat(chatId, endedAt);
   }
   while (cards.length > 0) yield { type: "card", card: cards.shift()! };
