@@ -17,6 +17,7 @@ import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
 import { SETUP_LIST_CHANGES } from "./setup-lists";
 import { SETUP_STAFF_CHANGES } from "./setup-staff";
+import { SETUP_TEACHING_CHANGES } from "./setup-teaching";
 import { answerSkillChange, changeSkillChange, keepSkillChange, stopSkillChange, useVersionChange } from "./skills";
 import type { AnyChangeSpec } from "./spec";
 
@@ -40,6 +41,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   ...SETUP_CHANGES,
   ...SETUP_LIST_CHANGES,
   ...SETUP_STAFF_CHANGES,
+  ...SETUP_TEACHING_CHANGES,
   keepSkillChange,
   changeSkillChange,
   useVersionChange,
