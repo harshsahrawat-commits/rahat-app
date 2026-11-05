@@ -1,0 +1,161 @@
+// The local seed (supabase/seed.sql), replayed onto a fresh database after
+// the real migrations, as `supabase db reset` replays it on the local stack.
+// Nothing else runs the seed in CI, so a migration that breaks it, or a seed
+// line a constraint refuses, shows here first.
+//
+// And the Rahat bar's demo month (the seed's section 9; the Rahat bar plan,
+// step 22): the skills the race's tasks need (lib/agent/task-bank.ts), and
+// the register job Sunita Teacher Test does with Rahat, which the habits
+// engine's nightly count finds and Rahat offers to keep as a skill
+// (migration 20261105120000_skills_from_habits.sql).
+//
+// Runs on a database of its own on the RLS suite's disposable server
+// (scripts/school-import/test-database.ts). Self-skips when
+// RLS_TEST_DATABASE_URL is unset; `npm run test:rls` and the CI job set it.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { registerSummary } from "@/lib/agent/changes/register";
+import { TASK_BANK } from "@/lib/agent/task-bank";
+import type { AttendanceStatus } from "@/lib/attendance/register";
+import { freshDatabase } from "@/scripts/school-import/test-database";
+
+const BASE = process.env.RLS_TEST_DATABASE_URL;
+const dbDescribe = BASE ? describe : describe.skip;
+
+const SCHOOL = "de000000-0000-4000-8000-0000000000a1";
+const PRINCIPAL = "de000000-0000-4000-8000-000000000001";
+const TEACHER = "de000000-0000-4000-8000-000000000002";
+const SUNITA = "de000000-0000-4000-8000-000000000005";
+const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
+const REGISTER_JOB = "mark_register+section_attendance|*";
+
+const SEED = readFileSync(join(process.cwd(), "supabase", "seed.sql"), "utf8");
+
+dbDescribe("the local seed, and the Rahat bar's demo month", () => {
+  let db: pg.Client;
+
+  /** A read as a signed-in member of staff, in a transaction of its own. */
+  const asUser = async <T extends pg.QueryResultRow>(user: string, sql: string, params: unknown[] = []) => {
+    await db.query("begin");
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+      await db.query("set local role authenticated");
+      return (await db.query<T>(sql, params)).rows;
+    } finally {
+      await db.query("rollback");
+    }
+  };
+
+  beforeAll(async () => {
+    const url = await freshDatabase(BASE as string, "rahat_seed_test");
+    db = new pg.Client({ connectionString: url });
+    await db.connect();
+    await db.query(SEED);
+  }, 300_000);
+
+  afterAll(async () => {
+    await db?.end();
+  });
+
+  it("replays once onto a fresh database, and refuses a database that already has a school", async () => {
+    const schools = await db.query<{ slug: string }>("select slug from schools order by slug");
+    expect(schools.rows.map((s) => s.slug)).toEqual(["dev-school", "other-school"]);
+    await expect(db.query(SEED)).rejects.toThrow(/seed\.sql refuses to run/);
+  });
+
+  it("keeps the teacher's Friday absences at version 2, used on the Fridays since, and the principal's PTM slips waiting for the admin", async () => {
+    const skills = await db.query<{ name: string; scope: string; owner_user_id: string | null; proposed_by: string; status: string; current_version: number; versions: number[]; uses: number }>(
+      `select k.name, k.scope, k.owner_user_id, k.proposed_by, k.status, k.current_version,
+              array_agg(v.n order by v.n) as versions,
+              (select count(*)::int from rahat_runs r where r.skill_version_id in (select id from rahat_skill_versions where skill_id = k.id)) as uses
+         from rahat_skills k join rahat_skill_versions v on v.skill_id = k.id
+        where k.school_id = $1
+        group by k.id order by k.name`,
+      [SCHOOL],
+    );
+    expect(skills.rows).toEqual([
+      { name: "Friday absences", scope: "personal", owner_user_id: TEACHER, proposed_by: TEACHER, status: "active", current_version: 2, versions: [1, 2], uses: 4 },
+      { name: "PTM slips", scope: "school", owner_user_id: null, proposed_by: PRINCIPAL, status: "waiting", current_version: 1, versions: [1], uses: 0 },
+    ]);
+    // Each Friday's run used the version in use that day: the first one until it changed two weeks ago.
+    const used = await db.query<{ n: number; older: boolean }>(
+      `select v.n, r.started_at < v2.written_at as older
+         from rahat_runs r join rahat_skill_versions v on v.id = r.skill_version_id
+         join rahat_skill_versions v2 on v2.skill_id = v.skill_id and v2.n = 2
+        order by r.started_at`,
+    );
+    for (const u of used.rows) expect(u.n).toBe(u.older ? 1 : 2);
+  });
+
+  it("holds the skills the race changes, goes back on, stops and answers, and none of the names it asks Rahat to keep", async () => {
+    const names = new Set((await db.query<{ name: string }>("select lower(name) as name from rahat_skills where status in ('active', 'waiting')")).rows.map((r) => r.name));
+    const named = (holds: Record<string, unknown>) => String(holds.name).toLowerCase();
+    const keep = TASK_BANK.filter((t) => t.card?.tool === "keep_as_skill");
+    const onKept = TASK_BANK.filter((t) => t.card && ["change_skill", "use_skill_version", "stop_skill", "answer_school_skill"].includes(t.card.tool));
+    expect(keep.length).toBeGreaterThan(0);
+    expect(onKept.length).toBeGreaterThan(0);
+    // Keeping a name already kept is refused before any card, so the seed holds none of those.
+    for (const t of keep) expect(names.has(named(t.card!.holds)), t.id).toBe(false);
+    for (const t of onKept) expect(names.has(named(t.card!.holds)), t.id).toBe(true);
+  });
+
+  it("gives 8-A a register every school day, and writes each day Sunita marked it with Rahat as What Rahat did for you says it", async () => {
+    const days = await db.query<{ day: string; meera: AttendanceStatus; rohan: AttendanceStatus; summary: string | null }>(
+      `select a.day::text as day,
+              max(a.status) filter (where s.full_name = 'Meera Test') as meera,
+              max(a.status) filter (where s.full_name = 'Rohan Test') as rohan,
+              (select st.summary from rahat_steps st join rahat_runs r on r.id = st.run_id
+                where r.user_id = $2 and st.does = 'change'
+                  and (r.started_at at time zone 'Asia/Kolkata')::date = a.day) as summary
+         from attendance a join students s on s.id = a.student_id
+        where a.section_id = $1
+        group by a.day order by a.day`,
+      [SECTION_8A, SUNITA],
+    );
+    expect(days.rows.length).toBeGreaterThan(0);
+    const withRahat = days.rows.filter((d) => d.summary !== null);
+    // Most days with Rahat, every sixth on the register's page.
+    expect(withRahat.length).toBe(days.rows.length - Math.floor(days.rows.length / 6));
+    for (const d of withRahat) {
+      const marks = [
+        { name: "Meera Test", status: d.meera },
+        { name: "Rohan Test", status: d.rohan },
+      ];
+      expect(d.summary, d.day).toBe(registerSummary("8-A", d.day, marks));
+    }
+    // Rohan's two absences and Meera's medical leave are among them, when the session is that long.
+    if (days.rows.length >= 38) expect(withRahat.some((d) => d.rohan === "absent")).toBe(true);
+  });
+
+  it("offers Sunita her register job as a skill, read by her alone; nobody else is offered anything, and her screens are as they were", async () => {
+    const offers = await db.query<{ user_id: string; key: string; tools: string[]; weekday: number | null; days: number; out_of: number; card_id: string | null; declined_until: string | null; kept_at: string | null }>(
+      "select user_id, key, tools, weekday, days, out_of, card_id, declined_until, kept_at from rahat_skill_offers",
+    );
+    // The job is found once her window holds 20 days, and offered four weeks
+    // later: about nine weeks into a session. Earlier, nothing is offered yet.
+    const { weeks } = (await db.query<{ weeks: number }>(
+      `select ((current_date - greatest(current_date - 84,
+                make_date(extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1))) / 7)::int as weeks`,
+    )).rows[0]!;
+    if (weeks >= 9) {
+      expect(offers.rows).toEqual([
+        { user_id: SUNITA, key: REGISTER_JOB, tools: ["mark_register", "section_attendance"], weekday: null, days: expect.any(Number), out_of: 20, card_id: null, declined_until: null, kept_at: null },
+      ]);
+      expect(offers.rows[0]!.days).toBeGreaterThanOrEqual(16);
+      // Her own read finds it; the teacher's, the race's, finds nothing.
+      expect(await asUser(SUNITA, "select key from rahat_skill_offers")).toEqual([{ key: REGISTER_JOB }]);
+      expect(await asUser(TEACHER, "select key from rahat_skill_offers")).toEqual([]);
+    } else {
+      expect(offers.rows).toEqual([]);
+    }
+    // Her habit is the home page in the morning, which the side menu holds,
+    // so Rahat changed nothing on her screens; nobody else has a habit.
+    const changes = await db.query("select 1 from habit_arrangement where kind = 'change'");
+    expect(changes.rows).toEqual([]);
+    const people = await db.query<{ user_id: string }>("select distinct user_id from habit_summaries");
+    expect(people.rows).toEqual([{ user_id: SUNITA }]);
+  });
+});

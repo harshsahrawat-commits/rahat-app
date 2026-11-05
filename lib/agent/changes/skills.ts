@@ -18,10 +18,26 @@
  */
 
 import { z } from "zod";
+import { OFFER_KEY, OFFER_KEY_MAX, offerLine } from "../skill-offers";
 import { keptSteps, numberedSteps, SKILL_MAX_STEPS, SKILL_NAME_MAX, SKILL_STEP_MAX } from "../skills";
 import type { ChangeSpec } from "./spec";
 
 export const KEEP_SKILL_TOOL = "keep_as_skill";
+
+/**
+ * The habits engine's offer a card names (pull request 21): the routine's key
+ * and the evidence, from the database, never from the model. Approved, the
+ * skill is kept as offered (origin 'pattern') and the routine is never
+ * offered again; declined, not for four weeks (migration 20261105120000's
+ * trigger on the card records which).
+ */
+export const OfferOnCard = z.object({
+  key: z.string().max(OFFER_KEY_MAX).regex(OFFER_KEY),
+  weekday: z.number().int().min(1).max(7).nullable(),
+  days: z.number().int().min(1).max(20),
+  outOf: z.number().int().min(1).max(20),
+});
+export type OfferOnCard = z.infer<typeof OfferOnCard>;
 
 export const KeepSkill = z.object({
   name: z.string().trim().min(1).max(SKILL_NAME_MAX),
@@ -34,6 +50,8 @@ export const KeepSkill = z.object({
     .refine((s) => keptSteps(s) !== null, `Between 1 and ${SKILL_MAX_STEPS} steps, one a line, each at most ${SKILL_STEP_MAX} characters.`),
   /** The person's own, or the school's for all staff once the admin approves it. */
   scope: z.enum(["personal", "school"]),
+  /** Offered by the habits engine; absent when the person asked. Edit keeps it, as no field touches it. */
+  offer: OfferOnCard.optional(),
 });
 export type KeepSkill = z.infer<typeof KeepSkill>;
 
@@ -46,7 +64,7 @@ export const keepSkillChange: ChangeSpec<KeepSkill> = {
   tool: KEEP_SKILL_TOOL,
   title: "Keep as a skill",
   schema: KeepSkill,
-  lines: (p) => [`"${p.name}"`, ...numberedSteps(p.steps), SCOPE_WORDS[p.scope]],
+  lines: (p) => [`"${p.name}"`, ...numberedSteps(p.steps), SCOPE_WORDS[p.scope], ...(p.offer ? [offerLine(p.offer)] : [])],
   fields: [
     { key: "name", label: "Its name", kind: "text", hint: "What you will say to use it, such as Friday absences." },
     { key: "steps", label: "Its steps, one a line", kind: "long" },

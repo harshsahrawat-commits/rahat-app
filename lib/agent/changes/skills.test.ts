@@ -39,6 +39,9 @@ const FRIDAY = {
   scope: "personal" as const,
 };
 
+/** The habits engine's offer of the same job, as keep_as_skill puts it on the card. */
+const OFFERED = { ...FRIDAY, offer: { key: "draft_notice+section_attendance|5", weekday: 5, days: 3, outOf: 4 } };
+
 function writes(over: Partial<SkillWrites> = {}) {
   return {
     user: vi.fn(async () => SHARMA),
@@ -62,6 +65,29 @@ describe("the card to keep a skill", () => {
     expect(keepSkillChange.lines({ ...FRIDAY, scope: "school" }).at(-1)).toBe("For all staff at the school, once the admin approves it");
     expect(changeSpec(KEEP_SKILL_TOOL)).toBe(keepSkillChange);
     expect(keepSkillChange.title).toBe("Keep as a skill");
+  });
+
+  it("says, on a card the habits engine offered, how often the person did the job and what Decline means", () => {
+    expect(keepSkillChange.lines(OFFERED)).toEqual([
+      '"Friday absences"',
+      "1. List who in 3-A was absent twice or more this week",
+      "2. Draft a note to each of their families, in the words used last time",
+      "Only you use it",
+      "You did this the same way on 3 of the last 4 Fridays. Decline, and Rahat won't offer it again for four weeks.",
+    ]);
+    const everyDay = { ...OFFERED, offer: { key: "mark_register+section_attendance|*", weekday: null, days: 14, outOf: 20 } };
+    expect(keepSkillChange.lines(everyDay).at(-1)).toBe("You did this the same way on 14 of the last 20 days you used Rahat. Decline, and Rahat won't offer it again for four weeks.");
+    // An offer the database would not hold is no offer.
+    expect(keepSkillChange.schema.safeParse({ ...FRIDAY, offer: { ...OFFERED.offer, key: "Draft notice; drop table" } }).success).toBe(false);
+    expect(keepSkillChange.schema.safeParse({ ...FRIDAY, offer: { ...OFFERED.offer, weekday: 8 } }).success).toBe(false);
+  });
+
+  it("keeps the offer through Edit, which has no field for it", () => {
+    expect(draftFrom(keepSkillChange, OFFERED)).toEqual({ name: FRIDAY.name, steps: FRIDAY.steps, scope: "personal" });
+    expect(editedVersion(keepSkillChange, OFFERED, { name: "Friday notes", steps: FRIDAY.steps, scope: "personal" })).toEqual({
+      ...OFFERED,
+      name: "Friday notes",
+    });
   });
 
   it("opens Edit with the name, the steps and who uses it, and checks an edit as the server does", () => {
@@ -108,6 +134,13 @@ describe("keeping a skill", () => {
       origin: "asked",
     });
     expect(w.isAdmin).not.toHaveBeenCalled();
+  });
+
+  it("keeps a skill the habits engine offered as one it offered", async () => {
+    const w = writes();
+    const done = await keepSkillRuntime(w).carryOut(OFFERED, ctx);
+    expect(done).toMatchObject({ ok: true, summary: "Kept a skill: Friday absences" });
+    expect(w.keep).toHaveBeenCalledWith(expect.objectContaining({ name: "Friday absences", origin: "pattern" }));
   });
 
   it("sends a school's skill to the admin, unless the admin approved the card", async () => {

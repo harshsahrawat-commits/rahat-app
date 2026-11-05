@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CARD_WAITING } from "../cards";
+import type { SkillOffer } from "../skill-offers";
 import type { FoundSkill } from "../skills-read";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import type { AnyRahatTool } from "./shape";
@@ -30,8 +31,14 @@ const VERSIONS = [
   { n: 2, steps: "List who in 3-A was absent twice or more this week\nDraft a note to each of their families", writtenAt: "2026-10-30T09:00:00Z" },
 ];
 
-function reads(skills: FoundSkill[] = [], me: string | null = "user-sharma"): SkillReads {
-  return { me: vi.fn(async () => me), skills: vi.fn(async () => skills), versions: vi.fn(async () => VERSIONS), staffName: vi.fn(async () => "Mrs Sunita Sharma") };
+function reads(skills: FoundSkill[] = [], me: string | null = "user-sharma", offers: SkillOffer[] = []): SkillReads {
+  return {
+    me: vi.fn(async () => me),
+    skills: vi.fn(async () => skills),
+    versions: vi.fn(async () => VERSIONS),
+    staffName: vi.fn(async () => "Mrs Sunita Sharma"),
+    offers: vi.fn(async () => offers),
+  };
 }
 
 const tool = (name: string, r: SkillReads = reads(), c: StaffToolContext = ctx): AnyRahatTool => skillsTools(c, r).find((t) => t.name === name)!;
@@ -41,7 +48,11 @@ const FRIDAY = {
   name: "Friday  absences",
   steps: ["1. List who in 3-A was absent twice or more this week", "Draft a note to each of their families, in the words used last time"],
   forWholeSchool: false,
+  offer: null,
 };
+
+/** The habits engine's open offer of Mrs Sharma's Friday job. */
+const FRIDAY_OFFER: SkillOffer = { key: "draft_notice+section_attendance|5", tools: ["draft_notice", "section_attendance"], weekday: 5, days: 3, outOf: 4 };
 
 describe("keep_as_skill", () => {
   it("proposes the skill as a card, its steps one a line without numbers, and keeps nothing", async () => {
@@ -59,6 +70,27 @@ describe("keep_as_skill", () => {
     });
     expect(done.output).toEqual({ waiting: CARD_WAITING });
     expect(r.skills).toHaveBeenCalledWith(ctx, "user-sharma");
+  });
+
+  it("names the habits engine's offer on the card, with its evidence from the database, only while it is open", async () => {
+    const r = reads([], "user-sharma", [FRIDAY_OFFER]);
+    const done = await tool("keep_as_skill", r).run({ ...FRIDAY, offer: FRIDAY_OFFER.key }, undefined);
+    expect(done.card?.proposal).toEqual({
+      name: "Friday absences",
+      steps: "List who in 3-A was absent twice or more this week\nDraft a note to each of their families, in the words used last time",
+      scope: "personal",
+      offer: { key: "draft_notice+section_attendance|5", weekday: 5, days: 3, outOf: 4 },
+    });
+    expect(done.line).toBe("Card waiting: keep as a skill, as offered");
+    expect(r.offers).toHaveBeenCalledWith(ctx);
+    // An offer the person does not have open (answered, offered already, or made up) is left off: the card is a plain keep.
+    const unknown = await tool("keep_as_skill", r).run({ ...FRIDAY, offer: "draft_notice|1" }, undefined);
+    expect(unknown.card?.proposal).not.toHaveProperty("offer");
+    expect(unknown.line).toBe("Card waiting: keep as a skill");
+    // Asked for, with no offer: the open offers are not read at all.
+    const asked = reads([], "user-sharma", [FRIDAY_OFFER]);
+    await tool("keep_as_skill", asked).run(FRIDAY, undefined);
+    expect(asked.offers).not.toHaveBeenCalled();
   });
 
   it("proposes a school's skill only when asked for one", async () => {

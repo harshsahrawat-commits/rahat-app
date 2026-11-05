@@ -45,10 +45,19 @@ const rlsDescribe = DB_URL ? describe : describe.skip;
 // exactly as Supabase's does, so RLS behaves identically.
 const AUTH_SHIM = `
 do $$
+declare
+  r text;
 begin
-  if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
-  if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
-  if not exists (select from pg_roles where rolname = 'service_role') then create role service_role; end if;
+  -- Roles belong to the whole server, and the database suites set up their
+  -- databases side by side: a role another suite is making at that moment,
+  -- or one row changed by two at once ("tuple concurrently updated"), is
+  -- already done, not a failure.
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+    begin
+      if not exists (select from pg_roles where rolname = r) then execute format('create role %I', r); end if;
+    exception when duplicate_object or unique_violation or internal_error then null;
+    end;
+  end loop;
 end
 $$;
 
@@ -56,7 +65,12 @@ $$;
 -- authenticated do not. Mirror that here so the service-role positive path is
 -- exercised faithfully — without it, the no-policy RLS wall would (wrongly)
 -- block service_role in the shim too.
-alter role service_role bypassrls;
+do $$
+begin
+  if not (select rolbypassrls from pg_roles where rolname = 'service_role') then alter role service_role bypassrls; end if;
+exception when internal_error then null;
+end
+$$;
 
 create schema if not exists auth;
 
@@ -18026,6 +18040,79 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           one(await client.query<{ ok: boolean }>("select has_table_privilege('anon', $1, 'select') as ok", [`public.${table}`])).ok,
           `anon select ${table}`,
         ).toBe(false);
+      }
+    });
+  });
+
+  describe("skills from habits: the skill offers are the person's own (20261105120000)", () => {
+    const keys = async () => (await client.query<{ key: string }>("select key from rahat_skill_offers order by key")).rows.map((r) => r.key);
+    /** On the owner connection: an open offer of a Friday job, as the nightly summary writes it. */
+    const offerFor = (school: string, uid: string, key: string) =>
+      client.query(
+        `insert into rahat_skill_offers (school_id, user_id, key, tools, weekday, days, out_of, steady_since, seen_on)
+         values ($1, $2, $3, '{draft_notice,section_attendance}', 5, 3, 4, '2026-10-30', '2026-11-05')`,
+        [school, uid, key],
+      );
+
+    it("a member of staff reads only their own offers at the school, while they belong to it; nobody else does, the principal and the admin included", async () => {
+      await inTx(async (as) => {
+        await offerFor(S1, TPRI, "draft_notice+section_attendance|5");
+        await offerFor(S1, TSEC, "mark_register|*");
+        await offerFor(S2, P2, "draft_notice|1");
+        await as(TPRI);
+        expect(await keys()).toEqual(["draft_notice+section_attendance|5"]);
+        for (const uid of [P1, ADM, OFF, GPAR, PAR]) {
+          await as(uid);
+          expect(await keys(), uid).toEqual([]);
+        }
+        await as(P2);
+        expect(await keys()).toEqual(["draft_notice|1"]);
+        // After her last day she no longer reads it.
+        await as(null);
+        await client.query("update staff set left_on = current_date - 1 where user_id = $1 and school_id = $2", [TPRI, S1]);
+        await as(TPRI);
+        expect(await keys()).toEqual([]);
+      });
+    });
+
+    it("nobody signed in writes an offer, and Rahat's server has no hand in them: the nightly summary and the card's trigger do", async () => {
+      await inTx(async (as) => {
+        await offerFor(S1, TPRI, "draft_notice+section_attendance|5");
+        await as(TPRI);
+        for (const sql of [
+          "update rahat_skill_offers set kept_at = now()",
+          "delete from rahat_skill_offers",
+          `insert into rahat_skill_offers (school_id, user_id, key, tools, days, out_of, steady_since, seen_on)
+           values ('${S1}', '${TPRI}', 'draft_notice|*', '{draft_notice}', 12, 20, '2026-10-30', '2026-11-05')`,
+        ]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        await as(null);
+        for (const role of ["authenticated", "service_role", "anon"]) {
+          for (const right of ["insert", "update", "delete", "truncate"]) {
+            const ok = one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.rahat_skill_offers', $2) as ok", [role, right])).ok;
+            expect(ok, `${role} ${right}`).toBe(false);
+          }
+        }
+        expect(one(await client.query<{ ok: boolean }>("select has_table_privilege('service_role', 'public.rahat_skill_offers', 'select') as ok")).ok).toBe(false);
+        expect(one(await client.query<{ ok: boolean }>("select has_table_privilege('anon', 'public.rahat_skill_offers', 'select') as ok")).ok).toBe(false);
+      });
+    });
+
+    it("the functions are for nobody: the habits nightly summary and the triggers call them", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "habits_skill_tools()",
+        "habits_routine_signatures(uuid,uuid,date)",
+        "habits_routines_found(date[],jsonb)",
+        "habits_routines(uuid,uuid,date,date[],boolean,jsonb)",
+        "habits_offer_routines(uuid,uuid,date,jsonb)",
+        "rahat_skill_offers_answer()",
+        "rahat_skill_offers_follow_record()",
+        "habits_summarise(uuid,uuid,date)",
+      ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
   });

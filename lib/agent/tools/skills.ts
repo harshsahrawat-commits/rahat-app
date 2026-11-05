@@ -16,6 +16,11 @@
  * also answers a skill proposed for the school (Approve or Decline). A
  * member of staff who is not the admin is told that the school's skills are
  * the admin's to change, before any card.
+ *
+ * And (pull request 21) the habits engine's offer: when Rahat is told that
+ * the person often does this job (lib/agent/skill-offers.ts) and has just
+ * done it, keep_as_skill names the offer, and its card says how often, from
+ * the person's own open offer as the database holds it.
  */
 
 import { z } from "zod";
@@ -34,6 +39,8 @@ import {
   USE_VERSION_TOOL,
   useVersionChange,
 } from "../changes/skills";
+import { OFFER_KEY_MAX, type SkillOffer } from "../skill-offers";
+import { readOpenOffers } from "../skill-offers-read";
 import { readSkills, readSkillVersions, type FoundSkill, type SkillVersion } from "../skills-read";
 import { keptSteps, sameSkillName, SKILL_MAX_STEPS, SKILL_NAME_MAX, SKILL_STEP_MAX, skillName, stepList } from "../skills";
 import { readData } from "@/lib/supabase/read-guard";
@@ -55,6 +62,8 @@ export type SkillReads = {
   versions(ctx: StaffToolContext, skillId: string): Promise<SkillVersion[]>;
   /** A member of staff's name at the school, by their sign-in, or null. */
   staffName(ctx: StaffToolContext, userId: string): Promise<string | null>;
+  /** The person's open skill offers (the habits engine's), on the tools' day. */
+  offers(ctx: StaffToolContext): Promise<SkillOffer[]>;
 };
 
 const REAL_READS: SkillReads = {
@@ -70,6 +79,7 @@ const REAL_READS: SkillReads = {
     const rows = readData(await ctx.db.from("staff").select("full_name").eq("school_id", ctx.schoolId).eq("user_id", userId).limit(1)) ?? [];
     return rows[0]?.full_name ?? null;
   },
+  offers: (ctx) => readOpenOffers(ctx.db, ctx.schoolId, ctx.today),
 };
 
 /** Which skill the person means: theirs, the school's, or either (their own first). */
@@ -121,15 +131,16 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
     },
   };
 
-  const keepAsSkill: RahatTool<{ name: string; steps: string[]; forWholeSchool: boolean }> = {
+  const keepAsSkill: RahatTool<{ name: string; steps: string[]; forWholeSchool: boolean; offer: string | null }> = {
     name: KEEP_SKILL_TOOL,
     does: "draft",
     description:
-      "Proposes keeping a skill: a short list of steps, in the person's own words, that you follow next time they say its name. Use it when the person asks to keep or save what you just did, or a routine they describe, as a skill. Write each step as one short instruction that works on another day: name the Class or Section and the kind of work, never this time's children or dates (\"List who in 3-A was absent twice or more this week\", \"Draft a note to each of their families, in the words used last time\"). Name it in two to four words the person would say (\"Friday absences\"). Set forWholeSchool only when they ask for it to be the school's, for all staff; the admin approves it first. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
+      "Proposes keeping a skill: a short list of steps, in the person's own words, that you follow next time they say its name. Use it when the person asks to keep or save what you just did, or a routine they describe, as a skill. Write each step as one short instruction that works on another day: name the Class or Section and the kind of work, never this time's children or dates (\"List who in 3-A was absent twice or more this week\", \"Draft a note to each of their families, in the words used last time\"). Name it in two to four words the person would say (\"Friday absences\"). Set forWholeSchool only when they ask for it to be the school's, for all staff; the admin approves it first. Pass offer only when your instructions offer this job as a skill. It writes nothing: the person sees a card and presses Approve, Edit or Decline.",
     input: z.object({
       name: z.string().min(1).max(SKILL_NAME_MAX).describe("The skill's name, two to four words the person would say"),
       steps: z.array(z.string().min(1).max(SKILL_STEP_MAX)).min(1).max(SKILL_MAX_STEPS).describe("Its steps in order, one short instruction each"),
       forWholeSchool: z.boolean().describe("True only when the person asks for it to be the school's skill, for all staff"),
+      offer: z.string().max(OFFER_KEY_MAX).nullable().describe("The offer named in your instructions, when you are offering that job as a skill; else null"),
     }),
     async run(input) {
       const name = skillName(input.name);
@@ -154,10 +165,14 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
           line: "Name in use",
         };
       }
+      // The offer as the database holds it, only while it is open: an
+      // unknown, answered or already offered one is left off the card.
+      const offer = input.offer ? (await reads.offers(ctx)).find((o) => o.key === input.offer) : undefined;
+      const card = offer ? { ...proposal.data, offer: { key: offer.key, weekday: offer.weekday, days: offer.days, outOf: offer.outOf } } : proposal.data;
       return {
         output: { waiting: CARD_WAITING },
-        line: "Card waiting: keep as a skill",
-        card: { tool: KEEP_SKILL_TOOL, title: keepSkillChange.title, proposal: proposal.data, cannotUndo: false },
+        line: offer ? "Card waiting: keep as a skill, as offered" : "Card waiting: keep as a skill",
+        card: { tool: KEEP_SKILL_TOOL, title: keepSkillChange.title, proposal: card, cannotUndo: false },
       };
     },
   };

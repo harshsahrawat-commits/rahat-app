@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at f41be51
+verified: 2026-11-05 at dead31a
 ---
 # Capability 2: an agent for every user
 
@@ -784,7 +784,46 @@ reverse.
    scheduled run its skill's version).
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.
-22. **The demo month**, seeded locally, never on production.
+   **Built** (migration `20261105120000_skills_from_habits`). A job is what
+   Rahat did for the person in one chat on one day: the tools of its reads
+   and the changes they approved, as a sorted set ("draft_notice +
+   section_attendance"); a chat with no approved change, a change undone, a
+   question that followed a skill, a run while they were away and the skill
+   tools themselves are no job. `habits_summarise()` writes each night's
+   jobs into `habit_summaries.steady.routines`, so the count outlives the 30
+   days Rahat keeps its steps, and finds a routine by the habits rule: on 60%
+   of the window's 20 days, or of one weekday's (at least three); found 28
+   nights in a row before it is offered, missing 28 before it goes; nothing
+   counted on a whole-school holiday or exam day. A steady routine is a row
+   of `rahat_skill_offers`, the person's own. On its weekday (any day for an
+   every-day one) Rahat's line for the question names it
+   (`lib/agent/skill-offers.ts`), and once Rahat has done that job in the
+   chat it proposes `keep_as_skill` with the offer, whose card adds "You did
+   this the same way on 3 of the last 4 Fridays. Decline, and Rahat won't
+   offer it again for four weeks." The offer and its numbers are the
+   database's, never the model's. The answer is recorded from the card by a
+   trigger on `rahat_cards`: while it waits it is not offered again;
+   declined, expired or cancelled, not for four weeks; kept (origin
+   `pattern`), never again; a failed keep opens it again. Nothing is offered
+   while "Stop changing my screens" is on, and "Forget everything" and a
+   leaver's seventh day remove the offers with the habits record. Jobs done
+   by hand on the pages are not counted, since a skill replays Rahat's tools.
+   `lib/agent/skill-offers.integration.test.ts` runs a made-up term through
+   the nightly job.
+22. **The demo month**, seeded locally, never on production. **Built**, in
+   the dev school's seed (`supabase/seed.sql`, section 9) with the pattern
+   count: the teacher's "Friday absences" at two versions, used on the
+   Fridays since, and the principal's "PTM slips" waiting for the admin,
+   which the race's skill-5 to skill-8 change, go back on, stop and answer;
+   and twelve weeks of Sunita Teacher Test (teacher2, 8-A) opening Rahat
+   each school day and marking 8-A's register with it on five days in six,
+   with the habits nightly job run over them, so Rahat offers her that job
+   as a skill ("on 16 of the last 20 days you used Rahat"). She is nobody in
+   the task bank, so the offer changes none of the race's questions.
+   `supabase/seed.integration.test.ts` replays the seed after the
+   migrations, which nothing else in CI did, and keeps the bank's skill
+   names in step with it. NextGen's own demo month (`npm run habits:demo`)
+   holds visits only so far; its Rahat jobs come with the filming.
 23. **The task bank and the race** (the gate above; paid, with the owner's
     budget line and a full report).
 24. **The OpenAI adapter**, the backup the race picks.

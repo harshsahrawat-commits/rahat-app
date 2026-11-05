@@ -37,6 +37,7 @@ import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { matchPage } from "./pages";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
+import { readOpenOffers } from "./skill-offers-read";
 import { readShelf, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
@@ -73,6 +74,7 @@ export async function staffAsker(
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, user.id),
         version: (versionId) => readSkillVersion(actor.supabase, actor.schoolId, versionId),
+        offers: () => readOpenOffers(actor.supabase, actor.schoolId, todayInIndia()),
       },
     },
     tools: staffTools(ctx),

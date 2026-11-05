@@ -154,7 +154,9 @@ export function keepSkillRuntime(writes: SkillWrites = realSkillWrites()): Chang
       if (!userId || !card || card.userId !== userId || card.side !== "staff") return { ok: false, reason: "not_yours", words: SKILL_WORDS.gone };
       const admin = scope === "school" ? await writes.isAdmin(ctx.db, card.schoolId) : false;
       const status = scope === "personal" || admin ? "active" : "waiting";
-      const kept = await writes.keep({ schoolId: card.schoolId, userId, scope, name, steps, status, origin: "asked" });
+      // Kept from the habits engine's offer, or because the person asked.
+      const origin = parsed.data.offer ? "pattern" : "asked";
+      const kept = await writes.keep({ schoolId: card.schoolId, userId, scope, name, steps, status, origin });
       if (!kept.ok) {
         if (kept.reason === "taken") return { ok: false, reason: "name_taken", words: scope === "personal" ? SKILL_WORDS.taken(name) : SKILL_WORDS.takenSchool(name) };
         return { ok: false, reason: "refused", words: SKILL_WORDS.error };
