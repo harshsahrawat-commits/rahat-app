@@ -39,7 +39,10 @@
  * (`rahat_runs.skill_version_id`); such a question is a job, so it is never
  * matched to a page and takes at least the job's model and effort. A chat
  * keeps the skill it used, at the same version, for its later questions.
- * The person's line also names the skills they can say.
+ * The person's line also names the skills they can say, and, on the day of
+ * a job the habits engine found they do the same way, that Rahat may offer
+ * to keep it as a skill once it has done it (skill-offers.ts); never in a
+ * chat that already follows a skill.
  *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
@@ -57,6 +60,7 @@ import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
 import { firstPick, laterPick, type RouteKind, type Router } from "./router";
+import { offersNote, todaysOffers, type SkillOffer } from "./skill-offers";
 import { namedSkill, skillsNote, type ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
 import { ownPath, type PageLink } from "./tools/shape";
@@ -116,6 +120,8 @@ export type SocketDeps = {
   skills?: {
     shelf(): Promise<ShelfSkill[]>;
     version(versionId: string): Promise<ShelfSkill | null>;
+    /** The person's open skill offers (skill-offers-read.ts), the habits engine's. */
+    offers?(): Promise<SkillOffer[]>;
   };
   now?: () => Date;
 };
@@ -211,6 +217,16 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     const keptId = await records.chatSkill(chat.id);
     const kept = keptId ? await deps.skills.version(keptId) : null;
     if (kept && (!named || named.skillId === kept.skillId)) using = kept;
+  }
+  // The jobs Rahat may offer to keep as a skill today. An offer is only a
+  // note for the model, so a failed read loses the note, never the answer.
+  let offers: SkillOffer[] = [];
+  if (!using && deps.skills?.offers) {
+    try {
+      offers = todaysOffers(await deps.skills.offers(), todayInIndia(now()));
+    } catch (error) {
+      console.error("[rahat] the skill offers could not be read:", error instanceof Error ? error.message : "error");
+    }
   }
 
   // The router reads the question (and, in a chat, the one before it). A
@@ -331,10 +347,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       // later step of this run re-reads the chat so far from the cache. The
       // effort rides on a note before each question where the vendor has
       // one, and on the whole run where it does not.
-      const skills = skillsNote(shelf, using);
+      const notes = [briefing.person, skillsNote(shelf, using), offersNote(offers)].filter((n): n is string => n !== null);
       const instructions: SystemModelMessage[] = [
         { role: "system", content: briefing.cached, providerOptions: adapter.cacheMark },
-        { role: "system", content: skills ? `${briefing.person}\n\n${skills}` : briefing.person },
+        { role: "system", content: notes.join("\n\n") },
       ];
       const note = adapter.effortNote?.bind(adapter);
       const messages: ModelMessage[] = [

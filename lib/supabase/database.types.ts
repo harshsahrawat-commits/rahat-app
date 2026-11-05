@@ -4399,6 +4399,75 @@ export type Database = {
           },
         ]
       }
+      rahat_skill_offers: {
+        Row: {
+          card_id: string | null
+          created_at: string
+          days: number
+          declined_until: string | null
+          id: string
+          kept_at: string | null
+          key: string
+          offered_at: string | null
+          out_of: number
+          school_id: string
+          seen_on: string
+          steady_since: string
+          tools: string[]
+          user_id: string
+          weekday: number | null
+        }
+        Insert: {
+          card_id?: string | null
+          created_at?: string
+          days: number
+          declined_until?: string | null
+          id?: string
+          kept_at?: string | null
+          key: string
+          offered_at?: string | null
+          out_of: number
+          school_id: string
+          seen_on: string
+          steady_since: string
+          tools: string[]
+          user_id: string
+          weekday?: number | null
+        }
+        Update: {
+          card_id?: string | null
+          created_at?: string
+          days?: number
+          declined_until?: string | null
+          id?: string
+          kept_at?: string | null
+          key?: string
+          offered_at?: string | null
+          out_of?: number
+          school_id?: string
+          seen_on?: string
+          steady_since?: string
+          tools?: string[]
+          user_id?: string
+          weekday?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_skill_offers_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_skill_offers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rahat_skill_versions: {
         Row: {
           id: string
@@ -7005,7 +7074,23 @@ export type Database = {
         }
       }
       // Called only inside the habits functions (no grant to anyone).
+      habits_offer_routines: {
+        Args: { p_night: string; p_school: string; p_shown: Json; p_user: string }
+        Returns: undefined
+      }
+      // Called only inside the habits functions (no grant to anyone).
       habits_passes: { Args: { p_score: Json; p_strict: boolean }; Returns: boolean }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_routine_signatures: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_routines: {
+        Args: { p_away: boolean; p_night: string; p_prev: Json; p_school: string; p_user: string; p_window: string[] }
+        Returns: Json
+      }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_routines_found: { Args: { p_days: Json; p_window: string[] }; Returns: Json }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_skill_tools: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Called only inside the habits functions (no grant to anyone).
       habits_screen_check: { Args: { p_screen: string }; Returns: undefined }
       // Called only inside the habits functions (no grant to anyone).

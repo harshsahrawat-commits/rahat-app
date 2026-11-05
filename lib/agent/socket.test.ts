@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { RAHAT_BAR_EFFORT, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { anthropicAdapter } from "./adapters/anthropic";
@@ -7,6 +7,7 @@ import { memoryRecords } from "./records-in-memory";
 import type { RouteKind } from "./router";
 import { ask, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
 import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
+import type { SkillOffer } from "./skill-offers";
 import type { ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
 
@@ -327,6 +328,48 @@ describe("Rahat's socket", () => {
       const { mem, run } = setup([{ text: "Yes." }], { read: "fact", skills: shelfOf([FRIDAY]) });
       await run({ words: "Is Aarav here today?" });
       expect(await run({ chatId: mem.chats[0].id, words: "Friday absences" })).toEqual([{ type: "refused", reason: "new_chat" }]);
+    });
+
+    describe("the habits engine's offers", () => {
+      // The questions are asked on Wednesday 4 November 2026 (AT).
+      const WEDNESDAY = { key: "draft_notice+section_attendance|3", tools: ["draft_notice", "section_attendance"], weekday: 3, days: 3, outOf: 4 };
+      const FRIDAYS = { ...WEDNESDAY, key: "draft_notice|5", tools: ["draft_notice"], weekday: 5 };
+      const offering = (offers: () => Promise<SkillOffer[]>, shelf: ShelfSkill[] = []) => ({ ...shelfOf(shelf), offers });
+
+      it("tells Rahat about the offers of the question's weekday after the person's line, and not the others", async () => {
+        const { model, run } = setup([{ text: "Nobody." }], { skills: offering(async () => [WEDNESDAY, FRIDAYS]) });
+        await run();
+        const person = String(model.doStreamCalls[0].prompt[1].content);
+        expect(person).toMatch(/^You are answering Ritu Sharma, Teacher\.\n\nThe person often does the same job with you/);
+        expect(person).toContain('(offer "draft_notice+section_attendance|3")');
+        expect(person).not.toContain("draft_notice|5");
+      });
+
+      it("says nothing of offers on a day with none, or in a chat that follows a skill", async () => {
+        const none = setup([{ text: "Nobody." }], { skills: offering(async () => [FRIDAYS]) });
+        await none.run();
+        expect(String(none.model.doStreamCalls[0].prompt[1].content)).toBe("You are answering Ritu Sharma, Teacher.");
+
+        const asked = vi.fn(async () => [WEDNESDAY]);
+        const skilled = setup([{ text: "Two notes." }], { skills: offering(asked, [FRIDAY]) });
+        await skilled.run({ words: "Friday absences" });
+        expect(String(skilled.model.doStreamCalls[0].prompt[1].content)).not.toContain("often does the same job");
+        expect(asked).not.toHaveBeenCalled();
+      });
+
+      it("answers without the note when the offers cannot be read", async () => {
+        const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { mem, model, run } = setup([{ text: "Nobody." }], {
+          skills: offering(async () => {
+            throw new Error("offers read failed");
+          }),
+        });
+        await run();
+        expect(String(model.doStreamCalls[0].prompt[1].content)).toBe("You are answering Ritu Sharma, Teacher.");
+        expect(mem.runs[0].end).toMatchObject({ outcome: "done" });
+        expect(quiet).toHaveBeenCalledWith("[rahat] the skill offers could not be read:", "offers read failed");
+        quiet.mockRestore();
+      });
     });
 
     it("stops before any record when the skills cannot be read", async () => {
