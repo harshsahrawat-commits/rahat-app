@@ -15,6 +15,7 @@
  * its line ("Added to your diary: …") and Undo for 30 minutes; Undo asks
  * POST <endpoint>/undo, which leaves the record as it is when it was changed
  * since. A card decided elsewhere, declined, expired or cancelled says so.
+ * A done "Schedule it" card links to the person's scheduled tasks (step 16).
  *
  * Where a card is decided comes from CardsContext (the bar's endpoint and
  * the school); without it a card is drawn with no buttons.
@@ -34,6 +35,8 @@ import { createContext, useContext, useEffect, useId, useState } from "react";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { CARD_WORDS, furtherAlong, undoOpen, undoUntil, type ShownCard } from "@/lib/agent/cards";
 import { changeSpec, draftFrom, editedVersion, fieldsOf, TICKED } from "@/lib/agent/changes";
+import { SCHEDULE_TOOL } from "@/lib/agent/changes/scheduled";
+import { scheduledHref, SCHEDULED_WORDS } from "@/lib/agent/scheduled-view";
 import { useRefreshPage } from "./use-refresh-page";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
@@ -273,6 +276,11 @@ export function CardView({ card: given }: { card: ShownCard }) {
             {card.change.undo === "undone" ? <p className="text-[15px]">{CARD_WORDS.undone}</p> : null}
             {card.change.undo === "changed_since" ? <p className="text-[15px]">{CARD_WORDS.changedSince}</p> : null}
             {canUndo && !closed ? <p className="text-[15px] text-muted">{CARD_WORDS.undoUntil(undoUntil(card.change.doneAt))}</p> : null}
+            {card.tool === SCHEDULE_TOOL && card.change.undo === null && typeof at?.body.school === "string" ? (
+              <a href={scheduledHref(at.body.school)} className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+                {SCHEDULED_WORDS.see}
+              </a>
+            ) : null}
           </div>
         ) : card.state === "done" ? (
           <p role="status" className="text-[15px] font-medium">

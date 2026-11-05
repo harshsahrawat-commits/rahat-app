@@ -35,16 +35,23 @@
  * person in the last 30 days, the newest first, each with Undo for its 30
  * minutes (./rahat-done.tsx; GET <endpoint>/done). The home page's opening
  * line, "Rahat did 2 things for you", opens it.
+ *
+ * On the staff side, "Scheduled tasks" under it (?view=scheduled; the Rahat
+ * bar, step 16): what Rahat does for the person by itself at the times they
+ * asked, each with its next and last runs and Stop (./rahat-scheduled.tsx;
+ * GET <endpoint>/scheduled). A "Schedule it" card, once done, links here.
  */
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { History, MessagesSquare, Plus, Search } from "lucide-react";
+import { CalendarClock, History, MessagesSquare, Plus, Search } from "lucide-react";
 import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
 import { chatGroups, startedWords } from "@/lib/agent/chat-list";
 import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
 import { DONE_WORDS, type DoneChange, type ShownCard } from "@/lib/agent/cards";
+import { SCHEDULED_WORDS, type ShownTask } from "@/lib/agent/scheduled-view";
 import { CardsContext, CardView, type CardsAt } from "./rahat-card";
 import { ChangeRow } from "./rahat-done";
+import { TaskRow } from "./rahat-scheduled";
 import { ChatLog, useRahatChat } from "./rahat-chat";
 
 /** Where this side's chats live: its endpoint, its page, and what a request carries. */
@@ -108,6 +115,8 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const [waiting, setWaiting] = useState<Loaded<WaitingCard[]> | null>(null);
   // What Rahat did for the person, read for its view on the staff side.
   const [done, setDone] = useState<Loaded<DoneChange[]> | null>(null);
+  // The person's scheduled tasks, read for their view on the staff side.
+  const [tasks, setTasks] = useState<Loaded<ShownTask[]> | null>(null);
   const chat = useRahatChat(side.endpoint);
   const { turns, setTurns, setChat, busy, slow } = chat;
   const listQuery = new URLSearchParams(side.list).toString();
@@ -127,10 +136,15 @@ export default function YourChats({ where }: { where: ChatsSide }) {
 
   // What Rahat did, in its view; otherwise the cards waiting, above a new chat.
   const doneView = where.side === "staff" && asked !== null && !asked.chat && asked.view === "done";
+  const scheduledView = where.side === "staff" && asked !== null && !asked.chat && asked.view === "scheduled";
   useEffect(() => {
     if (!asked || asked.chat || where.side !== "staff") return;
     if (asked.view === "done") {
       void readJson(`${side.endpoint}/done?${listQuery}`, (said) => (Array.isArray(said.changes) ? (said.changes as DoneChange[]) : undefined)).then(setDone);
+      return;
+    }
+    if (asked.view === "scheduled") {
+      void readJson(`${side.endpoint}/scheduled?${listQuery}`, (said) => (Array.isArray(said.tasks) ? (said.tasks as ShownTask[]) : undefined)).then(setTasks);
       return;
     }
     void readJson(`${side.endpoint}/cards?${listQuery}`, (said) => (Array.isArray(said.cards) ? (said.cards as WaitingCard[]) : undefined)).then(setWaiting);
@@ -199,7 +213,9 @@ export default function YourChats({ where }: { where: ChatsSide }) {
       ? CHATS_WORDS.title
       : doneView && turns.length === 0
         ? DONE_WORDS.title
-        : CHATS_WORDS.newChat;
+        : scheduledView && turns.length === 0
+          ? SCHEDULED_WORDS.title
+          : CHATS_WORDS.newChat;
 
   return (
     <div className="flex h-[calc(100dvh-5rem)] min-h-[480px]">
@@ -244,6 +260,18 @@ export default function YourChats({ where }: { where: ChatsSide }) {
           >
             <History size={20} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
             {DONE_WORDS.title}
+          </a>
+        ) : null}
+        {where.side === "staff" ? (
+          <a
+            href={`${side.page}?view=scheduled`}
+            aria-current={scheduledView ? "page" : undefined}
+            className={`flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-[15px] text-text transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary ${
+              scheduledView ? "bg-current-page font-semibold" : "hover:bg-text/[0.06]"
+            }`}
+          >
+            <CalendarClock size={20} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
+            {SCHEDULED_WORDS.title}
           </a>
         ) : null}
 
@@ -307,7 +335,7 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                 // for the person, read from the top (the log below keeps
                 // to its foot as answers arrive).
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-12 py-6 text-[18px] leading-[1.55] [&>*]:max-w-[860px]">
-                  <p className="text-muted">{doneView ? DONE_WORDS.intro : CHATS_WORDS.newChatHint}</p>
+                  <p className="text-muted">{doneView ? DONE_WORDS.intro : scheduledView ? SCHEDULED_WORDS.intro : CHATS_WORDS.newChatHint}</p>
                   {note ? <p>{note}</p> : null}
                   {doneView ? (
                     done === null ? (
@@ -322,6 +350,22 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                       <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
                         {done.value.map((change) => (
                           <ChangeRow key={change.stepId} change={change} chatHref={(id) => chatHref(side.page, id, "")} />
+                        ))}
+                      </ul>
+                    )
+                  ) : scheduledView ? (
+                    tasks === null ? (
+                      <p role="status" className="text-muted">
+                        {SCHEDULED_WORDS.loading}
+                      </p>
+                    ) : !tasks.ok ? (
+                      <p>{tasks.error}</p>
+                    ) : tasks.value.length === 0 ? (
+                      <p>{SCHEDULED_WORDS.none}</p>
+                    ) : (
+                      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+                        {tasks.value.map((task) => (
+                          <TaskRow key={task.id} task={task} school={where.side === "staff" ? where.school : ""} chatHref={(id) => chatHref(side.page, id, "")} />
                         ))}
                       </ul>
                     )

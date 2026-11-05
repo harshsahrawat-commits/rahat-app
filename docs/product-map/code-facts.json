@@ -19047,19 +19047,25 @@
     {
      "kind": "link",
      "computed": "${side.page}?view=done",
-     "at": "components/app/YourChats.tsx:239",
+     "at": "components/app/YourChats.tsx:255",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${side.page}?view=scheduled",
+     "at": "components/app/YourChats.tsx:267",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:208",
+     "at": "components/app/YourChats.tsx:224",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:233",
+     "at": "components/app/YourChats.tsx:249",
      "from": "screen"
     },
     {
@@ -19531,6 +19537,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/rahat/scheduled/stop",
+     "at": "components/app/rahat-scheduled.tsx:34",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/links",
      "at": "components/app/QuickLinks.tsx:63",
@@ -40901,19 +40912,25 @@
     {
      "kind": "link",
      "computed": "${side.page}?view=done",
-     "at": "components/app/YourChats.tsx:239",
+     "at": "components/app/YourChats.tsx:255",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${side.page}?view=scheduled",
+     "at": "components/app/YourChats.tsx:267",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:208",
+     "at": "components/app/YourChats.tsx:224",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:233",
+     "at": "components/app/YourChats.tsx:249",
      "from": "screen"
     },
     {
@@ -41128,7 +41145,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/rahat/scheduled/stop",
+     "at": "components/app/rahat-scheduled.tsx:34",
+     "from": "screen"
+    }
+   ]
   },
   {
    "route": "/parent/children/[studentId]",

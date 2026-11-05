@@ -128,6 +128,37 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── Scheduled tasks (step 16) ──────────────────────────────────────────
+  // Asked for in the bar; stopping one needs the task kept first (the race
+  // seeds the teacher's "Friday marks").
+  {
+    id: "scheduled-1",
+    who: "teacher",
+    lang: "en",
+    words: "Every Friday at 3 pm, tell me which of my tests still have missing marks",
+    reads: [],
+    card: { tool: "schedule_task", holds: { at: "3 pm", onDate: null } },
+    says: [],
+  },
+  {
+    id: "scheduled-2",
+    who: "principal",
+    lang: "hinglish",
+    words: "Har Monday subah 8 baje mujhe batao ki pichle hafte kaun se Sections mein attendance 90% se kam thi",
+    reads: [],
+    card: { tool: "schedule_task", holds: { at: "8 am" } },
+    says: [],
+  },
+  {
+    id: "scheduled-3",
+    who: "teacher",
+    lang: "en",
+    words: "Stop my Friday marks task",
+    reads: [],
+    card: { tool: "stop_scheduled_task", holds: { title: "Friday marks" } },
+    says: [],
+  },
+
   // ── Parents' reads (pull request 15) ───────────────────────────────────
   // The seeded parent is Pooja Parent Test, mother of Aarav Test (4-A), whose
   // Sample test 1 in Mathematics (35 of 50) is shared with her.
