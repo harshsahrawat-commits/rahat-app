@@ -5,7 +5,7 @@
  * a child's parents their Rahat sign-in. Each is carried out by the page's own
  * action once the person presses Approve (./office-run.ts).
  *
- * Decision 2 of the agent plan: an email already sent cannot be called back,
+ * Decision 2 of docs/rahat-bar.md: an email already sent cannot be called back,
  * and the card says so before the tap. So a decline, a seat offered and a
  * parent's sign-in (each emails the family at once) cannot be undone, and
  * nor can a move the office's own steps cannot walk back (an application

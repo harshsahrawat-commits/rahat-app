@@ -1,6 +1,6 @@
 /**
  * Rahat's cards waiting for the person, as items of "Waiting for you" and
- * the bell (the agent plan, decision 17 and answer 8; the Rahat bar, pull
+ * the bell (docs/rahat-bar.md, decision 17 and answer 8; the Rahat bar, pull
  * request 8b): a change Rahat proposed in a chat ("Add to your diary: Call
  * Aarav's mother") is work like any other, tagged "From Rahat". It counts
  * in the bell from the day it was proposed, as an undated item a person

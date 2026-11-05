@@ -1,6 +1,6 @@
 /**
  * OpenAI's adapter, the Rahat bar's backup for when Claude cannot answer
- * (the agent plan, step 24; the owner's backbone decision of 16 October
+ * (docs/rahat-bar.md, section 3; the owner's backbone decision of 16 October
  * 2026: "the models are rented directly from Anthropic and OpenAI"). On
  * @ai-sdk/openai, pinned in package.json beside @ai-sdk/anthropic and on the
  * same @ai-sdk/provider-utils, and on OpenAI's Responses API, which GPT-6.1

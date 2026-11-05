@@ -8,7 +8,7 @@
  * by the "Who teaches what" page's own action once the admin presses Approve
  * (./setup-teaching-run.ts).
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap. School set-up deletes nothing here: a group is closed and
  * kept under Earlier, and a teacher's assignment keeps its dates. So a group
  * made by a card is undone by closing it again, unless a teacher or another

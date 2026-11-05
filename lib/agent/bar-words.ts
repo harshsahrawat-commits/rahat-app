@@ -1,8 +1,8 @@
 /**
  * The words the Rahat bar shows, and the one rule it shares with the socket
  * (the longest question), with nothing that runs only on the server, so the
- * box in the browser and the socket on the server read the same lines (the
- * agent plan, "Where the person meets it"; the Rahat bar plan, answers 7
+ * box in the browser and the socket on the server read the same lines (docs/rahat-bar.md,
+ * section 2; the Rahat bar plan, answers 7
  * and S). Rahat is never called an agent, an assistant or a bot on screen
  * (the owner, 17 October 2026).
  */

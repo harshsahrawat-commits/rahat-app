@@ -1,5 +1,5 @@
 /**
- * When a scheduled task runs next (the Rahat bar, step 16; the agent plan,
+ * When a scheduled task runs next (the Rahat bar, step 16; docs/rahat-bar.md,
  * decisions 5 and 17): "every Friday at 3 pm" or "on Monday, 9 November
  * 2026 at 7:30 am", in Indian time, skipping the days the whole school is
  * closed (holidays, breaks, Saturdays off, Sundays, as the school calendar

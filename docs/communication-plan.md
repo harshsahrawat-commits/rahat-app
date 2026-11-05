@@ -19,7 +19,7 @@ from this plan alone. Three documents are given inputs and are not repeated:
 the [memory document](memory.md) (capability 1), the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
 learning, proactive behaviour and the backbone) and the
-[agent plan](agent-plan.md) (capability 2, which plans the inbox, the saved
+[Rahat bar](rahat-bar.md) (capability 2, which plans the inbox, the saved
 tasks, the clock, the quiet hours and the away switch this plan stands on,
 none of them built yet, and left agent-initiated contact with another person
 and agent-to-agent requests to this one). The code facts below were checked at `1ba7683`; check

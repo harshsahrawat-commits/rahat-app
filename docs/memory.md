@@ -168,7 +168,7 @@ want of credit but cannot warn before it (#452).
   long list, which looked cluttered). Each entry can show "Related": notes like
   it that the reader may read. Last, "Your skills": how many skills are in use
   and the way to `/[school]/memory/skills`, the steps Rahat follows by name
-  ([the agent plan](agent-plan.md), step 20).
+  ([the Rahat bar](rahat-bar.md), section 7).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
   record", "What changed" and "See … as of" a date. The admin sees only the

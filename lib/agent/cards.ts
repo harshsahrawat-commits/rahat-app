@@ -1,5 +1,5 @@
 /**
- * Rahat's cards as a person sees them (the agent plan, decisions 2, 12 and
+ * Rahat's cards as a person sees them (docs/rahat-bar.md, decisions 2, 12 and
  * 13; the Rahat bar plan, answer 8): what Rahat proposes to change, waiting
  * for Approve, Edit or Decline, and what became of it. One card is one row
  * of `rahat_cards` (migration 20261104120000), so the chat, "Waiting for
@@ -84,7 +84,7 @@ export type ChangeRow = { id: string; card_id: string | null; summary: string | 
 
 export const CHANGE_COLUMNS = "id, card_id, summary, done_at, undo_outcome";
 
-/** How long an approved change can be undone (the agent plan, decision 2). */
+/** How long an approved change can be undone (docs/rahat-bar.md, decision 2). */
 export const UNDO_MINUTES = 30;
 
 const asObject = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
@@ -210,7 +210,7 @@ export function thingsSinceYesterday(changes: readonly Pick<DoneChange, "doneAt"
   return changes.filter((c) => c.undo !== "undone" && dayInIndia(new Date(c.doneAt)) >= yesterday).length;
 }
 
-/** The words of "What Rahat did for you" (the agent plan, decisions 13 and 17). */
+/** The words of "What Rahat did for you" (docs/rahat-bar.md, decisions 13 and 17). */
 export const DONE_WORDS = {
   title: "What Rahat did for you",
   intro: "Every change Rahat made for you in the last 30 days, the newest first. Each can be undone for 30 minutes after it was made.",

@@ -133,7 +133,7 @@ called Coordinator or a test called PT-3 are configuration
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins | Activates onboarding proposals; manages every configuration row in the catalogue; promotes a skill school-wide |
 | Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility (#64); each person approves their own personal skills |
 | Parents | Read their child's details and attendance, and confirm pending details | Confirm and correct details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)); later a personal agent for the child's matters |
-| A person's agent | Does not exist | Acts only through the checked operations, as that person, with that person's current access. Never raw database authority. Planned in the [agent plan](agent-plan.md), agreed 16 October 2026 |
+| A person's agent | The Rahat bar: reads what the person can read and proposes every change on a card the person taps, through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | The task bank and the race that pick the lead model ([the agent plan](agent-plan.md)) |
 
 None of this adds a permission to the app. Access decisions stay with #64 and the
 architecture document.
@@ -363,8 +363,8 @@ left with the old class pages in step 5a, and the drafter's code was retired on 
 2026, when the owner decided that no AI writes a remark. Reading identity forms (with Google Document AI for
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
 Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
-at the git tag `ingestion-pipeline-parked`. The agent for every user is planned in the
-[agent plan](agent-plan.md) (16 October 2026), people reaching each other
+at the git tag `ingestion-pipeline-parked`. The agent for every user is built as
+[the Rahat bar](rahat-bar.md) (planned 16 October 2026), people reaching each other
 through Rahat with their helpers carrying the request in the
 [communication plan](communication-plan.md) (19 October 2026), and an interface that
 learns each person's habits in the [habits plan](habits-plan.md) (20 October 2026).

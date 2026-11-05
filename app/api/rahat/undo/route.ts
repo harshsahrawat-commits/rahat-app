@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /**
  * POST /api/rahat/undo — Undo, within 30 minutes, of a change Rahat carried
- * out for a member of staff (the agent plan, decision 2; the Rahat bar, pull
+ * out for a member of staff (docs/rahat-bar.md, decision 2; the Rahat bar, pull
  * request 8). Body `{ school, stepId }`: the school in the address and the
  * change step its card shows.
  *

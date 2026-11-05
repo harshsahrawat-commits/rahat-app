@@ -1,6 +1,6 @@
 /**
  * The one-minute pass for "Let Rahat work while I'm gone" (the Rahat bar,
- * step 17b; docs/agent-plan.md, decision 5): a token in the person's name,
+ * step 17b; docs/rahat-bar.md, decision 5): a token in the person's name,
  * signed with Rahat's own key, that Supabase's Data API trusts like the
  * person's own sign-in for one minute. Rahat's clock makes one for each
  * scheduled task it runs while the person is away (app/api/clock/tasks), so

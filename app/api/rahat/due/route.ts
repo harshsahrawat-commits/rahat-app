@@ -16,7 +16,7 @@ export const maxDuration = 300;
 
 /**
  * POST /api/rahat/due — run a member of staff's due scheduled tasks now that
- * they are in Rahat (the Rahat bar, step 16b; the agent plan, decision 5,
+ * they are in Rahat (the Rahat bar, step 16b; docs/rahat-bar.md, decision 5,
  * "prepare on arrival"). Body `{ school }`. The staff layout's DueRunner
  * calls it once per visit, after the page shows (components/app/DueRunner.tsx).
  *

@@ -9,7 +9,7 @@
  * again. Each is carried out by the Staff page's own action once the admin
  * presses Approve (./setup-responsibilities-run.ts).
  *
- * Decision 2 of the agent plan: what cannot come back is said on the card
+ * Decision 2 of docs/rahat-bar.md: what cannot come back is said on the card
  * before the tap. Who holds what is kept with dates and never deleted, and
  * holding it counts from its first day (a Class teacher sees their Section's
  * records from then), so giving, handing over and ending have no Undo; the

@@ -1,5 +1,5 @@
 /**
- * Keeping a skill (the Rahat bar, pull request 19; the agent plan, decision
+ * Keeping a skill (the Rahat bar, pull request 19; docs/rahat-bar.md, decision
  * 6): "keep what we just did as a skill" becomes a card, "Keep as a skill:
  * Friday absences", with its steps, one a line, and who uses it. Once
  * approved it is the person's own skill, in use at once; or, kept for the
