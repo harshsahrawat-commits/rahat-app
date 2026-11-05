@@ -54,6 +54,9 @@ export function memoryRecords() {
           ...(m.author === "person" ? { effort: runs.find((r) => r.id === m.runId)?.effort ?? null } : {}),
         }));
     },
+    async chatSkill(chatId) {
+      return runs.findLast((r) => r.chatId === chatId && r.skillVersionId)?.skillVersionId ?? null;
+    },
     async startRun(run) {
       if (runs.some((r) => r.requestKey === run.requestKey)) return "duplicate";
       const r: MemoryRun = { ...run, id: id("run"), end: null };

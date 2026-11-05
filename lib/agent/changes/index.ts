@@ -16,6 +16,7 @@ import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
 import { SETUP_LIST_CHANGES } from "./setup-lists";
+import { keepSkillChange } from "./skills";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -37,6 +38,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   answerChange,
   ...SETUP_CHANGES,
   ...SETUP_LIST_CHANGES,
+  keepSkillChange,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));
