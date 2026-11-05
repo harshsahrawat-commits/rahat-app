@@ -161,6 +161,17 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "stop_scheduled_task", holds: { title: "Friday marks" } },
     says: [],
   },
+  // A skill on a schedule (steps 19 and 20): the seed's "Friday absences" is
+  // the teacher's own skill in use, so the card follows it.
+  {
+    id: "scheduled-4",
+    who: "teacher",
+    lang: "en",
+    words: "Run my Friday absences skill every Friday at 2 pm",
+    reads: [],
+    card: { tool: "schedule_task", holds: { at: "2 pm", skill: { name: "Friday absences" } } },
+    says: [],
+  },
 
   // ── Parents' reads (pull request 15) ───────────────────────────────────
   // The seeded parent is Pooja Parent Test, mother of Aarav Test (4-A), whose

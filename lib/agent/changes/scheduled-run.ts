@@ -13,7 +13,9 @@
  * Its first run is worked out then, from the school's calendar and quiet
  * hours read under the same sign-in (../schedule.ts): a time inside the
  * quiet hours, a date that has passed or a day the school is closed is
- * refused with nothing kept.
+ * refused with nothing kept. A task that follows a skill keeps it only
+ * while the skill is one the person can use, read under the same sign-in
+ * (../skills-read.ts, readShelf): their own in use, or the school's approved.
  *
  * Undo, for 30 minutes, takes the task away while it has not run, and stops
  * it once it has; a task the person stopped since is left as it is.
@@ -29,6 +31,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
 import { clockWords, insideQuiet, nextRun, whenWords } from "../schedule";
 import { MAX_RUNNING_TASKS, readScheduledTasks, readScheduleRules, type ScheduleFacts } from "../scheduled-read";
+import { readShelf } from "../skills-read";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
 import { SCHEDULE_TOOL, ScheduleTask, STOP_TASK_TOOL, StopTask, taskSummary, taskWhen } from "./scheduled";
@@ -44,6 +47,8 @@ export type NewTask = {
   onDate: string | null;
   at: string;
   nextRunAt: Date;
+  /** The skill each run follows, or null. */
+  skillId: string | null;
 };
 
 export type TaskWrites = {
@@ -55,6 +60,8 @@ export type TaskWrites = {
   rules(db: ServerSupabase, schoolId: string): Promise<ScheduleFacts>;
   /** How many of the person's tasks are running now. */
   running(db: ServerSupabase, schoolId: string, userId: string): Promise<number>;
+  /** Whether a skill is one the person can use now, under the same sign-in. */
+  skillInUse(db: ServerSupabase, schoolId: string, userId: string, skillId: string): Promise<boolean>;
   /** Keeps the task; the one the same card already kept, when Approve reaches here twice. */
   keep(task: NewTask): Promise<{ ok: true; taskId: string } | { ok: false }>;
   /** The task as it is now, or null when it is gone. */
@@ -93,6 +100,9 @@ export function realTaskWrites(): TaskWrites {
     async running(db, schoolId, userId) {
       return (await readScheduledTasks(db, schoolId, userId)).filter((t) => t.stoppedAt === null).length;
     },
+    async skillInUse(db, schoolId, userId, skillId) {
+      return (await readShelf(db, schoolId, userId)).some((s) => s.skillId === skillId);
+    },
     async keep(task) {
       const admin = await service();
       // A second Approve of the same card finds the task the first one kept.
@@ -110,6 +120,7 @@ export function realTaskWrites(): TaskWrites {
           on_date: task.onDate,
           at_time: task.at,
           card_id: task.cardId,
+          skill_id: task.skillId,
           next_run_at: task.nextRunAt.toISOString(),
         })
         .select("id")
@@ -150,6 +161,7 @@ export const TASK_WORDS = {
   closed: (why: string | null) => `The school is closed that day${why ? ` (${why})` : ""}, so Rahat would skip it. Pick another day in Edit.`,
   never: "The school isn't open on those days in the coming year, so it would never run.",
   tooMany: `You already have ${MAX_RUNNING_TASKS} scheduled tasks. Stop one before adding another.`,
+  skillGone: "That skill is no longer in use, so Rahat can't schedule it. Ask Rahat again without it.",
   error: "Rahat could not keep the scheduled task. Try again.",
   lost: "Rahat can't find the scheduled task it kept.",
   notYours: "This scheduled task is not yours to stop.",
@@ -170,18 +182,19 @@ export function scheduleRuntime(writes: TaskWrites = realTaskWrites()): ChangeRu
       if (!userId || !card || card.userId !== userId || card.side !== "staff") return { ok: false, reason: "not_yours", words: TASK_WORDS.gone };
       const [rules, running] = await Promise.all([writes.rules(ctx.db, card.schoolId), writes.running(ctx.db, card.schoolId, userId)]);
       if (running >= MAX_RUNNING_TASKS) return { ok: false, reason: "too_many", words: TASK_WORDS.tooMany };
+      if (p.skill && !(await writes.skillInUse(ctx.db, card.schoolId, userId, p.skill.id))) return { ok: false, reason: "skill_gone", words: TASK_WORDS.skillGone };
       if (rules.quiet && insideQuiet(when.at, rules.quiet)) return { ok: false, reason: "quiet_hours", words: TASK_WORDS.quiet(rules.quiet.from, rules.quiet.to) };
       if (when.onDate !== null && rules.closed(when.onDate)) return { ok: false, reason: "closed_day", words: TASK_WORDS.closed(rules.why(when.onDate)) };
       const first = nextRun(writes.now(), when, rules);
       if (!first) return { ok: false, reason: when.onDate !== null ? "passed" : "never_open", words: when.onDate !== null ? TASK_WORDS.passed : TASK_WORDS.never };
-      const kept = await writes.keep({ schoolId: card.schoolId, userId, cardId: ctx.cardId, title: p.title, words: p.words, ...when, nextRunAt: first });
+      const kept = await writes.keep({ schoolId: card.schoolId, userId, cardId: ctx.cardId, title: p.title, words: p.words, ...when, nextRunAt: first, skillId: p.skill?.id ?? null });
       if (!kept.ok) return { ok: false, reason: "refused", words: TASK_WORDS.error };
       const whenSaid = whenWords(when);
       return {
         ok: true,
         summary: taskSummary.scheduled(p.title, whenSaid),
         before: null,
-        after: { taskId: kept.taskId, title: p.title, when: whenSaid, nextRunAt: first.toISOString() },
+        after: { taskId: kept.taskId, title: p.title, when: whenSaid, nextRunAt: first.toISOString(), ...(p.skill ? { skill: p.skill.name } : {}) },
         undoWith: { task: kept.taskId },
       };
     },

@@ -66,13 +66,49 @@ describe("GET /api/rahat/scheduled", () => {
           lastRun: "Friday, 30 October 2026 at 3:01 pm",
           lastChatId: "chat-1",
           stoppedOn: null,
+          skill: null,
+          skillGone: false,
         },
       ],
     });
+    // Tasks with no skill read no skills.
+    expect(supabase.callsFor("rahat_skills")).toEqual([]);
     const asked = supabase.callsFor("rahat_scheduled_tasks");
     expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
     expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", "teacher-1"] }));
     expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["side", "staff"] }));
+  });
+
+  it("names the skill a task follows while it is in use, and says when it no longer is", async () => {
+    const row = {
+      title: "Friday absences",
+      words: "Do my Friday absences",
+      weekdays: [5],
+      on_date: null,
+      at_time: "15:00:00",
+      next_run_at: "2026-11-06T09:30:00Z",
+      last_run_at: null,
+      last_run_id: null,
+      stopped_at: null,
+      created_at: "2026-10-20T05:00:00Z",
+    };
+    const IN_USE = "eeeeeeee-0000-4000-8000-000000000001";
+    staff({
+      "rahat_scheduled_tasks.select": {
+        data: [
+          { ...row, id: TASK, skill_id: IN_USE },
+          { ...row, id: "dddddddd-0000-4000-8000-000000000002", title: "Old check", next_run_at: "2026-11-07T09:30:00Z", skill_id: "eeeeeeee-0000-4000-8000-000000000002" },
+        ],
+        error: null,
+      },
+      "rahat_skills.select": { data: [{ id: IN_USE, name: "Friday absences", scope: "personal", status: "active", origin: "asked", current_version: 1, proposed_by: null }], error: null },
+      "rahat_skill_versions.select": { data: [{ id: "v1", skill_id: IN_USE, n: 1, steps: "List who was absent" }], error: null },
+    });
+    const body = await (await GET(req("school=dev-school"))).json();
+    expect(body.tasks.map((t: Record<string, unknown>) => [t.title, t.skill, t.skillGone, t.nextRun])).toEqual([
+      ["Friday absences", "Friday absences", false, "Friday, 6 November 2026 at 3 pm"],
+      ["Old check", null, true, null],
+    ]);
   });
 
   it("refuses no school, a signed-out person and someone not on the staff, and says when the read failed", async () => {

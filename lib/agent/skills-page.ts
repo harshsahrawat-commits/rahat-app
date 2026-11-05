@@ -5,7 +5,9 @@
  *
  * - Yours: the person's own skills in use, each with its steps, the line
  *   "Version 2, changed on 30 October. Used 6 times, last on 6 November",
- *   and Edit the steps, Older versions and Stop using it.
+ *   and Edit the steps, Older versions and Stop using it. A skill the person
+ *   has on a schedule says when ("On a schedule: every Friday at 3 pm"), here
+ *   and under From the school.
  * - From the school: the school's skills in use, read by all its staff; the
  *   admin alone changes or stops them (rahat_skill_to_change).
  * - Waiting for your answer: for the admin, the school's skills a member of
@@ -17,6 +19,7 @@
  */
 
 import { istToday } from "@/lib/dates";
+import { whenWords } from "./schedule";
 import { stepList } from "./skills";
 import type { SkillScope } from "./skills";
 
@@ -38,6 +41,9 @@ export type PageVersion = { id: string; skillId: string; n: number; steps: strin
 /** One of the person's own runs that followed a skill's version. */
 export type PageUse = { versionId: string; startedAt: string };
 
+/** One of the person's own running scheduled tasks that follows a skill: when it runs ("15:30", Indian time). */
+export type PageSchedule = { skillId: string; title: string; weekdays: number[]; onDate: string | null; at: string };
+
 export type SkillCard = {
   skillId: string;
   name: string;
@@ -49,6 +55,8 @@ export type SkillCard = {
   stepsText: string;
   /** Who and when, which version, and how often the person used it. */
   line: string;
+  /** "On a schedule: every Friday at 3 pm", one a scheduled task of the person's that follows it. */
+  schedules: string[];
   /** Every other version, the newest first, for Older versions. */
   older: { n: number; line: string; steps: string[] }[];
   /** Edit, Older versions and Stop using it: the owner's own, or the school's for the admin. */
@@ -94,10 +102,13 @@ export const SKILLS_PAGE_COPY = {
 
   stop: "Stop using it",
   stopLabel: (name: string) => `Stop using ${name}`,
-  stopQuestion: (name: string, school: boolean) =>
-    school
-      ? `Stop "${name}" for every member of staff? A stopped skill can't be started again; you can keep a new one.`
-      : `Stop using "${name}"? A stopped skill can't be started again; you can keep a new one.`,
+  stopQuestion: (name: string, school: boolean, scheduled = false) =>
+    `${
+      school
+        ? `Stop "${name}" for every member of staff? A stopped skill can't be started again; you can keep a new one.`
+        : `Stop using "${name}"? A stopped skill can't be started again; you can keep a new one.`
+    }${school || scheduled ? " A scheduled task that follows it won't run again." : ""}`,
+  onSchedule: (when: string) => `On a schedule: ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
   stopConfirm: "Stop using it",
   stopping: "Stopping…",
 
@@ -152,6 +163,8 @@ export function skillsPage(
     uses: readonly PageUse[];
     /** Staff names by their sign-in, for who proposed or approved a school's skill. */
     names: ReadonlyMap<string, string>;
+    /** The person's own running scheduled tasks that follow a skill. */
+    schedules?: readonly PageSchedule[];
     me: string;
     admin: boolean;
   },
@@ -186,6 +199,10 @@ export function skillsPage(
       steps: stepList(current.steps),
       stepsText: stepList(current.steps).join("\n"),
       line,
+      schedules: (input.schedules ?? [])
+        .filter((t) => t.skillId === s.id)
+        .map((t) => SKILLS_PAGE_COPY.onSchedule(whenWords(t)))
+        .filter((w, i, all) => all.indexOf(w) === i),
       older: versions
         .filter((v) => v.n !== current.n)
         .map((v) => ({ n: v.n, line: `Version ${v.n}, written on ${dayWords(v.writtenAt, today)}`, steps: stepList(v.steps) })),

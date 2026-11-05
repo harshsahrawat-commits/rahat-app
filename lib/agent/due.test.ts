@@ -17,11 +17,14 @@ const FRIDAY_MARKS: DueTask = {
   onDate: null,
   at: "15:00",
   nextRunAt: "2026-11-06T09:30:00+00:00",
+  skillId: null,
 };
 
 type Call = { claim?: [string, string, string | null, boolean]; run?: [string, string]; ran?: [string, string, string] };
 
-function deps(over: { tasks?: DueTask[]; rules?: ScheduleRules; now?: Date; claims?: (taskId: string) => boolean; runId?: (task: DueTask) => string | null } = {}) {
+function deps(
+  over: { tasks?: DueTask[]; rules?: ScheduleRules; now?: Date; claims?: (taskId: string) => boolean; runId?: (task: DueTask) => string | null; skills?: (skillId: string) => boolean } = {},
+) {
   const calls: Call[] = [];
   let rulesRead = 0;
   const d: DueDeps = {
@@ -34,6 +37,7 @@ function deps(over: { tasks?: DueTask[]; rules?: ScheduleRules; now?: Date; clai
       calls.push({ claim: [taskId, was, next?.toISOString() ?? null, stop] });
       return over.claims ? over.claims(taskId) : true;
     },
+    skillInUse: async (skillId) => (over.skills ? over.skills(skillId) : true),
     run: async (task, key) => {
       calls.push({ run: [task.id, key] });
       return over.runId ? over.runId(task) : `run-${task.id.slice(-1)}`;
@@ -70,6 +74,27 @@ describe("running a person's due scheduled tasks on arrival", () => {
     const { d, calls } = deps({ claims: () => false });
     expect(await runDue(d)).toEqual({ ran: 0, skipped: 0, held: 0 });
     expect(calls.filter((c) => c.run || c.ran)).toEqual([]);
+  });
+
+  it("runs a task that follows a skill while the skill is in use, and stops it without a run once it is not", async () => {
+    const SKILL = "eeeeeeee-0000-4000-8000-000000000001";
+    const absences: DueTask = { ...FRIDAY_MARKS, title: "Friday absences", words: "Do my Friday absences", skillId: SKILL };
+    const used = deps({ tasks: [absences] });
+    expect(await runDue(used.d)).toEqual({ ran: 1, skipped: 0, held: 0 });
+    expect(used.calls.map((c) => Object.keys(c)[0])).toEqual(["claim", "run", "ran"]);
+
+    const gone = deps({ tasks: [absences], skills: () => false });
+    expect(await runDue(gone.d)).toEqual({ ran: 0, skipped: 1, held: 0 });
+    expect(gone.calls).toEqual([{ claim: [absences.id, absences.nextRunAt, null, true] }]);
+
+    // Also inside quiet hours while the person is away: stopping it starts no work.
+    const night = deps({ tasks: [absences], skills: () => false, now: inIndia("2026-11-06", "22:00") });
+    expect(await runDue(night.d, "while_away")).toEqual({ ran: 0, skipped: 1, held: 0 });
+    expect(night.calls).toEqual([{ claim: [absences.id, absences.nextRunAt, null, true] }]);
+
+    // Another visit stopped it first: nothing counted.
+    const raced = deps({ tasks: [absences], skills: () => false, claims: () => false });
+    expect(await runDue(raced.d)).toEqual({ ran: 0, skipped: 0, held: 0 });
   });
 
   it("runs a task on one date once and stops it as it is claimed", async () => {

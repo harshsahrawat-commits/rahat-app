@@ -9,6 +9,12 @@
  * Undo, for 30 minutes, takes the task away while it has not run, and stops
  * it once it has (a run already made stays in Your chats).
  *
+ * A task can follow one of the person's skills ("every Friday at 3 pm, do my
+ * Friday absences"): the card names the skill, and each run takes the
+ * skill's version in use at that moment, so a change to its steps reaches
+ * the schedule (the agent plan, steps 19 and 20). Once the skill is no
+ * longer in use, the task stops at its next time instead of running.
+ *
  * Stopping a task is its own card, for good: a stopped task can't be started
  * again, so the card says it cannot be undone. The person can ask for a new
  * one.
@@ -20,6 +26,7 @@
 
 import { z } from "zod";
 import { DAY_NAMES, readClock, TASK_DAYS, whenWords, weekdaysOf, type TaskDay } from "../schedule";
+import { SKILL_NAME_MAX } from "../skills";
 import type { ChangeField, ChangeSpec } from "./spec";
 
 export const SCHEDULE_TOOL = "schedule_task";
@@ -31,6 +38,10 @@ export const TASK_TITLE_MAX = 80;
 export const TASK_WORDS_MAX = 1000;
 
 const Days = z.object(Object.fromEntries(TASK_DAYS.map((d) => [d, z.boolean()])) as Record<TaskDay, z.ZodBoolean>);
+
+/** The skill a task follows, as the card names it; the server checks it is still one the person can use. */
+export const TaskSkill = z.object({ id: z.guid(), name: z.string().trim().min(1).max(SKILL_NAME_MAX) });
+export type TaskSkill = z.infer<typeof TaskSkill>;
 
 export const ScheduleTask = z
   .object({
@@ -46,6 +57,8 @@ export const ScheduleTask = z
       .min(1)
       .max(20)
       .refine((s) => readClock(s) !== null, "A time of day, such as 3 pm or 7:30 am."),
+    /** The skill each run follows; left out for a task that follows none. Edit does not change it. */
+    skill: TaskSkill.optional(),
   })
   .refine((p) => (p.days === null) !== (p.onDate === null), "Either days of the week or one date.")
   .refine((p) => p.days === null || TASK_DAYS.some((d) => p.days![d]), "At least one day of the week.");
@@ -59,6 +72,7 @@ export function taskWhen(p: Pick<ScheduleTask, "days" | "onDate" | "at">): { wee
 export const SCHEDULE_WORDS = {
   skipped: "Skipped on days the school is closed",
   answer: "Its answer waits on your home page, tagged From Rahat",
+  follows: (name: string) => `Follows the skill "${name}"`,
 } as const;
 
 const scheduleFields = (p: ScheduleTask): readonly ChangeField[] => [
@@ -74,7 +88,14 @@ export const scheduleChange: ChangeSpec<ScheduleTask> = {
   tool: SCHEDULE_TOOL,
   title: "Schedule it",
   schema: ScheduleTask,
-  lines: (p) => [`"${p.title}"`, whenWords(taskWhen(p)), p.words, SCHEDULE_WORDS.skipped, SCHEDULE_WORDS.answer],
+  lines: (p) => [
+    `"${p.title}"`,
+    whenWords(taskWhen(p)),
+    p.words,
+    ...(p.skill ? [SCHEDULE_WORDS.follows(p.skill.name)] : []),
+    SCHEDULE_WORDS.skipped,
+    SCHEDULE_WORDS.answer,
+  ],
   fields: scheduleFields,
 };
 

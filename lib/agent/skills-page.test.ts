@@ -60,6 +60,7 @@ describe("Your skills", () => {
       steps: ["List who in 3-A was absent twice or more this week", "Draft a note to each of their families"],
       stepsText: "List who in 3-A was absent twice or more this week\nDraft a note to each of their families",
       line: "Version 2, written on 30 October. Used 3 times, last on 6 November",
+      schedules: [],
       older: [{ n: 1, line: "Version 1, written on 23 October", steps: ["List who in 3-A was absent this week"] }],
       mayChange: true,
     });
@@ -87,6 +88,33 @@ describe("Your skills", () => {
     expect(proposer.toAnswer).toEqual([]);
     // Anyone else at the school does not see it at all (and the database would not hand it to them).
     expect(skillsPage({ ...input, me: "user-other", admin: false }, NOW)).toEqual({ yours: [], school: [], toAnswer: [], proposed: [] });
+  });
+
+  it("says when the person has a skill on a schedule, under Yours and From the school", () => {
+    const page = skillsPage(
+      {
+        skills: [FRIDAY, PTM, REMINDER],
+        versions: VERSIONS,
+        uses: [],
+        names: NAMES,
+        me: ME,
+        admin: false,
+        schedules: [
+          { skillId: "friday", title: "Friday absences", weekdays: [5], onDate: null, at: "15:00" },
+          { skillId: "ptm", title: "PTM slips", weekdays: [], onDate: "2026-11-21", at: "07:30" },
+        ],
+      },
+      NOW,
+    );
+    expect(page.yours.find((c) => c.skillId === "friday")?.schedules).toEqual(["On a schedule: every Friday at 3 pm"]);
+    expect(page.yours.find((c) => c.skillId === "reminder")?.schedules).toEqual([]);
+    expect(page.school[0].schedules).toEqual(["On a schedule: on Saturday, 21 November 2026 at 7:30 am"]);
+    // Stopping one says its schedule won't run again; a school's skill may be on anyone's schedule.
+    expect(SKILLS_PAGE_COPY.stopQuestion("Friday absences", false, true)).toBe(
+      `Stop using "Friday absences"? A stopped skill can't be started again; you can keep a new one. A scheduled task that follows it won't run again.`,
+    );
+    expect(SKILLS_PAGE_COPY.stopQuestion("Friday absences", false)).not.toContain("scheduled");
+    expect(SKILLS_PAGE_COPY.stopQuestion("PTM slips", true)).toContain("A scheduled task that follows it won't run again.");
   });
 
   it("leaves out a skill whose version in use it cannot read", () => {
