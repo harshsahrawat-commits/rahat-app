@@ -45,10 +45,19 @@ const rlsDescribe = DB_URL ? describe : describe.skip;
 // exactly as Supabase's does, so RLS behaves identically.
 const AUTH_SHIM = `
 do $$
+declare
+  r text;
 begin
-  if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
-  if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
-  if not exists (select from pg_roles where rolname = 'service_role') then create role service_role; end if;
+  -- Roles belong to the whole server, and the database suites set up their
+  -- databases side by side: a role another suite is making at that moment,
+  -- or one row changed by two at once ("tuple concurrently updated"), is
+  -- already done, not a failure.
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+    begin
+      if not exists (select from pg_roles where rolname = r) then execute format('create role %I', r); end if;
+    exception when duplicate_object or unique_violation or internal_error then null;
+    end;
+  end loop;
 end
 $$;
 
@@ -56,7 +65,12 @@ $$;
 -- authenticated do not. Mirror that here so the service-role positive path is
 -- exercised faithfully — without it, the no-policy RLS wall would (wrongly)
 -- block service_role in the shim too.
-alter role service_role bypassrls;
+do $$
+begin
+  if not (select rolbypassrls from pg_roles where rolname = 'service_role') then alter role service_role bypassrls; end if;
+exception when internal_error then null;
+end
+$$;
 
 create schema if not exists auth;
 
