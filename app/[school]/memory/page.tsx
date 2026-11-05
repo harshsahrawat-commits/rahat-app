@@ -25,6 +25,7 @@ import {
   type MemoryItem,
   type OwnRecordRow,
 } from "@/components/memory/my-memory";
+import { SKILLS_PAGE_COPY as SKILLS_COPY } from "@/lib/agent/skills-page";
 import { todayInIndia } from "@/lib/attendance/register";
 import { listMyMemory, memoryCopy, searchOwnMemory } from "@/lib/memory/operations";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -92,7 +93,7 @@ export default async function MyMemoryPage({
   // The words are looked for by meaning in Supermemory (pull request 8)
   // alongside the reads; null, and the plain match, when it cannot answer.
   const copy = memoryCopy();
-  const [settings, diaryRows, recordRows, classSections, hits, rahatRows] = await Promise.all([
+  const [settings, diaryRows, recordRows, classSections, hits, rahatRows, skillRows] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     listMyMemory(supabase, schoolId, "staff"),
     supabase
@@ -113,6 +114,8 @@ export default async function MyMemoryPage({
       .eq("kind", "commitment")
       .eq("source", "rahat")
       .is("replaced_at", null),
+    // The skills the person's sign-in reads (rahat_skills_read), for the way into "Your skills".
+    supabase.from("rahat_skills").select("scope, status").eq("school_id", schoolId).eq("side", "staff").in("status", ["active", "waiting"]),
   ]);
   const terms = termsFor(settings);
 
@@ -164,6 +167,9 @@ export default async function MyMemoryPage({
   const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : items, filter, hits);
   const promises = comingUp(diary, today, new Set((readData(rahatRows) ?? []).map((r) => r.id)));
   const isAdmin = isAdminRole(actor.role);
+  const skills = readData(skillRows) ?? [];
+  const skillsInUse = skills.filter((k) => k.status === "active").length;
+  const skillsToAnswer = isAdmin ? skills.filter((k) => k.scope === "school" && k.status === "waiting").length : 0;
   const filtered = filter.words !== "" || filter.about !== "" || filter.closed;
   // The heading of the one card whose whole list shows; null when the person holds nothing on it.
   const focusHeading = mode === "card" ? cardHeading(filter.about, items.find((i) => i.card === filter.about)) : null;
@@ -253,6 +259,16 @@ export default async function MyMemoryPage({
                 places: childPlaces,
               })}
             />
+          </section>
+
+          <section id="skills" aria-labelledby="skills-heading" className="mt-12 scroll-mt-8">
+            <h2 id="skills-heading" className={H2}>
+              {SKILLS_COPY.onMemoryHeading}
+            </h2>
+            <p className={`mt-2 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{SKILLS_COPY.onMemoryLine(skillsInUse, skillsToAnswer)}</p>
+            <a href={`${base}/skills`} className={LINK}>
+              {SKILLS_COPY.onMemoryLink}
+            </a>
           </section>
         </>
       ) : mode === "card" ? (

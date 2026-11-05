@@ -113,6 +113,7 @@ const SHORT = {
   "/[school]/me": "My details",
   "/[school]/me/habits": "How Rahat arranges your screens",
   "/[school]/memory": "My memory",
+  "/[school]/memory/skills": "Your skills",
   "/[school]/chats": "Your chats",
   "/parent/me": "My details (parent)",
   "/parent/memory": "My memory (parent)",

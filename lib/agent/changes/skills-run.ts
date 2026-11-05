@@ -188,7 +188,7 @@ export type SkillTaps = {
   current(db: ServerSupabase, skillId: string): Promise<{ status: string; currentVersion: number } | null>;
   /** Writes a new version and uses it; answers its number. */
   newVersion(db: ServerSupabase, skillId: string, steps: string): Promise<Tapped<number>>;
-  useVersion(db: ServerSupabase, skillId: string, n: number): Promise<Tapped<null>>;
+  goBack(db: ServerSupabase, skillId: string, n: number): Promise<Tapped<null>>;
   stop(db: ServerSupabase, skillId: string): Promise<Tapped<null>>;
   answer(db: ServerSupabase, skillId: string, approve: boolean): Promise<Tapped<null>>;
 };
@@ -207,7 +207,7 @@ export const REAL_SKILL_TAPS: SkillTaps = {
     const r = await db.rpc("rahat_skill_new_version", { p_skill: skillId, p_steps: steps });
     return tapped(r, r.data ?? 0);
   },
-  async useVersion(db, skillId, n) {
+  async goBack(db, skillId, n) {
     return tapped(await db.rpc("rahat_skill_use_version", { p_skill: skillId, p_n: n }), null);
   },
   async stop(db, skillId) {
@@ -229,7 +229,7 @@ export const SKILL_TAP_WORDS = {
   cannotUndo: "This can't be undone.",
 } as const;
 
-function refusedTap(hint: string | null): { ok: false; reason: string; words: string } {
+export function refusedTap(hint: string | null): { ok: false; reason: string; words: string } {
   if (hint === "rahat_not_yours") return { ok: false, reason: "not_yours", words: SKILL_TAP_WORDS.notYours };
   if (hint === "rahat_not_admin") return { ok: false, reason: "not_admin", words: SKILL_TAP_WORDS.notAdmin };
   if (hint === "rahat_skill_state") return { ok: false, reason: "skill_state", words: SKILL_TAP_WORDS.stopped };
@@ -250,7 +250,7 @@ async function backToVersion(taps: SkillTaps, db: ServerSupabase, change: { afte
   if (!skillId || back === null || now === null) return { ok: false as const, words: SKILL_WORDS.lost };
   const current = await taps.current(db, skillId);
   if (!current || (current.status !== "active" && current.status !== "waiting") || current.currentVersion !== now) return { ok: true as const, outcome: "changed_since" as const };
-  const done = await taps.useVersion(db, skillId, back);
+  const done = await taps.goBack(db, skillId, back);
   return done.ok ? { ok: true as const, outcome: "undone" as const } : { ok: false as const, words: refusedTap(done.hint).words };
 }
 
@@ -292,7 +292,7 @@ export function goBackRuntime(taps: SkillTaps = REAL_SKILL_TAPS): ChangeRuntime 
       if (!p.success || p.data.version === p.data.fromVersion) return { ok: false, reason: "not_valid", words: SKILL_TAP_WORDS.notValid };
       const still = await stillAsProposed(taps, ctx.db, p.data.skillId, p.data.fromVersion);
       if (!still.ok) return still;
-      const done = await taps.useVersion(ctx.db, p.data.skillId, p.data.version);
+      const done = await taps.goBack(ctx.db, p.data.skillId, p.data.version);
       if (!done.ok) return refusedTap(done.hint);
       return {
         ok: true,

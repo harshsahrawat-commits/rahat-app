@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 13399b3
+verified: 2026-11-05 at f41be51
 ---
 # Capability 2: an agent for every user
 
@@ -659,10 +659,55 @@ reverse.
    with the new word changed since. A card whose setting, Classes, details or
    guide changed since it was made is refused
    (`lib/agent/changes/setup-settings.ts` and `setup-settings-run.ts`). The
-   book lists are uploads, made on their page. No database change. The
-   calendar follows.
+   book lists are uploads, made on their page. No database change. **The
+   session's calendar** (14, `lib/agent/tools/setup-calendar.ts`) closes
+   School set-up, as the Calendar page keeps it. `session_calendar` reads a
+   session's Saturdays, the whole school's and each Class's own, and every
+   day on it. `change_saturdays` proposes the whole school's Saturdays, one
+   Class's own, or a Class following the school's again; the whole school's
+   first Saturdays start the calendar, and since the page has no way to take
+   them back, that card has no Undo and says so. `change_calendar_day`
+   proposes a day added, changed (keeping what is not named, and its length
+   when moved) or taken off, saying before the card what the page would
+   refuse. "Tell staff and families?" is asked before the tap: when the
+   admin asks and the day is in the next seven days, the card shows the
+   sentence it sends to every member of staff and the families of the day's
+   Classes, and has no Undo; approved after the day has left the window, the
+   day is saved and nobody is told, as the page would not ask. Each goes
+   through the page's own action (`app/actions/setup-calendar.ts`). Otherwise
+   a day added is taken off again by Undo, a day changed is changed back and
+   a day taken off is put back as a new day like it, and the Saturdays go
+   back as they were, each unless it changed since; a card whose day or
+   Saturdays changed since it was made is refused
+   (`lib/agent/changes/setup-calendar.ts` and `setup-calendar-run.ts`). The
+   year planner is an upload, read on its page. No database change.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
-   holidays.
+   holidays. **The card and the scheduled tasks view are built** (16a;
+   `lib/agent/schedule.ts`, `scheduled-read.ts`, `scheduled-view.ts`,
+   `tools/scheduled.ts`, `changes/scheduled.ts` and `scheduled-run.ts`).
+   `schedule_task` proposes the card "Schedule it": a name ("Friday marks"),
+   what Rahat asks itself each time, in the person's words, and when, on days
+   of the week from Monday to Saturday or once on a date, at a time of day
+   as the person says it ("3 pm"); Edit opens a tick box for each day. A time
+   inside the school's quiet hours, a day the whole school is closed, a date
+   that has passed, a Sunday, a name already running and a twenty-first
+   running task are refused before the card, with what to ask instead.
+   Approve keeps the task through Rahat's server with the service role, the
+   one writer migration 1 gives tasks, after reading the card under the
+   person's sign-in for its school and person, with its first run worked out
+   then: the next of its days the school calendar has the whole school open,
+   at its time in Indian time, or at the end of the quiet hours if the admin
+   has since moved them over it. Undo takes the task away while it has not
+   run, and stops it once it has. `stop_scheduled_task` proposes stopping one
+   for good, through `rahat_stop_task()` as the person, and cannot be undone;
+   `my_scheduled_tasks` lists them. "Scheduled tasks" under "What Rahat did
+   for you" on Your chats (`?view=scheduled`, no side-menu row) lists each
+   with when, its next and last runs (opening the chat) and Stop, the
+   person's own press (`GET /api/rahat/scheduled`, `POST
+   /api/rahat/scheduled/stop`); a done "Schedule it" card links to it. A
+   parent keeps no scheduled tasks. No database change. Next (16b): a due
+   task runs when the person next opens Rahat, and its answer waits on the
+   home page tagged "From Rahat".
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
    function and the one-minute pass, its signing key set up on the hosted
    project with the owner; the switch; prepare on arrival.
@@ -701,8 +746,23 @@ reverse.
    was proposed is refused with nothing done. Undo puts back the version that
    was in use, unless the skill moved on since; stopping and the admin's
    answer cannot be undone (a stopped or declined skill stays so, and an
-   approved one may be in use across the staff). No database change. Next:
-   "Your skills"; on a schedule with step 16 (`readSkillInUse` gives a
+   approved one may be in use across the staff). No database change.
+   **"Your skills" is built** (20; `app/[school]/memory/skills`, mock-up 4),
+   reached from the last section of My memory, which says how many skills
+   are in use and, for the admin, how many wait for an answer. It lists the
+   person's own skills ("Yours") and the school's in use ("From the
+   school"), each with its steps, "Version 2, written on 30 October. Used 6
+   times, last on 6 November" (the person's own runs of its versions), and,
+   where they may change it, Edit the steps, Older versions (each with "Use
+   this version again") and Stop using it, which asks first. The admin also
+   sees "Waiting for your answer", with Approve for all staff and Decline,
+   and each such skill waits in the admin's "Waiting for you" and the bell
+   until answered (`lib/waiting/skill-items.ts`); whoever proposed a school
+   skill sees it under "Waiting for the admin".
+   These are the person's own taps on their own screen, so they go straight
+   to the same skill functions (`app/actions/skills.ts`), with no card. A
+   skill is kept from the Rahat bar, never from the page. No database
+   change. Next: on a schedule, with step 16 (`readSkillInUse` gives a
    scheduled run its skill's version).
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.

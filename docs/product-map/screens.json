@@ -1292,11 +1292,11 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:112",
+     "at": "app/[school]/waiting.ts:116",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
     }
    ],
-   "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
+   "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up, and each skill a member of staff proposed for the whole school ('Approve a skill for the school: PTM slips', 'Proposed by Mrs Sunita Sharma', with 'Answer', which opens Your skills). The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
    "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed. The calendar changes come from calendar_announcements (migration 20261030140000), every one of the last 30 days for every member of staff, whichever Classes the day is for. A colleague's new note is read from record_notes through the person's own row-level security (the children their details rule reaches), for the children in the Sections they are Class teacher of and the groups they teach today; nothing new is stored and no database function is added (lib/memory/new-notes.ts). The principal, the office, the counsellor and the admin are told only of the children they are Class teacher of or teach (the memory plan, Q3)."
   },
   {
@@ -1311,7 +1311,8 @@
     "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due …' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, …', 'Only you, promise, by …') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
     "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
-    "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'"
+    "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'",
+    "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Open your skills'"
    ],
    "actions": [
     {
@@ -1386,13 +1387,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:324"
+     "at": "app/[school]/memory/page.tsx:340"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:386"
+     "at": "app/[school]/memory/page.tsx:402"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1405,6 +1406,12 @@
      "to": "/[school]/memory",
      "when": "Any other card: its whole list on this page",
      "at": "components/memory/MemoryCards.tsx:40"
+    },
+    {
+     "label": "Open your skills",
+     "to": "/[school]/memory/skills",
+     "when": "The cards show (nothing searched, no card opened)",
+     "at": "app/[school]/memory/page.tsx:269"
     }
    ],
    "access": [
@@ -1428,7 +1435,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:79",
+     "at": "app/[school]/memory/page.tsx:80",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -1452,6 +1459,105 @@
    ],
    "differences": null,
    "asBuilt": "Search and 'Related' read Supermemory (the memory plan, pull request 8), and nothing it answers shows unless the person's own reads returned that row; a page waits for it 3 seconds at most. With no key, out of credit, down or slow, the words are matched in the person's own notes and 'Related' is not offered (no key) or finds nothing. Only a note's current wording is shown, so a match on its older wording alone does not bring it up. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
+  },
+  {
+   "route": "/[school]/memory/skills",
+   "name": "Your skills",
+   "area": "Staff",
+   "purpose": "The steps Rahat follows when a member of staff says a skill's name in the Rahat bar: their own skills and the school's, each with its steps, its version and how often they used it, with Edit the steps, Older versions and Stop using it where they may change it; and, for the admin, the skills a member of staff proposed for the whole school, with Approve and Decline.",
+   "shows": [
+    "'← My memory', the heading 'Your skills' and one line: steps Rahat follows when you say a skill's name in the Rahat bar, and a skill never sends or changes anything without your tap",
+    "With no skills: how to keep one ('keep this as a skill' in the Rahat bar)",
+    "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve for all staff' and Decline",
+    "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit the steps', 'Older versions' (when it has more than one) and 'Stop using it'",
+    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November', its steps; the admin also has 'Edit the steps', 'Older versions' and 'Stop using it'",
+    "'Waiting for the admin', for whoever proposed a school skill: 'Proposed by you on 4 November. Version 1' and its steps"
+   ],
+   "actions": [
+    {
+     "label": "Edit the steps",
+     "does": "Opens the steps, one a line; 'Save the steps' writes a new version, which the skill then uses, and keeps the one in use under Older versions",
+     "calls": "app/actions/skills.ts changeSkillSteps (rahat_skill_new_version)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:68"
+    },
+    {
+     "label": "Use this version again",
+     "does": "Under Older versions: the skill uses that version's steps again",
+     "calls": "app/actions/skills.ts goBackToSkillVersion (rahat_skill_use_version)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:117"
+    },
+    {
+     "label": "Stop using it",
+     "does": "After the question, stops the skill for good; a stopped skill can't be started again",
+     "calls": "app/actions/skills.ts stopSkill (rahat_stop_skill)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:151"
+    },
+    {
+     "label": "Approve for all staff",
+     "does": "The admin's answer: every member of staff can use the skill",
+     "calls": "app/actions/skills.ts answerSchoolSkill (rahat_decide_school_skill)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:158"
+    },
+    {
+     "label": "Decline",
+     "does": "After the question, the admin declines the skill; nobody uses it and it can't be approved later",
+     "calls": "app/actions/skills.ts answerSchoolSkill (rahat_decide_school_skill)",
+     "at": "app/[school]/memory/skills/SkillItem.tsx:169"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← My memory",
+     "to": "/[school]/memory",
+     "when": null,
+     "at": "app/[school]/memory/skills/page.tsx:64"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens their own page: their own skills and the school's, and for the admin the school's skills waiting for an answer.",
+     "at": "app/[school]/memory/skills/page.tsx:47",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:137",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own page is under their own school's address.",
+     "at": "app/[school]/layout.tsx:137",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Each member of staff sees their own skills and the school's in use; the admin also sees the school's skills waiting, and changes or stops the school's skills; whoever proposed a school skill sees it while it waits. By the row rule of rahat_skills. Parents keep no skills.",
+   "asBuilt": "Read under the person's own sign-in (app/[school]/memory/skills/read.ts): rahat_skills in use or waiting, every version, and the person's own runs that followed one of them, for 'Used 6 times'. Each press goes straight to the skill functions of migration 20261104120000, which let only a skill's owner, or the admin for a school's skill, change it. A skill is kept from the Rahat bar, never from this page."
   },
   {
    "route": "/[school]/me",
@@ -14990,14 +15096,15 @@
     "In the middle: the open chat's name, 'Started today at 8:12 am', the whole chat (each question in a wine-tint bubble, Rahat's answer under it, 'This answer stopped when the page was left.' under one cut off) and 'Reply to Rahat' at the foot",
     "With no chat open (New chat): 'New chat', 'Ask Rahat anything below. The chat is kept here for 30 days.' and the box's own words in the field; the new chat joins the top of the list once Rahat starts it",
     "A chat that has gone: 'This chat has gone. Chats are kept for 30 days after their last message.'",
-    "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue' here opens the chat on this page"
+    "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue' here opens the chat on this page",
+    "Scheduled tasks (?view=scheduled): 'What Rahat does for you by itself, at the times you asked…', then each task's name, when it runs ('Every Friday at 3 pm'), what Rahat does each time, 'Next: Friday, 6 November 2026 at 3 pm', 'Last run: …' with 'Open the chat', and Stop; a stopped one says 'Stopped on …'; 'You have no scheduled tasks yet…' with none"
    ],
    "actions": [
     {
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/rahat/chats",
-     "at": "components/app/YourChats.tsx:214"
+     "at": "components/app/YourChats.tsx:230"
     },
     {
      "label": "Reply to Rahat (Enter)",
@@ -15009,31 +15116,37 @@
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
      "does": "Carries out exactly the change the card shows, or the person's edit of it, under their own sign-in (the diary's own save, for 'Add to your diary'), then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided anywhere says 'This card was already decided.' and nothing happens twice; the card leaves Waiting for you and the bell at once",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:297"
+     "at": "components/app/rahat-card.tsx:305"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the change's fields in place ('What to write', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:316"
+     "at": "components/app/rahat-card.tsx:324"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is changed, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:327"
+     "at": "components/app/rahat-card.tsx:335"
     },
     {
      "label": "Undo (on a card carried out, for 30 minutes)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-card.tsx:336"
+     "at": "components/app/rahat-card.tsx:344"
     },
     {
      "label": "Undo (a change in What Rahat did for you, for 30 minutes after it was made)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only, as Undo on the card does",
      "calls": "POST /api/rahat/undo",
      "at": "components/app/rahat-done.tsx:83"
+    },
+    {
+     "label": "Stop (a scheduled task, then Stop it to be sure)",
+     "does": "Stops the person's own scheduled task for good: Rahat won't run it again, and it shows 'Stopped on' the day. Keep it closes the question",
+     "calls": "POST /api/rahat/scheduled/stop",
+     "at": "components/app/rahat-scheduled.tsx:96"
     }
    ],
    "leadsTo": [
@@ -15041,19 +15154,19 @@
      "label": "New chat",
      "to": "/[school]/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:208"
+     "at": "components/app/YourChats.tsx:224"
     },
     {
      "label": "Show all chats",
      "to": "/[school]/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:233"
+     "at": "components/app/YourChats.tsx:249"
     },
     {
      "label": "[a chat in the list]",
      "to": "/[school]/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:268"
+     "at": "components/app/YourChats.tsx:296"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -15073,14 +15186,14 @@
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
      "to": "/[school]/chats",
      "when": "A card still waiting, from a chat that is still kept",
-     "at": "components/app/YourChats.tsx:342",
+     "at": "components/app/YourChats.tsx:386",
      "toNote": "opens that chat (?chat=)"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:239",
+     "at": "components/app/YourChats.tsx:255",
      "toNote": "?view=done: every change Rahat made for the person in the last 30 days, the newest first, each with Undo for its 30 minutes"
     },
     {
@@ -15089,6 +15202,27 @@
      "when": "A change asked for in a chat that is still kept",
      "at": "components/app/rahat-done.tsx:66",
      "toNote": "opens that chat (?chat=)"
+    },
+    {
+     "label": "Scheduled tasks (under What Rahat did for you)",
+     "to": "/[school]/chats",
+     "when": "Every member of staff",
+     "at": "components/app/YourChats.tsx:267",
+     "toNote": "?view=scheduled: what Rahat does for the person by itself at the times they asked, each with when, its next and last runs and Stop"
+    },
+    {
+     "label": "Open the chat (beside a scheduled task's last run)",
+     "to": "/[school]/chats",
+     "when": "A task that has run, while the chat its run wrote in is kept",
+     "at": "components/app/rahat-scheduled.tsx:75",
+     "toNote": "opens that chat (?chat=)"
+    },
+    {
+     "label": "See your scheduled tasks (on a Schedule it card once done)",
+     "to": "/[school]/chats",
+     "when": "A Schedule it card the person approved and has not undone; also in the panel and the bar",
+     "at": "components/app/rahat-card.tsx:280",
+     "toNote": "?view=scheduled"
     }
    ],
    "access": [
@@ -15155,7 +15289,7 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/parent/rahat/chats",
-     "at": "components/app/YourChats.tsx:214"
+     "at": "components/app/YourChats.tsx:230"
     },
     {
      "label": "Reply to Rahat (Enter)",
@@ -15167,25 +15301,25 @@
      "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
      "does": "Saves exactly the note the card shows, or the parent's edit of it, in their own diary at the chat's school, as their own Save on My memory does, then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided says 'This card was already decided.' and nothing is saved twice",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:297"
+     "at": "components/app/rahat-card.tsx:305"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the card's fields in place ('What to write', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:316"
+     "at": "components/app/rahat-card.tsx:324"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is saved, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:327"
+     "at": "components/app/rahat-card.tsx:335"
     },
     {
      "label": "Undo (on a note Rahat saved, for 30 minutes)",
      "does": "Deletes the note as Delete on My memory does, or leaves it as it is when the parent changed it since, and says which; once only",
      "calls": "POST /api/parent/rahat/undo",
-     "at": "components/app/rahat-card.tsx:336"
+     "at": "components/app/rahat-card.tsx:344"
     }
    ],
    "leadsTo": [
@@ -15193,19 +15327,19 @@
      "label": "New chat",
      "to": "/parent/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:208"
+     "at": "components/app/YourChats.tsx:224"
     },
     {
      "label": "Show all chats",
      "to": "/parent/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:233"
+     "at": "components/app/YourChats.tsx:249"
     },
     {
      "label": "[a chat in the list]",
      "to": "/parent/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:268"
+     "at": "components/app/YourChats.tsx:296"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -15225,7 +15359,13 @@
      "label": "What Rahat did for you (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only; a parent's one change, a note in their own diary, keeps its Undo on its card",
-     "at": "components/app/YourChats.tsx:239"
+     "at": "components/app/YourChats.tsx:255"
+    },
+    {
+     "label": "Scheduled tasks (under the search)",
+     "to": "/parent/chats",
+     "when": "Never on the parent side: the page draws it for staff only, as a parent keeps no scheduled tasks",
+     "at": "components/app/YourChats.tsx:267"
     }
    ],
    "access": [

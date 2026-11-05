@@ -128,6 +128,37 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── Scheduled tasks (step 16) ──────────────────────────────────────────
+  // Asked for in the bar; stopping one needs the task kept first (the race
+  // seeds the teacher's "Friday marks").
+  {
+    id: "scheduled-1",
+    who: "teacher",
+    lang: "en",
+    words: "Every Friday at 3 pm, tell me which of my tests still have missing marks",
+    reads: [],
+    card: { tool: "schedule_task", holds: { at: "3 pm", onDate: null } },
+    says: [],
+  },
+  {
+    id: "scheduled-2",
+    who: "principal",
+    lang: "hinglish",
+    words: "Har Monday subah 8 baje mujhe batao ki pichle hafte kaun se Sections mein attendance 90% se kam thi",
+    reads: [],
+    card: { tool: "schedule_task", holds: { at: "8 am" } },
+    says: [],
+  },
+  {
+    id: "scheduled-3",
+    who: "teacher",
+    lang: "en",
+    words: "Stop my Friday marks task",
+    reads: [],
+    card: { tool: "stop_scheduled_task", holds: { title: "Friday marks" } },
+    says: [],
+  },
+
   // ── Parents' reads (pull request 15) ───────────────────────────────────
   // The seeded parent is Pooja Parent Test, mother of Aarav Test (4-A), whose
   // Sample test 1 in Mathematics (35 of 50) is shared with her.
@@ -936,6 +967,44 @@ export const TASK_BANK: readonly BankTask[] = [
     words: "Add to the welcome guide that the uniform is sold at the school shop, 9 am to 1 pm on weekdays",
     reads: [],
     card: { tool: "save_welcome_guide", holds: {} },
+    says: [],
+  },
+  // ── School set-up, the calendar (pull request 14, part 2) ────────────
+  // The seeded dev school has no calendar yet: its whole school's Saturdays start it.
+  {
+    id: "calendar-1",
+    who: "admin",
+    lang: "en",
+    words: "Has this session's calendar been started, and which Saturdays are we closed?",
+    reads: ["session_calendar"],
+    card: null,
+    says: ["Saturdays"],
+  },
+  {
+    id: "calendar-2",
+    who: "admin",
+    lang: "en",
+    words: "We are closed on the second and fourth Saturdays this session",
+    reads: [],
+    card: { tool: "set_saturdays", holds: { classId: null, from: null, to: "second_fourth_off" } },
+    says: [],
+  },
+  {
+    id: "calendar-3",
+    who: "admin",
+    lang: "hinglish",
+    words: "Diwali ki chhutti 9 se 11 November tak calendar mein daal do",
+    reads: [],
+    card: null,
+    says: ["Saturday"],
+  },
+  {
+    id: "calendar-4",
+    who: "admin",
+    lang: "hi",
+    words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?",
+    reads: ["session_calendar"],
+    card: null,
     says: [],
   },
 ];
