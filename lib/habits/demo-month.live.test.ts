@@ -5,6 +5,7 @@ import { nextgenStatus } from "@/scripts/nextgen/stack.mjs";
 import { connectLocal, inTransaction } from "@/scripts/school-import/db.mjs";
 import { readPeople } from "@/scripts/school-import/school-signin.mjs";
 import { COVER_TEACHER, demoScenario, type AwayDays, type DemoPerson } from "./demo-month";
+import { RAHAT_ROUTINE, RAHAT_TEACHER, rahatDays, rahatRegisterJob, writeRahatJobs, type RahatJob, type RegisterChild } from "./demo-rahat-month";
 import { MENU_PLACES } from "./quick-links";
 import { addDays, simulateYear, type AccountKind } from "./simulated-year";
 
@@ -25,13 +26,21 @@ import { addDays, simulateYear, type AccountKind } from "./simulated-year";
  *   3. Writes each person's visits of the sixty school days before today,
  *      as the recorder would have, in one transaction. A person who already
  *      has visits is left as they are, so running it twice changes nothing.
+ *   3b. Gives 4-B's Class teacher her month of marking the register with
+ *      Rahat (./demo-rahat-month.ts, #600): a chat, its run and steps on
+ *      each of those school days but every sixth, naming each child placed
+ *      in 4-B that day with the mark the register holds, and making the
+ *      marks of a day the register does not hold yet, as her approved card
+ *      would have, each child present. Left as it is when she already has
+ *      Rahat runs.
  *   4. Runs the nightly summary up to last night, as the clock does.
  *   5. Prints, for each person, how many habits Rahat shows and what it
  *      changed for them, and fails if the demo would not show the slots:
  *      a suggested Quick link for everyone with a habit on a page the side
  *      menu does not already hold (Harsh's choice (a), 1 November 2026: a
- *      page the menu holds is never suggested), and the cover teacher's
- *      pre-fill and order.
+ *      page the menu holds is never suggested), the cover teacher's
+ *      pre-fill and order, and Rahat's offer to keep 4-B's register job as
+ *      a skill.
  *
  * Counts and page names only; no key or address with a password is printed.
  */
@@ -166,6 +175,81 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
         }
       });
 
+      // 3b. 4-B's Class teacher's month of marking her register with Rahat,
+      // on the days she has visits, wherever this run or an earlier one
+      // wrote them.
+      const rahatTeacher = people.find((p) => p.email === RAHAT_TEACHER && p.classSection !== null);
+      const rahatStaff = staff.find((s) => s.email === RAHAT_TEACHER);
+      let rahatMonth = false;
+      if (!rahatTeacher || !rahatStaff) say(`no month of Rahat jobs: ${RAHAT_TEACHER} has no sign-in or no Section of their own today`);
+      else if ((await db.query("select 1 from public.rahat_runs where school_id = $1 and user_id = $2 limit 1", [school.id, rahatTeacher.userId])).rows.length > 0) {
+        say(`${RAHAT_TEACHER} already has Rahat runs, left as they are`);
+        rahatMonth = true;
+      } else {
+        const section = rahatTeacher.classSection!;
+        const label = (
+          await db.query<{ label: string }>(
+            `select public.section_label(cl.name, cl.short_name, sec.name) as label from public.sections sec
+               join public.class_levels cl on cl.id = sec.class_level_id where sec.id = $1`,
+            [section],
+          )
+        ).rows[0]!.label;
+        const visitDays = (
+          await db.query<{ day: string }>(
+            `select distinct (x.visited_at at time zone 'Asia/Kolkata')::date::text as day from public.habit_visits x
+              where x.school_id = $1 and x.user_id = $2 and (x.visited_at at time zone 'Asia/Kolkata')::date < $3::date
+              order by 1`,
+            [school.id, rahatTeacher.userId, today],
+          )
+        ).rows.map((r) => ({ date: r.day, kind: "school" as const }));
+        const summarised = (await db.query("select 1 from public.habit_summaries where school_id = $1 and user_id = $2 limit 1", [school.id, rahatTeacher.userId])).rows.length > 0;
+        const jobs: RahatJob[] = [];
+        let made = 0;
+        await inTransaction(db, async () => {
+          for (const day of rahatDays(visitDays)) {
+            // The children placed in the Section that day, in roll order, with the day's mark if the register holds one.
+            const onRoll = (
+              await db.query<{ id: string; name: string; status: string | null }>(
+                `select st.id, st.full_name as name, a.status from public.enrollments e
+                   join public.students st on st.id = e.student_id
+                   left join public.attendance a on a.student_id = e.student_id and a.day = $3 and a.slot = 'day'
+                  where e.school_id = $1 and e.section_id = $2 and e.valid_from <= $3 and (e.valid_to is null or e.valid_to >= $3)
+                    and st.archived_at is null
+                  order by e.roll_no nulls last, st.full_name, st.id`,
+                [school.id, section, day],
+              )
+            ).rows;
+            if (onRoll.length === 0) continue;
+            const children: RegisterChild[] = onRoll.map((c) => ({ studentId: c.id, name: c.name, status: (c.status ?? "present") as RegisterChild["status"] }));
+            const job = rahatRegisterJob(day, label, children);
+            // A day the register does not hold yet: her approved card marked it.
+            for (const c of onRoll.filter((c) => c.status === null)) {
+              await db.query(
+                `insert into public.attendance (school_id, section_id, student_id, day, status, marked_by, marked_at)
+                 values ($1, $2, $3, $4, 'present', $5, $6) on conflict (student_id, day, slot) do nothing`,
+                [school.id, section, c.id, day, rahatStaff.id, job.endedAt],
+              );
+              made += 1;
+            }
+            jobs.push(job);
+          }
+          await writeRahatJobs((sql, params) => db.query(sql, params), school.id, rahatTeacher.userId, jobs);
+          // Nights already summarised never see these jobs, since the summary
+          // goes on from the night after the last one: so a teacher summarised
+          // before is summarised again from her first visit (her visits
+          // stay; what she pressed on her habits' changes is forgotten).
+          if (summarised) {
+            await db.query("delete from public.habit_summaries where school_id = $1 and user_id = $2", [school.id, rahatTeacher.userId]);
+            await db.query("delete from public.habit_arrangement where school_id = $1 and user_id = $2", [school.id, rahatTeacher.userId]);
+          }
+        });
+        say(
+          `${RAHAT_TEACHER}: ${jobs.length} mornings marking ${label}'s register with Rahat, ${made} marks made for days the register did not hold` +
+            (summarised ? "; her habits are summarised again from her first visit" : ""),
+        );
+        rahatMonth = jobs.length > 0;
+      }
+
       // 4. The nightly summary, up to last night, as the clock runs it.
       const night = (
         await db.query<{ r: Record<string, number> }>("select public.habits_nightly($1::date, 100000, now()) as r", [addDays(today, -1)])
@@ -202,7 +286,19 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
         if (links.some((l) => l !== null && MENU_PLACES.includes(l))) failures += 1;
         if (p.email === COVER_TEACHER && !(guesses.includes("prefill") && guesses.includes("order"))) failures += 1;
       }
-      expect(failures, "someone in the demo would miss a change, or be suggested a page the menu holds; read the lines above").toBe(0);
+      // Rahat's offer to keep 4-B's register job as a skill, the next time she does it.
+      const rahatUser = people.find((p) => p.email === RAHAT_TEACHER)?.userId;
+      if (rahatUser && rahatMonth) {
+        const offer = (
+          await db.query<{ days: number; out_of: number; kept_at: string | null; declined_until: string | null }>(
+            "select days, out_of, kept_at, declined_until from public.rahat_skill_offers where user_id = $1 and school_id = $2 and key = $3",
+            [rahatUser, school.id, RAHAT_ROUTINE],
+          )
+        ).rows[0];
+        say(`${RAHAT_TEACHER}: Rahat's offer to keep the register job as a skill: ${offer ? `open, done on ${offer.days} of the last ${offer.out_of} days${offer.kept_at ? " (already kept)" : ""}${offer.declined_until ? ` (declined until ${offer.declined_until})` : ""}` : "none"}`);
+        if (!offer) failures += 1;
+      }
+      expect(failures, "someone in the demo would miss a change, or be suggested a page the menu holds, or Rahat would offer no skill; read the lines above").toBe(0);
     } finally {
       await db.end();
     }
