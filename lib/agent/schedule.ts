@@ -106,6 +106,16 @@ function quietEnds(date: string, at: string, quiet: QuietHours): Date {
   return inIndia(nextMorning ? addDays(date, 1) : date, quiet.to);
 }
 
+/**
+ * When the quiet hours a moment falls inside end, or null when it falls
+ * outside them: Rahat's clock holds an away run to then (./due.ts).
+ */
+export function quietEndAfter(now: Date, quiet: QuietHours | null): Date | null {
+  const at = clockInIndia(now);
+  if (!quiet || !insideQuiet(at, quiet)) return null;
+  return quietEnds(todayInIndia(now), at, quiet);
+}
+
 /** A date's day of the week, 1 Monday to 7 Sunday. */
 function isoWeekday(date: string): number {
   const d = new Date(`${date}T00:00:00Z`).getUTCDay();

@@ -54,8 +54,23 @@ export async function staffForAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, refusal: "sign_in" };
+  return staffActorAt(supabase, user.id, { slug });
+}
 
-  const school = await supabase.from("schools").select("id, slug").eq("slug", slug).maybeSingle();
+/**
+ * The same reads for a person already known, under a client that speaks as
+ * them: a server action's sign-in above, or the one-minute pass Rahat's
+ * clock makes for a person who is away (lib/agent/away.ts), whose client
+ * cannot ask Supabase Auth who it is. The school is named by its address or
+ * its id; what the database lets that person read decides the rest.
+ */
+export async function staffActorAt(
+  supabase: ServerSupabase,
+  userId: string,
+  at: { slug: string } | { id: string },
+): Promise<{ ok: true; actor: StaffActor } | { ok: false; refusal: StaffRefusal }> {
+  const pick = supabase.from("schools").select("id, slug");
+  const school = await ("slug" in at ? pick.eq("slug", at.slug) : pick.eq("id", at.id)).maybeSingle();
   if (school.error) return { ok: false, refusal: "try_again" };
   if (!school.data) return { ok: false, refusal: "not_staff" };
 
@@ -63,7 +78,7 @@ export async function staffForAction(
     .from("staff")
     .select("id, role, full_name")
     .eq("school_id", school.data.id)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .maybeSingle();
   if (me.error) return { ok: false, refusal: "try_again" };
   if (!me.data) return { ok: false, refusal: "not_staff" };

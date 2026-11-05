@@ -745,7 +745,19 @@ reverse.
    on, a live remembered sign-in and is still on the staff, and the pg_cron
    job `rahat-away` asks it every five minutes, posting to
    `/api/clock/tasks` (the hourly clock's address and secret) only when it
-   finds one. Nobody reads either table directly.
+   finds one. Nobody reads either table directly. **The clock's half is
+   built** (17b). Each visit to Rahat records the device when the person
+   chose to stay signed in (`lib/agent/away-sign-in.ts`, from
+   `/api/rahat/due`). `POST /api/clock/tasks` runs the due tasks of each
+   person `rahat_away_due` names (`lib/agent/away.ts`, `away-deps.ts`),
+   under a one-minute pass in their name signed with
+   `RAHAT_AWAY_SIGNING_KEY` (`away-pass.ts`, `lib/supabase/away.ts`) and
+   renewed before any request that would find it under 15 seconds from its
+   end. Who is asking comes from the clock (`awayAsker`), and the tools take
+   the person from their context, never from a sign-in. A run is kept as
+   started `while_away`, three at most for a person in one call, and in the
+   quiet hours a task is moved to their end without a run. Without a usable
+   key the address answers 503 and runs nothing.
 19. and 20. **Skills**: keep, approve, versions, go back, stop; on request; by
    name and on a schedule; "Your skills" under My memory and the admin's
    approvals. **Keeping one on request and using it by name are built** (19,

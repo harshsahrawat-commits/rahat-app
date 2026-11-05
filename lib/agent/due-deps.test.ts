@@ -111,12 +111,20 @@ describe("the real reads, writes and run of a person's due tasks", () => {
       chatId: null,
       place: null,
       requestKey: "key-1",
-      scheduled: { taskId: TASK.id, title: TASK.title },
+      scheduled: { taskId: TASK.id, title: TASK.title, startedBy: "on_arrival" },
     } satisfies Partial<AskInput>);
 
     // The same due run asked again starts nothing.
     events.current = [{ type: "refused", reason: "duplicate" }] satisfies SocketEvent[];
     expect(await deps.run(TASK, "key-1")).toBeNull();
+  });
+
+  it("marks the run as prepared while the person was away when Rahat's clock runs it", async () => {
+    admin.current = createMockSupabase({ user: null, responses: {} });
+    const deps = realDueDeps({ db: createMockSupabase({ user: null, responses: {} }) as unknown as ServerSupabase, asker: ASKER, deps: {} as never, tools: [] }, "while_away");
+    events.current = [{ type: "start", chatId: "chat-1", runId: "run-2" }] satisfies SocketEvent[];
+    expect(await deps.run(TASK, "key-2")).toBe("run-2");
+    expect(asked[0]).toMatchObject({ scheduled: { taskId: TASK.id, title: TASK.title, startedBy: "while_away" } });
   });
 
   it("keeps when the task ran last, and the run", async () => {

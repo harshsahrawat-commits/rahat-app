@@ -1,9 +1,12 @@
+import { cookies } from "next/headers";
 import { after } from "next/server";
 import { staffAsker } from "@/lib/agent/ask";
+import { noteRememberedDevice } from "@/lib/agent/away-sign-in";
 import { barJson } from "@/lib/agent/bar-route";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { runDue } from "@/lib/agent/due";
 import { realDueDeps } from "@/lib/agent/due-deps";
+import { MARKER_COOKIE } from "@/lib/supabase/session-cookies";
 
 export const runtime = "nodejs";
 
@@ -21,10 +24,13 @@ export const maxDuration = 300;
  * here (staffAsker, as for a question in the bar), and everything the run
  * reads, it reads under their own sign-in (lib/agent/due.ts). The work is
  * also handed to after(), so it finishes even if the person closes the tab
- * before the answer comes back. Answers `{ ok: true, ran, skipped }` once
- * the runs end, so the page can show their answers; refused with words: no
- * school (400), a signed-out person (401), someone not on this school's
- * staff (403), and the school not answering (502).
+ * before the answer comes back. On a remembered device it first records
+ * this sign-in for "Let Rahat work while I'm gone" (step 17b,
+ * lib/agent/away-sign-in.ts), which never stops the runs. Answers
+ * `{ ok: true, ran, skipped }` once the runs end, so the page can show their
+ * answers; refused with words: no school (400), a signed-out person (401),
+ * someone not on this school's staff (403), and the school not answering
+ * (502).
  */
 export async function POST(req: Request) {
   let body: Record<string, unknown> = {};
@@ -43,6 +49,7 @@ export async function POST(req: Request) {
     if (found.refusal === "not_staff") return barJson({ ok: false, error: BAR_WORDS.notYours }, 403);
     return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
   }
+  await noteRememberedDevice(found.db, (await cookies()).get(MARKER_COOKIE)?.value, new Date());
   const work = runDue(realDueDeps(found));
   after(work.then(
     () => undefined,

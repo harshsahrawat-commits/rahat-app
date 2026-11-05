@@ -8,11 +8,13 @@
  * service role, which migration 20261104120000 lets change only those
  * columns. The run itself is the socket's, as for a question the person
  * typed (staffAsker and ask), so it reads and proposes exactly as they may.
+ * Rahat's clock uses the same deps while the person is away (./away-deps.ts,
+ * with awayAsker): the run is then kept as started "while_away".
  */
 
 import { readData } from "@/lib/supabase/read-guard";
 import type { createAdminClient } from "@/lib/supabase/admin";
-import type { DueDeps, DueTask } from "./due";
+import type { DueDeps, DueMode, DueTask } from "./due";
 import { readScheduleRules } from "./scheduled-read";
 import { ask, type Asker, type SocketDeps } from "./socket";
 import type { AnyRahatTool } from "./tools";
@@ -20,7 +22,7 @@ import type { ServerSupabase } from "./tools/context";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[] }): DueDeps {
+export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[] }, mode: DueMode = "on_arrival"): DueDeps {
   const { db, asker } = who;
   let made: Promise<Admin> | null = null;
   const service = () => (made ??= import("@/lib/supabase/admin").then((m) => m.createAdminClient()));
@@ -67,7 +69,7 @@ export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: Socke
     },
     async run(task, requestKey) {
       let runId: string | null = null;
-      for await (const event of ask({ asker, words: task.words, chatId: null, place: null, requestKey, tools: who.tools, scheduled: { taskId: task.id, title: task.title } }, who.deps)) {
+      for await (const event of ask({ asker, words: task.words, chatId: null, place: null, requestKey, tools: who.tools, scheduled: { taskId: task.id, title: task.title, startedBy: mode } }, who.deps)) {
         if (event.type === "start") runId = event.runId;
       }
       return runId;

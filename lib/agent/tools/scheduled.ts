@@ -26,7 +26,7 @@ import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** What the tools read, handed in so the tests run without a database. */
 export type ScheduledReads = {
-  /** The person's own user, from their sign-in. */
+  /** The person's own user, as the context names them. */
   me(ctx: StaffToolContext): Promise<string | null>;
   tasks(ctx: StaffToolContext, userId: string): Promise<FoundTask[]>;
   rules(ctx: StaffToolContext): Promise<ScheduleFacts>;
@@ -34,12 +34,7 @@ export type ScheduledReads = {
 };
 
 const REAL_READS: ScheduledReads = {
-  async me(ctx) {
-    const {
-      data: { user },
-    } = await ctx.db.auth.getUser();
-    return user?.id ?? null;
-  },
+  me: async (ctx) => ctx.userId,
   tasks: (ctx, userId) => readScheduledTasks(ctx.db, ctx.schoolId, userId),
   rules: (ctx) => readScheduleRules(ctx.db, ctx.schoolId),
   now: () => new Date(),

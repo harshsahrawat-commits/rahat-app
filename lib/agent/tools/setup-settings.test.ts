@@ -9,7 +9,7 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0"
 
 const ADMIN: StaffWho = { admin: true, codes: ["setup.school"] };
 const TEACHER: StaffWho = { admin: false, codes: ["attendance.take"] };
-const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, schoolId: uid(1), today: "2026-11-05", sections: async () => [], who });
+const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, userId: "user-sharma", schoolId: uid(1), today: "2026-11-05", sections: async () => [], who });
 
 const CLASSES = [
   { id: uid(10), name: "Nursery" },

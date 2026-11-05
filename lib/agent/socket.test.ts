@@ -234,6 +234,10 @@ describe("Rahat's socket", () => {
     expect(events[0]).toEqual({ type: "start", chatId: mem.chats[0].id, runId: mem.runs[0].id });
     expect(mem.chats[0]).toMatchObject({ title: "Friday marks", place: null });
     expect(mem.runs[0]).toMatchObject({ startedBy: "on_arrival", scheduledTaskId: "task-friday", kind: "go", end: { outcome: "done" } });
+    // Run by Rahat's clock while the person is away, the same run is kept as prepared then.
+    const away = setup([{ text: "3 tests still have missing marks." }], { read: "go", pages });
+    await away.run({ words: "Open my tests and tell me which still have missing marks", scheduled: { ...scheduled, startedBy: "while_away" } });
+    expect(away.mem.runs[0]).toMatchObject({ startedBy: "while_away", scheduledTaskId: "task-friday" });
     expect(mem.messages.map((m) => [m.author, m.body])).toEqual([
       ["person", "Open my tests and tell me which still have missing marks"],
       ["rahat", "3 tests still have missing marks. 7-A Maths is one."],
