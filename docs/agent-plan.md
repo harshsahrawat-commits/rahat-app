@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 5422ec7
+verified: 2026-11-05 at f41be51
 ---
 # Capability 2: an agent for every user
 
@@ -692,9 +692,27 @@ reverse.
    with when, its next and last runs (opening the chat) and Stop, the
    person's own press (`GET /api/rahat/scheduled`, `POST
    /api/rahat/scheduled/stop`); a done "Schedule it" card links to it. A
-   parent keeps no scheduled tasks. No database change. Next (16b): a due
-   task runs when the person next opens Rahat, and its answer waits on the
-   home page tagged "From Rahat".
+   parent keeps no scheduled tasks. No database change. **A due task runs
+   when the person next opens Rahat** (16b; `lib/agent/due.ts`,
+   `due-deps.ts`, `POST /api/rahat/due`, `components/app/DueRunner.tsx`):
+   the staff layout asks once a page has shown, and for each of the person's
+   due tasks, at most three a visit, Rahat's server first claims it, moving
+   its next run on only while it still holds the moment read, so two tabs
+   never run it twice; a task on one date is stopped as it is claimed, a
+   task missed several times runs once, and one whose days since it fell due
+   the calendar has since closed moves on without a run. The run is the
+   person's own question with the task's words (`ask()`, under their
+   sign-in, never a page move), in a new chat named after the task, marked
+   as prepared on arrival and tied to the task, with a request key made from
+   the task and the moment it fell due; quiet hours do not hold back a run
+   on arrival. The work is also handed to `after()`, so it ends even if the
+   tab closes. Its answer waits on the home page and in the bell under "For
+   your information", tagged "From Rahat", for seven days: the task's name
+   and the answer's first sentence, opening the chat
+   (`lib/waiting/rahat-task-items.ts`, read in `scheduled-read.ts`); a run
+   that proposed a card leaves that to "Waiting for you". The next run
+   counts a day by its own time, so a day whose run already happened in the
+   evening is never run again the next morning.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
    function and the one-minute pass, its signing key set up on the hosted
    project with the owner; the switch; prepare on arrival.

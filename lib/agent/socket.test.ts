@@ -223,6 +223,26 @@ describe("Rahat's socket", () => {
     expect(mem.runs[0]).toMatchObject({ kind: "go", end: { outcome: "done" } });
   });
 
+  it("runs a scheduled task as the person's question: a new chat named after the task, marked prepared on arrival and tied to it, never a page move", async () => {
+    const pages: SocketDeps["pages"] = async () => ({ href: "/dev-school/notices", title: "Notices" });
+    const { mem, model, run } = setup([{ text: "3 tests still have missing marks. 7-A Maths is one." }], { read: "go", pages });
+    const scheduled = { taskId: "task-friday", title: "Friday marks" };
+    const events = await run({ words: "Open my tests and tell me which still have missing marks", scheduled });
+
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(events[0]).toEqual({ type: "start", chatId: mem.chats[0].id, runId: mem.runs[0].id });
+    expect(mem.chats[0]).toMatchObject({ title: "Friday marks", place: null });
+    expect(mem.runs[0]).toMatchObject({ startedBy: "on_arrival", scheduledTaskId: "task-friday", kind: "go", end: { outcome: "done" } });
+    expect(mem.messages.map((m) => [m.author, m.body])).toEqual([
+      ["person", "Open my tests and tell me which still have missing marks"],
+      ["rahat", "3 tests still have missing marks. 7-A Maths is one."],
+    ]);
+
+    // The same words typed by the person open the page, with nothing recorded.
+    expect(await run({ words: "Open my tests and tell me which still have missing marks" })).toEqual([{ type: "go", href: "/dev-school/notices", title: "Notices" }]);
+    expect(mem.runs).toHaveLength(1);
+  });
+
   describe("the person's skills", () => {
     const FRIDAY: ShelfSkill = {
       skillId: "skill-friday",

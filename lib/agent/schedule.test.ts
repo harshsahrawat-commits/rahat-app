@@ -84,6 +84,8 @@ describe("the next run", () => {
     expect(iso(nextRun(now, { weekdays: [4], onDate: null, at: "22:00" }, OPEN))).toBe("2026-11-06T00:30:00.000Z");
     // 5 am Friday: 6 am the same morning.
     expect(iso(nextRun(now, { weekdays: [5], onDate: null, at: "05:00" }, OPEN))).toBe("2026-11-06T00:30:00.000Z");
+    // After Thursday's 10 pm has come, Thursday is done: the next is a week on, not Friday 6 am.
+    expect(iso(nextRun(inIndia("2026-11-05", "23:00"), { weekdays: [4], onDate: null, at: "22:00" }, OPEN))).toBe("2026-11-13T00:30:00.000Z");
   });
 
   it("is none when no day of the task's comes within a year, or the time is not one", () => {

@@ -123,26 +123,27 @@ export type ScheduleRules = {
 
 /**
  * The first run after a moment: the next of the task's days (or its one
- * date) when the school is open, at its time, or at the end of the quiet
- * hours when its time falls inside them. Null when there is none: the one
- * date has passed or the school is closed that day, or no day of the task's
- * comes within a year.
+ * date) when the school is open whose own time comes after the moment, at
+ * that time, or at the end of the quiet hours when its time falls inside
+ * them. A day is counted by its own time, not the moved one, so a day whose
+ * run already happened in the evening is never run again the next morning.
+ * Null when there is none: the one date has passed or the school is closed
+ * that day, or no day of the task's comes within a year.
  */
 export function nextRun(after: Date, when: TaskWhen, rules: ScheduleRules): Date | null {
   if (!isClock(when.at)) return null;
   const at = (date: string) => (insideQuiet(when.at, rules.quiet) ? quietEnds(date, when.at, rules.quiet!) : inIndia(date, when.at));
+  const comes = (date: string) => inIndia(date, when.at).getTime() > after.getTime();
   if (when.onDate !== null) {
     if (rules.closed(when.onDate)) return null;
-    const run = at(when.onDate);
-    return run.getTime() > after.getTime() ? run : null;
+    return comes(when.onDate) ? at(when.onDate) : null;
   }
   if (when.weekdays.length === 0) return null;
   const days = new Set(when.weekdays);
   const today = todayInIndia(after);
   for (let i = 0, d = today; i < SEARCH_DAYS; i++, d = addDays(d, 1)) {
     if (!days.has(isoWeekday(d)) || rules.closed(d)) continue;
-    const run = at(d);
-    if (run.getTime() > after.getTime()) return run;
+    if (comes(d)) return at(d);
   }
   return null;
 }
