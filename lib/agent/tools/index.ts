@@ -45,8 +45,10 @@
  * retire and use again a kind, and to give, take away and end an ability
  * (./setup-kinds.ts); and the school's settings and welcome guide, with
  * cards to change its words for Class and Section, set or remove its pass
- * mark, change its details and write the guide (./setup-settings.ts), for
- * the admin. Then skills
+ * mark, change its details and write the guide (./setup-settings.ts); and
+ * the session's calendar, with cards to set the Saturdays and to add,
+ * change or take off a day, telling staff and families when asked
+ * (./setup-calendar.ts), for the admin. Then skills
  * (pull request 19): the person's skills and their versions, and cards to
  * keep one, change its steps, go back to an older version, stop it, and the
  * admin's answer on one proposed for the school (./skills.ts).
@@ -61,6 +63,7 @@ import { noticeTools } from "./notices";
 import { officeTools } from "./office";
 import { registerTools } from "./register";
 import { setupTools } from "./setup";
+import { setupCalendarTools } from "./setup-calendar";
 import { setupListTools } from "./setup-lists";
 import { setupKindTools } from "./setup-kinds";
 import { setupDutyTools } from "./setup-responsibilities";
@@ -75,7 +78,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...skillsTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);
