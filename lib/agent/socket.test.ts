@@ -354,6 +354,24 @@ describe("Rahat's socket", () => {
       expect(none.mem.runs[0]).toMatchObject({ skillVersionId: null, end: { followedSkill: false } });
     });
 
+    it("counts a use whose job had begun when the person left mid-answer", async () => {
+      const mem = memoryRecords();
+      const answer = ask(
+        { asker: ASKER, words: "Friday absences", requestKey: "leaving-skill", tools: [absences] },
+        {
+          records: mem.records,
+          briefing: async () => ({ cached: "R", person: "P" }),
+          adapterFor: () => ({ ...anthropicAdapter, model: () => standInModel([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav was absent on Monday and Tuesday, and" }]) }),
+          router: standInRouter("job").router,
+          skills: shelfOf([FRIDAY]),
+          now: () => AT,
+        },
+      );
+      for (let e = await answer.next(); !e.done && e.value.type !== "text"; e = await answer.next());
+      await answer.return(undefined);
+      expect(mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { outcome: "cancelled", followedSkill: true } });
+    });
+
     it("hands a scheduled task's run the version of its skill in use now, as a job, whatever its words name", async () => {
       const newer = { ...FRIDAY, versionId: "version-friday-3", n: 3, steps: "List who in 4-A was absent this week\nDraft a note to each family" };
       const inUse: string[] = [];
