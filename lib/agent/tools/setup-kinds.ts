@@ -1,0 +1,456 @@
+/**
+ * The admin's School set-up for kinds of account and one person's abilities
+ * (the Rahat bar, pull request 14, School set-up part 2; docs/staff-kinds.md,
+ * parts 3 to 6): a read of the school's kinds, what each can do and who is on
+ * it, and of one person's kind and abilities; and cards for the Staff page's
+ * own steps: a kind added with its ticks, changed, put back to Rahat's
+ * default, retired or used again; one person given an ability beyond their
+ * kind, or one their kind gives taken away, from a day; and an ability ended.
+ *
+ * "Let the Office kind see health information" proposes the card "Change the
+ * kind of account Office", which changes nothing until the admin presses
+ * Approve (lib/agent/changes/setup-kinds.ts and ./setup-kinds-run.ts there).
+ * Adding a kind here takes the ticks the admin names: the Kinds screen's
+ * suggestion, a model call of its own, is not made from the bar.
+ *
+ * What each person does (the subjects and Sections they teach, the Section
+ * they are Class teacher of, their responsibilities) is not a step of its
+ * own here: the add form's recordWhatTheyDo carries out the same checked
+ * steps as change_teacher and change_class_teacher, which the bar proposes a
+ * card each.
+ *
+ * School set-up is the admin's, as its pages are: anyone else is told so
+ * plainly. Every read and every change runs under the admin's own sign-in.
+ *
+ * The reads are handed in, so the tests run without a database.
+ */
+
+import { z } from "zod";
+import { formatDate } from "@/lib/dates";
+import { DEFAULT_KIND_KEYS, defaultKind, permission, type KindReach } from "@/lib/permissions/catalogue";
+import { readData } from "@/lib/supabase/read-guard";
+import {
+  ABILITY_CODES,
+  AbilityEnd,
+  AbilityGive,
+  abilityWords,
+  canWords,
+  CHANGE_KIND_TOOL,
+  END_ABILITY_TOOL,
+  GIVE_ABILITY_TOOL,
+  inOrder,
+  KIND_CODES,
+  KIND_IN_USE_TOOL,
+  KindChange,
+  KindInUse,
+  KindMake,
+  MAKE_KIND_TOOL,
+  REACH_WORDS,
+  RESET_KIND_TOOL,
+  KindReset,
+  sentenceOf,
+  SETUP_KIND_TITLES,
+  ticksFor,
+} from "../changes/setup-kinds";
+import { findSection, type StaffToolContext } from "./context";
+import { classNamed } from "./office";
+import { card, not, notTheAdmin, REAL_SETUP_READS, sessionNamed, squash, type SetupClass, type SetupReads } from "./setup";
+import { personNamed, REAL_SETUP_TEACHING_READS, type SetupTeachingReads, type TeachSection } from "./setup-teaching";
+import type { AnyRahatTool, RahatTool, ToolOutcome } from "./shape";
+
+export type KindRow = { id: string; name: string; description: string; codes: string[]; reach: KindReach; builtInKey: string | null; noSignIn: boolean; retired: boolean };
+export type KindPerson = { id: string; name: string; kindId: string | null; signsIn: boolean; left: boolean };
+export type PersonAbility = {
+  id: string;
+  staffId: string;
+  code: string;
+  given: boolean;
+  scope: "school" | "classes" | "section";
+  classIds: string[] | null;
+  sectionId: string | null;
+  from: string;
+  to: string | null;
+};
+
+export type SetupKindReads = Pick<SetupReads, "sessions" | "classes"> &
+  Pick<SetupTeachingReads, "sections"> & {
+    /** The school's kinds, as the Staff page orders them: the Admin, Rahat's other defaults, then the school's own. */
+    kinds(ctx: StaffToolContext): Promise<KindRow[]>;
+    people(ctx: StaffToolContext): Promise<KindPerson[]>;
+    /** Every ability at the school, ended or not, newest first. */
+    abilities(ctx: StaffToolContext): Promise<PersonAbility[]>;
+  };
+
+const rank = (key: string | null) => (key === null ? DEFAULT_KIND_KEYS.length + 1 : DEFAULT_KIND_KEYS.indexOf(key) === -1 ? DEFAULT_KIND_KEYS.length : DEFAULT_KIND_KEYS.indexOf(key));
+const SCOPES = ["school", "classes", "section"] as const;
+
+export const REAL_SETUP_KIND_READS: SetupKindReads = {
+  sessions: REAL_SETUP_READS.sessions,
+  classes: REAL_SETUP_READS.classes,
+  sections: REAL_SETUP_TEACHING_READS.sections,
+  async kinds(ctx) {
+    const rows = readData(await ctx.db.from("staff_kinds").select("id, name, description, codes, reach, built_in_key, no_sign_in, status").eq("school_id", ctx.schoolId)) ?? [];
+    return rows
+      .map((k) => ({ id: k.id, name: k.name, description: k.description, codes: k.codes ?? [], reach: (k.reach === "own" ? "own" : "school") as KindReach, builtInKey: k.built_in_key, noSignIn: k.no_sign_in, retired: k.status === "retired" }))
+      .sort((a, b) => rank(a.builtInKey) - rank(b.builtInKey) || a.name.localeCompare(b.name));
+  },
+  async people(ctx) {
+    const rows = readData(await ctx.db.from("staff").select("id, full_name, email, user_id, kind_id, left_on").eq("school_id", ctx.schoolId)) ?? [];
+    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null, left: p.left_on !== null }));
+  },
+  async abilities(ctx) {
+    const rows =
+      readData(
+        await ctx.db
+          .from("staff_abilities")
+          .select("id, staff_id, code, given, scope, class_level_ids, section_id, valid_from, valid_to")
+          .eq("school_id", ctx.schoolId)
+          .order("valid_from", { ascending: false }),
+      ) ?? [];
+    return rows.map((a) => ({
+      id: a.id,
+      staffId: a.staff_id,
+      code: a.code,
+      given: a.given,
+      scope: (SCOPES as readonly string[]).includes(a.scope) ? (a.scope as PersonAbility["scope"]) : "school",
+      classIds: a.class_level_ids,
+      sectionId: a.section_id,
+      from: a.valid_from,
+      to: a.valid_to,
+    }));
+  },
+};
+
+const ADMIN_KEY = "admin";
+const KIND = z.string().trim().min(1).max(60);
+const PERSON = z.string().trim().min(1).max(80);
+const DATE = z.iso.date().nullable();
+const KindCode = z.enum(KIND_CODES as unknown as [string, ...string[]]);
+const AbilityCode = z.enum(ABILITY_CODES as unknown as [string, ...string[]]);
+
+/** The catalogue as the model reads it: each code a kind may hold, with what it lets a person do. */
+const catalogue = () =>
+  KIND_CODES.map((code) => {
+    const p = permission(code);
+    return `${code}: ${sentenceOf(code)}${p && "notBuilt" in p ? ` (${p.notBuilt})` : ""}`;
+  });
+
+const ADMIN_FIXED = "The Admin kind is fixed: it sets the school up and manages staff, sees every record and changes no child's, and cannot be changed or retired.";
+const NOT_FOR_ADMIN = "The Admin's account does what the Admin kind gives; abilities are for other staff.";
+const NO_SIGN_IN = "never signs in, so there is nothing to give or take away.";
+
+export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = REAL_SETUP_KIND_READS): AnyRahatTool[] {
+  async function load() {
+    const [kinds, people] = await Promise.all([reads.kinds(ctx), reads.people(ctx)]);
+    /** Who is on a kind now: those who have left are not counted, as the Staff page counts. */
+    const onKind = (k: KindRow) => people.filter((p) => p.kindId === k.id && !p.left);
+    return { kinds, people, onKind };
+  }
+  type Loaded = Awaited<ReturnType<typeof load>>;
+
+  /** Where abilities apply, read only when one is shown or asked for. */
+  async function places() {
+    const s = sessionNamed(await reads.sessions(ctx), null);
+    const [classes, sections] = await Promise.all([reads.classes(ctx), "id" in s ? reads.sections(ctx, s.id) : Promise.resolve([] as TeachSection[])]);
+    const words = (a: PersonAbility) =>
+      abilityWords({
+        code: a.code,
+        given: a.given,
+        scope: a.scope,
+        classNames: (a.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
+        section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? "a Section of another session") : null,
+      });
+    return { classes, sections, words };
+  }
+
+  function kindOf(r: Loaded, asked: string | null): KindRow | ToolOutcome {
+    const list = { kinds: r.kinds.map((k) => (k.retired ? `${k.name} (retired)` : k.name)) };
+    if (!asked) return { output: { notFound: "Ask the admin which kind of account.", ...list }, line: "Which kind?" };
+    const found = personNamed(r.kinds, asked);
+    if (Array.isArray(found)) return { output: { notFound: `The school has no kind of account called "${asked}".`, ...list }, line: "Which kind?" };
+    return found;
+  }
+
+  function personOf(r: Loaded, asked: string | null): KindPerson | ToolOutcome {
+    if (!asked) return not("Ask the admin who.", "Who?");
+    const found = personNamed(r.people, asked);
+    if (Array.isArray(found)) {
+      return found.length > 1
+        ? { output: { several: `More than one person on the staff fits "${asked}": ask the admin which.`, people: found.slice(0, 10).map((p) => p.name) }, line: "Which person?" }
+        : { output: { notFound: `No one on the staff is called "${asked}".` }, line: "Who?" };
+    }
+    return found;
+  }
+
+  /** A kind as the read gives it: what it is for, what it can do and for whom, who is on it. */
+  function kindWords(r: Loaded, k: KindRow) {
+    const preset = defaultKind(k.builtInKey);
+    const changed = preset !== null && (preset.reach !== k.reach || inOrder(preset.codes).join() !== inOrder(k.codes).join());
+    return {
+      name: k.name,
+      whatTheyDo: k.description,
+      ...(k.builtInKey === ADMIN_KEY
+        ? { fixed: ADMIN_FIXED }
+        : k.noSignIn
+          ? { noSignIn: "On record only: its people never sign in, so it takes no ticks." }
+          : { canDo: inOrder(k.codes).map(sentenceOf), reach: REACH_WORDS[k.reach] }),
+      people: r.onKind(k).length,
+      ...(k.retired ? { retired: "Nobody new can be put on it." } : {}),
+      ...(preset ? { rahats: changed ? "One of Rahat's defaults, changed from Rahat's ticks" : "One of Rahat's defaults" } : { schoolsOwn: true }),
+    };
+  }
+
+  const read: RahatTool<{ kind: string | null; person: string | null }> = {
+    name: "kinds_of_account",
+    does: "read",
+    description:
+      "The school's kinds of account, as the Staff page holds them: for each, what a person of that kind does, what it lets them do in Rahat, whose records that reaches (every child, or only the children in their care), how many people are on it, and whether it is retired or one of Rahat's defaults changed from Rahat's ticks; and the catalogue of what a kind can be allowed to do, by code. With kind, that kind and who is on it. With person, their kind and their own abilities (given beyond their kind, or taken away from it), now and earlier. Only for the school's admin.",
+    input: z.object({
+      kind: KIND.nullable().describe('A kind\'s name ("Teacher", "Office"), or null'),
+      person: PERSON.nullable().describe("A person's name, or null"),
+    }),
+    async run(a) {
+      const no = notTheAdmin(ctx);
+      if (no) return no;
+      const r = await load();
+
+      if (a.person) {
+        const p = personOf(r, a.person);
+        if ("output" in p) return p;
+        const k = r.kinds.find((x) => x.id === p.kindId) ?? null;
+        const [all, at] = await Promise.all([reads.abilities(ctx), places()]);
+        const theirs = all.filter((x) => x.staffId === p.id);
+        const inForce = (x: PersonAbility) => x.to === null || x.to >= ctx.today;
+        const now = theirs.filter(inForce);
+        const earlier = theirs.filter((x) => !inForce(x));
+        return {
+          output: {
+            person: p.name,
+            kind: k ? kindWords(r, k) : "No kind of account",
+            abilitiesNow: now.map((x) => `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`})`),
+            ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
+            ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),
+            ...(p.left ? { left: "They have left the school." } : {}),
+          },
+          line: `${p.name}: ${now.length} abilit${now.length === 1 ? "y" : "ies"}`,
+        };
+      }
+
+      if (a.kind) {
+        const k = kindOf(r, a.kind);
+        if ("output" in k) return k;
+        const on = r.onKind(k);
+        return {
+          output: { ...kindWords(r, k), peopleOnIt: on.slice(0, 60).map((p) => p.name), ...(on.length > 60 ? { more: on.length - 60 } : {}), catalogue: catalogue() },
+          line: `${k.name}: ${on.length} on it`,
+        };
+      }
+
+      return { output: { kinds: r.kinds.map((k) => kindWords(r, k)), catalogue: catalogue() }, line: `${r.kinds.length} kinds of account` };
+    },
+  };
+
+  type KindAsk = {
+    do: "add" | "change" | "back_to_default" | "retire" | "use_again";
+    kind: string | null;
+    name: string | null;
+    description: string | null;
+    reach: KindReach | null;
+    can: string[] | null;
+    add: string[] | null;
+    remove: string[] | null;
+  };
+
+  const changeKind: RahatTool<KindAsk> = {
+    name: "change_kind_of_account",
+    does: "draft",
+    description: [
+      "Proposes, as a card, one of the Staff page's steps on the school's kinds of account: add a kind (its name, what a person of that kind does, and the codes it can do); change a kind's name, description, codes or reach; put one of Rahat's defaults back to Rahat's ticks and reach (back_to_default, keeping the school's name and description); retire a kind (nobody new is put on it; those on it keep it); or use a retired one again.",
+      "Codes are from the catalogue kinds_of_account gives. For add, can is every code the kind gets. For change, can replaces the whole list, or add and remove tick and untick codes on what it has. reach is school (every child) or own (only the children in their care: their Class teacher's Section, the groups they teach, the Classes they are in charge of). School set-up and managing staff stay the Admin's and are never on a kind; the Admin kind is fixed; a kind whose people never sign in takes no codes.",
+      "Everyone on a kind gets a change at once. Every step can be undone from the card except where the kind changed since. It changes nothing until the admin presses Approve. Only for the school's admin.",
+    ].join(" "),
+    input: z.object({
+      do: z.enum(["add", "change", "back_to_default", "retire", "use_again"]),
+      kind: KIND.nullable().describe("The kind's name as the school has it, for every step but add"),
+      name: KIND.nullable().describe("For add, the new kind's name; for change, a new name, or null to keep it"),
+      description: z.string().trim().min(1).max(800).nullable().describe("What a person of this kind does, in plain words; for change, null to keep it"),
+      reach: z.enum(["school", "own"]).nullable().describe("school or own; null for every child on add, or to keep it on change"),
+      can: z.array(KindCode).max(40).nullable(),
+      add: z.array(KindCode).max(40).nullable(),
+      remove: z.array(KindCode).max(40).nullable(),
+    }),
+    async run(a) {
+      const no = notTheAdmin(ctx);
+      if (no) return no;
+      const r = await load();
+
+      if (a.do === "add") {
+        if (!a.name) return not("Ask the admin what the new kind of account is called, such as Bus conductor.", "Which name?");
+        if (!a.description) return not("Ask the admin what a person of this kind does, in plain words: it is written on the kind.", "What do they do?");
+        const twin = r.kinds.find((k) => squash(k.name) === squash(a.name!));
+        if (twin) return not(`The school already has a kind called ${twin.name}${twin.retired ? ", retired: use it again instead" : ""}.`, "Already there");
+        const codes = inOrder(a.can ?? a.add ?? []);
+        const c = KindMake.safeParse({ schoolId: ctx.schoolId, name: a.name, description: a.description, reach: a.reach ?? "school", ticks: ticksFor(codes) });
+        if (!c.success) return not("That name or description is too long for a kind of account.", "Too long");
+        return card(MAKE_KIND_TOOL, SETUP_KIND_TITLES.make(c.data.name), c.data, false, `add ${c.data.name}`);
+      }
+
+      const k = kindOf(r, a.kind);
+      if ("output" in k) return k;
+      if (k.builtInKey === ADMIN_KEY) return not(ADMIN_FIXED, "Fixed");
+      const holders = r.onKind(k).length;
+
+      if (a.do === "change") {
+        const had = inOrder(k.codes);
+        const codes = a.can ? inOrder(a.can) : inOrder([...had.filter((c) => !(a.remove ?? []).includes(c)), ...(a.add ?? [])]);
+        if (k.noSignIn && codes.length > 0) return not(`${k.name}'s people never sign in, so it takes no codes.`, "No sign-in");
+        const name = a.name ?? k.name;
+        const description = a.description ?? k.description;
+        if (!description) return not(`Ask the admin what a person of ${k.name} does: a kind needs a description.`, "What do they do?");
+        if (name !== k.name && r.kinds.some((x) => x.id !== k.id && squash(x.name) === squash(name))) return not(`The school already has a kind called ${name}.`, "Already there");
+        const reach = a.reach ?? k.reach;
+        if (name === k.name && description === k.description && reach === k.reach && codes.join() === had.join()) return not(`That is how ${k.name} is already.`, "No change");
+        const c = KindChange.safeParse({
+          schoolId: ctx.schoolId,
+          kindId: k.id,
+          before: { name: k.name, description: k.description, reach: k.reach, codes: had },
+          name,
+          description,
+          reach,
+          ticks: ticksFor(codes),
+          noSignIn: k.noSignIn,
+          holders,
+        });
+        if (!c.success) return not("That name or description is too long for a kind of account.", "Too long");
+        return card(CHANGE_KIND_TOOL, SETUP_KIND_TITLES.change(k.name), c.data, false, `change ${k.name}`);
+      }
+
+      if (a.do === "back_to_default") {
+        const preset = defaultKind(k.builtInKey);
+        if (!preset) return not(`${k.name} is the school's own kind, so there is no Rahat's default to go back to.`, "School's own");
+        const codes = inOrder(preset.codes);
+        if (preset.reach === k.reach && codes.join() === inOrder(k.codes).join()) return not(`${k.name} has Rahat's default ticks already.`, "Already so");
+        const c = KindReset.safeParse({ schoolId: ctx.schoolId, kindId: k.id, name: k.name, before: { codes: inOrder(k.codes), reach: k.reach }, codes, reach: preset.reach, holders });
+        if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
+        return card(RESET_KIND_TOOL, SETUP_KIND_TITLES.reset(k.name), c.data, false, `put ${k.name} back to Rahat's default`);
+      }
+
+      const inUse = a.do === "use_again";
+      if (k.retired !== inUse) return not(inUse ? `${k.name} is in use already.` : `${k.name} is retired already.`, "Already so");
+      const c = KindInUse.safeParse({ schoolId: ctx.schoolId, kindId: k.id, name: k.name, inUse, holders });
+      if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
+      return card(KIND_IN_USE_TOOL, SETUP_KIND_TITLES.inUse(k.name, inUse), c.data, false, inUse ? `use ${k.name} again` : `retire ${k.name}`);
+    },
+  };
+
+  type AbilityAsk = {
+    do: "give" | "take_away" | "end";
+    person: string | null;
+    ability: string | null;
+    where: "school" | "classes" | "section" | null;
+    classes: string[] | null;
+    section: string | null;
+    on: string | null;
+  };
+
+  const changeAbility: RahatTool<AbilityAsk> = {
+    name: "change_ability",
+    does: "draft",
+    description: [
+      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.manage for a medical-room teacher); take_away takes away one their kind gives, for them alone; end ends one of theirs on its last day.",
+      "ability is a code from the catalogue kinds_of_account gives, for a feature Rahat has built. where is school (the default), classes (with classes, by name) or section (with section, its label, this session). on is the first day for give and take_away and the last day for end, YYYY-MM-DD; null for today. None of these can be undone from the card. Never for the admin, or for someone who never signs in. It changes nothing until the admin presses Approve. Only for the school's admin.",
+    ].join(" "),
+    input: z.object({
+      do: z.enum(["give", "take_away", "end"]),
+      person: PERSON.nullable(),
+      ability: AbilityCode.nullable(),
+      where: z.enum(["school", "classes", "section"]).nullable(),
+      classes: z.array(z.string().trim().min(1).max(40)).max(30).nullable(),
+      section: z.string().trim().min(1).max(40).nullable(),
+      on: DATE.describe("YYYY-MM-DD, or null for today"),
+    }),
+    async run(a) {
+      const no = notTheAdmin(ctx);
+      if (no) return no;
+      const r = await load();
+      const p = personOf(r, a.person);
+      if ("output" in p) return p;
+      const k = r.kinds.find((x) => x.id === p.kindId) ?? null;
+      if (k?.builtInKey === ADMIN_KEY) return not(NOT_FOR_ADMIN, "Not for the Admin");
+      if (!p.signsIn || k?.noSignIn) return not(`${p.name} ${NO_SIGN_IN}`, "No sign-in");
+      if (!a.ability) return { output: { notFound: "Ask the admin which ability.", abilities: ABILITY_CODES.map((c) => `${c}: ${sentenceOf(c)}`) }, line: "Which ability?" };
+      const code = a.ability;
+      const [all, at] = await Promise.all([reads.abilities(ctx), places()]);
+      const day = a.on ?? ctx.today;
+
+      let section: TeachSection | null = null;
+      if (a.section) {
+        const x = findSection(at.sections, a.section);
+        if (!x) return { output: { notFound: `No Section called "${a.section}" this session.`, sections: at.sections.map((s) => s.label) }, line: "Which Section?" };
+        section = at.sections.find((s) => s.id === x.id)!;
+      }
+      const classes: SetupClass[] = [];
+      for (const asked of a.classes ?? []) {
+        const c = classNamed(at.classes, asked);
+        if (!c) return { output: { notFound: `No Class called "${asked}".`, classes: at.classes.map((x) => x.name) }, line: "Which Class?" };
+        if (!classes.includes(c)) classes.push(c);
+      }
+      const scope = a.where ?? (section ? "section" : classes.length > 0 ? "classes" : "school");
+      if (scope === "section" && !section) return { output: { notFound: "Ask the admin which Section.", sections: at.sections.map((s) => s.label) }, line: "Which Section?" };
+      if (scope === "classes" && classes.length === 0) return { output: { notFound: "Ask the admin which Classes.", classes: at.classes.map((x) => x.name) }, line: "Which Classes?" };
+      const placeFits = (x: PersonAbility) => (a.where === null && !section && classes.length === 0) || (x.scope === scope && (scope !== "section" || x.sectionId === section?.id));
+
+      if (a.do === "end") {
+        const theirs = all.filter((x) => x.staffId === p.id && x.code === code && x.to === null && placeFits(x));
+        if (theirs.length === 0) return not(`${p.name} has no ability to ${sentenceOf(code).toLowerCase()} running now, with no last day set.`, "None running");
+        if (theirs.length > 1) return { output: { several: `${p.name} has that ability more than once: ask the admin which.`, abilities: theirs.map(at.words) }, line: "Which one?" };
+        const x = theirs[0]!;
+        if (day < x.from) return not(`It has held since ${formatDate(x.from)}: its last day can't be before that.`, "Before it started");
+        const c = AbilityEnd.safeParse({ abilityId: x.id, person: p.name, what: at.words(x), from: x.from, on: day });
+        if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
+        return card(END_ABILITY_TOOL, SETUP_KIND_TITLES.end(p.name), c.data, true, `end ${p.name}'s ability`);
+      }
+
+      if (p.left) return not(`${p.name} has left the school.`, "Has left");
+      const given = a.do === "give";
+      const kindGives = k !== null && k.codes.includes(code);
+      if (given && kindGives && k!.reach === "school") return not(`${p.name}'s kind of account, ${k!.name}, already lets them ${sentenceOf(code).toLowerCase()} for every child.`, "Already has it");
+      if (!given && !kindGives) {
+        const ownGiven = all.find((x) => x.staffId === p.id && x.code === code && x.given && x.to === null);
+        return not(
+          `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${ownGiven ? `: they were given it on its own, so end that instead (${at.words(ownGiven)})` : ""}.`,
+          "Nothing to take away",
+        );
+      }
+      const same = all.find(
+        (x) =>
+          x.staffId === p.id &&
+          x.code === code &&
+          x.given === given &&
+          (x.to === null || x.to >= day) &&
+          x.scope === scope &&
+          (scope !== "section" || x.sectionId === section?.id) &&
+          (scope !== "classes" || inOrderIds(x.classIds ?? []) === inOrderIds(classes.map((c) => c.id))),
+      );
+      if (same) return not(`${p.name} has that already: ${at.words(same)}.`, "Already so");
+      const c = AbilityGive.safeParse({
+        staffId: p.id,
+        person: p.name,
+        code,
+        given,
+        scope,
+        classIds: scope === "classes" ? classes.map((x) => x.id) : [],
+        classNames: scope === "classes" ? classes.map((x) => x.name) : [],
+        sectionId: scope === "section" ? section!.id : null,
+        section: scope === "section" ? section!.label : null,
+        from: day,
+      });
+      if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
+      return card(GIVE_ABILITY_TOOL, SETUP_KIND_TITLES.give(p.name, given), c.data, true, `${given ? "give" : "take away from"} ${p.name}: ${canWords([code])}`);
+    },
+  };
+
+  return [changeAbility, changeKind, read];
+}
+
+const inOrderIds = (ids: readonly string[]) => [...ids].sort().join();

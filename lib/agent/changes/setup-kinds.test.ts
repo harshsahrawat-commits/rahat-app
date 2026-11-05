@@ -1,0 +1,272 @@
+import { describe, expect, it, vi } from "vitest";
+import { ADMIN_COPY } from "@/app/[school]/admin/copy";
+import { defaultKind } from "@/lib/permissions/catalogue";
+import { changeRuntime } from "./carry-out";
+import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
+import {
+  ABILITY_CODES,
+  ABILITY_ENDED_LINE,
+  ABILITY_STAYS_LINE,
+  changeKindChange,
+  endAbilityChange,
+  giveAbilityChange,
+  KIND_CODES,
+  kindInUseChange,
+  makeKindChange,
+  REACH_WORDS,
+  resetKindChange,
+  SETUP_KIND_CHANGES,
+  ticked,
+  ticksFor,
+  type AbilityGive,
+  type KindChange,
+  type KindMake,
+  type KindReset,
+} from "./setup-kinds";
+import { setupKindRuntimes, type KindNow, type SetupKindActions, type SetupKindNow } from "./setup-kinds-run";
+import { SETUP_WORDS } from "./setup-run";
+import { TICKED } from "./spec";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const CTX = { slug: "dev-school", db: {} as never, cardId: uid(900) };
+const SCHOOL = uid(1);
+
+const MAKE: KindMake = {
+  schoolId: SCHOOL,
+  name: "Bus conductor",
+  description: "Rides the school bus and needs the parents' numbers of the children on it.",
+  reach: "school",
+  ticks: ticksFor(["pupils.family", "attendance.see"]),
+};
+const OFFICE_CODES = [...defaultKind("office")!.codes];
+const OFFICE = { name: "Office", description: "Keeps the school's records.", reach: "school" as const, codes: OFFICE_CODES };
+const CHANGE: KindChange = {
+  schoolId: SCHOOL,
+  kindId: uid(31),
+  before: OFFICE,
+  name: "Office",
+  description: OFFICE.description,
+  reach: "school",
+  ticks: ticksFor([...OFFICE_CODES, "health.manage"].filter((c) => c !== "notices.send")),
+  noSignIn: false,
+  holders: 2,
+};
+const RESET: KindReset = {
+  schoolId: SCHOOL,
+  kindId: uid(32),
+  name: "Teacher",
+  before: { codes: ["attendance.mark", "attendance.see"], reach: "school" },
+  codes: [...defaultKind("teacher")!.codes],
+  reach: "own",
+  holders: 1,
+};
+const GIVE: AbilityGive = {
+  staffId: uid(62),
+  person: "Sunita Teacher Test",
+  code: "health.manage",
+  given: true,
+  scope: "school",
+  classIds: [],
+  classNames: [],
+  sectionId: null,
+  section: null,
+  from: "2026-11-09",
+};
+const END = { abilityId: uid(51), person: "Sunita Teacher Test", what: "Given: see and record children's health information, across the school", from: "2026-04-01", on: "2026-11-05" };
+
+function actions(over: Partial<SetupKindActions> = {}): SetupKindActions {
+  return {
+    approveKind: vi.fn(async () => ({ ok: true as const, id: uid(33) })),
+    updateKind: vi.fn(async () => ({ ok: true as const, id: uid(31) })),
+    resetKindToDefault: vi.fn(async () => ({ ok: true as const, id: uid(32) })),
+    retireKind: vi.fn(async () => ({ ok: true as const, id: uid(31) })),
+    restoreKind: vi.fn(async () => ({ ok: true as const, id: uid(31) })),
+    recordAbility: vi.fn(async () => ({ ok: true as const, id: uid(52) })),
+    endAbility: vi.fn(async () => ({ ok: true as const, id: uid(51) })),
+    ...over,
+  };
+}
+const kindNow = (over: Partial<KindNow> = {}): KindNow => ({ ...OFFICE, retired: false, holders: 0, ...over });
+const now = (k: KindNow | null = kindNow()): SetupKindNow => ({ kind: vi.fn(async () => k) });
+
+describe("School set-up's cards for kinds of account and abilities", () => {
+  it("are the changes Rahat knows, each with its own server half", () => {
+    for (const spec of SETUP_KIND_CHANGES) {
+      expect(changeSpec(spec.tool), spec.tool).toBe(spec);
+      expect(changeRuntime(spec.tool), spec.tool).not.toBeNull();
+    }
+    expect(SETUP_KIND_CHANGES).toHaveLength(6);
+  });
+
+  it("never put School set-up or managing staff on a kind, nor an unbuilt feature on one person", () => {
+    expect(KIND_CODES).not.toContain("setup.manage");
+    expect(KIND_CODES).not.toContain("staff.manage");
+    expect(KIND_CODES).toContain("fees.manage");
+    expect(ABILITY_CODES).not.toContain("fees.manage");
+    expect(ABILITY_CODES).toContain("health.manage");
+    expect(makeKindChange.schema.safeParse({ ...MAKE, ticks: [...MAKE.ticks, { code: "setup.manage", on: true }] }).success).toBe(false);
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "staff.manage" }).success).toBe(false);
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "fees.manage" }).success).toBe(false);
+    // Where it applies is whole: Classes for classes, a Section for section.
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "classes" }).success).toBe(false);
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "section" }).success).toBe(false);
+  });
+
+  it("read what each one does, and say before the tap what can't come back", () => {
+    expect(makeKindChange.lines(MAKE)).toEqual([
+      "Bus conductor joins the school's kinds of account",
+      "What they do: Rides the school bus and needs the parents' numbers of the children on it.",
+      "They can: see a child's family: parents' names, phone numbers and emails; see any Section's attendance.",
+      REACH_WORDS.school,
+      "Staff can then be put on it.",
+    ]);
+    expect(makeKindChange.lines({ ...MAKE, ticks: ticksFor([]) })[2]).toBe("They can do nothing in Rahat until a box is ticked.");
+    expect(changeKindChange.lines(CHANGE)).toEqual([
+      "Office changes",
+      "They can now: see and record children's health information.",
+      "They can no longer: send notices to parents.",
+      "The 2 people on it get this at once.",
+    ]);
+    expect(changeKindChange.lines({ ...CHANGE, name: "Front office", reach: "own", holders: 1 })).toEqual([
+      "Office is renamed Front office",
+      "They can now: see and record children's health information.",
+      "They can no longer: send notices to parents.",
+      REACH_WORDS.own,
+      "The one person on it gets this at once.",
+    ]);
+    expect(resetKindChange.lines(RESET)[0]).toBe("Teacher goes back to Rahat's default ticks");
+    expect(resetKindChange.lines(RESET)).toContain(REACH_WORDS.own);
+    expect(resetKindChange.lines(RESET)).toContain("Its name and description stay as the school wrote them.");
+    expect(kindInUseChange.lines({ schoolId: SCHOOL, kindId: uid(31), name: "Office", inUse: false, holders: 3 })).toEqual([
+      "Retire Office",
+      "Nobody new can be put on it. The 3 people already on it keep it until they are moved.",
+    ]);
+    expect(kindInUseChange.lines({ schoolId: SCHOOL, kindId: uid(31), name: "Office", inUse: true, holders: 0 })).toEqual(["Office can be given again", "Staff can be put on it again."]);
+    expect(giveAbilityChange.lines(GIVE)).toEqual([
+      "Sunita Teacher Test can also see and record children's health information across the school, from 9 Nov 2026",
+      "This is beyond what their kind of account gives.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(giveAbilityChange.lines({ ...GIVE, given: false, scope: "classes", classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"] })[0]).toBe(
+      "Sunita Teacher Test can no longer see and record children's health information in Class I and Class II, from 9 Nov 2026",
+    );
+    expect(endAbilityChange.lines(END)).toEqual([
+      "Sunita Teacher Test's ability ends: Given: see and record children's health information, across the school",
+      "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",
+      ABILITY_ENDED_LINE,
+    ]);
+  });
+
+  it("open a box for every tick in Edit, and refuse an edit that changes nothing or ticks a kind with no sign-in", () => {
+    const fields = fieldsOf(changeKindChange, CHANGE);
+    expect(fields.slice(0, 3).map((f) => f.key)).toEqual(["name", "description", "reach"]);
+    expect(fields.filter((f) => f.kind === "check")).toHaveLength(KIND_CODES.length);
+    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (not in Rahat yet)");
+
+    const draft = draftFrom(changeKindChange, CHANGE);
+    const health = `ticks.${KIND_CODES.indexOf("health.manage")}.on`;
+    expect(draft[health]).toBe(TICKED);
+    const edited = editedVersion(changeKindChange, CHANGE, { ...draft, [health]: "" });
+    expect(edited && ticked((edited as KindChange).ticks)).not.toContain("health.manage");
+    // Unticking health and ticking notices again is the kind as it was: nothing to carry out.
+    const notices = `ticks.${KIND_CODES.indexOf("notices.send")}.on`;
+    expect(editedVersion(changeKindChange, CHANGE, { ...draft, [health]: "", [notices]: TICKED })).toBeNull();
+
+    const support = { ...CHANGE, before: { ...OFFICE, name: "Support, no access", codes: [] }, name: "Support, no access", noSignIn: true, ticks: ticksFor([]), description: "Looks after the buildings." };
+    expect(fieldsOf(changeKindChange, support).map((f) => f.key)).toEqual(["name", "description"]);
+    expect(changeKindChange.schema.safeParse({ ...support, ticks: ticksFor(["health.manage"]) }).success).toBe(false);
+  });
+
+  it("carry out each one through the Staff page's own action, with the ticks the card shows", async () => {
+    const a = actions();
+    const r = setupKindRuntimes(a, now());
+    expect(await r.make_kind!.carryOut(MAKE, CTX)).toMatchObject({ ok: true, summary: "Added the kind of account Bus conductor", undoWith: { kindId: uid(33) } });
+    expect(a.approveKind).toHaveBeenCalledWith("dev-school", { proposalId: null, name: "Bus conductor", description: MAKE.description, codes: ["pupils.family", "attendance.see"], reach: "school" });
+
+    expect(await r.change_kind!.carryOut(CHANGE, CTX)).toMatchObject({ ok: true, summary: "Changed the kind of account Office" });
+    expect(a.updateKind).toHaveBeenCalledWith("dev-school", uid(31), expect.objectContaining({ codes: expect.arrayContaining(["health.manage"]) }));
+    expect((a.updateKind as ReturnType<typeof vi.fn>).mock.calls[0]![2].codes).not.toContain("notices.send");
+
+    expect(await setupKindRuntimes(a, now(kindNow({ codes: RESET.before.codes }))).reset_kind!.carryOut(RESET, CTX)).toMatchObject({ ok: true, summary: "Put Teacher back to Rahat's default ticks" });
+    expect(a.resetKindToDefault).toHaveBeenCalledWith("dev-school", uid(32));
+
+    await setupKindRuntimes(a, now(kindNow({ retired: false }))).kind_in_use!.carryOut({ schoolId: SCHOOL, kindId: uid(31), name: "Office", inUse: false, holders: 0 }, CTX);
+    expect(a.retireKind).toHaveBeenCalledWith("dev-school", uid(31));
+
+    await r.give_ability!.carryOut({ ...GIVE, scope: "section", sectionId: uid(41), section: "4-A" }, CTX);
+    expect(a.recordAbility).toHaveBeenCalledWith("dev-school", { staffId: uid(62), code: "health.manage", given: true, scope: "section", classLevelIds: null, sectionId: uid(41), from: "2026-11-09" });
+    await r.end_ability!.carryOut(END, CTX);
+    expect(a.endAbility).toHaveBeenCalledWith("dev-school", uid(51), "2026-11-05");
+  });
+
+  it("carry out a card only on the kind it showed", async () => {
+    const a = actions();
+    const renamed = setupKindRuntimes(a, now(kindNow({ name: "Front office" })));
+    expect(await renamed.change_kind!.carryOut(CHANGE, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
+    expect(await renamed.reset_kind!.carryOut(RESET, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
+    expect(await setupKindRuntimes(a, now(kindNow({ retired: true }))).kind_in_use!.carryOut({ schoolId: SCHOOL, kindId: uid(31), name: "Office", inUse: false, holders: 0 }, CTX)).toMatchObject({
+      ok: false,
+      reason: "changed_since",
+    });
+    expect(a.updateKind).not.toHaveBeenCalled();
+    expect(a.resetKindToDefault).not.toHaveBeenCalled();
+    expect(a.retireKind).not.toHaveBeenCalled();
+    // The codes may come back in any order: the same codes are the same kind.
+    expect(await setupKindRuntimes(a, now(kindNow({ codes: [...OFFICE_CODES].reverse() }))).change_kind!.carryOut(CHANGE, CTX)).toMatchObject({ ok: true });
+  });
+
+  it("undo a kind added by retiring it, unless someone was put on it or it changed", async () => {
+    const made = { kindId: uid(33), made: { name: MAKE.name, description: MAKE.description, reach: MAKE.reach, codes: ticked(MAKE.ticks) } };
+    const card = { undoWith: made } as never;
+    const a = actions();
+    const asMade = kindNow({ ...made.made });
+    expect(await setupKindRuntimes(a, now(asMade)).make_kind!.undo(card, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.retireKind).toHaveBeenCalledWith("dev-school", uid(33));
+    for (const since of [kindNow({ ...made.made, holders: 1 }), kindNow({ ...made.made, name: "Conductor" }), kindNow({ ...made.made, retired: true }), null]) {
+      const b = actions();
+      expect(await setupKindRuntimes(b, now(since)).make_kind!.undo(card, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+      expect(b.retireKind).not.toHaveBeenCalled();
+    }
+    expect(await setupKindRuntimes(a, now(asMade)).make_kind!.undo({ undoWith: {} } as never, CTX)).toEqual({ ok: false, words: SETUP_WORDS.lost });
+  });
+
+  it("undo a change or a reset by putting the kind back as the card found it, unless it changed since", async () => {
+    const to = { name: CHANGE.name, description: CHANGE.description, reach: CHANGE.reach, codes: ticked(CHANGE.ticks) };
+    const card = { undoWith: { kindId: uid(31), now: to, before: OFFICE } } as never;
+    const a = actions();
+    expect(await setupKindRuntimes(a, now(kindNow(to))).change_kind!.undo(card, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.updateKind).toHaveBeenCalledWith("dev-school", uid(31), { name: "Office", description: OFFICE.description, codes: OFFICE_CODES, reach: "school" });
+    const b = actions();
+    expect(await setupKindRuntimes(b, now(kindNow({ ...to, reach: "own" }))).change_kind!.undo(card, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(b.updateKind).not.toHaveBeenCalled();
+    const refused = actions({ updateKind: vi.fn(async () => ({ ok: false as const, error: ADMIN_COPY.refusals.notAdmin })) });
+    expect(await setupKindRuntimes(refused, now(kindNow(to))).change_kind!.undo(card, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.notAdmin });
+
+    // A reset keeps the name and description it found, and puts the old ticks back.
+    const c = actions();
+    const found = kindNow({ name: "Teacher", description: "Teaches.", codes: RESET.before.codes, reach: "school" });
+    const done = await setupKindRuntimes(c, now(found)).reset_kind!.carryOut(RESET, CTX);
+    expect(done).toMatchObject({ ok: true, undoWith: { kindId: uid(32), before: { name: "Teacher", description: "Teaches.", codes: RESET.before.codes, reach: "school" } } });
+    const afterReset = kindNow({ name: "Teacher", description: "Teaches.", codes: RESET.codes, reach: "own" });
+    expect(await setupKindRuntimes(c, now(afterReset)).reset_kind!.undo({ undoWith: (done as { undoWith: unknown }).undoWith } as never, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(c.updateKind).toHaveBeenCalledWith("dev-school", uid(32), { name: "Teacher", description: "Teaches.", codes: RESET.before.codes, reach: "school" });
+  });
+
+  it("undo a retire or a use again by turning it back, unless it changed since", async () => {
+    const a = actions();
+    expect(await setupKindRuntimes(a, now(kindNow({ retired: true }))).kind_in_use!.undo({ undoWith: { kindId: uid(31), inUse: false } } as never, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.restoreKind).toHaveBeenCalledWith("dev-school", uid(31));
+    expect(await setupKindRuntimes(a, now(kindNow({ retired: false }))).kind_in_use!.undo({ undoWith: { kindId: uid(31), inUse: true } } as never, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.retireKind).toHaveBeenCalledWith("dev-school", uid(31));
+    const b = actions();
+    expect(await setupKindRuntimes(b, now(kindNow({ retired: false }))).kind_in_use!.undo({ undoWith: { kindId: uid(31), inUse: false } } as never, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(b.restoreKind).not.toHaveBeenCalled();
+  });
+
+  it("pass the page's own refusal on, and keep no Undo for an ability", async () => {
+    const a = actions({ recordAbility: vi.fn(async () => ({ ok: false as const, error: "The Admin's account does what the Admin kind gives; abilities are for other staff." })) });
+    expect(await setupKindRuntimes(a, now()).give_ability!.carryOut(GIVE, CTX)).toMatchObject({ ok: false, words: expect.stringContaining("abilities are for other staff") });
+    expect(await setupKindRuntimes(a, now()).give_ability!.undo({ undoWith: {} } as never, CTX)).toMatchObject({ ok: false });
+    expect(await setupKindRuntimes(a, now()).end_ability!.undo({ undoWith: {} } as never, CTX)).toMatchObject({ ok: false });
+  });
+});

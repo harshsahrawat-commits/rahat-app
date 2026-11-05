@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at bf8ac76
+verified: 2026-11-05 at 13399b3
 ---
 # Capability 2: an agent for every user
 
@@ -592,8 +592,75 @@ reverse.
    reopen one, or take back a teacher's days on a group. A card to close a
    group whose teachers changed since it was made is refused
    (`lib/agent/changes/setup-teaching.ts` and `setup-teaching-run.ts`). No
-   database change. Class teachers and responsibilities, kinds of account,
-   abilities, settings, the calendar and the welcome guide follow.
+   database change. **Class teachers and the school's other
+   responsibilities** (14, `lib/agent/tools/setup-responsibilities.ts`)
+   follow, as the Staff page keeps them. `school_responsibilities` reads each
+   Section's Class teacher now, who holds each of the school's other
+   responsibilities now and where it applies, and the school's list of them
+   with those it stopped using; or one Section's Class teacher, or what one
+   person holds now and held earlier. `change_class_teacher` proposes a
+   Section's Class teacher from a day (a Section with one is handed over, the
+   one it has ending the day before, as the page's Replace does) or the end
+   of their time on their last day; `change_responsibility` gives one of the
+   school's responsibilities with where it applies (a Section, a Class, a
+   subject, or for in charge of a part of the school its Classes) or ends
+   one; `change_responsibility_list` adds one to the list, removes one nobody
+   has held, stops using one or uses it again (Rahat's usual ones are
+   stopped, never removed). Each goes through the page's own action
+   (`app/actions/setup-responsibilities.ts`), for someone who can sign in and
+   has not left. Holding a responsibility counts from its first day and is
+   kept with its dates, so giving, handing over and ending have no Undo and
+   say so; a responsibility added to the list is removed again by Undo
+   unless someone was given it since, and one stopped or used again is put
+   back unless it changed since. A hand-over whose Section changed Class
+   teacher since the card was made is refused, as is a stop or a use again
+   whose responsibility changed since
+   (`lib/agent/changes/setup-responsibilities.ts` and
+   `setup-responsibilities-run.ts`). No database change. **Kinds of account
+   and one person's abilities** (14, `lib/agent/tools/setup-kinds.ts`)
+   follow, as the Staff page and a person's own page keep them.
+   `kinds_of_account` reads each kind: what a person of it does, what it lets
+   them do and whose records that reaches, how many are on it, whether it is
+   retired or one of Rahat's defaults changed from Rahat's ticks, and the
+   catalogue by code; or one kind with its people, or one person's kind and
+   abilities now and earlier. `change_kind_of_account` proposes adding a kind
+   with the codes the admin names (the Kinds screen's suggestion, a model
+   call of its own, is not made from the bar), changing a kind's name,
+   description, codes or reach, putting one of Rahat's defaults back to its
+   ticks, retiring a kind or using one again; Edit opens a box for every
+   code. School set-up and managing staff are never on a kind, the Admin kind
+   is fixed and a kind with no sign-in takes no codes. `change_ability` gives
+   one person an ability beyond their kind or takes away one their kind
+   gives, for the school, some Classes or one Section, from a day, or ends
+   one; never for the admin or someone who never signs in, and never a
+   feature Rahat has not built. Each goes through the page's own action
+   (`app/actions/setup-kinds.ts`, `app/actions/setup-abilities.ts`). A kind
+   is never deleted, so one added is retired again by Undo unless someone was
+   put on it or it changed since; a change, a reset, a retire or a use again
+   is put back unless it changed since, and a card whose kind changed since
+   it was made is refused. An ability counts from its first day and is kept
+   with its dates, so giving, taking away and ending have no Undo and say so
+   (`lib/agent/changes/setup-kinds.ts` and `setup-kinds-run.ts`). What each
+   person does when they are added (`recordWhatTheyDo()`) is the teaching and
+   responsibility steps above, a card each. No database change. **The
+   school's settings and welcome guide** (14, `lib/agent/tools/setup-settings.ts`)
+   follow, as the Settings and Welcome guide pages keep them.
+   `school_settings` reads the school's words for Class and Section, its pass
+   mark, its name, board and UDISE code, and the guide's four written parts.
+   `change_school_settings` proposes a new word for Class (renaming the
+   Classes named with the old word, as the page's box does by default, and
+   saying a clash or a name too long before the card), a new word for
+   Section, the pass mark set or removed, or the details changed as the page
+   stores them; `write_welcome_guide` proposes the guide's parts, keeping
+   those not given. Each goes through the page's own action
+   (`app/actions/setup-settings.ts`, `app/actions/setup-welcome-guide.ts`).
+   Every one is put back by Undo unless it changed since: the word for Class
+   renames back exactly the Classes it renamed, or none if any Class named
+   with the new word changed since. A card whose setting, Classes, details or
+   guide changed since it was made is refused
+   (`lib/agent/changes/setup-settings.ts` and `setup-settings-run.ts`). The
+   book lists are uploads, made on their page. No database change. The
+   calendar follows.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
