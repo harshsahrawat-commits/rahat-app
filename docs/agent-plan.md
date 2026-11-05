@@ -723,7 +723,9 @@ reverse.
    on arrival. The work is also handed to `after()`, so it ends even if the
    tab closes. Its answer waits on the home page and in the bell under "For
    your information", tagged "From Rahat", for seven days: the task's name
-   and the answer's first sentence, opening the chat
+   and the answer's first sentence (a first line that ends in a colon
+   carries on with the list it introduces, "has 3 children: Aarav, Diya and
+   Kabir"), opening the chat
    (`lib/waiting/rahat-task-items.ts`, read in `scheduled-read.ts`); a run
    that proposed a card leaves that to "Waiting for you". The next run
    counts a day by its own time, so a day whose run already happened in the
