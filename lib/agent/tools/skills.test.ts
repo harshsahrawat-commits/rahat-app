@@ -119,6 +119,14 @@ describe("keep_as_skill", () => {
     const nobody = await tool("keep_as_skill", reads([], null)).run(FRIDAY, undefined);
     expect(nobody.card).toBeUndefined();
   });
+
+  it("sends back steps that name a tool, which the person would read on the card (the browser check of 5 November 2026)", async () => {
+    const steps = ["Check the Section's register for the day with section_attendance if needed", "Propose marks for each child the teacher names"];
+    const done = await tool("keep_as_skill", reads([])).run({ ...FRIDAY, steps }, undefined);
+    expect(done.card).toBeUndefined();
+    expect(done.line).toBe("Steps not in plain words");
+    expect(done.output).toEqual({ notProposed: expect.stringContaining('"section_attendance" is a tool\'s name') });
+  });
 });
 
 describe("my_skills", () => {
@@ -174,6 +182,12 @@ describe("change_skill", () => {
       cannotUndo: false,
       proposal: { skillId: idOf("Friday absences"), name: "Friday absences", steps: "List who in 3-A was absent\nDraft the notes", fromVersion: 2 },
     });
+  });
+
+  it("sends back new steps that name a tool", async () => {
+    const done = await tool("change_skill", reads([found("Friday absences")])).run({ skill: "Friday absences", whose: null, steps: ["Read 4-A with section_attendance", "Draft the notes"] }, undefined);
+    expect(done.card).toBeUndefined();
+    expect(done.line).toBe("Steps not in plain words");
   });
 
   it("tells someone who is not the admin that the school's skills are the admin's, and lets the admin propose", async () => {

@@ -377,6 +377,36 @@ describe("Rahat's socket", () => {
         expect(asked).not.toHaveBeenCalled();
       });
 
+      it("answers a short question at a job's model and effort while an offer is open, since it may be that job", async () => {
+        // The browser check of 5 November 2026: read as a count, at its low
+        // effort, the register was proposed and the offer never made.
+        const count = setup([{ text: "Here." }], { read: "count", skills: offering(async () => [WEDNESDAY]) });
+        await count.run({ words: "Mark 8-A's register for today: Meera present, Rohan absent" });
+        expect(count.mem.runs[0]).toMatchObject({ routedBy: "router", kind: "count", model: RAHAT_BAR_MODEL, effort: "medium" });
+
+        const fact = setup([{ text: "Yes." }], { read: "fact", skills: offering(async () => [WEDNESDAY]) });
+        await fact.run({ words: "Is Meera here today?" });
+        expect(fact.mem.runs[0]).toMatchObject({ kind: "fact", model: RAHAT_BAR_MODEL, effort: "medium" });
+
+        const long = setup([{ text: "Here." }], { read: "long", skills: offering(async () => [WEDNESDAY]) });
+        await long.run({ words: "How is 8-A doing this term?" });
+        expect(long.mem.runs[0]).toMatchObject({ kind: "long", effort: "high" });
+
+        // No offer today: the router's own pick.
+        const none = setup([{ text: "Yes." }], { read: "fact", skills: offering(async () => [FRIDAYS]) });
+        await none.run({ words: "Is Meera here today?" });
+        expect(none.mem.runs[0]).toMatchObject({ kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+      });
+
+      it("keeps a chat on the light model on its own pick, rather than ask for a new chat because of an offer", async () => {
+        let open = false;
+        const { mem, run } = setup([{ text: "Yes." }, { text: "Here." }], { read: "fact", skills: offering(async () => (open ? [WEDNESDAY] : [])) });
+        await run({ words: "Is Meera here today?" });
+        open = true;
+        expect(await run({ chatId: mem.chats[0].id, words: "And Rohan?" })).not.toContainEqual({ type: "refused", reason: "new_chat" });
+        expect(mem.runs[1]).toMatchObject({ routedBy: "chat", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+      });
+
       it("answers without the note when the offers cannot be read", async () => {
         const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
         const { mem, model, run } = setup([{ text: "Nobody." }], {

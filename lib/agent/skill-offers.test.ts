@@ -31,6 +31,7 @@ describe("skill offers", () => {
     const note = offersNote([FRIDAY])!;
     expect(note).toContain('- with draft_notice, section_attendance, on 3 of the last 4 Fridays (offer "draft_notice+section_attendance|5")');
     expect(note).toContain("Once you have proposed its last card, also propose keeping it as a skill with keep_as_skill, passing that offer");
+    expect(note).toContain("in their words and never a tool's name");
     expect(note).toContain("Otherwise, say nothing about it.");
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keptSteps, namedSkill, numberedSteps, sameSkillName, SKILL_MAX_STEPS, skillName, skillsNote, stepList, type ShelfSkill } from "./skills";
+import { keptSteps, namedSkill, numberedSteps, sameSkillName, SKILL_MAX_STEPS, skillName, skillsNote, stepList, toolWordIn, type ShelfSkill } from "./skills";
 
 const skill = (name: string, over: Partial<ShelfSkill> = {}): ShelfSkill => ({
   skillId: `skill-${name}`,
@@ -30,6 +30,13 @@ describe("a skill's steps", () => {
     expect(keptSteps("x".repeat(301))).toBeNull();
     // A year in a step is words, not a number to take off.
     expect(keptSteps("2026 timetable for 3-A")).toBe("2026 timetable for 3-A");
+  });
+
+  it("find a tool's name a model copied in, and nothing in a person's own words", () => {
+    expect(toolWordIn("Check the Section's register for the day with section_attendance if needed")).toBe("section_attendance");
+    expect(toolWordIn("Read 8-A\nPropose it with mark_register")).toBe("mark_register");
+    expect(toolWordIn("List who in 3-A was absent twice or more this week\nDraft a note to each of their families")).toBeNull();
+    expect(toolWordIn("Check 8-A's register for 5 November 2026, on the PTM slips' day-to-day page")).toBeNull();
   });
 
   it("keeps a name in single spaces, and compares names without case or punctuation", () => {
