@@ -43,33 +43,91 @@ export type TaskResult = {
 /** How much of the answer the item shows. */
 const SHOWN = 140;
 
-/** The answer's first line as plain words: no heading marks, list bullets, bold, code marks or link addresses. */
-function plainFirstLine(answer: string): string {
-  const line = answer
+/** A line of dashes, stars or underscores that only draws a rule. */
+const RULE = /^[-*_]{3,}$/;
+
+/** A list item's bullet or number: "- ", "* ", "• ", "2. ", "3) ". */
+const LIST_MARK = /^(?:[-*+•]|\d{1,3}[.)])\s+/;
+
+/** The answer's lines that hold words, trimmed, without the lines that only draw a rule. */
+function wordLines(answer: string): string[] {
+  return answer
+    .replace(/\r\n?/g, "\n")
     .split("\n")
     .map((l) => l.trim())
-    .find((l) => l.length > 0 && !/^[-*_]{3,}$/.test(l));
-  if (!line) return "";
+    .filter((l) => l.length > 0 && !RULE.test(l));
+}
+
+/** A line as plain words: no heading marks, list bullets, bold, code marks or link addresses. */
+function plain(line: string): string {
   return line
     .replace(/^#{1,6}\s+/, "")
     .replace(/^>\s*/, "")
-    .replace(/^(?:[-*+]|\d+[.)])\s+/, "")
+    .replace(LIST_MARK, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/(\*\*|__|`)/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-/** The answer's first sentence, cut to fit one line of the item: "3 tests still have missing marks." */
-export function firstSentence(answer: string): string {
-  const line = plainFirstLine(answer);
-  // A sentence ends at . ! or ? before a space, so "4-A" and "6.5" stay whole.
+/** A line's first sentence: it ends at . ! or ? before a space, so "4-A" and "6.5" stay whole. */
+function sentenceOf(line: string): string {
   const end = /[.!?](?=\s|$)/.exec(line);
-  const sentence = end ? line.slice(0, end.index + 1) : line;
-  if (sentence.length <= SHOWN) return sentence;
-  const cut = sentence.slice(0, SHOWN - 1);
+  return end ? line.slice(0, end.index + 1) : line;
+}
+
+/** Words cut to fit one line of the item, at a word, with an ellipsis. */
+function fit(words: string): string {
+  if (words.length <= SHOWN) return words;
+  const cut = words.slice(0, SHOWN - 1);
   const space = cut.lastIndexOf(" ");
   return `${(space > SHOWN / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * A line that ends in a colon, followed by the list it introduces, in one line
+ * of plain words: "Section 4-A has 3 children: Aarav, Diya and Kabir", or
+ * "Aarav, Diya and 3 more" when they don't all fit (#608). Items that hold a
+ * comma themselves ("Aarav Mehta, 4 days") are kept apart with semicolons.
+ */
+function withList(lead: string, items: string[]): string {
+  const sep = items.some((i) => i.includes(",")) ? "; " : ", ";
+  const and = sep === "; " ? "; and " : " and ";
+  for (let shown = items.length; shown >= 1; shown--) {
+    const more = items.length - shown;
+    const named = items.slice(0, shown);
+    const words =
+      more > 0
+        ? `${named.join(sep)}${and}${more} more`
+        : named.length === 1
+          ? named[0]
+          : `${named.slice(0, -1).join(sep)}${and}${named[named.length - 1]}`;
+    const line = `${lead} ${words}`;
+    if (line.length <= SHOWN) return line;
+  }
+  return fit(`${lead} ${items.join(sep)}`);
+}
+
+/**
+ * The answer's first sentence, cut to fit one line of the item: "3 tests still
+ * have missing marks." A first line that ends in a colon carries on with what
+ * it introduces, so the item never stops at "has 3 children:" (#608): the list
+ * that follows, or the next line's first sentence.
+ */
+export function firstSentence(answer: string): string {
+  const [first, ...rest] = wordLines(answer);
+  if (!first) return "";
+  const sentence = sentenceOf(plain(first));
+  if (!sentence.endsWith(":") || rest.length === 0) return fit(sentence);
+  const items: string[] = [];
+  for (const line of rest) {
+    if (!LIST_MARK.test(line)) break;
+    const item = plain(line).replace(/[.,;:]+$/, "");
+    if (item) items.push(item);
+  }
+  if (items.length > 0) return withList(sentence, items);
+  if (LIST_MARK.test(rest[0])) return fit(sentence);
+  return fit(`${sentence} ${sentenceOf(plain(rest[0]))}`);
 }
 
 export function rahatTaskItem(slug: string, r: TaskResult, now: Date = new Date()): InfoItem {
