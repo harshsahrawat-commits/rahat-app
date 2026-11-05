@@ -3967,6 +3967,35 @@ export type Database = {
           },
         ]
       }
+      rahat_away_switches: {
+        Row: {
+          changed_at: string
+          on_since: string | null
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          changed_at?: string
+          on_since?: string | null
+          school_id: string
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          on_since?: string | null
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_away_switches_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rahat_cards: {
         Row: {
           cannot_undo: boolean
@@ -4199,6 +4228,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      rahat_remembered_sign_ins: {
+        Row: {
+          ends_at: string
+          seen_at: string
+          session_id: string
+          signed_in_at: string
+          user_id: string
+        }
+        Insert: {
+          ends_at: string
+          seen_at?: string
+          session_id: string
+          signed_in_at: string
+          user_id: string
+        }
+        Update: {
+          ends_at?: string
+          seen_at?: string
+          session_id?: string
+          signed_in_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       rahat_runs: {
         Row: {
@@ -7589,8 +7642,28 @@ export type Database = {
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
       put_it_back: { Args: { p_change: string }; Returns: undefined }
+      rahat_away_call: { Args: Record<PropertyKey, never>; Returns: number | null }
+      rahat_away_due: {
+        Args: { p_limit: number; p_now: string }
+        Returns: {
+          at_time: string
+          next_run_at: string
+          on_date: string | null
+          school_id: string
+          task_id: string
+          title: string
+          user_id: string
+          weekdays: number[]
+          words: string
+        }[]
+      }
+      rahat_away_state: {
+        Args: { s: string }
+        Returns: { on_since: string | null; this_device: boolean }[]
+      }
       rahat_decide_card: { Args: { p_card: string; p_decision: string; p_final?: Json }; Returns: string }
       rahat_decide_school_skill: { Args: { p_approve: boolean; p_skill: string }; Returns: string }
+      rahat_note_remembered_sign_in: { Args: Record<PropertyKey, never>; Returns: boolean }
       rahat_promise: {
         Args: {
           p_body: string
@@ -7602,6 +7675,12 @@ export type Database = {
         Returns: string
       }
       rahat_records_upkeep: { Args: Record<PropertyKey, never>; Returns: Json }
+      // Called only inside the "while I'm gone" functions (no grant to anyone).
+      rahat_remembered_live: {
+        Args: { p_now: string; p_session: string; p_user: string }
+        Returns: boolean
+      }
+      rahat_set_away: { Args: { p_on: boolean; s: string }; Returns: string | null }
       rahat_skill_new_version: { Args: { p_skill: string; p_steps: string }; Returns: number }
       // Called only inside the skill functions (no grant to anyone).
       rahat_skill_to_change: {

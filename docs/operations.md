@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-04 at 27c0dd5
+verified: 2026-11-05 at d2a1847
 ---
 
 # Operations
@@ -640,6 +640,8 @@ Rahat's own records' is one database function, `rahat_records_upkeep()` (migrati
 - **A leaver's records.** Their chats, steps, cards, scheduled tasks and own skills at a school go on the day their diary does.
 
 The run is `failed` only when every part failed, and `ok` only when every part was; anything between is `partial`. Its summary keeps each part's counts apart: `{ memory, habits, documents, rahat }`, the Workspace's as `purged`, `erased`, `waiting`, `calls` and `callsFailed`, and Rahat's as the function's own counts (`chats_removed`, `cards_expired` and the rest) with `failed`.
+
+**The five-minute call, for "while I'm gone"** (migration `20261105200000`; `docs/agent-plan.md`, build order 17). A second `pg_cron` job, `rahat-away`, runs every five minutes and calls `public.rahat_away_call()`. It first asks `rahat_away_due()` whether any member of staff with "Let Rahat work while I'm gone" on and a live remembered sign-in has a scheduled task due, and with none it sends nothing, so a quiet school costs one small query. With one, it posts to the same Vault address with `/tasks` after it (`/api/clock/tasks`) and the same bearer secret, waiting up to four and a half minutes. No secret or setting is added: setting up the hourly clock sets this up too. The route comes with the Rahat bar's step 17b; until then no switch can be on, so the job posts nothing.
 
 **The credit warning, for now.** Supermemory's API reports no credit balance (its v5 SDK, checked 31 October 2026: the organisation call gives only the context and the number of namespaces), so the clock cannot warn before the credits run out. It notices when they have: a 402 is counted as `outOfCredit`, the run is `partial`, and the log says "Supermemory refused a copy for want of credit (402)". The warning to the owner and the reminder before the Scale period ends are still to come (#452).
 

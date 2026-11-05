@@ -80,10 +80,13 @@ create table if not exists auth.users (
 );
 
 -- Step 4a's auth_end_sessions deletes a person's sessions and refresh
--- tokens; GoTrue keeps refresh_tokens.user_id as text.
+-- tokens; GoTrue keeps refresh_tokens.user_id as text. "While I'm gone"
+-- (20261105200000) reads a session's start and its own end.
 create table if not exists auth.sessions (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null
+  user_id uuid not null,
+  created_at timestamptz not null default now(),
+  not_after timestamptz
 );
 create table if not exists auth.refresh_tokens (
   id bigint generated always as identity primary key,
@@ -92,6 +95,9 @@ create table if not exists auth.refresh_tokens (
 
 create or replace function auth.uid() returns uuid language sql stable as $$
   select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid;
+$$;
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb;
 $$;
 
 -- Stub for the dashboard "Enable automatic RLS" function that migration
@@ -18112,6 +18118,199 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "rahat_skill_offers_follow_record()",
         "habits_summarise(uuid,uuid,date)",
       ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  describe("Rahat while I'm gone (20261105200000)", () => {
+    /** Inside inTx: sign in as a person, with the session their token names (none for null). */
+    const signIn = async (uid: string, session: string | null) => {
+      await client.query("set local role authenticated");
+      await client.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify(session === null ? { sub: uid, role: "authenticated" } : { sub: uid, role: "authenticated", session_id: session }),
+      ]);
+    };
+    /** Inside inTx, back on the owner connection. */
+    const asOwner = async () => {
+      await client.query("reset role");
+      await client.query("select set_config('request.jwt.claims', '', true)");
+    };
+    /** On the owner connection: a Supabase Auth session for the person, begun some days ago. */
+    const sessionFor = (uid: string, daysAgo = 1) =>
+      insId(`insert into auth.sessions (user_id, created_at) values ($1, now() - make_interval(days => $2)) returning id`, [uid, daysAgo]);
+    /** Inside inTx, signed in: record this device as remembered. */
+    const note = async () => one(await client.query<{ ok: boolean }>("select rahat_note_remembered_sign_in() as ok")).ok;
+    const setAway = async (school: string, on: boolean) =>
+      one(await client.query<{ since: string | null }>("select rahat_set_away($1, $2) as since", [school, on])).since;
+    const state = async (school: string) =>
+      (await client.query<{ on_since: string | null; this_device: boolean }>("select * from rahat_away_state($1)", [school])).rows;
+    /** On the owner connection: a staff-side scheduled task, due some minutes ago (or ahead, when negative). */
+    const taskFor = (uid: string, o: { school?: string; dueMinutesAgo?: number; stopped?: boolean; side?: string } = {}) =>
+      insId(
+        `insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time, next_run_at, stopped_at)
+         values ($1, $2, $3, 'Friday absences', 'Tell me who was absent this week in 3-A.', '{5}', '15:00',
+                 case when $5 then null else now() - make_interval(mins => $4) end, case when $5 then now() end)
+         returning id`,
+        [o.school ?? S1, uid, o.side ?? "staff", o.dueMinutesAgo ?? 1, o.stopped ?? false],
+      );
+    const dueIds = async (limit = 5) => {
+      await client.query("set local role service_role");
+      try {
+        return (await client.query<{ task_id: string }>("select task_id from rahat_away_due(now(), $1)", [limit])).rows.map((r) => r.task_id);
+      } finally {
+        await client.query("reset role");
+      }
+    };
+
+    it("nobody reads or writes the remembered sign-ins or the switches directly, Rahat's server included", async () => {
+      for (const role of ["anon", "authenticated", "service_role"]) {
+        for (const table of ["rahat_remembered_sign_ins", "rahat_away_switches"]) {
+          for (const right of ["select", "insert", "update", "delete"]) {
+            const ok = one(await client.query<{ ok: boolean }>("select has_table_privilege($1, $2, $3) as ok", [role, `public.${table}`, right])).ok;
+            expect(ok, `${role} ${right} ${table}`).toBe(false);
+          }
+        }
+      }
+    });
+
+    it("records this device from the person's own token, with Supabase Auth's start and 90 days after it, once", async () => {
+      await inTx(async () => {
+        const mine = await sessionFor(TPRI, 3);
+        const theirs = await sessionFor(P1);
+        const old = await sessionFor(TPRI, 91);
+
+        await signIn(TPRI, mine);
+        expect(await note()).toBe(true);
+        expect(await note()).toBe(true);
+        // Someone else's session, a session that is not there, one past its 90 days, and a token without one.
+        await signIn(TPRI, theirs);
+        expect(await note()).toBe(false);
+        await signIn(TPRI, randomUUID());
+        expect(await note()).toBe(false);
+        await signIn(TPRI, old);
+        expect(await note()).toBe(false);
+        await signIn(TPRI, null);
+        expect(await note()).toBe(false);
+
+        await asOwner();
+        const rows = (
+          await client.query<{ session_id: string; exact: boolean }>(
+            `select r.session_id, r.signed_in_at = s.created_at and r.ends_at = s.created_at + interval '90 days' as exact
+               from rahat_remembered_sign_ins r join auth.sessions s on s.id = r.session_id`,
+          )
+        ).rows;
+        expect(rows).toEqual([{ session_id: mine, exact: true }]);
+      });
+    });
+
+    it("turns the switch on only from a live remembered device of a member of the school's staff, and off from anywhere", async () => {
+      await inTx(async () => {
+        const laptop = await sessionFor(TPRI);
+        const phone = await sessionFor(TPRI);
+
+        // Not yet recorded as remembered.
+        await signIn(TPRI, laptop);
+        expect((await attempt("select rahat_set_away($1, true)", [S1]))?.hint).toBe("rahat_away_device");
+        expect(await state(S1)).toEqual([{ on_since: null, this_device: false }]);
+
+        expect(await note()).toBe(true);
+        const since = await setAway(S1, true);
+        expect(since).not.toBeNull();
+        expect(await setAway(S1, true)).toEqual(since);
+        expect(await state(S1)).toEqual([{ on_since: since, this_device: true }]);
+
+        // The phone was never ticked: it sees the switch on, may turn it off, not on.
+        await signIn(TPRI, phone);
+        expect(await state(S1)).toEqual([{ on_since: since, this_device: false }]);
+        expect(await setAway(S1, false)).toBeNull();
+        expect((await attempt("select rahat_set_away($1, true)", [S1]))?.hint).toBe("rahat_away_device");
+        expect(await state(S1)).toEqual([{ on_since: null, this_device: false }]);
+
+        // Not on the staff there: a parent, and a teacher at another school.
+        expect((await attempt("select rahat_set_away($1, false)", [S2]))?.hint).toBe("rahat_away_staff");
+        expect(await state(S2)).toEqual([]);
+        await signIn(GPAR, null);
+        expect((await attempt("select rahat_set_away($1, false)", [S1]))?.hint).toBe("rahat_away_staff");
+        expect(await state(S1)).toEqual([]);
+      });
+    });
+
+    it("goes off with the last remembered sign-in, and stays off after a new one", async () => {
+      await inTx(async () => {
+        const laptop = await sessionFor(TPRI);
+        const desktop = await sessionFor(TPRI);
+        await signIn(TPRI, laptop);
+        await note();
+        await signIn(TPRI, desktop);
+        await note();
+        const since = await setAway(S1, true);
+        const task = await (async () => {
+          await asOwner();
+          return taskFor(TPRI);
+        })();
+        expect(await dueIds()).toEqual([task]);
+
+        // Signing out of the laptop leaves the desktop: still on.
+        await client.query("delete from auth.sessions where id = $1", [laptop]);
+        await signIn(TPRI, desktop);
+        expect(await state(S1)).toEqual([{ on_since: since, this_device: true }]);
+
+        // The admin's "sign out everywhere": off at once, for the clock too.
+        await asOwner();
+        await client.query("select auth_end_sessions($1)", [TPRI]);
+        expect(await dueIds()).toEqual([]);
+
+        // A new remembered sign-in: the switch stays off until turned on again.
+        const fresh = await sessionFor(TPRI, 0);
+        await signIn(TPRI, fresh);
+        expect(await note()).toBe(true);
+        expect(await state(S1)).toEqual([{ on_since: null, this_device: true }]);
+        await asOwner();
+        expect(await dueIds()).toEqual([]);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from rahat_remembered_sign_ins where user_id = $1", [TPRI])).n).toBe(1);
+        expect((await client.query("select on_since from rahat_away_switches where user_id = $1", [TPRI])).rows).toEqual([{ on_since: null }]);
+      });
+    });
+
+    it("gives the clock only the due staff tasks of people with the switch on, live and still on the staff, the earliest first", async () => {
+      await inTx(async () => {
+        for (const uid of [TPRI, P1]) {
+          const session = await sessionFor(uid);
+          await signIn(uid, session);
+          await note();
+          if (uid === TPRI) await setAway(S1, true);
+          await asOwner();
+        }
+        const late = await taskFor(TPRI, { dueMinutesAgo: 60 });
+        const due = await taskFor(TPRI, { dueMinutesAgo: 1 });
+        await taskFor(TPRI, { dueMinutesAgo: -60 });
+        await taskFor(TPRI, { stopped: true });
+        await taskFor(P1);
+
+        expect(await dueIds()).toEqual([late, due]);
+        expect(await dueIds(1)).toEqual([late]);
+        expect(await dueIds(0)).toEqual([late]);
+
+        // The day after their last day, nothing more.
+        await client.query(
+          "update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2",
+          [TPRI, S1],
+        );
+        expect(await dueIds()).toEqual([]);
+      });
+    });
+
+    it("the person's three calls are for signed-in people, the clock's for its service role, the rest for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["rahat_note_remembered_sign_in()", "rahat_away_state(uuid)", "rahat_set_away(uuid,boolean)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      expect(await can("service_role", "rahat_away_due(timestamptz,integer)")).toBe(true);
+      expect(await can("authenticated", "rahat_away_due(timestamptz,integer)")).toBe(false);
+      for (const fn of ["rahat_remembered_live(uuid,uuid,timestamptz)", "rahat_away_call()"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
