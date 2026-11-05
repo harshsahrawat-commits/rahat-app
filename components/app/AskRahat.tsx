@@ -345,7 +345,8 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
           className="flex h-[52px] w-full max-w-[760px] items-center gap-3 rounded-xl border-2 border-primary bg-sheet px-4 text-left shadow-[0_2px_10px_rgba(179,58,90,0.16)] transition-colors duration-150 hover:bg-text/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <MessageCircleQuestionMark size={22} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[18px] text-muted">{box}</span>
+          {/* With the panel open the box only moves the question there, so its long words would be cut (#555). */}
+          <span className="min-w-0 flex-1 truncate text-[18px] text-muted">{panel ? BAR_WORDS.label : box}</span>
           <span className="min-w-[3.25rem] shrink-0 rounded-md border border-border bg-sheet px-1.5 py-0.5 text-center text-[15px] text-muted" aria-hidden>
             {mac === null ? " " : keyName(mac)}
           </span>
