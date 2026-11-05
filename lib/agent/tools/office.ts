@@ -26,7 +26,7 @@
  * one, today, the family linked to any parent the school already has, and
  * "is this a different child?" asked first when one with the same name and
  * date of birth is on the register, as the accept page asks. The entry-level
- * claims, lists, draws and offers come with its third part.
+ * claims, lists, offers and families' questions are in ./entry-level.ts.
  *
  * The reads are handed in, so the tests run without a database.
  */
@@ -283,7 +283,7 @@ const fold = (s: string) =>
 const squash = (s: string) => fold(s).join("");
 
 /** The applications the person meant: by reference, or by every word they gave starting a word of the child's name. */
-export function applicationsNamed(rows: readonly OfficeApplication[], asked: string): OfficeApplication[] {
+export function applicationsNamed<T extends Pick<OfficeApplication, "reference" | "child">>(rows: readonly T[], asked: string): T[] {
   const key = squash(asked);
   if (key.length === 0) return [];
   const byReference = rows.filter((r) => squash(r.reference) === key || squash(r.reference) === `adm${key}`);
@@ -296,7 +296,7 @@ export function applicationsNamed(rows: readonly OfficeApplication[], asked: str
 }
 
 /** The Class the person named: its name or short name whatever the spacing or case ("Class VIII", "8"), or its standard's number. */
-export function classNamed(classes: readonly OfficeClass[], asked: string): OfficeClass | null {
+export function classNamed<T extends OfficeClass>(classes: readonly T[], asked: string): T | null {
   const key = squash(asked);
   const found = classes.filter(
     (c) => squash(c.name) === key || squash(c.shortName) === key || `class${squash(c.shortName)}` === key || (c.standardLevel !== null && (key === String(c.standardLevel) || key === `class${c.standardLevel}`)),

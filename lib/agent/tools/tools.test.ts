@@ -261,7 +261,7 @@ describe("the registry", () => {
   it("offers every member of staff the same tools, by name, each with a valid name and a description", () => {
     const one = staffTools(context()).map((t) => t.name);
     const other = staffTools(context([])).map((t) => t.name);
-    expect(one).toEqual(["accept_application", "add_to_diary", "application", "applications", "draft_notice", "find_child", "give_parent_sign_in", "keep_as_skill", "mark_register", "move_application", "my_skills", "my_tests", "notices_for_me", "parent_sign_ins", "record_test_result", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
+    expect(one).toEqual(["accept_application", "add_to_diary", "admission_questions", "answer_admission_question", "application", "applications", "build_entry_list", "check_entry_claims", "decide_entry_claim", "draft_notice", "end_entry_offer", "entry_claims", "entry_level", "find_child", "give_parent_sign_in", "keep_as_skill", "mark_register", "move_application", "my_skills", "my_tests", "notices_for_me", "parent_sign_ins", "record_test_result", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
     expect(other).toEqual(one);
     for (const t of staffTools(context())) {
       expect(t.name).toMatch(TOOL_NAME);
@@ -285,7 +285,7 @@ describe("the registry", () => {
       if (e.type === "end") ends.push(e.outcome);
     }
     expect(ends).toEqual(["unavailable"]);
-    expect(body.tools?.map((t) => t.name)).toEqual(["accept_application", "add_to_diary", "application", "applications", "draft_notice", "find_child", "give_parent_sign_in", "keep_as_skill", "mark_register", "move_application", "my_skills", "my_tests", "notices_for_me", "parent_sign_ins", "record_test_result", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
+    expect(body.tools?.map((t) => t.name)).toEqual(["accept_application", "add_to_diary", "admission_questions", "answer_admission_question", "application", "applications", "build_entry_list", "check_entry_claims", "decide_entry_claim", "draft_notice", "end_entry_offer", "entry_claims", "entry_level", "find_child", "give_parent_sign_in", "keep_as_skill", "mark_register", "move_application", "my_skills", "my_tests", "notices_for_me", "parent_sign_ins", "record_test_result", "save_marks", "school_attendance", "school_calendar", "section_attendance", "section_children", "sent_notices", "test_marks"]);
     const calendar = body.tools!.find((t) => t.name === "school_calendar")!;
     expect(calendar.input_schema.properties.from.type).toBe("string");
     expect(calendar.input_schema.properties.to.type).toBe("string");

@@ -491,9 +491,35 @@ reverse.
    gives the family's sign-in with a welcome email and tells the Class
    teacher, so the card cannot be undone (decision 2: no way to enter an
    admission in error exists yet, #575). An entry-level child is admitted from the
-   lists on the application's page, where the originals are ticked. The
-   entry-level claims, lists, draws and offers come with the third part. No
-   database change. The task bank gains the office's tasks.
+   lists on the application's page, where the originals are ticked. **Entry-level
+   admissions are built too** (12, its third part, `lib/agent/tools/entry-level.ts`):
+   Nursery, KG and Class I under Delhi's points scheme, in the session the
+   entry-level pages open on (the next one, else this one) unless the person
+   names another. `entry_level` reads where the scheme stands Class by Class
+   (seats, applications, claims still to check, each list's day and whether it
+   is a draft or published, the list to build next, and the seats offered still
+   open with the family's last day); `entry_claims` a Class's claims at one
+   status, or one child's, with what Rahat's own records found;
+   `admission_questions` the families' questions still to answer. Five cards go
+   through the pages' own actions: `check_entry_claims` runs Rahat's checks
+   (`checkClaims()`, many claims at once, so no Undo: each is put back on the
+   Claims page); `decide_entry_claim` accepts, refuses with a reason or puts back
+   one claim (`decideClaim()`, a typed locality accepted only in a distance
+   band), undone back to how it stood unless its status, reason, band or note
+   was changed since;
+   `build_entry_list` builds a Class's next list as a draft once its claims are
+   checked (`buildList()`, which replaces the draft before it, so no Undo; a
+   card whose list was published since is refused, not built as the next one);
+   `end_entry_offer` ends a seat offered on a published list as turned down,
+   lapsed after the family's last day, or with the claim whose original didn't
+   match, twins together (`endOffer()`, which emails the family unless they
+   turned it down, so no Undo; a card whose offer ended since, or whose child
+   is on a later list since, is refused); and `answer_admission_question` answers a
+   family's question (`answerQuestion()`, emailed and answered once, so no
+   Undo) (`lib/agent/changes/entry-level.ts` and `entry-level-run.ts`).
+   Publishing a list, which shows it to every family and emails them all, and
+   the draw of lots, a witnessed event, stay on their pages (the owner, 4
+   November 2026). No database change. The task bank gains the office's tasks.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
