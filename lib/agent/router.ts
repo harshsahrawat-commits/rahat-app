@@ -83,9 +83,9 @@ export const ROUTER_QUESTIONS = {
   changes: {
     type: "noul",
     instructions:
-      "Does the person in `message` ask Rahat to draft something or to change the school's records? When there is an `earlier_message`, it is the question they asked just before.",
+      "Does the person in `message` ask Rahat to draft something, to change the school's records, or to keep something for them, such as a reminder, a note or a task to run later? When there is an `earlier_message`, it is the question they asked just before.",
     criteria: {
-      true: "They want something written or changed, such as notes to parents drafted, marks put in, a child marked absent or a notice sent.",
+      true: "They want something written, changed or kept, such as notes to parents drafted, marks put in, a child marked absent, a notice sent, a reminder or a note put in their diary, or a task set to run every Friday.",
       false: "They only want to see, find or open something, such as a child's attendance this month or 8-B's register.",
     },
   },

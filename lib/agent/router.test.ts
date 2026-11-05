@@ -78,8 +78,8 @@ describe("the router's table", () => {
     const jobs = ROUTER_BANK.filter((q) => q.expected === "job");
     expect(jobs.length).toBeGreaterThanOrEqual(8);
     for (const q of jobs) expect(firstPick(q.expected).model).toBe(RAHAT_BAR_MODEL);
-    expect(ROUTER_BANK).toHaveLength(30);
-    expect(new Set(ROUTER_BANK.map((q) => q.id)).size).toBe(30);
+    expect(ROUTER_BANK).toHaveLength(33);
+    expect(new Set(ROUTER_BANK.map((q) => q.id)).size).toBe(33);
   });
 });
 
