@@ -10,6 +10,7 @@ import {
   currentSessionChange,
   editClassChange,
   editSectionChange,
+  REMOVAL_LINE,
   removeSessionChange,
   SectionAdd,
   SessionEdit,
@@ -18,6 +19,12 @@ import {
   TermAdd,
 } from "./setup";
 import { setupRuntimes, SETUP_WORDS, type SetupActions, type SetupNow } from "./setup-run";
+import { CALENDAR_STARTS_LINE, TELL_LINE } from "./setup-calendar";
+import { ABILITY_ENDED_LINE, ABILITY_STAYS_LINE } from "./setup-kinds";
+import { ENDS_TEACHING_LINE } from "./setup-lists";
+import { ENDED_STAYS_LINE, HELD_STAYS_LINE } from "./setup-responsibilities";
+import { WELCOME_LINE } from "./setup-staff";
+import { ASSIGN_STAYS_LINE, CLOSE_LINE, END_STAYS_LINE, SECTION_STAYS_LINE } from "./setup-teaching";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const CTX = { slug: "dev-school", db: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { school_id: uid(1) }, error: null }) }) }) }) } as never, cardId: uid(900) };
@@ -79,12 +86,32 @@ describe("School set-up's cards, part 1", () => {
       "2027-28: 1 Apr 2027 to 31 Mar 2028",
       "Its terms go with it: Term I, Term II.",
       "The subjects set for its Classes go with it.",
-      "A removal can't be undone from here: add it again in School set-up if it was a mistake.",
+      "If it was a mistake, add it again in School set-up.",
     ]);
     expect(addClassChange.lines(CLASS)).toContain("Year of school: None of these");
     expect(editClassChange.lines(CLASS_EDIT)).toContain("Its Sections' labels change with the short name, such as VIII-A.");
     expect(addSectionChange.lines(SECTION)).toEqual(["4-B in 2026-27, for 35 children", "Class IV's one Section is named 4-A first, so the two can be told apart."]);
     expect(editSectionChange.lines(SECTION_EDIT)).toEqual(["8-A in 2026-27, for 40 children", "It was 8-A, for 35 children"]);
+  });
+
+  it("leave saying it can't be undone to the card's own last words, so no card says it twice (#602)", () => {
+    const lines = [
+      REMOVAL_LINE,
+      CALENDAR_STARTS_LINE,
+      TELL_LINE,
+      ABILITY_STAYS_LINE,
+      ABILITY_ENDED_LINE,
+      ENDS_TEACHING_LINE,
+      HELD_STAYS_LINE,
+      ENDED_STAYS_LINE,
+      WELCOME_LINE,
+      SECTION_STAYS_LINE,
+      CLOSE_LINE,
+      ASSIGN_STAYS_LINE,
+      END_STAYS_LINE,
+    ];
+    for (const line of lines) expect(line, line).not.toMatch(/undone|undo/i);
+    expect(SETUP_WORDS.noRemovalUndo).toContain("can't be undone");
   });
 
   it("keep each change to what the page's action takes", () => {

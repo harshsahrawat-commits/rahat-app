@@ -33,6 +33,7 @@ import {
   DayRemove,
   DaySave,
   REMOVE_CALENDAR_DAY_TOOL,
+  SATURDAY_CLAUSE,
   SATURDAY_WORDS,
   SaturdaysSet,
   SAVE_CALENDAR_DAY_TOOL,
@@ -116,7 +117,7 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
       return {
         output: {
           session: { name: s.name, dates: range(s.startsOn, s.endsOn) },
-          saturdays: cal.school === null ? NO_CALENDAR(s.name) : `The whole school is ${SATURDAY_WORDS[cal.school]}`,
+          saturdays: cal.school === null ? NO_CALENDAR(s.name) : `The whole school ${SATURDAY_CLAUSE[cal.school]}`,
           classesWithTheirOwnSaturdays: cal.classWeeks.map((w) => ({ class: name.get(w.classLevelId) ?? "A Class no longer on the list", saturdays: SATURDAY_WORDS[w.saturdays] })),
           days: days.slice(0, DAYS_SHOWN).map((d) => dayLine(d, classes)),
           ...(days.length > DAYS_SHOWN ? { more: `${days.length - DAYS_SHOWN} more days: ask for a shorter stretch of dates.` } : {}),
@@ -150,7 +151,7 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
       let proposal: SaturdaysSet;
       if (a.className === null) {
         if (a.saturdays === "follow_school") return not("Only a Class follows the school's Saturdays: name the Class, or say which Saturdays the whole school has.", "Whose Saturdays?");
-        if (cal.school === a.saturdays) return not(`The whole school is ${SATURDAY_WORDS[a.saturdays]} in ${s.name} already.`, "Already so");
+        if (cal.school === a.saturdays) return not(`The whole school ${SATURDAY_CLAUSE[a.saturdays]} in ${s.name} already.`, "Already so");
         proposal = { sessionId: s.id, session: s.name, classId: null, className: null, from: cal.school, to: a.saturdays, weekId: null, school: cal.school };
       } else {
         const classes = await reads.classes(ctx);
@@ -160,8 +161,8 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
         const own = cal.classWeeks.find((w) => w.classLevelId === c.id) ?? null;
         const from = own?.saturdays ?? null;
         const to = a.saturdays === "follow_school" ? null : a.saturdays;
-        if (from === null && (to === null || to === cal.school)) return not(`${c.name} follows the school's Saturdays already: ${SATURDAY_WORDS[cal.school]}.`, "Already so");
-        if (from === to) return not(`${c.name} is ${SATURDAY_WORDS[from!]} in ${s.name} already.`, "Already so");
+        if (from === null && (to === null || to === cal.school)) return not(`${c.name} follows the school's Saturdays already, so it ${SATURDAY_CLAUSE[cal.school]}.`, "Already so");
+        if (from === to) return not(`${c.name} ${SATURDAY_CLAUSE[from!]} in ${s.name} already.`, "Already so");
         proposal = { sessionId: s.id, session: s.name, classId: c.id, className: c.name, from, to, weekId: own?.id ?? null, school: cal.school };
       }
       const p = SaturdaysSet.safeParse(proposal);
@@ -239,7 +240,13 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
       day: z.string().trim().min(1).max(DAY_NAME_LIMIT + 20).nullable().describe("For change and remove: the day's name on the calendar"),
       on: DATE.describe("For change and remove: a date the day covers, when two share a name"),
       kind: z.enum(DAY_KINDS).nullable(),
-      name: z.string().trim().min(1).max(DAY_NAME_LIMIT + 20).nullable(),
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(DAY_NAME_LIMIT + 20)
+        .nullable()
+        .describe("The day's name, the reason only, such as Heavy rain or Diwali break, without \"Closed\" or \"Holiday\" in front: the kind already says it (the message reads \"School is closed on Fri, 6 Nov 2026: Heavy rain\")"),
       startsOn: DATE,
       endsOn: DATE,
       wholeSchool: z.boolean().nullable(),

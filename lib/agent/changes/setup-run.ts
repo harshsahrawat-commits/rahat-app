@@ -31,7 +31,7 @@ import {
   ClassEdit,
   ClassMove,
   ClassRemoval,
-  REMOVAL_LINE,
+  REMOVAL_NO_UNDO,
   SectionAdd,
   SectionEdit,
   SectionRemoval,
@@ -124,7 +124,7 @@ const REAL_NOW: SetupNow = {
 export const SETUP_WORDS = {
   refused: (why: string) => `Rahat couldn't do it: ${why}`,
   lost: "Rahat can't find what it changed.",
-  noRemovalUndo: REMOVAL_LINE,
+  noRemovalUndo: REMOVAL_NO_UNDO,
   noFirstCurrent: "There was no current session before, so there is none to go back to.",
   changedSince: "This has changed since the card was made, so Rahat hasn't changed anything. Ask Rahat again to see how it stands now.",
 } as const;

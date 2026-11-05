@@ -65,7 +65,7 @@ export type StaffAdd = z.infer<typeof StaffAdd>;
 
 /** The welcome a person with a sign-in is sent: said before the tap, since an email can't be taken back. */
 export const WELCOME_LINE =
-  "Rahat creates their sign-in and emails them a welcome; they sign in with a six-digit code. An email can't be taken back, so this can't be undone from here: remove them in School set-up if it was a mistake.";
+  "Rahat creates their sign-in and emails them a welcome; they sign in with a six-digit code. An email can't be taken back: if it was a mistake, remove them in School set-up.";
 
 const titleWords = (t: string | null) => t ?? "none";
 
@@ -141,7 +141,7 @@ export const signOutChange: ChangeSpec<StaffRef> = {
   schema: StaffRef,
   lines: (s) => [
     `${s.name} is signed out of Rahat on every device, at once.`,
-    "They can sign in again with a new six-digit code. Signing out can't be undone.",
+    "They can sign in again with a new six-digit code.",
   ],
   fields: [],
 };
