@@ -629,8 +629,25 @@ reverse.
    with its dates, so giving, taking away and ending have no Undo and say so
    (`lib/agent/changes/setup-kinds.ts` and `setup-kinds-run.ts`). What each
    person does when they are added (`recordWhatTheyDo()`) is the teaching and
-   responsibility steps above, a card each. No database change. Settings, the
-   calendar and the welcome guide follow.
+   responsibility steps above, a card each. No database change. **The
+   school's settings and welcome guide** (14, `lib/agent/tools/setup-settings.ts`)
+   follow, as the Settings and Welcome guide pages keep them.
+   `school_settings` reads the school's words for Class and Section, its pass
+   mark, its name, board and UDISE code, and the guide's four written parts.
+   `change_school_settings` proposes a new word for Class (renaming the
+   Classes named with the old word, as the page's box does by default, and
+   saying a clash or a name too long before the card), a new word for
+   Section, the pass mark set or removed, or the details changed as the page
+   stores them; `write_welcome_guide` proposes the guide's parts, keeping
+   those not given. Each goes through the page's own action
+   (`app/actions/setup-settings.ts`, `app/actions/setup-welcome-guide.ts`).
+   Every one is put back by Undo unless it changed since: the word for Class
+   renames back exactly the Classes it renamed, or none if any Class named
+   with the new word changed since. A card whose setting, Classes, details or
+   guide changed since it was made is refused
+   (`lib/agent/changes/setup-settings.ts` and `setup-settings-run.ts`). The
+   book lists are uploads, made on their page. No database change. The
+   calendar follows.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
