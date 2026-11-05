@@ -114,6 +114,16 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
 };
 
 /**
+ * Whether the person may open one record's page, asked the way the page asks
+ * it; a page that asks nothing more than reading the record opens. The Rahat
+ * bar asks it before going to a Section's page (lib/agent/pages.ts, #619).
+ */
+export async function opensPage(actor: StaffActor, screen: string, id: string): Promise<boolean> {
+  if (!Object.hasOwn(PAGE_CHECKS, screen)) return true;
+  return (await PAGE_CHECKS[screen]!(actor, [id])).includes(id);
+}
+
+/**
  * Which of the links to such pages the person may open now, as
  * "screen|record id"; only the checks the links need are asked.
  */

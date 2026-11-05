@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
-import { matchPage, PAGE_WORDS, pageWords } from "./pages";
+import { matchPage, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
 
 const SECTIONS = [
   { id: "s-4a", label: "4-A" },
@@ -24,53 +24,77 @@ const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true
 const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
 const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, runsAdmissions: true };
 
-const match = (question: string, reach: QuickLinkReach) => matchPage(question, { school: "dev-school", sections: SECTIONS, reach });
+/** The pages' own check, as the seed has it: a teacher takes any Section's attendance; the principal and the admin do not. */
+const REGISTER = "/sections/[sectionId]/attendance";
+const takes = (yes: boolean): OpensPage => async (screen) => screen !== REGISTER || yes;
+
+const match = (question: string, reach: QuickLinkReach, opens: OpensPage = takes(reach === TEACHER)) =>
+  matchPage(question, { school: "dev-school", sections: SECTIONS, reach, opens });
 
 describe("going to a page with no model", () => {
-  it("opens a Section's register, however the Section is written", () => {
+  it("opens a Section's register, however the Section is written", async () => {
     const register = { screen: "/sections/[sectionId]/attendance", href: "/dev-school/sections/s-8b/attendance", title: "8-B register" };
-    expect(match("Open 8-B's register", TEACHER)).toEqual(register);
-    expect(match("open 8B’s register", TEACHER)).toEqual(register);
-    expect(match("take me to class 8 b register", TEACHER)).toEqual(register);
-    expect(match("Show me the attendance register of 8-B please", TEACHER)).toEqual(register);
-    expect(match("open 5-अ register", TEACHER)).toMatchObject({ href: "/dev-school/sections/s-5ah/attendance", title: "5-अ register" });
+    expect(await match("Open 8-B's register", TEACHER)).toEqual(register);
+    expect(await match("open 8B’s register", TEACHER)).toEqual(register);
+    expect(await match("take me to class 8 b register", TEACHER)).toEqual(register);
+    expect(await match("Show me the attendance register of 8-B please", TEACHER)).toEqual(register);
+    expect(await match("open 5-अ register", TEACHER)).toMatchObject({ href: "/dev-school/sections/s-5ah/attendance", title: "5-अ register" });
   });
 
-  it("opens the person's own pages by their names", () => {
-    expect(match("take me to the notices page", PRINCIPAL)).toEqual({ screen: "/notices", href: "/dev-school/notices", title: "Notices" });
-    expect(match("Show me School set-up", ADMIN)).toEqual({ screen: "/admin", href: "/dev-school/admin", title: "School set-up" });
-    expect(match("school setup", ADMIN)).toMatchObject({ screen: "/admin" });
-    expect(match("Home", NONE)).toEqual({ screen: "/", href: "/dev-school", title: "Home" });
-    expect(match("open my class", TEACHER)).toEqual({ screen: "/your-class", href: "/dev-school/your-class", title: "Your Class" });
-    expect(match("the calendar", NONE)).toMatchObject({ screen: "/calendar", title: "School calendar" });
-    expect(match("open marks", TEACHER)).toMatchObject({ screen: "/marks", title: "Marks" });
+  it("opens the person's own pages by their names", async () => {
+    expect(await match("take me to the notices page", PRINCIPAL)).toEqual({ screen: "/notices", href: "/dev-school/notices", title: "Notices" });
+    expect(await match("Show me School set-up", ADMIN)).toEqual({ screen: "/admin", href: "/dev-school/admin", title: "School set-up" });
+    expect(await match("school setup", ADMIN)).toMatchObject({ screen: "/admin" });
+    expect(await match("Home", NONE)).toEqual({ screen: "/", href: "/dev-school", title: "Home" });
+    expect(await match("open my class", TEACHER)).toEqual({ screen: "/your-class", href: "/dev-school/your-class", title: "Your Class" });
+    expect(await match("the calendar", NONE)).toMatchObject({ screen: "/calendar", title: "School calendar" });
+    expect(await match("open marks", TEACHER)).toMatchObject({ screen: "/marks", title: "Marks" });
   });
 
-  it("opens a Section's own pages for whoever reaches them", () => {
-    expect(match("open 8-B", PRINCIPAL)).toEqual({ screen: "/classes/sections/[sectionId]", href: "/dev-school/classes/sections/s-8b", title: "8-B" });
-    expect(match("open class 9", PRINCIPAL)).toMatchObject({ href: "/dev-school/classes/sections/s-9", title: "Class 9" });
-    expect(match("4-A children", PRINCIPAL)).toMatchObject({ title: "Children of 4-A" });
+  it("opens a Section's own pages for whoever reaches them", async () => {
+    expect(await match("open 8-B", PRINCIPAL)).toEqual({ screen: "/classes/sections/[sectionId]", href: "/dev-school/classes/sections/s-8b", title: "8-B" });
+    expect(await match("open class 9", PRINCIPAL)).toMatchObject({ href: "/dev-school/classes/sections/s-9", title: "Class 9" });
+    expect(await match("4-A children", PRINCIPAL)).toMatchObject({ title: "Children of 4-A" });
     // The principal reaches a Section's results through Classes.
-    expect(match("8-B marks", PRINCIPAL)).toMatchObject({ screen: "/marks/sections/[sectionId]", title: "Results, 8-B" });
+    expect(await match("8-B marks", PRINCIPAL)).toMatchObject({ screen: "/marks/sections/[sectionId]", title: "Results, 8-B" });
   });
 
-  it("leaves a page the person's menu does not lead to for the model to answer", () => {
-    expect(match("take me to the notices page", TEACHER)).toBeNull();
-    expect(match("Show me School set-up", PRINCIPAL)).toBeNull();
-    expect(match("open 8-B", TEACHER)).toBeNull();
-    expect(match("open my class", NONE)).toBeNull();
-    expect(match("admissions", TEACHER)).toBeNull();
+  it("opens the register the person can see: the principal's under Classes, a teacher's to take (#619)", async () => {
+    expect(await match("Open 8-B's register", PRINCIPAL)).toEqual({
+      screen: "/classes/sections/[sectionId]/attendance",
+      href: "/dev-school/classes/sections/s-8b/attendance",
+      title: "Attendance in 8-B",
+    });
+    expect(await match("4-A attendance", ADMIN)).toMatchObject({ screen: "/classes/sections/[sectionId]/attendance", title: "Attendance in 4-A" });
+    // Someone who may open both is taken to the register they act on.
+    expect(await match("Open 8-B's register", PRINCIPAL, takes(true))).toMatchObject({ screen: REGISTER, title: "8-B register" });
+    // Neither page lets them in: the model answers.
+    expect(await match("Open 8-B's register", NONE)).toBeNull();
   });
 
-  it("leaves anything that asks for more than one page to the model", () => {
-    expect(match("open 4-A and 4-B register", TEACHER)).toBeNull();
-    expect(match("open the register and mark Aarav absent", TEACHER)).toBeNull();
-    expect(match("who is absent in 4-A today", TEACHER)).toBeNull();
-    expect(match("open 7-C register", TEACHER)).toBeNull();
-    expect(match("open", TEACHER)).toBeNull();
-    expect(match("register", TEACHER)).toBeNull();
-    expect(match("please can you open the 4-A attendance register page now", TEACHER)).toBeNull();
-    expect(match("", TEACHER)).toBeNull();
+  it("leaves a Section's page that would turn the person away for the model to answer", async () => {
+    const notTheirs: OpensPage = async (screen) => screen !== "/remarks/sections/[sectionId]";
+    expect(await match("8-B remarks", TEACHER, notTheirs)).toBeNull();
+    expect(await match("8-B remarks", TEACHER)).toMatchObject({ screen: "/remarks/sections/[sectionId]" });
+  });
+
+  it("leaves a page the person's menu does not lead to for the model to answer", async () => {
+    expect(await match("take me to the notices page", TEACHER)).toBeNull();
+    expect(await match("Show me School set-up", PRINCIPAL)).toBeNull();
+    expect(await match("open 8-B", TEACHER)).toBeNull();
+    expect(await match("open my class", NONE)).toBeNull();
+    expect(await match("admissions", TEACHER)).toBeNull();
+  });
+
+  it("leaves anything that asks for more than one page to the model", async () => {
+    expect(await match("open 4-A and 4-B register", TEACHER)).toBeNull();
+    expect(await match("open the register and mark Aarav absent", TEACHER)).toBeNull();
+    expect(await match("who is absent in 4-A today", TEACHER)).toBeNull();
+    expect(await match("open 7-C register", TEACHER)).toBeNull();
+    expect(await match("open", TEACHER)).toBeNull();
+    expect(await match("register", TEACHER)).toBeNull();
+    expect(await match("please can you open the 4-A attendance register page now", TEACHER)).toBeNull();
+    expect(await match("", TEACHER)).toBeNull();
   });
 
   it("reads a question as words, keeping a Section's label whole", () => {
@@ -81,8 +105,12 @@ describe("going to a page with no model", () => {
 
   it("names every page once in each kind, by its Quick links title and address", () => {
     for (const aboutSection of [false, true]) {
-      const words = PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === aboutSection).flatMap((p) => p.words);
+      const words = PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === aboutSection && !p.insteadOf).flatMap((p) => p.words);
       expect(new Set(words).size).toBe(words.length);
+    }
+    // A page that stands in for another answers to the same words.
+    for (const p of PAGE_WORDS.filter((p) => p.insteadOf)) {
+      expect(PAGE_WORDS.find((o) => o.screen === p.insteadOf)?.words, p.screen).toEqual(p.words);
     }
     for (const p of PAGE_WORDS) {
       const title = p.aboutSection ? titleAbout(p.screen, "4-A") : p.screen === "/" ? "Home" : SCREEN_TITLES[p.screen];

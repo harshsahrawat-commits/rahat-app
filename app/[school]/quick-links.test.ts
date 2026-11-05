@@ -31,7 +31,7 @@ vi.mock("./remarks/read", () => ({
 vi.mock("./your-class/read", () => ({ readMyClassSections: mocks.readMyClassSections }));
 vi.mock("./notices/received", () => ({ staffNotices: mocks.staffNotices }));
 
-import { readQuickLinks } from "./quick-links";
+import { opensPage, readQuickLinks } from "./quick-links";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -201,5 +201,17 @@ describe("readQuickLinks", () => {
   it("throws when a read fails, so the menu leaves Quick links out rather than showing them empty", async () => {
     const { client } = db({ "habit_arrangement.select": { data: null, error: { code: "42501", message: "permission denied" } } });
     await expect(readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).rejects.toBeTruthy();
+  });
+});
+
+describe("opensPage", () => {
+  it("asks a Section's register the way the register asks it, and lets a page that asks nothing more open (#619)", async () => {
+    const actor = { schoolId: SCHOOL, codes: [] } as never;
+    mocks.codesForSection.mockResolvedValueOnce(["attendance.see"]);
+    expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(false);
+    mocks.codesForSection.mockResolvedValueOnce(["attendance.mark"]);
+    expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(true);
+    expect(mocks.codesForSection).toHaveBeenLastCalledWith(actor, id(70));
+    expect(await opensPage(actor, "/classes/sections/[sectionId]/attendance", id(70))).toBe(true);
   });
 });
