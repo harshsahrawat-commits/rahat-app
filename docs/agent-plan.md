@@ -3,7 +3,7 @@ purpose: What is left of the plan for capability 2, the Rahat bar, namely the ga
 read_when: Building or running the task bank and the race, or reading the Rahat bar's gate and its pass marks
 kind: plan
 delete_when: The gate has run, and its results and the race's are written into docs/rahat-bar.md
-verified: 2026-11-05 at ff269ed
+verified: 2026-11-05 at 66732b0
 ---
 # Capability 2: what is left to do
 
@@ -35,9 +35,11 @@ number changes the foundation before any screen is built on it.
 The build order of 4 November 2026 had twenty-five steps; all but these are built and described in [the Rahat bar](rahat-bar.md).
 
 23. **The task bank and the race** (the gate above; paid, with the owner's
-    budget line and a full report). The bank is begun (`lib/agent/task-bank.ts`,
-    the router's thirty questions in `lib/agent/router-bank.ts`); the harness
-    and the paid run are still to come.
+    budget line and a full report). The bank holds 107 first questions from
+    all six kinds of person (`lib/agent/task-bank.ts`; the router's thirty in
+    `lib/agent/router-bank.ts`), and the race's harness and report are built
+    on stand-in models ([the Rahat bar](rahat-bar.md), section 9). Still to
+    come: the paid run, `npm run race` on the Mac, after the owner's "go".
 25. **The finish**: a walkthrough in Chrome as a teacher, the office, the
     principal, a parent and the admin on a local production build. The living
     document is written ([the Rahat bar](rahat-bar.md)); the product map's

@@ -2,7 +2,7 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, the backup, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-05 at ff269ed
+verified: 2026-11-05 at 66732b0
 ---
 # The Rahat bar
 
@@ -147,14 +147,21 @@ Migration `20261104120000_rahat_records.sql` holds them all; a person reads only
 ## 9. Testing it
 
 - Every tool, card, route and the socket have unit tests on stand-in models (`lib/agent/**/*.test.ts`); `lib/agent/tools/tools.test.ts` holds the staff's whole list of tools in name order and checks every member of staff is offered the same one.
-- **The task bank** (`lib/agent/task-bank.ts`, its format in [the test bank format](test-bank-format.md)): the tasks each job pull request added, each with its expected answer or card, for the race. **The router's bank** (`lib/agent/router-bank.ts`): thirty labelled first questions; `npm run test:jev:router` sends them to JEV, by hand and with the owner's yes, as it costs a little.
+- **The task bank** (`lib/agent/task-bank.ts`, its format in [the test bank format](test-bank-format.md)): 107 first questions from all six kinds of person, in English, Hindi and Hinglish, each one a person at the seeded dev school would type, with what a right answer does: the tools it reads with, the card it proposes and what that card holds, and words it says. Each job pull request added its own; the counsellor's four came with the race. **The router's bank** (`lib/agent/router-bank.ts`): thirty labelled first questions; `npm run test:jev:router` sends them to JEV, by hand and with the owner's yes, as it costs a little.
+- **The race** (`lib/agent/race.ts`, `lib/agent/race-run.ts`), which picks the bar's models (decision 14). It asks 60 of the bank's questions (`raceSet`: every question in Hindi or Hinglish and every counsellor's, then each flow in turn, the same 60 each time) of nine contestants, each question as a new chat through Rahat's own socket under the asking person's own sign-in:
+  - Sonnet 5.5 at medium, Sonnet 5.5 at low, Haiku 5.5 and Opus 5.5 at low, each fixed for every question, so JEV is not asked;
+  - JEV picks the model, at medium; JEV picks the effort, on Sonnet 5.5; the router table, the bar as built;
+  - GPT-6.1 Sol and GPT-6.1 Terra, sent every question as the backup sends one, at the table's effort.
+
+  The socket's `pick` is the one hook the race adds, and the bar never sets it; no race question is sent to a page. An answer is right when its run finished, it read with every tool the task names, it proposed the task's card holding what the task names (or no card where none is right) and it said the task's words. The report gives each contestant's right answers, also in Hindi and Hinglish and by kind of person; the middle and the slowest tenth of the waits to the first words and to the end; the cost and the cost per 1,000 questions; every call made through the owner's keys; whether JEV keeps its place (as many right as Sonnet 5.5 alone at medium for at least a third less cost); and each wrong answer with what it missed. `lib/agent/race-run.test.ts` runs every kind of contestant on stand-in models.
+- **The race's paid run**, `npm run race` (`lib/agent/race.live.test.ts`), is skipped unless run by hand on the Mac, after the owner's "go": about US$35 of Claude credits and US$9 of OpenAI's (the owner, 4 November 2026). It runs on the everyday local stack, freshly seeded, since the bank names the dev school's people and children, and refuses any Supabase not on the Mac. It signs in the seeded teacher, principal, office, admin, counsellor and parent by a code the stack's Auth hands it, keeps each answer in `answers.jsonl` as it comes (a run that stops carries on where it left off) and writes the report beside it, by default in `~/Desktop/Rahat race`. `RACE_STAND_IN=1` runs the same path with stand-ins for every model and for JEV, which costs nothing; `RACE_ONLY`, `RACE_SIZE`, `RACE_PARALLEL` and `RACE_STOP_AT_USD` narrow or bound a run. The race's chats and waiting cards stay on the local stack until `supabase db reset`.
 - `lib/agent/skill-offers.integration.test.ts` runs a made-up term through the nightly job; `lib/agent/adapters/openai.test.ts` runs the real OpenAI provider against a stand-in for OpenAI's servers.
-- **The gate and the race**, which measure Rahat on NextGen's data and pick the lead model and the backup, are still to run: [the agent plan](agent-plan.md), section 3 and step 23. Their results come here when they are done.
+- **The gate and the race's paid run**, which measure Rahat (the gate on NextGen's data, the race at the seeded dev school) and pick the lead model and the backup, are still to run: [the agent plan](agent-plan.md), the gate and step 23. Their results come here when they are done.
 - Each job was checked in a real browser on the Mac on a local production build before it merged (`AGENTS.md`, "Verify in a real browser"), with real answers inside the owner's budget for browser checks.
 
 ## 10. Not built yet
 
-- **The task bank's race and the gate** (above).
+- **The race's paid run and the gate** (above): the harness and the report are built, and nothing has been spent on them yet.
 - **Voice**: holding the key opens the bar listening and releasing it shows the words to correct before sending. Its own later step: the microphone allowed for Rahat's own pages (`next.config.ts` blocks it today), a speech service chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later, with the four services of the voice plan in the project files (`step-1/voice-plan.md`; #423). Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
 - **The key's trial**: ⌘K and Ctrl+K checked on Windows and Mac laptops in Chrome.
 - **Moving or withdrawing a child, fees, leave and the timetable**: no screen does them, so Rahat has no tool for them.
