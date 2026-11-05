@@ -14,6 +14,7 @@ import { noticeChange } from "./notices";
 import { acceptChange, moveChange, signInChange, testResultChange } from "./office";
 import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
+import { SETUP_CHANGES } from "./setup";
 import { keepSkillChange } from "./skills";
 import type { AnyChangeSpec } from "./spec";
 
@@ -34,6 +35,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   buildListChange,
   endOfferChange,
   answerChange,
+  ...SETUP_CHANGES,
   keepSkillChange,
 ];
 

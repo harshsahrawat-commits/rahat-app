@@ -16,8 +16,8 @@
  * The actions are handed in, so the tests run without a database. The
  * register's half is in ./register-run.ts, the mark sheet's in ./marks-run.ts,
  * a notice's in ./notices-run.ts, the office's in ./office-run.ts, its
- * entry-level cards' in ./entry-level-run.ts and a kept skill's in
- * ./skills-run.ts.
+ * entry-level cards' in ./entry-level-run.ts, School set-up's in
+ * ./setup-run.ts and a kept skill's in ./skills-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -34,6 +34,7 @@ import { ACCEPT_TOOL, MOVE_TOOL, SIGN_IN_TOOL, TEST_RESULT_TOOL } from "./office
 import { acceptRuntime, moveRuntime, signInRuntime, testResultRuntime } from "./office-run";
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
+import { setupRuntimes } from "./setup-run";
 import { KEEP_SKILL_TOOL } from "./skills";
 import { keepSkillRuntime } from "./skills-run";
 
@@ -143,5 +144,5 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === END_OFFER_TOOL) return endOfferRuntime();
   if (tool === ANSWER_TOOL) return answerRuntime();
   if (tool === KEEP_SKILL_TOOL) return keepSkillRuntime();
-  return null;
+  return setupRuntimes()[tool] ?? null;
 }

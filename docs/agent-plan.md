@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 5ddfb78
+verified: 2026-11-05 at 6a40fe9
 ---
 # Capability 2: an agent for every user
 
@@ -520,6 +520,26 @@ reverse.
    Publishing a list, which shows it to every family and emails them all, and
    the draw of lots, a witnessed event, stay on their pages (the owner, 4
    November 2026). No database change. The task bank gains the office's tasks.
+   **School set-up's first part is begun** (13, its first half,
+   `lib/agent/tools/setup.ts`), for the admin alone, as its pages are:
+   `school_structure` reads the sessions with their dates and terms, the
+   Classes in the school's order with their short names and years of school,
+   and each Class's Sections in a session. Four tools propose fourteen cards,
+   each one of School set-up's own steps through its own action
+   (`app/actions/setup-sessions.ts`, `setup-classes.ts`): `change_session`
+   (add, change, make current, remove), `change_term` (add, change, remove),
+   `change_class` (add, change, move in the order, remove) and
+   `change_section` (add, naming a Class's one unnamed Section first as the
+   page does; change; remove). Something added is undone by removing it,
+   unless something was put on it since; something changed is changed back,
+   unless it changed again since; the current session goes back to the one
+   before; a Class moved goes back in the order. A removal cannot be undone
+   from the card, since what pointed to it lets go, and the card says so
+   (`lib/agent/changes/setup.ts` and `setup-run.ts`). A card whose change,
+   current session, order or unnamed Section someone changed since it was
+   made is refused, so Approve never overwrites a newer change. Several Sections at once
+   and the usual Classes come with subjects, staff and post titles in its
+   second half. No database change.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only
@@ -544,7 +564,8 @@ reverse.
    steps to the run after the person's line (which also names the skills
    they can say) and stamps the version on the run as it starts, since a
    run's skill is written once; such a question is a job, never a page. A
-   chat keeps the skill it used, at that version, for its later questions.
+   chat keeps the skill it used, at that version, for its later questions,
+   also when the person names that skill again after its steps changed.
    The steps only guide Rahat: every change is still a card. A parent keeps
    no skills. No database change. Next: change, go back, stop and the
    admin's answer by card; then "Your skills"; on a schedule with step 16
