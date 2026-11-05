@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at bf8ac76
+verified: 2026-11-05 at 13399b3
 ---
 # Capability 2: an agent for every user
 
@@ -603,8 +603,34 @@ reverse.
    teacher since the card was made is refused, as is a stop or a use again
    whose responsibility changed since
    (`lib/agent/changes/setup-responsibilities.ts` and
-   `setup-responsibilities-run.ts`). No database change. Kinds of account,
-   abilities, settings, the calendar and the welcome guide follow.
+   `setup-responsibilities-run.ts`). No database change. **Kinds of account
+   and one person's abilities** (14, `lib/agent/tools/setup-kinds.ts`)
+   follow, as the Staff page and a person's own page keep them.
+   `kinds_of_account` reads each kind: what a person of it does, what it lets
+   them do and whose records that reaches, how many are on it, whether it is
+   retired or one of Rahat's defaults changed from Rahat's ticks, and the
+   catalogue by code; or one kind with its people, or one person's kind and
+   abilities now and earlier. `change_kind_of_account` proposes adding a kind
+   with the codes the admin names (the Kinds screen's suggestion, a model
+   call of its own, is not made from the bar), changing a kind's name,
+   description, codes or reach, putting one of Rahat's defaults back to its
+   ticks, retiring a kind or using one again; Edit opens a box for every
+   code. School set-up and managing staff are never on a kind, the Admin kind
+   is fixed and a kind with no sign-in takes no codes. `change_ability` gives
+   one person an ability beyond their kind or takes away one their kind
+   gives, for the school, some Classes or one Section, from a day, or ends
+   one; never for the admin or someone who never signs in, and never a
+   feature Rahat has not built. Each goes through the page's own action
+   (`app/actions/setup-kinds.ts`, `app/actions/setup-abilities.ts`). A kind
+   is never deleted, so one added is retired again by Undo unless someone was
+   put on it or it changed since; a change, a reset, a retire or a use again
+   is put back unless it changed since, and a card whose kind changed since
+   it was made is refused. An ability counts from its first day and is kept
+   with its dates, so giving, taking away and ending have no Undo and say so
+   (`lib/agent/changes/setup-kinds.ts` and `setup-kinds-run.ts`). What each
+   person does when they are added (`recordWhatTheyDo()`) is the teaching and
+   responsibility steps above, a card each. No database change. Settings, the
+   calendar and the welcome guide follow.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only

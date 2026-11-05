@@ -36,6 +36,7 @@ import { acceptRuntime, moveRuntime, signInRuntime, testResultRuntime } from "./
 import { REGISTER_TOOL } from "./register";
 import { registerRuntime } from "./register-run";
 import { setupListRuntimes } from "./setup-lists-run";
+import { setupKindRuntimes } from "./setup-kinds-run";
 import { setupDutyRuntimes } from "./setup-responsibilities-run";
 import { setupTeachingRuntimes } from "./setup-teaching-run";
 import { setupRuntimes } from "./setup-run";
@@ -152,5 +153,5 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === USE_VERSION_TOOL) return goBackRuntime();
   if (tool === STOP_SKILL_TOOL) return stopSkillRuntime();
   if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
-  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? null;
+  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? null;
 }
