@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 5422ec7
+verified: 2026-11-05 at f41be51
 ---
 # Capability 2: an agent for every user
 
@@ -733,8 +733,23 @@ reverse.
    was proposed is refused with nothing done. Undo puts back the version that
    was in use, unless the skill moved on since; stopping and the admin's
    answer cannot be undone (a stopped or declined skill stays so, and an
-   approved one may be in use across the staff). No database change. Next:
-   "Your skills"; on a schedule with step 16 (`readSkillInUse` gives a
+   approved one may be in use across the staff). No database change.
+   **"Your skills" is built** (20; `app/[school]/memory/skills`, mock-up 4),
+   reached from the last section of My memory, which says how many skills
+   are in use and, for the admin, how many wait for an answer. It lists the
+   person's own skills ("Yours") and the school's in use ("From the
+   school"), each with its steps, "Version 2, written on 30 October. Used 6
+   times, last on 6 November" (the person's own runs of its versions), and,
+   where they may change it, Edit the steps, Older versions (each with "Use
+   this version again") and Stop using it, which asks first. The admin also
+   sees "Waiting for your answer", with Approve for all staff and Decline,
+   and each such skill waits in the admin's "Waiting for you" and the bell
+   until answered (`lib/waiting/skill-items.ts`); whoever proposed a school
+   skill sees it under "Waiting for the admin".
+   These are the person's own taps on their own screen, so they go straight
+   to the same skill functions (`app/actions/skills.ts`), with no card. A
+   skill is kept from the Rahat bar, never from the page. No database
+   change. Next: on a schedule, with step 16 (`readSkillInUse` gives a
    scheduled run its skill's version).
 21. **The pattern count** (migration 3): the habits nightly job counts the
    steps a person repeats over the silent month and Rahat offers a skill.
