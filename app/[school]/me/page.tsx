@@ -1,18 +1,24 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AwaySwitch from "@/components/app/AwaySwitch";
 import MyDetailsForm from "@/components/app/MyDetailsForm";
 import { MY_DETAILS_COPY as COPY } from "@/components/app/my-details-copy";
+import { AWAY_SWITCH_COPY, awayStatus, mayTurnOn, readAwaySwitch } from "@/lib/agent/away-switch";
 import { formatIndianMobile } from "@/lib/contact";
 import { HABITS_PAGE_COPY } from "@/lib/habits/arrangement";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { MARKER_COOKIE } from "@/lib/supabase/session-cookies";
 
 // "My details" for a member of staff (#225), from the menu under their name:
 // their name and phone, and their sign-in email; and the way to "How Rahat
 // arranges your screens" (habits, capability 4: reached from here, not from a
-// row of the side menu, so its foot stays short).
+// row of the side menu, so its foot stays short); and "Let Rahat work while
+// I'm gone" (the Rahat bar, step 18a, lib/agent/away-switch.ts), whose
+// switch is offered only on a device where they ticked "Remember this device".
 // The [school] layout above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
 
@@ -23,9 +29,13 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
   const {
     data: { user },
   } = await actor.supabase.auth.getUser();
-  const me = readData(
-    await actor.supabase.from("staff").select("full_name, phone").eq("id", actor.staffId).maybeSingle(),
-  );
+  const [meRead, away] = await Promise.all([
+    actor.supabase.from("staff").select("full_name, phone").eq("id", actor.staffId).maybeSingle(),
+    readAwaySwitch(actor.supabase, actor.schoolId),
+  ]);
+  const me = readData(meRead);
+  const marker = (await cookies()).get(MARKER_COOKIE)?.value;
+  const now = new Date();
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -40,6 +50,24 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
         staff={{ name: me?.full_name ?? "", phone: me?.phone ? formatIndianMobile(me.phone) : null }}
         email={user?.email ?? null}
       />
+      {away ? (
+        <section aria-labelledby="away" className="mt-12">
+          <h2 id="away" className="font-heading font-semibold text-text text-[22px] leading-tight">
+            {AWAY_SWITCH_COPY.heading}
+          </h2>
+          <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{AWAY_SWITCH_COPY.hint}</p>
+          <AwaySwitch school={school} on={away.on} status={awayStatus(away, now)} canTurnOn={mayTurnOn(away, marker, now)} />
+          <p className={`mt-3 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{AWAY_SWITCH_COPY.endsItself}</p>
+          <p className="mt-3">
+            <Link
+              href={`/${school}/chats?view=scheduled`}
+              className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+            >
+              {AWAY_SWITCH_COPY.tasks}
+            </Link>
+          </p>
+        </section>
+      ) : null}
       <section aria-labelledby="arranges" className="mt-12">
         <h2 id="arranges" className="font-heading font-semibold text-text text-[22px] leading-tight">
           {HABITS_PAGE_COPY.fromMyDetails.heading}

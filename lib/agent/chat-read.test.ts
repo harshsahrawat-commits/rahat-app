@@ -225,6 +225,23 @@ describe("readWaitingCards", () => {
     expect(supabase.callsFor("rahat_chats")).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["chat-2", "chat-gone"]] }));
   });
 
+  it("says which cards Rahat prepared while the person was away, from their own runs, and when", async () => {
+    const supabase = db({
+      "rahat_cards.select": { data: [{ ...row("card-2", null, "2026-11-04T09:00:00Z"), run_id: "run-away" }, row("card-1", null, "2026-11-04T08:00:00Z")], error: null },
+      "rahat_runs.select": { data: [{ id: "run-away", started_at: "2026-11-04T09:30:00Z" }], error: null },
+    });
+    const cards = await readWaitingCards(supabase as never, { schoolId: SCHOOL, side: "staff" }, NOW);
+    expect(cards.map((c) => [c.card.id, c.card.awayAt])).toEqual([
+      ["card-2", "2026-11-04T09:30:00Z"],
+      ["card-1", undefined],
+    ]);
+    const runs = supabase.callsFor("rahat_runs").filter((c) => c.method === "eq" || c.method === "in").map((c) => [c.method, ...c.args]);
+    expect(runs).toEqual([
+      ["eq", "started_by", "while_away"],
+      ["in", "id", ["run-away", "run-1"]],
+    ]);
+  });
+
   it("reads no chats when nothing waits, and throws on a failed read rather than say nothing waits", async () => {
     const none = db({ "rahat_cards.select": { data: [], error: null } });
     expect(await readWaitingCards(none as never, { schoolId: SCHOOL, side: "staff" }, NOW)).toEqual([]);

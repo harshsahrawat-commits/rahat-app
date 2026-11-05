@@ -37,6 +37,12 @@ describe("rahatCardItem", () => {
     });
   });
 
+  it("says a card Rahat prepared while the person was away was prepared then", () => {
+    const item = rahatCardItem("dev-school", { card: card({ awayAt: "2026-11-04T03:30:00Z" }), createdAt: "2026-11-04T03:31:00Z" });
+    expect(item.arrived).toBe("Prepared while you were away");
+    expect(whenWords(item, "2026-11-04")).toBe("Prepared while you were away today");
+  });
+
   it("counts in the bell from the day it was proposed, and says how long it has waited", () => {
     const item = rahatCardItem("dev-school", { card: card(), createdAt: "2026-11-04T04:00:00Z" });
     expect(inBell(item, "2026-11-04")).toBe(true);

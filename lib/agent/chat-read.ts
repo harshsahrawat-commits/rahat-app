@@ -79,14 +79,26 @@ export function linksIn(parts: unknown): PageLink[] {
   });
 }
 
-/** The cards as the person sees them, each approved one with its change step. A failed read throws. */
+/**
+ * The cards as the person sees them, each approved one with its change step,
+ * and each one proposed by a run Rahat's clock made while they were away
+ * with when that run started (step 18a), from their own runs
+ * (rahat_runs_own). A failed read throws.
+ */
 export async function withChanges(db: ServerSupabase, rows: readonly CardRow[], now: Date): Promise<ShownCard[]> {
   const approved = rows.filter((r) => r.status === "approved").map((r) => r.id);
-  const changes =
-    approved.length === 0
-      ? []
-      : ((readData(await db.from("rahat_steps").select(CHANGE_COLUMNS).eq("does", "change").in("card_id", approved)) ?? []) as ChangeRow[]);
-  return rows.map((r) => shownCard(r, changes.find((c) => c.card_id === r.id) ?? null, now));
+  const runIds = [...new Set(rows.map((r) => r.run_id).filter((id): id is string => id !== null))];
+  const [changeRead, awayRead] = await Promise.all([
+    approved.length === 0 ? null : db.from("rahat_steps").select(CHANGE_COLUMNS).eq("does", "change").in("card_id", approved),
+    runIds.length === 0 ? null : db.from("rahat_runs").select("id, started_at").eq("started_by", "while_away").in("id", runIds),
+  ]);
+  const changes = changeRead ? ((readData(changeRead) ?? []) as ChangeRow[]) : [];
+  const away = new Map(awayRead ? (readData(awayRead) ?? []).map((r) => [r.id, r.started_at] as const) : []);
+  return rows.map((r) => {
+    const card = shownCard(r, changes.find((c) => c.card_id === r.id) ?? null, now);
+    const awayAt = r.run_id ? away.get(r.run_id) : undefined;
+    return awayAt ? { ...card, awayAt } : card;
+  });
 }
 
 /** A card waiting for the person, with the chat it was proposed in (null once that chat has gone) and when. */
@@ -110,11 +122,15 @@ export async function readWaitingCards(db: ServerSupabase, where: { schoolId: st
       .order("created_at", { ascending: false }),
   ) ?? []) as (CardRow & { chat_id: string | null; created_at: string })[];
   const chatIds = [...new Set(rows.map((r) => r.chat_id).filter((id): id is string => id !== null))];
-  const chats = chatIds.length === 0 ? [] : (readData(await db.from("rahat_chats").select("id, title").in("id", chatIds)) ?? []);
+  const [chats, cards] = await Promise.all([
+    chatIds.length === 0 ? [] : db.from("rahat_chats").select("id, title").in("id", chatIds).then((read) => readData(read) ?? []),
+    // Waiting cards carry no change yet; this adds when a card was prepared while the person was away.
+    withChanges(db, rows, now),
+  ]);
   const titles = new Map(chats.map((c) => [c.id, c.title] as const));
-  return rows.map((r) => {
+  return rows.map((r, i) => {
     const title = r.chat_id ? titles.get(r.chat_id) : undefined;
-    return { card: shownCard(r, null, now), chat: r.chat_id && title !== undefined ? { id: r.chat_id, title } : null, createdAt: r.created_at };
+    return { card: cards[i]!, chat: r.chat_id && title !== undefined ? { id: r.chat_id, title } : null, createdAt: r.created_at };
   });
 }
 

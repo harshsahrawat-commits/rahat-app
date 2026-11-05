@@ -759,7 +759,13 @@ reverse.
    the person from their context, never from a sign-in. A run is kept as
    started `while_away`, three at most for a person in one call, and in the
    quiet hours a task is moved to their end without a run. Without a usable
-   key the address answers 503 and runs nothing.
+   key the address answers 503 and runs nothing. **The switch is built**
+   (18a): "Let Rahat work while I'm gone" on My details
+   (`lib/agent/away-switch.ts`, `app/actions/away.ts`,
+   `components/app/AwaySwitch.tsx`), offered only on a device where the
+   person ticked "Remember this device" and saying since when it is on. A
+   card or an answer from such a run says "Prepared while you were away,
+   today at 3:00 pm" in its chat, in Your chats and on the home page.
 19. and 20. **Skills**: keep, approve, versions, go back, stop; on request; by
    name and on a schedule; "Your skills" under My memory and the admin's
    approvals. **Keeping one on request and using it by name are built** (19,

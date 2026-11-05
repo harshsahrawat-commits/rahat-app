@@ -10,6 +10,7 @@ const RESULT: TaskResult = {
   title: "Friday marks",
   answer: "3 of your tests still have missing marks. 7-A Maths is missing 4 children's marks.\n\n- 7-A Maths: 4\n- 7-B Maths: 2",
   endedAt: "2026-11-06T10:31:00.000Z",
+  awayAt: null,
 };
 
 describe("a scheduled task's answer on the home page", () => {
@@ -23,6 +24,11 @@ describe("a scheduled task's answer on the home page", () => {
       action: "Open the chat",
       fromRahat: true,
     });
+  });
+
+  it("says when Rahat prepared it while the person was away", () => {
+    const away = { ...RESULT, awayAt: "2026-11-06T09:30:00.000Z" };
+    expect(rahatTaskItem("dev-school", away, new Date("2026-11-06T12:00:00.000Z")).detail).toBe("Prepared while you were away, today at 3:00 pm");
   });
 
   it("says to open the chat when the answer has no words", () => {
@@ -54,10 +60,10 @@ describe("reading the person's scheduled runs' answers", () => {
       responses: {
         "rahat_runs.select": {
           data: [
-            { id: "run-3", chat_id: "chat-3", ended_at: "2026-11-06T10:40:00.000Z" },
-            { id: "run-2", chat_id: "chat-2", ended_at: "2026-11-06T10:35:00.000Z" },
-            { id: "run-1", chat_id: "chat-1", ended_at: "2026-11-06T10:31:00.000Z" },
-            { id: "run-0", chat_id: "chat-gone", ended_at: "2026-11-05T10:31:00.000Z" },
+            { id: "run-3", chat_id: "chat-3", ended_at: "2026-11-06T10:40:00.000Z", started_by: "while_away", started_at: "2026-11-06T10:39:00.000Z" },
+            { id: "run-2", chat_id: "chat-2", ended_at: "2026-11-06T10:35:00.000Z", started_by: "on_arrival", started_at: "2026-11-06T10:34:00.000Z" },
+            { id: "run-1", chat_id: "chat-1", ended_at: "2026-11-06T10:31:00.000Z", started_by: "on_arrival", started_at: "2026-11-06T10:30:00.000Z" },
+            { id: "run-0", chat_id: "chat-gone", ended_at: "2026-11-05T10:31:00.000Z", started_by: "on_arrival", started_at: "2026-11-05T10:30:00.000Z" },
           ],
           error: null,
         },
@@ -82,8 +88,8 @@ describe("reading the person's scheduled runs' answers", () => {
     });
     const found = await readTaskResults(db as unknown as ServerSupabase, "school-dev", NOW);
     expect(found).toEqual([
-      { runId: "run-3", chatId: "chat-3", title: "Monday absences", answer: "Nobody was absent this week.", endedAt: "2026-11-06T10:40:00.000Z" },
-      { runId: "run-1", chatId: "chat-1", title: "Friday marks", answer: "3 tests still have missing marks.", endedAt: "2026-11-06T10:31:00.000Z" },
+      { runId: "run-3", chatId: "chat-3", title: "Monday absences", answer: "Nobody was absent this week.", endedAt: "2026-11-06T10:40:00.000Z", awayAt: "2026-11-06T10:39:00.000Z" },
+      { runId: "run-1", chatId: "chat-1", title: "Friday marks", answer: "3 tests still have missing marks.", endedAt: "2026-11-06T10:31:00.000Z", awayAt: null },
     ]);
     const runs = db.callsFor("rahat_runs");
     expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["side", "staff"] }));

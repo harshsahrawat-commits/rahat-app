@@ -48,7 +48,8 @@ export function rahatCardItem(slug: string, { card, createdAt }: WaitingRahatCar
     detail: second ?? null,
     dueOn: null,
     arrivedOn: istDayOf(createdAt),
-    arrived: "Proposed",
+    // A card from a run Rahat's clock made while the person was away says so (the Rahat bar, step 18a).
+    arrived: card.awayAt ? "Prepared while you were away" : "Proposed",
     urgent: false,
     href: `/${slug}/chats`,
     action: RAHAT_CARD_ITEM_COPY.action,
