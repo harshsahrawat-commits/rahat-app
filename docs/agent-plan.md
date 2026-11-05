@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 363ea49
+verified: 2026-11-05 at 3b7c0e2
 ---
 # Capability 2: an agent for every user
 
@@ -812,7 +812,12 @@ reverse.
    are in use and, for the admin, how many wait for an answer. It lists the
    person's own skills ("Yours") and the school's in use ("From the
    school"), each with its steps, "Version 2, written on 30 October. Used 6
-   times, last on 6 November" (the person's own runs of its versions), and,
+   times, last on 6 November" (the person's own runs of its versions that
+   did its job: a run records as it ends whether it took a step other than
+   the skill tools and the scheduled task tools, `rahat_runs.followed_skill`,
+   migration `20261105220000_rahat_runs_followed_skill`, so asking to
+   change, stop, read or schedule a skill is no use of it, while each run of
+   a scheduled task that follows it is, #599), and,
    where they may change it, Edit the steps, Older versions (each with "Use
    this version again") and Stop using it, which asks first. The admin also
    sees "Waiting for your answer", with Approve for all staff and Decline,
@@ -925,7 +930,8 @@ reverse.
     principal, a parent and the admin on a local production build; the living
     document; the product map.
 
-About twenty-five pull requests and three migrations. Every one of them follows the rule in
+About twenty-five pull requests and three migrations, with a fourth, small one
+found on the way (`20261105220000_rahat_runs_followed_skill`, #599). Every one of them follows the rule in
 `AGENTS.md` ("How a change moves"): the agent that opens it labels it
 `built-by-claude` or `built-by-codex`, the other agent reviews it and says
 whether the change drifted from what it was asked to do, and the builder

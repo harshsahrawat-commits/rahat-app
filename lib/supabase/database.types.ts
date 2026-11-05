@@ -4262,6 +4262,7 @@ export type Database = {
           effort: string | null
           ended_at: string | null
           first_text_at: string | null
+          followed_skill: boolean
           id: string
           input_tokens: number
           kind: string | null
@@ -4289,6 +4290,7 @@ export type Database = {
           effort?: string | null
           ended_at?: string | null
           first_text_at?: string | null
+          followed_skill?: boolean
           id?: string
           input_tokens?: number
           kind?: string | null
@@ -4316,6 +4318,7 @@ export type Database = {
           effort?: string | null
           ended_at?: string | null
           first_text_at?: string | null
+          followed_skill?: boolean
           id?: string
           input_tokens?: number
           kind?: string | null

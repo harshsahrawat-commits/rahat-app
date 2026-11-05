@@ -59,6 +59,8 @@ describe("the reads behind Your skills", () => {
     const runs = db.callsFor("rahat_runs");
     expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", "user-sharma"] }));
     expect(runs).toContainEqual(expect.objectContaining({ method: "in", args: ["skill_version_id", ["v1", "v2", "v3"]] }));
+    // Only the runs that did the skill's job, not those that only changed or read it (#599).
+    expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["followed_skill", true] }));
     expect(db.callsFor("rahat_skills")).toContainEqual(expect.objectContaining({ method: "in", args: ["status", ["active", "waiting"]] }));
   });
 

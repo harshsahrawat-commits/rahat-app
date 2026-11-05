@@ -6,7 +6,7 @@ import { openaiAdapter } from "./adapters/openai";
 import type { Adapter, Provider } from "./adapters";
 import { backupRequestKey, barBackup, HANDED_TO_BACKUP, type Backup } from "./backup";
 import { memoryRecords } from "./records-in-memory";
-import { ask, CANT_ANSWER, ROADBLOCK, STOPPED, type AskInput, type SocketEvent } from "./socket";
+import { ask, CANT_ANSWER, ROADBLOCK, STOPPED, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
 import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
 import type { AnyRahatTool } from "./tools";
 
@@ -35,7 +35,11 @@ const diary: AnyRahatTool = {
 };
 
 /** Claude and the backup, each playing its own script, behind their own vendor's marks. */
-function setup(claudeTurns: StandInTurn[], backupTurns: StandInTurn[], over: { backup?: Backup | null; briefing?: () => Promise<{ cached: string; person: string }> } = {}) {
+function setup(
+  claudeTurns: StandInTurn[],
+  backupTurns: StandInTurn[],
+  over: { backup?: Backup | null; briefing?: () => Promise<{ cached: string; person: string }>; skills?: SocketDeps["skills"] } = {},
+) {
   const mem = memoryRecords();
   const claude = standInModel(claudeTurns);
   const openai = standInModel(backupTurns, RAHAT_BAR_BACKUP_MODEL);
@@ -54,6 +58,7 @@ function setup(claudeTurns: StandInTurn[], backupTurns: StandInTurn[], over: { b
         adapterFor: (p) => adapters[p],
         router: standInRouter("job").router,
         backup: over.backup === undefined ? BACKUP : over.backup,
+        skills: over.skills,
         now: () => AT,
       },
     )) {
@@ -180,6 +185,18 @@ describe("the backup answering when Claude cannot", () => {
     // The answer names the run whose card it is, so the chat reads back with the card under it (chat-read.ts).
     expect(mem.messages[1].parts).toEqual([expect.objectContaining({ type: "step", tool: "add_to_diary" }), { type: "took_over", runId: mine.id }]);
     expect(backup.end).toMatchObject({ outcome: "done" });
+  });
+
+  it("counts a skill the question followed once, on the backup's run, when Claude's steps did its job", async () => {
+    const friday = { skillId: "skill-friday", versionId: "version-friday-2", n: 2, name: "Friday absences", steps: "List who in 4-A was absent this week", scope: "personal" as const };
+    const skills: SocketDeps["skills"] = { shelf: async () => [friday], version: async (id) => (id === friday.versionId ? friday : null) };
+    const { mem, run } = setup([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { down: true }], [{ text: "Aarav Sharma was absent on Monday." }], { skills });
+    await run({ words: "Friday absences" });
+    const [mine, backup] = mem.runs;
+    expect([mine.skillVersionId, backup.skillVersionId]).toEqual(["version-friday-2", "version-friday-2"]);
+    // Claude's handed run is no use of it; the backup's, which holds Claude's step, is one.
+    expect(mine.end).toMatchObject({ reason: HANDED_TO_BACKUP, followedSkill: false });
+    expect(backup.end).toMatchObject({ outcome: "done", followedSkill: true });
   });
 
   it("says Rahat is taking longer than usual when the backup cannot answer either", async () => {

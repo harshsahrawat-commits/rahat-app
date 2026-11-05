@@ -17559,6 +17559,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, TPRI],
           ],
           ["update rahat_runs set cost_usd = 0 where id = $1", [t.run]],
+          ["update rahat_runs set followed_skill = true where id = $1", [t.run]],
           ["delete from rahat_runs where id = $1", [t.run]],
           ["update rahat_steps set undo_at = now(), undo_outcome = 'undone' where id = $1", [step]],
           ["delete from rahat_steps where id = $1", [step]],
@@ -17694,16 +17695,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("update rahat_runs set user_id = $2 where id = $1", [t.run, TSEC]))?.message).toMatch(
             /permission denied/i,
           );
-          await client.query("update rahat_runs set outcome = 'done', ended_at = now() where id = $1", [t.run]);
+          // Whether it followed its skill is set as it ends (#599), and then kept as it was.
+          await client.query("update rahat_runs set outcome = 'done', ended_at = now(), followed_skill = true where id = $1", [t.run]);
           expect(await hintFrom("update rahat_runs set step_count = 4 where id = $1", [t.run])).toBe("rahat_run_ended");
           expect(await hintFrom("update rahat_runs set outcome = 'failed' where id = $1", [t.run])).toBe("rahat_run_ended");
+          expect(await hintFrom("update rahat_runs set followed_skill = false where id = $1", [t.run])).toBe("rahat_run_ended");
           // The chat goes; the finished run keeps its numbers.
           await client.query("delete from rahat_chats where id = $1", [t.chat]);
         });
-        expect(one(await client.query("select chat_id, step_count, cost_usd::text as cost from rahat_runs where id = $1", [t.run]))).toEqual({
+        expect(one(await client.query("select chat_id, step_count, cost_usd::text as cost, followed_skill from rahat_runs where id = $1", [t.run]))).toEqual({
           chat_id: null,
           step_count: 3,
           cost: "0.000500",
+          followed_skill: true,
         });
       });
     });
