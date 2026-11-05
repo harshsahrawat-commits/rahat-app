@@ -6,7 +6,7 @@ import type { ServerSupabase, StaffToolContext } from "./context";
 import { scheduledTools, type ScheduledReads } from "./scheduled";
 import type { AnyRahatTool } from "./shape";
 
-const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-05", sections: async () => [], who: { admin: false, codes: [] } };
+const ctx: StaffToolContext = { db: {} as ServerSupabase, userId: "user-sharma", schoolId: "school-dev", today: "2026-11-05", sections: async () => [], who: { admin: false, codes: [] } };
 
 const TASK: FoundTask = {
   id: "dddddddd-0000-4000-8000-000000000001",

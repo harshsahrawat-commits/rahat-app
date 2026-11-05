@@ -6,7 +6,7 @@ import type { ServerSupabase, StaffToolContext } from "./context";
 import type { AnyRahatTool } from "./shape";
 import { skillsTools, type SkillReads } from "./skills";
 
-const ctx: StaffToolContext = { db: {} as ServerSupabase, schoolId: "school-dev", today: "2026-11-06", sections: async () => [], who: { admin: false, codes: [] } };
+const ctx: StaffToolContext = { db: {} as ServerSupabase, userId: "user-sharma", schoolId: "school-dev", today: "2026-11-06", sections: async () => [], who: { admin: false, codes: [] } };
 
 const NAMES = ["Friday absences", "PTM slips", "friday absences", "Old one"];
 /** A skill's id, as the database gives one: a uuid, one a name. */

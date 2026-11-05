@@ -17,7 +17,7 @@ const { mockedCreateClient, mockSchoolBySlug } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockedCreateClient }));
 vi.mock("@/lib/supabase/access", () => ({ schoolBySlug: mockSchoolBySlug }));
 
-import { staffForAction, staffForPage } from "./staff-actor";
+import { staffActorAt, staffForAction, staffForPage } from "./staff-actor";
 
 const SUNRISE = { id: "school-sunrise", slug: "sunrise" };
 const RIVERSIDE = { id: "school-riverside", slug: "riverside" };
@@ -30,13 +30,13 @@ const ROWS: Record<string, { id: string; role: string; full_name: string }> = {
 /** A client that answers like the database: the school by its address, and
  * the person's staff row in whichever school the query names. */
 function clientFor(extra: MockResponses = {}) {
-  const schoolOf = (slug: unknown) => [SUNRISE, RIVERSIDE].find((s) => s.slug === slug) ?? null;
+  const schoolOf = (slug: unknown, id: unknown) => [SUNRISE, RIVERSIDE].find((s) => s.slug === slug || s.id === id) ?? null;
   const filter = (chain: { method: string; args: unknown[] }[], column: string) =>
     chain.find((c) => c.method === "eq" && c.args[0] === column)?.args[1];
   const supabase = createMockSupabase({
     user: { id: "user-neeta" },
     responses: {
-      "schools.select": (chain) => ({ data: schoolOf(filter(chain, "slug")) }),
+      "schools.select": (chain) => ({ data: schoolOf(filter(chain, "slug"), filter(chain, "id")) }),
       "staff.select": (chain) => ({
         data: filter(chain, "user_id") === "user-neeta" ? (ROWS[String(filter(chain, "school_id"))] ?? null) : null,
       }),
@@ -77,6 +77,19 @@ describe("staffForAction: one person in two schools (#34)", () => {
     expect(await staffForAction("sunrise")).toEqual({ ok: false, refusal: "try_again" });
     clientFor({ "staff.select": { error: { code: "08006", message: "connection failure" } } });
     expect(await staffForAction("sunrise")).toEqual({ ok: false, refusal: "try_again" });
+  });
+});
+
+describe("staffActorAt: a person already known, for Rahat's clock while they are away", () => {
+  it("reads the school by its id and the person's row there, without asking Supabase Auth who is signed in", async () => {
+    const supabase = clientFor();
+    const auth = vi.spyOn(supabase.auth, "getUser");
+    expect(await staffActorAt(supabase as never, "user-neeta", { id: RIVERSIDE.id })).toMatchObject({
+      ok: true,
+      actor: { schoolId: RIVERSIDE.id, slug: "riverside", staffId: "staff-at-riverside", role: "office" },
+    });
+    expect(await staffActorAt(supabase as never, "user-someone-else", { id: RIVERSIDE.id })).toEqual({ ok: false, refusal: "not_staff" });
+    expect(auth).not.toHaveBeenCalled();
   });
 });
 

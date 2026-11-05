@@ -1,6 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
 import { rahatOutcome, runRahatClock } from "@/lib/agent/clock";
+import { clockAnswer as answer, clockRefusal } from "@/lib/clock-bearer";
 import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
@@ -18,10 +17,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
- * The bearer token is the whole of its security: the address is public by
- * nature, and RAHAT_CLOCK_SECRET is the same value Vault gives the database.
- * Without one of at least 32 characters it answers 503 and does nothing; a
- * wrong one answers 401. The answer carries counts only, and is never cached.
+ * The bearer token is the whole of its security (lib/clock-bearer.ts):
+ * RAHAT_CLOCK_SECRET is the same value Vault gives the database. Without one
+ * of at least 32 characters it answers 503 and does nothing; a wrong one
+ * answers 401. The answer carries counts only, and is never cached.
  */
 
 export const runtime = "nodejs";
@@ -34,31 +33,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 180;
 const STOP_STARTING_MS = 150_000;
 
-const MIN_SECRET_LENGTH = 32;
-
-/** Compared as hashes, so neither the time taken nor a length gives the secret away. */
-function sameSecret(offered: string, secret: string): boolean {
-  const a = createHash("sha256").update(offered).digest();
-  const b = createHash("sha256").update(secret).digest();
-  return timingSafeEqual(a, b);
-}
-
-function answer(body: Record<string, unknown>, status: number) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-}
-
 export async function POST(request: Request) {
   const runStarted = Date.now();
-  const secret = process.env.RAHAT_CLOCK_SECRET?.trim() ?? "";
-  if (secret.length < MIN_SECRET_LENGTH) {
-    console.error("[clock] RAHAT_CLOCK_SECRET is not set, or is shorter than 32 characters; nothing ran");
-    return answer({ ok: false, error: "unconfigured" }, 503);
-  }
-  const header = request.headers.get("authorization") ?? "";
-  const offered = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
-  if (!offered || !sameSecret(offered, secret)) {
-    return answer({ ok: false, error: "unauthorized" }, 401);
-  }
+  const refused = clockRefusal(request, "clock");
+  if (refused) return refused;
 
   let db: ReturnType<typeof createAdminClient>;
   try {

@@ -3,8 +3,16 @@ import { BAR_WORDS } from "@/lib/agent/bar-words";
 import type { DueDeps, DueTask } from "@/lib/agent/due";
 import { inIndia } from "@/lib/agent/schedule";
 
-const { mockStaffAsker, mockRealDueDeps, mockAfter } = vi.hoisted(() => ({ mockStaffAsker: vi.fn(), mockRealDueDeps: vi.fn(), mockAfter: vi.fn() }));
+const { mockStaffAsker, mockRealDueDeps, mockAfter, mockNote, mockCookies } = vi.hoisted(() => ({
+  mockStaffAsker: vi.fn(),
+  mockRealDueDeps: vi.fn(),
+  mockAfter: vi.fn(),
+  mockNote: vi.fn(),
+  mockCookies: vi.fn(),
+}));
 vi.mock("@/lib/agent/ask", () => ({ staffAsker: mockStaffAsker }));
+vi.mock("@/lib/agent/away-sign-in", () => ({ noteRememberedDevice: mockNote }));
+vi.mock("next/headers", () => ({ cookies: mockCookies }));
 vi.mock("@/lib/agent/due-deps", () => ({ realDueDeps: mockRealDueDeps }));
 vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
@@ -42,6 +50,8 @@ const FOUND = { ok: true, asker: { userId: "user-sharma", schoolId: "school-dev"
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  mockNote.mockResolvedValue("recorded");
+  mockCookies.mockResolvedValue({ get: (name: string) => (name === "rahat-device" ? { value: "r.1762300000" } : undefined) });
 });
 
 describe("POST /api/rahat/due", () => {
@@ -57,6 +67,8 @@ describe("POST /api/rahat/due", () => {
     expect(mockAfter).toHaveBeenCalledTimes(1);
     expect(mockAfter.mock.calls[0]![0]).toBeInstanceOf(Promise);
     expect(ran).toHaveBeenCalledWith(TASK.id, "run-1", inIndia("2026-11-06", "16:00"));
+    // The visit records a remembered device first, under the person's own sign-in, from the device's marker.
+    expect(mockNote).toHaveBeenCalledWith(FOUND.db, "r.1762300000", expect.any(Date));
   });
 
   it("refuses with words before any run: no school, signed out, not this school's staff, the school not answering", async () => {

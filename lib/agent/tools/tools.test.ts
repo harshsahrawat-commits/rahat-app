@@ -21,6 +21,7 @@ const SECTIONS = [
 function context(sections = SECTIONS): StaffToolContext & { reads: number } {
   const ctx = {
     db: {} as ServerSupabase,
+    userId: "user-sharma",
     schoolId: "school-dev",
     today: "2026-11-04",
     who: { admin: false, codes: [] },
@@ -84,7 +85,7 @@ describe("the Section a tool names", () => {
 
   it("is read once a question, however many tools ask", async () => {
     const db = createMockSupabase({ responses: { "schools.select": { data: { current_session_id: null } } } });
-    const ctx = staffToolContext(db as unknown as ServerSupabase, "school-dev", "2026-11-04", { admin: false, codes: [] });
+    const ctx = staffToolContext(db as unknown as ServerSupabase, "school-dev", "2026-11-04", { admin: false, codes: [] }, "user-sharma");
     await Promise.all([ctx.sections(), ctx.sections()]);
     expect(db.callsFor("schools").filter((c) => c.method === "select")).toHaveLength(1);
   });
