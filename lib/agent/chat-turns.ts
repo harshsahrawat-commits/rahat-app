@@ -31,6 +31,8 @@ export type Turn = {
   cards: ShownCard[];
   /** Buttons to the person's own pages a read made, under the answer (socket.ts). */
   links: PageLink[];
+  /** Claude broke off and the backup carries on: ROADBLOCK shows until its words come (socket.ts). */
+  roadblock: boolean;
 };
 
 /** One message of a chat as its read sends it. */
@@ -69,7 +71,7 @@ export function staysOnPage(href: string, here: string): boolean {
 }
 
 export function newTurn(words: string): Turn {
-  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false, cards: [], links: [] };
+  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false, cards: [], links: [], roadblock: false };
 }
 
 /**

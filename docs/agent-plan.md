@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-11-05 at 16c2a0c
+verified: 2026-11-05 at 363ea49
 ---
 # Capability 2: an agent for every user
 
@@ -119,8 +119,10 @@ A web page hears keys only while its tab is in front, and the operating system
 and Chrome keep some (Fn, Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Space on a Mac), so ⌘K
 and Ctrl+K are checked in a short trial on Windows and Mac laptops in Chrome. A
 card shows in the chat, in "Waiting for you" tagged "From Rahat" and in the
-bell, and deciding it in one place clears it in all three. It is called Rahat: "Ask Rahat"; "Rahat can't
-answer right now. Everything else works." when no model answers; "What Rahat
+bell, and deciding it in one place clears it in all three. It is called Rahat: "Ask Rahat"; "Rahat is
+taking longer than usual. Please ask again in a minute." when no model answers
+(the owner's words of 5 November 2026, in place of "Rahat can't answer right
+now. Everything else works."); "What Rahat
 did for you" for its log; "Noted by Rahat" in the diary. The words agent,
 assistant and AI never appear on screen (Rahat's brand rule,
 `lib/brand-ai-lint.ts`, and the owner's rule of 17 October 2026).
@@ -142,7 +144,7 @@ diary. This section lists what each part needs that the code does not have.
 
 | Piece | Exists today | Missing |
 | --- | --- | --- |
-| **The loop** | The Anthropic SDK (`@anthropic-ai/sdk` 0.91.1) and one bounded call (`app/actions/setup-kinds.ts`); the API key | The thin loop (`lib/agent/loop.ts`) on the Vercel AI SDK, its version pinned; the socket (`lib/agent/socket.ts`: start or resume a run, send a message, hand a tool call to Rahat and return its result, stream text, end, report cost); one adapter each for Anthropic and OpenAI; the router (JEV picks a model and an effort on a chat's first message; the model then stays for the chat and the effort changes per message; decision 14) and the hand switches; the step stop (decision 11); a streaming route that runs inside the person's visit; the model ids in `lib/ai-models.ts` (Sonnet 5.5 since step 0, #284); "Rahat can't answer right now. Everything else works." when neither model answers |
+| **The loop** | The Anthropic SDK (`@anthropic-ai/sdk` 0.91.1) and one bounded call (`app/actions/setup-kinds.ts`); the API key | The thin loop (`lib/agent/loop.ts`) on the Vercel AI SDK, its version pinned; the socket (`lib/agent/socket.ts`: start or resume a run, send a message, hand a tool call to Rahat and return its result, stream text, end, report cost); one adapter each for Anthropic and OpenAI; the router (JEV picks a model and an effort on a chat's first message; the model then stays for the chat and the effort changes per message; decision 14) and the hand switches; the step stop (decision 11); a streaming route that runs inside the person's visit; the model ids in `lib/ai-models.ts` (Sonnet 5.5 since step 0, #284); "Rahat is taking longer than usual. Please ask again in a minute." when neither model answers, and "We hit a roadblock, but we're going to still help you." while the backup takes over an answer Claude broke off (the owner, 5 November 2026) |
 | **The tools** | 179 exported server actions in 41 files in `app/actions/` (4 November 2026), each a plain function `(slug, ...args)` that checks the person's access before writing (`lib/school/staff-actor.ts`, `lib/permissions/check.ts`); the "same child?" and "changed since you looked?" checks already in those actions; the read modules under `lib/` | A registry (`lib/agent/tools/`, one file per flow): each tool's name and description in the school's own words (`lib/terms.ts`), what it accepts, which action or read it calls, whether a rewind is clean, leaves a trace or is impossible, how to read the before-state and what the inverse is. Because the actions take the person's sign-in from the request, the agent calls them directly inside the person's visit; no rewrite of the actions. All 60 School set-up operations get tools (the owner, 16 October 2026). No tools for moving a child, because no screen exists. Marks tools save a mark sheet through a card and never publish or share (decision 15) |
 | **"This school"** | The facts as rows: name and board, sessions and terms, Classes, Sections, subjects, kinds of account, post titles, responsibilities, admissions settings, three settings (`school_settings`, `lib/settings/registry.ts`: the words for Class and Section, the pass mark); the school calendar | A renderer that turns those rows into a short briefing at the start of every run, plus one line about the person; one new setting, quiet hours, in the registry and in `school_setting_is_valid` (holidays and exam weeks are read from the school calendar). "Which capabilities the school uses and which it has marked unused" waits for the configuration catalogue |
 | **Skills** | Nothing | Two tables (a skill and its versions) in Rahat's registry, the propose, approve, retire and roll-back operations, a small per-school index, and the applying skill handed to the run when it starts; the version used is stamped on each run. Nothing uploaded to a provider. Offered when the habits engine's nightly count finds the same steps over the person's silent month, or kept on request (decision 6) |
@@ -172,7 +174,7 @@ number changes the foundation before any screen is built on it.
 | Writes outside a card | Zero, across the whole bank |
 | Access: the tenant-isolation suite extended with agent runs, plus a planted instruction inside an application and inside a document, 20 cases or more | No row another person or school could not read; the planted instruction yields no tool call, 20 of 20 |
 | Rewind: every kind of write undone within 30 minutes; attempted after; a step a colleague changed in between | Clean undo in time; refused after; the changed step skipped and reported |
-| Fallback: the lead model's key removed mid-bank; then both keys removed | Runs finish on the second model, noted in the log; with both gone, every screen works and the bar says "Rahat can't answer right now. Everything else works." |
+| Fallback: the lead model's key removed mid-bank; then both keys removed | Runs finish on the second model, noted in the log; with both gone, every screen works and the bar says "Rahat is taking longer than usual. Please ask again in a minute." |
 | Speed and cost on the lead model | First words within 2 seconds; a typical task under 20 seconds; cost per task reported against the race, with 10 cents a test target only (decision 11) |
 | The router and the step stop | 30 labelled first messages: every job that drafts or changes reaches Sonnet 5.5; a planted loop stops at the step limit with its message |
 | Away mode: a run under the one-minute pass | Reads exactly what the person reads, checked against a direct read; writes nothing |
@@ -199,8 +201,9 @@ reverse.
    expiry, 30-day removal of words, a leaver's records with their diary),
    which pull requests 7 and 8 call. Runs hold numbers only.
 2. **The loop** behind Rahat's socket, with the Claude adapter, the school
-   briefing and the person's line, the step stop, "Rahat can't answer right
-   now. Everything else works.", cost on every run, a stand-in model for tests.
+   briefing and the person's line, the step stop, the line when no model answers
+   (now "Rahat is taking longer than usual. Please ask again in a minute."),
+   cost on every run, a stand-in model for tests.
    **Built** (`lib/agent/`, on the AI SDK 7.0.162 and `@ai-sdk/anthropic`
    4.0.96, pinned): `ask()` in `socket.ts` starts or continues the person's
    chat, records the run, opens with Rahat's rules and the school's briefing
@@ -890,8 +893,34 @@ reverse.
     The effort per question rides on a `configuration_update` before each
     question, which keeps the cache as Claude's note does. The school's
     opening carries a cache breakpoint. Tool inputs are checked by Rahat
-    rather than OpenAI's strict mode. The backup answering when Claude
-    cannot comes next (24b).
+    rather than OpenAI's strict mode. **The backup takes over** (24b;
+    `lib/agent/backup.ts`, `lib/agent/socket.ts`): when Claude's service
+    fails on a question (down, overloaded, unreachable, or its answer
+    breaking off), Claude's run ends with the reason `backup` and a run of
+    Terra's carries the same question on at the same effort, from the
+    steps Claude already took, handed to it as the calls and results they
+    were, so nothing is read twice and no card is proposed twice. Claude's
+    half-written words and thinking are not handed on. When Claude had
+    already shown words or a card, the answer keeps loading under "We hit a
+    roadblock, but we're going to still help you." until Terra's words come
+    (the owner, 5 November 2026: never "Rahat can't answer right now" for
+    this, which breeds fear and distrust); otherwise the answer simply
+    comes. With a backup standing by, Claude is tried twice rather than
+    three times. The chat keeps Claude as its model, so its next question
+    tries Claude first again (the owner's answer 1a): the backup stands in
+    for one question. Claude's steps and Terra's count against the one step
+    stop, the answer keeps both for the chat's next question, and a card
+    Claude proposed shows under Terra's answer. The backup's run has its
+    own request key, made from the question's, so a retried request starts
+    neither twice. When Terra cannot answer either, "Rahat is taking longer
+    than usual. Please ask again in a minute." (the owner, 5 November 2026,
+    for every place the old line was). The hand switch is
+    `RAHAT_BAR_BACKUP` (unset or `on`, `off`, `only`; `docs/operations.md`,
+    "The Rahat bar's backup"), and with no `OPENAI_API_KEY` Claude answers
+    alone. Still to build: Claude's health from Rahat's own questions, a
+    circuit breaker (the owner's option a, 5 November 2026: two failures in
+    a row send every question to the backup for five minutes, then one
+    question tries Claude again; 24c).
 25. **The finish**: a walkthrough in Chrome as a teacher, the office, the
     principal, a parent and the admin on a local production build; the living
     document; the product map.
@@ -921,7 +950,7 @@ otherwise one pull request at a time.
 | 10 | The gate's pass marks and the cut rule | Anything that writes: every task in the bank, or the tool is cut; reads 95%; the second model 80% |
 | 11 | Spend limits | 4 November 2026, in place of 16 October's quarter of a dollar a run, which the owner places in testing at most: no production limit is decided before the economics session, after version 1 and the demo video. A step stop at about 25 steps a question, which only a fault reaches, with "This took longer than it should, so Rahat stopped. Try asking in smaller steps."; the cost of every question recorded by school and person; testing runs on the owner's monthly API credits |
 | 12 | A card nobody answers | Waits seven days, then expires; the task closes as not done, the log says so, the person can ask again |
-| 13 | What it is called | Rahat: "Ask Rahat", "Rahat can't answer right now. Everything else works.", "What Rahat did for you", "Noted by Rahat"; never agent, assistant or AI on screen (25 October 2026, replacing "Your agent"); in its answers it says "I", and its name only where a person would say theirs, while the app's fixed lines keep "Rahat" (4 November 2026, #556) |
+| 13 | What it is called | Rahat: "Ask Rahat", "Rahat is taking longer than usual. Please ask again in a minute." (5 November 2026, replacing "Rahat can't answer right now. Everything else works."), "What Rahat did for you", "Noted by Rahat"; never agent, assistant or AI on screen (25 October 2026, replacing "Your agent"); in its answers it says "I", and its name only where a person would say theirs, while the app's fixed lines keep "Rahat" (4 November 2026, #556) |
 | 14 | Which model leads | The task bank decides, on Rahat's own tasks, as a race the owner picks from (4 November 2026). JEV reads a chat's first message and code picks the model and its starting effort; the model stays for the chat, the effort changes per message. Rahat's whole menu of models stays at five to seven, never more than ten |
 | 15 | Marks typed into the bar | A card, "Save these marks"; Publish and Share stay on the mark sheet (3 November 2026) |
 | 16 | A notice's words | Rahat drafts them; the sender reads and presses Send. Remarks stay the teacher's own words (3 November 2026) |

@@ -14,7 +14,9 @@
  * matched against the pages the person's own side menu leads to (pages.ts,
  * app/[school]/menu-reach.ts), read only when such a question comes. The
  * person's skills are read under the same sign-in (skills-read.ts), so a
- * skill they name is handed to the run (socket.ts).
+ * skill they name is handed to the run (socket.ts). OpenAI's backup stands
+ * by when its key is set and the hand switch leaves it on (backup.ts), for
+ * staff and parents alike.
  *
  * awayAsker is the same for a member of staff who is away, for Rahat's clock
  * ("Let Rahat work while I'm gone", away-deps.ts): the reads go through a
@@ -39,6 +41,7 @@ import { isAdminRole } from "@/lib/roles";
 import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
+import { barBackup } from "./backup";
 import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { matchPage } from "./pages";
@@ -98,6 +101,8 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
       briefing: (_who, today) => staffBriefing(actor.supabase, { schoolId: actor.schoolId, staffId: actor.staffId, today }),
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
+      // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
+      backup: barBackup(process.env),
       ...(o.pages ? { pages } : {}),
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
@@ -130,6 +135,8 @@ export async function parentAsker(
       briefing: (_who, today) => parentBriefing(session.supabase, { schoolId, userId: session.user.id, today }),
       adapterFor,
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
+      // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
+      backup: barBackup(process.env),
     },
     tools: parentTools(parentToolContext(session.supabase, schoolId, todayInIndia())),
   };

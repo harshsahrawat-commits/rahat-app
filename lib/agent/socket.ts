@@ -15,10 +15,27 @@
  * reads as going to a page is first matched by Rahat itself (pages.ts): a
  * match opens the page with no model and nothing recorded.
  *
- * When no model answers, the person reads "Rahat can't answer right now.
- * Everything else works." (the agent plan); at the step stop, "This took
- * longer than it should, so Rahat stopped. Try asking in smaller steps." (the
- * owner's answer S). Either way the run is recorded with its reason.
+ * When Claude's service fails (it is down, overloaded or unreachable, or its
+ * answer breaks off), the backup carries on with the same question (step 24;
+ * backup.ts; the owner, 5 November 2026). Claude's run ends as handed over
+ * (reason HANDED_TO_BACKUP), and a run of the backup's, OpenAI's model at the
+ * same effort, takes the question up from the steps Claude already took,
+ * handed to it as the tool calls and results they were: nothing is read
+ * twice and no card is proposed twice. Claude's half-written words and
+ * thinking are not handed on; the backup writes the whole answer. If Claude
+ * had already shown words or a card, the person reads ROADBLOCK in place of
+ * the words until the backup's come ("We hit a roadblock, but we're going to
+ * still help you."); otherwise the answer simply comes. The hand-over is
+ * noted only in the runs (the owner's decision of 16 October 2026). The chat
+ * keeps Claude as its model, so its next question goes to Claude first again
+ * (the owner's answer 1a): the backup stands in for one question, and the
+ * model is still chosen once per chat.
+ *
+ * When no model answers, the person reads "Rahat is taking longer than
+ * usual. Please ask again in a minute." (CANT_ANSWER); at the step stop,
+ * "This took longer than it should, so Rahat stopped. Try asking in smaller
+ * steps." (the owner's answer S). Either way the run is recorded with its
+ * reason.
  *
  * A tool for a change proposes it as a card (tools/shape.ts): the socket
  * keeps the card with the step, before the model reads that a card is
@@ -65,9 +82,10 @@ import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import type { ShownCard } from "./cards";
 import { titleFrom } from "./chat-turns";
 import type { Adapter, Provider } from "./adapters";
+import { backupRequestKey, HANDED_TO_BACKUP, type Backup } from "./backup";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
-import { runLoop, type LoopStep, type RunOutcome } from "./loop";
+import { runLoop, STEP_STOP, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
 import { firstPick, laterPick, type RouteKind, type Router } from "./router";
 import { offersNote, todaysOffers, type SkillOffer } from "./skill-offers";
@@ -77,7 +95,7 @@ import { ownPath, type PageLink } from "./tools/shape";
 
 // The lines a person reads from the socket, and the longest question, live
 // with the bar's other words, which the browser reads too (bar-words.ts).
-export { CANT_ANSWER, MAX_WORDS, NEW_CHAT, STOPPED } from "./bar-words";
+export { CANT_ANSWER, MAX_WORDS, NEW_CHAT, ROADBLOCK, STOPPED } from "./bar-words";
 
 /** A tool's output is cut to this many characters when kept for the replay. */
 export const KEPT_OUTPUT = 4000;
@@ -116,6 +134,8 @@ export type SocketEvent =
   /** Rahat matched a page to go to (pages.ts); no model ran and nothing was recorded. */
   | { type: "go"; href: string; title: string }
   | { type: "start"; chatId: string; runId: string }
+  /** Claude broke off after showing words or a card, and the backup carries on: the words so far give way to ROADBLOCK until the backup's come. */
+  | { type: "roadblock" }
   | { type: "text"; text: string }
   /** A card Rahat proposed in this answer, waiting for Approve, Edit or Decline. */
   | { type: "card"; card: ShownCard }
@@ -129,6 +149,8 @@ export type SocketDeps = {
   briefing: (asker: Asker, today: string) => Promise<Briefing>;
   adapterFor: (provider: Provider) => Adapter;
   router: Router;
+  /** The backup that answers when Claude cannot (backup.ts, from the hand switch); none, Claude alone. */
+  backup?: Backup | null;
   /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
   pages?: (words: string) => Promise<{ href: string; title: string } | null>;
   /** The person's skills (skills-read.ts): the ones they can use, and a version a chat already uses. Staff only. */
@@ -155,6 +177,11 @@ export function keptOutput(output: unknown): unknown {
     return { cut: true, start: "" };
   }
   return text.length <= KEPT_OUTPUT ? JSON.parse(text) : { cut: true, start: text.slice(0, KEPT_OUTPUT) };
+}
+
+/** A step as a Rahat message keeps it, for the replay. */
+function storedStep(s: LoopStep): StoredStep {
+  return { type: "step", callId: s.callId, tool: s.tool, input: s.input, output: s.output };
 }
 
 /**
@@ -198,6 +225,7 @@ export function replay(
   return out;
 }
 
+/** Claude's vendor, whose models the router picks; the backup is OpenAI's. */
 const PROVIDER: Provider = "anthropic";
 
 export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<SocketEvent> {
@@ -288,6 +316,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     ({ model, effort, routedBy } = firstPick(pickKind));
   }
   if (!isPriced(model)) throw new Error(`the Rahat bar has no price for ${model}`);
+  const backup = deps.backup ?? null;
+  if (backup && !isPriced(backup.model)) throw new Error(`the Rahat bar has no price for ${backup.model}`);
 
   // The chat, named from its first question; its model is kept for the
   // whole chat.
@@ -300,25 +330,32 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   }
   const fresh = !chat;
 
+  // Who answers first: Claude, on the chat's model, unless the hand switch
+  // sends every question to the backup. The chat's model stays Claude's
+  // either way.
+  let provider: Provider = backup?.only ? "openai" : PROVIDER;
+  let runModel = backup?.only ? backup.model : model;
   const startedAt = now();
-  const runId = await records.startRun({
+  const runStart: RunStart = {
     owner,
     chatId,
     routedBy,
     kind,
-    provider: PROVIDER,
-    model,
+    provider,
+    model: runModel,
     effort,
     skillVersionId: using?.versionId ?? null,
     ...(input.scheduled ? { startedBy: input.scheduled.startedBy ?? "on_arrival", scheduledTaskId: input.scheduled.taskId } : {}),
     requestKey: input.requestKey,
     startedAt,
-  });
-  if (runId === "duplicate") {
+  };
+  const started = await records.startRun(runStart);
+  if (started === "duplicate") {
     if (fresh) await records.removeChat(chatId);
     yield { type: "refused", reason: "duplicate" };
     return;
   }
+  let runId = started;
 
   // From here the run is on record, so it is always ended, whatever
   // happens: a fault, no model answering, or the person leaving the page
@@ -337,6 +374,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // Buttons the reads made, each page once, shown under the answer.
   const links: PageLink[] = [];
   let shownLinks: PageLink[] = [];
+  // Claude's steps and run, when the backup carried its question on.
+  let takenOver: { steps: LoopStep[]; runId: string | null } = { steps: [], runId: null };
   const keepStep = async (step: LoopStep) => {
     await records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() });
     for (const l of step.links ?? []) {
@@ -364,7 +403,6 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     try {
       await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: [], at: startedAt });
       yield { type: "start", chatId, runId };
-      const adapter = deps.adapterFor(PROVIDER);
       let briefing: Briefing;
       try {
         briefing = await deps.briefing(input.asker, todayInIndia(startedAt));
@@ -372,38 +410,89 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         reason = "briefing";
         throw error;
       }
-      // The cached opening (Rahat's rules and the school), then the person's
-      // line; the latest question carries the second cache mark, so each
-      // later step of this run re-reads the chat so far from the cache. The
-      // effort rides on a note before each question where the vendor has
-      // one, and on the whole run where it does not.
       const notes = [briefing.person, skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill), offersNote(offers)].filter((n): n is string => n !== null);
-      const instructions: SystemModelMessage[] = [
-        { role: "system", content: briefing.cached, providerOptions: adapter.cacheMark },
-        { role: "system", content: notes.join("\n\n") },
-      ];
-      const note = adapter.effortNote?.bind(adapter);
-      const messages: ModelMessage[] = [
-        ...replay(history, new Set(tools.map((t) => t.name)), note),
-        ...(note ? [note(effort)] : []),
-        { role: "user", content: words, providerOptions: adapter.cacheMark },
-      ];
-      for await (const event of runLoop({
-        model: adapter.model(model),
-        providerOptions: note ? undefined : adapter.effort(effort),
-        instructions,
-        messages,
-        tools,
-        abortSignal: input.signal,
-        onStep: keepStep,
-      })) {
-        while (cards.length > 0) yield { type: "card", card: cards.shift()! };
-        if (event.type === "text") {
-          firstTextAt ??= now();
-          yield event;
-        } else {
-          ({ outcome, reason, text, steps, usage } = event);
+      for (;;) {
+        const adapter = deps.adapterFor(provider);
+        // The cached opening (Rahat's rules and the school), then the person's
+        // line; the latest question carries the second cache mark, so each
+        // later step of this run re-reads the chat so far from the cache. The
+        // effort rides on a note before each question where the vendor has
+        // one, and on the whole run where it does not. A backup that took the
+        // question over reads Claude's steps after it, as the calls they were.
+        const instructions: SystemModelMessage[] = [
+          { role: "system", content: briefing.cached, providerOptions: adapter.cacheMark },
+          { role: "system", content: notes.join("\n\n") },
+        ];
+        const note = adapter.effortNote?.bind(adapter);
+        const toolNames = new Set(tools.map((t) => t.name));
+        const messages: ModelMessage[] = [
+          ...replay(history, toolNames, note),
+          ...(note ? [note(effort)] : []),
+          { role: "user", content: words, providerOptions: adapter.cacheMark },
+          ...(takenOver.steps.length > 0 ? replay([{ author: "rahat", body: "", parts: takenOver.steps.map(storedStep) }], toolNames) : []),
+        ];
+        // With the backup standing by, Claude is tried twice rather than
+        // three times, so the person waits less before the backup answers.
+        const canHandOver = backup !== null && provider === PROVIDER;
+        let shown = false;
+        for await (const event of runLoop({
+          model: adapter.model(runModel),
+          providerOptions: note ? undefined : adapter.effort(effort),
+          instructions,
+          messages,
+          tools,
+          abortSignal: input.signal,
+          onStep: keepStep,
+          // The backup's steps count with Claude's against the one stop.
+          stepStop: Math.max(1, STEP_STOP - takenOver.steps.length),
+          ...(canHandOver ? { maxRetries: 1 } : {}),
+        })) {
+          while (cards.length > 0) {
+            shown = true;
+            yield { type: "card", card: cards.shift()! };
+          }
+          if (event.type === "text") {
+            shown = true;
+            firstTextAt ??= now();
+            yield event;
+          } else {
+            ({ outcome, reason, text, steps, usage } = event);
+          }
         }
+        // Claude's service failed: the backup carries on with the question.
+        // A fault of Rahat's own, the step stop or the person leaving is not
+        // handed over.
+        const serviceFailed = outcome === "unavailable" || (outcome === "failed" && reason === "model_error");
+        if (!canHandOver || !serviceFailed || input.signal?.aborted) break;
+        const next = await records.startRun({ ...runStart, provider: "openai", model: backup.model, requestKey: backupRequestKey(input.requestKey), startedAt: now() });
+        if (next === "duplicate") break;
+        const claude = { runId, model: runModel, outcome, steps, usage, firstTextAt };
+        runId = next;
+        provider = "openai";
+        runModel = backup.model;
+        takenOver = { steps, runId: claude.runId };
+        outcome = "failed";
+        reason = "loop_error";
+        text = "";
+        steps = [];
+        usage = NO_USAGE;
+        firstTextAt = null;
+        try {
+          await records.endRun(claude.runId, {
+            outcome: claude.outcome,
+            reason: HANDED_TO_BACKUP,
+            stepCount: claude.steps.length,
+            usage: claude.usage,
+            costUsd: costUsd(claude.model, claude.usage),
+            firstTextAt: claude.firstTextAt,
+            endedAt: now(),
+          });
+        } catch (error) {
+          // The answer matters more than the record of Claude's run.
+          console.error("[rahat] the handed-over run could not be ended:", error instanceof Error ? error.message : "error");
+        }
+        yield { type: "start", chatId, runId };
+        if (shown || cards.length > 0) yield { type: "roadblock" };
       }
     } catch {
       outcome = "failed";
@@ -421,13 +510,16 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     const body = notice === null ? text : outcome === "stopped" && !silent ? `${text.trimEnd()}\n\n${STOPPED}` : notice;
     // The buttons go with words Rahat wrote, never with a line in their place.
     shownLinks = !silent && (outcome === "done" || outcome === "stopped") ? links : [];
+    // Claude's steps, when the backup carried its question on, come first,
+    // so the chat's next question replays every step of this one.
     const parts: StoredPart[] = [
-      ...steps.map((s): StoredStep => ({ type: "step", callId: s.callId, tool: s.tool, input: s.input, output: keptOutput(s.output) })),
+      ...[...takenOver.steps, ...steps].map((s) => ({ ...storedStep(s), output: keptOutput(s.output) })),
       ...shownLinks.map((l): StoredPart => ({ type: "link", href: l.href, title: l.title })),
+      ...(takenOver.runId ? [{ type: "took_over" as const, runId: takenOver.runId }] : []),
     ];
     const endedAt = now();
     await records.addMessage(owner, { chatId, runId, author: "rahat", body: body.slice(0, 20000), parts, at: endedAt });
-    await records.endRun(runId, { outcome, reason, stepCount: steps.length, usage, costUsd: costUsd(model, usage), firstTextAt, endedAt });
+    await records.endRun(runId, { outcome, reason, stepCount: steps.length, usage, costUsd: costUsd(runModel, usage), firstTextAt, endedAt });
     await records.touchChat(chatId, endedAt);
   }
   while (cards.length > 0) yield { type: "card", card: cards.shift()! };

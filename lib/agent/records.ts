@@ -28,8 +28,15 @@ export type StoredStep = { type: "step"; callId: string; tool: string; input: Re
 /** A button under Rahat's answer to one of the person's own pages, kept so the chat reads back with it (chat-read.ts); never replayed to the model. */
 export type StoredLink = { type: "link"; href: string; title: string };
 
+/**
+ * The run of Claude's whose question the backup carried on with (socket.ts,
+ * step 24): the cards Claude's steps proposed show under this answer when
+ * the chat is read back (chat-read.ts); never replayed to the model.
+ */
+export type StoredTakeover = { type: "took_over"; runId: string };
+
 /** What a Rahat message keeps beside its words. */
-export type StoredPart = StoredStep | StoredLink;
+export type StoredPart = StoredStep | StoredLink | StoredTakeover;
 
 /**
  * A message as the replay reads it. A person's question carries the effort

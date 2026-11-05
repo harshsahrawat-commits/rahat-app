@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, the Rahat bar's backup)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-05 at d2a1847
+verified: 2026-11-05 at 363ea49
 ---
 
 # Operations
@@ -663,6 +663,18 @@ The run is `failed` only when every part failed, and `ok` only when every part w
 **On the local stack** the job is scheduled too (the stack has `pg_cron` and `pg_net`), but Vault holds no secrets, so it does nothing. To try it, set `RAHAT_CLOCK_SECRET` in `.env.local`, and create the two secrets in the local database with the address `http://host.docker.internal:3000/api/clock`; or call the address yourself with `curl -X POST -H "Authorization: Bearer $RAHAT_CLOCK_SECRET" http://localhost:3000/api/clock`. The tenant-isolation suite's plain Postgres has neither extension, so there the migration leaves the schedule out and the suite tests everything else.
 
 **Before promoting migration `20261031200000`**, check over the read-only connection that production has neither extension yet: `select extname from pg_extension where extname in ('pg_cron', 'pg_net');` should answer nothing. Its reverse drops both, which is right only while this migration is what enabled them; if either is already there, change the reverse to leave it before the push.
+
+## The Rahat bar's backup
+
+When Claude's service fails on a question (down, overloaded, unreachable, or an answer breaking off), OpenAI's model, GPT-6.1 Terra (`RAHAT_BAR_BACKUP_MODEL` in `lib/ai-models.ts`), carries the same question on (`lib/agent/backup.ts`, `lib/agent/socket.ts`; the agent plan, step 24). It needs `OPENAI_API_KEY` in Vercel; without it Claude answers alone. In `rahat_runs` such a question has two runs: Claude's, ended with reason `backup`, and the backup's with `provider = 'openai'`, which holds the answer and its own cost. Every screen reads the answer from the backup's run, so nothing shows twice.
+
+The hand switch is `RAHAT_BAR_BACKUP` in Vercel (Production), read when a question comes, so a change takes effect on the next deployment (Vercel → Deployments → Redeploy):
+
+- **Unset or `on`**: Claude answers, and the backup takes a question over when Claude's service fails.
+- **`only`**: every question goes straight to the backup. Use it during a long Claude outage (status.claude.com), so nobody waits for Claude's retries first, and unset it when Claude is back.
+- **`off`**: Claude alone, as before step 24, for example if OpenAI's answers turn out wrong.
+
+To see how often the backup answered, over the read-only connection: `select provider, model, count(*), sum(cost_usd) from rahat_runs where started_at > now() - interval '7 days' group by 1, 2;`, and `reason = 'backup'` counts the questions Claude handed over.
 
 ## Agent tools: Supermemory and Codex
 

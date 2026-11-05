@@ -48,9 +48,12 @@ export async function readChat(
   const messages = readData(messageRead) ?? [];
   const cards = await withChanges(db, (readData(cardRead) ?? []) as CardRow[], now);
   // Each card under the answer of the question it was proposed in; one
-  // whose question has gone, after the last answer.
-  const answered = new Set(messages.filter((m) => m.author !== "person" && m.run_id).map((m) => m.run_id));
-  const cardsOf = (runId: string | null, last: boolean) => cards.filter((c) => (c.runId !== null && answered.has(c.runId) ? c.runId === runId : last));
+  // whose question has gone, after the last answer. An answer the backup
+  // wrote after Claude broke off also carries the cards Claude's steps
+  // proposed (its took_over part, socket.ts).
+  const runsOf = (m: { run_id: string | null; parts: unknown }) => [...(m.run_id ? [m.run_id] : []), ...tookOver(m.parts)];
+  const answered = new Set(messages.filter((m) => m.author !== "person").flatMap(runsOf));
+  const cardsOf = (runs: string[], last: boolean) => cards.filter((c) => (c.runId !== null && answered.has(c.runId) ? runs.includes(c.runId) : last));
   const lastRahat = messages.findLastIndex((m) => m.author !== "person");
   // An answer cut off by the person leaving the page is marked, so the
   // panel can say why it stops.
@@ -63,11 +66,20 @@ export async function readChat(
     messages: messages.map((m, i) => {
       const shown = { author: m.author === "person" ? ("person" as const) : ("rahat" as const), body: m.body, stopped: m.author !== "person" && m.run_id !== null && cancelled.has(m.run_id) };
       if (m.author === "person") return shown;
-      const mine = cardsOf(m.run_id, i === lastRahat);
+      const mine = cardsOf(runsOf(m), i === lastRahat);
       const links = linksIn(m.parts);
       return { ...shown, ...(mine.length > 0 ? { cards: mine } : {}), ...(links.length > 0 ? { links } : {}) };
     }),
   };
+}
+
+/** The runs of Claude's an answer's backup took over, as the socket kept them in its parts. */
+export function tookOver(parts: unknown): string[] {
+  if (!Array.isArray(parts)) return [];
+  return parts.flatMap((p: unknown) => {
+    const t = p as { type?: unknown; runId?: unknown } | null;
+    return t?.type === "took_over" && typeof t.runId === "string" ? [t.runId] : [];
+  });
 }
 
 /** The buttons an answer showed, as the socket kept them in its parts: only paths on Rahat's own site. */
