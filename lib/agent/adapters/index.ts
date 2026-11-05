@@ -3,12 +3,14 @@
  * decision of 16 October 2026): what the socket needs from a vendor is a
  * model by its id, what sets the effort (for the run, or per question where
  * the vendor allows it), and the mark that ends a cached opening.
- * Anthropic's is built now; OpenAI's, the backup, comes with pull request 24
- * of the Rahat bar, once the race picks its model.
+ * Anthropic's for Claude, and OpenAI's for the backup that answers when
+ * Claude cannot (step 24 of the Rahat bar; the model is the race's pick,
+ * RAHAT_BAR_BACKUP_MODEL in lib/ai-models.ts).
  */
 
 import type { LanguageModel, SystemModelMessage } from "ai";
 import { anthropicAdapter } from "./anthropic";
+import { openaiAdapter } from "./openai";
 
 export type Provider = "anthropic" | "openai";
 
@@ -32,6 +34,5 @@ export type Adapter = {
 };
 
 export function adapterFor(provider: Provider): Adapter {
-  if (provider === "anthropic") return anthropicAdapter;
-  throw new Error(`no adapter for ${provider} yet`);
+  return provider === "anthropic" ? anthropicAdapter : openaiAdapter;
 }

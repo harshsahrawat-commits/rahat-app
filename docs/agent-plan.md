@@ -881,7 +881,17 @@ reverse.
    holds visits only so far; its Rahat jobs come with the filming.
 23. **The task bank and the race** (the gate above; paid, with the owner's
     budget line and a full report).
-24. **The OpenAI adapter**, the backup the race picks.
+24. **The OpenAI adapter**, the backup the race picks. **The adapter is
+    built** (24a; `lib/agent/adapters/openai.ts`): GPT-6.1 Terra, the
+    owner's first candidate, then Sol (`RAHAT_BAR_BACKUP_MODEL` and
+    `RAHAT_BAR_BACKUP_CANDIDATES` in `lib/ai-models.ts`, with their prices),
+    on OpenAI's Responses API. Nothing is kept at OpenAI (`store: false`;
+    the model's reasoning travels between the steps of a question sealed).
+    The effort per question rides on a `configuration_update` before each
+    question, which keeps the cache as Claude's note does. The school's
+    opening carries a cache breakpoint. Tool inputs are checked by Rahat
+    rather than OpenAI's strict mode. The backup answering when Claude
+    cannot comes next (24b).
 25. **The finish**: a walkthrough in Chrome as a teacher, the office, the
     principal, a parent and the admin on a local production build; the living
     document; the product map.
