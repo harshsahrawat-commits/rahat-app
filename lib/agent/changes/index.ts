@@ -13,11 +13,12 @@ import { noticeChange } from "./notices";
 import { acceptChange, moveChange, signInChange, testResultChange } from "./office";
 import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
+import { keepSkillChange } from "./skills";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
 
-const CHANGES: readonly AnyChangeSpec[] = [diaryChange, parentDiaryChange, registerChange, marksChange, noticeChange, moveChange, testResultChange, signInChange, acceptChange];
+const CHANGES: readonly AnyChangeSpec[] = [diaryChange, parentDiaryChange, registerChange, marksChange, noticeChange, moveChange, testResultChange, signInChange, acceptChange, keepSkillChange];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));
 

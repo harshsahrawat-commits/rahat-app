@@ -7,6 +7,7 @@ import { memoryRecords } from "./records-in-memory";
 import type { RouteKind } from "./router";
 import { ask, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
 import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
+import type { ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
 
 const ASKER = { userId: "user-ritu", schoolId: "school-dev", side: "staff" as const, staffId: "staff-ritu" };
@@ -24,7 +25,7 @@ type Read = RouteKind | null | ((words: string, earlier: string | null) => Route
 
 function setup(
   turns: StandInTurn[],
-  over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read; pages?: SocketDeps["pages"] } = {},
+  over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read; pages?: SocketDeps["pages"]; skills?: SocketDeps["skills"] } = {},
 ) {
   const mem = memoryRecords();
   const model = standInModel(turns);
@@ -43,6 +44,7 @@ function setup(
         adapterFor: () => adapter,
         router: jev.router,
         pages: over.pages,
+        skills: over.skills,
         now: () => AT,
       },
     )) {
@@ -219,6 +221,111 @@ describe("Rahat's socket", () => {
     await run({ words: "Open the notices page" });
     expect(model.doStreamCalls).toHaveLength(1);
     expect(mem.runs[0]).toMatchObject({ kind: "go", end: { outcome: "done" } });
+  });
+
+  describe("the person's skills", () => {
+    const FRIDAY: ShelfSkill = {
+      skillId: "skill-friday",
+      versionId: "version-friday-2",
+      n: 2,
+      name: "Friday absences",
+      steps: "List who in 4-A was absent twice or more this week\nDraft a note to each of their families",
+      scope: "personal",
+    };
+    const shelfOf = (shelf: ShelfSkill[], versions: ShelfSkill[] = shelf): SocketDeps["skills"] & { asked: string[] } => {
+      const asked: string[] = [];
+      return {
+        asked,
+        shelf: async () => shelf,
+        version: async (id) => {
+          asked.push(id);
+          return versions.find((v) => v.versionId === id) ?? null;
+        },
+      };
+    };
+
+    it("names the skills the person can say after their line, and stamps nothing when none is named", async () => {
+      const { mem, model, run } = setup([{ text: "Nobody." }], { skills: shelfOf([FRIDAY]) });
+      await run();
+      expect(model.doStreamCalls[0].prompt[1]).toMatchObject({
+        role: "system",
+        content: expect.stringMatching(/^You are answering Ritu Sharma, Teacher\.\n\nThe person's skills, which they use by saying a skill's name: "Friday absences"\./),
+      });
+      expect(String(model.doStreamCalls[0].prompt[1].content)).not.toContain("This chat uses");
+      expect(mem.runs[0].skillVersionId).toBeNull();
+    });
+
+    it("hands a skill the question names to its run with its steps, and stamps its version on the run", async () => {
+      const { mem, model, run } = setup([{ text: "Two notes are waiting for you." }], { skills: shelfOf([FRIDAY]) });
+      await run({ words: "Friday absences" });
+      const person = String(model.doStreamCalls[0].prompt[1].content);
+      expect(person).toContain('This chat uses the skill "Friday absences" (version 2).');
+      expect(person).toContain("1. List who in 4-A was absent twice or more this week\n2. Draft a note to each of their families");
+      expect(mem.runs[0].skillVersionId).toBe("version-friday-2");
+    });
+
+    it("keeps the chat's skill at the version it used for the chat's later questions, the same words each time", async () => {
+      const newer = { ...FRIDAY, versionId: "version-friday-3", n: 3, steps: "Something else" };
+      const shelf = [FRIDAY];
+      const skills = { ...shelfOf([], [FRIDAY, newer]), shelf: async () => shelf };
+      const { mem, model, run } = setup([{ text: "Two notes are waiting." }, { text: "Added Kavya." }], { skills });
+      await run({ words: "do my friday absences" });
+      expect(mem.runs[0].skillVersionId).toBe("version-friday-2");
+      // The skill is edited to version 3 in between; this chat keeps version 2.
+      shelf.splice(0, 1, newer);
+      await run({ chatId: mem.chats[0].id, words: "Add Kavya too" });
+      expect(skills.asked).toEqual(["version-friday-2"]);
+      expect(mem.runs[1].skillVersionId).toBe("version-friday-2");
+      const later = String(model.doStreamCalls[1].prompt[1].content);
+      expect(later).toContain("(version 2)");
+      expect(later).toContain("1. List who in 4-A was absent");
+    });
+
+    it("drops a chat's skill once it is no longer in use", async () => {
+      const { mem, model, run } = setup([{ text: "Done." }, { text: "Here." }], { skills: shelfOf([FRIDAY], []) });
+      await run({ words: "Friday absences" });
+      await run({ chatId: mem.chats[0].id, words: "And next week?" });
+      expect(mem.runs[1].skillVersionId).toBeNull();
+      expect(String(model.doStreamCalls[1].prompt[1].content)).not.toContain("This chat uses");
+    });
+
+    it("never matches a page for a question that names a skill, and gives it at least a job's model and effort", async () => {
+      const asked: string[] = [];
+      const pages: SocketDeps["pages"] = async (words) => {
+        asked.push(words);
+        return { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" };
+      };
+      const { mem, run } = setup([{ text: "Two notes." }], { read: "go", pages, skills: shelfOf([FRIDAY]) });
+      const events = await run({ words: "Friday absences" });
+      expect(asked).toEqual([]);
+      expect(events.some((e) => e.type === "go")).toBe(false);
+      // The router's own reading is kept on record; the pick is a job's.
+      expect(mem.runs[0]).toMatchObject({ routedBy: "router", kind: "go", model: RAHAT_BAR_MODEL, effort: "medium" });
+
+      const long = setup([{ text: "Here." }], { read: "long", skills: shelfOf([FRIDAY]) });
+      await long.run({ words: "Friday absences" });
+      expect(long.mem.runs[0]).toMatchObject({ kind: "long", effort: "high" });
+    });
+
+    it("asks for a new chat when a chat on the light model names a skill", async () => {
+      const { mem, run } = setup([{ text: "Yes." }], { read: "fact", skills: shelfOf([FRIDAY]) });
+      await run({ words: "Is Aarav here today?" });
+      expect(await run({ chatId: mem.chats[0].id, words: "Friday absences" })).toEqual([{ type: "refused", reason: "new_chat" }]);
+    });
+
+    it("stops before any record when the skills cannot be read", async () => {
+      const { mem, run } = setup([{ text: "Here." }], {
+        skills: {
+          shelf: async () => {
+            throw new Error("skills read failed");
+          },
+          version: async () => null,
+        },
+      });
+      await expect(run({ words: "Friday absences" })).rejects.toThrow("skills read failed");
+      expect(mem.runs).toHaveLength(0);
+      expect(mem.chats).toHaveLength(0);
+    });
   });
 
   it("goes on at medium on the chat's own model when JEV does not answer a later question", async () => {

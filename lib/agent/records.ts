@@ -49,6 +49,8 @@ export type RunStart = {
   provider: "anthropic" | "openai";
   model: string;
   effort: string;
+  /** The skill version handed to the run (skills.ts), when one applied. */
+  skillVersionId?: string | null;
   requestKey: string;
   startedAt: Date;
 };
@@ -82,6 +84,8 @@ export interface RunRecords {
   removeChat(chatId: string): Promise<void>;
   /** The chat's messages in order, each question with its run's effort. */
   history(chatId: string): Promise<StoredMessage[]>;
+  /** The skill version the chat's latest question was handed, or null when none was. */
+  chatSkill(chatId: string): Promise<string | null>;
   /** The run's id, or "duplicate" when its request key already started one. */
   startRun(run: RunStart): Promise<string | "duplicate">;
   addMessage(owner: Owner, m: { chatId: string; runId: string; author: "person" | "rahat"; body: string; parts: StoredPart[]; at: Date }): Promise<void>;
@@ -163,6 +167,19 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
       });
     },
 
+    async chatSkill(chatId) {
+      const read = await db
+        .from("rahat_runs")
+        .select("skill_version_id")
+        .eq("chat_id", chatId)
+        .not("skill_version_id", "is", null)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (read.error) fail("read the chat's skill", read.error);
+      return read.data?.skill_version_id ?? null;
+    },
+
     async startRun(run) {
       const made = await db
         .from("rahat_runs")
@@ -177,6 +194,7 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
           provider: run.provider,
           model: run.model,
           effort: run.effort,
+          skill_version_id: run.skillVersionId ?? null,
           request_key: run.requestKey,
           started_at: run.startedAt.toISOString(),
         })

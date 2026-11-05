@@ -33,6 +33,14 @@
  * shown under the answer once Rahat has answered. They are kept with the
  * answer, so the chat reads back with them, and never replayed to the model.
  *
+ * A member of staff's skills (skills.ts) are read before the router: a
+ * question that names one ("Friday absences") has that skill's steps handed
+ * to its run, after the person's line, and its version stamped on the run
+ * (`rahat_runs.skill_version_id`); such a question is a job, so it is never
+ * matched to a page and takes at least the job's model and effort. A chat
+ * keeps the skill it used, at the same version, for its later questions.
+ * The person's line also names the skills they can say.
+ *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
  */
@@ -48,7 +56,8 @@ import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
-import { firstPick, laterPick, type Router } from "./router";
+import { firstPick, laterPick, type RouteKind, type Router } from "./router";
+import { namedSkill, skillsNote, type ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
 import { ownPath, type PageLink } from "./tools/shape";
 
@@ -103,6 +112,11 @@ export type SocketDeps = {
   router: Router;
   /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
   pages?: (words: string) => Promise<{ href: string; title: string } | null>;
+  /** The person's skills (skills-read.ts): the ones they can use, and a version a chat already uses. Staff only. */
+  skills?: {
+    shelf(): Promise<ShelfSkill[]>;
+    version(versionId: string): Promise<ShelfSkill | null>;
+  };
   now?: () => Date;
 };
 
@@ -186,12 +200,24 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   }
   const history = chat ? await records.history(chat.id) : [];
 
+  // The skill this question names, or the one its chat already uses (at the
+  // version it used), handed to the run and stamped on it.
+  const shelf = deps.skills ? await deps.skills.shelf() : [];
+  const named = namedSkill(words, shelf);
+  let using: ShelfSkill | null = named;
+  if (!using && chat && deps.skills) {
+    const kept = await records.chatSkill(chat.id);
+    if (kept) using = await deps.skills.version(kept);
+  }
+
   // The router reads the question (and, in a chat, the one before it). A
   // new chat takes its model and starting effort from the table; a chat
-  // keeps its model and takes only the effort, or asks for a new chat.
+  // keeps its model and takes only the effort, or asks for a new chat. A
+  // question that names a skill is a job, however short it reads.
   const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
   const kind = await deps.router.read(words, earlier).catch(() => null);
-  if (kind === "go" && deps.pages) {
+  const pickKind: RouteKind | null = named && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
+  if (kind === "go" && !named && deps.pages) {
     const page = await deps.pages(words).catch(() => null);
     if (page) {
       yield { type: "go", href: page.href, title: page.title };
@@ -203,7 +229,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   let routedBy: RunStart["routedBy"];
   if (chat) {
     model = chat.model ?? RAHAT_BAR_MODEL;
-    const later = laterPick(model, kind);
+    const later = laterPick(model, pickKind);
     if (later === "new_chat") {
       yield { type: "refused", reason: "new_chat" };
       return;
@@ -211,7 +237,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     effort = later.effort;
     routedBy = "chat";
   } else {
-    ({ model, effort, routedBy } = firstPick(kind));
+    ({ model, effort, routedBy } = firstPick(pickKind));
   }
   if (!isPriced(model)) throw new Error(`the Rahat bar has no price for ${model}`);
 
@@ -235,6 +261,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     provider: PROVIDER,
     model,
     effort,
+    skillVersionId: using?.versionId ?? null,
     requestKey: input.requestKey,
     startedAt,
   });
@@ -301,9 +328,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       // later step of this run re-reads the chat so far from the cache. The
       // effort rides on a note before each question where the vendor has
       // one, and on the whole run where it does not.
+      const skills = skillsNote(shelf, using);
       const instructions: SystemModelMessage[] = [
         { role: "system", content: briefing.cached, providerOptions: adapter.cacheMark },
-        { role: "system", content: briefing.person },
+        { role: "system", content: skills ? `${briefing.person}\n\n${skills}` : briefing.person },
       ];
       const note = adapter.effortNote?.bind(adapter);
       const messages: ModelMessage[] = [
