@@ -17,11 +17,11 @@ describe("the 4-B Class teacher's month of Rahat jobs", () => {
       { date: "2026-10-14", kind: "closed" as const },
       ...["2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22"].map((date) => ({ date, kind: "school" as const })),
     ];
-    // The sixth (2026-10-12) and twelfth (2026-10-22) days she opens are on the register's page.
+    // The sixth (2026-10-12) and twelfth (2026-10-22) days the teacher opens are on the register's page.
     expect(rahatDays(days)).toEqual(["2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21"]);
   });
 
-  it("asks at 8:10 in India, naming each child, and Rahat reads the register, drafts the card and carries it out on her Approve", () => {
+  it("asks at 8:10 in India, naming each child, and Rahat reads the register, drafts the card and carries it out on the teacher's Approve", () => {
     const job = rahatRegisterJob("2026-10-28", "4-B", CHILDREN);
     expect(job.title).toBe("Mark 4-B's register");
     expect(job.askedAt).toBe("2026-10-28T02:40:00.000Z");
@@ -46,7 +46,7 @@ describe("the 4-B Class teacher's month of Rahat jobs", () => {
     expect(job.endedAt > job.answeredAt && job.answeredAt > job.askedAt).toBe(true);
   });
 
-  it("keeps her words within a person's 4,000 characters, by first names when whole names are too long", () => {
+  it("keeps the teacher's words within a person's 4,000 characters, by first names when whole names are too long", () => {
     const many = Array.from({ length: 80 }, (_, i): RegisterChild => ({ studentId: `child-${i}`, name: `Child${i} Withaverylongfamilynamethatgoesonandon`, status: "present" }));
     const job = rahatRegisterJob("2026-10-28", "4-B", many);
     expect(job.question.length).toBeLessThanOrEqual(QUESTION_MAX);

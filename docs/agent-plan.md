@@ -884,10 +884,10 @@ reverse.
    migrations, which nothing else in CI did, and keeps the bank's skill
    names in step with it. NextGen's own demo month (`npm run habits:demo`)
    has the same job for 4-B's Class teacher (`lib/habits/demo-rahat-month.ts`,
-   #600): on five in six of the school days she has visits she marks 4-B's
+   #600): on five in six of the school days they have visits they mark 4-B's
    register with Rahat, naming each child, and the register gets the marks
-   of any day it did not hold, so Rahat offers her the job as a skill on the
-   first day of filming. `lib/habits/demo-month.integration.test.ts` runs her month
+   of any day it did not hold, so Rahat offers them the job as a skill on the
+   first day of filming. `lib/habits/demo-month.integration.test.ts` runs that month
    through the nightly job.
 23. **The task bank and the race** (the gate above; paid, with the owner's
     budget line and a full report).

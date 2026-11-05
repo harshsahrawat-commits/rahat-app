@@ -26,13 +26,13 @@ import { addDays, simulateYear, type AccountKind } from "./simulated-year";
  *   3. Writes each person's visits of the sixty school days before today,
  *      as the recorder would have, in one transaction. A person who already
  *      has visits is left as they are, so running it twice changes nothing.
- *   3b. Gives 4-B's Class teacher her month of marking the register with
+ *   3b. Gives 4-B's Class teacher a month of marking the register with
  *      Rahat (./demo-rahat-month.ts, #600): a chat, its run and steps on
  *      each of those school days but every sixth, naming each child placed
  *      in 4-B that day with the mark the register holds, and making the
- *      marks of a day the register does not hold yet, as her approved card
- *      would have, each child present. Left as it is when she already has
- *      Rahat runs.
+ *      marks of a day the register does not hold yet, as the teacher's
+ *      approved card would have, each child present. Left as it is when the
+ *      teacher already has Rahat runs.
  *   4. Runs the nightly summary up to last night, as the clock does.
  *   5. Prints, for each person, how many habits Rahat shows and what it
  *      changed for them, and fails if the demo would not show the slots:
@@ -175,8 +175,8 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
         }
       });
 
-      // 3b. 4-B's Class teacher's month of marking her register with Rahat,
-      // on the days she has visits, wherever this run or an earlier one
+      // 3b. 4-B's Class teacher's month of marking the register with Rahat,
+      // on the days the teacher has visits, wherever this run or an earlier one
       // wrote them.
       const rahatTeacher = people.find((p) => p.email === RAHAT_TEACHER && p.classSection !== null);
       const rahatStaff = staff.find((s) => s.email === RAHAT_TEACHER);
@@ -222,7 +222,7 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
             if (onRoll.length === 0) continue;
             const children: RegisterChild[] = onRoll.map((c) => ({ studentId: c.id, name: c.name, status: (c.status ?? "present") as RegisterChild["status"] }));
             const job = rahatRegisterJob(day, label, children);
-            // A day the register does not hold yet: her approved card marked it.
+            // A day the register does not hold yet: the teacher's approved card marked it.
             for (const c of onRoll.filter((c) => c.status === null)) {
               await db.query(
                 `insert into public.attendance (school_id, section_id, student_id, day, status, marked_by, marked_at)
@@ -236,8 +236,8 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
           await writeRahatJobs((sql, params) => db.query(sql, params), school.id, rahatTeacher.userId, jobs);
           // Nights already summarised never see these jobs, since the summary
           // goes on from the night after the last one: so a teacher summarised
-          // before is summarised again from her first visit (her visits
-          // stay; what she pressed on her habits' changes is forgotten).
+          // before is summarised again from their first visit (their visits
+          // stay; what they pressed on their habits' changes is forgotten).
           if (summarised) {
             await db.query("delete from public.habit_summaries where school_id = $1 and user_id = $2", [school.id, rahatTeacher.userId]);
             await db.query("delete from public.habit_arrangement where school_id = $1 and user_id = $2", [school.id, rahatTeacher.userId]);
@@ -245,7 +245,7 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
         });
         say(
           `${RAHAT_TEACHER}: ${jobs.length} mornings marking ${label}'s register with Rahat, ${made} marks made for days the register did not hold` +
-            (summarised ? "; her habits are summarised again from her first visit" : ""),
+            (summarised ? "; their habits are summarised again from their first visit" : ""),
         );
         rahatMonth = jobs.length > 0;
       }
@@ -286,7 +286,7 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
         if (links.some((l) => l !== null && MENU_PLACES.includes(l))) failures += 1;
         if (p.email === COVER_TEACHER && !(guesses.includes("prefill") && guesses.includes("order"))) failures += 1;
       }
-      // Rahat's offer to keep 4-B's register job as a skill, the next time she does it.
+      // Rahat's offer to keep 4-B's register job as a skill, the next time the teacher does it.
       const rahatUser = people.find((p) => p.email === RAHAT_TEACHER)?.userId;
       if (rahatUser && rahatMonth) {
         const offer = (

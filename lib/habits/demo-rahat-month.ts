@@ -5,11 +5,12 @@
 // the same way with Rahat's tools (migration
 // 20261105120000_skills_from_habits.sql). NextGen's demo month
 // (./demo-month.ts) holds page visits only, so here one Class teacher, 4-B's,
-// gets a chat each school day of the demo: she asked Rahat to mark her
-// Section's register, Rahat read it, put it on a card, and she approved it.
-// On every sixth school day she marks it on the register's page instead, so
-// the job is steady without being every day. This is what section 9 of
-// supabase/seed.sql does for the dev school's Sunita Teacher Test.
+// gets a chat each school day of the demo: the teacher asked Rahat to mark
+// the Section's register, Rahat read it, put it on a card, and the teacher
+// approved it. On every sixth school day the teacher marks it on the
+// register's page instead, so the job is steady without being every day.
+// This is what section 9 of supabase/seed.sql does for the dev school's
+// Sunita Teacher Test.
 //
 // The rows are made here and written through the connection the caller
 // gives: ./demo-month.live.test.ts on NextGen's own stack (never
@@ -24,12 +25,12 @@ import { indiaTime, type SimYear } from "./simulated-year";
 /** The Class teacher whose month the demo films Rahat's offer on: 4-B's. */
 export const RAHAT_TEACHER = "class-teacher.4b@nextgen.test";
 
-/** The routine her month makes, as habits' nightly summary keys it (its tools, every day). */
+/** The routine the teacher's month makes, as habits' nightly summary keys it (its tools, every day). */
 export const RAHAT_ROUTINE = "mark_register+section_attendance|*";
 
 /**
- * The days she marks the register with Rahat: the demo's school days, exam
- * days included as the register is, but every sixth, when she marks it on
+ * The days the teacher marks the register with Rahat: the demo's school days, exam
+ * days included as the register is, but every sixth, when the teacher marks it on
  * the register's page.
  */
 export function rahatDays(days: SimYear["days"]): string[] {
@@ -39,7 +40,7 @@ export function rahatDays(days: SimYear["days"]): string[] {
     .filter((_, i) => (i + 1) % 6 !== 0);
 }
 
-/** One child on the register that day, with the mark she gave. */
+/** One child on the register that day, with the mark the teacher gave. */
 export type RegisterChild = { studentId: string; name: string; status: AttendanceStatus };
 
 /** One morning's job: a chat with one question, its answer and its steps. */
@@ -73,10 +74,10 @@ function question(section: string, children: readonly RegisterChild[]): string {
 }
 
 /**
- * Her job on one morning, as Rahat records it: she names each child, since a
+ * The teacher's job on one morning, as Rahat records it: they name each child, since a
  * teacher calls each child's name and Rahat never marks a Section at once
  * (tools/register.ts); Rahat reads the day's register (nobody marked yet),
- * drafts the card, and her Approve carries it out as the step after the
+ * drafts the card, and the teacher's Approve carries it out as the step after the
  * answer's own (card-records.ts), with the line "What Rahat did for you"
  * keeps (registerSummary).
  */
@@ -127,7 +128,7 @@ export function rahatRegisterJob(day: string, section: string, children: readonl
 /** What a caller's connection needs: a query with numbered parameters. */
 export type Query = (sql: string, params: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 
-/** Writes her jobs, one chat, run, two messages and three steps each, as the Rahat bar would have. */
+/** Writes the teacher's jobs, one chat, run, two messages and three steps each, as the Rahat bar would have. */
 export async function writeRahatJobs(query: Query, schoolId: string, userId: string, jobs: readonly RahatJob[]): Promise<void> {
   for (const job of jobs) {
     const chat = (

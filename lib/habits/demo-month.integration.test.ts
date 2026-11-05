@@ -92,7 +92,7 @@ dbDescribe("the demo's months, through the nightly summary", () => {
         ],
       );
     }
-    // The 4-B Class teacher's month of marking her register with Rahat.
+    // The 4-B Class teacher's month of marking the register with Rahat.
     const children = Array.from({ length: 32 }, (_, i) => ({ studentId: madeUpId(`child:4-B:${i}`), name: `Child ${i + 1} Test`, status: i === 3 ? ("absent" as const) : ("present" as const) }));
     const jobs = rahatDays(months.days).map((day) => rahatRegisterJob(day, "4-B", children));
     await writeRahatJobs((sql, params) => db.query(sql, params), SCHOOL, userOf(RAHAT_TEACHER), jobs);
@@ -152,7 +152,7 @@ dbDescribe("the demo's months, through the nightly summary", () => {
     }
   });
 
-  it("offers the 4-B Class teacher her register job as a skill, and nobody else anything", async () => {
+  it("offers the 4-B Class teacher the register job as a skill, and nobody else anything", async () => {
     const offers = await db.query<{ user_id: string; key: string; tools: string[]; days: number; out_of: number; card_id: string | null; declined_until: string | null; kept_at: string | null }>(
       "select user_id, key, tools, days, out_of, card_id, declined_until, kept_at from rahat_skill_offers where school_id = $1",
       [SCHOOL],
@@ -160,7 +160,7 @@ dbDescribe("the demo's months, through the nightly summary", () => {
     expect(offers.rows).toEqual([
       expect.objectContaining({ user_id: userOf(RAHAT_TEACHER), key: RAHAT_ROUTINE, tools: ["mark_register", "section_attendance"], card_id: null, declined_until: null, kept_at: null }),
     ]);
-    // Done on most of her last 20 days, well over the 60% bar.
+    // Done on most of the teacher's last 20 days, well over the 60% bar.
     const [offer] = offers.rows;
     expect(offer!.days / offer!.out_of).toBeGreaterThanOrEqual(0.6);
   });
