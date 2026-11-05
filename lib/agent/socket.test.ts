@@ -340,6 +340,11 @@ describe("Rahat's socket", () => {
       const talked = setup([{ calls: [{ name: "my_skills", input: {} }] }, { text: "It has two steps." }], { skills: shelfOf([FRIDAY]) });
       await talked.run({ words: "What does my Friday absences skill do?", tools: [mySkills, absences] });
       expect(talked.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: false } });
+      // Putting the skill on a schedule: no use either; each run of the task is one.
+      const scheduleTask = { name: "schedule_task", does: "draft" as const, description: "Schedule it.", input: z.object({}), run: async () => ({ output: { proposed: true }, line: "Card waiting" }) };
+      const scheduled = setup([{ calls: [{ name: "schedule_task", input: {} }] }, { text: "It is on a card." }], { skills: shelfOf([FRIDAY]) });
+      await scheduled.run({ words: "Run my Friday absences skill every Friday at 2 pm", tools: [scheduleTask, absences] });
+      expect(scheduled.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: false } });
       // Words only, or no skill at all: no use.
       const words = setup([{ text: "For which Section?" }], { skills: shelfOf([FRIDAY]) });
       await words.run({ words: "Friday absences" });

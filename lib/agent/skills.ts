@@ -41,9 +41,18 @@ export const SKILL_TOOL_NAMES: ReadonlySet<string> = new Set([
   "skill_versions",
 ]);
 
-/** Whether a run with a skill did its job: at least one step that is not a skill tool. */
+/**
+ * The scheduled task tools (tools/scheduled.ts): putting a job on a
+ * schedule, listing the person's scheduled tasks or stopping one. "Run my
+ * Friday absences skill every Friday at 2 pm" names the skill and puts it on
+ * a schedule without doing its job, so like the skill tools it is no use of
+ * it; each later run of the task that follows the skill is.
+ */
+export const SCHEDULE_TOOL_NAMES: ReadonlySet<string> = new Set(["schedule_task", "my_scheduled_tasks", "stop_scheduled_task"]);
+
+/** Whether a run with a skill did its job: at least one step that is neither a skill tool nor a scheduled task tool. */
 export function followedSkill(using: { versionId: string } | null, tools: readonly string[]): boolean {
-  return using !== null && tools.some((t) => !SKILL_TOOL_NAMES.has(t));
+  return using !== null && tools.some((t) => !SKILL_TOOL_NAMES.has(t) && !SCHEDULE_TOOL_NAMES.has(t));
 }
 
 /** Whose a skill is: the person's own, or the school's (for all staff, once the admin approves it). */

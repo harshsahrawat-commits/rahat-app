@@ -809,9 +809,10 @@ reverse.
    school"), each with its steps, "Version 2, written on 30 October. Used 6
    times, last on 6 November" (the person's own runs of its versions that
    did its job: a run records as it ends whether it took a step other than
-   the skill tools, `rahat_runs.followed_skill`, migration
-   `20261105220000_rahat_runs_followed_skill`, so asking to change, stop or
-   read a skill is no use of it, #599), and,
+   the skill tools and the scheduled task tools, `rahat_runs.followed_skill`,
+   migration `20261105220000_rahat_runs_followed_skill`, so asking to
+   change, stop, read or schedule a skill is no use of it, while each run of
+   a scheduled task that follows it is, #599), and,
    where they may change it, Edit the steps, Older versions (each with "Use
    this version again") and Stop using it, which asks first. The admin also
    sees "Waiting for your answer", with Approve for all staff and Decline,

@@ -12,8 +12,11 @@
 -- So the run says it once, as it ends: Rahat's server sets followed_skill
 -- when a run with a skill took at least one step that is not one of the
 -- skill tools (habits_skill_tools(): keeping, reading, changing, going back
--- on, stopping or answering a skill). The stamp itself stays as it was, so
--- a chat still keeps its skill for its later questions. Like the rest of a
+-- on, stopping or answering a skill) nor one of the scheduled task tools
+-- (putting a job on a schedule, listing or stopping one: "Run my Friday
+-- absences skill every Friday" names the skill without doing its job; each
+-- run of that task does it). The stamp itself stays as it was, so a chat
+-- still keeps its skill for its later questions. Like the rest of a
 -- finished run, the flag is then kept as it was (rahat_runs_guard).
 --
 -- Existing runs are filled in from their steps, which are all still kept
@@ -26,7 +29,7 @@
 alter table public.rahat_runs add column followed_skill boolean not null default false;
 
 comment on column public.rahat_runs.followed_skill is
-  'Whether the run did its skill''s job: set by Rahat''s server as the run ends, when it has a skill version and took a step other than the skill tools (habits_skill_tools()). "Your skills" counts these as the skill''s uses (issue #599). Kept as it was once the run has ended.';
+  'Whether the run did its skill''s job: set by Rahat''s server as the run ends, when it has a skill version and took a step other than the skill tools (habits_skill_tools()) and the scheduled task tools (schedule_task, my_scheduled_tasks, stop_scheduled_task). "Your skills" counts these as the skill''s uses (issue #599). Kept as it was once the run has ended.';
 
 -- Before the guard below freezes it on finished runs.
 update public.rahat_runs r
@@ -34,7 +37,8 @@ update public.rahat_runs r
  where r.skill_version_id is not null
    and exists (
      select 1 from public.rahat_steps s
-      where s.run_id = r.id and not s.tool = any (public.habits_skill_tools())
+      where s.run_id = r.id
+        and not s.tool = any (public.habits_skill_tools() || array['schedule_task', 'my_scheduled_tasks', 'stop_scheduled_task'])
    );
 
 grant update (followed_skill) on public.rahat_runs to service_role;
