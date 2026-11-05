@@ -237,6 +237,15 @@ export const RAHAT_BAR_BACKUP_MODEL = "gpt-6.1-terra";
 export const RAHAT_BAR_BACKUP_CANDIDATES = [RAHAT_BAR_BACKUP_MODEL, "gpt-6.1-sol"] as const;
 
 /**
+ * Opus 5.5, raced at "low" as contestant 4 (the Rahat bar plan, "The race";
+ * lib/agent/race.ts): the strongest model, to show what it would add for its
+ * price. It stays out of the bar itself unless the owner picks it from the
+ * race's report (the router's table, 4 November 2026). The same id as
+ * EXAMPLE_CARD_MODEL above, with its prices in both tables.
+ */
+export const RAHAT_BAR_RACE_OPUS = "claude-opus-5-5";
+
+/**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
  * system-one.ts). "jev-latest" is TypeSafe's own alias for its newest model
  * (API reference, read through Context7 on 29 October 2026). A confidence
