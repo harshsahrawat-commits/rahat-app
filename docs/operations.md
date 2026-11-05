@@ -674,6 +674,8 @@ The hand switch is `RAHAT_BAR_BACKUP` in Vercel (Production), read when a questi
 - **`only`**: every question goes straight to the backup. Use it during a long Claude outage (status.claude.com), so nobody waits for Claude's retries first, and unset it when Claude is back.
 - **`off`**: Claude alone, as before step 24, for example if OpenAI's answers turn out wrong.
 
+Between the two, Rahat watches Claude by itself (`lib/agent/claude-health.ts`): when Claude's service fails twice in a row, every question goes straight to the backup for five minutes, then one question tries Claude again. Each running copy of the server learns this from its own questions and forgets it when it restarts, so `only` is still the switch for an outage that lasts hours.
+
 To see how often the backup answered, over the read-only connection: `select provider, model, count(*), sum(cost_usd) from rahat_runs where started_at > now() - interval '7 days' group by 1, 2;`, and `reason = 'backup'` counts the questions Claude handed over.
 
 ## Agent tools: Supermemory and Codex

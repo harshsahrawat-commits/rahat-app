@@ -29,7 +29,10 @@
  * noted only in the runs (the owner's decision of 16 October 2026). The chat
  * keeps Claude as its model, so its next question goes to Claude first again
  * (the owner's answer 1a): the backup stands in for one question, and the
- * model is still chosen once per chat.
+ * model is still chosen once per chat. When Claude's service has just failed
+ * twice in a row, questions skip it for the backup for five minutes, then
+ * one tries it again (claude-health.ts, the owner's option a), so nobody
+ * waits on Claude's retries while it is down.
  *
  * When no model answers, the person reads "Rahat is taking longer than
  * usual. Please ask again in a minute." (CANT_ANSWER); at the step stop,
@@ -83,6 +86,7 @@ import type { ShownCard } from "./cards";
 import { titleFrom } from "./chat-turns";
 import type { Adapter, Provider } from "./adapters";
 import { backupRequestKey, HANDED_TO_BACKUP, type Backup } from "./backup";
+import type { ClaudeHealth, ClaudeResult } from "./claude-health";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, STEP_STOP, type LoopStep, type RunOutcome } from "./loop";
@@ -151,6 +155,8 @@ export type SocketDeps = {
   router: Router;
   /** The backup that answers when Claude cannot (backup.ts, from the hand switch); none, Claude alone. */
   backup?: Backup | null;
+  /** Claude's health from the server's own questions (claude-health.ts): while it is failing, questions skip Claude for the backup. */
+  health?: ClaudeHealth;
   /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
   pages?: (words: string) => Promise<{ href: string; title: string } | null>;
   /** The person's skills (skills-read.ts): the ones they can use, and a version a chat already uses. Staff only. */
@@ -331,10 +337,20 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const fresh = !chat;
 
   // Who answers first: Claude, on the chat's model, unless the hand switch
-  // sends every question to the backup. The chat's model stays Claude's
-  // either way.
-  let provider: Provider = backup?.only ? "openai" : PROVIDER;
-  let runModel = backup?.only ? backup.model : model;
+  // sends every question to the backup, or Claude has just failed twice in
+  // a row (claude-health.ts: for five minutes, then one question tries it
+  // again). The chat's model stays Claude's either way.
+  const health = backup && !backup.only ? (deps.health ?? null) : null;
+  const skipClaude = backup !== null && (backup.only || (health?.skipClaude(now()) ?? false));
+  let provider: Provider = skipClaude ? "openai" : PROVIDER;
+  let runModel = skipClaude && backup ? backup.model : model;
+  // What this question taught about Claude's service, told once.
+  let untold = health !== null && !skipClaude;
+  const tell = (result: ClaudeResult) => {
+    if (!untold) return;
+    untold = false;
+    health?.report(result, now());
+  };
   const startedAt = now();
   const runStart: RunStart = {
     owner,
@@ -351,6 +367,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   };
   const started = await records.startRun(runStart);
   if (started === "duplicate") {
+    tell("unknown");
     if (fresh) await records.removeChat(chatId);
     yield { type: "refused", reason: "duplicate" };
     return;
@@ -468,6 +485,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         // A fault of Rahat's own, the step stop or the person leaving is not
         // handed over.
         const serviceFailed = outcome === "unavailable" || (outcome === "failed" && reason === "model_error");
+        // Claude answered (or reached the step stop), failed, or taught
+        // nothing (the person left, a fault of Rahat's own).
+        if (provider === PROVIDER) tell(serviceFailed && !input.signal?.aborted ? "failed" : outcome === "done" || outcome === "stopped" ? "answered" : "unknown");
         if (!canHandOver || !serviceFailed || input.signal?.aborted) break;
         const next = await records.startRun({ ...runStart, provider: "openai", model: backup.model, requestKey: backupRequestKey(input.requestKey), startedAt: now() });
         if (next === "duplicate") break;
@@ -510,6 +530,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       outcome = "cancelled";
       reason = "left";
     }
+    // A question that never reached Claude's answer (the briefing failed,
+    // or the person left mid-answer) taught nothing about its service.
+    tell("unknown");
     // What the person reads: Rahat's words; the stop line after them; or,
     // when no words came, the line that says Rahat cannot answer.
     const silent = text.trim().length === 0;

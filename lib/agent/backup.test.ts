@@ -5,6 +5,7 @@ import { anthropicAdapter } from "./adapters/anthropic";
 import { openaiAdapter } from "./adapters/openai";
 import type { Adapter, Provider } from "./adapters";
 import { backupRequestKey, barBackup, HANDED_TO_BACKUP, type Backup } from "./backup";
+import { claudeHealth, OPEN_FOR_MS, type ClaudeHealth } from "./claude-health";
 import { memoryRecords } from "./records-in-memory";
 import { ask, CANT_ANSWER, ROADBLOCK, STOPPED, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
 import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
@@ -38,7 +39,13 @@ const diary: AnyRahatTool = {
 function setup(
   claudeTurns: StandInTurn[],
   backupTurns: StandInTurn[],
-  over: { backup?: Backup | null; briefing?: () => Promise<{ cached: string; person: string }>; skills?: SocketDeps["skills"] } = {},
+  over: {
+    backup?: Backup | null;
+    briefing?: () => Promise<{ cached: string; person: string }>;
+    skills?: SocketDeps["skills"];
+    health?: ClaudeHealth;
+    now?: () => Date;
+  } = {},
 ) {
   const mem = memoryRecords();
   const claude = standInModel(claudeTurns);
@@ -59,7 +66,8 @@ function setup(
         router: standInRouter("job").router,
         backup: over.backup === undefined ? BACKUP : over.backup,
         skills: over.skills,
-        now: () => AT,
+        health: over.health,
+        now: over.now ?? (() => AT),
       },
     )) {
       events.push(e);
@@ -304,5 +312,66 @@ describe("the backup answering when Claude cannot", () => {
     expect(openai.doStreamCalls).toHaveLength(0);
     expect(mem.runs).toHaveLength(2);
     expect(mem.runs[1].end).toMatchObject({ outcome: "unavailable", reason: "model_unavailable" });
+  });
+
+  describe("with Claude's health watched", () => {
+    function watched(claudeTurns: StandInTurn[], backupTurns: StandInTurn[]) {
+      let clock = AT.getTime();
+      const health = claudeHealth();
+      const at = setup(claudeTurns, backupTurns, { health, now: () => new Date(clock) });
+      return { ...at, health, later: (ms: number) => (clock += ms) };
+    }
+
+    it("sends questions straight to the backup once Claude has failed twice in a row, then one tries Claude again", async () => {
+      const { mem, claude, openai, run, later } = watched([{ down: true }, { down: true }, { text: "Claude is back." }], [{ text: "The backup answers." }]);
+      await run();
+      await run();
+      expect(claude.doStreamCalls).toHaveLength(2);
+      // The third question skips Claude: one run, the backup's, with the question's own key.
+      const skipped = await run();
+      expect(types(skipped)).toEqual(["start", "text", "end"]);
+      expect(claude.doStreamCalls).toHaveLength(2);
+      expect(mem.runs.at(-1)).toMatchObject({ provider: "openai", model: RAHAT_BAR_BACKUP_MODEL, requestKey: "key-3" });
+      expect(mem.messages.at(-1)!.parts).toEqual([]);
+      expect(mem.chats.every((c) => c.model === RAHAT_BAR_MODEL)).toBe(true);
+      // Five minutes on, one question tries Claude, and it answers: Claude takes the questions again.
+      later(OPEN_FOR_MS);
+      expect(said(await run())).toBe("Claude is back.");
+      expect(said(await run())).toBe("Claude is back.");
+      expect(claude.doStreamCalls).toHaveLength(4);
+      expect(openai.doStreamCalls).toHaveLength(3);
+    });
+
+    it("keeps the backup on for five more minutes when the question trying Claude fails, and hands that question over", async () => {
+      const { mem, claude, run, later } = watched([{ down: true }], [{ text: "The backup answers." }]);
+      await run();
+      await run();
+      later(OPEN_FOR_MS);
+      const trying = await run();
+      expect(said(trying)).toBe("The backup answers.");
+      expect(mem.runs.slice(-2).map((r) => [r.provider, r.end?.reason])).toEqual([
+        ["anthropic", HANDED_TO_BACKUP],
+        ["openai", null],
+      ]);
+      expect(claude.doStreamCalls).toHaveLength(3);
+      later(OPEN_FOR_MS - 1);
+      await run();
+      expect(claude.doStreamCalls).toHaveLength(3);
+    });
+
+    it("counts the step stop as Claude answering, and learns nothing from a question the person left", async () => {
+      const { health, run } = watched([{ down: true }, { calls: [{ name: "read_absences", input: { section: "4-A" } }], text: "Checking." }], [{ text: "The backup answers." }]);
+      await run();
+      // Claude worked, however long the job: the failure before it no longer counts.
+      expect((await run()).at(-1)).toEqual({ type: "end", outcome: "stopped", notice: STOPPED });
+      health.report("failed", AT);
+      expect(health.skipClaude(AT)).toBe(false);
+      // A question the person left neither counts as an answer nor as a failure.
+      const leaving = new AbortController();
+      leaving.abort();
+      expect((await run({ signal: leaving.signal })).at(-1)).toMatchObject({ outcome: "cancelled" });
+      health.report("failed", AT);
+      expect(health.skipClaude(AT)).toBe(true);
+    });
   });
 });

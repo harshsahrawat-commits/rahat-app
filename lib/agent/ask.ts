@@ -16,7 +16,8 @@
  * person's skills are read under the same sign-in (skills-read.ts), so a
  * skill they name is handed to the run (socket.ts). OpenAI's backup stands
  * by when its key is set and the hand switch leaves it on (backup.ts), for
- * staff and parents alike.
+ * staff and parents alike, with one watch on Claude's health for this server
+ * (claude-health.ts), learned from every question it answers.
  *
  * awayAsker is the same for a member of staff who is away, for Rahat's clock
  * ("Let Rahat work while I'm gone", away-deps.ts): the reads go through a
@@ -42,6 +43,7 @@ import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
 import { barBackup } from "./backup";
+import { claudeHealth } from "./claude-health";
 import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { matchPage } from "./pages";
@@ -52,6 +54,13 @@ import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
+
+/**
+ * Claude's health as this server's questions show it (claude-health.ts):
+ * one watch for every question this running copy of Rahat answers, staff and
+ * parents alike, kept in memory and fresh on each start.
+ */
+const CLAUDE_HEALTH = claudeHealth();
 
 /** What a member of staff's question is asked with: who asks, the socket's reads and vendors, their tools and their client. */
 type StaffAsking = { ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; db: ServerSupabase };
@@ -103,6 +112,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
       // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
       backup: barBackup(process.env),
+      health: CLAUDE_HEALTH,
       ...(o.pages ? { pages } : {}),
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
@@ -137,6 +147,7 @@ export async function parentAsker(
       router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
       // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
       backup: barBackup(process.env),
+      health: CLAUDE_HEALTH,
     },
     tools: parentTools(parentToolContext(session.supabase, schoolId, todayInIndia())),
   };

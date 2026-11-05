@@ -922,10 +922,14 @@ reverse.
     for every place the old line was). The hand switch is
     `RAHAT_BAR_BACKUP` (unset or `on`, `off`, `only`; `docs/operations.md`,
     "The Rahat bar's backup"), and with no `OPENAI_API_KEY` Claude answers
-    alone. Still to build: Claude's health from Rahat's own questions, a
-    circuit breaker (the owner's option a, 5 November 2026: two failures in
-    a row send every question to the backup for five minutes, then one
-    question tries Claude again; 24c).
+    alone. **Claude's health is watched** from Rahat's own questions (24c;
+    `lib/agent/claude-health.ts`), a circuit breaker (the owner's option a,
+    5 November 2026): when Claude's service fails twice in a row, every
+    question goes straight to the backup for five minutes, so nobody waits
+    on Claude's retries, then one question tries Claude again, and Claude
+    takes the questions back if it answers. It is kept in each server's
+    memory and learned from its questions alone: no paid probe and no
+    vendor status page (the options not chosen).
 25. **The finish**: a walkthrough in Chrome as a teacher, the office, the
     principal, a parent and the admin on a local production build; the living
     document; the product map.
