@@ -32,7 +32,9 @@
  * offered to every member of staff too, and say plainly when the work is not
  * the person's, as the office's pages do. Then School set-up, part 1 (pull
  * request 13): the school's structure, and cards for its sessions, terms,
- * Classes and Sections (./setup.ts), for the admin. Then skills
+ * Classes and Sections (./setup.ts), and its second half: the usual Classes
+ * and several Classes' Sections at once, the school's subjects and how each
+ * Class is taught them (./setup-lists.ts), for the admin. Then skills
  * (pull request 19): the person's skills and their versions, and cards to
  * keep one, change its steps, go back to an older version, stop it, and the
  * admin's answer on one proposed for the school (./skills.ts).
@@ -47,6 +49,7 @@ import { noticeTools } from "./notices";
 import { officeTools } from "./office";
 import { registerTools } from "./register";
 import { setupTools } from "./setup";
+import { setupListTools } from "./setup-lists";
 import { skillsTools } from "./skills";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
@@ -56,7 +59,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...skillsTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...skillsTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

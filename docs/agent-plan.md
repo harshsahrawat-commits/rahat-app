@@ -537,9 +537,25 @@ reverse.
    from the card, since what pointed to it lets go, and the card says so
    (`lib/agent/changes/setup.ts` and `setup-run.ts`). A card whose change,
    current session, order or unnamed Section someone changed since it was
-   made is refused, so Approve never overwrites a newer change. Several Sections at once
-   and the usual Classes come with subjects, staff and post titles in its
-   second half. No database change.
+   made is refused, so Approve never overwrites a newer change. No database
+   change. **Its second half** (13, `lib/agent/tools/setup-lists.ts`) adds
+   `add_in_bulk`, the Classes page's shortcuts: the usual Classes, Nursery to
+   Class XII or a part of it, written the way the admin chose (asked when not
+   said), leaving alone those the school has (`addUsualClasses()`); and the
+   same Sections for several Classes with none yet in a session
+   (`addSectionsToClasses()`). `school_subjects` reads the school's subjects
+   and how a Class is taught them; `change_subject` adds, renames, removes,
+   stops offering or offers again a subject; `class_subjects` sets how a
+   Class is taught its subjects or copies one Class's onto others
+   (`app/actions/setup-subjects.ts`). Classes, Sections or subjects added are
+   taken away by Undo unless renamed or put to use since (a Section, a
+   child, a Class teacher, a Class taught it); how a Class is taught is put
+   back unless it changed or a teacher was given it since. A card that takes
+   a subject away from a Class, or stops teaching it to the whole Section,
+   ends its teachers' teaching of it there, so it has no Undo and says so
+   (`lib/agent/changes/setup-lists.ts` and `setup-lists-run.ts`). A card
+   whose list, Class's subjects or word for Class changed since it was made
+   is refused. Staff and post titles follow. No database change.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
 17. and 18. **Away mode** (migration 2): the remembered sign-in, the clock-only

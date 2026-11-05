@@ -130,18 +130,18 @@ export const SETUP_WORDS = {
 } as const;
 
 /** Refusals that are not "changed since": the admin's sign-in, or the database out of reach. */
-const REAL_TROUBLE: readonly string[] = [ADMIN_COPY.refusals.signIn, ADMIN_COPY.refusals.notAdmin, ADMIN_COPY.refusals.tryAgain];
+export const REAL_TROUBLE: readonly string[] = [ADMIN_COPY.refusals.signIn, ADMIN_COPY.refusals.notAdmin, ADMIN_COPY.refusals.tryAgain];
 
-const str = (v: unknown) => (typeof v === "string" ? v : null);
+export const str = (v: unknown) => (typeof v === "string" ? v : null);
 /** The same value, whatever order an object's keys come in. */
 const sorted = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v;
-const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+export const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
-type Result = { ok: true; id?: string } | { ok: false; error: string };
+export type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 /** An undo by the page's own remove: refused because something was put on it since, it is left as it is. */
-async function removeBack(remove: () => Promise<Result>) {
+export async function removeBack(remove: () => Promise<Result>) {
   const back = await remove();
   if (back.ok) return { ok: true as const, outcome: "undone" as const };
   if (REAL_TROUBLE.includes(back.error)) return { ok: false as const, words: back.error };
@@ -152,10 +152,10 @@ async function removeBack(remove: () => Promise<Result>) {
 const refusedBy = (r: Extract<Result, { ok: false }>) => ({ ok: false as const, reason: "refused", words: SETUP_WORDS.refused(r.error) });
 
 /** One runtime: checks the approved version, and that what it showed still stands, carries it out, and undoes it. */
-function runtime<P>(
+export function runtime<P>(
   schema: { safeParse(v: unknown): { success: true; data: P } | { success: false } },
   notValid: string,
-  carry: (p: P, ctx: ChangeContext) => Promise<{ done: Result; before: JsonObject | null; after: (id: string | undefined) => JsonObject }>,
+  carry: (p: P, ctx: ChangeContext) => Promise<{ done: Result; before: JsonObject | null; after: (id: string | undefined) => JsonObject | Promise<JsonObject> }>,
   summary: (p: P) => string,
   undo: ChangeRuntime["undo"],
   stands: (p: P, ctx: ChangeContext) => Promise<boolean> = async () => true,
@@ -167,14 +167,14 @@ function runtime<P>(
       if (!(await stands(parsed.data, ctx))) return { ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince };
       const { done, before, after } = await carry(parsed.data, ctx);
       if (!done.ok) return refusedBy(done);
-      const kept = after(done.id);
+      const kept = await after(done.id);
       return { ok: true, summary: summary(parsed.data), before, after: kept, undoWith: kept };
     },
     undo,
   };
 }
 
-const noUndo: ChangeRuntime["undo"] = async () => ({ ok: false, words: SETUP_WORDS.noRemovalUndo });
+export const noUndo: ChangeRuntime["undo"] = async () => ({ ok: false, words: SETUP_WORDS.noRemovalUndo });
 
 /** A session's school, for reading which session is current. */
 const sessionSchool = async (db: ServerSupabase, sessionId: string) =>
