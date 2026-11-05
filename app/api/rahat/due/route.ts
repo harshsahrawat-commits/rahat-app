@@ -1,0 +1,58 @@
+import { after } from "next/server";
+import { staffAsker } from "@/lib/agent/ask";
+import { barJson } from "@/lib/agent/bar-route";
+import { BAR_WORDS } from "@/lib/agent/bar-words";
+import { runDue } from "@/lib/agent/due";
+import { realDueDeps } from "@/lib/agent/due-deps";
+
+export const runtime = "nodejs";
+
+// Up to three due tasks, each a question of under a minute; a Vercel
+// Function may run 300 seconds without the Pro plan.
+export const maxDuration = 300;
+
+/**
+ * POST /api/rahat/due — run a member of staff's due scheduled tasks now that
+ * they are in Rahat (the Rahat bar, step 16b; the agent plan, decision 5,
+ * "prepare on arrival"). Body `{ school }`. The staff layout's DueRunner
+ * calls it once per visit, after the page shows (components/app/DueRunner.tsx).
+ *
+ * Who is asking is the signed-in person's staff row in that school, re-read
+ * here (staffAsker, as for a question in the bar), and everything the run
+ * reads, it reads under their own sign-in (lib/agent/due.ts). The work is
+ * also handed to after(), so it finishes even if the person closes the tab
+ * before the answer comes back. Answers `{ ok: true, ran, skipped }` once
+ * the runs end, so the page can show their answers; refused with words: no
+ * school (400), a signed-out person (401), someone not on this school's
+ * staff (403), and the school not answering (502).
+ */
+export async function POST(req: Request) {
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = await req.json();
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
+  } catch {
+    body = {};
+  }
+  const school = typeof body.school === "string" ? body.school : "";
+  if (school.length === 0 || school.length > 100) return barJson({ ok: false, error: BAR_WORDS.unreachable }, 400);
+
+  const found = await staffAsker(school);
+  if (!found.ok) {
+    if (found.refusal === "sign_in") return barJson({ ok: false, error: BAR_WORDS.signIn }, 401);
+    if (found.refusal === "not_staff") return barJson({ ok: false, error: BAR_WORDS.notYours }, 403);
+    return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
+  }
+  const work = runDue(realDueDeps(found));
+  after(work.then(
+    () => undefined,
+    () => undefined,
+  ));
+  try {
+    const { ran, skipped } = await work;
+    return barJson({ ok: true, ran, skipped }, 200);
+  } catch (error) {
+    console.error("[rahat] scheduled tasks could not be run:", error instanceof Error ? error.message : "error");
+    return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);
+  }
+}
