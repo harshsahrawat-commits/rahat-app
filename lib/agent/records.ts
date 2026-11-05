@@ -51,6 +51,10 @@ export type RunStart = {
   effort: string;
   /** The skill version handed to the run (skills.ts), when one applied. */
   skillVersionId?: string | null;
+  /** Asked by the person (the default), or a scheduled task's run, prepared when they arrived (step 16). */
+  startedBy?: "asked" | "on_arrival";
+  /** The scheduled task the run is for, when it is one's. */
+  scheduledTaskId?: string | null;
   requestKey: string;
   startedAt: Date;
 };
@@ -188,7 +192,8 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
           user_id: run.owner.userId,
           side: run.owner.side,
           chat_id: run.chatId,
-          started_by: "asked",
+          started_by: run.startedBy ?? "asked",
+          scheduled_task_id: run.scheduledTaskId ?? null,
           routed_by: run.routedBy,
           kind: run.kind,
           provider: run.provider,

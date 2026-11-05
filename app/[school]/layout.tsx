@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import AskRahat from "@/components/app/AskRahat";
+import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
 import SideMenu from "@/components/app/SideMenu";
@@ -228,6 +229,10 @@ export default async function SchoolLayout({
           is on screen (docs/habits-plan.md). Only here, after the check that
           the person is staff of this school; it draws nothing. */}
       <VisitRecorder schoolId={found.id} />
+      {/* The person's due scheduled tasks, run now that they are here
+          (step 16b, lib/agent/due.ts). It draws nothing; the route checks
+          again that the person is staff of this school. */}
+      <DueRunner school={school} />
     </div>
   );
 }

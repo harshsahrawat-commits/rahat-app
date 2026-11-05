@@ -9,13 +9,15 @@
  * settings) and the days the whole school is closed (its calendar), read
  * under the same sign-in. The tools (tools/scheduled.ts), the card's server
  * half (changes/scheduled-run.ts) and the scheduled tasks view of Your chats
- * read through here.
+ * read through here, and the home page reads the answers of the person's
+ * scheduled runs here (readTaskResults, step 16b).
  */
 
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
+import { TASK_RESULT_DAYS, type TaskResult } from "@/lib/waiting/rahat-task-items";
 import type { ScheduleRules } from "./schedule";
 import type { ServerSupabase } from "./tools/context";
 
@@ -101,4 +103,53 @@ export function closedWhy(calendars: readonly DatedCalendar[], date: string): st
   if (answer.why === "saturday_off") return `a Saturday off (Saturday ${answer.saturday} of the month)`;
   if (answer.why === "day") return answer.day.name;
   return null;
+}
+
+/** The most task answers the home page reads: three runs a visit, and a few visits a day, for a week. */
+const TASK_RESULTS_MAX = 50;
+
+/**
+ * The answers of the person's scheduled runs at the school that ended in the
+ * last 7 days, the newest first, for "For your information"
+ * (lib/waiting/rahat-task-items.ts): only their own runs (rahat_runs_own),
+ * read under their sign-in. Left out: a run whose chat has gone (nothing to
+ * open), and one that proposed a card, which waits in "Waiting for you"
+ * instead. A failed read throws.
+ */
+export async function readTaskResults(db: ServerSupabase, schoolId: string, now: Date = new Date()): Promise<TaskResult[]> {
+  const since = new Date(now.getTime() - TASK_RESULT_DAYS * 86_400_000).toISOString();
+  const runs = (
+    readData(
+      await db
+        .from("rahat_runs")
+        .select("id, chat_id, ended_at")
+        .eq("school_id", schoolId)
+        .eq("side", "staff")
+        .in("started_by", ["on_arrival", "while_away"])
+        .not("scheduled_task_id", "is", null)
+        .not("chat_id", "is", null)
+        .gte("ended_at", since)
+        .order("ended_at", { ascending: false })
+        .limit(TASK_RESULTS_MAX),
+    ) ?? []
+  ).filter((r): r is { id: string; chat_id: string; ended_at: string } => r.chat_id !== null && r.ended_at !== null);
+  if (runs.length === 0) return [];
+  const runIds = runs.map((r) => r.id);
+  const [cards, messages, chats] = await Promise.all([
+    db.from("rahat_cards").select("run_id").in("run_id", runIds),
+    db.from("rahat_messages").select("run_id, n, body").in("run_id", runIds).eq("author", "rahat"),
+    db.from("rahat_chats").select("id, title").in("id", [...new Set(runs.map((r) => r.chat_id))]),
+  ]);
+  const carded = new Set((readData(cards) ?? []).map((c) => c.run_id));
+  const titles = new Map((readData(chats) ?? []).map((c) => [c.id, c.title] as const));
+  // Rahat's last message of each run: the answer, after any it wrote before a card or a page.
+  const answers = new Map<string, { n: number; body: string }>();
+  for (const m of readData(messages) ?? []) {
+    if (m.run_id === null) continue;
+    const kept = answers.get(m.run_id);
+    if (!kept || m.n > kept.n) answers.set(m.run_id, { n: m.n, body: m.body });
+  }
+  return runs
+    .filter((r) => !carded.has(r.id) && titles.has(r.chat_id))
+    .map((r) => ({ runId: r.id, chatId: r.chat_id, title: titles.get(r.chat_id)!, answer: answers.get(r.id)?.body ?? "", endedAt: r.ended_at }));
 }

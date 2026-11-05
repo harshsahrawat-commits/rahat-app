@@ -41,11 +41,12 @@ import { readOpenOffers } from "./skill-offers-read";
 import { readShelf, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
+import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
 
 export async function staffAsker(
   slug: string,
-): Promise<{ ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[] } | { ok: false; refusal: StaffRefusal }> {
+): Promise<{ ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; db: ServerSupabase } | { ok: false; refusal: StaffRefusal }> {
   const found = await staffForAction(slug);
   if (!found.ok) return found;
   const { actor } = found;
@@ -77,6 +78,8 @@ export async function staffAsker(
       },
     },
     tools: staffTools(ctx),
+    // The person's own sign-in, for what a caller reads beside the question (a scheduled task's run, due.ts).
+    db: actor.supabase,
   };
 }
 

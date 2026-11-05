@@ -3,7 +3,9 @@
  * on the home page, and in the bell's list under what is waiting
  * (lib/waiting/information.ts; the owner, 26 and 27 October 2026). It says
  * what it is and the second line when there is one, with a "New" tag when it
- * arrived since the person's previous visit, the way to see more, and Clear.
+ * arrived since the person's previous visit and a "From Rahat" tag when it is
+ * Rahat's own work (a scheduled task's answer, step 16b), the way to see
+ * more, and Clear.
  * It is quieter than a waiting item: no date in wine, no filled button,
  * because it asks nothing of the person (docs/product-look.md).
  *
@@ -16,6 +18,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { INFO_COPY, keepHyphenatedWhole, type InfoItem } from "@/lib/waiting/information";
+import { BELL_COPY } from "@/lib/waiting/items";
 
 /** A line whose hyphenated words never break at the hyphen: "mid-session", "4-A". */
 function Line({ text }: { text: string }) {
@@ -38,6 +41,15 @@ function NewTag() {
   );
 }
 
+/** The "From Rahat" tag, drawn as "Waiting for you" draws it (./WaitingCard.tsx). */
+function FromRahatTag() {
+  return (
+    <span className="inline-flex items-center rounded-[6px] border border-primary px-2 text-[15px] font-semibold leading-[1.5] text-primary">
+      {BELL_COPY.fromRahat}
+    </span>
+  );
+}
+
 /** The card on the home page: what, the second line, its link and Clear. */
 export default function InformationCard({ item, isNew, clear }: { item: InfoItem; isNew: boolean; clear: React.ReactNode }) {
   return (
@@ -45,6 +57,7 @@ export default function InformationCard({ item, isNew, clear }: { item: InfoItem
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {isNew ? <NewTag /> : null}
+          {item.fromRahat ? <FromRahatTag /> : null}
           <span className="font-medium text-text text-[18px] leading-[1.4]">
             <Line text={item.what} />
           </span>
@@ -90,6 +103,7 @@ export function InformationRow({
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {isNew ? <NewTag /> : null}
+          {item.fromRahat ? <FromRahatTag /> : null}
           <span className="font-medium text-text text-[16px] leading-[1.4]">
             <Line text={item.what} />
           </span>

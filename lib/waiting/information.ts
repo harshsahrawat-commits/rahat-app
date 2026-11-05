@@ -38,6 +38,8 @@ export type InfoItem = {
   href: string;
   /** The link's words: "Open the record". */
   action: string;
+  /** Rahat's own work for the person, such as a scheduled task's answer: tagged "From Rahat" (./rahat-task-items.ts). */
+  fromRahat?: boolean;
 };
 
 /** Whether the item carries a "New" tag: it arrived after the person's previous visit ended, or there is none yet. */

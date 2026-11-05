@@ -44,6 +44,11 @@
  * to keep it as a skill once it has done it (skill-offers.ts); never in a
  * chat that already follows a skill.
  *
+ * A scheduled task's run (step 16, due.ts) comes through here too, with the
+ * task's words as the question: a new chat named after the task, the run
+ * marked as prepared on the person's arrival and tied to its task, and
+ * everything else as for a question they typed.
+ *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
  */
@@ -93,6 +98,8 @@ export type AskInput = {
   requestKey: string;
   tools?: readonly AnyRahatTool[];
   signal?: AbortSignal;
+  /** A scheduled task's run, prepared on the person's arrival (due.ts): its chat is named after the task. */
+  scheduled?: { taskId: string; title: string } | null;
 };
 
 export type SocketEvent =
@@ -236,7 +243,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
   const kind = await deps.router.read(words, earlier).catch(() => null);
   const pickKind: RouteKind | null = named && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
-  if (kind === "go" && !named && deps.pages) {
+  // A scheduled task's run is never a move to a page: nobody is there to be
+  // moved, so its words are answered like any other question.
+  if (kind === "go" && !named && !input.scheduled && deps.pages) {
     const page = await deps.pages(words).catch(() => null);
     if (page) {
       yield { type: "go", href: page.href, title: page.title };
@@ -267,7 +276,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     chatId = chat.id;
     if (!chat.model) await records.setChatModel(chatId, model);
   } else {
-    chatId = await records.startChat(owner, { title: titleFrom(words), model, place: input.place ?? null, at: now() });
+    chatId = await records.startChat(owner, { title: input.scheduled ? titleFrom(input.scheduled.title) : titleFrom(words), model, place: input.place ?? null, at: now() });
   }
   const fresh = !chat;
 
@@ -281,6 +290,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     model,
     effort,
     skillVersionId: using?.versionId ?? null,
+    ...(input.scheduled ? { startedBy: "on_arrival" as const, scheduledTaskId: input.scheduled.taskId } : {}),
     requestKey: input.requestKey,
     startedAt,
   });
