@@ -105,6 +105,12 @@ jobs:
         run: npm test
 
       - name: Build
+        # next build type-checks the whole project again in a worker, which
+        # now needs about 2 GB: on 5 November 2026 it ran out of Node 22's
+        # default heap on #611 twice, and a 2 GB heap fails on main too (#613).
+        # 4 GB leaves room on the runner.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
 
   rls-integration:

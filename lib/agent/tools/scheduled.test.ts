@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CARD_WAITING } from "../cards";
 import { inIndia } from "../schedule";
+import { SCHEDULE_TOOL_NAMES } from "../skills";
 import type { FoundTask } from "../scheduled-read";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { scheduledTools, type ScheduledReads } from "./scheduled";
@@ -172,5 +173,11 @@ describe("stopping a scheduled task", () => {
     });
     const none = await tool(scheduledTools(ctx, reads()), "stop_scheduled_task").run({ title: "Monday absences" }, undefined);
     expect(none).toEqual({ output: { notFound: 'No running scheduled task called "Monday absences".', tasks: ["Friday marks"] }, line: "No such task" });
+  });
+});
+
+describe("the scheduled task tools' names", () => {
+  it("are the ones a run that only schedules a skill takes, which is no use of the skill (#599)", () => {
+    expect([...SCHEDULE_TOOL_NAMES].sort()).toEqual(scheduledTools(ctx, reads()).map((t) => t.name).sort());
   });
 });

@@ -71,7 +71,7 @@ import { runLoop, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
 import { firstPick, laterPick, type RouteKind, type Router } from "./router";
 import { offersNote, todaysOffers, type SkillOffer } from "./skill-offers";
-import { namedSkill, skillsNote, type ShelfSkill } from "./skills";
+import { followedSkill, namedSkill, skillsNote, type ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
 import { ownPath, type PageLink } from "./tools/shape";
 
@@ -337,8 +337,12 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // Buttons the reads made, each page once, shown under the answer.
   const links: PageLink[] = [];
   let shownLinks: PageLink[] = [];
+  // The tools of the steps on record, as each is kept: a run the person
+  // leaves mid-answer ends before the loop's last event hands back its steps.
+  const tookTools: string[] = [];
   const keepStep = async (step: LoopStep) => {
     await records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() });
+    tookTools.push(step.tool);
     for (const l of step.links ?? []) {
       if (links.length < MAX_LINKS && ownPath(l.href) && l.title.trim().length > 0 && !links.some((x) => x.href === l.href)) links.push({ href: l.href, title: l.title.trim().slice(0, 80) });
     }
@@ -427,7 +431,19 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     ];
     const endedAt = now();
     await records.addMessage(owner, { chatId, runId, author: "rahat", body: body.slice(0, 20000), parts, at: endedAt });
-    await records.endRun(runId, { outcome, reason, stepCount: steps.length, usage, costUsd: costUsd(model, usage), firstTextAt, endedAt });
+    await records.endRun(runId, {
+      outcome,
+      reason,
+      stepCount: steps.length,
+      usage,
+      costUsd: costUsd(model, usage),
+      firstTextAt,
+      endedAt,
+      // Counted as a use of its skill only when it did the skill's job, not
+      // when it only talked about the skill (#599), from the steps on record
+      // as the backfill reads them, also when the person left mid-answer.
+      followedSkill: followedSkill(using, tookTools),
+    });
     await records.touchChat(chatId, endedAt);
   }
   while (cards.length > 0) yield { type: "card", card: cards.shift()! };

@@ -67,6 +67,8 @@ export type RunEnd = {
   costUsd: number;
   firstTextAt: Date | null;
   endedAt: Date;
+  /** It had a skill and did its job: a step other than the skill tools (skills.ts, followedSkill). */
+  followedSkill: boolean;
 };
 
 export type StepRecord = {
@@ -280,6 +282,7 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
           reason: end.reason,
           first_text_at: end.firstTextAt?.toISOString() ?? null,
           ended_at: end.endedAt.toISOString(),
+          followed_skill: end.followedSkill,
         })
         .eq("id", runId);
       if (done.error) fail("end run", done.error);

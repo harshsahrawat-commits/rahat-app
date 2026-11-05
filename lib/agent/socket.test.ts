@@ -330,6 +330,48 @@ describe("Rahat's socket", () => {
       expect(String(model.doStreamCalls[1].prompt[1].content)).not.toContain("This chat uses");
     });
 
+    it("records a run as following its skill only when it did the skill's job, not when it only talked about the skill", async () => {
+      const mySkills = { name: "my_skills", does: "read" as const, description: "The person's skills.", input: z.object({}), run: async () => ({ output: { skills: ["Friday absences"] }, line: "1 skill" }) };
+      // A step of the skill's own job: a use.
+      const used = setup([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav was absent." }], { skills: shelfOf([FRIDAY]) });
+      await used.run({ words: "Friday absences" });
+      expect(used.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: true } });
+      // Only the skill tools (changing it, reading it): stamped, so the chat keeps its skill, but no use.
+      const talked = setup([{ calls: [{ name: "my_skills", input: {} }] }, { text: "It has two steps." }], { skills: shelfOf([FRIDAY]) });
+      await talked.run({ words: "What does my Friday absences skill do?", tools: [mySkills, absences] });
+      expect(talked.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: false } });
+      // Putting the skill on a schedule: no use either; each run of the task is one.
+      const scheduleTask = { name: "schedule_task", does: "draft" as const, description: "Schedule it.", input: z.object({}), run: async () => ({ output: { proposed: true }, line: "Card waiting" }) };
+      const scheduled = setup([{ calls: [{ name: "schedule_task", input: {} }] }, { text: "It is on a card." }], { skills: shelfOf([FRIDAY]) });
+      await scheduled.run({ words: "Run my Friday absences skill every Friday at 2 pm", tools: [scheduleTask, absences] });
+      expect(scheduled.mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { followedSkill: false } });
+      // Words only, or no skill at all: no use.
+      const words = setup([{ text: "For which Section?" }], { skills: shelfOf([FRIDAY]) });
+      await words.run({ words: "Friday absences" });
+      expect(words.mem.runs[0].end).toMatchObject({ followedSkill: false });
+      const none = setup([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav." }], { skills: shelfOf([FRIDAY]) });
+      await none.run();
+      expect(none.mem.runs[0]).toMatchObject({ skillVersionId: null, end: { followedSkill: false } });
+    });
+
+    it("counts a use whose job had begun when the person left mid-answer", async () => {
+      const mem = memoryRecords();
+      const answer = ask(
+        { asker: ASKER, words: "Friday absences", requestKey: "leaving-skill", tools: [absences] },
+        {
+          records: mem.records,
+          briefing: async () => ({ cached: "R", person: "P" }),
+          adapterFor: () => ({ ...anthropicAdapter, model: () => standInModel([{ calls: [{ name: "read_absences", input: { section: "4-A" } }] }, { text: "Aarav was absent on Monday and Tuesday, and" }]) }),
+          router: standInRouter("job").router,
+          skills: shelfOf([FRIDAY]),
+          now: () => AT,
+        },
+      );
+      for (let e = await answer.next(); !e.done && e.value.type !== "text"; e = await answer.next());
+      await answer.return(undefined);
+      expect(mem.runs[0]).toMatchObject({ skillVersionId: "version-friday-2", end: { outcome: "cancelled", followedSkill: true } });
+    });
+
     it("hands a scheduled task's run the version of its skill in use now, as a job, whatever its words name", async () => {
       const newer = { ...FRIDAY, versionId: "version-friday-3", n: 3, steps: "List who in 4-A was absent this week\nDraft a note to each family" };
       const inUse: string[] = [];
