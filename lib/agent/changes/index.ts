@@ -15,6 +15,7 @@ import { acceptChange, moveChange, signInChange, testResultChange } from "./offi
 import { parentDiaryChange } from "./parent-diary";
 import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
+import { SETUP_LIST_CHANGES } from "./setup-lists";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -35,6 +36,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   endOfferChange,
   answerChange,
   ...SETUP_CHANGES,
+  ...SETUP_LIST_CHANGES,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));
