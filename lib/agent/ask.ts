@@ -36,6 +36,7 @@
  */
 
 import { readMenuReach } from "@/app/[school]/menu-reach";
+import { opensPage } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { isAdminRole } from "@/lib/roles";
@@ -100,7 +101,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
       ctx.sections(),
       readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
     ]);
-    return matchPage(question, { school: actor.slug, sections, reach });
+    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionId) => opensPage(actor, screen, sectionId) });
   };
   return {
     ok: true,
