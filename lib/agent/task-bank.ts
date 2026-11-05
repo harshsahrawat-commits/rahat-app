@@ -799,4 +799,42 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+
+  // ── School set-up, part 2: Class teachers and responsibilities ──────────
+  {
+    id: "duty-1",
+    who: "admin",
+    lang: "en",
+    words: "Who is Class teacher of each Section this session?",
+    reads: ["school_responsibilities"],
+    card: null,
+    says: ["Tarun", "Sunita"],
+  },
+  {
+    id: "duty-2",
+    who: "admin",
+    lang: "en",
+    words: "Sunita takes over 4-A as Class teacher from next Monday",
+    reads: [],
+    card: { tool: "hand_over_class_teacher", holds: { person: "Sunita Teacher Test", label: "4-A", fromPerson: "Tarun Teacher Test" } },
+    says: [],
+  },
+  {
+    id: "duty-3",
+    who: "admin",
+    lang: "hinglish",
+    words: "Tarun ko Mathematics ka head of department bana do",
+    reads: [],
+    card: { tool: "give_responsibility", holds: { code: "head_of_department", subject: "Mathematics", person: "Tarun Teacher Test" } },
+    says: [],
+  },
+  {
+    id: "duty-4",
+    who: "admin",
+    lang: "en",
+    words: "Add Sports in-charge to our responsibilities",
+    reads: [],
+    card: { tool: "add_responsibility_kind", holds: { label: "Sports in-charge" } },
+    says: [],
+  },
 ];

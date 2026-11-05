@@ -579,7 +579,31 @@ reverse.
    reopen one, or take back a teacher's days on a group. A card to close a
    group whose teachers changed since it was made is refused
    (`lib/agent/changes/setup-teaching.ts` and `setup-teaching-run.ts`). No
-   database change. Class teachers and responsibilities, kinds of account,
+   database change. **Class teachers and the school's other
+   responsibilities** (14, `lib/agent/tools/setup-responsibilities.ts`)
+   follow, as the Staff page keeps them. `school_responsibilities` reads each
+   Section's Class teacher now, who holds each of the school's other
+   responsibilities now and where it applies, and the school's list of them
+   with those it stopped using; or one Section's Class teacher, or what one
+   person holds now and held earlier. `change_class_teacher` proposes a
+   Section's Class teacher from a day (a Section with one is handed over, the
+   one it has ending the day before, as the page's Replace does) or the end
+   of their time on their last day; `change_responsibility` gives one of the
+   school's responsibilities with where it applies (a Section, a Class, a
+   subject, or for in charge of a part of the school its Classes) or ends
+   one; `change_responsibility_list` adds one to the list, removes one nobody
+   has held, stops using one or uses it again (Rahat's usual ones are
+   stopped, never removed). Each goes through the page's own action
+   (`app/actions/setup-responsibilities.ts`), for someone who can sign in and
+   has not left. Holding a responsibility counts from its first day and is
+   kept with its dates, so giving, handing over and ending have no Undo and
+   say so; a responsibility added to the list is removed again by Undo
+   unless someone was given it since, and one stopped or used again is put
+   back unless it changed since. A hand-over whose Section changed Class
+   teacher since the card was made is refused, as is a stop or a use again
+   whose responsibility changed since
+   (`lib/agent/changes/setup-responsibilities.ts` and
+   `setup-responsibilities-run.ts`). No database change. Kinds of account,
    abilities, settings, the calendar and the welcome guide follow.
 16. **Scheduled tasks** on the clock, inside quiet hours and the calendar's
    holidays.
