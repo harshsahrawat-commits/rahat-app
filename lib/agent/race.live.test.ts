@@ -92,8 +92,12 @@ const SEATS: Record<BankWho, string> = {
   parent: "parent@dev-school.test",
 };
 
-/** A sign-in older than this is renewed before its next question; Auth's own lasts an hour. */
-const SIGN_IN_FOR_MS = 30 * 60_000;
+/**
+ * A sign-in older than this is renewed before its next question. Auth's access token lasts
+ * 15 minutes (jwt_expiry = 900 in supabase/config.toml) and the race's client never refreshes
+ * it, so a question begun on an 8-minute-old sign-in still has 7 minutes to finish.
+ */
+const SIGN_IN_FOR_MS = 8 * 60_000;
 
 const say = (what: string) => console.log(`[race ${new Date().toISOString().slice(11, 19)}] ${what}`);
 
@@ -132,18 +136,27 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     // Imported here, after the keys are loaded, since the socket's vendors read them.
     const { awayAsker, parentAsker } = await import("./ask");
 
-    const signedIn = new Map<BankWho, { db: SupabaseClient<Database>; at: number }>();
-    async function personFor(who: BankWho): Promise<SupabaseClient<Database>> {
+    // Each new sign-in code cancels the one before it, so lanes that ask for the same person
+    // at once must share one sign-in: the map holds it from the moment it starts.
+    const signedIn = new Map<BankWho, { db: Promise<SupabaseClient<Database>>; at: number }>();
+    function personFor(who: BankWho): Promise<SupabaseClient<Database>> {
       const had = signedIn.get(who);
       if (had && Date.now() - had.at < SIGN_IN_FOR_MS) return had.db;
-      const email = SEATS[who];
+      const db = signIn(SEATS[who]);
+      signedIn.set(who, { db, at: Date.now() });
+      // A failed sign-in is forgotten, so the person's next question tries again.
+      db.catch(() => {
+        if (signedIn.get(who)?.db === db) signedIn.delete(who);
+      });
+      return db;
+    }
+    async function signIn(email: string): Promise<SupabaseClient<Database>> {
       const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
       const code = link.data?.properties?.email_otp;
       if (link.error || !code) throw new Error(`could not get a sign-in code for ${email}: ${link.error?.message ?? "none came back"}`);
       const db = createClient<Database>(url.origin, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error } = await db.auth.verifyOtp({ email, token: code, type: "email" });
       if (error) throw new Error(`${email} could not sign in: ${error.message}`);
-      signedIn.set(who, { db, at: Date.now() });
       return db;
     }
 
