@@ -99,7 +99,6 @@ function Panel({
   input,
   chatsHref,
   onSend,
-  onNewChat,
   onClose,
 }: {
   turns: Turn[];
@@ -111,7 +110,6 @@ function Panel({
   input: RefObject<HTMLInputElement | null>;
   chatsHref: string;
   onSend: () => void;
-  onNewChat: (words: string) => void;
   onClose: () => void;
 }) {
   const ids = useId();
@@ -129,7 +127,7 @@ function Panel({
         </button>
       </div>
 
-      <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={onNewChat} className="flex-1 px-5 py-5">
+      <ChatLog turns={turns} busy={busy} slow={slow} className="flex-1 px-5 py-5">
         {note ? <p>{note}</p> : null}
       </ChatLog>
 
@@ -323,9 +321,8 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
     return () => controller.abort();
   }, [where, onChatsPage, ask.endpoint, chatId, setChat, setTurns, forget, showPanel]);
 
-  async function send(words: string, { newChat = false } = {}) {
-    if (newChat) setNote(null);
-    const ended = await chat.send(words, ask.body, { newChat });
+  async function send(words: string) {
+    const ended = await chat.send(words, ask.body);
     if (!ended) return;
     if (panelOpen.current) panelInput.current?.focus();
     else barInput.current?.select();
@@ -404,7 +401,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
 
           {answer && !panel ? (
             <div aria-live="polite" aria-busy={busy} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5 pt-4 text-[18px] leading-[1.55]">
-              <AnswerView turn={answer} working={waiting && slow} onNewChat={busy ? null : () => void send(answer.words, { newChat: true })} onStay={closeBar} />
+              <AnswerView turn={answer} working={waiting && slow} onStay={closeBar} />
               {inChat && !busy ? (
                 <div className="flex justify-end">
                   <button
@@ -438,7 +435,6 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
             setReply("");
             void send(words);
           }}
-          onNewChat={(words) => void send(words, { newChat: true })}
           onClose={closePanel}
         />
       ) : null}
