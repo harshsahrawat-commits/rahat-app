@@ -125,10 +125,9 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     const left = contestants.map((c) => ({ c, tasks: tasks.filter((t) => !done.has(`${c.id}|${t.id}`)) })).filter((l) => l.tasks.length > 0);
     say(`${tasks.length} questions, ${contestants.length} contestants; ${left.reduce((n, l) => n + l.tasks.length, 0)} answers still to get, ${kept.length} kept from before (US$${spent.toFixed(4)})`);
 
+    // The secret key only hands out sign-in codes: it has no grant on the school's tables
+    // (auto_expose_new_tables is off), so every read goes through a signed-in person.
     const admin = createClient<Database>(url.origin, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-    const school = await admin.from("schools").select("id").eq("slug", SCHOOL).maybeSingle();
-    if (school.error || !school.data) throw new Error(`there is no school at /${SCHOOL}: run supabase db reset`);
-    const schoolId = school.data.id;
 
     // Imported here, after the keys are loaded, since the socket's vendors read them.
     const { awayAsker, parentAsker } = await import("./ask");
@@ -147,6 +146,12 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       signedIn.set(who, { db, at: Date.now() });
       return db;
     }
+
+    // The principal sees the whole school, so their read finds its id.
+    const school = await (await personFor("principal")).from("schools").select("id").eq("slug", SCHOOL).maybeSingle();
+    if (school.error) throw new Error(`${SEATS.principal} could not read /${SCHOOL}: ${school.error.message}`);
+    if (!school.data) throw new Error(`there is no school at /${SCHOOL}: run supabase db reset`);
+    const schoolId = school.data.id;
 
     /** The person's own seat; with RACE_STAND_IN, every model and JEV a stand-in. */
     function asSeat(found: RaceSeat): RaceSeat {
