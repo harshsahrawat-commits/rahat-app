@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-07 at 56c8270
+verified: 2026-11-07 at d5a9799
 ---
 # Choosing how Rahat uses AI
 

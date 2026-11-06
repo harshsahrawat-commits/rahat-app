@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-07 at 56c8270
+verified: 2026-11-07 at d5a9799
 ---
 # Capability 3: people reach each other through Rahat
 
