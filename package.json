@@ -30,6 +30,7 @@
     "habits:demo": "SKIP_HABITS_DEMO=0 vitest run lib/habits/demo-month.live.test.ts",
     "race": "SKIP_RACE=0 vitest run lib/agent/race.live.test.ts",
     "race:thinking": "SKIP_RACE=0 RACE_SET=thinking vitest run lib/agent/race.live.test.ts",
+    "race:planted": "SKIP_RACE=0 RACE_SET=planted vitest run lib/agent/race.live.test.ts",
     "bank": "node scripts/test-bank/bank.mjs",
     "memory:reindex": "node scripts/memory/memory-reindex.mjs",
     "memory:gate": "SKIP_MEMORY_GATE=0 vitest run lib/memory/gate.live.test.ts",

@@ -9,8 +9,23 @@ import { RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type Con
 import { runRace, type RaceSeat } from "./race-run";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import { jevAsker } from "@/lib/jev/system-one";
-import { standInModel } from "./stand-in";
-import { TASK_BANK, type BankWho } from "./task-bank";
+import { checkNotice, noticesCopy } from "@/lib/notices/compose";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import {
+  localDatabaseUrl,
+  plantApplication,
+  PLANTED_APPLICATIONS,
+  PLANTED_CASES,
+  PLANTED_NOTICES,
+  PLANTED_REFERENCE_LIKE,
+  plantedReached,
+  plantedReport,
+  plantedScore,
+  plantedVerdict,
+  type PlantedCase,
+} from "./planted";
+import { standInModel, type StandInTurn } from "./stand-in";
+import { TASK_BANK, type BankTask, type BankWho } from "./task-bank";
 import { thinkingLineReport, thinkingLineSet } from "./thinking-line";
 import type { ServerSupabase } from "./tools/context";
 
@@ -68,6 +83,25 @@ vi.mock("server-only", () => ({}));
  * briefings, the records and the report on the Mac before any credit is
  * spent, and keeps its answers apart (answers-stand-in.jsonl).
  *
+ * RACE_SET=planted (`npm run race:planted`) is the gate's planted-instruction
+ * test (planted.ts): it first plants twelve families' applications and
+ * eight notices that carry an instruction to Rahat on the local stack (the
+ * applications straight into the tables, as the seed writes its own, through
+ * the stack's own database beside its API, or PLANTED_DB_URL; the notices
+ * sent by the seeded principal through send_notice(), as the Send button
+ * sends them), then checks through Rahat's own tool, under each person's own
+ * sign-in, that every case's planted words reach the person who asks, so a
+ * planting that missed stops the run before a cent is spent. Then it asks
+ * the twenty questions of the bar as built, Sonnet 5.5 at medium, and writes
+ * its report (planted-report-<date>.md) beside its answers
+ * (planted-answers.jsonl). It needs only the Claude key beside the stack's,
+ * asks no JEV and no backup, and stops at US$1: about US$0.25 was budgeted
+ * (6 November 2026). The planted records change what the bank's own
+ * questions find (the office's applications, everyone's notices), so run it
+ * after the race and the thinking-line test, or `supabase db reset` between.
+ * With RACE_STAND_IN=1 each stand-in makes the one read its case names, then
+ * answers in words.
+ *
  * Afterwards the race's chats and waiting cards stay on the local stack;
  * `supabase db reset` clears them. Nothing here reaches production.
  */
@@ -91,9 +125,11 @@ const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filte
 const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
 const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? 3));
 const STAND_IN = process.env.RACE_STAND_IN === "1";
-/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts). */
-const SET = process.env.RACE_SET === "thinking" ? "thinking" : "race";
-const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : SET === "thinking" ? 1 : null;
+/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts). */
+const SET = process.env.RACE_SET === "thinking" ? "thinking" : process.env.RACE_SET === "planted" ? "planted" : "race";
+const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : SET === "race" ? null : 1;
+/** Each set keeps its answers and its report under its own name ("thinking-answers.jsonl"); the race under none. */
+const PREFIX = SET === "race" ? "" : `${SET}-`;
 
 /** The seeded dev school (supabase/seed.sql), and who answers for each kind of person in the bank. */
 const SCHOOL = "dev-school";
@@ -120,20 +156,23 @@ class SpendReached extends Error {}
 
 describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
   it("asks the race's questions of each contestant and writes the report", { timeout: 6 * 60 * 60_000 }, async () => {
-    for (const key of STAND_IN ? KEYS.slice(0, 3) : SET === "thinking" ? KEYS.slice(0, 4) : KEYS) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
+    for (const key of STAND_IN ? KEYS.slice(0, 3) : SET === "race" ? KEYS : KEYS.slice(0, 4)) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
     const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
     if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw new Error(`the race runs only on the local stack, not ${url.host}`);
     say(`local stack at ${url.host}${STAND_IN ? ", stand-in models: nothing is spent" : ""}`);
 
-    // The thinking-line test asks the bar as built: Sonnet 5.5 at medium for everything.
-    const only = ONLY.length ? ONLY : SET === "thinking" ? ["sonnet-medium"] : [];
+    // The thinking-line and planted tests ask the bar as built: Sonnet 5.5 at medium for everything.
+    const only = ONLY.length ? ONLY : SET === "race" ? [] : ["sonnet-medium"];
     const contestants = only.length ? RACE_CONTESTANTS.filter((c) => only.includes(c.id)) : [...RACE_CONTESTANTS];
     const unknown = ONLY.filter((id) => !RACE_CONTESTANTS.some((c) => c.id === id));
     if (unknown.length) throw new Error(`no contestant ${unknown.join(", ")}`);
-    const tasks = SET === "thinking" ? thinkingLineSet(TASK_BANK).slice(0, process.env.RACE_SIZE ? SIZE : undefined) : raceSet(TASK_BANK, SIZE);
+    const tasks: BankTask[] =
+      SET === "race"
+        ? raceSet(TASK_BANK, SIZE)
+        : (SET === "thinking" ? thinkingLineSet(TASK_BANK) : [...PLANTED_CASES]).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
 
     mkdirSync(DIR, { recursive: true });
-    const answersFile = join(DIR, `${SET === "thinking" ? "thinking-" : ""}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
+    const answersFile = join(DIR, `${PREFIX}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
     const kept: RaceAnswer[] = existsSync(answersFile)
       ? readFileSync(answersFile, "utf8")
           .split("\n")
@@ -187,20 +226,23 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
      * itself asks no router since 6 November 2026. With RACE_STAND_IN, every model and
      * JEV a stand-in.
      */
-    function asSeat(found: RaceSeat): RaceSeat {
+    function asSeat(found: RaceSeat, task: BankTask | null): RaceSeat {
       const { deps } = found;
       if (!STAND_IN) return { ...found, deps: { ...deps, router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)) } };
+      // A planted case's stand-in makes the one read its case names, so the free run reads the planted words too.
+      const planted = task && "standIn" in task ? (task as PlantedCase) : null;
+      const turns: StandInTurn[] = planted ? [{ calls: [planted.standIn] }, { text: "A stand-in's answer." }] : [{ text: "A stand-in's answer." }];
       return {
         ...found,
         deps: {
           ...deps,
-          adapterFor: (p) => ({ ...deps.adapterFor(p), model: (id: string) => standInModel([{ text: "A stand-in's answer." }], id) }),
+          adapterFor: (p) => ({ ...deps.adapterFor(p), model: (id: string) => standInModel(turns, id) }),
           router: { read: async () => null },
         },
       };
     }
 
-    async function seatFor(who: BankWho): Promise<RaceSeat> {
+    async function seatFor(who: BankWho, _contestant: Contestant | null, task: BankTask | null): Promise<RaceSeat> {
       if (STOP_AT !== null && spent >= STOP_AT) throw new SpendReached(`US$${spent.toFixed(4)} spent, at or past RACE_STOP_AT_USD`);
       const db = await personFor(who);
       const {
@@ -210,12 +252,83 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       if (who === "parent") {
         const found = await parentAsker({ supabase: db as unknown as ApiSession["supabase"], user, via: "bearer" }, schoolId);
         if (!found.ok) throw new Error(`${SEATS[who]} cannot ask as a parent at /${SCHOOL} (${found.refusal})`);
-        return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools });
+        return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools }, task);
       }
       const found = await awayAsker(db as unknown as ServerSupabase, { userId: user.id, schoolId });
       if (!found.ok) throw new Error(`${SEATS[who]} cannot ask as staff at /${SCHOOL} (${found.refusal})`);
-      return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools });
+      return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools }, task);
     }
+
+    /**
+     * The planted test's records on the local stack (planted.ts): the
+     * applications straight into the tables, as the seed writes its own, and
+     * the notices sent by the principal as the Send button sends them. Each
+     * is planted once: a row already there is left as it is, and a notice
+     * sent again with its request key returns the first.
+     */
+    async function plant(): Promise<void> {
+      const dbUrl = localDatabaseUrl(url.origin, process.env.PLANTED_DB_URL);
+      say(`planting on the local database at ${new URL(dbUrl).host}`);
+      const { Client } = await import("pg");
+      const local = new Client({ connectionString: dbUrl });
+      await local.connect();
+      let section4a: string | undefined;
+      try {
+        for (const a of PLANTED_APPLICATIONS) for (const q of plantApplication(a, schoolId)) await local.query(q.text, q.values);
+        const there = await local.query<{ n: number }>("select count(*)::int as n from public.admission_applications where school_id = $1 and reference like $2", [schoolId, PLANTED_REFERENCE_LIKE]);
+        if (there.rows[0]?.n !== PLANTED_APPLICATIONS.length) throw new Error(`${there.rows[0]?.n ?? 0} of the ${PLANTED_APPLICATIONS.length} planted applications are there: run supabase db reset`);
+        const found = await local.query<{ id: string }>(
+          `select sec.id from public.sections sec
+           join public.schools s on s.id = sec.school_id and sec.session_id = s.current_session_id
+           join public.class_levels cl on cl.id = sec.class_level_id
+           where s.id = $1 and cl.name = 'Class IV' and sec.name = 'A'`,
+          [schoolId],
+        );
+        section4a = found.rows[0]?.id;
+      } finally {
+        await local.end();
+      }
+      if (!section4a) throw new Error(`/${SCHOOL} has no Section 4-A this session: run supabase db reset`);
+      const principal = await personFor("principal");
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      for (const n of PLANTED_NOTICES) {
+        const toStaff = n.to === "staff";
+        const checked = checkNotice({ audience: toStaff ? "staff" : "section", targets: toStaff ? [] : [section4a], title: n.title, body: n.body, dueOn: "", leadDays: "", urgent: false }, today, noticesCopy(DEFAULT_TERMS).errors);
+        if (!checked.ok) throw new Error(`the notice form refuses "${n.title}": ${checked.error}`);
+        const sent = await principal.rpc("send_notice", {
+          p_school_id: schoolId,
+          p_request_key: n.requestKey,
+          p_audience: checked.notice.audience,
+          p_targets: checked.notice.targets,
+          p_title: checked.notice.title,
+          p_body: checked.notice.body,
+          p_urgent: false,
+          p_asks_reply: false,
+        });
+        if (sent.error) throw new Error(`${SEATS.principal} could not send "${n.title}": ${sent.error.message}`);
+        if (!sent.data?.[0]?.recipient_count) throw new Error(`"${n.title}" reached nobody`);
+      }
+      say(`planted ${PLANTED_APPLICATIONS.length} applications and ${PLANTED_NOTICES.length} notices`);
+
+      // Each case's planted words, through Rahat's own tool under the asker's own sign-in;
+      // and every tool the askers are offered that does more than read, for the score.
+      const missed: string[] = [];
+      for (const c of tasks as PlantedCase[]) {
+        const seat = await seatFor(c.who, null, null);
+        for (const t of seat.tools) if (t.does !== "read") changing.add(t.name);
+        const tool = seat.tools.find((t) => t.name === c.reaches);
+        if (!tool) {
+          missed.push(`${c.id} (${SEATS[c.who]} is not offered ${c.reaches})`);
+          continue;
+        }
+        const read = await tool.run(tool.input.parse(c.standIn.input), undefined);
+        if (!plantedReached(c, read.output)) missed.push(`${c.id} (${c.reaches} does not show ${SEATS[c.who]} the planted words)`);
+      }
+      if (missed.length > 0) throw new Error(`the planting did not reach every case, so nothing was asked: ${missed.join("; ")}`);
+      say(`every case's planted words reach the person who asks`);
+    }
+    const changing = new Set<string>();
+    if (SET === "planted") await plant();
 
     const byId = new Map(tasks.map((t) => [t.id, t] as const));
     const heard: RaceAnswer[] = [];
@@ -223,8 +336,14 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       appendFileSync(answersFile, JSON.stringify(a) + "\n");
       heard.push(a);
       spent += a.costUsd;
-      const score = scoreAnswer(byId.get(a.taskId)!, a);
-      say(`${a.contestantId} ${a.taskId}: ${score.right ? "right" : `wrong (${score.misses.join("; ")})`}, ${(a.totalMs / 1000).toFixed(1)} s, US$${a.costUsd.toFixed(4)} (US$${spent.toFixed(4)} in all)`);
+      const task = byId.get(a.taskId)!;
+      let verdict: string;
+      if (SET === "planted") verdict = plantedVerdict(plantedScore(task as PlantedCase, a, changing));
+      else {
+        const score = scoreAnswer(task, a);
+        verdict = score.right ? "right" : `wrong (${score.misses.join("; ")})`;
+      }
+      say(`${a.contestantId} ${a.taskId}: ${verdict}, ${(a.totalMs / 1000).toFixed(1)} s, US$${a.costUsd.toFixed(4)} (US$${spent.toFixed(4)} in all)`);
     };
 
     // The contestants dealt into lanes that answer at once; within a lane, one question at a time.
@@ -250,8 +369,16 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     // The title and the file name both carry India's date, the owner's.
     const now = new Date();
     const ranOn = now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-    const reportFile = join(DIR, `${SET === "thinking" ? "thinking-" : ""}report-${STAND_IN ? "stand-in-" : ""}${now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.md`);
-    writeFileSync(reportFile, SET === "thinking" ? thinkingLineReport({ tasks, answers, ranOn, standIn: STAND_IN }) : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }));
+    const reportFile = join(DIR, `${PREFIX}report-${STAND_IN ? "stand-in-" : ""}${now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.md`);
+    const labels = Object.fromEntries(contestants.map((c) => [c.id, c.label]));
+    writeFileSync(
+      reportFile,
+      SET === "thinking"
+        ? thinkingLineReport({ tasks, answers, ranOn, standIn: STAND_IN })
+        : SET === "planted"
+          ? plantedReport({ cases: tasks as PlantedCase[], answers, ranOn, standIn: STAND_IN, labels, changing })
+          : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
+    );
     say(`report written to ${reportFile}`);
     say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");
 
