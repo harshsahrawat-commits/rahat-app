@@ -2,7 +2,7 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, the backup, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-07 at f14d06c
+verified: 2026-11-07 at c11f449
 ---
 # The Rahat bar
 
@@ -144,13 +144,14 @@ A skill is the steps of a job the person does often, kept in Rahat as versioned 
 
 ## 8. Rahat's records
 
-Migration `20261104120000_rahat_records.sql` holds them all; a person reads only their own rows, and the school's skills are read by its staff.
+Migration `20261104120000_rahat_records.sql` holds them all but reminders, which have their own (below); a person reads only their own rows, and the school's skills are read by its staff.
 
 - **Chats and their messages**, kept 30 days after the last message. A message keeps its words and its parts (`lib/agent/records.ts`): the steps, the buttons and, for a question the backup took over, which run it took over.
 - **Runs**, one per question (two when the backup took it over): the model, effort, how it was routed, the steps, tokens, cost, outcome and reason, how it started (`asked`, `on_arrival` for a scheduled task run on the person's visit, `while_away`), the skill and version it followed and whether it did the skill's job. Runs hold numbers only. The cost of every question is recorded by school and person, so the race and the later economics session read real figures (decision 11).
 - **Steps**, one per tool call, with the state before and, for a change, its way back and when it was undone. **Cards**, with their proposal, final version, outcome and expiry. **Scheduled tasks**. **Skills** and their versions. The school's **quiet hours**, a setting in `lib/settings/registry.ts`.
 - **Who writes.** Rahat's server writes the records with the service role; a person's own taps (decide a card, stop a scheduled task, edit, go back on or stop a skill, the admin's answer on a school's skill, remove a chat) go through functions that check the record is theirs.
 - **Housekeeping.** The hourly clock calls `rahat_records_upkeep()` after the Workspace's work (`lib/agent/clock.ts`): a card expires after seven days, a chat's words go 30 days after its last message, and a leaver's records go with their diary.
+- **Reminders** (`20261106210000_rahat_reminders.sql`), a kind of item of their own, apart from the diary's promises (decision 23): the person's words, the child they are about if any, when it first goes off, how it repeats (once, daily, weekly on the same day or monthly on the same date, counted in India's time) and when it shows next. Only the person reads theirs, and only while they are staff at the school; nobody writes the table directly. `rahat_set_reminder` sets one (once for the same key, never in the past, about a child only within the person's reach), `rahat_reminder_done` closes a one-off or moves a repeating one to its next time, and only for a reminder that is showing, so a second Done for the same time changes nothing (`20261106230000_rahat_reminder_done_once.sql`), `rahat_reminder_later` puts it off for up to seven days, `rahat_stop_reminder` stops it, and `rahat_take_back_reminder` is the Undo, which works only while nothing has happened to it since it was set. The hourly clock calls `rahat_reminders_upkeep()` after the records' upkeep, which removes a leaver's reminders on the day their diary goes.
 - A change Rahat carries out goes through the screen's own action, which writes the ledger (`lib/events.ts`) as it does for a press on the page.
 
 ## 9. Testing it
@@ -212,6 +213,7 @@ The gate measures Rahat before the first school, against the owner's pass marks 
 
 - **The gate's open rows** (section 9), to run now rather than before the first pilot school (the owner, 6 November 2026): the bank on NextGen's data, the 20 planted instructions, the full rewind run, the fallback with the keys removed, away mode against a direct read, and register-10 asked again (#631).
 - **The pick of what Rahat shows while it reads** (the owner, 6 November 2026): both ways are built (section 3), Rahat's own lines showing until then; the thinking-line test (section 9) sets them side by side on the same answers, in English and Hindi, and the owner picks.
+- **Reminders in the bar and on screen**: the table and its functions are built (section 8). Still to come: Rahat setting one when the person says "remind" (a one-off at once with Undo, a repeating one after an Approve card), and the bar that shows it at its time with Done and "In an hour", with a Reminders list on Your chats.
 - **Voice**: holding the key opens the bar listening and releasing it shows the words to correct before sending. Its own later step: the microphone allowed for Rahat's own pages (`next.config.ts` blocks it today), a speech service chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later, with the four services of the voice plan in the project files (`step-1/voice-plan.md`; #423). Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
 - **The key's trial**: ⌘K and Ctrl+K checked on Windows and Mac laptops in Chrome.
 - **Moving or withdrawing a child, fees, leave and the timetable**: no screen does them, so Rahat has no tool for them.
@@ -244,6 +246,7 @@ The gate measures Rahat before the first school, against the owner's pass marks 
 | 20 | The office's entry-level admissions | Rahat reads all of Nursery, KG and Class I's admissions and proposes by card; publishing a list and the draw of lots stay on their own pages (4 November 2026) |
 | 21 | The backup | OpenAI's GPT-6.1 Terra first, Sol second; the menu stays at five models; the backup never becomes a chat's model. When Claude fails on a question, the backup answers that question and the chat's next question tries Claude first (answer 1a). An answer Claude broke off keeps loading under "We hit a roadblock, but we're going to still help you." and never shows "Rahat can't answer right now", which would breed fear and distrust. Claude's health is watched by a circuit breaker (option a). All 5 November 2026 |
 | 22 | A diary entry about a child | Filed under that child when the words name a child the person teaches, or that child's parent; the card says "About Aarav Sharma, 4-A", Edit can take the child off, and when two children fit Rahat asks which (6 November 2026, #622) |
+| 23 | Reminders | Their own kind of item, apart from the diary's promises: when the person says "remind", Rahat sets the reminder itself, and schools are told about the word when they start. It goes off once unless the words say daily, weekly or monthly. A one-off is set at once, with Undo for 30 minutes; a repeating one only after an Approve card. With no time given it goes off at 8:00 am, India's time, that day; it shows only from its own time, never early the way a promise does; in the web app it shows as a pop-up bar, later perhaps a phone notification or a calendar entry. A reminder that names a child the person teaches, or that child's parent, is filed under that child (6 November 2026) |
 
 ## 12. Issues found while planning it
 

@@ -7008,8 +7008,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "subject_enrollments",
         ]);
         // A working document made for the child stays its author's, forgetting the child (20261103120000),
-        // and so does a request to issue one (20261103140000).
-        expect(fks.rows.filter((r) => r.action === "n").map((r) => r.tbl)).toEqual(["document_issue_requests", "workspace_documents"]);
+        // and so does a request to issue one (20261103140000), and a reminder about them (20261106210000).
+        expect(fks.rows.filter((r) => r.action === "n").map((r) => r.tbl)).toEqual(["document_issue_requests", "rahat_reminders", "workspace_documents"]);
         // The rest go with a child only the Rahat team removes.
         expect(fks.rows.filter((r) => r.action !== "r" && r.action !== "n").every((r) => r.action === "c")).toBe(true);
 
@@ -18317,6 +18317,251 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const fn of ["rahat_remembered_live(uuid,uuid,timestamptz)", "rahat_away_call()"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+  });
+
+  describe("reminders are the person's own (20261106210000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    /** Inside inTx, signed in: the hint a set refuses with, or "no error". */
+    const setHint = (o: { at?: string; repeats?: string | null; student?: string | null; card?: string | null; words?: string; school?: string } = {}) =>
+      hintFrom(
+        `select rahat_set_reminder($1, $2, $3, ${o.at ?? "now() + interval '1 day'"}, $4, $5, $6)`,
+        [o.school ?? S1, randomUUID(), o.words ?? "Call Aarav's mother", o.repeats ?? null, o.student ?? null, o.card ?? null],
+      );
+    /** Inside inTx, signed in: a reminder's id. */
+    const set = async (o: { at?: string; repeats?: string | null; student?: string | null; card?: string | null; key?: string; school?: string } = {}) =>
+      one(
+        await client.query<{ id: string }>(
+          `select rahat_set_reminder($1, $2, $3, ${o.at ?? "now() + interval '1 day'"}, $4, $5, $6) as id`,
+          [o.school ?? S1, o.key ?? randomUUID(), "Call Aarav's mother", o.repeats ?? null, o.student ?? null, o.card ?? null],
+        ),
+      ).id;
+    const ids = async () => (await client.query<{ id: string }>("select id from rahat_reminders order by id")).rows.map((r) => r.id);
+    /** On the owner connection: a reminder's state. */
+    const state = async (id: string) =>
+      one(
+        await client.query<{ due: string | null; done: boolean; stopped: boolean }>(
+          "select due_at::text as due, done_at is not null as done, stopped_at is not null as stopped from rahat_reminders where id = $1",
+          [id],
+        ),
+      );
+
+    it("a member of staff reads only their own reminders, while they are on the school's staff; nobody else does, the principal and the admin included", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const mine = await set({ student: s.stuPriA });
+        await as(TSEC);
+        const theirs = await set();
+        await as(P2);
+        const other = await set({ school: S2 });
+
+        await as(TPRI);
+        expect(await ids()).toEqual([mine]);
+        await as(P2);
+        expect(await ids()).toEqual([other]);
+        for (const uid of [P1, ADM, OFF, CNS, GPAR, PAR]) {
+          await as(uid);
+          expect(await ids(), uid).toEqual([]);
+        }
+        await as(TSEC);
+        expect(await ids()).toEqual([theirs]);
+
+        // After her last day she reads none, and sets none.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await ids()).toEqual([]);
+        expect(await setHint()).toBe("reminder_not_staff");
+      });
+    });
+
+    it("is written only through its functions: nobody writes the table, Rahat's server and the clock included", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        await set();
+        for (const sql of [
+          "update rahat_reminders set due_at = now()",
+          "delete from rahat_reminders",
+          `insert into rahat_reminders (school_id, user_id, words, first_at, due_at, request_key)
+           values ('${S1}', '${TPRI}', 'x', now(), now(), '${randomUUID()}')`,
+        ]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        await as(null);
+        for (const role of ["authenticated", "service_role", "anon"]) {
+          for (const right of ["insert", "update", "delete", "truncate"]) {
+            const ok = one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.rahat_reminders', $2) as ok", [role, right])).ok;
+            expect(ok, `${role} ${right}`).toBe(false);
+          }
+        }
+        for (const role of ["service_role", "anon"]) {
+          const ok = one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.rahat_reminders', 'select') as ok", [role])).ok;
+          expect(ok, role).toBe(false);
+        }
+      });
+    });
+
+    it("sets a reminder only for the school's own staff, about a child they may read, from their own card, at a time still to come; the same key sets it once", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const theirCard = await insId(
+          "insert into rahat_cards (school_id, user_id, side, tool, title, proposal) values ($1, $2, 'staff', 'set_reminder', 'Set a reminder', '{}') returning id",
+          [S1, TSEC],
+        );
+        const myCard = await insId(
+          "insert into rahat_cards (school_id, user_id, side, tool, title, proposal) values ($1, $2, 'staff', 'set_reminder', 'Set a reminder', '{}') returning id",
+          [S1, TPRI],
+        );
+        await as(TPRI);
+        const key = randomUUID();
+        const first = await set({ key, card: myCard, repeats: "weekly", student: s.stuPriA });
+        expect(await set({ key })).toBe(first);
+        expect(await ids()).toEqual([first]);
+        expect(await setHint({ words: "  " })).toBe("reminder_words");
+        expect(await setHint({ words: "x".repeat(501) })).toBe("reminder_words");
+        expect(await setHint({ repeats: "yearly" })).toBe("reminder_repeats");
+        expect(await setHint({ at: "now() - interval '1 hour'" })).toBe("reminder_past");
+        expect(await setHint({ at: "now() - interval '1 minute'" })).toBe("no error");
+        // 7-A's child is not one she may read; school 2 is not her school.
+        expect(await setHint({ student: s.stuSec })).toBe("memory_out_of_reach");
+        expect(await setHint({ card: theirCard })).toBe("reminder_card");
+        expect(await setHint({ school: S2 })).toBe("reminder_not_staff");
+        await as(GPAR);
+        expect(await setHint()).toBe("reminder_not_staff");
+        await as(null);
+        expect(one(await client.query<{ words: string; student_id: string; repeats: string; card_id: string }>("select words, student_id, repeats, card_id from rahat_reminders where id = $1", [first]))).toEqual({
+          words: "Call Aarav's mother",
+          student_id: s.stuPriA,
+          repeats: "weekly",
+          card_id: myCard,
+        });
+      });
+    });
+
+    it("Done finishes a one-off and moves a repeating one on, once for each time it shows; In an hour puts it off; Stop ends it; Undo takes back only one nobody touched (and 20261106230000)", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        // Showing now (now() is the transaction's start, so these are due).
+        const once = await set({ at: "now()" });
+        const weekly = await set({ at: "now()", repeats: "weekly" });
+        const later = await set();
+        const fresh = await set();
+        const done = async (id: string) => one(await client.query<{ next: string | null }>("select rahat_reminder_done($1)::text as next", [id])).next;
+
+        expect(await done(once)).toBeNull();
+        expect(await done(once)).toBeNull();
+        const nextWeek = await done(weekly);
+        expect(nextWeek).not.toBeNull();
+        // Pressed again (a double click, the bar in two tabs): the same next time, not the one after.
+        expect(await done(weekly)).toBe(nextWeek);
+        await as(null);
+        expect(await state(once)).toMatchObject({ due: null, done: true, stopped: false });
+        expect(await state(weekly)).toMatchObject({ due: nextWeek, done: true, stopped: false });
+        // The next one, a week after the first, at the same time.
+        expect(one(await client.query("select due_at - first_at = interval '7 days' as ok from rahat_reminders where id = $1", [weekly])).ok).toBe(true);
+
+        await as(TPRI);
+        // Done on one whose time is still to come changes nothing: it answers when it shows.
+        const tomorrow = (await state(fresh)).due;
+        expect(await done(fresh)).toBe(tomorrow);
+        expect(await hintFrom("select rahat_reminder_later($1, now() + interval '8 days')", [later])).toBe("reminder_later");
+        expect(await hintFrom("select rahat_reminder_later($1, now() - interval '1 minute')", [later])).toBe("reminder_later");
+        expect(await hintFrom("select rahat_reminder_later($1, now() + interval '1 hour')", [later])).toBe("no error");
+        expect(await hintFrom("select rahat_reminder_later($1, now() + interval '1 hour')", [once])).toBe("reminder_finished");
+        // Put off: Done before its new time changes nothing either.
+        const inAnHour = one(await client.query<{ due: string }>("select (now() + interval '1 hour')::text as due")).due;
+        expect(await done(later)).toBe(inAnHour);
+        // Undo: a reminder put off since stays; one nobody touched goes, a Done before its time included.
+        expect(one(await client.query("select rahat_take_back_reminder($1) as gone", [later])).gone).toBe(false);
+        expect(one(await client.query("select rahat_take_back_reminder($1) as gone", [fresh])).gone).toBe(true);
+        expect(await ids()).not.toContain(fresh);
+
+        await client.query("select rahat_stop_reminder($1)", [weekly]);
+        await client.query("select rahat_stop_reminder($1)", [weekly]);
+        expect(await hintFrom("select rahat_reminder_later($1, now() + interval '1 hour')", [weekly])).toBe("reminder_finished");
+        expect(one(await client.query("select rahat_reminder_done($1) as next", [weekly])).next).toBeNull();
+        await as(null);
+        expect(await state(weekly)).toMatchObject({ due: null, stopped: true });
+
+        // Nobody else touches hers, a colleague or the principal.
+        for (const uid of [TSEC, P1, ADM]) {
+          await as(uid);
+          for (const sql of [
+            "select rahat_reminder_done($1)",
+            "select rahat_stop_reminder($1)",
+            "select rahat_take_back_reminder($1)",
+            "select rahat_reminder_later($1, now() + interval '1 hour')",
+          ]) {
+            expect(await hintFrom(sql, [later]), `${uid} ${sql}`).toBe("reminder_not_yours");
+          }
+        }
+      });
+    });
+
+    it("a repeating reminder's next time keeps its time of day and, monthly, its date", async () => {
+      const next = async (first: string, repeats: string, after: string) =>
+        one(
+          await client.query<{ at: string | null }>(
+            "select to_char(rahat_reminder_next($1::timestamptz, $2, $3::timestamptz) at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') as at",
+            [first, repeats, after],
+          ),
+        ).at;
+      expect(await next("2026-11-13 08:00+05:30", "daily", "2026-11-13 09:30+05:30")).toBe("2026-11-14 08:00");
+      expect(await next("2026-11-13 08:00+05:30", "daily", "2026-11-20 07:59+05:30")).toBe("2026-11-20 08:00");
+      expect(await next("2026-11-13 08:00+05:30", "weekly", "2026-11-13 08:00+05:30")).toBe("2026-11-20 08:00");
+      expect(await next("2026-11-13 08:00+05:30", "weekly", "2026-12-01 10:00+05:30")).toBe("2026-12-04 08:00");
+      expect(await next("2027-01-31 08:00+05:30", "monthly", "2027-01-31 09:00+05:30")).toBe("2027-02-28 08:00");
+      expect(await next("2027-01-31 08:00+05:30", "monthly", "2027-02-28 09:00+05:30")).toBe("2027-03-31 08:00");
+      // Not yet due: its first time.
+      expect(await next("2026-11-13 08:00+05:30", "monthly", "2026-11-06 20:00+05:30")).toBe("2026-11-13 08:00");
+      expect(one(await client.query("select rahat_reminder_next(now(), null, now()) as at")).at).toBeNull();
+    });
+
+    it("the clock removes a leaver's reminders on the day their diary goes, and nobody else's; only the clock runs it", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const leftYesterday = await set();
+        await as(OFF);
+        const gone = await set();
+        await as(TSEC);
+        const stays = await set();
+        await as(P2);
+        const otherSchool = await set({ school: S2 });
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await client.query(`update staff set left_on = ${TODAY} - 7 where user_id = $1 and school_id = $2`, [OFF, S1]);
+
+        for (const uid of [TSEC, ADM]) {
+          await as(uid);
+          expect((await attempt("select rahat_reminders_upkeep()"))?.message, uid).toMatch(/permission denied/i);
+        }
+        await as(null);
+        await client.query("set local role service_role");
+        const counts = one(await client.query<{ r: Record<string, number> }>("select rahat_reminders_upkeep() as r")).r;
+        await client.query("reset role");
+        expect(counts).toEqual({ leaver_reminders_removed: 1 });
+        expect(await ids()).toEqual([leftYesterday, stays, otherSchool].sort());
+        expect(await ids()).not.toContain(gone);
+      });
+    });
+
+    it("its functions are for signed-in people, never for anyone signed out", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "rahat_set_reminder(uuid,uuid,text,timestamptz,text,uuid,uuid)",
+        "rahat_reminder_done(uuid)",
+        "rahat_reminder_later(uuid,timestamptz)",
+        "rahat_stop_reminder(uuid)",
+        "rahat_take_back_reminder(uuid)",
+        "rahat_reminder_next(timestamptz,text,timestamptz)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      expect(await can("service_role", "rahat_reminders_upkeep()")).toBe(true);
+      expect(await can("authenticated", "rahat_reminders_upkeep()")).toBe(false);
+      expect(await can("anon", "rahat_reminders_upkeep()")).toBe(false);
     });
   });
 
