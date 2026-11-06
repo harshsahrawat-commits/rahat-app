@@ -57,7 +57,9 @@ type Ask = { endpoint: string; body: Record<string, string> };
 /**
  * Where the open panel is kept in this tab, so the next page opens it again
  * with the same chat; the mark on the root element gives the page room
- * beside it (app/globals.css, the same 460px as the panel).
+ * beside it (app/globals.css, the same width as the panel: 400px on a
+ * screen under 1600px wide, so a 1440px laptop keeps about 760px for the
+ * page, and 460px from 1600px, #555).
  */
 const PANEL_KEY = "rahat-panel";
 const PANEL_ATTR = "data-rahat-panel";
@@ -115,7 +117,7 @@ function Panel({
 }) {
   const ids = useId();
   return (
-    <aside aria-label={BAR_WORDS.panel} className="fixed inset-y-0 right-0 z-30 flex w-[460px] flex-col border-l border-border bg-sheet text-text print:hidden">
+    <aside aria-label={BAR_WORDS.panel} className="fixed inset-y-0 right-0 z-30 flex w-[400px] min-[1600px]:w-[460px] flex-col border-l border-border bg-sheet text-text print:hidden">
       <div className="flex shrink-0 items-center border-b border-border py-3 pl-5 pr-3">
         <h2 className="flex-1 font-wordmark text-[22px] font-semibold leading-none">{BAR_WORDS.panel}</h2>
         <button

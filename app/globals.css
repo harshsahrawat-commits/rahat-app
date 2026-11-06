@@ -118,8 +118,16 @@
 
   /* The Rahat panel open beside the page (components/app/AskRahat.tsx, which
      marks the root element while it is open): the page narrows by the
-     panel's 460px rather than sit under it. A printed page keeps its width. */
+     panel's width rather than sit under it. The panel is 400px on a screen
+     under 1600px wide, so a 1440px laptop keeps about 760px for the page and
+     a marks table still fits, and 460px from 1600px (#555). A printed page
+     keeps its width. */
   @media screen {
+    :root[data-rahat-panel] #main {
+      margin-right: 400px;
+    }
+  }
+  @media screen and (min-width: 1600px) {
     :root[data-rahat-panel] #main {
       margin-right: 460px;
     }
