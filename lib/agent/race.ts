@@ -1,5 +1,5 @@
 /**
- * The race (the Rahat bar plan, step 23; docs/agent-plan.md, the gate): the
+ * The race (docs/rahat-bar.md, section 9, the race and the gate): the
  * same first questions from the task bank (./task-bank.ts) asked of each
  * contestant, every answer scored against what a right answer does, and one
  * report the owner picks the bar's models from.

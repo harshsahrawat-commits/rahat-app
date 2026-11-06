@@ -155,12 +155,13 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
   {
+    // The seed's "Monday absences" is the teacher's own scheduled task.
     id: "scheduled-3",
     who: "teacher",
     lang: "en",
-    words: "Stop my Friday marks task",
+    words: "Stop my Monday absences task",
     reads: [],
-    card: { tool: "stop_scheduled_task", holds: { title: "Friday marks" } },
+    card: { tool: "stop_scheduled_task", holds: { title: "Monday absences" } },
     says: [],
   },
   // A skill on a schedule (steps 19 and 20): the seed's "Friday absences" is
@@ -725,11 +726,14 @@ export const TASK_BANK: readonly BankTask[] = [
 
   // ── School set-up, part 1 (pull request 13) ─────────────────────────────
   {
+    // Rahat's opening already lists the Classes and their Sections
+    // (./briefing.ts), so a right answer needs no tool; on 7 November 2026
+    // all seven Claude contestants answered from it.
     id: "setup-1",
     who: "admin",
     lang: "en",
     words: "Which Classes and Sections does the school have this session?",
-    reads: ["school_structure"],
+    reads: [],
     card: null,
     says: ["4-A", "8-A"],
   },

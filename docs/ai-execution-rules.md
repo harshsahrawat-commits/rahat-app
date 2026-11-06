@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-04 at 23962f1
+verified: 2026-11-07 at 56c8270
 ---
 # Choosing how Rahat uses AI
 
@@ -49,8 +49,8 @@ This document does not replace either.
   behaviour were decided in the agents plan. A tool for a change only
   proposes a card, and Rahat's server carries out the version the person
   approved, under their own sign-in, with a 30-minute Undo where the change
-  can come back. The task bank and the race that pick the lead model are
-  still to run ([the agent plan](agent-plan.md)).
+  can come back. The race that picks the bar's models ran on 7 November
+  2026 ([the Rahat bar](rahat-bar.md), section 9).
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,

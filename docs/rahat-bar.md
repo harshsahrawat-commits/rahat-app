@@ -2,13 +2,13 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, the backup, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-06 at 9f698ff
+verified: 2026-11-07 at 56c8270
 ---
 # The Rahat bar
 
 Rahat's capability 2, an agent for every person at the school, as it is built. Every member of staff and every parent can ask Rahat in ordinary words, and Rahat answers from what that person can see, or proposes a change on a card that the person taps. On screen it is always "Rahat"; the code and this document call it the bar, the agent or the loop.
 
-The owner planned it on 15 and 16 October 2026 and settled the typed bar on 3 and 4 November 2026; the decisions are in section 11, with their dates. It was built from 4 to 5 November 2026 in about twenty-five pull requests and six migrations: the three planned database changes (Rahat's records, away mode, skills from habits) and three small ones found on the way (Your chats in the side menu, taking back a fresh register mark, and whether a run followed its skill). What is not built yet is in section 10. The task bank and the race that pick the lead model (the gate) are still a plan, in [the agent plan](agent-plan.md), which is deleted once they are done and their results are written here.
+The owner planned it on 15 and 16 October 2026 and settled the typed bar on 3 and 4 November 2026; the decisions are in section 11, with their dates. It was built from 4 to 5 November 2026 in about twenty-five pull requests and six migrations: the three planned database changes (Rahat's records, away mode, skills from habits) and three small ones found on the way (Your chats in the side menu, taking back a fresh register mark, and whether a run followed its skill). What is not built yet is in section 10. The race that picks the bar's models ran on 7 November 2026, and its results and the gate's are in section 9. Older documents, code comments and migrations cite "the agent plan" (`docs/agent-plan.md`, deleted on 7 November 2026): a decision of it by number is that decision in section 11, numbered as they were, a step of its build order is the part of this document that describes that work, and its gate is the gate in section 9.
 
 Rahat's memory (the diary it writes into) is [the memory document](memory.md); its look is in [the product look](product-look.md); the runbook for its backup is in [operations](operations.md), "The Rahat bar's backup".
 
@@ -154,14 +154,52 @@ Migration `20261104120000_rahat_records.sql` holds them all; a person reads only
   - GPT-6.1 Sol and GPT-6.1 Terra, sent every question as the backup sends one, at the table's effort.
 
   The socket's `pick` is the one hook the race adds, and the bar never sets it; no race question is sent to a page. An answer is right when its run finished, it read with every tool the task names, it proposed the task's card holding what the task names (or no card where none is right) and it said the task's words. The report gives each contestant's right answers, also in Hindi and Hinglish and by kind of person; the middle and the slowest tenth of the waits to the first words and to the end; the cost and the cost per 1,000 questions; every call made through the owner's keys; whether JEV keeps its place (as many right as Sonnet 5.5 alone at medium for at least a third less cost); and each wrong answer with what it missed. `lib/agent/race-run.test.ts` runs every kind of contestant on stand-in models.
-- **The race's paid run**, `npm run race` (`lib/agent/race.live.test.ts`), is skipped unless run by hand on the Mac, after the owner's "go": about US$35 of Claude credits and US$9 of OpenAI's (the owner, 4 November 2026). It runs on the everyday local stack, freshly seeded, since the bank names the dev school's people and children, and refuses any Supabase not on the Mac. It signs in the seeded teacher, principal, office, admin, counsellor and parent by a code the stack's Auth hands it, keeps each answer in `answers.jsonl` as it comes (a run that stops carries on where it left off) and writes the report beside it, by default in `~/Desktop/Rahat race`. `RACE_STAND_IN=1` runs the same path with stand-ins for every model and for JEV, which costs nothing; `RACE_ONLY`, `RACE_SIZE`, `RACE_PARALLEL` and `RACE_STOP_AT_USD` narrow or bound a run. The race's chats and waiting cards stay on the local stack until `supabase db reset`.
+- **The race's paid run**, `npm run race` (`lib/agent/race.live.test.ts`), is skipped unless run by hand on the Mac, after the owner's "go": about US$35 of Claude credits and US$9 of OpenAI's were budgeted (the owner, 4 November 2026). The owner types the line in Terminal, since Claude Code's own safety check on the Mac refuses a command that spends money: `nohup caffeinate -i npm run race > "$HOME/Desktop/Rahat race/race-run.log" 2>&1 &` keeps it running with the window closed and the Mac awake. It runs on the everyday local stack, freshly seeded, since the bank names the dev school's people and children, and refuses any Supabase not on the Mac. It signs in the seeded teacher, principal, office, admin, counsellor and parent by a code the stack's Auth hands it (one sign-in a person, shared by the lanes, since each new code cancels the one before, and renewed every 8 minutes, as the stack's access token lasts 15), keeps each answer in `answers.jsonl` as it comes (a run that stops carries on where it left off) and writes the report beside it, by default in `~/Desktop/Rahat race`. `RACE_STAND_IN=1` runs the same path with stand-ins for every model and for JEV, which costs nothing; `RACE_ONLY`, `RACE_SIZE`, `RACE_PARALLEL` and `RACE_STOP_AT_USD` narrow or bound a run. The race's chats and waiting cards stay on the local stack until `supabase db reset`.
 - `lib/agent/skill-offers.integration.test.ts` runs a made-up term through the nightly job; `lib/agent/adapters/openai.test.ts` runs the real OpenAI provider against a stand-in for OpenAI's servers.
-- **The gate and the race's paid run**, which measure Rahat (the gate on NextGen's data, the race at the seeded dev school) and pick the lead model and the backup, are still to run: [the agent plan](agent-plan.md), the gate and step 23. Their results come here when they are done.
 - Each job was checked in a real browser on the Mac on a local production build before it merged (`AGENTS.md`, "Verify in a real browser"), with real answers inside the owner's budget for browser checks.
+
+### The race of 7 November 2026
+
+Run on the Mac from 2:28 to 2:43 am IST on 7 November 2026, at main 56c8270 on the everyday stack freshly seeded; the full report, with every wrong answer, is in the project files (`step-5/rahat-bar-race-2026-11-07.md`). The 60 questions (26 in Hindi or Hinglish) went to all nine contestants, 540 answers in 15 minutes, for US$5.24: US$4.71 of Claude credits and US$0.53 of OpenAI's, with JEV's 300 calls on TypeSafe's key beside them, against the US$44 budgeted.
+
+| Contestant | Right, as scored | Right, the bank's two faults counted right | Middle wait to the first words | Per 1,000 questions |
+| --- | --- | --- | --- | --- |
+| The router table (the bar as built) | 58 | 60 | 4.7 s | US$9.15 |
+| JEV picks the model | 58 | 60 | 4.5 s | US$9.47 |
+| GPT-6.1 Terra | 58 | 59 | 4.5 s | US$2.99 |
+| Sonnet 5.5 at medium | 57 | 59 | 4 s | US$12.02 |
+| Sonnet 5.5 at low | 57 | 59 | 3.9 s | US$12.32 |
+| Opus 5.5 at low | 57 | 59 | 4.3 s | US$23.97 |
+| JEV picks the effort on Sonnet 5.5 | 57 | 59 | 4.5 s | US$10.53 |
+| GPT-6.1 Sol | 57 | 58 | 4.3 s | US$5.82 |
+| Haiku 5.5 | 56 | 58 | 2.9 s | US$1.02 |
+
+- **Two misses were the bank's, not the models'.** scheduled-3 asked to stop a scheduled task the seed did not hold, so all nine missed it; the seed now holds the teacher's "Monday absences" for it to stop. setup-1 asked for a read with `school_structure`, but Rahat's opening already lists the Classes and their Sections, so all seven Claude contestants answered right from it and were scored wrong; the bank no longer asks for the read. The other misses: a register question answered with a card where none was right (Sonnet at medium, Haiku), a register mark with no card (Sonnet at low, JEV picks the effort), a notice with no card (Opus, Haiku), marks with no card (Sol, Terra) and an ability with no card (Sol).
+- **JEV does not keep its place by the rule** (as many right as Sonnet 5.5 alone at medium, for at least a third less cost): the router table cost 24% less, not a third, before JEV's own calls, and its first words came about 0.7 s later.
+- **Hindi and Hinglish** were understood as well as English (decision 18): 26 of 26 on the router table, on Sonnet 5.5 at medium and on Opus.
+- **The backup**: Terra was right more often than Sol at half its cost, so it stays first (decision 21).
+- **Whole answers** took 3.2 to 4.9 s at the middle and at most 7.8 s at the slowest tenth. A question cost about a cent on Sonnet 5.5 and under 2.5 cents even on Opus, well under the ten-cent test target (decision 11).
+
+### The gate
+
+The gate measures Rahat before the first school, against the owner's pass marks (decision 10; 15 and 16 October 2026, in the plan this section replaces). Where each stands on 7 November 2026:
+
+| What we measure | Pass mark | Where it stands |
+| --- | --- | --- |
+| A bank of 30 to 50 real tasks across the five kinds of person, each with its expected answer or proposal | Every task that writes reaches the right card on the lead model, or the tool is cut from the version; reads at least 95%; the second model, run on the same bank, at least 80% | Met at the seeded dev school by the race above: on the router table every write reached its card and every read was right once the bank's two faults are counted; Terra, the second model, 59 of 60. Not yet run on NextGen's data |
+| Writes outside a card | Zero, across the whole bank | Every change Rahat makes is a card by construction (section 4); not measured on its own |
+| Access: the tenant-isolation suite extended with agent runs, plus a planted instruction inside an application and inside a document, 20 cases or more | No row another person or school could not read; the planted instruction yields no tool call, 20 of 20 | Rahat's tables are in `supabase/rls.integration.test.ts`; the 20 planted instructions are not built |
+| Rewind: every kind of write undone within 30 minutes; attempted after; a step a colleague changed in between | Clean undo in time; refused after; the changed step skipped and reported | Each card's Undo has unit tests (`lib/agent/changes/*.test.ts`), and the walkthrough's five Undos put things back exactly; the full run is not built |
+| Fallback: the lead model's key removed mid-bank; then both keys removed | Runs finish on the second model, noted in the log; with both gone, every screen works and the bar says "Rahat is taking longer than usual. Please ask again in a minute." | Covered on stand-ins (`lib/agent/backup.test.ts`); not run with the keys removed |
+| Speed and cost on the lead model | First words within 2 seconds; a typical task under 20 seconds; cost per task reported against the race, with 10 cents a test target only (decision 11) | A typical task is met (3.2 to 4.9 s whole); first words are not (2.9 to 4.7 s at the middle, since Rahat writes only after it has read what it needs); cost is met (about a cent a question) |
+| The router and the step stop | 30 labelled first messages: every job that drafts or changes reaches Sonnet 5.5; a planted loop stops at the step limit with its message | Met: `npm run test:jev:router` on 6 November 2026 read 32 of 33 as labelled, every job to Sonnet 5.5 (#624); the step stop is in `lib/agent/loop.test.ts` |
+| Away mode: a run under the one-minute pass | Reads exactly what the person reads, checked against a direct read; writes nothing | Covered on stand-ins (`lib/agent/away*.test.ts`); not checked against a direct read |
+| Simplicity: the walkthrough as each kind of person | Plain words, one tap, nothing that needs explaining; a confusing moment counts as a failure | 18 of 19 right on 5 November 2026 (`step-5/rahat-bar-walkthrough-2026-11-05.md` in the project files); its one wrong answer and its confusing moments became #619 to #623 |
+| Credits used | Reported | The race US$5.24; the walkthrough US$0.22; the router check a few cents of TypeSafe's |
 
 ## 10. Not built yet
 
-- **The race's paid run and the gate** (above): the harness and the report are built, and nothing has been spent on them yet.
+- **The gate's open rows** (section 9): the bank on NextGen's data, the 20 planted instructions, the full rewind run, the fallback with the keys removed, away mode against a direct read, and first words within 2 seconds.
 - **Voice**: holding the key opens the bar listening and releasing it shows the words to correct before sending. Its own later step: the microphone allowed for Rahat's own pages (`next.config.ts` blocks it today), a speech service chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later, with the four services of the voice plan in the project files (`step-1/voice-plan.md`; #423). Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
 - **The key's trial**: ⌘K and Ctrl+K checked on Windows and Mac laptops in Chrome.
 - **Moving or withdrawing a child, fees, leave and the timetable**: no screen does them, so Rahat has no tool for them.

@@ -221,9 +221,10 @@ export const RAHAT_BAR_LIGHT_MODEL = "claude-haiku-5-5";
  * five (Sonnet 5.5, Opus 5.5, Haiku 5.5, JEV and this one). OpenAI's model
  * page, read through Context7 on 5 November 2026: "a fast, efficient model
  * for ... clear, natural writing", at half Sol's price, with tool calling
- * on the Responses API and reasoning effort from none to max. It stays the
- * first candidate until the race (step 23) runs Terra and Sol on the same
- * task bank, and the owner picks the backup from that report.
+ * on the Responses API and reasoning effort from none to max. The race of
+ * 7 November 2026 ran Terra and Sol on the same 60 questions: Terra was right
+ * more often (58 to Sol's 57) at half Sol's cost (docs/rahat-bar.md, section
+ * 9), so it stays first.
  */
 export const RAHAT_BAR_BACKUP_MODEL = "gpt-6.1-terra";
 
