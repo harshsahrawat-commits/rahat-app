@@ -3,7 +3,7 @@ import { RAHAT_BAR_EFFORT, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/
 import { isPriced } from "./cost";
 import { JevError, type Asker, type Reply } from "@/lib/jev/system-one";
 import { ROUTER_BANK } from "./router-bank";
-import { CHANGES_FLOOR, firstPick, jevRouter, kindFrom, laterPick, ROUTE_KINDS, ROUTE_TABLE, ROUTER_QUESTIONS, routerState } from "./router";
+import { CHANGES_FLOOR, firstPick, fixedPick, jevRouter, kindFrom, laterPick, ROUTE_KINDS, ROUTE_TABLE, ROUTER_QUESTIONS, routerState } from "./router";
 
 const choice = (pick: string): Reply => ({ type: "choice", choice: pick, probabilities: { [pick]: 0.8 }, confidence: 0.6 });
 const noul = (p: number): Reply => ({ type: "noul", noul: p });
@@ -72,6 +72,12 @@ describe("the router's table", () => {
     expect(laterPick(RAHAT_BAR_LIGHT_MODEL, "go")).toEqual({ model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
     expect(laterPick(RAHAT_BAR_LIGHT_MODEL, null)).toEqual({ model: RAHAT_BAR_LIGHT_MODEL, effort: "medium" });
     for (const k of ["count", "job", "long"] as const) expect(laterPick(RAHAT_BAR_LIGHT_MODEL, k)).toEqual({ model: RAHAT_BAR_MODEL, effort: ROUTE_TABLE[k].effort });
+  });
+
+  it("with no router, starts every chat on Sonnet at medium and moves a Haiku chat up to it, never down (the owner, 6 November 2026)", () => {
+    expect(fixedPick(null)).toEqual({ model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT });
+    expect(fixedPick(RAHAT_BAR_MODEL)).toEqual({ model: RAHAT_BAR_MODEL, effort: "medium" });
+    expect(fixedPick(RAHAT_BAR_LIGHT_MODEL)).toEqual({ model: RAHAT_BAR_MODEL, effort: "medium" });
   });
 
   it("sends every job in the labelled bank to Sonnet when JEV reads it as one", () => {

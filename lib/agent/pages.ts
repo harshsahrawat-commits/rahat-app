@@ -1,7 +1,8 @@
 /**
  * Going to a page with no model (the router's table, "Going to a page": "No
- * model: Rahat's own matching"; pull request 4 of the Rahat bar). When the
- * router reads a question as going to a page, Rahat first tries to match it
+ * model: Rahat's own matching"; pull request 4 of the Rahat bar). Before a
+ * question is answered (since 6 November 2026, every question; before that,
+ * one the router read as going to a page), Rahat first tries to match it
  * here: "open 8-B's register", "take me to the notices page", "show me
  * School set-up". A match opens the page at once, with nothing spent and
  * nothing recorded; anything this does not match is answered by the model.
@@ -120,6 +121,16 @@ function sectionIn(words: string[], sections: readonly SectionRef[]): { section:
   return { section: distinct.size === 0 ? null : distinct.size === 1 ? found[0] : "many", rest };
 }
 
+/**
+ * Whether a question is short enough to name a page, read before anything
+ * else: with no router (socket.ts) every question is tried, and a longer one
+ * should not cost the reads of the person's Sections and menu.
+ */
+export function mayNamePage(question: string): boolean {
+  const words = pageWords(question);
+  return words.length > 0 && words.length <= MOST_WORDS;
+}
+
 /** Whether the person may open a Section's page, asked the way the page itself asks it. */
 export type OpensPage = (screen: string, sectionId: string) => Promise<boolean>;
 
@@ -128,8 +139,8 @@ export async function matchPage(
   question: string,
   { school, sections, reach, opens }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage },
 ): Promise<PageMatch | null> {
+  if (!mayNamePage(question)) return null;
   const words = pageWords(question);
-  if (words.length === 0 || words.length > MOST_WORDS) return null;
   const { section, rest } = sectionIn(words, sections);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");

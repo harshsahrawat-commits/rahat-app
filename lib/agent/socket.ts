@@ -6,15 +6,20 @@
  * cost. Nothing durable stays with the model's vendor: the chat is kept in
  * Rahat's own format and replayed on the next question.
  *
- * The router (router.ts) reads every question first. The model is picked
- * once, from the chat's first question, and kept for the whole chat (the
- * owner's answer 5); each question takes its own effort, set by a note
- * placed before it so the chat's cached start is kept. A chat that began on
- * Haiku and then needs Sonnet moves up to Sonnet for the rest of the chat
- * (the owner, 6 November 2026, #620), so nobody is asked to start again.
- * A question the router reads as going to a page is first matched by Rahat
- * itself (pages.ts): a match opens the page with no model and nothing
+ * Every question of the bar's goes to Sonnet 5.5 at medium (the owner, 6
+ * November 2026, after the race: "Send every question straight to Sonnet
+ * 5.5"; router.ts, `fixedPick`). The model is kept for the whole chat (the
+ * owner's answer 5), and the effort rides on a note placed before each
+ * question so the chat's cached start is kept; a chat begun on Haiku before
+ * then moves up to Sonnet. Every question is first matched to a page by
+ * Rahat itself (pages.ts): a match opens the page with no model and nothing
  * recorded.
+ *
+ * The race's contestants hand in a router (router.ts) that reads the
+ * question first, and a pick of their own: then a question the router reads
+ * as going to a page is the only one matched, and a chat that began on Haiku
+ * and then needs Sonnet moves up to Sonnet for the rest of the chat (the
+ * owner, 6 November 2026, #620).
  *
  * When Claude's service fails (it is down, overloaded or unreachable, or its
  * answer breaks off), the backup carries on with the same question (step 24;
@@ -54,7 +59,7 @@
  * shown under the answer once Rahat has answered. They are kept with the
  * answer, so the chat reads back with them, and never replayed to the model.
  *
- * A member of staff's skills (skills.ts) are read before the router: a
+ * A member of staff's skills (skills.ts) are read first: a
  * question that names one ("Friday absences") has that skill's steps handed
  * to its run, after the person's line, and its version stamped on the run
  * (`rahat_runs.skill_version_id`); such a question is a job, so it is never
@@ -92,7 +97,7 @@ import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
 import { runLoop, STEP_STOP, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
-import { firstPick, laterPick, type ModelPick, type RouteKind, type Router } from "./router";
+import { firstPick, fixedPick, laterPick, type ModelPick, type RouteKind, type Router } from "./router";
 import { offersNote, todaysOffers, type SkillOffer } from "./skill-offers";
 import { followedSkill, namedSkill, skillsNote, type ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
@@ -152,7 +157,12 @@ export type SocketDeps = {
   records: RunRecords;
   briefing: (asker: Asker, today: string) => Promise<Briefing>;
   adapterFor: (provider: Provider) => Adapter;
-  router: Router;
+  /**
+   * What reads a question's kind before it is answered: JEV for the race's
+   * contestants (race-run.ts). None in the bar itself, where every question
+   * goes to Sonnet 5.5 at medium (the owner, 6 November 2026).
+   */
+  router?: Router | null;
   /** The backup that answers when Claude cannot (backup.ts, from the hand switch); none, Claude alone. */
   backup?: Backup | null;
   /** Claude's health from the server's own questions (claude-health.ts): while it is failing, questions skip Claude for the backup. */
@@ -160,7 +170,7 @@ export type SocketDeps = {
   /**
    * A new chat's model and effort in place of the router's table, from the
    * router's reading of the question: only the race's contestants pick
-   * (race.ts). The bar itself always takes the table.
+   * (race.ts). The bar itself takes `fixedPick`.
    */
   pick?: (kind: RouteKind | null) => ModelPick & { routedBy: RunStart["routedBy"] };
   /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
@@ -289,13 +299,15 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     }
   }
 
-  // The router reads the question (and, in a chat, the one before it). A
-  // new chat takes its model and starting effort from the table; a chat
-  // keeps its model and takes only the effort, or moves up from Haiku to
-  // Sonnet when the question needs it. A question that names a skill is a
-  // job, however short it reads.
+  // With a router (the race's), it reads the question (and, in a chat, the
+  // one before it). A new chat takes its model and starting effort from the
+  // table; a chat keeps its model and takes only the effort, or moves up
+  // from Haiku to Sonnet when the question needs it. A question that names a
+  // skill is a job, however short it reads. With none (the bar's), nothing
+  // is read and every question takes Sonnet 5.5 at medium.
+  const router = deps.router ?? null;
   const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
-  const kind = await deps.router.read(words, earlier).catch(() => null);
+  const kind = router ? await router.read(words, earlier).catch(() => null) : null;
   // A question asked while an offer is open may be that job, and only a
   // job's effort reliably does it and then makes the offer: in the browser
   // check of 5 November 2026, "Mark 8-A's register for today: ..." read as a
@@ -304,8 +316,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const offerJob = offers.length > 0;
   const pickKind: RouteKind | null = (named || offerJob) && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
   // A scheduled task's run is never a move to a page: nobody is there to be
-  // moved, so its words are answered like any other question.
-  if (kind === "go" && !named && !input.scheduled && deps.pages) {
+  // moved, so its words are answered like any other question. With no
+  // router every question is tried, since the match is strict (pages.ts).
+  if ((router ? kind === "go" : true) && !named && !input.scheduled && deps.pages) {
     const page = await deps.pages(words).catch(() => null);
     if (page) {
       yield { type: "go", href: page.href, title: page.title };
@@ -318,12 +331,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   let movedUp = false;
   if (chat) {
     const kept = chat.model ?? RAHAT_BAR_MODEL;
-    ({ model, effort } = laterPick(kept, pickKind));
+    ({ model, effort } = router ? laterPick(kept, pickKind) : fixedPick(kept));
     movedUp = model !== kept;
-    // A chat moved up was routed by the router; one that kept its model, by the chat.
-    routedBy = movedUp ? "router" : "chat";
+    // A chat moved up was routed by the router, or by the fixed pick; one that kept its model, by the chat.
+    routedBy = movedUp ? (router ? "router" : "fixed") : "chat";
+  } else if (deps.pick) {
+    ({ model, effort, routedBy } = deps.pick(pickKind));
   } else {
-    ({ model, effort, routedBy } = deps.pick ? deps.pick(pickKind) : firstPick(pickKind));
+    ({ model, effort, routedBy } = router ? firstPick(pickKind) : { ...fixedPick(null), routedBy: "fixed" as const });
   }
   if (!isPriced(model)) throw new Error(`the Rahat bar has no price for ${model}`);
   const backup = deps.backup ?? null;

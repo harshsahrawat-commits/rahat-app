@@ -237,7 +237,8 @@ builds, with what changed on 25 October.
   list; saved and scheduled tasks; skills and their versions, offered from the
   habits engine's count; each person's switches; the admin's quiet hours; the
   thin loop on Vercel's AI SDK with two model adapters behind Rahat's own
-  socket, a JEV router that picks the model once per chat, and a step stop; one
+  socket, a JEV router that picked the model once per chat (switched off on
+  6 November 2026: every question goes to Sonnet 5.5), and a step stop; one
   tool per screen operation, flow by flow, including the group 1 flows built by
   then; away mode on the clock.
 - Front end: the box across the top of every page and the Rahat bar

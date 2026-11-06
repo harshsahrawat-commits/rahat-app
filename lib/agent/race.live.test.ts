@@ -7,6 +7,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type Contestant, type RaceAnswer } from "./race";
 import { runRace, type RaceSeat } from "./race-run";
+import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
+import { jevAsker } from "@/lib/jev/system-one";
 import { standInModel } from "./stand-in";
 import { TASK_BANK, type BankWho } from "./task-bank";
 import type { ServerSupabase } from "./tools/context";
@@ -166,10 +168,14 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     if (!school.data) throw new Error(`there is no school at /${SCHOOL}: run supabase db reset`);
     const schoolId = school.data.id;
 
-    /** The person's own seat; with RACE_STAND_IN, every model and JEV a stand-in. */
+    /**
+     * The person's own seat, with JEV's router for the contestants that ask it: the bar
+     * itself asks no router since 6 November 2026. With RACE_STAND_IN, every model and
+     * JEV a stand-in.
+     */
     function asSeat(found: RaceSeat): RaceSeat {
-      if (!STAND_IN) return found;
       const { deps } = found;
+      if (!STAND_IN) return { ...found, deps: { ...deps, router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)) } };
       return {
         ...found,
         deps: {

@@ -349,7 +349,10 @@ specialist roster before a feature demonstrates why it is necessary. The
 Rahat bar's router (`lib/agent/router.ts`) is not a general one: one JEV
 request on each question and a fixed table of two Claude models, which the
 owner chose so a one-fact question costs a fraction of a job (the agent
-plan, decision 14, 4 November 2026). Document
+plan, decision 14, 4 November 2026). The race of 7 November 2026 found it
+saved less than the third it had to, and the owner switched it off: every
+question now goes to Sonnet 5.5 at medium ([the Rahat bar](rahat-bar.md),
+decision 14). Document
 an actual limitation when reopening a choice. Avoid another TaskOS detour.
 
 ## Source review

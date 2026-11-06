@@ -187,30 +187,32 @@ export const CACHE_PRICES: Record<string, { write: number; read: number }> = {
 };
 
 /**
- * The Rahat bar's main model: Sonnet 5.5, for counting and comparing, every
- * job that drafts or changes, and long questions, at the effort the router
- * picks (lib/agent/router.ts; the plan, /mnt/project-files/step-5/
- * rahat-bar-plan.md, section 3). When JEV does not answer, a new chat starts
- * on it at RAHAT_BAR_EFFORT. Anthropic's effort advice for Sonnet 5.5, read
+ * The Rahat bar's model: Sonnet 5.5, for every question at RAHAT_BAR_EFFORT
+ * since the owner's pick of 6 November 2026, after the race ("Send every
+ * question straight to Sonnet 5.5"; docs/rahat-bar.md, decision 14;
+ * lib/agent/router.ts, `fixedPick`). Before then the router picked it for
+ * counting and comparing, jobs and long questions, and the race's
+ * contestants still do. Anthropic's effort advice for Sonnet 5.5, read
  * through Context7 on 4 November 2026: "for multistep tool use, start with
  * medium", and "for chat and other latency-sensitive work, start with medium
  * or low". The model is kept for the whole chat (the owner's answer 5).
  */
 export const RAHAT_BAR_MODEL = DEFAULT_MODEL;
 
-/** Sent with RAHAT_BAR_MODEL when JEV does not answer, as above. */
+/** Sent with RAHAT_BAR_MODEL for every question of the bar's, as above. */
 export const RAHAT_BAR_EFFORT = "medium";
 
 /**
- * The Rahat bar's light model, for a chat whose first question asks one
+ * The Rahat bar's light model, for a chat whose first question asked one
  * fact ("is Aarav here today?"): Claude Haiku 5.5, at "low" (the router's
- * table). The claude-api skill's models overview, read on 4 November 2026:
+ * table). Since 6 November 2026 the bar sends no question to it; the race's
+ * contestants still do, and a chat begun on it moves up to Sonnet. The claude-api skill's models overview, read on 4 November 2026:
  * the current Haiku, "the fast, low-cost model for high-volume,
  * latency-sensitive work such as classification, routing, extraction", with
  * adaptive thinking on by default and effort from low to max; its per-message
  * effort, which keeps the cache, works only with thinking on, which Rahat
- * never turns off. A chat that began on it and then needs more is offered a
- * new chat, never switched.
+ * never turns off. A chat that began on it and then needs more moves up to
+ * Sonnet for the rest of the chat (#620).
  */
 export const RAHAT_BAR_LIGHT_MODEL = "claude-haiku-5-5";
 
