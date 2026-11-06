@@ -7,7 +7,7 @@ import { firstPick, kindFrom, ROUTER_QUESTIONS, routerState, type RouteKind } fr
 
 /**
  * The router's gate (the agent plan, "The router and the step stop"): the
- * thirty labelled first questions (./router-bank.ts) through JEV, with the
+ * thirty-three labelled first questions (./router-bank.ts) through JEV, with the
  * router's own rule. It fails if any job reaches a model other than Sonnet
  * 5.5, and reports how often the kind matches the label, which questions
  * went to Haiku, and how long JEV took.
@@ -82,5 +82,5 @@ describe.skipIf(SKIP)("the router on the labelled first questions (live, costs a
     // The gate: every job that drafts or changes reaches Sonnet 5.5.
     const strays = rows.filter((r) => r.q.expected === "job" && firstPick(r.kind).model !== RAHAT_BAR_MODEL);
     expect(strays.map((r) => r.q.id)).toEqual([]);
-  }, 30 * 2 * CALL_MS);
+  }, ROUTER_BANK.length * 2 * CALL_MS);
 });

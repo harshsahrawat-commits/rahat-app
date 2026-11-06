@@ -1,5 +1,5 @@
 /**
- * Thirty labelled first questions for the router (the agent plan's gate:
+ * Thirty-three labelled first questions for the router (the agent plan's gate:
  * "30 labelled first messages: every job that drafts or changes reaches
  * Sonnet 5.5"), across the kinds of person who type into the bar, in the
  * school's own words. Made up, like all of Rahat's data before the first
@@ -48,6 +48,11 @@ export const ROUTER_BANK: readonly BankQuestion[] = [
   { id: 23, who: "office", words: "Send Class 10 parents a reminder that the fee is due on the 10th", expected: "job" },
   { id: 24, who: "teacher", words: "Who in 3-A was absent more than twice in October? Draft notes to their parents.", expected: "job" },
   { id: 25, who: "admin", words: "Add Neha Gupta as the Maths teacher for 8-A and 8-B", expected: "job" },
+  // Questions that keep something for the person rather than change the
+  // school's records (#621): read as only looking until the Noul named them.
+  { id: 31, who: "teacher", words: "Remind me to call Aarav's mother next Friday.", expected: "job" },
+  { id: 32, who: "parent", words: "Note that Aarav's fees are due on Friday.", expected: "job" },
+  { id: 33, who: "teacher", words: "Every Friday at 3 pm, tell me which of my tests still have missing marks.", expected: "job" },
 
   { id: 26, who: "teacher", words: "How is 4-A doing this term, subject by subject?", expected: "long" },
   { id: 27, who: "principal", words: "Give me a full picture of Class 10's half-yearly results", expected: "long" },
