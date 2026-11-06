@@ -46,6 +46,13 @@
  * steps." (the owner's answer S). Either way the run is recorded with its
  * reason.
  *
+ * While Rahat reads, the person sees what it is doing (the owner, 6
+ * November 2026): as each tool is called the socket streams Rahat's own
+ * line for it (doing.ts), and each of Claude's progress notes between
+ * lookups once it is written (loop.ts). The bar shows one of the two
+ * (THINKING_LINE_FROM in bar-words.ts) until the owner picks; neither is
+ * kept with the answer or replayed to the model.
+ *
  * A tool for a change proposes it as a card (tools/shape.ts): the socket
  * keeps the card with the step, before the model reads that a card is
  * waiting, and streams it to the person with Rahat's words, so the card
@@ -90,11 +97,12 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import type { ShownCard } from "./cards";
 import { titleFrom } from "./chat-turns";
-import type { Adapter, Provider } from "./adapters";
+import { withOptions, type Adapter, type Provider } from "./adapters";
 import { backupRequestKey, HANDED_TO_BACKUP, type Backup } from "./backup";
 import type { ClaudeHealth, ClaudeResult } from "./claude-health";
 import type { Briefing } from "./briefing";
 import { costUsd, isPriced, NO_USAGE } from "./cost";
+import { doingLine } from "./doing";
 import { runLoop, STEP_STOP, type LoopStep, type RunOutcome } from "./loop";
 import type { Owner, RunRecords, RunStart, StoredMessage, StoredPart, StoredStep } from "./records";
 import { firstPick, fixedPick, laterPick, type ModelPick, type RouteKind, type Router } from "./router";
@@ -146,6 +154,10 @@ export type SocketEvent =
   /** Claude broke off after showing words or a card, and the backup carries on: the words so far give way to ROADBLOCK until the backup's come. */
   | { type: "roadblock" }
   | { type: "text"; text: string }
+  /** Rahat's own line for the lookup that has just started ("Reading 4-A's register for today…"; doing.ts). */
+  | { type: "doing"; line: string }
+  /** One of Claude's own progress notes between lookups, written by the model (adapters/anthropic.ts). */
+  | { type: "note"; text: string }
   /** A card Rahat proposed in this answer, waiting for Approve, Edit or Decline. */
   | { type: "card"; card: ShownCard }
   /** A button under the answer to one of the person's own pages, from a read (tools/shape.ts, PageLink). */
@@ -444,9 +456,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     try {
       await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: [], at: startedAt });
       yield { type: "start", chatId, runId };
+      const today = todayInIndia(startedAt);
       let briefing: Briefing;
       try {
-        briefing = await deps.briefing(input.asker, todayInIndia(startedAt));
+        briefing = await deps.briefing(input.asker, today);
       } catch (error) {
         reason = "briefing";
         throw error;
@@ -478,7 +491,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         let shown = false;
         for await (const event of runLoop({
           model: adapter.model(runModel),
-          providerOptions: note ? undefined : adapter.effort(effort),
+          providerOptions: withOptions(adapter.runOptions?.(runModel), note ? undefined : adapter.effort(effort)),
           instructions,
           messages,
           tools,
@@ -495,6 +508,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
           if (event.type === "text") {
             shown = true;
             firstTextAt ??= now();
+            yield event;
+          } else if (event.type === "call") {
+            yield { type: "doing", line: doingLine(event.tool, event.input, today) };
+          } else if (event.type === "note") {
             yield event;
           } else {
             ({ outcome, reason, text, steps, usage } = event);

@@ -13,6 +13,13 @@
  * socket (socket.ts) does that, and hands it a model, the opening, the
  * messages and the tools.
  *
+ * While Rahat reads, the person sees what it is doing (the owner, 6
+ * November 2026, with both ways tried before the pick): the loop says which
+ * tool the model has called, with its input, as the call starts, so the
+ * socket can show Rahat's own line for it (doing.ts); and it hands on each
+ * progress note Claude writes between lookups once the note is whole (the
+ * reasoning parts that come back with text, adapters/anthropic.ts).
+ *
  * The step stop (the owner's answer S): at about 25 steps a question, which
  * only a fault reaches, Rahat stops and says so. A step here is one tool
  * call, the unit "What Rahat did for you" counts; a tool call past the stop
@@ -50,6 +57,10 @@ export type LoopStep = {
 
 export type LoopEvent =
   | { type: "text"; text: string }
+  /** The model has asked for a tool, which runs now: the socket shows Rahat's line for it (doing.ts). */
+  | { type: "call"; tool: string; input: Record<string, unknown> }
+  /** One of Claude's progress notes between lookups, whole, once it is written (adapters/anthropic.ts). */
+  | { type: "note"; text: string }
   | { type: "end"; outcome: RunOutcome; reason: string | null; text: string; steps: LoopStep[]; usage: RunUsage; modelSteps: number };
 
 export type LoopInput = {
@@ -70,6 +81,13 @@ export type LoopInput = {
 
 /** A short line for a tool's result that failed, never the error's own words. */
 const FAILED_LINE = "This step could not be done.";
+
+/**
+ * What a progress note says in place of work a response stopped before
+ * finishing (the claude-api skill, read on 6 November 2026): never shown as
+ * a note, since it says nothing of what Rahat is doing.
+ */
+const INTERRUPTED_NOTE = "This part of the response was interrupted before it finished.";
 
 function asObject(input: unknown): Record<string, unknown> {
   return input !== null && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : { value: input };
@@ -151,6 +169,9 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
   // write before a tool call and again after it, and the two are separate
   // paragraphs, never one run-on line ("to the end of November.I can't see").
   let afterStep = false;
+  // Each thinking block's text so far, by its id. Only the notes between
+  // lookups come back with text; the thinking itself comes back empty.
+  const notes = new Map<string, string>();
 
   try {
     const result = streamText({
@@ -179,6 +200,14 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
         afterStep = false;
         text += gap + part.text;
         yield { type: "text", text: gap + part.text };
+      } else if (part.type === "tool-call") {
+        if (!part.providerExecuted && part.toolName in tools) yield { type: "call", tool: part.toolName, input: asObject(part.input) };
+      } else if (part.type === "reasoning-delta") {
+        notes.set(part.id, (notes.get(part.id) ?? "") + part.text);
+      } else if (part.type === "reasoning-end") {
+        const note = (notes.get(part.id) ?? "").trim();
+        notes.delete(part.id);
+        if (note.length > 0 && note !== INTERRUPTED_NOTE) yield { type: "note", text: note };
       } else if (part.type === "finish-step") {
         afterStep = true;
         modelSteps += 1;

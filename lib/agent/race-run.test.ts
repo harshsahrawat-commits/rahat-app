@@ -76,6 +76,22 @@ function ticking() {
 }
 
 describe("the race's harness", () => {
+  it("keeps what the person would have seen while waiting: Rahat's line for each lookup, Claude's notes and the first words, with when each came", async () => {
+    const { seat: s } = seat({
+      claude: [{ calls: [{ name: "section_attendance", input: { section: "4-A" } }], note: "Let me check 4-A's register." }, { text: "Kabir Test is absent today." }],
+    });
+    let clock = 0;
+    const a = await askOne(ABSENT, contestant("sonnet-medium"), s, () => (clock += 100));
+    expect(a.timeline?.map((e) => [e.kind, e.text])).toEqual([
+      ["note", "Let me check 4-A's register."],
+      ["doing", "Reading 4-A's register…"],
+      ["words", expect.stringContaining("Kabir")],
+    ]);
+    const ms = a.timeline!.map((e) => e.ms);
+    expect([...ms].sort((x, y) => x - y)).toEqual(ms);
+    expect(a.firstWordsMs).toBe(ms.at(-1));
+  });
+
   it("asks a question as a new chat on the contestant's own model and effort, without JEV, and keeps what the person saw", async () => {
     const { seat: s, mem, jev } = seat({
       claude: [

@@ -125,7 +125,8 @@ describe("Rahat's socket", () => {
       events.push(e);
     }
     expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
-    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { effort: "low" } });
+    // Sonnet's run asks for Claude's notes between lookups too (adapters/anthropic.ts).
+    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { thinking: { type: "adaptive", display: "updates" }, effort: "low" } });
     expect(model.doStreamCalls[0].prompt.map((m) => m.role)).toEqual(["system", "system", "user"]);
   });
 
@@ -610,6 +611,26 @@ describe("Rahat's socket", () => {
     expect(mem.runs[0].end).toMatchObject({ outcome: "stopped", reason: "step_stop", stepCount: 25 });
     expect(mem.steps).toHaveLength(25);
     expect(mem.messages[1].body.endsWith(STOPPED)).toBe(true);
+  });
+
+  it("streams Rahat's own line as each lookup starts, and Claude's notes between lookups, keeping neither with the answer", async () => {
+    const { mem, model, run } = setup([
+      { calls: [{ name: "read_absences", input: { section: "4-A" } }], note: "Let me check 4-A's register." },
+      { calls: [{ name: "section_attendance", input: { section: "4-A", from: "2026-11-04", to: "2026-11-04" } }] },
+      { text: "Aarav Sharma is absent in 4-A today." },
+    ]);
+    const attendance: AnyRahatTool = { ...absences, name: "section_attendance", input: z.object({ section: z.string(), from: z.string(), to: z.string() }) };
+    const events = await run({ tools: [absences, attendance] });
+    expect(events.filter((e) => e.type === "doing" || e.type === "note")).toEqual([
+      { type: "note", text: "Let me check 4-A's register." },
+      // A tool with no line of its own keeps the old words; a real one says what it reads, today at the school in India.
+      { type: "doing", line: "Rahat is looking…" },
+      { type: "doing", line: "Reading 4-A's register for today…" },
+    ]);
+    expect(mem.messages[1].body).toBe("Aarav Sharma is absent in 4-A today.");
+    expect(JSON.stringify(mem.messages[1].parts)).not.toContain("Reading 4-A");
+    expect(JSON.stringify(mem.messages[1].parts)).not.toContain("Let me check");
+    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { thinking: { type: "adaptive", display: "updates" } } });
   });
 
   it("ends the run failed, with Rahat's line, when the briefing cannot be read", async () => {

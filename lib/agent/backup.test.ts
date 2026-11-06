@@ -151,7 +151,7 @@ describe("the backup answering when Claude cannot", () => {
     );
     const events = await run();
 
-    expect(types(events)).toEqual(["start", "text", "start", "roadblock", "text", "end"]);
+    expect(types(events)).toEqual(["start", "doing", "text", "start", "roadblock", "text", "end"]);
     expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
     // The backup reads Claude's step as the call and result it was, and does not read it again.
     const prompt = openai.doStreamCalls[0].prompt;
@@ -182,7 +182,7 @@ describe("the backup answering when Claude cannot", () => {
     );
     const events = await run({ words: "Remind me to call Aarav's mother on Friday", tools: [diary] });
 
-    expect(types(events)).toEqual(["start", "card", "start", "roadblock", "text", "end"]);
+    expect(types(events)).toEqual(["start", "doing", "card", "start", "roadblock", "text", "end"]);
     const [mine, backup] = mem.runs;
     expect(mem.cards).toEqual([expect.objectContaining({ runId: mine.id, tool: "add_to_diary" })]);
     expect(openai.doStreamCalls[0].prompt.at(-1)).toMatchObject({
