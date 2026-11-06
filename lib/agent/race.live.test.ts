@@ -62,7 +62,10 @@ vi.mock("server-only", () => ({}));
  *
  * Environment: RACE_DIR, where the answers and the report go (default
  * ~/Desktop/Rahat race); RACE_ONLY, contestants' ids separated by commas, to
- * run some of them (RACE_ONLY=haiku); RACE_SIZE, fewer questions than the
+ * run some of them (RACE_ONLY=haiku); RACE_ASK_AGAIN, questions' ids
+ * separated by commas, whose kept answers are dropped so that only they are
+ * asked again and the report covers the rest from before (a reworded
+ * question, RACE_ASK_AGAIN=planted-10); RACE_SIZE, fewer questions than the
  * race's 60, for a check that costs cents (RACE_SIZE=2); RACE_PARALLEL, how
  * many contestants answer at once (default 3; each one's questions are still
  * asked one at a time); RACE_STOP_AT_USD, a spend after which no further
@@ -122,6 +125,7 @@ try {
 const SKIP = process.env.SKIP_RACE !== "0";
 const DIR = resolve(process.env.RACE_DIR ?? join(homedir(), "Desktop", "Rahat race"));
 const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const ASK_AGAIN = new Set((process.env.RACE_ASK_AGAIN ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
 const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? 3));
 const STAND_IN = process.env.RACE_STAND_IN === "1";
@@ -173,12 +177,17 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
 
     mkdirSync(DIR, { recursive: true });
     const answersFile = join(DIR, `${PREFIX}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
-    const kept: RaceAnswer[] = existsSync(answersFile)
+    const unknownAgain = [...ASK_AGAIN].filter((id) => !tasks.some((t) => t.id === id));
+    if (unknownAgain.length) throw new Error(`no question ${unknownAgain.join(", ")} in this set`);
+    const before: RaceAnswer[] = existsSync(answersFile)
       ? readFileSync(answersFile, "utf8")
           .split("\n")
           .filter(Boolean)
           .map((l) => JSON.parse(l) as RaceAnswer)
       : [];
+    // A question asked again loses its earlier answer here and in the file, so the file keeps one answer a question.
+    const kept = before.filter((a) => !ASK_AGAIN.has(a.taskId));
+    if (kept.length < before.length) writeFileSync(answersFile, kept.map((a) => JSON.stringify(a) + "\n").join(""));
     const done = new Set(kept.map((a) => `${a.contestantId}|${a.taskId}`));
     let spent = kept.reduce((n, a) => n + a.costUsd, 0);
     const left = contestants.map((c) => ({ c, tasks: tasks.filter((t) => !done.has(`${c.id}|${t.id}`)) })).filter((l) => l.tasks.length > 0);
