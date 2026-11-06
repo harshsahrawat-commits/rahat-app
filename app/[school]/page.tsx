@@ -203,7 +203,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   }
 
   return (
-    <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+    <section className={`@container ${PAGE_GUTTER} py-12 md:py-16`}>
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {words.title(actor.fullName)}
       </h1>
@@ -219,7 +219,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
+      {/* Two columns once the page itself is wide enough, not the screen
+          (the section is the container): with Rahat's panel open on a
+          1440px laptop the page is about 760px, and "Waiting for you" would
+          shrink to a sliver beside the right column, so the columns stack
+          instead (#555). 55rem of content is about what the screen's 1280px
+          rule gave with the side menu open. */}
+      <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 @min-[55rem]:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0 space-y-12">
           <section aria-labelledby="waiting">
             <h2 id="waiting" className="font-heading font-semibold text-text text-[26px]">
