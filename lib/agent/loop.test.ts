@@ -41,7 +41,7 @@ async function play(turns: StandInTurn[], over: Partial<LoopInput> = {}) {
   const end = events.at(-1);
   if (end?.type !== "end") throw new Error("no end");
   const text = events.flatMap((e) => (e.type === "text" ? [e.text] : [])).join("");
-  return { end, text, recorded };
+  return { end, text, recorded, events };
 }
 
 describe("Rahat's loop", () => {
@@ -81,6 +81,44 @@ describe("Rahat's loop", () => {
     ]);
     expect(text).toBe("Let me look at 4-A.\n\nAarav Sharma is absent today.");
     expect(end.text).toBe(text);
+  });
+
+  it("says which tool is called, with its input, before its step is recorded, and hands on Claude's notes whole", async () => {
+    const order: string[] = [];
+    const { events, text } = await play(
+      [
+        { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }], note: "I'll check 4-A's register for today." },
+        { calls: [{ name: "read_absences", input: { section: "4-B", day: "2026-11-04" } }] },
+        { text: "Aarav Sharma is absent today." },
+      ],
+      {
+        onStep: async (s) => {
+          order.push(`step ${s.input.section}`);
+        },
+      },
+    );
+    const seen = events.filter((e) => e.type === "call" || e.type === "note");
+    expect(seen).toEqual([
+      { type: "note", text: "I'll check 4-A's register for today." },
+      { type: "call", tool: "read_absences", input: { section: "4-A", day: "2026-11-04" } },
+      { type: "call", tool: "read_absences", input: { section: "4-B", day: "2026-11-04" } },
+    ]);
+    // A note is never part of the answer's words.
+    expect(text).toBe("Aarav Sharma is absent today.");
+    expect(order).toEqual(["step 4-A", "step 4-B"]);
+  });
+
+  it("hands on no note for thinking that came back empty, or for the interrupted-work sentence", async () => {
+    const { events } = await play([
+      { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }], note: "This part of the response was interrupted before it finished." },
+      { text: "Done." },
+    ]);
+    expect(events.filter((e) => e.type === "note")).toEqual([]);
+  });
+
+  it("says nothing of a call to a tool it was not given", async () => {
+    const { events } = await play([{ calls: [{ name: "read_nothing", input: {} }] }, { text: "Done." }]);
+    expect(events.filter((e) => e.type === "call")).toEqual([]);
   });
 
   it("tells the model a step failed without its error's words, and goes on", async () => {

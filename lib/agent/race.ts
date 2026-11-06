@@ -135,7 +135,17 @@ export type RaceAnswer = {
   /** Calls to a model, and to JEV, through the owner's keys. */
   modelCalls: number;
   jevCalls: number;
+  /**
+   * What the person would have seen while waiting, in order, from the
+   * question: each of Rahat's own lines for a lookup and each of Claude's
+   * progress notes (thinking-line.ts sets them side by side), then the first
+   * words. Missing from answers kept before 7 November 2026.
+   */
+  timeline?: TimelineEntry[];
 };
+
+/** One moment of an answer's wait: Rahat's line for a lookup, Claude's note, or the first words. */
+export type TimelineEntry = { ms: number; kind: "doing" | "note" | "words"; text: string };
 
 /** Text compared without case or extra spaces. */
 function plain(s: string): string {

@@ -249,6 +249,21 @@ export const RAHAT_BAR_BACKUP_CANDIDATES = [RAHAT_BAR_BACKUP_MODEL, "gpt-6.1-sol
 export const RAHAT_BAR_RACE_OPUS = "claude-opus-5-5";
 
 /**
+ * The bar's models that hand back their own short progress notes between
+ * lookups ("Let me check 4-A's register for this week"), one of the two
+ * ways the bar shows what Rahat is doing while it reads (the owner, 6
+ * November 2026: try both, then pick; docs/rahat-bar.md, section 3). Read
+ * on 6 November 2026 in the claude-api skill and through Context7 (AI SDK,
+ * Anthropic provider): on Sonnet 5.5 and Opus 5.5, `thinking.display:
+ * "updates"` (beta `thinking-display-updates-2026-08-18`, which the
+ * installed @ai-sdk/anthropic 4.0.96 adds by itself) returns the notes the
+ * model writes between tool calls as short thinking blocks while its
+ * reasoning stays hidden; the display changes what comes back, not what is
+ * thought or billed. Haiku 5.5 is not among the models that take it.
+ */
+export const RAHAT_BAR_NOTE_MODELS: readonly string[] = [RAHAT_BAR_MODEL, RAHAT_BAR_RACE_OPUS];
+
+/**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
  * system-one.ts). "jev-latest" is TypeSafe's own alias for its newest model
  * (API reference, read through Context7 on 29 October 2026). A confidence
