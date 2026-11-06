@@ -19,7 +19,7 @@ import { randomUUID } from "node:crypto";
 import { wrapLanguageModel, type LanguageModel } from "ai";
 import type { Adapter, Provider } from "./adapters";
 import type { RunRecords } from "./records";
-import type { Contestant, RaceAnswer } from "./race";
+import type { Contestant, RaceAnswer, TimelineEntry } from "./race";
 import type { Router } from "./router";
 import { ask, type Asker, type SocketDeps } from "./socket";
 import type { BankTask, BankWho } from "./task-bank";
@@ -111,10 +111,18 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
   let text = "";
   let outcome: RaceAnswer["outcome"] = "failed";
   let firstWordsMs: number | null = null;
+  const timeline: TimelineEntry[] = [];
   const started = now();
   for await (const e of ask({ asker: seat.asker, words: task.words, requestKey: randomUUID(), tools: [...seat.tools] }, deps)) {
-    if (e.type === "text") {
-      if (firstWordsMs === null) firstWordsMs = now() - started;
+    if (e.type === "doing") {
+      timeline.push({ ms: now() - started, kind: "doing", text: e.line });
+    } else if (e.type === "note") {
+      timeline.push({ ms: now() - started, kind: "note", text: e.text });
+    } else if (e.type === "text") {
+      if (firstWordsMs === null) {
+        firstWordsMs = now() - started;
+        timeline.push({ ms: firstWordsMs, kind: "words", text: e.text });
+      }
       text += e.text;
     } else if (e.type === "roadblock") {
       // The words so far give way to the backup's, as the person sees it.
@@ -140,6 +148,7 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
     costUsd: Math.round(seen.costUsd * 1_000_000) / 1_000_000,
     modelCalls: counts.modelCalls,
     jevCalls: counts.jevCalls,
+    timeline,
   };
 }
 

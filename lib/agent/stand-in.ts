@@ -20,8 +20,8 @@ export type StandInUsage = { input?: number; output?: number; cacheRead?: number
 export type StandInTurn =
   /** Words, said in a few pieces. */
   | { text: string; usage?: StandInUsage }
-  /** Tool calls, after some words or none. */
-  | { calls: { name: string; input: Record<string, unknown> }[]; text?: string; usage?: StandInUsage }
+  /** Tool calls, after some words or none, and after a progress note or none (Claude's, between lookups). */
+  | { calls: { name: string; input: Record<string, unknown> }[]; text?: string; note?: string; usage?: StandInUsage }
   /** The model's service failing, as Anthropic's overloaded answer does. */
   | { down: true }
   /** Words, then the answer breaking off, as a stream does when the service fails partway. */
@@ -69,6 +69,12 @@ export function standInModel(turns: readonly StandInTurn[], modelId: string = RA
         chunks.push(...words(turn.breaksOff, `t${n}`).slice(0, -1));
         chunks.push({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } } as Part);
       } else if ("calls" in turn) {
+        // The thinking comes back empty and the note with its words, as `display: "updates"` sends them.
+        chunks.push({ type: "reasoning-start", id: `r${n}` } as Part, { type: "reasoning-end", id: `r${n}` } as Part);
+        if (turn.note) {
+          const pieces = turn.note.match(/.{1,12}/gs) ?? [];
+          chunks.push({ type: "reasoning-start", id: `n${n}` } as Part, ...pieces.map((delta) => ({ type: "reasoning-delta", id: `n${n}`, delta }) as Part), { type: "reasoning-end", id: `n${n}` } as Part);
+        }
         if (turn.text) chunks.push(...words(turn.text, `t${n}`));
         turn.calls.forEach((c, i) =>
           chunks.push({ type: "tool-call", toolCallId: `call-${n}-${i}`, toolName: c.name, input: JSON.stringify(c.input) } as Part),

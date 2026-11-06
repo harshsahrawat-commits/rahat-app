@@ -11,6 +11,7 @@ import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import { jevAsker } from "@/lib/jev/system-one";
 import { standInModel } from "./stand-in";
 import { TASK_BANK, type BankWho } from "./task-bank";
+import { thinkingLineReport, thinkingLineSet } from "./thinking-line";
 import type { ServerSupabase } from "./tools/context";
 
 // The admin client's module is for Next.js's server only; here it is a script on the Mac.
@@ -53,6 +54,15 @@ vi.mock("server-only", () => ({}));
  * question is asked (none by default). It prints task ids, outcomes, waits
  * and costs, never a key or what anyone typed.
  *
+ * RACE_SET=thinking (`npm run race:thinking`) asks the thinking-line test's
+ * questions instead (thinking-line.ts: twenty of the bank's, then
+ * register-10 four more times, #631) of the bar as built, Sonnet 5.5 at
+ * medium, and writes its side-by-side report of Rahat's lines and Claude's
+ * notes (thinking-report-<date>.md) beside its answers
+ * (thinking-answers.jsonl). It needs only the Claude key beside the stack's,
+ * asks no JEV and no backup, and stops at US$1 unless RACE_STOP_AT_USD says
+ * otherwise: about US$0.30 was budgeted (6 November 2026).
+ *
  * RACE_STAND_IN=1 runs the same path with a stand-in in place of every
  * model and of JEV, so it costs nothing: it checks the sign-ins, the
  * briefings, the records and the report on the Mac before any credit is
@@ -80,8 +90,10 @@ const DIR = resolve(process.env.RACE_DIR ?? join(homedir(), "Desktop", "Rahat ra
 const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
 const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? 3));
-const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : null;
 const STAND_IN = process.env.RACE_STAND_IN === "1";
+/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts). */
+const SET = process.env.RACE_SET === "thinking" ? "thinking" : "race";
+const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : SET === "thinking" ? 1 : null;
 
 /** The seeded dev school (supabase/seed.sql), and who answers for each kind of person in the bank. */
 const SCHOOL = "dev-school";
@@ -108,18 +120,20 @@ class SpendReached extends Error {}
 
 describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
   it("asks the race's questions of each contestant and writes the report", { timeout: 6 * 60 * 60_000 }, async () => {
-    for (const key of STAND_IN ? KEYS.slice(0, 3) : KEYS) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
+    for (const key of STAND_IN ? KEYS.slice(0, 3) : SET === "thinking" ? KEYS.slice(0, 4) : KEYS) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
     const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
     if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw new Error(`the race runs only on the local stack, not ${url.host}`);
     say(`local stack at ${url.host}${STAND_IN ? ", stand-in models: nothing is spent" : ""}`);
 
-    const contestants = ONLY.length ? RACE_CONTESTANTS.filter((c) => ONLY.includes(c.id)) : [...RACE_CONTESTANTS];
+    // The thinking-line test asks the bar as built: Sonnet 5.5 at medium for everything.
+    const only = ONLY.length ? ONLY : SET === "thinking" ? ["sonnet-medium"] : [];
+    const contestants = only.length ? RACE_CONTESTANTS.filter((c) => only.includes(c.id)) : [...RACE_CONTESTANTS];
     const unknown = ONLY.filter((id) => !RACE_CONTESTANTS.some((c) => c.id === id));
     if (unknown.length) throw new Error(`no contestant ${unknown.join(", ")}`);
-    const tasks = raceSet(TASK_BANK, SIZE);
+    const tasks = SET === "thinking" ? thinkingLineSet(TASK_BANK).slice(0, process.env.RACE_SIZE ? SIZE : undefined) : raceSet(TASK_BANK, SIZE);
 
     mkdirSync(DIR, { recursive: true });
-    const answersFile = join(DIR, STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl");
+    const answersFile = join(DIR, `${SET === "thinking" ? "thinking-" : ""}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
     const kept: RaceAnswer[] = existsSync(answersFile)
       ? readFileSync(answersFile, "utf8")
           .split("\n")
@@ -236,8 +250,8 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     // The title and the file name both carry India's date, the owner's.
     const now = new Date();
     const ranOn = now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-    const reportFile = join(DIR, `report-${STAND_IN ? "stand-in-" : ""}${now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.md`);
-    writeFileSync(reportFile, raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }));
+    const reportFile = join(DIR, `${SET === "thinking" ? "thinking-" : ""}report-${STAND_IN ? "stand-in-" : ""}${now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.md`);
+    writeFileSync(reportFile, SET === "thinking" ? thinkingLineReport({ tasks, answers, ranOn, standIn: STAND_IN }) : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }));
     say(`report written to ${reportFile}`);
     say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");
 
