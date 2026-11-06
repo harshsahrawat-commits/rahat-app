@@ -17,8 +17,8 @@ import { markCommitmentDone, markNotAPromise } from "@/app/actions/memory";
 import { PROMISE_ITEM_COPY } from "@/lib/waiting/promise-items";
 import { ACTION } from "./WaitingCard";
 
-/** The bell's quieter button, beside a row (as Clear sits there). */
-const QUIET =
+/** The bell's quieter button, beside a row (as Clear sits there); a reminder's buttons share it (./ReminderButtons.tsx). */
+export const QUIET =
   "inline-flex min-h-[44px] items-center rounded-lg px-3 text-[15px] font-medium text-primary transition-colors duration-150 hover:bg-text/[0.06] hover:text-primary-hover active:bg-text/[0.12] cursor-pointer aria-disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 export default function PromiseDoneButton({

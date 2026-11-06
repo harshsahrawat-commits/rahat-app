@@ -5,6 +5,7 @@ import AskRahat from "@/components/app/AskRahat";
 import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
+import ReminderBar from "@/components/app/ReminderBar";
 import SideMenu from "@/components/app/SideMenu";
 import VisitRecorder from "@/components/app/VisitRecorder";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
@@ -18,10 +19,12 @@ import { createClient } from "@/lib/supabase/server";
 import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
+import { dueReminder } from "@/lib/reminders/view";
 import { schoolWords } from "./admin/school-words";
 import { staffInformation } from "./information";
 import { readMenuReach } from "./menu-reach";
 import { readQuickLinks } from "./quick-links";
+import { staffReminders } from "./reminders";
 import { staffWaiting } from "./waiting";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
@@ -183,8 +186,11 @@ export default async function SchoolLayout({
   // every page counts as being in Rahat. A failed read shows that part of the
   // bell as "Couldn't load", never as nothing there, and does not stop the
   // page. The person's Quick links too (./quick-links.ts): a failed read only
-  // leaves them out of the menu, as with the menu's rows.
-  const [waiting, information, words, quickLinks] = await Promise.all([
+  // leaves them out of the menu, as with the menu's rows. The person's due
+  // reminders too, for the bar across the top (./reminders.ts, shared with
+  // the bell's read): a failed read leaves the bar out, and the bell says
+  // it couldn't load.
+  const [waiting, information, words, quickLinks, reminders] = await Promise.all([
     staffWaiting(school).catch(() => null),
     staffInformation(school).catch(() => null),
     // The school's words for Class and Section, for Classes' row; a failed
@@ -192,6 +198,10 @@ export default async function SchoolLayout({
     seesClasses ? schoolWords(found.id).catch(() => null) : Promise.resolve(null),
     readQuickLinks(supabase, found.id, school, reach).catch((e) => {
       console.error("[quick-links] read failed:", e);
+      return null;
+    }),
+    staffReminders(school).catch((e: unknown) => {
+      console.error("[reminders] read failed:", e instanceof Error ? e.message : "error");
       return null;
     }),
   ]);
@@ -218,6 +228,17 @@ export default async function SchoolLayout({
         information={information}
       />
       <main id="main" className="min-w-0 flex-1">
+        {/* The person's due reminders, across the top of every page until
+            Done (components/app/ReminderBar.tsx); it reads the page again
+            when the next one is due. */}
+        {reminders ? (
+          <ReminderBar
+            school={school}
+            due={reminders.due.map((r) => dueReminder(r, reminders.today))}
+            nextAt={reminders.nextAt}
+            readAt={reminders.readAt}
+          />
+        ) : null}
         {/* The Ask Rahat box across the top of every page, and ⌘K or
             Ctrl+K (the owner's answer 7 b; components/app/AskRahat.tsx).
             Only here, after the check that the person is staff of this

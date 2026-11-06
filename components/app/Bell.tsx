@@ -9,7 +9,8 @@
  *
  * Pressing it opens a panel beside the menu with those items, each of which
  * opens where it is done (a person's own promise carries "Done" beside it,
- * ./PromiseDoneButton.tsx), the number of the rest not due yet, then "For your
+ * ./PromiseDoneButton.tsx, and a reminder whose time has come "In an hour"
+ * and "Done", ./ReminderButtons.tsx), the number of the rest not due yet, then "For your
  * information" (lib/waiting/information.ts), which never adds to the count,
  * with its "New" tags and Clear, and the way to the home page, where the
  * whole list is. A disclosure, as Sign out's panel is
@@ -35,6 +36,7 @@ import { WaitingRow } from "./WaitingCard";
 import { InformationRow } from "./InformationCard";
 import ClearButton from "./ClearButton";
 import PromiseDoneButton from "./PromiseDoneButton";
+import ReminderButtons from "./ReminderButtons";
 import QuietLine from "./QuietLine";
 
 export type BellList = { today: string; items: WaitingItem[] };
@@ -90,6 +92,8 @@ export default function Bell({
       clearFor(item)
     ) : school && "promise" in item && item.promise ? (
       <PromiseDoneButton school={school} entryId={item.promise} what={item.what} byRahat={item.promiseByRahat} look="quiet" />
+    ) : school && "reminder" in item && item.reminder ? (
+      <ReminderButtons school={school} reminderId={item.reminder} what={item.what} look="quiet" />
     ) : school ? (
       <ClearButton school={school} itemKey={item.key} what={item.what} />
     ) : null;
