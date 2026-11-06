@@ -18438,29 +18438,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Done finishes a one-off and moves a repeating one on; In an hour puts it off; Stop ends it; Undo takes back only one nobody touched", async () => {
+    it("Done finishes a one-off and moves a repeating one on, once for each time it shows; In an hour puts it off; Stop ends it; Undo takes back only one nobody touched (and 20261106230000)", async () => {
       await inTx(async (as) => {
         await as(TPRI);
-        const once = await set({ at: "now() + interval '1 minute'" });
-        const weekly = await set({ at: "now() + interval '1 minute'", repeats: "weekly" });
+        // Showing now (now() is the transaction's start, so these are due).
+        const once = await set({ at: "now()" });
+        const weekly = await set({ at: "now()", repeats: "weekly" });
         const later = await set();
         const fresh = await set();
+        const done = async (id: string) => one(await client.query<{ next: string | null }>("select rahat_reminder_done($1)::text as next", [id])).next;
 
-        expect(one(await client.query("select rahat_reminder_done($1) as next", [once])).next).toBeNull();
-        expect(one(await client.query("select rahat_reminder_done($1) as next", [once])).next).toBeNull();
-        expect(one(await client.query("select rahat_reminder_done($1) as next", [weekly])).next).not.toBeNull();
+        expect(await done(once)).toBeNull();
+        expect(await done(once)).toBeNull();
+        const nextWeek = await done(weekly);
+        expect(nextWeek).not.toBeNull();
+        // Pressed again (a double click, the bar in two tabs): the same next time, not the one after.
+        expect(await done(weekly)).toBe(nextWeek);
         await as(null);
         expect(await state(once)).toMatchObject({ due: null, done: true, stopped: false });
-        expect(await state(weekly)).toMatchObject({ done: true, stopped: false });
+        expect(await state(weekly)).toMatchObject({ due: nextWeek, done: true, stopped: false });
         // The next one, a week after the first, at the same time.
         expect(one(await client.query("select due_at - first_at = interval '7 days' as ok from rahat_reminders where id = $1", [weekly])).ok).toBe(true);
 
         await as(TPRI);
+        // Done on one whose time is still to come changes nothing: it answers when it shows.
+        const tomorrow = (await state(fresh)).due;
+        expect(await done(fresh)).toBe(tomorrow);
         expect(await hintFrom("select rahat_reminder_later($1, now() + interval '8 days')", [later])).toBe("reminder_later");
         expect(await hintFrom("select rahat_reminder_later($1, now() - interval '1 minute')", [later])).toBe("reminder_later");
         expect(await hintFrom("select rahat_reminder_later($1, now() + interval '1 hour')", [later])).toBe("no error");
         expect(await hintFrom("select rahat_reminder_later($1, now() + interval '1 hour')", [once])).toBe("reminder_finished");
-        // Undo: a reminder put off since stays; one nobody touched goes.
+        // Put off: Done before its new time changes nothing either.
+        const inAnHour = one(await client.query<{ due: string }>("select (now() + interval '1 hour')::text as due")).due;
+        expect(await done(later)).toBe(inAnHour);
+        // Undo: a reminder put off since stays; one nobody touched goes, a Done before its time included.
         expect(one(await client.query("select rahat_take_back_reminder($1) as gone", [later])).gone).toBe(false);
         expect(one(await client.query("select rahat_take_back_reminder($1) as gone", [fresh])).gone).toBe(true);
         expect(await ids()).not.toContain(fresh);
