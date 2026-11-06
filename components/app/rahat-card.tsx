@@ -6,8 +6,9 @@
  * bar, pull request 8; the look of the mock-up "1 (a) Marks typed into the
  * bar"): what Rahat proposes to change, in the change's own lines
  * (lib/agent/changes/), "Nothing changes until you press Approve.", and
- * Approve, Edit and Decline. "Cannot be undone" is said before the tap when
- * it applies. Edit opens the change's fields in place, checked by the same
+ * Approve, Edit and Decline. A change whose tap plain Approve would hide
+ * names it in its own words instead ("Send to 5 families now" on a notice,
+ * #622). "Cannot be undone" is said before the tap when it applies. Edit opens the change's fields in place, checked by the same
  * rule the server checks with, and Approve then carries out the edited
  * version.
  *
@@ -120,7 +121,10 @@ export function CardView({ card: given }: { card: ShownCard }) {
   }, [canUndo]);
 
   const shown = card.final ?? card.proposal;
-  const lines = spec ? spec.lines(spec.schema.safeParse(shown).success ? shown : card.proposal) : [];
+  const drawn = spec && spec.schema.safeParse(shown).success ? shown : card.proposal;
+  const lines = spec ? spec.lines(drawn) : [];
+  // A change whose tap Approve would hide says it in its own words (#622).
+  const approveLabel = spec?.approve ? spec.approve.label(drawn) : CARD_WORDS.approve;
   const fields = spec ? fieldsOf(spec, card.proposal) : [];
   const version = editing && spec ? editedVersion(spec, card.proposal, draft) : null;
   const waiting = card.state === "waiting" && !closed;
@@ -265,8 +269,8 @@ export function CardView({ card: given }: { card: ShownCard }) {
       <div className="flex flex-col gap-3 px-4 py-3">
         {waiting ? (
           <p className="text-[15px] text-muted">
-            {CARD_WORDS.waiting}
-            {card.cannotUndo ? ` ${CARD_WORDS.cannotUndo}` : ""}
+            {spec?.approve ? CARD_WORDS.waitingOn(approveLabel) : CARD_WORDS.waiting}
+            {card.cannotUndo ? ` ${spec?.approve?.cannotUndo ?? CARD_WORDS.cannotUndo}` : ""}
           </p>
         ) : null}
 
@@ -305,7 +309,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
         {at && waiting ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy !== null || !spec} onClick={() => void decide("approve")} className={PRIMARY}>
-              {CARD_WORDS.approve}
+              {approveLabel}
             </button>
             {editing ? (
               <button

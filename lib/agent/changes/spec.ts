@@ -45,6 +45,13 @@ export type ChangeSpec<P extends Record<string, unknown> = Record<string, unknow
   lines(p: P): string[];
   /** The fields Edit opens: the same on every card, or the proposal's own (one per child on a register card). */
   fields: readonly ChangeField[] | ((p: P) => readonly ChangeField[]);
+  /**
+   * Approve in the change's own words, when plain "Approve" would hide what
+   * the tap does ("Send to 5 families now" on a notice, #622), with the line
+   * said before the tap when it cannot be undone. The card's other words
+   * stay its own.
+   */
+  approve?: { label(p: P): string; cannotUndo: string };
 };
 
 /** A change of any proposal, as the list of them holds it. */

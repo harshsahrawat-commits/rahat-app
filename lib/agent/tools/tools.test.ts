@@ -7,7 +7,7 @@ import { runLoop } from "../loop";
 import { CALENDAR_SPAN, calendarTools, type CalendarReads } from "./calendar";
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
-import { diaryTools } from "./diary";
+import { childOnCard, diaryTools, type DiaryReads } from "./diary";
 import { matchChild, registerTools, type RegisterReads, type RosterChild } from "./register";
 import { CARD_WAITING } from "../cards";
 import { staffTools, TOOL_NAME, type AnyRahatTool } from "./index";
@@ -225,37 +225,88 @@ describe("the school calendar tool", () => {
 });
 
 describe("add_to_diary", () => {
-  const diary = () => tool(diaryTools(context()), "add_to_diary");
+  const AARAV = { id: "stu-aarav", name: "Aarav Sharma", admissionNo: "1023", place: { kind: "in" as const, label: "4-A" } };
+  const AARAV_K = { id: "stu-aarav-k", name: "Aarav Kumar", admissionNo: "2051", place: { kind: "in" as const, label: "7-A" } };
+  const AARAV_J = { id: "stu-aarav-j", name: "Aarav Jain", admissionNo: "1088", place: { kind: "in" as const, label: "4-B" } };
+  /** The children a search finds, and those of them the person may write about. */
+  function reads(found: (typeof AARAV)[], mine: string[], more = false) {
+    return {
+      searchChildren: vi.fn(async () => ({ children: found, more })),
+      mayWriteAbout: vi.fn(async (_db: unknown, ids: string[]) => new Set(ids.filter((id) => mine.includes(id)))),
+    } as unknown as DiaryReads & { searchChildren: ReturnType<typeof vi.fn>; mayWriteAbout: ReturnType<typeof vi.fn> };
+  }
+  const diary = (r = reads([], [])) => tool(diaryTools(context(), r), "add_to_diary");
 
   it("proposes a promise as a card and writes nothing, telling the model nothing has changed", async () => {
-    const done = await diary().run({ words: "  Call Aarav's mother ", dueOn: "2026-11-06" }, undefined);
+    const r = reads([], []);
+    const done = await diary(r).run({ words: "  Call Aarav's mother ", dueOn: "2026-11-06", child: null }, undefined);
     expect(done.card).toEqual({ tool: "add_to_diary", title: "Add to your diary", proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" }, cannotUndo: false });
     expect(done.output).toEqual({ waiting: CARD_WAITING });
     expect(done.line).toBe("Card waiting: add to diary");
     expect(diary().does).toBe("draft");
+    expect(r.searchChildren).not.toHaveBeenCalled();
   });
 
   it("proposes a note with no day, and one due today", async () => {
-    expect((await diary().run({ words: "Aarav's mother prefers calls after 5", dueOn: null }, undefined)).card?.proposal).toEqual({
+    expect((await diary().run({ words: "Aarav's mother prefers calls after 5", dueOn: null, child: null }, undefined)).card?.proposal).toEqual({
       words: "Aarav's mother prefers calls after 5",
       dueOn: null,
     });
-    expect((await diary().run({ words: "Check the fee list", dueOn: "2026-11-04" }, undefined)).card).toBeDefined();
+    expect((await diary().run({ words: "Check the fee list", dueOn: "2026-11-04", child: null }, undefined)).card).toBeDefined();
+  });
+
+  it("files an entry about a child, or the child's parent, under the one child the person may write about", async () => {
+    // Aarav Kumar of 7-A is on the register, but not one she may write about.
+    const r = reads([AARAV, AARAV_K], ["stu-aarav"]);
+    const done = await diary(r).run({ words: "Call Aarav's mother", dueOn: "2026-11-06", child: "Aarav" }, undefined);
+    expect(r.searchChildren).toHaveBeenCalledWith({ supabase: expect.anything(), schoolId: "school-dev" }, "Aarav", "2026-11-04");
+    expect(r.mayWriteAbout).toHaveBeenCalledWith(expect.anything(), ["stu-aarav", "stu-aarav-k"]);
+    expect(done.card?.proposal).toEqual({ words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: "stu-aarav", about: "Aarav Sharma, 4-A" });
+    expect(done.output).toEqual({ waiting: CARD_WAITING });
+  });
+
+  it("asks which child when two the person may write about fit, and for more of the name when too many do", async () => {
+    const two = await diary(reads([AARAV, AARAV_J], ["stu-aarav", "stu-aarav-j"])).run({ words: "Call Aarav's mother", dueOn: null, child: "Aarav" }, undefined);
+    expect(two.card).toBeUndefined();
+    expect(two.line).toBe("Which child?");
+    expect(two.output).toEqual({
+      whichChild: expect.stringContaining("Ask the person which one"),
+      children: [
+        { name: "Aarav Sharma", admissionNo: "1023", where: "4-A" },
+        { name: "Aarav Jain", admissionNo: "1088", where: "4-B" },
+      ],
+    });
+    const many = await diary(reads([AARAV], ["stu-aarav"], true)).run({ words: "Call Aarav's mother", dueOn: null, child: "Aa" }, undefined);
+    expect(many.card).toBeUndefined();
+    expect(many.output).toEqual({ notProposed: expect.stringContaining("full name or admission number") });
+  });
+
+  it("files it under no child, and tells the model so, when no child the person may write about fits", async () => {
+    const done = await diary(reads([AARAV_K], [])).run({ words: "Call Aarav's mother", dueOn: null, child: "Aarav Kumar" }, undefined);
+    expect(done.card?.proposal).toEqual({ words: "Call Aarav's mother", dueOn: null });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, notFiled: expect.stringContaining("filed under no child") });
+  });
+
+  it("names a child not in a Section today by name alone, within the card's 120 characters", () => {
+    expect(childOnCard(AARAV)).toBe("Aarav Sharma, 4-A");
+    expect(childOnCard({ name: "Diya Test", place: { kind: "joins", label: "4-A", on: "2027-04-01" } })).toBe("Diya Test");
+    expect(childOnCard({ name: "A".repeat(130), place: { kind: "never" } }).length).toBeLessThanOrEqual(120);
   });
 
   it("proposes nothing for a day that has passed, or no words, and says why", async () => {
-    const past = await diary().run({ words: "Call Aarav's mother", dueOn: "2026-11-03" }, undefined);
+    const past = await diary().run({ words: "Call Aarav's mother", dueOn: "2026-11-03", child: null }, undefined);
     expect(past.card).toBeUndefined();
     expect(past.output).toEqual({ notProposed: expect.stringContaining("today is 2026-11-04") });
-    const empty = await diary().run({ words: "   ", dueOn: null }, undefined);
+    const empty = await diary().run({ words: "   ", dueOn: null, child: null }, undefined);
     expect(empty.card).toBeUndefined();
     expect(empty.line).toBe("Nothing to propose");
   });
 
-  it("takes a date as YYYY-MM-DD or null", () => {
+  it("takes a date as YYYY-MM-DD or null, and a child's name or null", () => {
     const input = diary().input;
-    expect(input.safeParse({ words: "Call", dueOn: null }).success).toBe(true);
-    expect(input.safeParse({ words: "Call", dueOn: "Friday" }).success).toBe(false);
+    expect(input.safeParse({ words: "Call", dueOn: null, child: null }).success).toBe(true);
+    expect(input.safeParse({ words: "Call", dueOn: null, child: "Aarav" }).success).toBe(true);
+    expect(input.safeParse({ words: "Call", dueOn: "Friday", child: null }).success).toBe(false);
   });
 });
 
@@ -292,7 +343,7 @@ describe("the registry", () => {
     expect(calendar.input_schema.properties.from.type).toBe("string");
     expect(calendar.input_schema.properties.to.type).toBe("string");
     const diary = body.tools!.find((t) => t.name === "add_to_diary")!;
-    expect(Object.keys(diary.input_schema.properties)).toEqual(["words", "dueOn"]);
+    expect(Object.keys(diary.input_schema.properties)).toEqual(["words", "dueOn", "child"]);
     const register = body.tools!.find((t) => t.name === "mark_register")!;
     expect(Object.keys(register.input_schema.properties)).toEqual(["section", "day", "children"]);
     // Rahat takes its words from the tool: a day's attendance is never "marks",
