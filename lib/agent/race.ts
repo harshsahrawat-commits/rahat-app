@@ -320,7 +320,9 @@ export function raceReport(o: { tasks: readonly BankTask[]; answers: readonly Ra
     );
   }
   const spent = (vendor: Contestant["vendor"]) => results.filter((r) => r.contestant.vendor === vendor).reduce((n, r) => n + r.costUsd, 0);
-  lines.push("", `Spent: ${usd(spent("anthropic"))} of Claude credits, ${usd(spent("openai"))} of OpenAI credits.`, "");
+  // A stand-in invents its token counts, so its run is priced but nothing was paid.
+  const bill = `${usd(spent("anthropic"))} of Claude credits, ${usd(spent("openai"))} of OpenAI credits`;
+  lines.push("", o.standIn ? `Nothing was spent. At the stand-ins' made-up token counts this would have cost ${bill}.` : `Spent: ${bill}.`, "");
   const sonnet = results.find((r) => r.contestant.id === "sonnet-medium");
   const jevs = results.filter((r) => ["jev-model", "jev-effort", "table"].includes(r.contestant.id));
   if (sonnet && jevs.length) {

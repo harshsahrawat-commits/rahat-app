@@ -227,8 +227,10 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     );
 
     const answers = [...kept, ...heard];
-    const ranOn = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-    const reportFile = join(DIR, `report-${STAND_IN ? "stand-in-" : ""}${new Date().toISOString().slice(0, 10)}.md`);
+    // The title and the file name both carry India's date, the owner's.
+    const now = new Date();
+    const ranOn = now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+    const reportFile = join(DIR, `report-${STAND_IN ? "stand-in-" : ""}${now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.md`);
     writeFileSync(reportFile, raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }));
     say(`report written to ${reportFile}`);
     say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");

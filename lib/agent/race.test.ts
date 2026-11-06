@@ -189,4 +189,11 @@ describe("a contestant's result and the report", () => {
     expect(report).not.toContain("Haiku");
     expect(report).not.toContain("Stand-in models answered");
   });
+
+  it("says a stand-in run spent nothing, though its made-up tokens are priced", () => {
+    const report = raceReport({ tasks, answers, ranOn: "6 November 2026", standIn: true });
+    expect(report).toContain("Stand-in models answered: this checks the harness, not the models, and cost nothing.");
+    expect(report).toContain("Nothing was spent. At the stand-ins' made-up token counts this would have cost US$0.0720 of Claude credits, US$0.0000 of OpenAI credits.");
+    expect(report).not.toContain("Spent:");
+  });
 });
