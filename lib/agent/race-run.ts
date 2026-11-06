@@ -69,13 +69,20 @@ function watched(records: RunRecords, seen: { models: string[]; tools: string[];
   };
 }
 
+/** JEV's router from the seat, which the race hands in itself: the bar has none (socket.ts). */
+function jevOf(seat: RaceSeat): Router {
+  if (!seat.deps.router) throw new Error("a contestant that asks JEV needs a seat with JEV's router");
+  return seat.deps.router;
+}
+
 /** The seat with the contestant on top of it. */
 export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: Counts, records: RunRecords): SocketDeps {
-  const router: Router = contestant.asksJev
+  const jev = contestant.asksJev ? jevOf(seat) : null;
+  const router: Router = jev
     ? {
         read(words, earlier) {
           counts.jevCalls += 1;
-          return seat.deps.router.read(words, earlier);
+          return jev.read(words, earlier);
         },
       }
     : { read: async () => null };

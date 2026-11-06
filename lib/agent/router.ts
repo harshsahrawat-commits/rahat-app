@@ -1,14 +1,22 @@
 /**
  * The router (docs/rahat-bar.md, decision 14; the plan's brief,
- * `step-5/rahat-bar-plan.md`, section 3): before Rahat answers, JEV reads the
- * question and code picks the model and the effort from one table.
+ * `step-5/rahat-bar-plan.md`, section 3): JEV reads the question and code
+ * picks the model and the effort from one table. The Rahat bar itself no
+ * longer asks it: since the owner's pick of 6 November 2026, after the race
+ * of 7 November (IST), every question of the bar's goes straight to Sonnet
+ * 5.5 at medium (`fixedPick`; "Send every question straight to Sonnet 5.5").
+ * The race found the table 24% cheaper than Sonnet alone, short of the third
+ * it had to save to keep its place, and slower to the first words by the
+ * JEV call. The code stays, switched off, for the race's contestants
+ * (race-run.ts) and for a later race.
  *
  * - A new chat takes the model and the starting effort of its first
  *   question's kind, and keeps that model for the whole chat (the owner's
  *   answer 5: Rahat never switches models in the middle of a task).
  * - A later question keeps the chat's model and takes only its kind's
- *   effort. When the chat began on Haiku and the question needs Sonnet,
- *   Rahat does not switch: it suggests a new chat, which starts on Sonnet.
+ *   effort. When the chat began on Haiku and the question needs Sonnet, the
+ *   chat moves up to Sonnet for the rest of its questions (`laterPick`; the
+ *   owner, 6 November 2026, #620).
  * - When JEV does not answer, a new chat starts on Sonnet 5.5 at medium, and
  *   a later question goes on at medium on the chat's model.
  *
@@ -46,7 +54,7 @@ export const ROUTE_TABLE: Record<RouteKind, ModelPick> = {
   long: { model: RAHAT_BAR_MODEL, effort: "high" },
 };
 
-/** When JEV does not answer: Sonnet 5.5 at medium. */
+/** When JEV does not answer, and the bar's every question since 6 November 2026: Sonnet 5.5 at medium. */
 export const ROUTE_FALLBACK: ModelPick = { model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT };
 
 /**
@@ -147,4 +155,15 @@ export function laterPick(chatModel: string, kind: RouteKind | null): ModelPick 
   if (!kind) return { model: chatModel, effort: ROUTE_FALLBACK.effort };
   const pick = ROUTE_TABLE[kind];
   return { model: weight(chatModel) < weight(pick.model) ? pick.model : chatModel, effort: pick.effort };
+}
+
+/**
+ * The bar's model with no router (the owner, 6 November 2026, decision 14):
+ * Sonnet 5.5 at medium for every question. A new chat starts on it; a chat
+ * begun on Haiku before then moves up to it for its next question, as
+ * `laterPick` would move it, and a chat never moves down.
+ */
+export function fixedPick(chatModel: string | null): ModelPick {
+  if (chatModel === null) return { ...ROUTE_FALLBACK };
+  return { model: weight(chatModel) < weight(ROUTE_FALLBACK.model) ? ROUTE_FALLBACK.model : chatModel, effort: ROUTE_FALLBACK.effort };
 }

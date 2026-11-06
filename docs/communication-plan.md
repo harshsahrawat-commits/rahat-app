@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-10-25 at 6340e86
+verified: 2026-11-07 at d5a9799
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -446,7 +446,7 @@ capabilities for the session that puts the five plans together.
    called Rahat ([build plan](build-plan.md), decision 4).
 2. The [agents plan](agents-memory-learning-proactive-plan.md), lines 22 and
    23, says the capability 2 specification "is written there", meaning the
-   combined session; it is the [agent plan](agent-plan.md) (#325). **Fixed**
+   combined session; it was the agent plan, now [the Rahat bar](rahat-bar.md) (#325). **Fixed**
    in the build plan's pull request.
 3. A standing answer and a reply are facts noted on a date for a period, the
    diary's shape; whether they live beside capability 1's tables or in their

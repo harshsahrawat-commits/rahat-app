@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
-import { matchPage, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
+import { matchPage, mayNamePage, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
 
 const SECTIONS = [
   { id: "s-4a", label: "4-A" },
@@ -95,6 +95,13 @@ describe("going to a page with no model", () => {
     expect(await match("register", TEACHER)).toBeNull();
     expect(await match("please can you open the 4-A attendance register page now", TEACHER)).toBeNull();
     expect(await match("", TEACHER)).toBeNull();
+  });
+
+  it("reads the person's Sections and menu only for a question short enough to name a page", () => {
+    expect(mayNamePage("Open 4-A's register")).toBe(true);
+    expect(mayNamePage("notices")).toBe(true);
+    expect(mayNamePage("please can you open the 4-A attendance register page now")).toBe(false);
+    expect(mayNamePage("  ?! ")).toBe(false);
   });
 
   it("reads a question as words, keeping a Section's label whole", () => {

@@ -1,5 +1,5 @@
 /**
- * The race (the Rahat bar plan, step 23; docs/agent-plan.md, the gate): the
+ * The race (docs/rahat-bar.md, section 9, the race and the gate): the
  * same first questions from the task bank (./task-bank.ts) asked of each
  * contestant, every answer scored against what a right answer does, and one
  * report the owner picks the bar's models from.
@@ -320,7 +320,9 @@ export function raceReport(o: { tasks: readonly BankTask[]; answers: readonly Ra
     );
   }
   const spent = (vendor: Contestant["vendor"]) => results.filter((r) => r.contestant.vendor === vendor).reduce((n, r) => n + r.costUsd, 0);
-  lines.push("", `Spent: ${usd(spent("anthropic"))} of Claude credits, ${usd(spent("openai"))} of OpenAI credits.`, "");
+  // A stand-in invents its token counts, so its run is priced but nothing was paid.
+  const bill = `${usd(spent("anthropic"))} of Claude credits, ${usd(spent("openai"))} of OpenAI credits`;
+  lines.push("", o.standIn ? `Nothing was spent. At the stand-ins' made-up token counts this would have cost ${bill}.` : `Spent: ${bill}.`, "");
   const sonnet = results.find((r) => r.contestant.id === "sonnet-medium");
   const jevs = results.filter((r) => ["jev-model", "jev-effort", "table"].includes(r.contestant.id));
   if (sonnet && jevs.length) {
