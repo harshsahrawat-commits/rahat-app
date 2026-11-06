@@ -18,7 +18,8 @@
  * a notice's in ./notices-run.ts, the office's in ./office-run.ts, its
  * entry-level cards' in ./entry-level-run.ts, School set-up's in
  * ./setup-run.ts, ./setup-lists-run.ts and ./setup-staff-run.ts, a kept
- * skill's in ./skills-run.ts, and a scheduled task's in ./scheduled-run.ts.
+ * skill's in ./skills-run.ts, a scheduled task's in ./scheduled-run.ts, and a
+ * reminder's in ./reminders-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -46,6 +47,8 @@ import { setupStaffRuntimes } from "./setup-staff-run";
 import { ANSWER_SKILL_TOOL, CHANGE_SKILL_TOOL, KEEP_SKILL_TOOL, STOP_SKILL_TOOL, USE_VERSION_TOOL } from "./skills";
 import { answerSkillRuntime, changeSkillRuntime, keepSkillRuntime, stopSkillRuntime, goBackRuntime } from "./skills-run";
 import { scheduledRuntimes } from "./scheduled-run";
+import { SET_REMINDER_TOOL } from "./reminders";
+import { reminderRuntime } from "./reminders-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -158,5 +161,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === USE_VERSION_TOOL) return goBackRuntime();
   if (tool === STOP_SKILL_TOOL) return stopSkillRuntime();
   if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
+  if (tool === SET_REMINDER_TOOL) return reminderRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? null;
 }

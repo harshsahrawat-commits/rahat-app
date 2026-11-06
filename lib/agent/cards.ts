@@ -243,6 +243,13 @@ export function timeInIndia(at: Date): string {
 export const CARD_WAITING =
   "A card is now in front of the person, with Approve, Edit and Decline. Nothing has changed yet, and the card itself tells them that nothing will until they press Approve. Say in one short sentence what you proposed, say nothing about approving or saving, and never say it is done.";
 
+/** What the model reads once a card the person's own words decided was carried out at once (CardProposal.setAtOnce). */
+export const CARD_SET_AT_ONCE =
+  "It is done: the card in front of the person shows it done, with Undo for 30 minutes. Say in one short sentence what was done and when, and never ask them to approve it.";
+
+/** What the model reads when such a card could not be carried out, when the change gave no words of its own. */
+export const CARD_NOT_SET = "It could not be done, and nothing was changed. Say so in one short sentence and offer to try again.";
+
 /** The words of a card (decision 13: "cannot be undone" is said on the card before the tap). */
 export const CARD_WORDS = {
   approve: "Approve",
