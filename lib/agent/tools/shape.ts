@@ -67,7 +67,17 @@ export type RahatTool<I = unknown> = {
   /** What it is for, in the school's own words, for the model. */
   description: string;
   input: z.ZodType<I>;
-  run(input: I, signal: AbortSignal | undefined): Promise<ToolOutcome>;
+  run(input: I, signal: AbortSignal | undefined, turn?: ToolTurn): Promise<ToolOutcome>;
+};
+
+/**
+ * What a tool may know of the chat it runs in, beside its input: the
+ * register card takes only children the person named (#631). Absent when a
+ * tool is run outside a chat (a test, a card's own check).
+ */
+export type ToolTurn = {
+  /** What the person has said in this chat so far, this question included, one message a line. */
+  heard: string;
 };
 
 /** A tool of any input, as a list of them holds it. */

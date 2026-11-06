@@ -165,6 +165,38 @@ export function matchChild(roster: readonly RosterChild[], asked: string): { fou
 
 const named = (c: RosterChild) => (c.rollNo ? `${c.name} (roll ${c.rollNo})` : c.name);
 
+/** Words of any script, lower case and without punctuation, for finding a name in what someone wrote. */
+const tokens = (s: string) => s.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/**
+ * Whether the person's own words in the chat name this child as the card
+ * gives them: one of the name's words ("Aarav" of "Aarav Mehta"), or the
+ * roll or admission number, appears in what they wrote.
+ */
+export function saidBy(heard: string, child: string): boolean {
+  const said = new Set(tokens(heard));
+  const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/i.exec(child.trim())?.[1];
+  if (roll !== undefined) return said.has(roll);
+  // A lone letter says nothing: the "a" of "A-101" is also the "A" of "4-A".
+  return tokens(child).some((w) => (w.length > 1 || /\p{N}/u.test(w)) && said.has(w));
+}
+
+/**
+ * The names on a register card that the person never named (#631): asked
+ * "Mark everyone in 4-A present today", the model once read 4-A's children
+ * and proposed them all present, though a teacher calls each child's name
+ * (the owner, 1 October 2026). Names typed in Devanagari reach the card in
+ * the roster's own spelling, which cannot be found in the person's words, so
+ * then only a card for the whole Section is refused.
+ */
+export function namedByNobody(heard: string, children: readonly string[], wholeSection: boolean): string[] {
+  const unsaid = children.filter((c) => !saidBy(heard, c));
+  if (DEVANAGARI.test(heard)) return wholeSection ? unsaid : [];
+  return unsaid;
+}
+
 export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL_REGISTER_READS): AnyRahatTool[] {
   let access: ReturnType<RegisterReads["access"]> | null = null;
   const reach = () => (access ??= reads.access(ctx));
@@ -299,7 +331,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
         .max(REGISTER_MAX)
         .describe("Each child the person named, and whether they are present, absent or on leave"),
     }),
-    async run({ section, day, children }) {
+    async run({ section, day, children }, _signal, turn) {
       if (day > ctx.today) return { output: { notProposed: `Attendance is taken on the day; ${day} has not come yet (today is ${ctx.today}).` }, line: "A day still to come" };
       if (!isChangeable(day, ctx.today)) {
         return { output: { notProposed: `Only today and the six days before it can be marked (from ${addDays(ctx.today, -6)}). Older days can't be changed.` }, line: "The day is locked" };
@@ -326,6 +358,18 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
           output: { notProposed: `Some names do not pick out one child of ${found.label} on ${day}. Ask the person which child they mean.`, unclear },
           line: "Some names are not clear",
         };
+      }
+      if (turn) {
+        const notNamed = namedByNobody(turn.heard, children.map((m) => m.child), asked.size === roster.length);
+        if (notNamed.length > 0) {
+          return {
+            output: {
+              notProposed: `Only children the person named in this chat go on the register card: a teacher calls each child's name, so no Section is marked from its list. Ask the person to name each child, as they would call the register, and say whether each is present, absent or on leave.`,
+              notNamedByThem: notNamed,
+            },
+            line: "Not named by the person",
+          };
+        }
       }
 
       const now = new Map((await reads.marks(ctx, found.id, day, day)).map((m) => [m.studentId, m.status] as const));
