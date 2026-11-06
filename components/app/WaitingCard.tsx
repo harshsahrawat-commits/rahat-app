@@ -9,8 +9,10 @@
  *
  * An item that asks only to be known, such as a child marked absent today,
  * carries "I know" in place of its link (`clears`), and one of the person's
- * own promises carries "Done" (`promise`, ./PromiseDoneButton.tsx): the side
- * drawing it hands that button in, as it does Clear (./InformationCard.tsx).
+ * own promises carries "Done" (`promise`, ./PromiseDoneButton.tsx), and a
+ * reminder of theirs whose time has come carries "In an hour" and "Done"
+ * (`reminder`, ./ReminderButtons.tsx): the side drawing it hands those
+ * buttons in, as it does Clear (./InformationCard.tsx).
  * Rahat's own work, such as a card it proposed, carries the "From Rahat"
  * tag before its words (`fromRahat`; docs/rahat-bar.md, decision 17).
  *
@@ -76,7 +78,7 @@ export default function WaitingCard({ item, today, clear }: { item: WaitingItem;
         {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
         <When item={item} today={today} />
       </div>
-      {item.clears || item.promise ? (
+      {item.clears || item.promise || item.reminder ? (
         clear
       ) : (
         <Link href={item.href} aria-label={`${item.action}: ${item.what}`} className={ACTION}>
@@ -115,7 +117,7 @@ export function WaitingRow({
         {item.detail ? <span className="block text-muted text-[14px] leading-[1.5]">{item.detail}</span> : null}
         <When item={item} today={today} />
       </Link>
-      {item.clears || item.promise ? clear : null}
+      {item.clears || item.promise || item.reminder ? clear : null}
     </li>
   );
 }

@@ -34,26 +34,34 @@
  * the Rahat bar, pull request 8c): every change Rahat carried out for the
  * person in the last 30 days, the newest first, each with Undo for its 30
  * minutes (./rahat-done.tsx; GET <endpoint>/done). The home page's opening
- * line, "Rahat did 2 things for you", opens it. This view and Scheduled
- * tasks (below) are lists, so they have no field at the foot: the box
- * across the top asks Rahat there (#623).
+ * line, "Rahat did 2 things for you", opens it. This view, Scheduled
+ * tasks and Reminders (below) are lists, so they have no field at the foot:
+ * the box across the top asks Rahat there (#623).
  *
  * On the staff side, "Scheduled tasks" under it (?view=scheduled; the Rahat
  * bar, step 16): what Rahat does for the person by itself at the times they
  * asked, each with its next and last runs and Stop (./rahat-scheduled.tsx;
  * GET <endpoint>/scheduled). A "Schedule it" card, once done, links here.
+ *
+ * On the staff side, "Reminders" under it (?view=reminders; the owner, 6
+ * November 2026, answering #622): what Rahat reminds the person of, each
+ * with when it goes off, when it shows next, and Stop
+ * (./rahat-reminders.tsx; GET <endpoint>/reminders). "Waiting for you" and
+ * the bell open it from a reminder whose time has come.
  */
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { CalendarClock, History, MessagesSquare, Plus, Search } from "lucide-react";
+import { BellRing, CalendarClock, History, MessagesSquare, Plus, Search } from "lucide-react";
 import { BAR_WORDS, CHATS_WORDS, MAX_WORDS } from "@/lib/agent/bar-words";
 import { chatGroups, startedWords } from "@/lib/agent/chat-list";
 import { titleFrom, turnsFrom, type ChatRow, type ShownChat } from "@/lib/agent/chat-turns";
 import { DONE_WORDS, type DoneChange, type ShownCard } from "@/lib/agent/cards";
 import { SCHEDULED_WORDS, type ShownTask } from "@/lib/agent/scheduled-view";
+import { REMINDER_WORDS, type ShownReminder } from "@/lib/reminders/view";
 import { CardsContext, CardView, type CardsAt } from "./rahat-card";
 import { ChangeRow } from "./rahat-done";
 import { TaskRow } from "./rahat-scheduled";
+import { ReminderRow } from "./rahat-reminders";
 import { ChatLog, useRahatChat } from "./rahat-chat";
 
 /** Where this side's chats live: its endpoint, its page, and what a request carries. */
@@ -119,6 +127,8 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const [done, setDone] = useState<Loaded<DoneChange[]> | null>(null);
   // The person's scheduled tasks, read for their view on the staff side.
   const [tasks, setTasks] = useState<Loaded<ShownTask[]> | null>(null);
+  // The person's reminders, read for their view on the staff side.
+  const [reminders, setReminders] = useState<Loaded<ShownReminder[]> | null>(null);
   const chat = useRahatChat(side.endpoint);
   const { turns, setTurns, setChat, busy, slow } = chat;
   const listQuery = new URLSearchParams(side.list).toString();
@@ -139,6 +149,9 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   // What Rahat did, in its view; otherwise the cards waiting, above a new chat.
   const doneView = where.side === "staff" && asked !== null && !asked.chat && asked.view === "done";
   const scheduledView = where.side === "staff" && asked !== null && !asked.chat && asked.view === "scheduled";
+  const remindersView = where.side === "staff" && asked !== null && !asked.chat && asked.view === "reminders";
+  // The lists that are not a chat.
+  const listView = doneView || scheduledView || remindersView;
   useEffect(() => {
     if (!asked || asked.chat || where.side !== "staff") return;
     if (asked.view === "done") {
@@ -147,6 +160,10 @@ export default function YourChats({ where }: { where: ChatsSide }) {
     }
     if (asked.view === "scheduled") {
       void readJson(`${side.endpoint}/scheduled?${listQuery}`, (said) => (Array.isArray(said.tasks) ? (said.tasks as ShownTask[]) : undefined)).then(setTasks);
+      return;
+    }
+    if (asked.view === "reminders") {
+      void readJson(`${side.endpoint}/reminders?${listQuery}`, (said) => (Array.isArray(said.reminders) ? (said.reminders as ShownReminder[]) : undefined)).then(setReminders);
       return;
     }
     void readJson(`${side.endpoint}/cards?${listQuery}`, (said) => (Array.isArray(said.cards) ? (said.cards as WaitingCard[]) : undefined)).then(setWaiting);
@@ -217,7 +234,9 @@ export default function YourChats({ where }: { where: ChatsSide }) {
         ? DONE_WORDS.title
         : scheduledView && turns.length === 0
           ? SCHEDULED_WORDS.title
-          : CHATS_WORDS.newChat;
+          : remindersView && turns.length === 0
+            ? REMINDER_WORDS.title
+            : CHATS_WORDS.newChat;
 
   return (
     <div className="flex h-[calc(100dvh-5rem)] min-h-[480px]">
@@ -274,6 +293,18 @@ export default function YourChats({ where }: { where: ChatsSide }) {
           >
             <CalendarClock size={20} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
             {SCHEDULED_WORDS.title}
+          </a>
+        ) : null}
+        {where.side === "staff" ? (
+          <a
+            href={`${side.page}?view=reminders`}
+            aria-current={remindersView ? "page" : undefined}
+            className={`flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-[15px] text-text transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary ${
+              remindersView ? "bg-current-page font-semibold" : "hover:bg-text/[0.06]"
+            }`}
+          >
+            <BellRing size={20} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
+            {REMINDER_WORDS.title}
           </a>
         ) : null}
 
@@ -337,7 +368,7 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                 // for the person, read from the top (the log below keeps
                 // to its foot as answers arrive).
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-12 py-6 text-[18px] leading-[1.55] [&>*]:max-w-[860px]">
-                  <p className="text-muted">{doneView ? DONE_WORDS.intro : scheduledView ? SCHEDULED_WORDS.intro : CHATS_WORDS.newChatHint}</p>
+                  <p className="text-muted">{doneView ? DONE_WORDS.intro : scheduledView ? SCHEDULED_WORDS.intro : remindersView ? REMINDER_WORDS.intro : CHATS_WORDS.newChatHint}</p>
                   {note ? <p>{note}</p> : null}
                   {doneView ? (
                     done === null ? (
@@ -368,6 +399,22 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                       <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
                         {tasks.value.map((task) => (
                           <TaskRow key={task.id} task={task} school={where.side === "staff" ? where.school : ""} chatHref={(id) => chatHref(side.page, id, "")} />
+                        ))}
+                      </ul>
+                    )
+                  ) : remindersView ? (
+                    reminders === null ? (
+                      <p role="status" className="text-muted">
+                        {REMINDER_WORDS.loading}
+                      </p>
+                    ) : !reminders.ok ? (
+                      <p>{reminders.error}</p>
+                    ) : reminders.value.length === 0 ? (
+                      <p>{REMINDER_WORDS.none}</p>
+                    ) : (
+                      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+                        {reminders.value.map((reminder) => (
+                          <ReminderRow key={reminder.id} reminder={reminder} school={where.side === "staff" ? where.school : ""} />
                         ))}
                       </ul>
                     )
@@ -402,9 +449,9 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                 </ChatLog>
               )}
             </CardsContext.Provider>
-            {/* What Rahat did and Scheduled tasks are lists, not a chat: the
-                box across the top is their one Ask Rahat (#623). */}
-            {doneView || scheduledView ? null : (
+            {/* What Rahat did, Scheduled tasks and Reminders are lists, not
+                a chat: the box across the top is their one Ask Rahat (#623). */}
+            {listView ? null : (
               <form
                 className="shrink-0 px-12 pb-6 pt-4"
                 onSubmit={(e) => {

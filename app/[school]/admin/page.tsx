@@ -12,6 +12,7 @@ import HabitsNotice from "@/components/app/HabitsNotice";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
+import ReminderButtons from "@/components/app/ReminderButtons";
 import { staffWaiting } from "../waiting";
 import { readShowsHabitsNotice } from "../me/habits/read";
 import { calendarCopy } from "./calendar/copy";
@@ -225,6 +226,8 @@ export default async function AdminOverview({
                 clear={
                       item.promise ? (
                         <PromiseDoneButton school={school} entryId={item.promise} what={item.what} byRahat={item.promiseByRahat} />
+                      ) : item.reminder ? (
+                        <ReminderButtons school={school} reminderId={item.reminder} what={item.what} />
                       ) : undefined
                     }
               />
