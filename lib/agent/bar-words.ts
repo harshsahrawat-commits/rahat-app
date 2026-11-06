@@ -22,8 +22,6 @@ export const CANT_ANSWER = "Rahat is taking longer than usual. Please ask again 
  */
 export const ROADBLOCK = "We hit a roadblock, but we're going to still help you.";
 export const STOPPED = "This took longer than it should, so Rahat stopped. Try asking in smaller steps.";
-/** A question a Haiku chat cannot take (the plan: "Rahat suggests a new chat"). */
-export const NEW_CHAT = "Rahat needs a new chat for this one. Ask it again in a new chat.";
 
 /** The longest question a person can type (`rahat_messages`, a person's body). */
 export const MAX_WORDS = 4000;
@@ -41,8 +39,6 @@ export const BAR_WORDS = {
   working: "Rahat is looking…",
   /** Under a question Rahat answered by opening a page. */
   opening: (title: string) => `Opening ${title}…`,
-  /** The button under NEW_CHAT, which asks the same words again in a new chat. */
-  askInNewChat: "Ask in a new chat",
   /** The bar's button that moves the chat into the panel beside the page (pull request 6). */
   continue: "Continue",
   /** The panel's name, its heading and its field for the next question. */
@@ -55,7 +51,6 @@ export const BAR_WORDS = {
     too_long: "That's more than Rahat can read at once. Ask in fewer words.",
     no_chat: "That chat has ended. Ask again and Rahat starts a new one.",
     duplicate: "Rahat is already answering that.",
-    new_chat: NEW_CHAT,
   },
   signIn: "Sign in again to ask Rahat.",
   notYours: "Rahat can't answer here. Open your school's own pages and ask there.",

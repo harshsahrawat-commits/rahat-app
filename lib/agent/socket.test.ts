@@ -167,18 +167,30 @@ describe("Rahat's socket", () => {
     expect(down.mem.runs[0]).toMatchObject({ routedBy: "fallback", kind: null, model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT });
   });
 
-  it("asks for a new chat, and records nothing, when a chat that began on the light model gets a question it cannot take", async () => {
+  it("moves a chat that began on the light model up to Sonnet for a question Haiku cannot take, and keeps it there (#620)", async () => {
     const { mem, run } = setup([{ text: "Yes." }], { read: (words) => (words.startsWith("Draft") ? "job" : words.startsWith("Who") ? "count" : "fact") });
     await run({ words: "Is Aarav here today?" });
     const chatId = mem.chats[0].id;
-    expect(await run({ chatId, words: "Draft a note to his parents." })).toEqual([{ type: "refused", reason: "new_chat" }]);
-    expect(await run({ chatId, words: "Who else is absent this week?" })).toEqual([{ type: "refused", reason: "new_chat" }]);
-    expect(mem.runs).toHaveLength(1);
-    expect(mem.messages).toHaveLength(2);
+    expect(mem.chats[0].model).toBe(RAHAT_BAR_LIGHT_MODEL);
+    const events = await run({ chatId, words: "Who else is absent this week?" });
+    expect(events.some((e) => e.type === "refused")).toBe(false);
+    expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "router", kind: "count", model: RAHAT_BAR_MODEL, effort: "low" });
+    expect(mem.chats[0].model).toBe(RAHAT_BAR_MODEL);
+    expect(mem.messages).toHaveLength(4);
 
-    // A fact goes on in the same chat.
+    // The chat stays on Sonnet: a later fact takes only its effort.
     await run({ chatId, words: "And Diya?" });
-    expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "chat", kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+    expect(mem.runs[2]).toMatchObject({ chatId, routedBy: "chat", kind: "fact", model: RAHAT_BAR_MODEL, effort: "low" });
+    await run({ chatId, words: "Draft a note to his parents." });
+    expect(mem.runs[3]).toMatchObject({ chatId, routedBy: "chat", kind: "job", model: RAHAT_BAR_MODEL, effort: "medium" });
+  });
+
+  it("keeps a chat on the light model for a question Haiku can take", async () => {
+    const { mem, run } = setup([{ text: "Yes." }], { read: "fact" });
+    await run({ words: "Is Aarav here today?" });
+    await run({ chatId: mem.chats[0].id, words: "And Diya?" });
+    expect(mem.runs[1]).toMatchObject({ routedBy: "chat", kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+    expect(mem.chats[0].model).toBe(RAHAT_BAR_LIGHT_MODEL);
   });
 
   it("opens a page Rahat matches with no model and nothing recorded, and answers one it cannot match", async () => {
@@ -409,10 +421,11 @@ describe("Rahat's socket", () => {
       expect(long.mem.runs[0]).toMatchObject({ kind: "long", effort: "high" });
     });
 
-    it("asks for a new chat when a chat on the light model names a skill", async () => {
+    it("moves a chat on the light model up to Sonnet when a question names a skill", async () => {
       const { mem, run } = setup([{ text: "Yes." }], { read: "fact", skills: shelfOf([FRIDAY]) });
       await run({ words: "Is Aarav here today?" });
-      expect(await run({ chatId: mem.chats[0].id, words: "Friday absences" })).toEqual([{ type: "refused", reason: "new_chat" }]);
+      await run({ chatId: mem.chats[0].id, words: "Friday absences" });
+      expect(mem.runs[1]).toMatchObject({ routedBy: "router", model: RAHAT_BAR_MODEL, effort: "medium" });
     });
 
     describe("the habits engine's offers", () => {
@@ -463,13 +476,13 @@ describe("Rahat's socket", () => {
         expect(none.mem.runs[0]).toMatchObject({ kind: "fact", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
       });
 
-      it("keeps a chat on the light model on its own pick, rather than ask for a new chat because of an offer", async () => {
+      it("moves a chat on the light model up to a job's pick while an offer is open", async () => {
         let open = false;
         const { mem, run } = setup([{ text: "Yes." }, { text: "Here." }], { read: "fact", skills: offering(async () => (open ? [WEDNESDAY] : [])) });
         await run({ words: "Is Meera here today?" });
         open = true;
-        expect(await run({ chatId: mem.chats[0].id, words: "And Rohan?" })).not.toContainEqual({ type: "refused", reason: "new_chat" });
-        expect(mem.runs[1]).toMatchObject({ routedBy: "chat", model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+        await run({ chatId: mem.chats[0].id, words: "And Rohan?" });
+        expect(mem.runs[1]).toMatchObject({ routedBy: "router", model: RAHAT_BAR_MODEL, effort: "medium" });
       });
 
       it("answers without the note when the offers cannot be read", async () => {

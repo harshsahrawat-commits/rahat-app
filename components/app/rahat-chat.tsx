@@ -73,20 +73,19 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
   // recorded as cancelled).
   useEffect(() => () => running.current?.abort(), []);
 
-  async function send(words: string, body: Record<string, string>, { newChat = false } = {}): Promise<boolean> {
+  async function send(words: string, body: Record<string, string>): Promise<boolean> {
     const question = words.trim();
     if (question.length === 0 || busyNow.current) return false;
     const controller = new AbortController();
     running.current = controller;
     busyNow.current = true;
-    if (newChat) setChat(null);
     const update = (change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
       setTurns((all) => {
         const last = all.at(-1);
         if (!last) return all;
         return [...all.slice(0, -1), { ...last, ...(typeof change === "function" ? change(last) : change) }];
       });
-    setTurns((all) => (newChat ? [newTurn(question)] : [...all, newTurn(question)]));
+    setTurns((all) => [...all, newTurn(question)]);
     setBusy(true);
     setSlow(false);
     const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
@@ -120,7 +119,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         else if (event.type === "end") update({ notice: event.notice });
         else if (event.type === "refused") {
           if (event.reason === "no_chat") setChat(null);
-          update({ error: BAR_WORDS.refused[event.reason], needsNewChat: event.reason === "new_chat" });
+          update({ error: BAR_WORDS.refused[event.reason] });
         }
       }
       return true;
@@ -152,7 +151,7 @@ function Words({ runs }: { runs: Run[] }) {
  * only moves to a spot on the page it was asked on (the bar closes then, so
  * the spot is not left under it); a press that opens a new tab leaves it be.
  */
-export function AnswerView({ turn, working, onNewChat, onStay }: { turn: Turn; working: boolean; onNewChat: (() => void) | null; onStay?: () => void }) {
+export function AnswerView({ turn, working, onStay }: { turn: Turn; working: boolean; onStay?: () => void }) {
   return (
     <>
       {answerBlocks(turn.text).map((b, i) =>
@@ -215,17 +214,6 @@ export function AnswerView({ turn, working, onNewChat, onStay }: { turn: Turn; w
       {turn.notice ? <p>{turn.notice}</p> : null}
       {turn.error ? <p>{turn.error}</p> : null}
       {turn.stopped ? <p className="text-[15px] text-muted">{BAR_WORDS.stoppedEarly}</p> : null}
-      {turn.needsNewChat && onNewChat ? (
-        <div>
-          <button
-            type="button"
-            onClick={onNewChat}
-            className="h-11 rounded-lg bg-primary px-4 text-[15px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {BAR_WORDS.askInNewChat}
-          </button>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -240,14 +228,12 @@ export function ChatLog({
   turns,
   busy,
   slow,
-  onNewChat,
   className,
   children,
 }: {
   turns: Turn[];
   busy: boolean;
   slow: boolean;
-  onNewChat: (words: string) => void;
   className: string;
   children?: React.ReactNode;
 }) {
@@ -275,11 +261,7 @@ export function ChatLog({
         return (
           <div key={i} className="flex flex-col gap-4">
             <p className="max-w-[85%] self-end whitespace-pre-wrap rounded-xl bg-primary-tint px-3.5 py-2.5">{turn.words}</p>
-            <AnswerView
-              turn={turn}
-              working={last && busy && slow && turn.text.length === 0 && !turn.opening}
-              onNewChat={last && !busy ? () => onNewChat(turn.words) : null}
-            />
+            <AnswerView turn={turn} working={last && busy && slow && turn.text.length === 0 && !turn.opening} />
           </div>
         );
       })}

@@ -10,10 +10,11 @@
  * once, from the chat's first question, and kept for the whole chat (the
  * owner's answer 5); each question takes its own effort, set by a note
  * placed before it so the chat's cached start is kept. A chat that began on
- * Haiku and then needs Sonnet is not switched: the person is asked to start
- * a new chat (NEW_CHAT), and nothing is recorded. A question the router
- * reads as going to a page is first matched by Rahat itself (pages.ts): a
- * match opens the page with no model and nothing recorded.
+ * Haiku and then needs Sonnet moves up to Sonnet for the rest of the chat
+ * (the owner, 6 November 2026, #620), so nobody is asked to start again.
+ * A question the router reads as going to a page is first matched by Rahat
+ * itself (pages.ts): a match opens the page with no model and nothing
+ * recorded.
  *
  * When Claude's service fails (it is down, overloaded or unreachable, or its
  * answer breaks off), the backup carries on with the same question (step 24;
@@ -79,7 +80,7 @@
  */
 
 import type { ModelMessage, SystemModelMessage } from "ai";
-import { RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
+import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import type { ShownCard } from "./cards";
@@ -99,7 +100,7 @@ import { ownPath, type PageLink } from "./tools/shape";
 
 // The lines a person reads from the socket, and the longest question, live
 // with the bar's other words, which the browser reads too (bar-words.ts).
-export { CANT_ANSWER, MAX_WORDS, NEW_CHAT, ROADBLOCK, STOPPED } from "./bar-words";
+export { CANT_ANSWER, MAX_WORDS, ROADBLOCK, STOPPED } from "./bar-words";
 
 /** A tool's output is cut to this many characters when kept for the replay. */
 export const KEPT_OUTPUT = 4000;
@@ -133,8 +134,7 @@ export type AskInput = {
 };
 
 export type SocketEvent =
-  /** `new_chat`: the chat began on the light model and this question needs more; the person reads NEW_CHAT. */
-  | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" | "new_chat" }
+  | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" }
   /** Rahat matched a page to go to (pages.ts); no model ran and nothing was recorded. */
   | { type: "go"; href: string; title: string }
   | { type: "start"; chatId: string; runId: string }
@@ -291,17 +291,17 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
 
   // The router reads the question (and, in a chat, the one before it). A
   // new chat takes its model and starting effort from the table; a chat
-  // keeps its model and takes only the effort, or asks for a new chat. A
-  // question that names a skill is a job, however short it reads.
+  // keeps its model and takes only the effort, or moves up from Haiku to
+  // Sonnet when the question needs it. A question that names a skill is a
+  // job, however short it reads.
   const earlier = history.findLast((m) => m.author === "person")?.body ?? null;
   const kind = await deps.router.read(words, earlier).catch(() => null);
   // A question asked while an offer is open may be that job, and only a
   // job's effort reliably does it and then makes the offer: in the browser
   // check of 5 November 2026, "Mark 8-A's register for today: ..." read as a
   // count, and at its low effort Rahat proposed the register and said nothing
-  // of the offer. A chat begun on the lighter model keeps its own pick, as a
-  // job there would ask for a new chat.
-  const offerJob = offers.length > 0 && (chat ? (chat.model ?? RAHAT_BAR_MODEL) !== RAHAT_BAR_LIGHT_MODEL : true);
+  // of the offer. A chat begun on the lighter model moves up for it.
+  const offerJob = offers.length > 0;
   const pickKind: RouteKind | null = (named || offerJob) && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
   // A scheduled task's run is never a move to a page: nobody is there to be
   // moved, so its words are answered like any other question.
@@ -315,15 +315,13 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   let model: string;
   let effort: string;
   let routedBy: RunStart["routedBy"];
+  let movedUp = false;
   if (chat) {
-    model = chat.model ?? RAHAT_BAR_MODEL;
-    const later = laterPick(model, pickKind);
-    if (later === "new_chat") {
-      yield { type: "refused", reason: "new_chat" };
-      return;
-    }
-    effort = later.effort;
-    routedBy = "chat";
+    const kept = chat.model ?? RAHAT_BAR_MODEL;
+    ({ model, effort } = laterPick(kept, pickKind));
+    movedUp = model !== kept;
+    // A chat moved up was routed by the router; one that kept its model, by the chat.
+    routedBy = movedUp ? "router" : "chat";
   } else {
     ({ model, effort, routedBy } = deps.pick ? deps.pick(pickKind) : firstPick(pickKind));
   }
@@ -332,11 +330,11 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   if (backup && !isPriced(backup.model)) throw new Error(`the Rahat bar has no price for ${backup.model}`);
 
   // The chat, named from its first question; its model is kept for the
-  // whole chat.
+  // whole chat, or moved up once from Haiku to Sonnet.
   let chatId: string;
   if (chat) {
     chatId = chat.id;
-    if (!chat.model) await records.setChatModel(chatId, model);
+    if (!chat.model || movedUp) await records.setChatModel(chatId, model);
   } else {
     chatId = await records.startChat(owner, { title: input.scheduled ? titleFrom(input.scheduled.title) : titleFrom(words), model, place: input.place ?? null, at: now() });
   }
