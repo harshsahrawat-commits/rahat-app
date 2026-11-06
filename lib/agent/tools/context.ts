@@ -35,6 +35,12 @@ export type StaffToolContext = {
    */
   userId: string;
   schoolId: string;
+  /**
+   * The school's part of every staff page's address ("dev-school"), for a
+   * read's button to one of the person's own pages ("Open Vihaan Mehta's
+   * application", #623).
+   */
+  slug: string;
   /** Today in India, YYYY-MM-DD. */
   today: string;
   /** This session's Sections, read on first use and kept for the question. */
@@ -42,9 +48,9 @@ export type StaffToolContext = {
   who: StaffWho;
 };
 
-export function staffToolContext(db: ServerSupabase, schoolId: string, today: string, who: StaffWho, userId: string): StaffToolContext {
+export function staffToolContext(db: ServerSupabase, school: { id: string; slug: string }, today: string, who: StaffWho, userId: string): StaffToolContext {
   let read: Promise<SectionRef[]> | null = null;
-  return { db, userId, schoolId, today, who, sections: () => (read ??= readSessionSections(db, schoolId)) };
+  return { db, userId, schoolId: school.id, slug: school.slug, today, who, sections: () => (read ??= readSessionSections(db, school.id)) };
 }
 
 /** This session's Sections with their labels, as the briefing names them; none without a session. */

@@ -95,7 +95,7 @@ export async function awayAsker(
 
 function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): StaffAsking {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
-  const ctx = staffToolContext(actor.supabase, actor.schoolId, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId);
+  const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId);
   const pages: SocketDeps["pages"] = async (question) => {
     const [sections, reach] = await Promise.all([
       ctx.sections(),

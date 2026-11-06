@@ -34,7 +34,9 @@
  * the Rahat bar, pull request 8c): every change Rahat carried out for the
  * person in the last 30 days, the newest first, each with Undo for its 30
  * minutes (./rahat-done.tsx; GET <endpoint>/done). The home page's opening
- * line, "Rahat did 2 things for you", opens it.
+ * line, "Rahat did 2 things for you", opens it. This view and Scheduled
+ * tasks (below) are lists, so they have no field at the foot: the box
+ * across the top asks Rahat there (#623).
  *
  * On the staff side, "Scheduled tasks" under it (?view=scheduled; the Rahat
  * bar, step 16): what Rahat does for the person by itself at the times they
@@ -400,30 +402,34 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                 </ChatLog>
               )}
             </CardsContext.Provider>
-            <form
-              className="shrink-0 px-12 pb-6 pt-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send(reply);
-              }}
-            >
-              <label htmlFor={`${ids}-reply`} className="sr-only">
-                {openChat ? BAR_WORDS.reply : BAR_WORDS.label}
-              </label>
-              <div className="flex max-w-[860px] items-center gap-3 rounded-xl border border-edge bg-sheet px-4 focus-within:outline-2 focus-within:outline-primary">
-                <MessagesSquare size={22} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
-                <input
-                  id={`${ids}-reply`}
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  maxLength={MAX_WORDS}
-                  autoComplete="off"
-                  enterKeyHint="send"
-                  placeholder={openChat ? BAR_WORDS.reply : where.side === "parent" ? BAR_WORDS.parentBox : BAR_WORDS.box}
-                  className="h-[52px] min-w-0 flex-1 bg-transparent text-[18px] text-text placeholder:text-muted focus:outline-none"
-                />
-              </div>
-            </form>
+            {/* What Rahat did and Scheduled tasks are lists, not a chat: the
+                box across the top is their one Ask Rahat (#623). */}
+            {doneView || scheduledView ? null : (
+              <form
+                className="shrink-0 px-12 pb-6 pt-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send(reply);
+                }}
+              >
+                <label htmlFor={`${ids}-reply`} className="sr-only">
+                  {openChat ? BAR_WORDS.reply : BAR_WORDS.label}
+                </label>
+                <div className="flex max-w-[860px] items-center gap-3 rounded-xl border border-edge bg-sheet px-4 focus-within:outline-2 focus-within:outline-primary">
+                  <MessagesSquare size={22} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
+                  <input
+                    id={`${ids}-reply`}
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    maxLength={MAX_WORDS}
+                    autoComplete="off"
+                    enterKeyHint="send"
+                    placeholder={openChat ? BAR_WORDS.reply : where.side === "parent" ? BAR_WORDS.parentBox : BAR_WORDS.box}
+                    className="h-[52px] min-w-0 flex-1 bg-transparent text-[18px] text-text placeholder:text-muted focus:outline-none"
+                  />
+                </div>
+              </form>
+            )}
           </>
         )}
       </section>

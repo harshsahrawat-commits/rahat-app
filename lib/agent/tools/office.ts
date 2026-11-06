@@ -48,7 +48,7 @@ import { CARD_WAITING } from "../cards";
 import { Acceptance, acceptTitle, ACCEPT_TOOL, ApplicationMove, moveTitle, moveUndoes, MOVE_TOOL, ParentSignIn, SIGN_IN_TOOL, signInTitle, STATUS_WORDS, TestResult, TEST_RESULT_TOOL, testResultTitle } from "../changes/office";
 import { whereInWords } from "./children";
 import { findSection, type StaffToolContext } from "./context";
-import type { AnyRahatTool, RahatTool } from "./shape";
+import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
 /** The newest applications one read lists. */
 export const APPLICATIONS_SHOWN = 25;
@@ -309,6 +309,16 @@ const day = (iso: string) => formatDate(iso);
 /** A Section's seats as the accept page words them: "31 of 35", or "31 children" when none are recorded. */
 const SEATS = admitCopy(DEFAULT_TERMS).admission.seats;
 
+/**
+ * The button under an answer about one application, to its own page, where
+ * the office's presses are (Accept, the next steps): as a parent's answer
+ * carries "Open Aarav's results" (#623). The page's gate is the read's own.
+ */
+export function applicationButton(slug: string, app: Pick<OfficeApplication, "id" | "child">): PageLink {
+  const name = app.child.length <= 50 ? app.child : `${app.child.slice(0, 49).trimEnd()}…`;
+  return { href: `/${slug}/admissions/${encodeURIComponent(app.id)}`, title: `Open ${name}'s application` };
+}
+
 /** One line per application, as the office's list shows it. */
 function listed(r: OfficeApplication, duplicates: ReadonlySet<string>) {
   return {
@@ -428,6 +438,7 @@ export function officeTools(ctx: StaffToolContext, reads: OfficeReads = REAL_OFF
           ...(d.entryLevel ? { entryLevel: "An entry-level application: its claims and lists are on the Entry level pages." } : {}),
         },
         line: `${app.child}'s application`,
+        links: [applicationButton(ctx.slug, app)],
       };
     },
   };

@@ -210,14 +210,14 @@
      "label": "Your chats (at the panel's foot)",
      "to": "/[school]/chats",
      "when": "The panel is open; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:156",
+     "at": "components/app/AskRahat.tsx:157",
      "toNote": "Opens the panel's chat on the Your chats page (?chat=)"
     },
     {
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:243",
+     "at": "components/app/AskRahat.tsx:244",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
@@ -15116,7 +15116,7 @@
     "In the middle: the open chat's name, 'Started today at 8:12 am', the whole chat (each question in a wine-tint bubble, Rahat's answer under it, 'This answer stopped when the page was left.' under one cut off) and 'Reply to Rahat' at the foot",
     "With no chat open (New chat): 'New chat', 'Ask Rahat anything below. The chat is kept here for 30 days.' and the box's own words in the field; the new chat joins the top of the list once Rahat starts it",
     "A chat that has gone: 'This chat has gone. Chats are kept for 30 days after their last message.'",
-    "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue' here opens the chat on this page",
+    "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue on this page' opens the chat here",
     "Scheduled tasks (?view=scheduled): 'What Rahat does for you by itself, at the times you asked…', then each task's name, when it runs ('Every Friday at 3 pm'), what Rahat does each time, 'Next: Friday, 6 November 2026 at 3 pm', 'Last run: …' with 'Open the chat', and Stop; a stopped one says 'Stopped on …'; 'You have no scheduled tasks yet…' with none"
    ],
    "actions": [
@@ -15124,7 +15124,7 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/rahat/chats",
-     "at": "components/app/YourChats.tsx:230"
+     "at": "components/app/YourChats.tsx:232"
     },
     {
      "label": "Reply to Rahat (Enter)",
@@ -15174,19 +15174,19 @@
      "label": "New chat",
      "to": "/[school]/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:224"
+     "at": "components/app/YourChats.tsx:226"
     },
     {
      "label": "Show all chats",
      "to": "/[school]/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:249"
+     "at": "components/app/YourChats.tsx:251"
     },
     {
      "label": "[a chat in the list]",
      "to": "/[school]/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:296"
+     "at": "components/app/YourChats.tsx:298"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -15206,14 +15206,14 @@
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
      "to": "/[school]/chats",
      "when": "A card still waiting, from a chat that is still kept",
-     "at": "components/app/YourChats.tsx:386",
+     "at": "components/app/YourChats.tsx:388",
      "toNote": "opens that chat (?chat=)"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:255",
+     "at": "components/app/YourChats.tsx:257",
      "toNote": "?view=done: every change Rahat made for the person in the last 30 days, the newest first, each with Undo for its 30 minutes"
     },
     {
@@ -15227,7 +15227,7 @@
      "label": "Scheduled tasks (under What Rahat did for you)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:267",
+     "at": "components/app/YourChats.tsx:269",
      "toNote": "?view=scheduled: what Rahat does for the person by itself at the times they asked, each with when, its next and last runs and Stop"
     },
     {
@@ -15309,7 +15309,7 @@
      "label": "Search your chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/parent/rahat/chats",
-     "at": "components/app/YourChats.tsx:230"
+     "at": "components/app/YourChats.tsx:232"
     },
     {
      "label": "Reply to Rahat (Enter)",
@@ -15347,19 +15347,19 @@
      "label": "New chat",
      "to": "/parent/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:224"
+     "at": "components/app/YourChats.tsx:226"
     },
     {
      "label": "Show all chats",
      "to": "/parent/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:249"
+     "at": "components/app/YourChats.tsx:251"
     },
     {
      "label": "[a chat in the list]",
      "to": "/parent/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:296"
+     "at": "components/app/YourChats.tsx:298"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -15379,13 +15379,13 @@
      "label": "What Rahat did for you (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only; a parent's one change, a note in their own diary, keeps its Undo on its card",
-     "at": "components/app/YourChats.tsx:255"
+     "at": "components/app/YourChats.tsx:257"
     },
     {
      "label": "Scheduled tasks (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only, as a parent keeps no scheduled tasks",
-     "at": "components/app/YourChats.tsx:267"
+     "at": "components/app/YourChats.tsx:269"
     }
    ],
    "access": [

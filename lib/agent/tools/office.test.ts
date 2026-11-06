@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ParentOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { CARD_WAITING } from "../cards";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
-import { applicationsNamed, classNamed, officeTools, type AcceptContext, type ApplicationDetail, type OfficeApplication, type OfficeClass, type OfficeReads } from "./office";
+import { applicationButton, applicationsNamed, classNamed, officeTools, type AcceptContext, type ApplicationDetail, type OfficeApplication, type OfficeClass, type OfficeReads } from "./office";
 import type { AnyRahatTool } from "./shape";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -10,7 +10,7 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0"
 const OFFICE: StaffWho = { admin: false, codes: ["pupils.admit"] };
 const ADMIN: StaffWho = { admin: true, codes: ["setup.school"] };
 const TEACHER: StaffWho = { admin: false, codes: ["attendance.take"] };
-const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, userId: "user-sharma", schoolId: "school-dev", today: "2026-11-04", sections: async () => [], who });
+const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase, userId: "user-sharma", schoolId: "school-dev", slug: "dev-school", today: "2026-11-04", sections: async () => [], who });
 
 const CLASSES: OfficeClass[] = [
   { id: uid(4), name: "Class IV", shortName: "4", standardLevel: 4 },
@@ -170,10 +170,21 @@ describe("the office's reads", () => {
       nextSteps: ["Under review", "Waiting list", "Declined", "Withdrawn"],
     });
     expect(one.output).not.toHaveProperty("testResult");
+    // A button to the application's own page, where Accept and the next steps are (#623).
+    expect(one.links).toEqual([{ href: `/dev-school/admissions/${ANAYA.id}`, title: "Open Anaya Kapoor's application" }]);
     const two = await tool("application").run({ application: "an" }, undefined);
     expect(two.output).toEqual({ several: expect.stringContaining("Ask the person which"), applications: ["Anika Test, Class VIII, 2026-27, New (ADM-5EED-0003)", "Anaya Kapoor, Class VIII, 2026-27, New (ADM-5EED-0001)"] });
+    // Which one is still being asked, so there is no page to open yet.
+    expect(two.links).toBeUndefined();
     const nine = await tool("application").run({ application: "Kabir" }, undefined);
     expect(nine.output).toMatchObject({ testResult: "not recorded" });
+  });
+
+  it("name the application's button for the child, cut short on a long name", () => {
+    expect(applicationButton("dev-school", VIHAAN)).toEqual({ href: `/dev-school/admissions/${VIHAAN.id}`, title: "Open Vihaan Mehta's application" });
+    const long = applicationButton("dev-school", { id: uid(9), child: "Aarav Venkataraghavan Subramaniam Iyer Krishnamurthy" });
+    expect(long.title).toBe("Open Aarav Venkataraghavan Subramaniam Iyer Krishnamur…'s application");
+    expect(long.title.length).toBeLessThanOrEqual(80);
   });
 
   it("read a child's parents with whether each signs in", async () => {
