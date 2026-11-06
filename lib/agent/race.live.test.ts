@@ -92,8 +92,12 @@ const SEATS: Record<BankWho, string> = {
   parent: "parent@dev-school.test",
 };
 
-/** A sign-in older than this is renewed before its next question; Auth's own lasts an hour. */
-const SIGN_IN_FOR_MS = 30 * 60_000;
+/**
+ * A sign-in older than this is renewed before its next question. Auth's access token lasts
+ * 15 minutes (jwt_expiry = 900 in supabase/config.toml) and the race's client never refreshes
+ * it, so a question begun on an 8-minute-old sign-in still has 7 minutes to finish.
+ */
+const SIGN_IN_FOR_MS = 8 * 60_000;
 
 const say = (what: string) => console.log(`[race ${new Date().toISOString().slice(11, 19)}] ${what}`);
 
@@ -125,28 +129,42 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     const left = contestants.map((c) => ({ c, tasks: tasks.filter((t) => !done.has(`${c.id}|${t.id}`)) })).filter((l) => l.tasks.length > 0);
     say(`${tasks.length} questions, ${contestants.length} contestants; ${left.reduce((n, l) => n + l.tasks.length, 0)} answers still to get, ${kept.length} kept from before (US$${spent.toFixed(4)})`);
 
+    // The secret key only hands out sign-in codes: it has no grant on the school's tables
+    // (auto_expose_new_tables is off), so every read goes through a signed-in person.
     const admin = createClient<Database>(url.origin, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-    const school = await admin.from("schools").select("id").eq("slug", SCHOOL).maybeSingle();
-    if (school.error || !school.data) throw new Error(`there is no school at /${SCHOOL}: run supabase db reset`);
-    const schoolId = school.data.id;
 
     // Imported here, after the keys are loaded, since the socket's vendors read them.
     const { awayAsker, parentAsker } = await import("./ask");
 
-    const signedIn = new Map<BankWho, { db: SupabaseClient<Database>; at: number }>();
-    async function personFor(who: BankWho): Promise<SupabaseClient<Database>> {
+    // Each new sign-in code cancels the one before it, so lanes that ask for the same person
+    // at once must share one sign-in: the map holds it from the moment it starts.
+    const signedIn = new Map<BankWho, { db: Promise<SupabaseClient<Database>>; at: number }>();
+    function personFor(who: BankWho): Promise<SupabaseClient<Database>> {
       const had = signedIn.get(who);
       if (had && Date.now() - had.at < SIGN_IN_FOR_MS) return had.db;
-      const email = SEATS[who];
+      const db = signIn(SEATS[who]);
+      signedIn.set(who, { db, at: Date.now() });
+      // A failed sign-in is forgotten, so the person's next question tries again.
+      db.catch(() => {
+        if (signedIn.get(who)?.db === db) signedIn.delete(who);
+      });
+      return db;
+    }
+    async function signIn(email: string): Promise<SupabaseClient<Database>> {
       const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
       const code = link.data?.properties?.email_otp;
       if (link.error || !code) throw new Error(`could not get a sign-in code for ${email}: ${link.error?.message ?? "none came back"}`);
       const db = createClient<Database>(url.origin, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error } = await db.auth.verifyOtp({ email, token: code, type: "email" });
       if (error) throw new Error(`${email} could not sign in: ${error.message}`);
-      signedIn.set(who, { db, at: Date.now() });
       return db;
     }
+
+    // The principal sees the whole school, so their read finds its id.
+    const school = await (await personFor("principal")).from("schools").select("id").eq("slug", SCHOOL).maybeSingle();
+    if (school.error) throw new Error(`${SEATS.principal} could not read /${SCHOOL}: ${school.error.message}`);
+    if (!school.data) throw new Error(`there is no school at /${SCHOOL}: run supabase db reset`);
+    const schoolId = school.data.id;
 
     /** The person's own seat; with RACE_STAND_IN, every model and JEV a stand-in. */
     function asSeat(found: RaceSeat): RaceSeat {
