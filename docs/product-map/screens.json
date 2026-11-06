@@ -210,14 +210,14 @@
      "label": "Your chats (at the panel's foot)",
      "to": "/[school]/chats",
      "when": "The panel is open; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:157",
+     "at": "components/app/AskRahat.tsx:159",
      "toNote": "Opens the panel's chat on the Your chats page (?chat=)"
     },
     {
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:244",
+     "at": "components/app/AskRahat.tsx:246",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
@@ -938,7 +938,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:228"
+     "at": "app/[school]/page.tsx:234"
     },
     {
      "label": "Class (Choose a class)",
@@ -1155,7 +1155,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:378"
+     "at": "app/[school]/page.tsx:384"
     },
     {
      "label": "Open the register",
@@ -1167,7 +1167,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:340"
+     "at": "app/[school]/page.tsx:346"
     },
     {
      "label": "Rahat (wordmark)",
