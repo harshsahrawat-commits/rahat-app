@@ -39,8 +39,14 @@ export const BAR_WORDS = {
   working: "Rahat is looking…",
   /** Under a question Rahat answered by opening a page. */
   opening: (title: string) => `Opening ${title}…`,
-  /** The bar's button that moves the chat into the panel beside the page (pull request 6). */
-  continue: "Continue",
+  /**
+   * The bar's button that moves the chat into the panel beside the page (pull
+   * request 6), named for what it does, since "Continue" alone left a teacher
+   * unsure whether it would send something (#623).
+   */
+  continue: "Continue in the side panel",
+  /** The same button on the Your chats page, which opens the chat on the page itself rather than in the panel. */
+  continueHere: "Continue on this page",
   /** The panel's name, its heading and its field for the next question. */
   panel: "Rahat",
   reply: "Reply to Rahat",

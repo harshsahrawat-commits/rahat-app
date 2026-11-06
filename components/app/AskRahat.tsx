@@ -21,8 +21,9 @@
  * into the same chat; closing it stops an answer still coming (the run is
  * recorded as cancelled) and the next opening starts a new chat.
  *
- * "Continue", under an answer, moves the chat into the panel on the right,
- * beside the page, which narrows to make room (app/globals.css): the whole
+ * "Continue in the side panel", under an answer, moves the chat into the
+ * panel on the right, beside the page, which narrows to make room
+ * (app/globals.css; on the Your chats page, "Continue on this page"): the whole
  * chat, and a field for the next question, so a teacher keeps 3-A's
  * register in view while she talks to Rahat. The panel holds the current
  * chat only; it stays open from page to page in that tab, each page reading
@@ -410,7 +411,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
                     className="flex h-11 items-center gap-2 rounded-lg border border-edge bg-bg px-4 text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <PanelRight size={20} strokeWidth={2} aria-hidden />
-                    {BAR_WORDS.continue}
+                    {onChatsPage ? BAR_WORDS.continueHere : BAR_WORDS.continue}
                   </button>
                 </div>
               ) : null}
