@@ -174,10 +174,10 @@ export default function YourChats({ where }: { where: ChatsSide }) {
   const openChat = open !== null && open !== "gone" && open.ok ? open.value : null;
   const chatSchool = openChat?.schoolId ?? (where.side === "parent" ? where.newChatSchool : null);
 
-  async function send(words: string, { newChat = false } = {}) {
+  async function send(words: string) {
     const question = words.trim();
     if (question.length === 0 || busy) return;
-    const body = side.ask(newChat ? (where.side === "parent" ? where.newChatSchool : null) : chatSchool);
+    const body = side.ask(chatSchool);
     if (!body) {
       setNote(BAR_WORDS.unreachable);
       return;
@@ -185,7 +185,7 @@ export default function YourChats({ where }: { where: ChatsSide }) {
     setNote(null);
     setReply("");
     const before = chat.chatId.current;
-    const ended = await chat.send(question, body, { newChat });
+    const ended = await chat.send(question, body);
     if (!ended) return;
     const id = chat.chatId.current;
     if (!id) return;
@@ -395,7 +395,7 @@ export default function YourChats({ where }: { where: ChatsSide }) {
                   ) : null}
                 </div>
               ) : (
-                <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={(words) => void send(words, { newChat: true })} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
+                <ChatLog turns={turns} busy={busy} slow={slow} className="flex-1 px-12 py-6 [&>*]:max-w-[860px]">
                   {note ? <p>{note}</p> : null}
                 </ChatLog>
               )}

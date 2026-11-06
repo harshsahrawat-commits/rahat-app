@@ -71,7 +71,7 @@ export const noticeChange: ChangeSpec<NoticeDraft> = {
       n.title,
       ...(n.body ? [n.body] : []),
       ...(n.dueOn ? [`Deadline: ${dayInWords(n.dueOn)}`] : []),
-      ...(n.urgent ? ["Urgent: it goes to the top of their list"] : []),
+      ...(n.urgent ? ["Marked Urgent, so it goes to the top of their list. Edit to untick it."] : []),
       ...(n.asksReply ? ["Asks the family for a reply"] : []),
     ];
   },

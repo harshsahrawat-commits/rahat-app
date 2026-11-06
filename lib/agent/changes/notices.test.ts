@@ -38,7 +38,7 @@ describe("the notice card", () => {
       "To Aarav Mehta's parents: 1 family today",
       "PTM on Saturday",
       "Deadline: Friday, 6 November 2026",
-      "Urgent: it goes to the top of their list",
+      "Marked Urgent, so it goes to the top of their list. Edit to untick it.",
       "Asks the family for a reply",
     ]);
     expect(noticeChange.lines({ ...CARD, audience: "staff", targets: [], to: "All staff", reaches: 12 })[0]).toBe("To All staff: 12 members of staff today");

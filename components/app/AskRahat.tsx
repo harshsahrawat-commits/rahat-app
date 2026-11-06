@@ -99,7 +99,6 @@ function Panel({
   input,
   chatsHref,
   onSend,
-  onNewChat,
   onClose,
 }: {
   turns: Turn[];
@@ -111,7 +110,6 @@ function Panel({
   input: RefObject<HTMLInputElement | null>;
   chatsHref: string;
   onSend: () => void;
-  onNewChat: (words: string) => void;
   onClose: () => void;
 }) {
   const ids = useId();
@@ -129,7 +127,7 @@ function Panel({
         </button>
       </div>
 
-      <ChatLog turns={turns} busy={busy} slow={slow} onNewChat={onNewChat} className="flex-1 px-5 py-5">
+      <ChatLog turns={turns} busy={busy} slow={slow} className="flex-1 px-5 py-5">
         {note ? <p>{note}</p> : null}
       </ChatLog>
 
@@ -323,9 +321,8 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
     return () => controller.abort();
   }, [where, onChatsPage, ask.endpoint, chatId, setChat, setTurns, forget, showPanel]);
 
-  async function send(words: string, { newChat = false } = {}) {
-    if (newChat) setNote(null);
-    const ended = await chat.send(words, ask.body, { newChat });
+  async function send(words: string) {
+    const ended = await chat.send(words, ask.body);
     if (!ended) return;
     if (panelOpen.current) panelInput.current?.focus();
     else barInput.current?.select();
@@ -345,7 +342,8 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
           className="flex h-[52px] w-full max-w-[760px] items-center gap-3 rounded-xl border-2 border-primary bg-sheet px-4 text-left shadow-[0_2px_10px_rgba(179,58,90,0.16)] transition-colors duration-150 hover:bg-text/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <MessageCircleQuestionMark size={22} strokeWidth={2} className="shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[18px] text-muted">{box}</span>
+          {/* With the panel open the box only moves the question there, so its long words would be cut (#555). */}
+          <span className="min-w-0 flex-1 truncate text-[18px] text-muted">{panel ? BAR_WORDS.label : box}</span>
           <span className="min-w-[3.25rem] shrink-0 rounded-md border border-border bg-sheet px-1.5 py-0.5 text-center text-[15px] text-muted" aria-hidden>
             {mac === null ? " " : keyName(mac)}
           </span>
@@ -403,7 +401,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
 
           {answer && !panel ? (
             <div aria-live="polite" aria-busy={busy} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5 pt-4 text-[18px] leading-[1.55]">
-              <AnswerView turn={answer} working={waiting && slow} onNewChat={busy ? null : () => void send(answer.words, { newChat: true })} onStay={closeBar} />
+              <AnswerView turn={answer} working={waiting && slow} onStay={closeBar} />
               {inChat && !busy ? (
                 <div className="flex justify-end">
                   <button
@@ -437,7 +435,6 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box }: { ask: Ask
             setReply("");
             void send(words);
           }}
-          onNewChat={(words) => void send(words, { newChat: true })}
           onClose={closePanel}
         />
       ) : null}

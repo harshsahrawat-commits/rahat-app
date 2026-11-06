@@ -137,12 +137,14 @@ function weight(model: string): number {
 }
 
 /**
- * A later question's effort on the chat's own model, or "new_chat" when the
- * question needs a heavier model than the chat began on.
+ * A later question's model and effort. The chat keeps its model, and the
+ * question takes only its effort, unless it needs a heavier model than the
+ * chat began on: then the chat moves up to that model for the rest of its
+ * questions, rather than turning the person away (the owner, 6 November
+ * 2026, #620). A chat never moves down, so its cached start is kept.
  */
-export function laterPick(chatModel: string, kind: RouteKind | null): { effort: string } | "new_chat" {
-  if (!kind) return { effort: ROUTE_FALLBACK.effort };
+export function laterPick(chatModel: string, kind: RouteKind | null): ModelPick {
+  if (!kind) return { model: chatModel, effort: ROUTE_FALLBACK.effort };
   const pick = ROUTE_TABLE[kind];
-  if (weight(chatModel) < weight(pick.model)) return "new_chat";
-  return { effort: pick.effort };
+  return { model: weight(chatModel) < weight(pick.model) ? pick.model : chatModel, effort: pick.effort };
 }

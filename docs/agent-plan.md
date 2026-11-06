@@ -3,7 +3,7 @@ purpose: What is left of the plan for capability 2, the Rahat bar, namely the ga
 read_when: Building or running the task bank and the race, or reading the Rahat bar's gate and its pass marks
 kind: plan
 delete_when: The gate has run, and its results and the race's are written into docs/rahat-bar.md
-verified: 2026-11-05 at d9bd82e
+verified: 2026-11-06 at 9f698ff
 ---
 # Capability 2: what is left to do
 

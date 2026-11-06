@@ -65,13 +65,13 @@ describe("the router's table", () => {
     expect(firstPick(null)).toEqual({ model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT, routedBy: "fallback" });
   });
 
-  it("keeps a chat's model for a later question and takes only its effort, or asks for a new chat when Haiku is not enough", () => {
-    expect(laterPick(RAHAT_BAR_MODEL, "fact")).toEqual({ effort: "low" });
-    expect(laterPick(RAHAT_BAR_MODEL, "long")).toEqual({ effort: "high" });
-    expect(laterPick(RAHAT_BAR_MODEL, null)).toEqual({ effort: "medium" });
-    expect(laterPick(RAHAT_BAR_LIGHT_MODEL, "go")).toEqual({ effort: "low" });
-    expect(laterPick(RAHAT_BAR_LIGHT_MODEL, null)).toEqual({ effort: "medium" });
-    for (const k of ["count", "job", "long"] as const) expect(laterPick(RAHAT_BAR_LIGHT_MODEL, k)).toBe("new_chat");
+  it("keeps a chat's model for a later question and takes only its effort, or moves a Haiku chat up to Sonnet when Haiku is not enough (#620)", () => {
+    expect(laterPick(RAHAT_BAR_MODEL, "fact")).toEqual({ model: RAHAT_BAR_MODEL, effort: "low" });
+    expect(laterPick(RAHAT_BAR_MODEL, "long")).toEqual({ model: RAHAT_BAR_MODEL, effort: "high" });
+    expect(laterPick(RAHAT_BAR_MODEL, null)).toEqual({ model: RAHAT_BAR_MODEL, effort: "medium" });
+    expect(laterPick(RAHAT_BAR_LIGHT_MODEL, "go")).toEqual({ model: RAHAT_BAR_LIGHT_MODEL, effort: "low" });
+    expect(laterPick(RAHAT_BAR_LIGHT_MODEL, null)).toEqual({ model: RAHAT_BAR_LIGHT_MODEL, effort: "medium" });
+    for (const k of ["count", "job", "long"] as const) expect(laterPick(RAHAT_BAR_LIGHT_MODEL, k)).toEqual({ model: RAHAT_BAR_MODEL, effort: ROUTE_TABLE[k].effort });
   });
 
   it("sends every job in the labelled bank to Sonnet when JEV reads it as one", () => {

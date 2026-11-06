@@ -21,8 +21,6 @@ export type Turn = {
   notice: string | null;
   /** Why the question went unanswered, in words. */
   error: string | null;
-  /** The question needs a new chat: the bar offers "Ask in a new chat". */
-  needsNewChat: boolean;
   /** The page Rahat is opening. */
   opening: string | null;
   /** The answer broke off because the page was left before it came. */
@@ -71,7 +69,7 @@ export function staysOnPage(href: string, here: string): boolean {
 }
 
 export function newTurn(words: string): Turn {
-  return { words, text: "", notice: null, error: null, needsNewChat: false, opening: null, stopped: false, cards: [], links: [], roadblock: false };
+  return { words, text: "", notice: null, error: null, opening: null, stopped: false, cards: [], links: [], roadblock: false };
 }
 
 /**
