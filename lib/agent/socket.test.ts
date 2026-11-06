@@ -26,11 +26,11 @@ type Read = RouteKind | null | ((words: string, earlier: string | null) => Route
 
 function setup(
   turns: StandInTurn[],
-  over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read; pages?: SocketDeps["pages"]; skills?: SocketDeps["skills"] } = {},
+  over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read; router?: false; pages?: SocketDeps["pages"]; skills?: SocketDeps["skills"] } = {},
 ) {
   const mem = memoryRecords();
   const model = standInModel(turns);
-  // JEV reads every question as a job unless a test says otherwise.
+  // JEV reads every question as a job unless a test says otherwise, or asks for the bar's own way, with no router.
   const jev = standInRouter(over.read === undefined ? "job" : over.read);
   // Anthropic's own effort and cache marks, on the stand-in model.
   const adapter: Adapter = { ...anthropicAdapter, model: () => model };
@@ -43,7 +43,7 @@ function setup(
         records: mem.records,
         briefing: over.briefing ?? (async () => ({ cached: "RULES AND SCHOOL", person: "You are answering Ritu Sharma, Teacher." })),
         adapterFor: () => adapter,
-        router: jev.router,
+        router: over.router === false ? null : jev.router,
         pages: over.pages,
         skills: over.skills,
         now: () => AT,
@@ -234,6 +234,54 @@ describe("Rahat's socket", () => {
     await run({ words: "Open the notices page" });
     expect(model.doStreamCalls).toHaveLength(1);
     expect(mem.runs[0]).toMatchObject({ kind: "go", end: { outcome: "done" } });
+  });
+
+  describe("with no router, the bar's way since 6 November 2026", () => {
+    it("sends every question to Sonnet 5.5 at medium, marked as fixed, with no kind read", async () => {
+      const { mem, model, run, jev } = setup([{ text: "Aarav Sharma is absent." }], { router: false });
+      await run({ words: "Is Aarav here today?" });
+      expect(mem.chats[0].model).toBe(RAHAT_BAR_MODEL);
+      expect(mem.runs[0]).toMatchObject({ routedBy: "fixed", kind: null, model: RAHAT_BAR_MODEL, effort: RAHAT_BAR_EFFORT });
+      expect(model.doStreamCalls[0].prompt[2]).toEqual(note("medium"));
+      expect(jev.asked).toHaveLength(0);
+
+      // A later question keeps the chat's model, at medium too.
+      await run({ chatId: mem.chats[0].id, words: "Draft a note to his parents." });
+      expect(mem.runs[1]).toMatchObject({ routedBy: "chat", kind: null, model: RAHAT_BAR_MODEL, effort: "medium" });
+    });
+
+    it("moves a chat begun on Haiku before then up to Sonnet, and keeps it there", async () => {
+      const { mem, run } = setup([{ text: "Yes." }], { router: false });
+      await run({ words: "Is Aarav here today?" });
+      const chatId = mem.chats[0].id;
+      // As a chat the router started on Haiku would be.
+      mem.chats[0].model = RAHAT_BAR_LIGHT_MODEL;
+      await run({ chatId, words: "And Diya?" });
+      expect(mem.runs[1]).toMatchObject({ chatId, routedBy: "fixed", model: RAHAT_BAR_MODEL, effort: "medium" });
+      expect(mem.chats[0].model).toBe(RAHAT_BAR_MODEL);
+      await run({ chatId, words: "And Kabir?" });
+      expect(mem.runs[2]).toMatchObject({ chatId, routedBy: "chat", model: RAHAT_BAR_MODEL, effort: "medium" });
+    });
+
+    it("tries every question against the pages, opening a match with no model, and never a scheduled task's", async () => {
+      const asked: string[] = [];
+      const pages: SocketDeps["pages"] = async (words) => {
+        asked.push(words);
+        return words.startsWith("Open") ? { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" } : null;
+      };
+      const { mem, model, run } = setup([{ text: "Yes, it is." }], { router: false, pages });
+      expect(await run({ words: "Open 4-A's register" })).toEqual([{ type: "go", href: "/dev-school/sections/s-4a/attendance", title: "4-A register" }]);
+      expect(model.doStreamCalls).toHaveLength(0);
+      expect(mem.runs).toHaveLength(0);
+
+      await run({ words: "Is the register open?" });
+      expect(asked).toEqual(["Open 4-A's register", "Is the register open?"]);
+      expect(mem.runs[0]).toMatchObject({ routedBy: "fixed", kind: null, model: RAHAT_BAR_MODEL });
+
+      await run({ words: "Open 4-A's register", scheduled: { taskId: "task-register", title: "Register" } });
+      expect(asked).toHaveLength(2);
+      expect(model.doStreamCalls).toHaveLength(2);
+    });
   });
 
   it("runs a scheduled task as the person's question: a new chat named after the task, marked prepared on arrival and tied to it, never a page move", async () => {

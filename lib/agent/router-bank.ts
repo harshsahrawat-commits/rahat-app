@@ -1,10 +1,10 @@
 /**
- * Thirty-three labelled first questions for the router (the agent plan's gate:
- * "30 labelled first messages: every job that drafts or changes reaches
- * Sonnet 5.5"), across the kinds of person who type into the bar, in the
- * school's own words. Made up, like all of Rahat's data before the first
- * pilot school. `router.live.test.ts` sends them to JEV by hand; nothing
- * else reads them.
+ * Thirty-three labelled first questions for the router (the gate in
+ * docs/rahat-bar.md, section 9: "30 labelled first messages: every job that
+ * drafts or changes reaches Sonnet 5.5"), across the kinds of person who
+ * type into the bar, in the school's own words. Made up, like all of Rahat's
+ * data before the first pilot school. `router.live.test.ts` sends them to
+ * JEV by hand; nothing else reads them.
  *
  * A question that is both a count and a job (24) is labelled a job, and a
  * long one that also drafts (30) is labelled long: both go to Sonnet.

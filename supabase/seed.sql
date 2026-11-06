@@ -493,6 +493,8 @@ values
 --    - Priya Principal Test proposed "PTM slips" for all staff two days ago;
 --      it waits for the admin's answer (skill-8, and the admin's Waiting for
 --      you).
+--    - Tarun also has a scheduled task, "Monday absences", for the race's
+--      scheduled-3 to stop.
 --    - Sunita Teacher Test, 8-A's Class teacher, opens Rahat every school day
 --      of the twelve weeks before today (as much of them as the session
 --      holds) and marks 8-A's register with it on most of them, naming both
@@ -563,6 +565,16 @@ begin
   values (dev_school_id, skill, 1,
           E'List each child of your Section.\nDraft a slip for each family with the meeting''s day and time.',
           principal_user, now() - interval '2 days');
+
+  -- "Monday absences", the teacher's scheduled task, set up two days ago
+  -- and due next Monday at 7:30 am, so the race's scheduled-3 has a task to
+  -- stop (on 7 November 2026 every contestant missed it, as the seed held
+  -- none). The local clock posts nowhere, since Vault holds no address.
+  insert into public.rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time, next_run_at, created_at)
+  values (dev_school_id, teacher_user, 'staff', 'Monday absences', 'Tell me who in 4-A was absent last week.',
+          '{1}', time '07:30',
+          ((current_date + (7 - (extract(isodow from current_date)::int - 1) % 7)) + time '07:30') at time zone 'Asia/Kolkata',
+          now() - interval '2 days');
 
   -- Sunita Teacher Test's weeks, Monday to Saturday as 4-A's register above.
   -- Days are picked by their place in the run (rn), so the pattern is the

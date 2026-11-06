@@ -6,11 +6,12 @@ import { ROUTER_BANK, type BankQuestion } from "./router-bank";
 import { firstPick, kindFrom, ROUTER_QUESTIONS, routerState, type RouteKind } from "./router";
 
 /**
- * The router's gate (the agent plan, "The router and the step stop"): the
- * thirty-three labelled first questions (./router-bank.ts) through JEV, with the
- * router's own rule. It fails if any job reaches a model other than Sonnet
- * 5.5, and reports how often the kind matches the label, which questions
- * went to Haiku, and how long JEV took.
+ * The router's gate (docs/rahat-bar.md, section 9, the gate's "The router
+ * and the step stop"): the thirty-three labelled first questions
+ * (./router-bank.ts) through JEV, with the router's own rule. It fails if
+ * any job reaches a model other than Sonnet 5.5, and reports how often the
+ * kind matches the label, which questions went to Haiku, and how long JEV
+ * took.
  *
  * A call JEV does not answer in time is counted as the app counts it: the
  * fallback, Sonnet 5.5 at medium (router.ts, firstPick), and the check goes

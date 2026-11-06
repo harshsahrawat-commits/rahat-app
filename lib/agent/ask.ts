@@ -7,12 +7,13 @@
  * "Server actions re-fetch the user"), and the school from the address; the
  * briefing is read under that same sign-in, so Rahat is told only what the
  * person may see. The records are written with the service role, which
- * only Rahat's server holds. The router asks JEV, when its key is set, with a
- * short wait (router.ts); without it every question falls back to Sonnet.
- * The tools are the registry's for staff (tools/index.ts), each run under
- * the same sign-in, for today in India. A question read as going to a page is
- * matched against the pages the person's own side menu leads to (pages.ts,
- * app/[school]/menu-reach.ts), read only when such a question comes. The
+ * only Rahat's server holds. No router reads the question first: every
+ * question goes to Sonnet 5.5 at medium (the owner, 6 November 2026;
+ * router.ts, `fixedPick`). The tools are the registry's for staff
+ * (tools/index.ts), each run under the same sign-in, for today in India. A
+ * question short enough to name a page is matched against the pages the
+ * person's own side menu leads to (pages.ts, app/[school]/menu-reach.ts),
+ * read only when such a question comes. The
  * person's skills are read under the same sign-in (skills-read.ts), so a
  * skill they name is handed to the run (socket.ts). OpenAI's backup stands
  * by when its key is set and the hand switch leaves it on (backup.ts), for
@@ -38,7 +39,6 @@
 import { readMenuReach } from "@/app/[school]/menu-reach";
 import { opensPage } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
-import { jevAsker } from "@/lib/jev/system-one";
 import { isAdminRole } from "@/lib/roles";
 import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
@@ -47,8 +47,7 @@ import { barBackup } from "./backup";
 import { claudeHealth } from "./claude-health";
 import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
-import { matchPage } from "./pages";
-import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
+import { matchPage, mayNamePage } from "./pages";
 import { readOpenOffers } from "./skill-offers-read";
 import { readShelf, readSkillInUse, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
@@ -97,6 +96,8 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
   const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId);
   const pages: SocketDeps["pages"] = async (question) => {
+    // Every question is tried, so one too long to name a page reads nothing.
+    if (!mayNamePage(question)) return null;
     const [sections, reach] = await Promise.all([
       ctx.sections(),
       readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
@@ -110,7 +111,6 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
       records: supabaseRecords(),
       briefing: (_who, today) => staffBriefing(actor.supabase, { schoolId: actor.schoolId, staffId: actor.staffId, today }),
       adapterFor,
-      router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
       // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
       backup: barBackup(process.env),
       health: CLAUDE_HEALTH,
@@ -145,7 +145,6 @@ export async function parentAsker(
       records: supabaseRecords(),
       briefing: (_who, today) => parentBriefing(session.supabase, { schoolId, userId: session.user.id, today }),
       adapterFor,
-      router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)),
       // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
       backup: barBackup(process.env),
       health: CLAUDE_HEALTH,
