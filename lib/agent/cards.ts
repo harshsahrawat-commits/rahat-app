@@ -250,6 +250,8 @@ export const CARD_WORDS = {
   decline: "Decline",
   back: "Back",
   waiting: "Nothing changes until you press Approve.",
+  /** The same, for a card whose Approve says what it does ("Send to 5 families now"). */
+  waitingOn: (label: string) => `Nothing changes until you press "${label}".`,
   cannotUndo: "Once it is done, this cannot be undone.",
   working: "Rahat is doing this…",
   approved: "Approved.",

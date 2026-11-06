@@ -3,6 +3,7 @@ import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
 import { changeRuntime } from "./carry-out";
 import { noticeChange, noticeSummary } from "./notices";
 import { noticeRuntime, NOTICE_WORDS, type NoticeActions } from "./notices-run";
+import { CARD_WORDS } from "../cards";
 
 vi.mock("@/app/actions/memory", () => ({ saveMemoryEntry: vi.fn(), forgetMemoryEntry: vi.fn() }));
 vi.mock("@/app/actions/attendance", () => ({ markAttendance: vi.fn(), takeBackAttendanceMark: vi.fn() }));
@@ -42,6 +43,14 @@ describe("the notice card", () => {
       "Asks the family for a reply",
     ]);
     expect(noticeChange.lines({ ...CARD, audience: "staff", targets: [], to: "All staff", reaches: 12 })[0]).toBe("To All staff: 12 members of staff today");
+  });
+
+  it("names its button for the send, since a notice has no draft, and says before the tap it cannot be called back", () => {
+    expect(noticeChange.approve?.label(CARD)).toBe("Send to 32 families now");
+    expect(noticeChange.approve?.label({ ...CARD, audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", reaches: 1, noSignIn: 0 })).toBe("Send to 1 family now");
+    expect(noticeChange.approve?.label({ ...CARD, audience: "staff", targets: [], to: "All staff", reaches: 12 })).toBe("Send to 12 members of staff now");
+    expect(noticeChange.approve?.cannotUndo).toBe("Once it is sent, it cannot be called back.");
+    expect(CARD_WORDS.waitingOn("Send to 32 families now")).toBe('Nothing changes until you press "Send to 32 families now".');
   });
 
   it("opens Edit with the title, the words in a box of several lines, the deadline and Urgent, and checks the edit as the server does", () => {

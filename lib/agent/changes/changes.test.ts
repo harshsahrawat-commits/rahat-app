@@ -8,15 +8,35 @@ import { registerRuntime, type MarkNow, type RegisterActions } from "./register-
 vi.mock("@/app/actions/memory", () => ({ saveMemoryEntry: vi.fn(), forgetMemoryEntry: vi.fn() }));
 vi.mock("@/app/actions/attendance", () => ({ markAttendance: vi.fn(), takeBackAttendanceMark: vi.fn() }));
 
+const AARAV_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const entry = (o: { words: string; dueOn: string | null; studentId?: string | null; about?: string | null }) => o;
+
 describe("the diary card", () => {
   it("reads a promise and a note, day first", () => {
-    expect(diaryChange.lines({ words: "Call Aarav's mother", dueOn: "2026-11-06" })).toEqual(["Call Aarav's mother", "A promise, due Friday, 6 November 2026"]);
-    expect(diaryChange.lines({ words: "Prefers calls after 5", dueOn: null })).toEqual(["Prefers calls after 5", "A note, with no day it is due"]);
+    expect(diaryChange.lines(entry({ words: "Call Aarav's mother", dueOn: "2026-11-06" }))).toEqual(["Call Aarav's mother", "A promise, due Friday, 6 November 2026"]);
+    expect(diaryChange.lines(entry({ words: "Prefers calls after 5", dueOn: null }))).toEqual(["Prefers calls after 5", "A note, with no day it is due"]);
     expect(changeSpec("add_to_diary")).toBe(diaryChange);
     expect(changeSpec("mark_absent")).toBeNull();
   });
 
-  it("opens Edit with the proposal's fields and checks the edit as the server does", () => {
+  it("says which child an entry is filed under, and drops the line once Edit takes the child off", () => {
+    const aboutAarav = entry({ words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: AARAV_ID, about: "Aarav Sharma, 4-A" });
+    expect(diaryChange.lines(aboutAarav)).toEqual(["Call Aarav's mother", "About Aarav Sharma, 4-A", "A promise, due Friday, 6 November 2026"]);
+    expect(diaryChange.lines({ ...aboutAarav, studentId: null })).toEqual(["Call Aarav's mother", "A promise, due Friday, 6 November 2026"]);
+    const about = fieldsOf(diaryChange, aboutAarav).find((f) => f.key === "studentId")!;
+    expect(about).toMatchObject({ label: "About", kind: "choice", optional: true });
+    expect(about.options).toEqual([
+      { value: AARAV_ID, label: "Aarav Sharma, 4-A" },
+      { value: "", label: "Not about a child" },
+    ]);
+    expect(draftFrom(diaryChange, aboutAarav)).toEqual({ words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: AARAV_ID });
+    expect(editedVersion(diaryChange, aboutAarav, { words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: "" })).toMatchObject({ studentId: null });
+    expect(editedVersion(diaryChange, aboutAarav, { words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: AARAV_ID })).toMatchObject({ studentId: AARAV_ID });
+    // An entry about no child offers no About field.
+    expect(fieldsOf(diaryChange, entry({ words: "Check the fee list", dueOn: null })).map((f) => f.key)).toEqual(["words", "dueOn"]);
+  });
+
+  it("opens Edit with the proposal's fields and checks the edit as the server does, a card from before a child was named included", () => {
     const proposal = { words: "Call Aarav's mother", dueOn: "2026-11-06" };
     expect(draftFrom(diaryChange, proposal)).toEqual({ words: "Call Aarav's mother", dueOn: "2026-11-06" });
     expect(draftFrom(diaryChange, { words: "Call", dueOn: null })).toEqual({ words: "Call", dueOn: "" });
@@ -43,7 +63,7 @@ function actions(over: Partial<DiaryActions> = {}) {
 }
 
 const CTX = { slug: "dev-school", db: {} as never, cardId: "0b7d2c1e-4f5a-4b6c-8d7e-9f0a1b2c3d4e" };
-const AFTER = { entryId: "entry-1", kind: "commitment", words: "Call Aarav's mother", dueOn: "2026-11-06" };
+const AFTER = { entryId: "entry-1", kind: "commitment", words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: null };
 
 describe("carrying out the diary card", () => {
   it("writes the approved version through My memory's own action, keyed by the card, and keeps its way back", async () => {
@@ -51,6 +71,16 @@ describe("carrying out the diary card", () => {
     const done = await diaryRuntime(a).carryOut({ words: "Call Aarav's mother", dueOn: "2026-11-06" }, CTX);
     expect(a.save).toHaveBeenCalledWith("dev-school", expect.objectContaining({ key: CTX.cardId, entryId: null, kind: "commitment", body: "Call Aarav's mother", dueOn: "2026-11-06", sourcePlace: "Ask Rahat" }));
     expect(done).toEqual({ ok: true, summary: "Added to your diary: Call Aarav's mother, due Friday, 6 November 2026", before: null, after: AFTER, undoWith: { forget: "entry-1" } });
+  });
+
+  it("files the entry under the child the card names, and under none once Edit took the child off", async () => {
+    const a = actions();
+    const done = await diaryRuntime(a).carryOut({ words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: AARAV_ID, about: "Aarav Sharma, 4-A" }, CTX);
+    expect(a.save).toHaveBeenCalledWith("dev-school", expect.objectContaining({ studentId: AARAV_ID, sectionId: null, applicationId: null, staffId: null }));
+    expect(done).toMatchObject({ ok: true, after: { ...AFTER, studentId: AARAV_ID } });
+    const b = actions();
+    await diaryRuntime(b).carryOut({ words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: null, about: "Aarav Sharma, 4-A" }, CTX);
+    expect(b.save).toHaveBeenCalledWith("dev-school", expect.objectContaining({ studentId: null }));
   });
 
   it("writes a note when there is no day, and passes the action's refusal on", async () => {

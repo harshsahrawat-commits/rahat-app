@@ -92,6 +92,7 @@ export function diaryRuntime(actions: DiaryActions = REAL_DIARY): ChangeRuntime 
       const entry = DiaryEntry.safeParse(final);
       if (!entry.success) return { ok: false, reason: "not_valid", words: "The words or the day were not right." };
       const { words, dueOn } = entry.data;
+      const studentId = entry.data.studentId ?? null;
       const kind = dueOn ? "commitment" : "note";
       const saved = await actions.save(ctx.slug, {
         key: ctx.cardId,
@@ -100,7 +101,7 @@ export function diaryRuntime(actions: DiaryActions = REAL_DIARY): ChangeRuntime 
         body: words,
         aboutOn: null,
         dueOn,
-        studentId: null,
+        studentId,
         sectionId: null,
         applicationId: null,
         staffId: null,
@@ -111,7 +112,7 @@ export function diaryRuntime(actions: DiaryActions = REAL_DIARY): ChangeRuntime 
         ok: true,
         summary: diarySummary(entry.data),
         before: null,
-        after: { entryId: saved.id, kind, words, dueOn },
+        after: { entryId: saved.id, kind, words, dueOn, studentId },
         undoWith: { forget: saved.id },
       };
     },

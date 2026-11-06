@@ -8,7 +8,8 @@
  *
  * The Rahat bar, pull request 11 (the owner's decision 16, 3 November 2026):
  * Rahat drafts a notice's words; the sender reads them, edits them if they
- * like, and sends. Remarks stay the teacher's own words, so nothing here
+ * like, and sends. There is no draft to keep: the card's button reads "Send
+ * to 32 families now" (the owner, 6 November 2026, #622). Remarks stay the teacher's own words, so nothing here
  * writes one. A notice once sent reaches every family's home page and bell
  * at once, so it cannot be called back (decision 2: "an email already sent
  * cannot be undone, and the card says so before the tap"): the card says so,
@@ -83,6 +84,13 @@ export const noticeChange: ChangeSpec<NoticeDraft> = {
     // before sending, since a sent notice cannot be called back.
     { key: "urgent", label: "Urgent", kind: "check", hint: "They must know it or act on it today or tomorrow. It goes to the top of their list." },
   ],
+  // Rahat keeps no drafts of a notice: staff send one in one sitting, so the
+  // card is the send, and its button says so (the owner, 6 November 2026,
+  // answering #622).
+  approve: {
+    label: (n) => `Send to ${peopleCount(n.reaches, reachesParents(n.audience))} now`,
+    cannotUndo: "Once it is sent, it cannot be called back.",
+  },
 };
 
 /** A card's title: "Send a notice to Parents of 3-A". */
