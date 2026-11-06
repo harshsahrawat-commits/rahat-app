@@ -4253,6 +4253,79 @@ export type Database = {
         }
         Relationships: []
       }
+      rahat_reminders: {
+        Row: {
+          card_id: string | null
+          changed_at: string
+          created_at: string
+          done_at: string | null
+          due_at: string | null
+          first_at: string
+          id: string
+          repeats: string | null
+          request_key: string
+          school_id: string
+          stopped_at: string | null
+          student_id: string | null
+          user_id: string
+          words: string
+        }
+        Insert: {
+          card_id?: string | null
+          changed_at?: string
+          created_at?: string
+          done_at?: string | null
+          due_at?: string | null
+          first_at: string
+          id?: string
+          repeats?: string | null
+          request_key: string
+          school_id: string
+          stopped_at?: string | null
+          student_id?: string | null
+          user_id: string
+          words: string
+        }
+        Update: {
+          card_id?: string | null
+          changed_at?: string
+          created_at?: string
+          done_at?: string | null
+          due_at?: string | null
+          first_at?: string
+          id?: string
+          repeats?: string | null
+          request_key?: string
+          school_id?: string
+          stopped_at?: string | null
+          student_id?: string | null
+          user_id?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_reminders_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "rahat_reminders_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rahat_reminders_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       rahat_runs: {
         Row: {
           cache_read_tokens: number
@@ -7683,7 +7756,26 @@ export type Database = {
         Args: { p_now: string; p_session: string; p_user: string }
         Returns: boolean
       }
+      rahat_reminder_done: { Args: { p_id: string }; Returns: string | null }
+      rahat_reminder_later: { Args: { p_id: string; p_until: string }; Returns: undefined }
+      rahat_reminder_next: {
+        Args: { p_after: string; p_first: string; p_repeats: string }
+        Returns: string | null
+      }
+      rahat_reminders_upkeep: { Args: Record<PropertyKey, never>; Returns: Json }
       rahat_set_away: { Args: { p_on: boolean; s: string }; Returns: string | null }
+      rahat_set_reminder: {
+        Args: {
+          p_card?: string | null
+          p_first_at: string
+          p_key: string
+          p_repeats?: string | null
+          p_student?: string | null
+          p_words: string
+          s: string
+        }
+        Returns: string
+      }
       rahat_skill_new_version: { Args: { p_skill: string; p_steps: string }; Returns: number }
       // Called only inside the skill functions (no grant to anyone).
       rahat_skill_to_change: {
@@ -7712,8 +7804,10 @@ export type Database = {
         }
       }
       rahat_skill_use_version: { Args: { p_n: number; p_skill: string }; Returns: undefined }
+      rahat_stop_reminder: { Args: { p_id: string }; Returns: undefined }
       rahat_stop_skill: { Args: { p_skill: string }; Returns: undefined }
       rahat_stop_task: { Args: { p_task: string }; Returns: undefined }
+      rahat_take_back_reminder: { Args: { p_id: string }; Returns: boolean }
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json
