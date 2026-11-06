@@ -7,7 +7,7 @@ import { runLoop } from "../loop";
 import { CALENDAR_SPAN, calendarTools, type CalendarReads } from "./calendar";
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
-import { childOnCard, diaryTools, type DiaryReads } from "./diary";
+import { childOnCard, childrenIMayWriteAbout, diaryTools, SCOPE_PAGE, type DiaryReads } from "./diary";
 import { matchChild, registerTools, type RegisterReads, type RosterChild } from "./register";
 import { CARD_WAITING } from "../cards";
 import { staffTools, TOOL_NAME, type AnyRahatTool } from "./index";
@@ -224,6 +224,61 @@ describe("the school calendar tool", () => {
   });
 });
 
+describe("the children a person may write about in their diary", () => {
+  /** A database whose reach answers in pages of SCOPE_PAGE, as max_rows does, and whose one-child check answers from `perChild`. */
+  function db(scope: string[], perChild: Record<string, string[]> = {}) {
+    const calls: { fn: string; args: unknown; range?: [number, number] }[] = [];
+    return {
+      calls,
+      rpc(fn: string, args: unknown) {
+        if (fn === "codes_for_child") {
+          calls.push({ fn, args });
+          return Promise.resolve({ data: perChild[(args as { p_student: string }).p_student] ?? [], error: null });
+        }
+        return {
+          range(from: number, to: number) {
+            calls.push({ fn, args, range: [from, to] });
+            return Promise.resolve({ data: scope.slice(from, Math.min(to + 1, from + SCOPE_PAGE)), error: null });
+          },
+        };
+      },
+    };
+  }
+  const many = (n: number) => Array.from({ length: n }, (_, i) => `stu-${i}`);
+
+  it("reads a reach that fits one read once, and asks about no child by itself", async () => {
+    const d = db(["stu-aarav", "stu-other"]);
+    expect(await childrenIMayWriteAbout(d as never, "school-1", ["stu-aarav", "stu-aarav-k"])).toEqual(new Set(["stu-aarav"]));
+    expect(d.calls).toEqual([{ fn: "children_in_scope", args: { p_code: "pupils.details" }, range: [0, SCOPE_PAGE - 1] }]);
+  });
+
+  it("finds a child past the first thousand in a principal's reach", async () => {
+    const scope = many(2500);
+    const d = db(scope);
+    expect(await childrenIMayWriteAbout(d as never, "school-1", ["stu-2400"])).toEqual(new Set(["stu-2400"]));
+    expect(d.calls.map((c) => c.range)).toEqual([
+      [0, SCOPE_PAGE - 1],
+      [SCOPE_PAGE, 2 * SCOPE_PAGE - 1],
+      [2 * SCOPE_PAGE, 3 * SCOPE_PAGE - 1],
+    ]);
+  });
+
+  it("once the reach ran past one read, asks about a child not seen in it by itself", async () => {
+    const d = db(many(1500), { "stu-new": ["pupils.details", "pupils.family"], "stu-away": ["attendance.see"] });
+    expect(await childrenIMayWriteAbout(d as never, "school-1", ["stu-3", "stu-new", "stu-away"])).toEqual(new Set(["stu-3", "stu-new"]));
+    expect(d.calls.filter((c) => c.fn === "codes_for_child").map((c) => c.args)).toEqual([
+      { s: "school-1", p_student: "stu-new" },
+      { s: "school-1", p_student: "stu-away" },
+    ]);
+  });
+
+  it("asks nothing for no children", async () => {
+    const d = db(["stu-aarav"]);
+    expect(await childrenIMayWriteAbout(d as never, "school-1", [])).toEqual(new Set());
+    expect(d.calls).toEqual([]);
+  });
+});
+
 describe("add_to_diary", () => {
   const AARAV = { id: "stu-aarav", name: "Aarav Sharma", admissionNo: "1023", place: { kind: "in" as const, label: "4-A" } };
   const AARAV_K = { id: "stu-aarav-k", name: "Aarav Kumar", admissionNo: "2051", place: { kind: "in" as const, label: "7-A" } };
@@ -232,7 +287,7 @@ describe("add_to_diary", () => {
   function reads(found: (typeof AARAV)[], mine: string[], more = false) {
     return {
       searchChildren: vi.fn(async () => ({ children: found, more })),
-      mayWriteAbout: vi.fn(async (_db: unknown, ids: string[]) => new Set(ids.filter((id) => mine.includes(id)))),
+      mayWriteAbout: vi.fn(async (_db: unknown, _school: string, ids: string[]) => new Set(ids.filter((id) => mine.includes(id)))),
     } as unknown as DiaryReads & { searchChildren: ReturnType<typeof vi.fn>; mayWriteAbout: ReturnType<typeof vi.fn> };
   }
   const diary = (r = reads([], [])) => tool(diaryTools(context(), r), "add_to_diary");
@@ -260,7 +315,7 @@ describe("add_to_diary", () => {
     const r = reads([AARAV, AARAV_K], ["stu-aarav"]);
     const done = await diary(r).run({ words: "Call Aarav's mother", dueOn: "2026-11-06", child: "Aarav" }, undefined);
     expect(r.searchChildren).toHaveBeenCalledWith({ supabase: expect.anything(), schoolId: "school-dev" }, "Aarav", "2026-11-04");
-    expect(r.mayWriteAbout).toHaveBeenCalledWith(expect.anything(), ["stu-aarav", "stu-aarav-k"]);
+    expect(r.mayWriteAbout).toHaveBeenCalledWith(expect.anything(), expect.any(String), ["stu-aarav", "stu-aarav-k"]);
     expect(done.card?.proposal).toEqual({ words: "Call Aarav's mother", dueOn: "2026-11-06", studentId: "stu-aarav", about: "Aarav Sharma, 4-A" });
     expect(done.output).toEqual({ waiting: CARD_WAITING });
   });
