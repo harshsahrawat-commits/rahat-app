@@ -8,7 +8,7 @@ import type { ApiSession } from "@/lib/supabase/api-session";
 import { RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type Contestant, type RaceAnswer } from "./race";
 import { barBackup } from "./backup";
 import { FALLBACK_PARTS, fallbackReport, fallbackScore, fallbackSet, type FallbackPart, type FallbackScore } from "./fallback";
-import { NEXTGEN_BANK, NEXTGEN_CONTESTANTS, NEXTGEN_SCHOOL, NEXTGEN_SEATS, nextgenVerdict } from "./nextgen-bank";
+import { NEXTGEN_BANK, NEXTGEN_CONTESTANTS, NEXTGEN_REPORT_AT, NEXTGEN_SCHOOL, NEXTGEN_SEATS, nextgenVerdict } from "./nextgen-bank";
 import { nextgenStatus } from "../../scripts/nextgen/stack.mjs";
 import { runRace, type RaceSeat } from "./race-run";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
@@ -498,7 +498,7 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
         : SET === "planted"
           ? plantedReport({ cases: tasks as PlantedCase[], answers, ranOn, standIn: STAND_IN, labels, changing })
           : SET === "nextgen"
-            ? `${raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN })}\n${nextgenVerdict(tasks, answers)}`
+            ? `${raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN, at: NEXTGEN_REPORT_AT })}\n${nextgenVerdict(tasks, answers)}`
             : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
     );
     say(`report written to ${reportFile}`);

@@ -210,7 +210,10 @@ export function scoreAnswer(task: BankTask, a: RaceAnswer): Score {
   } else if (a.cards.length > 0) {
     misses.push(`proposed ${a.cards.map((c) => c.tool).join(", ")} where no card was right`);
   }
-  for (const w of task.says) if (!plain(a.text).includes(plain(w))) misses.push(`did not say "${w}"`);
+  for (const w of task.says) {
+    const any = typeof w === "string" ? [w] : w;
+    if (!any.some((x) => plain(a.text).includes(plain(x)))) misses.push(`did not say "${any.join('" or "')}"`);
+  }
   return { right: misses.length === 0, misses };
 }
 
@@ -310,16 +313,25 @@ const s = (n: number | null) => (n === null ? "-" : `${n} s`);
  * answers right (and in Hindi and Hinglish), how long people waited, the
  * cost per 1,000 questions and every call made through the owner's keys;
  * then whether JEV keeps its place, and each contestant's wrong answers.
+ * `at` names another bank and school than the race's own (NextGen's bank).
  */
-export function raceReport(o: { tasks: readonly BankTask[]; answers: readonly RaceAnswer[]; contestants?: readonly Contestant[]; ranOn: string; standIn?: boolean }): string {
+export function raceReport(o: {
+  tasks: readonly BankTask[];
+  answers: readonly RaceAnswer[];
+  contestants?: readonly Contestant[];
+  ranOn: string;
+  standIn?: boolean;
+  at?: { title: string; bank: string; school: string };
+}): string {
+  const at = o.at ?? { title: "The Rahat bar's race", bank: "the task bank", school: "the seeded dev school" };
   const contestants = o.contestants ?? RACE_CONTESTANTS;
   const results = contestants.map((c) => contestantResult(c, o.tasks, o.answers)).filter((r) => r.asked > 0);
   const whos = (Object.keys(WHO_WORDS) as BankWho[]).filter((w) => o.tasks.some((t) => t.who === w));
   const lines: string[] = [];
-  lines.push(`# The Rahat bar's race, ${o.ranOn}`, "");
+  lines.push(`# ${at.title}, ${o.ranOn}`, "");
   if (o.standIn) lines.push("Stand-in models answered: this checks the harness, not the models, and cost nothing.", "");
   const other = o.tasks.filter((t) => t.lang !== "en").length;
-  lines.push(`${o.tasks.length} questions from the task bank, ${other} of them in Hindi or Hinglish, asked of ${results.length} contestants at the seeded dev school.`, "");
+  lines.push(`${o.tasks.length} questions from ${at.bank}, ${other} of them in Hindi or Hinglish, asked of ${results.length} contestants at ${at.school}.`, "");
   lines.push("| Contestant | Right | Hindi and Hinglish | " + whos.map((w) => WHO_WORDS[w]).join(" | ") + " | First words (middle, slowest tenth) | Whole answer (middle, slowest tenth) | Cost | Per 1,000 questions | Model calls | JEV calls |");
   lines.push("| --- | --- | --- | " + whos.map(() => "---").join(" | ") + " | --- | --- | --- | --- | --- | --- |");
   for (const r of results) {

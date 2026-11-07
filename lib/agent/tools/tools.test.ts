@@ -511,6 +511,8 @@ describe("mark_register", () => {
     expect(none.card).toBeUndefined();
     expect(none.output).toEqual({ notProposed: expect.stringContaining("calls each child's name") });
     expect(tool(registerTools(context()), "mark_register").description).toContain("no marking a whole Section");
+    // NextGen's bank, 7 November 2026: "a day's register needs all of 4-B's children named" was untrue.
+    expect(tool(registerTools(context()), "mark_register").description).toContain("only the children the person named, one or many: the rest of the Section stays as it is");
   });
 
   it("asks which child when a name fits several or none, and proposes nothing", async () => {

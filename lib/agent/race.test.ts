@@ -115,6 +115,13 @@ describe("an answer's score", () => {
     expect(scoreAnswer(t, a)).toEqual({ right: true, misses: [] });
   });
 
+  it("takes any one of several words for one word, as a Hindi answer writes Diwali in its own script", () => {
+    const t = task({ says: [["Diwali", "दिवाली"]] });
+    expect(scoreAnswer(t, answer({ text: "दिवाली अवकाश: 6 से 10 नवंबर 2026" })).right).toBe(true);
+    expect(scoreAnswer(t, answer({ text: "The Diwali break" })).right).toBe(true);
+    expect(scoreAnswer(t, answer({ text: "No holidays" })).misses).toEqual(['did not say "Diwali" or "दिवाली"']);
+  });
+
   it("says what was missing", () => {
     const t = task({ reads: ["section_attendance"], card: { tool: "mark_register", holds: { section: "4-A" } }, says: ["Kabir"] });
     expect(scoreAnswer(t, answer({ outcome: "stopped" })).misses).toEqual([

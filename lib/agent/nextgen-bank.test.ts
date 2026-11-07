@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RAHAT_BAR_BACKUP_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
-import { NEXTGEN_BANK, NEXTGEN_CONTESTANTS, nextgenVerdict } from "./nextgen-bank";
-import type { RaceAnswer } from "./race";
+import { NEXTGEN_BANK, NEXTGEN_CONTESTANTS, NEXTGEN_REPORT_AT, nextgenVerdict } from "./nextgen-bank";
+import { raceReport, type RaceAnswer } from "./race";
 
 const answer = (over: Partial<RaceAnswer>): RaceAnswer => ({
   taskId: "skill-3",
@@ -39,5 +39,13 @@ describe("NextGen's bank", () => {
     const md = nextgenVerdict(tasks, [...missedCard, ...right("terra-medium")]);
     expect(md).toContain("writes, every one to reach its card: 0 of 1 (0%), **not met**");
     expect(nextgenVerdict(tasks, right("sonnet-medium"))).toContain("none asked");
+  });
+
+  it("names NextGen's bank and school in the report, not the race's", () => {
+    const tasks = NEXTGEN_BANK.filter((t) => t.id === "skill-3");
+    const md = raceReport({ tasks, answers: [answer({})], contestants: NEXTGEN_CONTESTANTS, ranOn: "7 November 2026", at: NEXTGEN_REPORT_AT });
+    expect(md).toContain("# NextGen's bank, 7 November 2026");
+    expect(md).toContain("1 questions from NextGen's bank, 0 of them in Hindi or Hinglish, asked of 1 contestants at NextGen Public School, on its own local stack.");
+    expect(md).not.toContain("seeded dev school");
   });
 });
