@@ -93,6 +93,13 @@ export type WaitingItem = {
    */
   promiseByRahat?: boolean;
   /**
+   * One of the person's own reminders (its id), due now: the button, "Done",
+   * finishes it instead of opening `href`, and "In an hour" sits beside it
+   * (lib/reminders/view.ts; the owner, 6 November 2026). The side drawing it
+   * hands those buttons in, as it does a promise's.
+   */
+  reminder?: string;
+  /**
    * Rahat's own work, such as a card it proposed, waiting for Approve: the
    * card carries the "From Rahat" tag (docs/rahat-bar.md, decision 17).
    */
