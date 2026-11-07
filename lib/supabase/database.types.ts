@@ -3589,6 +3589,231 @@ export type Database = {
           },
         ]
       }
+      meeting_cant_come: {
+        Row: {
+          answered_at: string
+          answered_by: string | null
+          id: string
+          meeting_id: string
+          on_date: string
+          school_id: string
+          staff_id: string | null
+          student_id: string | null
+        }
+        Insert: {
+          answered_at?: string
+          answered_by?: string | null
+          id?: string
+          meeting_id: string
+          on_date: string
+          school_id: string
+          staff_id?: string | null
+          student_id?: string | null
+        }
+        Update: {
+          answered_at?: string
+          answered_by?: string | null
+          id?: string
+          meeting_id?: string
+          on_date?: string
+          school_id?: string
+          staff_id?: string | null
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_cant_come_meeting_id_school_id_fkey"
+            columns: ["meeting_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "meeting_cant_come_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_cant_come_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "meeting_cant_come_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      meeting_days_off: {
+        Row: {
+          cancelled_at: string
+          meeting_id: string
+          on_date: string
+          school_id: string
+        }
+        Insert: {
+          cancelled_at?: string
+          meeting_id: string
+          on_date: string
+          school_id: string
+        }
+        Update: {
+          cancelled_at?: string
+          meeting_id?: string
+          on_date?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_days_off_meeting_id_school_id_fkey"
+            columns: ["meeting_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "meeting_days_off_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_invites: {
+        Row: {
+          audience: string
+          created_at: string
+          id: string
+          label: string
+          meeting_id: string
+          school_id: string
+          targets: string[]
+        }
+        Insert: {
+          audience: string
+          created_at?: string
+          id?: string
+          label: string
+          meeting_id: string
+          school_id: string
+          targets?: string[]
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          id?: string
+          label?: string
+          meeting_id?: string
+          school_id?: string
+          targets?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_invites_meeting_id_school_id_fkey"
+            columns: ["meeting_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "meeting_invites_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meetings: {
+        Row: {
+          card_id: string | null
+          cancelled_at: string | null
+          changed_at: string
+          created_at: string
+          id: string
+          link: string | null
+          minutes: number
+          note: string
+          organiser_staff_id: string
+          place: string | null
+          request_key: string
+          school_id: string
+          starts_at: string
+          starts_on: string
+          title: string
+          until_on: string | null
+          weekdays: number[]
+        }
+        Insert: {
+          card_id?: string | null
+          cancelled_at?: string | null
+          changed_at?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          minutes: number
+          note?: string
+          organiser_staff_id: string
+          place?: string | null
+          request_key: string
+          school_id: string
+          starts_at: string
+          starts_on: string
+          title: string
+          until_on?: string | null
+          weekdays?: number[]
+        }
+        Update: {
+          card_id?: string | null
+          cancelled_at?: string | null
+          changed_at?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          minutes?: number
+          note?: string
+          organiser_staff_id?: string
+          place?: string | null
+          request_key?: string
+          school_id?: string
+          starts_at?: string
+          starts_on?: string
+          title?: string
+          until_on?: string | null
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetings_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "meetings_organiser_staff_id_school_id_fkey"
+            columns: ["organiser_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "meetings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notice_recipients: {
         Row: {
           done_at: string | null
@@ -6751,6 +6976,24 @@ export type Database = {
         Returns: Json
       }
       activate_layout: { Args: { p_layout: string }; Returns: undefined }
+      add_meeting: {
+        Args: {
+          p_card?: string
+          p_invites?: Json
+          p_link?: string
+          p_minutes: number
+          p_note?: string
+          p_place?: string
+          p_request_key: string
+          p_school_id: string
+          p_starts_at: string
+          p_starts_on: string
+          p_title: string
+          p_until_on?: string
+          p_weekdays?: number[]
+        }
+        Returns: string
+      }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.
       admission_class_states: {
@@ -6867,6 +7110,10 @@ export type Database = {
         Args: { p_answer: string; p_question_id: string }
         Returns: undefined
       }
+      answer_meeting: {
+        Args: { p_cant_come?: boolean; p_meeting_id: string; p_on: string; p_student?: string }
+        Returns: undefined
+      }
       application_notes: {
         Args: { p_application: string; s: string }
         Returns: {
@@ -6910,8 +7157,26 @@ export type Database = {
       }
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_started: { Args: { p_session: string }; Returns: boolean }
+      cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
+      cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
       change_layout_draft: {
         Args: { p_body: Json; p_layout: string; p_unplaced?: Json }
+        Returns: undefined
+      }
+      change_meeting: {
+        Args: {
+          p_invites?: Json
+          p_link?: string
+          p_meeting_id: string
+          p_minutes: number
+          p_note?: string
+          p_place?: string
+          p_starts_at: string
+          p_starts_on: string
+          p_title: string
+          p_until_on?: string
+          p_weekdays?: number[]
+        }
         Returns: undefined
       }
       change_remark: { Args: { p_body: string; p_remark: string }; Returns: undefined }
@@ -7271,6 +7536,115 @@ export type Database = {
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      // Kept by hand as nullable: "All staff" has no target.
+      meeting_audiences: {
+        Args: { s: string }
+        Returns: {
+          audience: string
+          label: string
+          sort_order: number
+          target_id: string | null
+        }[]
+      }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_falls_on: {
+        Args: { p_on: string; p_starts_on: string; p_until_on: string; p_weekdays: number[] }
+        Returns: boolean
+      }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_fields_checked: {
+        Args: {
+          p_link: string
+          p_minutes: number
+          p_note: string
+          p_place: string
+          p_starts_at: string
+          p_starts_on: string
+          p_title: string
+          p_until_on: string
+          p_weekdays: number[]
+        }
+        Returns: {
+          card_id: string | null
+          cancelled_at: string | null
+          changed_at: string
+          created_at: string
+          id: string
+          link: string | null
+          minutes: number
+          note: string
+          organiser_staff_id: string
+          place: string | null
+          request_key: string
+          school_id: string
+          starts_at: string
+          starts_on: string
+          title: string
+          until_on: string | null
+          weekdays: number[]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_invite_label: {
+        Args: { p_audience: string; p_me: string; p_targets: string[]; s: string }
+        Returns: string
+      }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_invites_checked: {
+        Args: { p_invites: Json; p_me: string; s: string }
+        Returns: {
+          audience: string
+          label: string
+          targets: string[]
+        }[]
+      }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_of_mine: {
+        Args: { p_meeting_id: string }
+        Returns: {
+          card_id: string | null
+          cancelled_at: string | null
+          changed_at: string
+          created_at: string
+          id: string
+          link: string | null
+          minutes: number
+          note: string
+          organiser_staff_id: string
+          place: string | null
+          request_key: string
+          school_id: string
+          starts_at: string
+          starts_on: string
+          title: string
+          until_on: string | null
+          weekdays: number[]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      meeting_reach: {
+        Args: { p_invites: Json; p_school_id: string }
+        Returns: {
+          family_count: number
+          no_sign_in_count: number
+          staff_count: number
+        }[]
+      }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_reaches_child: { Args: { p_child: string; p_meeting: string; s: string }; Returns: string }
+      // Called only inside the meetings' functions (no grant to anyone).
+      meeting_reaches_staff: { Args: { p_meeting: string; p_staff: string; s: string }; Returns: string }
       memory_about: {
         Args: { p_student: string; s: string }
         Returns: {
@@ -7620,6 +7994,33 @@ export type Database = {
       }
       parent_confirm_child: { Args: { sch: string; stu: string }; Returns: boolean }
       parent_deny_links: { Args: { sch: string }; Returns: boolean }
+      // Kept by hand as nullable: a meeting held in person has no link, one
+      // online no place, one held once no last day; an organiser still at the
+      // school has no last day, and a meeting not cancelled no time for it.
+      parent_meetings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cancelled_at: string | null
+          changed_at: string
+          days_off: Json
+          family_cant_come: string[]
+          invited_at: string
+          link: string | null
+          meeting_id: string
+          minutes: number
+          note: string
+          organiser_left_on: string | null
+          organiser_name: string
+          place: string | null
+          school_id: string
+          starts_at: string
+          starts_on: string
+          student_id: string
+          title: string
+          until_on: string | null
+          weekdays: number[]
+        }[]
+      }
       // Kept by hand: the text of a withdrawn notice, a deadline, the days it
       // takes, when replies close, Done and the reply can all be empty;
       // Postgres records no nullability for a RETURNS TABLE column.
@@ -8099,6 +8500,33 @@ export type Database = {
       share_with_families: {
         Args: { p_section: string; p_term?: string }
         Returns: { shared_remarks: number; shown_cards: number }[]
+      }
+      // Kept by hand as nullable: as parent_meetings, and only the organiser
+      // is given whom they invited and who can't come.
+      staff_meetings: {
+        Args: { s: string }
+        Returns: {
+          cancelled_at: string | null
+          cant_come: Json | null
+          changed_at: string
+          days_off: Json
+          invited: Json | null
+          invited_at: string
+          link: string | null
+          meeting_id: string
+          mine: boolean
+          minutes: number
+          my_cant_come: string[]
+          note: string
+          organiser_left_on: string | null
+          organiser_name: string
+          place: string | null
+          starts_at: string
+          starts_on: string
+          title: string
+          until_on: string | null
+          weekdays: number[]
+        }[]
       }
       staff_notices: {
         Args: { s: string }
