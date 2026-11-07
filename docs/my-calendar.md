@@ -2,11 +2,11 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), or the parent's calendar
 kind: living
-verified: 2026-11-07 at e72a83d
+verified: 2026-11-07 at 03c5d08
 ---
 # My calendar
 
-Every person gets a calendar of their own inside Rahat, not a link to Google Calendar, because most teachers and parents are not at home in such tools (the owner, 6 November 2026). It shows a week or a month with the school days, the person's reminders, their promises with a date, the tasks Rahat runs for them, and, once they are built, their online meetings and classes with a joining link.
+Every person gets a calendar of their own inside Rahat, not a link to Google Calendar, because most teachers and parents are not at home in such tools (the owner, 6 November 2026). It shows a week or a month with the school days, the person's reminders, their promises with a date, the tasks Rahat runs for them, their deadlines, and their online meetings and classes with a joining link.
 
 ## Where it is
 
@@ -14,9 +14,9 @@ The side menu's row is **Calendar** (it was "School calendar"), with two tabs: *
 
 The address carries the tab (`?tab=school`), the view (`?view=month`, a week otherwise) and the day (`?on=2026-11-12`, today otherwise). A link that names a session (`?session=`) opens the School calendar, since its session pills, shared with School set-up, add only the session. Links that mean the whole school's calendar open its tab: the calendar news in "For your information" and a Section's "Coming up".
 
-## What is on it (staff, pull request 1)
+## What is on it (staff)
 
-Everything here comes from what Rahat already keeps (`lib/my-calendar/build.ts`, read in `app/[school]/calendar/my-calendar-reads.ts`); meetings and classes, below, join it in pull request 3.
+Everything here comes from what Rahat already keeps (`lib/my-calendar/build.ts`, read in `app/[school]/calendar/my-calendar-reads.ts`), and meetings and classes from their own tables (below).
 
 | What | From | Where on the calendar |
 |---|---|---|
@@ -26,8 +26,9 @@ Everything here comes from what Rahat already keeps (`lib/my-calendar/build.ts`,
 | A promise with a date | "Waiting for you" (`lib/waiting/promise-items.ts`) | Across the top of its date, until Done |
 | A task Rahat runs | `rahat_scheduled_tasks`, the person's own | At each run by `nextRun()` (`lib/agent/schedule.ts`): its days when the school is open, at its time or when the quiet hours end, from the day it was made. It shows when Rahat runs it, not whether a run happened |
 | A deadline | "Waiting for you": a notice sent to the person with a due date, and "Enter marks" for a test of theirs | Across the top of its date: the owner's question 5, answer (a), 7 November 2026 (`DEADLINES_ON_CALENDAR`) |
+| A meeting or class | `staff_meetings()`: those the person set up and those that invite them | At its time on each day it falls on (`lib/my-calendar/meetings.ts`), first among the timed items, with "4 pm to 5 pm" and a coloured edge; a day cancelled stays, dashed and struck through, "4 pm, cancelled". On a day the school is closed it still shows: a holiday does not cancel a class |
 
-The week runs Monday to Sunday: a row "All day", then the hours from 7 am to 6 pm, wider when something falls outside them. The month shows whole weeks, up to three items a day in one line and "2 more", which opens that week. Pressing an item opens a card over the calendar, never a new page: a reminder showing now has "In an hour" and Done, as in the bar; a promise has Done; a deadline its own button; a task and a reminder still to come lead to their lists in Your chats. Done redraws the page, so the calendar, the bell and the bar change together.
+The week runs Monday to Sunday: a row "All day", then the hours from 7 am to 6 pm, wider when something falls outside them. The month shows whole weeks, the days of the months beside it with their month ("26 Oct"), up to three items a day in up to two lines each, the whole name on hover, and "2 more", which opens that week. Pressing an item opens a card over the calendar, never a new page: a reminder showing now has "In an hour" and Done, as in the bar; a promise has Done; a deadline its own button; a task and a reminder still to come lead to their lists in Your chats, and a repeating reminder says how often ("Every day at 8 am."). A meeting's card says how often ("Every Saturday until Saturday, 27 March 2027"), the room, who set it up (or, for the person's own, whom it invites), its note, the closed day beside it, and **Join on Google Meet** (Zoom, Microsoft Teams, or plain **Join** for another link), which opens the link in a new tab. Done redraws the page, so the calendar, the bell and the bar change together.
 
 ## Meetings and classes (pull request 2, the database)
 
@@ -54,7 +55,17 @@ A member of staff's own meeting or class: a name, a note, a pasted joining link 
 | `parent_meetings()` | A parent's, one row for each child of theirs a meeting invites |
 | `meeting_audiences()`, `meeting_reach()` | The form's groups, and "Reaches 12 families" before Add |
 
-Each meeting comes back once, with its days off and the answers, and the screens work out its days, as `lib/my-calendar/times.ts` does for reminders. A holiday does not cancel a class: the screens show the closed day beside it, and the organiser cancels that day. When the organiser leaves, their meetings stop after their last day (`organiser_left_on`). Changing a weekly class's time changes its earlier days on the calendar too; the database keeps one set of times for the whole series. Nothing shows these on the calendar yet: pull request 3 adds the form and draws them.
+Each meeting comes back once, with its days off and the answers, and the screens work out its days, as `lib/my-calendar/times.ts` does for reminders. A holiday does not cancel a class: the screens show the closed day beside it, and the organiser cancels that day. When the organiser leaves, their meetings stop after their last day (`organiser_left_on`). Changing a weekly class's time changes its earlier days on the calendar too; the database keeps one set of times for the whole series.
+
+## Adding to it by hand (pull request 3)
+
+**+ New**, first in My calendar's toolbar, offers **Meeting or class** and **Reminder** (`app/[school]/calendar/NewButton.tsx`).
+
+- **Meeting or class** opens its own page, `/[school]/calendar/meeting/new`, on the day the calendar showed (today, if that has passed). Every member of staff may set one up. The form (`app/[school]/calendar/meeting/MeetingForm.tsx`, its rules in `lib/my-calendar/meeting-form.ts`) asks the name, the day, the start, how long (30, 45, 60 or 90 minutes, or 5 to 480 typed), once or every week on chosen days until a last day (the session's end unless changed), the pasted joining link or a room, and a note. As the link is typed it names the service ("A Google Meet link. Everyone invited sees \"Join on Google Meet\"."); an address typed without `https://` gets it. A day the school is closed is named beside the day, and the meeting is still held then. **Who is invited**: colleagues found by name (those who sign in), all staff, the teachers of a Class or a subject, and families exactly as the person may send them a notice (`meeting_audiences()`), one child found as Write a notice finds one. Before Add the form says whom it reaches ("Reaches 12 families and 1 colleague.", through `GET /api/meetings/reach` and `meeting_reach()`), and the button says it again ("Add and invite 12 families and 1 colleague"). Adding goes through `addMeeting` (`app/actions/meetings.ts`) and `add_meeting()`, and opens the calendar on its first day.
+- **Change**, in the card of the person's own meeting, opens `/[school]/calendar/meeting/<id>` with the same form filled in; only the one who set it up reaches it, and a meeting cancelled or over says so instead. **Cancel this day only** (a weekly one) and **Cancel all of it** (**Cancel it** for a one-off) are in the card, each asked again there before it is done.
+- **Reminder** opens a small form over the calendar: what to be reminded of, the day, the time (8:00 am unless changed, as a reminder Rahat sets) and once, every day, every week or every month (`app/actions/reminders.ts`, through `rahat_set_reminder()`, which refuses a time already past). It shows on the calendar at once.
+
+**For your information** tells those a colleague's meeting invites (`lib/waiting/meeting-items.ts`): "Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm" (or "every Saturday at 4 pm"), "Mr Rao changed Staff meeting: now …" when the words or times change after the invitation (not within its first minute), "Mr Rao cancelled Staff meeting", and "Olympiad Maths class on Saturday, 14 November 2026 is cancelled". Each opens My calendar on the day and stays 30 days or until cleared; the person's own meetings, and news of a meeting already over, make none. The parent's side comes with the parent's calendar.
 
 ## The owner's decisions (7 November 2026)
 
@@ -68,4 +79,4 @@ The owner agreed every recommendation of the plan's five questions:
 
 ## Still to come
 
-Pull requests 3 to 7: adding a meeting or class by hand, once or weekly, with a pasted joining link (3), the parent's calendar (4), a bar that says a meeting starts in ten minutes (5), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change).
+Pull requests 4 to 7: the parent's calendar, with their meetings, Join and For your information (4), a bar that says a meeting starts in ten minutes (5), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change).

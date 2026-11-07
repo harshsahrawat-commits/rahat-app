@@ -34,10 +34,19 @@ export const MY_CALENDAR_WORDS = {
   more: (n: number) => `${n} more`,
   moreLabel: (n: number, day: string) => `${n} more on ${day}: open that week`,
   legend:
-    "Shaded days: school closed. Across the top: what lasts all day, such as a deadline, a promise or a day in the School calendar. In the hours: your reminders and what Rahat runs for you. Press any of them to open it.",
+    "Shaded days: school closed. Across the top: what lasts all day, such as a deadline, a promise or a day in the School calendar. In the hours: your meetings and classes, your reminders and what Rahat runs for you. Press any of them to open it.",
   nothing: {
-    week: "Nothing of yours this week. Your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
-    month: "Nothing of yours this month. Your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+    week: "Nothing of yours this week. Your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+    month: "Nothing of yours this month. Your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+  },
+  /** A plain Sunday, as the reason the school is closed beside a meeting held on it. */
+  sunday: "Sunday",
+  /** "+ New" above the calendar, and what it offers. */
+  add: {
+    button: "New",
+    label: "Add to your calendar",
+    meeting: "Meeting or class",
+    reminder: "Reminder",
   },
   /** The School calendar's word for a day of the whole school. */
   wholeSchool: "Whole school",
@@ -48,6 +57,7 @@ export const MY_CALENDAR_WORDS = {
     due: (what: string) => `Due: ${what}`,
     urgent: (what: string) => `Urgent: ${what}`,
     closed: (what: string) => `${what}, closed`,
+    cancelled: (what: string) => `Cancelled: ${what}`,
   },
   /** The first line of an item, before its words. */
   kind: {
@@ -57,6 +67,8 @@ export const MY_CALENDAR_WORDS = {
     promise: "Promise",
     due: "Due",
     urgent: "Urgent, due",
+    meeting: (times: string) => times,
+    meetingCancelled: (clock: string) => `${clock}, cancelled`,
   },
   /** The card an item opens. */
   card: {
@@ -64,6 +76,7 @@ export const MY_CALENDAR_WORDS = {
     reminderDue: "Showing now.",
     reminderSet: "Rahat reminds you at this time.",
     reminderDone: "Done.",
+    every: (rule: string) => `${rule}.`,
     seeReminders: "See your reminders",
     promise: "A promise in your diary, with this date. Press Done once you have kept it.",
     task: (every: string) => `A task Rahat runs for you: ${every.charAt(0).toLowerCase()}${every.slice(1)}.`,
@@ -73,5 +86,59 @@ export const MY_CALENDAR_WORDS = {
     school: "On the School calendar.",
     marksDue: (day: string) => `Marks due by ${day}.`,
     seeSchool: "Open the School calendar",
+    /** A meeting or class's card. */
+    meeting: {
+      yours: "You set this up.",
+      from: (name: string) => `From ${name}.`,
+      place: (place: string) => `In ${place}.`,
+      invited: (labels: string) => `Invited: ${labels}.`,
+      cancelledDay: "Cancelled for this day.",
+      cancelledAll: "Cancelled.",
+      over: "This one is over.",
+      closed: (why: string, mine: boolean) =>
+        mine
+          ? `School is closed this day (${why}). It is still held unless you cancel this one.`
+          : `School is closed this day (${why}). It is still held unless it is cancelled.`,
+      change: "Change",
+      cancelDay: "Cancel this day only",
+      cancelAll: "Cancel all of it",
+      cancelOnce: "Cancel it",
+      sureDay: (day: string) => `Cancel it on ${day} only? Everyone invited is told; the other days stay.`,
+      sureAll: "Cancel every day still to come? Everyone invited is told. This can't be undone.",
+      sureOnce: "Cancel it? Everyone invited is told. This can't be undone.",
+      yesDay: "Cancel this day",
+      yesAll: "Cancel all of it",
+      keep: "Keep it",
+      cancelling: "Cancelling…",
+      failed: "Couldn't cancel it just now. Try again.",
+    },
+  },
+} as const;
+
+/** The reminder set by hand from "+ New" (app/actions/reminders.ts). */
+export const REMINDER_FORM_WORDS = {
+  title: "New reminder",
+  words: "Remind me to",
+  wordsHint: "Such as: Call Aarav's mother.",
+  on: "Day",
+  at: "Time",
+  atHint: "8:00 am unless you change it.",
+  often: "How often",
+  once: "Once",
+  daily: "Every day",
+  weekly: "Every week",
+  monthly: "Every month",
+  set: "Set reminder",
+  setting: "Setting…",
+  cancel: "Cancel",
+  errors: {
+    words: "Say what to remind you of.",
+    wordsLong: "A reminder holds up to 500 characters.",
+    on: "Choose the day.",
+    at: "Give a time, such as 8:00 am.",
+    past: "That time has passed. Choose a time still to come.",
+    notStaff: "Only the school's staff keep reminders here.",
+    signIn: "Sign in again to continue.",
+    tryAgain: "Couldn't set it just now. Try again.",
   },
 } as const;

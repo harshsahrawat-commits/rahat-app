@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { schoolDayIn, type CalendarDay, type DatedCalendar } from "@/lib/calendar/days";
 import type { FoundReminder } from "@/lib/reminders/view";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { hasOwn, hourWords, myCalendarDays, readOn, readView, shortWords, shownRange, weekHours, weekWords, type MyCalendarFacts, type ShownDay } from "./build";
+import { hasOwn, hourWords, monthDayWords, myCalendarDays, readOn, readView, shortWords, shownRange, weekHours, weekWords, type MyCalendarFacts, type ShownDay } from "./build";
+import type { MeetingSeries } from "./meetings";
 
 const india = (day: string, clock: string) => new Date(`${day}T${clock}:00+05:30`);
 
@@ -45,6 +46,32 @@ function facts(over: Partial<MyCalendarFacts> = {}): MyCalendarFacts {
     tasks: [],
     rules: { closed: (d) => !schoolDayIn(calendars, d, null).open, quiet: null },
     waiting: [],
+    meetings: [],
+    ...over,
+  };
+}
+
+function meeting(over: Partial<MeetingSeries> = {}): MeetingSeries {
+  return {
+    id: "m1",
+    title: "Olympiad Maths class",
+    note: "",
+    link: "https://meet.google.com/xqp-rvzt-kmn",
+    place: null,
+    startsOn: "2026-11-07",
+    startsAt: "16:00",
+    minutes: 60,
+    weekdays: [6],
+    untilOn: "2027-03-27",
+    organiserName: "Meera Sharma",
+    mine: true,
+    organiserLeftOn: null,
+    invitedAt: "2026-11-06T10:00:00Z",
+    changedAt: "2026-11-06T10:00:00Z",
+    cancelledAt: null,
+    daysOff: [],
+    myCantCome: [],
+    invited: [{ audience: "group", targets: ["g1"], label: "Parents of Olympiad Maths" }],
     ...over,
   };
 }
@@ -209,5 +236,69 @@ describe("an item in one line, for a day of the month", () => {
       "8 am Check Riya's medical form",
     ]);
     expect(on(days, "2026-11-09").allDay.map(shortWords)).toEqual(["Diwali break, closed"]);
+  });
+});
+
+describe("meetings and classes on the calendar", () => {
+  it("puts a weekly class on each of its days, in the hours, with Join named for its service", () => {
+    const days = myCalendarDays(week, facts({ meetings: [meeting()] }));
+    const sat = on(days, "2026-11-14").timed;
+    expect(sat).toHaveLength(1);
+    expect(sat[0]).toMatchObject({
+      kind: "meeting",
+      at: "16:00",
+      label: "4 pm to 5 pm",
+      what: "Olympiad Maths class",
+      join: "Join on Google Meet",
+      repeat: "Every Saturday until Saturday, 27 March 2027",
+      invited: ["Parents of Olympiad Maths"],
+      canChange: true,
+      canCancelDay: true,
+      cancelled: null,
+    });
+    expect(days.filter((d) => d.timed.length > 0).map((d) => d.day)).toEqual(["2026-11-14"]);
+    expect(hasOwn(days)).toBe(true);
+  });
+
+  it("names a closed day beside a class held on it, since a holiday does not cancel it", () => {
+    const days = myCalendarDays(week, facts({ meetings: [meeting({ weekdays: [2, 6] })] }));
+    expect(on(days, "2026-11-10").timed[0]).toMatchObject({ kind: "meeting", closedWhy: "Diwali break" });
+    expect(on(days, "2026-11-14").timed[0]).toMatchObject({ kind: "meeting", closedWhy: "Second Saturday" });
+  });
+
+  it("keeps a cancelled day on the calendar, marked, with nothing left to cancel", () => {
+    const m = meeting({ daysOff: [{ on: "2026-11-14", at: "2026-11-12T04:00:00Z" }] });
+    const e = on(myCalendarDays(week, facts({ meetings: [m] })), "2026-11-14").timed[0];
+    expect(e).toMatchObject({ kind: "meeting", cancelled: "day", label: "4 pm, cancelled", canCancelDay: false });
+    expect(shortWords(e)).toBe("Cancelled: Olympiad Maths class");
+  });
+
+  it("lets only the organiser change or cancel, and nothing once the day is over", () => {
+    const theirs = on(myCalendarDays(week, facts({ meetings: [meeting({ mine: false, invited: null })] })), "2026-11-14").timed[0];
+    expect(theirs).toMatchObject({ mine: false, canChange: false, canCancelDay: false, organiser: "Meera Sharma", invited: [] });
+    const later = facts({ now: india("2026-11-14", "17:30"), meetings: [meeting()] });
+    expect(on(myCalendarDays(week, later), "2026-11-14").timed[0]).toMatchObject({ over: true, canCancelDay: false, canChange: true });
+  });
+
+  it("shows a one-off meeting on its day only", () => {
+    const m = meeting({ weekdays: [], untilOn: null, startsOn: "2026-11-12", startsAt: "15:30", minutes: 45, link: null, place: "Room 12" });
+    const days = myCalendarDays(week, facts({ meetings: [m] }));
+    expect(on(days, "2026-11-12").timed[0]).toMatchObject({ label: "3:30 pm to 4:15 pm", join: null, place: "Room 12", repeat: "Once, on Thursday, 12 November 2026", weekly: false });
+    expect(days.filter((d) => d.timed.length > 0)).toHaveLength(1);
+  });
+});
+
+describe("the readability fixes of #642", () => {
+  it("names the month of a day beside the month shown", () => {
+    expect(monthDayWords("2026-10-26")).toBe("26 Oct");
+    expect(monthDayWords("2026-12-01")).toBe("1 Dec");
+  });
+
+  it("says how often a repeating reminder comes back, and nothing for a one-off", () => {
+    const daily = reminder({ repeats: "daily" });
+    const days = myCalendarDays(week, facts({ reminders: [daily, reminder({ id: "r2" })] }));
+    const [first, second] = on(days, "2026-11-12").timed;
+    expect(first).toMatchObject({ kind: "reminder", every: "Every day at 8 am" });
+    expect(second).toMatchObject({ kind: "reminder", every: null });
   });
 });
