@@ -28,6 +28,7 @@ import type {
   replaceClassTeacher,
   setResponsibilityKindInUse,
 } from "@/app/actions/setup-responsibilities";
+import { runsOnOrAfterFilter } from "@/lib/school/still-running";
 import { codeFor } from "@/lib/school/validate";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
@@ -54,8 +55,8 @@ export type SetupDutyActions = {
 };
 
 export type SetupDutyNow = {
-  /** A Section's Class teacher with no last day set, as the page's hand-over reads it; null when none. */
-  classTeacher(db: ServerSupabase, sectionId: string): Promise<string | null>;
+  /** A Section's Class teacher on a day or after it, as the page's hand-over reads it (#647); null when none. */
+  classTeacher(db: ServerSupabase, sectionId: string, on: string): Promise<string | null>;
   /** One of the school's own responsibilities as it is now; null when gone. */
   kind(db: ServerSupabase, schoolId: string, code: string): Promise<{ archived: boolean } | null>;
 };
@@ -72,8 +73,18 @@ const REAL: SetupDutyActions = {
 };
 
 export const REAL_DUTY_NOW: SetupDutyNow = {
-  async classTeacher(db, sectionId) {
-    const rows = readData(await db.from("responsibility_assignments").select("id").eq("code", "class_teacher").eq("section_id", sectionId).is("valid_to", null).limit(1)) ?? [];
+  async classTeacher(db, sectionId, on) {
+    const rows =
+      readData(
+        await db
+          .from("responsibility_assignments")
+          .select("id")
+          .eq("code", "class_teacher")
+          .eq("section_id", sectionId)
+          .or(runsOnOrAfterFilter(on))
+          .order("valid_from", { ascending: true })
+          .limit(1),
+      ) ?? [];
     return rows[0]?.id ?? null;
   },
   async kind(db, schoolId, code) {
@@ -109,8 +120,8 @@ export function setupDutyRuntimes(actions: SetupDutyActions = REAL, now: SetupDu
       }),
       SETUP_DUTY_SUMMARIES.handOver,
       noUndo,
-      // The Section's Class teacher is still the one the card names as stopping.
-      async (c, ctx) => (await now.classTeacher(ctx.db, c.sectionId)) === c.fromAssignmentId,
+      // The Section's Class teacher on the card's day is still the one it names as stopping.
+      async (c, ctx) => (await now.classTeacher(ctx.db, c.sectionId, c.from)) === c.fromAssignmentId,
     ),
 
     give_responsibility: runtime(
@@ -136,7 +147,7 @@ export function setupDutyRuntimes(actions: SetupDutyActions = REAL, now: SetupDu
     end_responsibility: runtime(
       ResponsibilityEnd,
       "That responsibility or day is not right.",
-      async (r, ctx) => ({ done: await actions.endResponsibility(ctx.slug, r.assignmentId, r.on), before: { validTo: null }, after: () => ({ assignmentId: r.assignmentId, validTo: r.on }) }),
+      async (r, ctx) => ({ done: await actions.endResponsibility(ctx.slug, r.assignmentId, r.on), before: { validTo: r.until ?? null }, after: () => ({ assignmentId: r.assignmentId, validTo: r.on }) }),
       SETUP_DUTY_SUMMARIES.end,
       noUndo,
     ),

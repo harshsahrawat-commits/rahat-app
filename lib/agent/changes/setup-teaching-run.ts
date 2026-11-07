@@ -136,7 +136,7 @@ export function setupTeachingRuntimes(actions: SetupTeachingActions = REAL, now:
     end_teaching: runtime(
       TeachingEnd,
       "That assignment or day is not right.",
-      async (t, ctx) => ({ done: await actions.endAssignment(ctx.slug, t.assignmentId, t.on), before: { validTo: null }, after: () => ({ assignmentId: t.assignmentId, validTo: t.on }) }),
+      async (t, ctx) => ({ done: await actions.endAssignment(ctx.slug, t.assignmentId, t.on), before: { validTo: t.until ?? null }, after: () => ({ assignmentId: t.assignmentId, validTo: t.on }) }),
       SETUP_TEACHING_SUMMARIES.end,
       noUndo,
     ),

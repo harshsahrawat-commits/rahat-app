@@ -81,6 +81,9 @@ describe("School set-up's cards for who teaches what", () => {
       "Their last day teaching it is 5 Nov 2026; they have taught it since 1 Apr 2026.",
       END_STAYS_LINE,
     ]);
+    // A last day still ahead, such as the session's last day an import gives, moves earlier (#647).
+    expect(endTeachingChange.lines({ ...END, until: "2027-03-31" })[2]).toBe("It was set to end on 31 Mar 2027.");
+    expect(endTeachingChange.lines({ ...END, until: null })).toHaveLength(3);
   });
 
   it("lets the admin edit a group's name, a teacher's first day and a last day, never one before the start", () => {
@@ -128,8 +131,10 @@ describe("School set-up's cards for who teaches what", () => {
     expect(a.addGroupSection).toHaveBeenCalledWith("dev-school", uid(51), uid(43));
     expect(await run.assign_teacher!.carryOut(ASSIGN, CTX)).toMatchObject({ ok: true, summary: "Tarun Teacher Test teaches Mathematics for 8-A from 9 Nov 2026", after: { assignmentId: uid(82) } });
     expect(a.assignTeacher).toHaveBeenCalledWith("dev-school", { groupId: uid(52), staffId: uid(62), from: "2026-11-09" });
-    expect(await run.end_teaching!.carryOut(END, CTX)).toMatchObject({ ok: true, summary: "Ended Tarun Teacher Test's teaching of Mathematics for 4-A on 5 Nov 2026" });
+    expect(await run.end_teaching!.carryOut(END, CTX)).toMatchObject({ ok: true, summary: "Ended Tarun Teacher Test's teaching of Mathematics for 4-A on 5 Nov 2026", before: { validTo: null } });
     expect(a.endAssignment).toHaveBeenCalledWith("dev-school", uid(81), "2026-11-05");
+    // One with a last day still ahead records the day it had (#647).
+    expect(await run.end_teaching!.carryOut({ ...END, until: "2027-03-31" }, CTX)).toMatchObject({ ok: true, before: { validTo: "2027-03-31" } });
   });
 
   it("says in words when the page's own action refuses", async () => {

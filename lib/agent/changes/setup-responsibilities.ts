@@ -26,7 +26,7 @@ import { z } from "zod";
 import { formatDate } from "@/lib/dates";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { REMOVAL_LINE } from "./setup";
-import { andWords } from "./setup-teaching";
+import { andWords, wasDue } from "./setup-teaching";
 import type { ChangeSpec } from "./spec";
 
 export const GIVE_CLASS_TEACHER_TOOL = "give_class_teacher";
@@ -158,7 +158,15 @@ export const giveResponsibilityChange: ChangeSpec<ResponsibilityGive> = {
 };
 
 export const ResponsibilityEnd = z
-  .object({ assignmentId: Id, what: What, person: Person, from: Day, on: Day })
+  .object({
+    assignmentId: Id,
+    what: What,
+    person: Person,
+    from: Day,
+    on: Day,
+    /** The last day it had before, still ahead; null or missing when it had none (#647). */
+    until: Day.nullable().optional(),
+  })
   .refine((r) => r.on >= r.from, { message: "it cannot end before it started" });
 export type ResponsibilityEnd = z.infer<typeof ResponsibilityEnd>;
 
@@ -166,7 +174,12 @@ export const endResponsibilityChange: ChangeSpec<ResponsibilityEnd> = {
   tool: END_RESPONSIBILITY_TOOL,
   title: "End a responsibility",
   schema: ResponsibilityEnd,
-  lines: (r) => [`${r.person} stops as ${r.what}`, `Their last day is ${formatDate(r.on)}; they have held it since ${formatDate(r.from)}.`, ENDED_STAYS_LINE],
+  lines: (r) => [
+    `${r.person} stops as ${r.what}`,
+    `Their last day is ${formatDate(r.on)}; they have held it since ${formatDate(r.from)}.`,
+    ...(r.until ? [wasDue(r.until)] : []),
+    ENDED_STAYS_LINE,
+  ],
   fields: [{ key: "on", label: "Last day", kind: "date" }],
 };
 

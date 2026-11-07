@@ -377,12 +377,16 @@ export function staffCopy(t: Terms) {
         where: (parts: readonly string[]) => parts.join(" · "),
         none: "None",
         since: (on: string) => `from ${on}`,
+        /** One with a last day still ahead: it is held through that day (#647). */
+        until: (from: string, to: string) => `from ${from} until ${to}`,
         between: (from: string, to: string) => `${from} to ${to}`,
         end: "Ends on",
         endAria: (name: string, label: string) => `End ${name}'s time as ${label}`,
         endConfirm: "End it",
         ending: "Ending…",
         ended: (name: string, on: string) => `${name}'s responsibility ended on ${on}.`,
+        /** Its last day is still ahead. */
+        ends: (name: string, on: string) => `${name}'s responsibility ends on ${on}.`,
         earlier: (n: number) => `Earlier (${n})`,
         fields: {
           staff: "Who",
@@ -436,6 +440,8 @@ export function staffCopy(t: Terms) {
       endsBeforeStarts: "It cannot end before it started.",
       alreadyHolds: "They already hold this.",
       assignmentGone: "That assignment is no longer there. Reload the page.",
+      // An end moves a last day earlier, never later (#647).
+      alreadyEnds: (day: string) => `It already ends on ${day}. To end it sooner, choose an earlier day.`,
       responsibilityLabelRequired: "Give it a name, such as Head of department.",
       responsibilityLabelTooLong: `Keep the name to ${FIELD_LIMITS.responsibilityLabel} characters.`,
       responsibilityDuplicate: "Your school already has that responsibility.",
