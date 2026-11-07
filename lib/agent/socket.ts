@@ -48,10 +48,10 @@
  *
  * While Rahat reads, the person sees what it is doing (the owner, 6
  * November 2026): as each tool is called the socket streams Rahat's own
- * line for it (doing.ts), and each of Claude's progress notes between
- * lookups once it is written (loop.ts). The bar shows one of the two
- * (THINKING_LINE_FROM in bar-words.ts) until the owner picks; neither is
- * kept with the answer or replayed to the model.
+ * line for it (doing.ts), the line the bar shows (the owner's pick, 7
+ * November 2026). A progress note Claude hands back between lookups is
+ * streamed too (loop.ts), though none is asked for since that pick and the
+ * bar shows none. Neither is kept with the answer or replayed to the model.
  *
  * A tool for a change proposes it as a card (tools/shape.ts): the socket
  * keeps the card with the step, before the model reads that a card is
@@ -97,7 +97,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import type { ShownCard } from "./cards";
 import { titleFrom } from "./chat-turns";
-import { withOptions, type Adapter, type Provider } from "./adapters";
+import type { Adapter, Provider } from "./adapters";
 import { backupRequestKey, HANDED_TO_BACKUP, type Backup } from "./backup";
 import type { ClaudeHealth, ClaudeResult } from "./claude-health";
 import type { Briefing } from "./briefing";
@@ -491,7 +491,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         let shown = false;
         for await (const event of runLoop({
           model: adapter.model(runModel),
-          providerOptions: withOptions(adapter.runOptions?.(runModel), note ? undefined : adapter.effort(effort)),
+          providerOptions: note ? undefined : adapter.effort(effort),
           instructions,
           messages,
           tools,

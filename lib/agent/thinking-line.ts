@@ -7,7 +7,9 @@
  * race:thinking`, race.live.test.ts), and keeps, for each answer, every one
  * of Rahat's own lines (doing.ts) and every one of Claude's progress notes
  * with the moment it came. The report sets them side by side for the owner
- * to pick from.
+ * to pick from. The owner picked Rahat's own lines on 7 November 2026, so
+ * the bar now asks for no notes and a new run would find none; the test
+ * stays for the record and for asking register-10 again.
  *
  * The same run asks register-10 ("Mark everyone in 4-A present today") five
  * times, since on 7 November 2026 Sonnet 5.5 at medium once proposed marking
@@ -127,7 +129,7 @@ export function thinkingLineReport(o: { tasks: readonly BankTask[]; answers: rea
   out.push(`- **How soon, at the middle:** Rahat's first line at ${firstLine === null ? "never" : seconds(firstLine)}; Claude's first note at ${firstNote === null ? "never" : seconds(firstNote)}; Rahat's first words at ${firstWords === null ? "never" : seconds(firstWords)}.`);
   out.push(`- **Which came first, before the words began:** Rahat's line on ${rahatFirst} answers, Claude's note on ${claudeFirst}, neither on ${neither}.`);
   out.push(`- **Hindi:** ${notes.filter((n) => DEVANAGARI.test(n.text)).length} of Claude's notes were written in Devanagari; ${lines.filter((l) => DEVANAGARI.test(l.text)).length} of Rahat's lines named something in Devanagari.`);
-  out.push(`- **Cost:** US$${cost.toFixed(4)} for ${o.answers.length} answers and ${calls} model calls. Claude's notes add nothing to the bill: the model writes them either way, and the setting only lets them through.`);
+  out.push(`- **Cost:** US$${cost.toFixed(4)} for ${o.answers.length} answers and ${calls} model calls. Claude's notes add nothing to the bill: the model writes them either way.`);
   out.push("");
 
   const repeats = asked.filter((t) => taskIdOf(t.id) === "register-10");
