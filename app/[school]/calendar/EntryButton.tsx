@@ -13,7 +13,11 @@
  *   - a task Rahat runs: when it runs, and the scheduled tasks list;
  *   - a deadline: its own button, to where it is done;
  *   - a School calendar day: its dates and Classes, an exam week's "Marks
- *     due by", and the School calendar tab.
+ *     due by", and the School calendar tab;
+ *   - a meeting or class: its times, Join with the service's name, its
+ *     room, its note, who set it up or whom it invites, a closed day's
+ *     reason, and for the organiser Change and Cancel (./MeetingActions.tsx).
+ * A repeating reminder's card says how often it comes back (#642).
  * Done redraws the page (each button reads it again), so the calendar, the
  * bell and the bar change together.
  */
@@ -26,6 +30,7 @@ import { MY_CALENDAR_WORDS as W } from "@/lib/my-calendar/words";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import ReminderButtons from "@/components/app/ReminderButtons";
 import { ACTION } from "@/components/app/WaitingCard";
+import MeetingActions from "./MeetingActions";
 
 const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
@@ -33,6 +38,8 @@ const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-
 function tone(e: CalendarEntry): string {
   if (e.kind === "school") return e.closed ? "bg-sheet text-muted border border-border" : "bg-sheet text-text border border-border";
   if (e.kind === "reminder" && e.state === "done") return "bg-bg text-muted border border-border";
+  if (e.kind === "meeting" && e.cancelled) return "bg-bg text-muted border border-dashed border-edge";
+  if (e.kind === "meeting") return "bg-primary-tint text-text border-l-4 border-primary";
   return "bg-primary-tint text-text";
 }
 
@@ -44,6 +51,7 @@ function CardBody({ school, entry: e }: { school: string; entry: CalendarEntry }
       return (
         <>
           <p className="text-[18px] leading-[1.5] text-text">{e.state === "due" ? W.card.reminderDue : e.state === "done" ? W.card.reminderDone : W.card.reminderSet}</p>
+          {e.every ? <p className="mt-1 text-[18px] leading-[1.5] text-text">{W.card.every(e.every)}</p> : null}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <a href={remindersHref(school)} className={LINK}>
               {W.card.seeReminders}
@@ -84,6 +92,8 @@ function CardBody({ school, entry: e }: { school: string; entry: CalendarEntry }
           </div>
         </>
       );
+    case "meeting":
+      return <MeetingBody school={school} entry={e} />;
     case "school":
       return (
         <>
@@ -97,6 +107,36 @@ function CardBody({ school, entry: e }: { school: string; entry: CalendarEntry }
         </>
       );
   }
+}
+
+/** A meeting or class's card: when, Join, where, what it says, who, and the organiser's own buttons. */
+function MeetingBody({ school, entry: e }: { school: string; entry: Extract<CalendarEntry, { kind: "meeting" }> }) {
+  const M = W.card.meeting;
+  const line = "text-[18px] leading-[1.5] text-text";
+  return (
+    <>
+      {e.cancelled ? <p className="text-[15px] font-medium text-primary-hover">{e.cancelled === "day" ? M.cancelledDay : M.cancelledAll}</p> : null}
+      <p className={line}>{e.repeat}.</p>
+      {e.place ? <p className={line}>{M.place(e.place)}</p> : null}
+      <p className={line}>{e.mine ? M.yours : M.from(e.organiser)}</p>
+      {e.mine && e.invited.length > 0 ? <p className={line}>{M.invited(e.invited.join(", "))}</p> : null}
+      {e.note ? <p className="mt-3 whitespace-pre-line text-[18px] leading-[1.55] text-text">{e.note}</p> : null}
+      {e.closedWhy && !e.cancelled ? <p className="mt-3 text-[15px] leading-[1.5] text-muted">{M.closed(e.closedWhy, e.mine)}</p> : null}
+      {e.over && !e.cancelled ? <p className="mt-3 text-[15px] leading-[1.5] text-muted">{M.over}</p> : null}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        {e.mine ? (
+          <MeetingActions school={school} meetingId={e.meetingId} day={e.day} weekly={e.weekly} canChange={e.canChange} canCancelDay={e.canCancelDay} />
+        ) : (
+          <span />
+        )}
+        {e.link && e.join && !e.cancelled && !e.over ? (
+          <a href={e.link} target="_blank" rel="noopener noreferrer" className={`${ACTION} ${FOCUS}`}>
+            {e.join}
+          </a>
+        ) : null}
+      </div>
+    </>
+  );
 }
 
 export default function EntryButton({ school, entry, look }: { school: string; entry: CalendarEntry; look: "week" | "month" }) {
@@ -116,15 +156,16 @@ export default function EntryButton({ school, entry, look }: { school: string; e
       <button
         type="button"
         onClick={() => setOpen(true)}
+        title={look === "month" ? shortWords(entry) : undefined}
         aria-haspopup="dialog"
         className={`block w-full min-h-[44px] cursor-pointer rounded-md px-2 py-1.5 text-left transition-[filter] duration-150 hover:brightness-[0.97] ${tone(entry)} ${FOCUS}`}
       >
         {look === "month" ? (
-          <span className="block truncate text-[15px] leading-[1.35]">{shortWords(entry)}</span>
+          <span className={`line-clamp-2 block text-[15px] leading-[1.35] ${entry.kind === "meeting" && entry.cancelled ? "line-through" : ""}`}>{shortWords(entry)}</span>
         ) : (
           <>
             <span className="block text-[15px] leading-[1.35] text-muted">{entry.label}</span>
-            <span className="line-clamp-2 block text-[15px] font-medium leading-[1.35]">{entry.what}</span>
+            <span className={`line-clamp-2 block text-[15px] font-medium leading-[1.35] ${entry.kind === "meeting" && entry.cancelled ? "line-through" : ""}`}>{entry.what}</span>
           </>
         )}
       </button>

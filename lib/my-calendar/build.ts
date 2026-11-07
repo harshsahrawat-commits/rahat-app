@@ -13,8 +13,12 @@
  *     (lib/waiting/promise-items.ts), as all-day items on that date;
  *   - the runs of the tasks Rahat runs for them (./times.ts);
  *   - their deadlines from "Waiting for you": a notice's "due on" and a
- *     test's "Enter marks" day (DEADLINES_ON_CALENDAR).
- * Meetings and online classes come with their own table (pull request 2).
+ *     test's "Enter marks" day (DEADLINES_ON_CALENDAR);
+ *   - their meetings and online classes, those they set up and those that
+ *     invite them (staff_meetings(), ./meetings.ts; pull request 3), on
+ *     each day they fall on, a cancelled day marked rather than left out,
+ *     and a day the school is closed named beside it, since a holiday
+ *     does not cancel a class by itself.
  *
  * A week runs Monday to Sunday. A month shows whole weeks, Monday before
  * the 1st to Sunday after the last day; the days of the months beside it
@@ -29,8 +33,9 @@ import { addDays, schoolDayIn, type CalendarDay, type DatedCalendar } from "@/li
 import { KIND_LABEL, closedWhy } from "@/lib/calendar/words";
 import { isValidISODate } from "@/lib/dates";
 import { todayInIndia } from "@/lib/attendance/register";
-import { reminderLine, type FoundReminder } from "@/lib/reminders/view";
+import { reminderLine, reminderWhen, type FoundReminder } from "@/lib/reminders/view";
 import type { WaitingItem } from "@/lib/waiting/items";
+import { dayCancelled, dayTimes, joinWords, meetingDays, repeatWords, seriesOver, timesWords, type MeetingSeries } from "./meetings";
 import { reminderTimes, taskRuns, type TaskForCalendar } from "./times";
 import { MY_CALENDAR_WORDS as W } from "./words";
 
@@ -89,6 +94,14 @@ export function weekWords(from: string, to: string): string {
   if (a.getUTCFullYear() !== b.getUTCFullYear()) return `${dayMonthYear(from)} to ${dayMonthYear(to)}`;
   if (a.getUTCMonth() !== b.getUTCMonth()) return `${a.getUTCDate()} ${MONTHS[a.getUTCMonth()]} to ${dayMonthYear(to)}`;
   return `${a.getUTCDate()} to ${dayMonthYear(to)}`;
+}
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/** A day of the months beside the one shown, with its month, so it never reads as the month's own: "26 Oct", "1 Dec" (#642). */
+export function monthDayWords(day: string): string {
+  const d = utc(day);
+  return `${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}`;
 }
 
 /** A day's short name in a column's head: "Mon 9". */
@@ -157,7 +170,41 @@ type Base = {
 };
 
 export type CalendarEntry =
-  | (Base & { kind: "reminder"; reminderId: string; state: "due" | "set" | "done" })
+  | (Base & {
+      kind: "reminder";
+      reminderId: string;
+      state: "due" | "set" | "done";
+      /** A repeating one's rule, "Every day at 8 am"; null for one that goes off once. */
+      every: string | null;
+    })
+  | (Base & {
+      kind: "meeting";
+      meetingId: string;
+      /** "4 pm to 5 pm". */
+      times: string;
+      link: string | null;
+      /** "Join on Google Meet"; null with no link. */
+      join: string | null;
+      place: string | null;
+      note: string;
+      /** Who set it up, by name; the person themselves when `mine`. */
+      organiser: string;
+      mine: boolean;
+      /** "Every Saturday until Saturday, 27 March 2027", or "Once, on …". */
+      repeat: string;
+      weekly: boolean;
+      /** The organiser cancelled this day, or the whole of it; null when it is on. */
+      cancelled: "day" | "all" | null;
+      /** This day's meeting has ended. */
+      over: boolean;
+      /** Why the school is closed this day ("Diwali break", "Sunday"); null on a school day. */
+      closedWhy: string | null;
+      /** Whom it invites, in the organiser's words; only for their own. */
+      invited: string[];
+      /** The organiser may still cancel this day, or change or cancel the whole of it. */
+      canCancelDay: boolean;
+      canChange: boolean;
+    })
   | (Base & { kind: "promise"; promiseId: string; byRahat: boolean })
   | (Base & { kind: "task"; every: string })
   | (Base & { kind: "deadline"; detail: string | null; href: string; action: string; urgent: boolean })
@@ -188,6 +235,8 @@ export type MyCalendarFacts = {
   rules: ScheduleRules;
   /** The person's "Waiting for you" (app/[school]/waiting.ts). */
   waiting: readonly WaitingItem[];
+  /** Their meetings and classes (staff_meetings()). */
+  meetings: readonly MeetingSeries[];
 };
 
 /** A calendar day's dates in words, for its card. */
@@ -235,8 +284,8 @@ function schoolOn(day: string, facts: MyCalendarFacts): { closed: boolean; entri
   return { closed: !answer.open, entries };
 }
 
-const ALL_DAY_ORDER = { school: 0, deadline: 1, promise: 2, reminder: 3, task: 4 } as const;
-const TIMED_ORDER = { reminder: 0, task: 1, school: 2, deadline: 3, promise: 4 } as const;
+const ALL_DAY_ORDER = { school: 0, deadline: 1, promise: 2, reminder: 3, task: 4, meeting: 5 } as const;
+const TIMED_ORDER = { meeting: 0, reminder: 1, task: 2, school: 3, deadline: 4, promise: 5 } as const;
 
 function allDayOrder(a: CalendarEntry, b: CalendarEntry): number {
   const rank = (e: CalendarEntry) =>
@@ -266,6 +315,7 @@ export function myCalendarDays(range: ShownRange, facts: MyCalendarFacts, deadli
         what: reminderLine(r.words),
         reminderId: r.id,
         state: t.state,
+        every: r.repeats ? reminderWhen(r) : null,
       });
     }
   }
@@ -296,9 +346,43 @@ export function myCalendarDays(range: ShownRange, facts: MyCalendarFacts, deadli
     }
   }
 
+  for (const m of facts.meetings) {
+    const over = seriesOver(m, facts.now);
+    const series = { canChange: m.mine && m.cancelledAt === null && !over, repeat: repeatWords(m), weekly: m.weekdays.length > 0 };
+    for (const day of meetingDays(m, range.from, range.to)) {
+      const cancelled = dayCancelled(m, day);
+      const dayOver = dayTimes(m, day).end.getTime() <= facts.now.getTime();
+      own.push({
+        day,
+        at: m.startsAt,
+        when: `${dateWords(day)}, ${timesWords(m.startsAt, m.minutes)}`,
+        kind: "meeting",
+        key: `meeting:${m.id}:${day}`,
+        label: cancelled ? W.kind.meetingCancelled(clockWords(m.startsAt)) : W.kind.meeting(timesWords(m.startsAt, m.minutes)),
+        what: m.title,
+        meetingId: m.id,
+        times: timesWords(m.startsAt, m.minutes),
+        link: m.link,
+        join: m.link ? joinWords(m.link) : null,
+        place: m.place,
+        note: m.note,
+        organiser: m.organiserName,
+        mine: m.mine,
+        ...series,
+        cancelled,
+        over: dayOver,
+        closedWhy: null,
+        invited: (m.invited ?? []).map((i) => i.label),
+        canCancelDay: series.canChange && cancelled === null && !dayOver,
+      });
+    }
+  }
+
   return range.days.map((day) => {
     const school = schoolOn(day, facts);
-    const mine = own.filter((e) => e.day === day);
+    // A closed day's reason, for a meeting held on it: its name, or a plain Sunday's.
+    const closedWhy = school.closed ? (school.entries.find((e) => e.kind === "school" && e.closed)?.what ?? W.sunday) : null;
+    const mine = own.filter((e) => e.day === day).map((e) => (e.kind === "meeting" && closedWhy ? { ...e, closedWhy } : e));
     return {
       day,
       today: day === facts.today,
@@ -337,6 +421,8 @@ export function shortWords(e: CalendarEntry): string {
     case "reminder":
     case "task":
       return W.short.timed(clockWords(e.at ?? "00:00"), e.what);
+    case "meeting":
+      return e.cancelled ? W.short.cancelled(e.what) : W.short.timed(clockWords(e.at ?? "00:00"), e.what);
     case "promise":
       return W.short.promise(e.what);
     case "deadline":
