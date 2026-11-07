@@ -3,9 +3,10 @@
  * works, in place of "Rahat is looking…" ("Reading 4-A's register for
  * today…"). The owner asked on 6 November 2026 for the wait to feel shorter
  * by showing what Rahat is doing, with two ways tried side by side before
- * the pick: these lines, and Claude's own progress notes between lookups
- * (adapters/anthropic.ts, loop.ts). The bar shows these until the owner
- * picks (THINKING_LINE_FROM in bar-words.ts).
+ * the pick: these lines, and Claude's own progress notes between lookups.
+ * After the thinking-line test the owner picked these lines, in English
+ * whatever the question's language (7 November 2026). They cost nothing and
+ * add no wait: plain text filled in as the lookup starts, no model call.
  *
  * One line for every tool a member of staff or a parent is offered, filled
  * in from what the model asked the tool for, so it says only what Rahat is

@@ -19,16 +19,16 @@
  * under an answer that open one of the person's own pages ("Open the notice:
  * Trip forms"), which a read made (lib/agent/tools/shape.ts, PageLink).
  * While Rahat reads, the line under its words says what it is doing
- * ("Reading 4-A's register for today…"), until its next words come; the
- * line is Rahat's own for each lookup, or Claude's progress note, as
- * THINKING_LINE_FROM picks (lib/agent/bar-words.ts).
+ * ("Reading 4-A's register for today…"), until its next words come: Rahat's
+ * own line for each lookup (lib/agent/doing.ts), the owner's pick of 7
+ * November 2026, in English whatever the question's language.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
-import { BAR_WORDS, ROADBLOCK, THINKING_LINE_FROM } from "@/lib/agent/bar-words";
+import { BAR_WORDS, ROADBLOCK } from "@/lib/agent/bar-words";
 import { newTurn, staysOnPage, type Turn } from "@/lib/agent/chat-turns";
 import { readEvents } from "@/lib/agent/wire";
 import { CardView } from "./rahat-card";
@@ -116,12 +116,9 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         // Claude broke off and the backup carries on: its words replace the ones so far.
         else if (event.type === "roadblock") update({ text: "", roadblock: true, doing: null });
         else if (event.type === "text") update((t) => ({ text: t.text + event.text, doing: null }));
-        // What Rahat is doing while it reads, from one of the two sources (bar-words.ts).
-        else if (event.type === "doing") {
-          if (THINKING_LINE_FROM === "rahat") update({ doing: event.line });
-        } else if (event.type === "note") {
-          if (THINKING_LINE_FROM === "claude") update({ doing: event.text });
-        } else if (event.type === "card") {
+        // What Rahat is doing while it reads: its own line for the lookup (doing.ts).
+        else if (event.type === "doing") update({ doing: event.line });
+        else if (event.type === "card") {
           proposed = true;
           update((t) => ({ cards: [...t.cards, event.card], doing: null }));
         } else if (event.type === "link") update((t) => ({ links: [...t.links, event.link] }));

@@ -160,14 +160,15 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
 export async function runRace(o: {
   tasks: readonly BankTask[];
   contestants: readonly Contestant[];
-  seatFor: (who: BankWho, contestant: Contestant) => Promise<RaceSeat>;
+  /** The seat for each question: its person, and the question itself for a stand-in that plays one script per question. */
+  seatFor: (who: BankWho, contestant: Contestant, task: BankTask) => Promise<RaceSeat>;
   onAnswer?: (a: RaceAnswer) => void;
   now?: () => number;
 }): Promise<RaceAnswer[]> {
   const answers: RaceAnswer[] = [];
   for (const contestant of o.contestants) {
     for (const task of o.tasks) {
-      const a = await askOne(task, contestant, await o.seatFor(task.who, contestant), o.now);
+      const a = await askOne(task, contestant, await o.seatFor(task.who, contestant, task), o.now);
       answers.push(a);
       o.onAnswer?.(a);
     }

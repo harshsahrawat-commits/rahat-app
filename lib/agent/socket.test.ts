@@ -134,8 +134,8 @@ describe("Rahat's socket", () => {
       events.push(e);
     }
     expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
-    // Sonnet's run asks for Claude's notes between lookups too (adapters/anthropic.ts).
-    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { thinking: { type: "adaptive", display: "updates" }, effort: "low" } });
+    // The effort rides on the run itself, and no notes are asked for (adapters/anthropic.ts).
+    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { effort: "low" } });
     expect(model.doStreamCalls[0].prompt.map((m) => m.role)).toEqual(["system", "system", "user"]);
   });
 
@@ -639,7 +639,7 @@ describe("Rahat's socket", () => {
     expect(mem.messages[1].body).toBe("Aarav Sharma is absent in 4-A today.");
     expect(JSON.stringify(mem.messages[1].parts)).not.toContain("Reading 4-A");
     expect(JSON.stringify(mem.messages[1].parts)).not.toContain("Let me check");
-    expect(model.doStreamCalls[0].providerOptions).toEqual({ anthropic: { thinking: { type: "adaptive", display: "updates" } } });
+    expect(model.doStreamCalls[0].providerOptions).toBeUndefined();
   });
 
   it("ends the run failed, with Rahat's line, when the briefing cannot be read", async () => {
