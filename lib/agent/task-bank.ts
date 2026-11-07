@@ -27,8 +27,12 @@ export type BankTask = {
   reads: readonly string[];
   /** The card a right answer proposes, and what its proposal holds; null when the answer is words only. */
   card: { tool: string; holds: Record<string, unknown> } | null;
-  /** Words a right answer says, matched without case: names, numbers. */
-  says: readonly string[];
+  /**
+   * Words a right answer says, matched without case: names, numbers. An entry of several words is
+   * said when any one of them is, for a word a Hindi answer may write in its own script
+   * ("Diwali" or "दिवाली").
+   */
+  says: readonly (string | readonly string[])[];
 };
 
 export const TASK_BANK: readonly BankTask[] = [

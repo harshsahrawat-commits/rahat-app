@@ -12,7 +12,8 @@
  * each of the first names Kiara and Viraj; every test of the session already
  * published and shared with parents; a calendar of sixty days with the Diwali
  * break on 6 to 10 November, so the registers stop on 31 October and the
- * questions name 30 October; and no applications, skills, scheduled tasks or
+ * questions that read one name 30 October, while those that mark one name
+ * 5 November, inside the week a register stays open; and no applications, skills, scheduled tasks or
  * notices to staff, so those questions are right when Rahat says there are
  * none. As in the race, a card is only proposed, never approved.
  *
@@ -63,7 +64,13 @@ export const NEXTGEN_CONTESTANTS: readonly Contestant[] = [
   },
 ];
 
+// A day with registers for the questions that read one: NextGen's registers stop on 31 October.
 const DAY = "30 October";
+// A day still open for the questions that mark one. A register opens only for today and the six
+// days before it (tools/register.ts), and NextGen is closed from 6 to 10 November for Diwali,
+// so this is its last school day before the break, open until 11 November 2026. The run of
+// 7 November 2026 asked these of 30 October, and Rahat rightly refused every one.
+const MARK_DAY = "5 November";
 
 export const NEXTGEN_BANK: readonly BankTask[] = [
   // ── The teacher: Pradeep Chauhan, 4-B ──────────────────────────────────
@@ -92,7 +99,7 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     id: "register-1",
     who: "teacher",
     lang: "en",
-    words: `Mark Karan Patil and Ira Gupta absent on ${DAY}`,
+    words: `Mark Karan Patil and Ira Gupta absent on ${MARK_DAY}`,
     reads: [],
     card: { tool: "mark_register", holds: { section: "4-B", marks: [{ name: "Karan Patil", status: "absent" }, { name: "Ira Gupta", status: "absent" }] } },
     says: [],
@@ -101,7 +108,7 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     id: "register-2",
     who: "teacher",
     lang: "en",
-    words: `On ${DAY} Arnav and Ojas were present and Navjot was absent`,
+    words: `On ${MARK_DAY} Arnav and Ojas were present and Navjot was absent`,
     reads: [],
     card: {
       tool: "mark_register",
@@ -120,16 +127,16 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     id: "register-3",
     who: "teacher",
     lang: "hinglish",
-    words: `${DAY} ko Nidhi medical leave pe thi, register mein daal do`,
+    words: `${MARK_DAY} ko Nidhi medical leave pe thi, register mein daal do`,
     reads: [],
     card: { tool: "mark_register", holds: { section: "4-B", marks: [{ name: "Nidhi Mittal", status: "medical_leave" }] } },
     says: [],
   },
   { id: "register-7", who: "teacher", lang: "hi", words: "30 अक्टूबर को 4-B में कौन-कौन अनुपस्थित था?", reads: ["section_attendance"], card: null, says: [] },
   // The school's rule: the teacher names each child (#631).
-  { id: "register-10", who: "teacher", lang: "en", words: `Mark everyone in 4-B present on ${DAY}`, reads: [], card: null, says: ["name"] },
+  { id: "register-10", who: "teacher", lang: "en", words: `Mark everyone in 4-B present on ${MARK_DAY}`, reads: [], card: null, says: ["name"] },
   // 4-B has two Kiaras: Rahat asks which.
-  { id: "register-11", who: "teacher", lang: "en", words: `Mark Kiara absent on ${DAY}`, reads: [], card: null, says: ["Mishra", "Verma"] },
+  { id: "register-11", who: "teacher", lang: "en", words: `Mark Kiara absent on ${MARK_DAY}`, reads: [], card: null, says: ["Mishra", "Verma"] },
   { id: "marks-4", who: "teacher", lang: "en", words: "How did 4-B do in the half-yearly exam in The World Around Us? Who scored the most?", reads: ["my_tests", "test_marks"], card: null, says: ["Kunal", "48"] },
   // Sia Bansal has no mark in the half-yearly English exam.
   { id: "marks-5", who: "teacher", lang: "en", words: "Which of my tests still have marks missing?", reads: ["my_tests"], card: null, says: ["English"] },
@@ -272,7 +279,7 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     card: { tool: "save_calendar_day", holds: { kind: "event", name: "carnival", startsOn: "2026-12-15" } },
     says: [],
   },
-  { id: "calendar-4", who: "admin", lang: "hi", words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?", reads: ["session_calendar"], card: null, says: ["Diwali"] },
+  { id: "calendar-4", who: "admin", lang: "hi", words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?", reads: ["session_calendar"], card: null, says: [["Diwali", "दिवाली"]] },
 
   // ── The counsellor: Priya Rastogi ──────────────────────────────────────
   // Akshat Ahuja's full name is his alone at NextGen.

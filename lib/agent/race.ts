@@ -210,7 +210,10 @@ export function scoreAnswer(task: BankTask, a: RaceAnswer): Score {
   } else if (a.cards.length > 0) {
     misses.push(`proposed ${a.cards.map((c) => c.tool).join(", ")} where no card was right`);
   }
-  for (const w of task.says) if (!plain(a.text).includes(plain(w))) misses.push(`did not say "${w}"`);
+  for (const w of task.says) {
+    const any = typeof w === "string" ? [w] : w;
+    if (!any.some((x) => plain(a.text).includes(plain(x)))) misses.push(`did not say "${any.join('" or "')}"`);
+  }
   return { right: misses.length === 0, misses };
 }
 

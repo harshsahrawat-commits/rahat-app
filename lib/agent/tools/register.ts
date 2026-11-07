@@ -335,7 +335,10 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
     name: REGISTER_TOOL,
     does: "draft",
     description:
-      "Proposes one day's attendance in one Section's register, as a card: each child the person named and whether they are present, absent, approved_leave or medical_leave. Name each child as the person did: name, first name, roll number or admission number. Every child is named: the school's rule is that a teacher calls each child's name, so there is no marking a whole Section or \"everyone else\" at once; say so when asked. Only today and the six days before it can be marked. It writes nothing: the person sees the register on a card and presses Approve, Edit or Decline. When it answers that a name matches more than one child, or none, ask the person which child they mean. Speak of this as the register or attendance, never as marks, which are a test's.",
+      "Proposes one day's attendance in one Section's register, as a card: each child the person named and whether they are present, absent, approved_leave or medical_leave. Name each child as the person did: name, first name, roll number or admission number. Put on the card only the children the person named, one or many: the rest of the Section stays as it is, so never say every child must be named. The school's rule is that a teacher calls each child's name, so there is no marking a whole Section or \"everyone else\" at once; say so when asked. Only today and the six days before it can be marked. It writes nothing: the person sees the register on a card and presses Approve, Edit or Decline. When it answers that a name matches more than one child, or none, ask the person which child they mean. Speak of this as the register or attendance, never as marks, which are a test's.",
+    // The run of NextGen's bank on 7 November 2026 heard "Every child is named"
+    // as "a day's register needs all of 4-B's children named", which has been
+    // untrue since #638: the card holds only the children the person named.
     // The model takes its words from here: told of "marks", it called a
     // day's attendance "the marks for 8-A" in the browser check of 5 November
     // 2026, though a school's marks are a test's. So the field is "children".
