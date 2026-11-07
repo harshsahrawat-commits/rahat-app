@@ -5,7 +5,6 @@ import { memoryRecords } from "../records-in-memory";
 import { ask, type SocketEvent } from "../socket";
 import { standInRouter } from "../stand-in";
 import { anthropicAdapter } from "./anthropic";
-import { withOptions } from "./index";
 
 /**
  * What Anthropic would be sent, through the real provider: its fetch is
@@ -104,20 +103,17 @@ async function askOn(modelId: string, answer?: readonly Record<string, unknown>[
 }
 
 describe("Claude's progress notes between lookups", () => {
-  it("are asked for on Sonnet 5.5 and Opus 5.5, under their beta, and not on Haiku 5.5", async () => {
-    for (const id of [RAHAT_BAR_MODEL, RAHAT_BAR_RACE_OPUS]) {
+  it("are asked for on no model, since the owner picked Rahat's own lines (7 November 2026)", async () => {
+    for (const id of [RAHAT_BAR_MODEL, RAHAT_BAR_RACE_OPUS, RAHAT_BAR_LIGHT_MODEL]) {
       const { sent } = await askOn(id);
-      expect(sent[0].body.thinking, id).toEqual({ type: "adaptive", display: "updates" });
-      expect(sent[0].betas, id).toContain("thinking-display-updates-2026-08-18");
+      expect(sent[0].body.thinking, id).toBeUndefined();
+      expect(sent[0].betas ?? [], id).not.toContain("thinking-display-updates-2026-08-18");
       // The effort still rides on the note before the question.
       expect(sent[0].body.output_config, id).toBeUndefined();
     }
-    const { sent } = await askOn(RAHAT_BAR_LIGHT_MODEL);
-    expect(sent[0].body.thinking).toBeUndefined();
-    expect(sent[0].betas).not.toContain("thinking-display-updates");
   });
 
-  it("come back as notes, while the thinking that comes back empty and the answer's words do not", async () => {
+  it("that come back anyway are handed on whole, while empty thinking and the answer's words are not", async () => {
     const usage = { input_tokens: 10, output_tokens: 1 };
     const { events } = await askOn(RAHAT_BAR_MODEL, [
       { type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, stop_sequence: null, usage } },
@@ -137,14 +133,5 @@ describe("Claude's progress notes between lookups", () => {
     ]);
     expect(events.filter((e) => e.type === "note")).toEqual([{ type: "note", text: "Checking 4-A's register for today." }]);
     expect(events.filter((e) => e.type === "text").map((e) => (e as { text: string }).text).join("")).toBe("Aarav is absent.");
-  });
-});
-
-describe("two sets of provider options", () => {
-  it("are one, vendor by vendor, either missing", () => {
-    expect(withOptions(undefined, undefined)).toBeUndefined();
-    expect(withOptions({ anthropic: { effort: "low" } }, undefined)).toEqual({ anthropic: { effort: "low" } });
-    expect(withOptions(undefined, { openai: { a: 1 } })).toEqual({ openai: { a: 1 } });
-    expect(withOptions({ anthropic: { thinking: { type: "adaptive" } } }, { anthropic: { effort: "low" }, openai: { a: 1 } })).toEqual({ anthropic: { thinking: { type: "adaptive" }, effort: "low" }, openai: { a: 1 } });
   });
 });

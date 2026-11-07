@@ -26,18 +26,6 @@ export const STOPPED = "This took longer than it should, so Rahat stopped. Try a
 /** The longest question a person can type (`rahat_messages`, a person's body). */
 export const MAX_WORDS = 4000;
 
-/**
- * Which line the bar shows while Rahat reads, in place of "Rahat is
- * looking…" (the owner, 6 November 2026: make the wait feel shorter by
- * showing what Rahat is doing, and try two ways side by side before
- * picking): "rahat", Rahat's own line for each lookup, filled in from what it
- * asked for ("Reading 4-A's register for today…"; doing.ts), or "claude",
- * Claude's own progress notes between lookups. The socket streams both, so
- * the race's harness can set them side by side (thinking-line.ts); Rahat's
- * own lines show until the owner picks.
- */
-export const THINKING_LINE_FROM: "rahat" | "claude" = "rahat";
-
 export const BAR_WORDS = {
   /** The box across the top of every page (the owner's answer 7 b, 3 November 2026). */
   box: "Ask Rahat about your classes, your children or the school",
