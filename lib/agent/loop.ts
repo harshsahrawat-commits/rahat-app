@@ -77,6 +77,8 @@ export type LoopInput = {
   maxOutputTokens?: number;
   /** Retries of a failed model call before Rahat gives up; the SDK's default is 2. */
   maxRetries?: number;
+  /** What the person has said in this chat, handed to each tool (shape.ts, ToolTurn). */
+  heard?: string;
 };
 
 /** A short line for a tool's result that failed, never the error's own words. */
@@ -138,7 +140,7 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
         const n = calls;
         let step: LoopStep;
         try {
-          const done = await tool.run(args, options.abortSignal);
+          const done = await tool.run(args, options.abortSignal, input.heard === undefined ? undefined : { heard: input.heard });
           step = { n, callId: options.toolCallId, tool: tool.name, does: tool.does, input: asObject(args), output: done.output, line: done.line, ok: true };
           if (done.card) step.card = done.card;
           if (done.links && done.links.length > 0) step.links = done.links;

@@ -74,6 +74,24 @@ describe("Rahat's loop", () => {
     expect(end.usage.input).toBe(2000);
   });
 
+  it("hands each tool what the person has said in the chat, and nothing when it was not given", async () => {
+    const turns: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        turns.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const call: StandInTurn[] = [{ calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }];
+    await play(call, { tools: [listening], heard: "Mark Riya absent" });
+    await play(call, { tools: [listening] });
+    expect(turns).toEqual([{ heard: "Mark Riya absent" }, undefined]);
+  });
+
   it("keeps the words written before a tool call and after it as two paragraphs", async () => {
     const { end, text } = await play([
       { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }], text: "Let me look at 4-A." },

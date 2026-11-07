@@ -422,6 +422,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // happens: a fault, no model answering, or the person leaving the page
   // (the stream is dropped and this generator is closed early).
   const tools = input.tools ?? [];
+  // What the person has said in this chat, for a tool that may take only
+  // what they named: the register card (#631).
+  const heard = [...history.filter((m) => m.author === "person").map((m) => m.body), words].join("\n");
   let outcome: RunOutcome = "failed";
   let reason: string | null = "loop_error";
   let text = "";
@@ -521,6 +524,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
           tools,
           abortSignal: input.signal,
           onStep: keepStep,
+          heard,
           // The backup's steps count with Claude's against the one stop.
           stepStop: Math.max(1, STEP_STOP - takenOver.steps.length),
           ...(canHandOver ? { maxRetries: 1 } : {}),

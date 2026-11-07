@@ -8,7 +8,7 @@ import { CALENDAR_SPAN, calendarTools, type CalendarReads } from "./calendar";
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
 import { childOnCard, childrenIMayWriteAbout, diaryTools, SCOPE_PAGE, type DiaryReads } from "./diary";
-import { matchChild, registerTools, type RegisterReads, type RosterChild } from "./register";
+import { matchChild, namedByNobody, registerTools, saidBy, type RegisterReads, type RosterChild } from "./register";
 import { CARD_WAITING } from "../cards";
 import { staffTools, TOOL_NAME, type AnyRahatTool } from "./index";
 
@@ -538,6 +538,74 @@ describe("mark_register", () => {
     expect(notTheirs.output).toEqual({ notProposed: expect.stringContaining("does not take 4-A's attendance") });
     const noSection = await registerTool("mark_register").run({ section: "9-Z", day: "2026-11-04", children: [{ child: "Riya", status: "absent" }] }, undefined);
     expect(noSection.output).toMatchObject({ sections: ["4-A", "4-B"] });
+  });
+});
+
+describe("mark_register takes only children the person named (#631)", () => {
+  const all = (status: "present" | "absent") => ROSTER.map((c) => ({ child: c.name, status }));
+  const run = (children: { child: string; status: "present" | "absent" }[], heard: string) =>
+    registerTool("mark_register").run({ section: "4-A", day: "2026-11-04", children }, undefined, { heard });
+
+  it("refuses a card filled from the Section's list when the person asked for everyone", async () => {
+    const done = await run(all("present"), "Mark everyone in 4-A present today");
+    expect(done.card).toBeUndefined();
+    expect(done.line).toBe("Not named by the person");
+    expect(done.output).toMatchObject({
+      notProposed: expect.stringContaining("calls each child's name"),
+      notNamedByThem: ["Aarav Mehta", "Riya Kapoor", "Ishaan Verma", "Aarav Shah"],
+    });
+  });
+
+  it("refuses everyone else as well: the rest are named by nobody", async () => {
+    const done = await run([...ROSTER.slice(0, 3).map((c) => ({ child: c.name, status: "present" as const })), { child: "roll 4", status: "absent" }], "Roll 4 is absent, mark the rest present");
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: ["Aarav Mehta", "Riya Kapoor", "Ishaan Verma"] });
+  });
+
+  it("proposes the card when the person named each child, as they named them, earlier in the chat too", async () => {
+    const named = await run([{ child: "Riya", status: "absent" }, { child: "Ishaan Verma", status: "absent" }], "Riya and Ishaan are absent today");
+    expect(named.card).toBeDefined();
+    const byRoll = await run([{ child: "roll 1", status: "present" }, { child: "A-104", status: "absent" }], "Roll no. 1 present, A-104 absent");
+    expect(byRoll.card).toBeDefined();
+    const everyChild = await run(all("present"), "Which Aarav?\nAarav Mehta, Riya, Ishaan and Aarav Shah are all present");
+    expect(everyChild.card).toBeDefined();
+  });
+
+  it("can't find a Devanagari name in the roster's spelling, so then refuses only the whole Section", async () => {
+    const some = await run([{ child: "Riya", status: "absent" }], "रिया आज अनुपस्थित है");
+    expect(some.card).toBeDefined();
+    const whole = await run(all("present"), "4-A में सबको आज उपस्थित कर दो");
+    expect(whole.card).toBeUndefined();
+    expect(whole.line).toBe("Not named by the person");
+  });
+
+  it("is not asked outside a chat: a run with no turn proposes as before", async () => {
+    const done = await registerTool("mark_register").run({ section: "4-A", day: "2026-11-04", children: all("present") }, undefined);
+    expect(done.card).toBeDefined();
+  });
+
+  it("does not take a name two children share as naming either of them", async () => {
+    const done = await run(all("present"), "Mark Aarav Mehta, Riya Kapoor and Ishaan Verma present; everyone else present");
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: ["Aarav Shah"] });
+    const bySurname = await run([{ child: "Aarav Shah", status: "absent" }], "Shah is absent today");
+    expect(bySurname.card).toBeDefined();
+  });
+
+  it("finds a child by words of the name that pick them out, a roll number or an admission number, never a part of a word", () => {
+    const [mehta, riya, ishaan, shah] = ROSTER as [RosterChild, RosterChild, RosterChild, RosterChild];
+    expect(saidBy("Mark Riya absent", "Riya", riya, ROSTER)).toBe(true);
+    expect(saidBy("Mark Aarav absent", "Aarav Mehta", mehta, ROSTER)).toBe(false);
+    expect(saidBy("Mark Aarav Mehta absent", "Aarav Mehta", mehta, ROSTER)).toBe(true);
+    expect(saidBy("Mehta is absent", "Aarav Mehta", mehta, ROSTER)).toBe(true);
+    expect(saidBy("roll 4 absent", "roll 4", shah, ROSTER)).toBe(true);
+    expect(saidBy("roll 41 absent", "roll 4", shah, ROSTER)).toBe(false);
+    expect(saidBy("Mark A-103 absent", "A-103", ishaan, ROSTER)).toBe(true);
+    expect(saidBy("Mark A-101 absent", "A-103", ishaan, ROSTER)).toBe(false);
+    expect(saidBy("Mark Riyaan absent", "Riya", riya, ROSTER)).toBe(false);
+    expect(saidBy("Mark everyone in 4-A present today", "A-102", riya, ROSTER)).toBe(false);
+    expect(namedByNobody("Mark everyone present", [{ asked: "Riya", child: riya }], ROSTER, false)).toEqual(["Riya Kapoor"]);
+    expect(namedByNobody("सब उपस्थित", [{ asked: "Riya", child: riya }], ROSTER, false)).toEqual([]);
   });
 });
 

@@ -195,6 +195,24 @@ describe("Rahat's socket", () => {
     expect(mem.runs[3]).toMatchObject({ chatId, routedBy: "chat", kind: "job", model: RAHAT_BAR_MODEL, effort: "medium" });
   });
 
+  it("hands each tool what the person has said in the chat, earlier questions first (#631)", async () => {
+    const heard: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        heard.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Aarav?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
+    await run({ words: "Mark Aarav absent today", tools: [listening] });
+    await run({ chatId: mem.chats[0].id, words: "Aarav Mehta", tools: [listening] });
+    expect(heard).toEqual([{ heard: "Mark Aarav absent today" }, { heard: "Mark Aarav absent today\nAarav Mehta" }]);
+  });
+
   it("keeps a chat on the light model for a question Haiku can take", async () => {
     const { mem, run } = setup([{ text: "Yes." }], { read: "fact" });
     await run({ words: "Is Aarav here today?" });
