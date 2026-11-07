@@ -2,7 +2,7 @@
 purpose: The one format every gate's test bank is written in, and the runner that plays a bank on NextGen's own local stack
 read_when: Writing a gate's bank, adding something the runner can do, or running a bank
 kind: living
-verified: 2026-10-30 at bde727b
+verified: 2026-11-07 at e72a83d
 ---
 
 # The test bank format
@@ -51,10 +51,13 @@ used. Rahat's ids differ from one load to the next, so a bank never holds one: i
 A read returns at most 1,000 rows (`max_rows` in `supabase/config.toml`), so a case that compares
 values narrows with `where`; a count is asked of the database and is never cut short.
 
-Each gate adds what its people do as its flow arrives: the Rahat bar's gate adds `ask` (a
-question or a task, in words), requests' gate adds sending one. A case whose `do` the runner
-cannot do yet is listed as waiting, not failed, so a gate's bank can be written before its
-screens exist.
+Each gate adds what its people do as its flow arrives: requests' gate adds sending one. A case
+whose `do` the runner cannot do yet is listed as waiting, not failed, so a gate's bank can be
+written before its screens exist. The Rahat bar's bank is the exception: asking needs Rahat's own
+socket and a model, so its questions on NextGen are a list of the race's tasks
+(`lib/agent/nextgen-bank.ts`) asked through the race's harness on NextGen's stack,
+`npm run race:nextgen` (`docs/rahat-bar.md`, section 9), which signs NextGen's people in the same
+way, and `sample.jsonl`'s question for the bar stays waiting.
 
 ### Pass rules
 

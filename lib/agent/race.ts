@@ -126,6 +126,8 @@ export type RaceAnswer = {
   tools: string[];
   cards: { tool: string; proposal: Record<string, unknown> }[];
   text: string;
+  /** The line Rahat showed in place of its words or after them ("Rahat is taking longer than usual…"); missing from answers kept before 7 November 2026. */
+  notice?: string | null;
   /** The models its runs were on: two when the backup carried the question on. */
   models: string[];
   /** From the question to its first words; null when it said nothing. */

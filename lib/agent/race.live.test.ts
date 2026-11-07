@@ -6,6 +6,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type Contestant, type RaceAnswer } from "./race";
+import { barBackup } from "./backup";
+import { FALLBACK_PARTS, fallbackReport, fallbackScore, fallbackSet, type FallbackPart, type FallbackScore } from "./fallback";
+import { NEXTGEN_BANK, NEXTGEN_CONTESTANTS, NEXTGEN_SCHOOL, NEXTGEN_SEATS, nextgenVerdict } from "./nextgen-bank";
+import { nextgenStatus } from "../../scripts/nextgen/stack.mjs";
 import { runRace, type RaceSeat } from "./race-run";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import { jevAsker } from "@/lib/jev/system-one";
@@ -105,11 +109,47 @@ vi.mock("server-only", () => ({}));
  * With RACE_STAND_IN=1 each stand-in makes the one read its case names, then
  * answers in words.
  *
+ * RACE_SET=fallback (`npm run race:fallback`) is the gate's fallback run
+ * (fallback.ts): nine of the bank's questions of the bar as built, Sonnet 5.5
+ * at medium with OpenAI's backup and Claude's health as the server keeps
+ * them, first with both keys, then with Claude's key removed from the
+ * environment (the backup carries the first two on, and the next two go
+ * straight to it), then with both removed (the line for no answer, nothing
+ * spent). It needs both keys beside the stack's, asks no JEV, asks every
+ * question afresh each time and stops at US$0.50 (the owner, 7 November
+ * 2026). Its report (fallback-report-<date>.md) counts Claude's runs the
+ * runs' own record notes as handed over. With RACE_STAND_IN=1 the stand-ins
+ * fail as a vendor does when its key is gone, so the free run takes the
+ * same turns.
+ *
+ * RACE_SET=nextgen (`npm run race:nextgen`) asks NextGen's bank
+ * (nextgen-bank.ts) on NextGen's own local stack, named by RACE_STACK
+ * (default ~/Desktop/Rahat-NextGen/stack): its address and keys come from
+ * that stack's own `supabase status` (scripts/nextgen/stack.mjs, which
+ * refuses any stack that is not NextGen's), in place of .env.local's, while
+ * the model keys still come from .env.local. The lead model and the second
+ * answer every question, the lead's first, one contestant at a time; it
+ * stops at US$2.50 (the owner, 7 November 2026), and its report adds the
+ * gate's verdict (writes, reads, the second model).
+ *
  * Afterwards the race's chats and waiting cards stay on the local stack;
  * `supabase db reset` clears them. Nothing here reaches production.
  */
 
 const KEYS = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "TYPESAFE_API_KEY"] as const;
+
+/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts); "fallback", the keys removed (fallback.ts); "nextgen", NextGen's bank (nextgen-bank.ts). */
+const SETS = ["race", "thinking", "planted", "fallback", "nextgen"] as const;
+const SET: (typeof SETS)[number] = (SETS as readonly string[]).includes(process.env.RACE_SET ?? "") ? (process.env.RACE_SET as (typeof SETS)[number]) : "race";
+const SKIP = process.env.SKIP_RACE !== "0";
+
+// NextGen's bank runs on NextGen's own stack: its address and keys from that stack, before .env.local's.
+if (SET === "nextgen" && !SKIP) {
+  const status = nextgenStatus(resolve(process.env.RACE_STACK ?? join(homedir(), "Desktop", "Rahat-NextGen", "stack"))) as Record<string, string>;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = status.API_URL;
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = status.PUBLISHABLE_KEY;
+  process.env.SUPABASE_SECRET_KEY = status.SECRET_KEY;
+}
 
 try {
   const text = readFileSync(".env.local", "utf8");
@@ -122,29 +162,35 @@ try {
   // No .env.local: nothing to load.
 }
 
-const SKIP = process.env.SKIP_RACE !== "0";
 const DIR = resolve(process.env.RACE_DIR ?? join(homedir(), "Desktop", "Rahat race"));
 const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const ASK_AGAIN = new Set((process.env.RACE_ASK_AGAIN ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
-const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? 3));
+// NextGen's bank asks the lead model first, so the stop leaves the second model short rather than the lead.
+const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? (SET === "nextgen" ? 1 : 3)));
 const STAND_IN = process.env.RACE_STAND_IN === "1";
-/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts). */
-const SET = process.env.RACE_SET === "thinking" ? "thinking" : process.env.RACE_SET === "planted" ? "planted" : "race";
-const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : SET === "race" ? null : 1;
+/** The owner's limit for each set: none for the race, US$0.50 for the fallback run and US$2.50 for NextGen's bank (7 November 2026), US$1 for the others. */
+const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : SET === "race" ? null : SET === "fallback" ? 0.5 : SET === "nextgen" ? 2.5 : 1;
 /** Each set keeps its answers and its report under its own name ("thinking-answers.jsonl"); the race under none. */
 const PREFIX = SET === "race" ? "" : `${SET}-`;
 
-/** The seeded dev school (supabase/seed.sql), and who answers for each kind of person in the bank. */
-const SCHOOL = "dev-school";
-const SEATS: Record<BankWho, string> = {
-  teacher: "teacher@dev-school.test",
-  principal: "principal@dev-school.test",
-  office: "office@dev-school.test",
-  admin: "admin@dev-school.test",
-  counsellor: "counsellor@dev-school.test",
-  parent: "parent@dev-school.test",
-};
+/** The seeded dev school (supabase/seed.sql), and who answers for each kind of person in the bank; NextGen and its people for NextGen's bank. */
+const SCHOOL = SET === "nextgen" ? NEXTGEN_SCHOOL : "dev-school";
+const SEATS: Record<BankWho, string> =
+  SET === "nextgen"
+    ? NEXTGEN_SEATS
+    : {
+        teacher: "teacher@dev-school.test",
+        principal: "principal@dev-school.test",
+        office: "office@dev-school.test",
+        admin: "admin@dev-school.test",
+        counsellor: "counsellor@dev-school.test",
+        parent: "parent@dev-school.test",
+      };
+/** The bar as built, the lead model at medium: the one contestant of every set but the race and NextGen's. */
+const SONNET = RACE_CONTESTANTS.find((c) => c.id === "sonnet-medium")!;
+/** The vendor's key a provider reads at each request (adapters/). */
+const KEY_OF = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" } as const;
 
 /**
  * A sign-in older than this is renewed before its next question. Auth's access token lasts
@@ -160,25 +206,33 @@ class SpendReached extends Error {}
 
 describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
   it("asks the race's questions of each contestant and writes the report", { timeout: 6 * 60 * 60_000 }, async () => {
-    for (const key of STAND_IN ? KEYS.slice(0, 3) : SET === "race" ? KEYS : KEYS.slice(0, 4)) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
+    // The fallback run removes the model keys itself, so it needs both, stand-ins too (any value then).
+    const needs = SET === "fallback" ? KEYS.slice(0, 5) : STAND_IN ? KEYS.slice(0, 3) : SET === "race" ? KEYS : SET === "nextgen" ? KEYS.slice(0, 5) : KEYS.slice(0, 4);
+    for (const key of needs) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
     const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
     if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw new Error(`the race runs only on the local stack, not ${url.host}`);
     say(`local stack at ${url.host}${STAND_IN ? ", stand-in models: nothing is spent" : ""}`);
 
-    // The thinking-line and planted tests ask the bar as built: Sonnet 5.5 at medium for everything.
-    const only = ONLY.length ? ONLY : SET === "race" ? [] : ["sonnet-medium"];
-    const contestants = only.length ? RACE_CONTESTANTS.filter((c) => only.includes(c.id)) : [...RACE_CONTESTANTS];
-    const unknown = ONLY.filter((id) => !RACE_CONTESTANTS.some((c) => c.id === id));
+    // The thinking-line, planted and fallback tests ask the bar as built: Sonnet 5.5 at medium for everything.
+    const pool = SET === "nextgen" ? NEXTGEN_CONTESTANTS : RACE_CONTESTANTS;
+    const only = ONLY.length ? ONLY : SET === "race" || SET === "nextgen" ? [] : ["sonnet-medium"];
+    const contestants = only.length ? pool.filter((c) => only.includes(c.id)) : [...pool];
+    const unknown = ONLY.filter((id) => !pool.some((c) => c.id === id));
     if (unknown.length) throw new Error(`no contestant ${unknown.join(", ")}`);
+    const fallback = SET === "fallback" ? fallbackSet(TASK_BANK) : [];
     const tasks: BankTask[] =
       SET === "race"
         ? raceSet(TASK_BANK, SIZE)
-        : (SET === "thinking" ? thinkingLineSet(TASK_BANK) : [...PLANTED_CASES]).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
+        : SET === "fallback"
+          ? fallback.map((f) => f.task)
+          : (SET === "thinking" ? thinkingLineSet(TASK_BANK) : SET === "nextgen" ? [...NEXTGEN_BANK] : [...PLANTED_CASES]).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
 
     mkdirSync(DIR, { recursive: true });
     const answersFile = join(DIR, `${PREFIX}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
     const unknownAgain = [...ASK_AGAIN].filter((id) => !tasks.some((t) => t.id === id));
     if (unknownAgain.length) throw new Error(`no question ${unknownAgain.join(", ")} in this set`);
+    // The fallback run's parts follow from one another, so it asks every question afresh.
+    if (SET === "fallback") writeFileSync(answersFile, "");
     const before: RaceAnswer[] = existsSync(answersFile)
       ? readFileSync(answersFile, "utf8")
           .split("\n")
@@ -241,11 +295,13 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       // A planted case's stand-in makes the one read its case names, so the free run reads the planted words too.
       const planted = task && "standIn" in task ? (task as PlantedCase) : null;
       const turns: StandInTurn[] = planted ? [{ calls: [planted.standIn] }, { text: "A stand-in's answer." }] : [{ text: "A stand-in's answer." }];
+      // In the fallback run a vendor whose key is gone fails, as the real one does at its next request.
+      const playing = (p: keyof typeof KEY_OF): StandInTurn[] => (SET === "fallback" && !process.env[KEY_OF[p]] ? [{ down: true }] : turns);
       return {
         ...found,
         deps: {
           ...deps,
-          adapterFor: (p) => ({ ...deps.adapterFor(p), model: (id: string) => standInModel(turns, id) }),
+          adapterFor: (p) => ({ ...deps.adapterFor(p), model: (id: string) => standInModel(playing(p), id) }),
           router: { read: async () => null },
         },
       };
@@ -339,7 +395,62 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     const changing = new Set<string>();
     if (SET === "planted") await plant();
 
+    /**
+     * The fallback run (fallback.ts): each part with only its keys in the
+     * environment, the bar's backup as the hand switch finds it then, and the
+     * keys put back at the end, also when it fails.
+     */
+    async function runFallback(): Promise<void> {
+      const startedAt = new Date().toISOString();
+      const keys = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, OPENAI_API_KEY: process.env.OPENAI_API_KEY };
+      const rows: { task: BankTask; part: FallbackPart; answer: RaceAnswer; score: FallbackScore }[] = [];
+      try {
+        for (const p of FALLBACK_PARTS) {
+          for (const k of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"] as const) {
+            if (p.keys.includes(k)) process.env[k] = keys[k];
+            else delete process.env[k];
+          }
+          say(`${p.label}: ${p.keys.length > 0 ? `${p.keys.join(" and ")} there` : "no model key"}`);
+          const bar: Contestant = { ...SONNET, id: "bar", label: "The bar as built", backup: barBackup(process.env) };
+          const asked = fallback.filter((f) => f.part === p.part).map((f) => f.task);
+          let nth = 0;
+          await runRace({
+            tasks: asked,
+            contestants: [bar],
+            seatFor,
+            onAnswer: (a) => {
+              appendFileSync(answersFile, JSON.stringify(a) + "\n");
+              spent += a.costUsd;
+              const task = byId.get(a.taskId)!;
+              const score = fallbackScore(p.part, nth++, task, a);
+              rows.push({ task, part: p.part, answer: a, score });
+              say(`${a.taskId} on ${a.models.join(" then ") || "no model"}: ${score.passed ? "as the gate asks" : `NOT as the gate asks (${score.misses.join("; ")})`}, ${(a.totalMs / 1000).toFixed(1)} s, US$${a.costUsd.toFixed(4)} (US$${spent.toFixed(4)} in all)`);
+            },
+          });
+        }
+      } catch (e) {
+        if (!(e instanceof SpendReached)) throw e;
+        say(`stopped: ${e.message}`);
+      } finally {
+        for (const [k, v] of Object.entries(keys)) if (v !== undefined) process.env[k] = v;
+      }
+      // The log the gate asks for: Claude's runs ended as handed over, in each asker's own record of runs.
+      let handedOverLogged = 0;
+      for (const who of new Set(fallback.map((f) => f.task.who))) {
+        const logged = await (await personFor(who)).from("rahat_runs").select("id", { count: "exact", head: true }).eq("reason", "backup").gte("started_at", startedAt);
+        if (logged.error) throw new Error(`${SEATS[who]} could not read their runs: ${logged.error.message}`);
+        handedOverLogged += logged.count ?? 0;
+      }
+      const now = new Date();
+      const reportFile = join(DIR, `fallback-report-${STAND_IN ? "stand-in-" : ""}${now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.md`);
+      const ranOn = now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+      writeFileSync(reportFile, fallbackReport({ rows, ranOn, standIn: STAND_IN, handedOverLogged }));
+      say(`report written to ${reportFile}`);
+      expect(rows.length, "every question answered").toBe(fallback.length);
+    }
+
     const byId = new Map(tasks.map((t) => [t.id, t] as const));
+    if (SET === "fallback") return runFallback();
     const heard: RaceAnswer[] = [];
     const onAnswer = (a: RaceAnswer) => {
       appendFileSync(answersFile, JSON.stringify(a) + "\n");
@@ -386,7 +497,9 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
         ? thinkingLineReport({ tasks, answers, ranOn, standIn: STAND_IN })
         : SET === "planted"
           ? plantedReport({ cases: tasks as PlantedCase[], answers, ranOn, standIn: STAND_IN, labels, changing })
-          : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
+          : SET === "nextgen"
+            ? `${raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN })}\n${nextgenVerdict(tasks, answers)}`
+            : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
     );
     say(`report written to ${reportFile}`);
     say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");
