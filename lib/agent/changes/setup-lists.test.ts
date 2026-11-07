@@ -93,8 +93,8 @@ function now(over: Partial<SetupListNow> = {}): SetupListNow {
     classWord: vi.fn(async () => "Class" as const),
     classesHeld: vi.fn(async () => false),
     sectionsOf: vi.fn(async () => [
-      { id: uid(21), classId: uid(2), name: "A" },
-      { id: uid(22), classId: uid(2), name: "B" },
+      { id: uid(21), classId: uid(2), name: "A", capacity: 40 },
+      { id: uid(22), classId: uid(2), name: "B", capacity: 40 },
     ]),
     sectionsHeld: vi.fn(async () => false),
     subjects: vi.fn(async () => [
@@ -206,7 +206,7 @@ describe("School set-up's cards, part 1's second half", () => {
     const done = await setupListRuntimes(a, now()).add_sections_to_classes!.carryOut(SECTIONS, CTX);
     expect(a.addSectionsToClasses).toHaveBeenCalledWith("dev-school", uid(26), [uid(2), uid(3)], ["A", "B"]);
     const undoWith = done.ok ? done.undoWith : null;
-    expect(undoWith).toMatchObject({ sessionId: uid(26), classIds: [uid(2), uid(3)], sections: [{ id: uid(21), name: "A" }, { id: uid(22), name: "B" }] });
+    expect(undoWith).toMatchObject({ sessionId: uid(26), classIds: [uid(2), uid(3)], sections: [{ id: uid(21), name: "A", capacity: 40 }, { id: uid(22), name: "B", capacity: 40 }] });
 
     expect(await setupListRuntimes(a, now()).add_sections_to_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
     expect(a.removeSection).toHaveBeenCalledWith("dev-school", uid(21));
@@ -214,9 +214,15 @@ describe("School set-up's cards, part 1's second half", () => {
 
     const held = actions();
     expect(await setupListRuntimes(held, now({ sectionsHeld: vi.fn(async () => true) })).add_sections_to_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
-    const renamed = now({ sectionsOf: vi.fn(async () => [{ id: uid(21), classId: uid(2), name: "Rose" }, { id: uid(22), classId: uid(2), name: "B" }]) });
+    const renamed = now({ sectionsOf: vi.fn(async () => [{ id: uid(21), classId: uid(2), name: "Rose", capacity: 40 }, { id: uid(22), classId: uid(2), name: "B", capacity: 40 }]) });
     expect(await setupListRuntimes(held, renamed).add_sections_to_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    // Someone gave one of them other seats since (#640).
+    const reseated = now({ sectionsOf: vi.fn(async () => [{ id: uid(21), classId: uid(2), name: "A", capacity: 25 }, { id: uid(22), classId: uid(2), name: "B", capacity: 40 }]) });
+    expect(await setupListRuntimes(held, reseated).add_sections_to_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     expect(held.removeSection).not.toHaveBeenCalled();
+    // A card kept before the seats were kept compares the names only.
+    const older = { ...undoWith, sections: [{ id: uid(21), name: "A" }, { id: uid(22), name: "B" }] };
+    expect(await setupListRuntimes(actions(), reseated).add_sections_to_classes!.undo({ after: older, undoWith: older }, CTX)).toEqual({ ok: true, outcome: "undone" });
     // One the database still holds: the rest go, that one stays.
     const inUse = actions({ removeSection: vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: "4-B holds children" }) });
     expect(await setupListRuntimes(inUse, now()).add_sections_to_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
@@ -228,11 +234,30 @@ describe("School set-up's cards, part 1's second half", () => {
     const done = await setupListRuntimes(a, fresh).add_subjects!.carryOut(SUBJECTS, CTX);
     expect(a.addSubjects).toHaveBeenCalledWith("dev-school", "Sanskrit\nRobotics");
     const undoWith = done.ok ? done.undoWith : null;
-    expect(undoWith).toEqual({ subjects: [{ id: uid(72), name: "Sanskrit" }, { id: uid(73), name: "Robotics" }] });
+    expect(undoWith).toEqual({
+      subjects: [
+        { id: uid(72), name: "Sanskrit", shortName: null, archived: false },
+        { id: uid(73), name: "Robotics", shortName: null, archived: false },
+      ],
+    });
 
-    expect(await setupListRuntimes(a, now()).add_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    // Each subject as it is now, by its id.
+    const asAdded = (over: Record<string, { name: string; shortName: string | null; archived: boolean }> = {}) =>
+      vi.fn(async (_db: unknown, id: string) => over[id] ?? { name: id === uid(72) ? "Sanskrit" : "Robotics", shortName: null, archived: false });
+    expect(await setupListRuntimes(a, now({ subject: asAdded() })).add_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
     expect(a.removeSubject).toHaveBeenCalledTimes(2);
-    expect(await setupListRuntimes(actions(), now({ subjectsTaught: vi.fn(async () => true) })).add_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(await setupListRuntimes(actions(), now({ subject: asAdded(), subjectsTaught: vi.fn(async () => true) })).add_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    // Renamed, given a short name or stopped since, or gone: left as they are (#640).
+    const untouched = actions();
+    for (const since of [
+      { name: "Sanskrit (optional)", shortName: null, archived: false },
+      { name: "Sanskrit", shortName: "Skt", archived: false },
+      { name: "Sanskrit", shortName: null, archived: true },
+    ]) {
+      expect(await setupListRuntimes(untouched, now({ subject: asAdded({ [uid(72)]: since }) })).add_subjects!.undo({ after: undoWith, undoWith }, CTX), since.name).toEqual({ ok: true, outcome: "changed_since" });
+    }
+    expect(await setupListRuntimes(untouched, now({ subject: vi.fn(async () => null) })).add_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(untouched.removeSubject).not.toHaveBeenCalled();
 
     // One added in another tab since the card: refused.
     expect(await setupListRuntimes(actions(), now()).add_subjects!.carryOut(SUBJECTS, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
