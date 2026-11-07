@@ -981,7 +981,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1035,6 +1035,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -1095,7 +1101,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1324,27 +1330,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -1389,22 +1400,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -1532,7 +1543,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1586,6 +1597,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -1646,7 +1663,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1950,27 +1967,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -2015,22 +2037,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -2170,7 +2192,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2224,6 +2246,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -2284,7 +2312,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2588,27 +2616,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -2653,22 +2686,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -2853,7 +2886,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2907,6 +2940,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -2967,7 +3006,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3286,27 +3325,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -3351,22 +3395,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -3538,7 +3582,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3592,6 +3636,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -3652,7 +3702,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3961,27 +4011,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -4026,22 +4081,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -4214,7 +4269,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4268,6 +4323,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -4328,7 +4389,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4632,27 +4693,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -4697,22 +4763,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -4887,7 +4953,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4941,6 +5007,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -5001,7 +5073,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -5320,27 +5392,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -5385,22 +5462,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -5615,7 +5692,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5669,6 +5746,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -5729,7 +5812,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -6058,27 +6141,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -6123,22 +6211,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -6337,7 +6425,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6391,6 +6479,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -6451,7 +6545,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -6755,27 +6849,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -6820,22 +6919,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -7004,7 +7103,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7058,6 +7157,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -7118,7 +7223,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -7370,6 +7475,11 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/notices/received.ts:23",
      "from": "screen"
     },
@@ -7405,22 +7515,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "screen"
     },
     {
@@ -7490,27 +7600,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
      "from": "layout"
     },
     {
@@ -7613,7 +7723,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7667,6 +7777,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -7727,7 +7843,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -8031,27 +8147,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -8096,22 +8217,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -8264,7 +8385,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8318,6 +8439,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -8378,7 +8505,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -8682,27 +8809,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -8747,22 +8879,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -8930,7 +9062,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8984,6 +9116,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -9044,7 +9182,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -9363,27 +9501,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -9428,22 +9571,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -9658,7 +9801,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9712,6 +9855,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -9772,7 +9921,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -10076,27 +10225,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -10141,22 +10295,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -10437,7 +10591,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -10491,6 +10645,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -10551,7 +10711,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -10870,27 +11030,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -10935,22 +11100,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -11109,7 +11274,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -11163,6 +11328,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -11223,7 +11394,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -11527,27 +11698,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -11592,22 +11768,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -11796,7 +11972,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -11850,6 +12026,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -11910,7 +12092,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -12214,27 +12396,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -12279,22 +12466,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -12516,7 +12703,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -12550,6 +12737,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -12600,7 +12793,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -12859,27 +13052,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -12924,22 +13122,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -13152,7 +13350,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -13186,6 +13384,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -13236,7 +13440,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -13505,27 +13709,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -13570,22 +13779,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -13826,7 +14035,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -13860,6 +14069,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -13910,7 +14125,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -14164,27 +14379,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -14229,22 +14449,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -14413,7 +14633,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -14447,6 +14667,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -14497,7 +14723,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -14751,27 +14977,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -14816,22 +15047,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -14983,7 +15214,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -15017,6 +15248,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -15067,7 +15304,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -15331,27 +15568,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -15396,22 +15638,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -15552,7 +15794,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -15586,6 +15828,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -15636,7 +15884,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -15900,27 +16148,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -15965,22 +16218,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -16149,7 +16402,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -16183,6 +16436,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -16233,7 +16492,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -16487,27 +16746,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -16552,22 +16816,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -16773,7 +17037,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -16807,6 +17071,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -16857,7 +17127,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -17116,27 +17386,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -17181,22 +17456,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -17375,7 +17650,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -17409,6 +17684,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -17459,7 +17740,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -17713,27 +17994,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -17778,22 +18064,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -17981,7 +18267,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -18015,6 +18301,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -18065,7 +18357,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -18324,27 +18616,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -18389,22 +18686,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -18545,7 +18842,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -18579,6 +18876,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -18629,7 +18932,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -18888,27 +19191,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -18953,22 +19261,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -19134,7 +19442,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -19168,6 +19476,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -19218,7 +19532,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -19477,27 +19791,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -19542,22 +19861,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -19722,7 +20041,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -19776,6 +20095,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -19836,7 +20161,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -20085,27 +20410,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -20150,22 +20480,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -20324,7 +20654,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -20378,6 +20708,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -20438,7 +20774,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -20677,27 +21013,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -20742,22 +21083,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -20983,7 +21324,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -21037,6 +21378,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -21097,7 +21444,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -21314,6 +21661,11 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/notices/received.ts:23",
      "from": "screen"
     },
@@ -21339,22 +21691,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "screen"
     },
     {
@@ -21399,27 +21751,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
      "from": "layout"
     },
     {
@@ -21577,7 +21929,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -21631,6 +21983,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -21691,7 +22049,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -21908,27 +22266,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -21973,22 +22336,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -22115,7 +22478,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -22169,6 +22532,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -22229,7 +22598,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -22488,27 +22857,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -22553,22 +22927,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -22679,7 +23053,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -22733,6 +23107,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -22793,7 +23173,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -23042,27 +23422,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -23107,22 +23492,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -23245,7 +23630,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -23299,6 +23684,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -23359,7 +23750,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -23618,27 +24009,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -23683,22 +24079,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -23826,7 +24222,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -23880,6 +24276,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -23940,7 +24342,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -24204,27 +24606,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -24269,22 +24676,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -24412,7 +24819,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -24466,6 +24873,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -24526,7 +24939,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -24790,27 +25203,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -24855,22 +25273,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -24988,7 +25406,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -25042,6 +25460,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -25102,7 +25526,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -25361,27 +25785,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -25426,22 +25855,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -25559,7 +25988,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -25613,6 +26042,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -25673,7 +26108,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -25932,27 +26367,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -25997,22 +26437,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -26130,7 +26570,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -26184,6 +26624,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -26244,7 +26690,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -26503,27 +26949,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -26568,22 +27019,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -26702,7 +27153,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -26756,6 +27207,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -26816,7 +27273,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -27075,27 +27532,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -27140,22 +27602,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -27358,7 +27820,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -27412,6 +27874,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -27472,7 +27940,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -27741,27 +28209,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -27806,22 +28279,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -27935,7 +28408,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -27989,6 +28462,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -28049,7 +28528,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -28308,27 +28787,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -28373,22 +28857,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -28505,7 +28989,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -28559,6 +29043,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -28619,7 +29109,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -28883,27 +29373,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -28948,22 +29443,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -29087,7 +29582,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -29141,6 +29636,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -29201,7 +29702,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -29460,27 +29961,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -29525,22 +30031,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -29671,7 +30177,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -29725,6 +30231,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -29785,7 +30297,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -30024,27 +30536,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -30089,22 +30606,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -30265,7 +30782,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -30319,6 +30836,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -30379,7 +30902,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -30628,27 +31151,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -30693,22 +31221,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -30835,7 +31363,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -30889,6 +31417,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -30949,7 +31483,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -31193,27 +31727,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -31258,22 +31797,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -31384,7 +31923,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -31438,6 +31977,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -31498,7 +32043,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -31737,27 +32282,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -31802,22 +32352,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -31969,7 +32519,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -32023,6 +32573,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -32083,7 +32639,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -32342,27 +32898,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -32387,22 +32948,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -32549,7 +33110,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -32603,6 +33164,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -32663,7 +33230,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -32902,27 +33469,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -32967,22 +33539,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -33147,7 +33719,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -33201,6 +33773,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -33261,7 +33839,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -33510,27 +34088,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -33575,22 +34158,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -33772,7 +34355,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -33826,6 +34409,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -33886,7 +34475,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -34150,27 +34739,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -34215,22 +34809,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -34412,7 +35006,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -34466,6 +35060,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -34526,7 +35126,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -34785,27 +35385,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -34840,22 +35445,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -35030,7 +35635,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -35064,6 +35669,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -35114,7 +35725,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -35363,27 +35974,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -35428,22 +36044,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -35601,7 +36217,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -35635,6 +36251,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -35685,7 +36307,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -35934,27 +36556,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -35999,22 +36626,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -36181,7 +36808,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -36223,6 +36850,12 @@
      "kind": "link",
      "computed": "home",
      "at": "components/app/Bell.tsx:177",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -36283,7 +36916,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -36490,6 +37123,11 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/notices/received.ts:23",
      "from": "screen"
     },
@@ -36550,22 +37188,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "screen"
     },
     {
@@ -36605,27 +37243,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
      "from": "layout"
     },
     {
@@ -36744,7 +37382,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -36798,6 +37436,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -36858,7 +37502,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -37097,27 +37741,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -37162,22 +37811,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -37320,7 +37969,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -37374,6 +38023,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -37434,7 +38089,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -37673,27 +38328,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -37738,22 +38398,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -37899,7 +38559,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -37953,6 +38613,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -38013,7 +38679,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -38262,27 +38928,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -38327,22 +38998,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -38475,7 +39146,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -38529,6 +39200,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -38589,7 +39266,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -38828,27 +39505,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -38893,22 +39575,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -39025,7 +39707,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -39079,6 +39761,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -39139,7 +39827,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -39403,27 +40091,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -39468,22 +40161,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -39614,7 +40307,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -39668,6 +40361,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -39728,7 +40427,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -39982,27 +40681,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -40047,22 +40751,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -40203,7 +40907,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -40237,6 +40941,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -40287,7 +40997,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -40551,27 +41261,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -40616,22 +41331,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -40794,7 +41509,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -40848,6 +41563,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -40908,7 +41629,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -41162,27 +41883,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -41227,22 +41953,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -41474,7 +42200,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -41508,6 +42234,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -41558,7 +42290,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -41807,27 +42539,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -41872,22 +42609,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -42025,7 +42762,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -42079,6 +42816,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -42139,7 +42882,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -42378,27 +43121,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -42443,22 +43191,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -42619,7 +43367,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -42673,6 +43421,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -42733,7 +43487,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -42992,27 +43746,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -43057,22 +43816,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -43353,7 +44112,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -43407,6 +44166,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -43467,7 +44232,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -43716,27 +44481,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -43781,22 +44551,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -44025,7 +44795,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -44079,6 +44849,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -44139,7 +44915,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -44383,27 +45159,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -44448,22 +45229,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -44585,7 +45366,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -44639,6 +45420,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -44699,7 +45486,7 @@
      "kind": "link",
      "written": "/${school}#waiting",
      "pattern": "/*",
-     "at": "components/app/ReminderBar.tsx:101",
+     "at": "components/app/ReminderBar.tsx:104",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -44958,27 +45745,32 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:94",
+     "at": "app/[school]/layout.tsx:96",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:167",
+     "at": "app/[school]/layout.tsx:169",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:52",
+     "at": "app/[school]/layout.tsx:54",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:119",
+     "at": "app/[school]/layout.tsx:121",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:166",
+     "at": "app/[school]/layout.tsx:168",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
      "from": "layout"
     },
     {
@@ -45023,22 +45815,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:120",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:125",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
+     "at": "app/[school]/waiting.ts:127",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:128",
      "from": "layout"
     },
     {
@@ -45516,7 +46308,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -45550,6 +46342,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -45590,7 +46388,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -45775,7 +46573,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -45809,6 +46607,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -45854,7 +46658,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     }
    ],
@@ -46031,7 +46835,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -46053,6 +46857,12 @@
      "kind": "link",
      "computed": "home",
      "at": "components/app/Bell.tsx:177",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -46093,7 +46903,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -46242,7 +47052,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -46276,6 +47086,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -46328,7 +47144,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -46477,7 +47293,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -46511,6 +47327,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -46563,7 +47385,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -46716,7 +47538,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -46750,6 +47572,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -46802,7 +47630,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -46951,7 +47779,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -46985,6 +47813,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -47037,7 +47871,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -47183,7 +48017,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -47217,6 +48051,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:100",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -47269,7 +48109,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {
@@ -47471,7 +48311,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -47493,6 +48333,12 @@
      "kind": "link",
      "computed": "home",
      "at": "components/app/Bell.tsx:177",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
     },
     {
@@ -47533,7 +48379,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:46",
+     "at": "app/parent/layout.tsx:47",
      "from": "layout"
     },
     {

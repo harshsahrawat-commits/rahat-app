@@ -248,6 +248,7 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
     children: (b.children ?? []) as ParentLists["children"],
     waiting: (b.waiting ?? []) as ParentLists["waiting"],
     information: (b.information ?? []) as ParentLists["information"],
+    meetingsToday: (b.meetingsToday ?? { readAt: new Date().toISOString(), slots: [] }) as ParentLists["meetingsToday"],
     newSince: (b.newSince ?? {}) as ParentLists["newSince"],
   }));
 }

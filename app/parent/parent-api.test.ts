@@ -219,6 +219,7 @@ describe("the parent's two lists", () => {
       children: [{ studentId: "c1", schoolId: "s1", today: { kind: "not_marked" } }],
       waiting: [{ key: "absent:c1:2026-10-29", schoolId: "s1", studentId: "c1" }],
       information: [],
+      meetingsToday: { readAt: "2026-10-29T04:00:00.000Z", slots: [] },
       newSince: { s1: null },
     };
     respond({ ok: true, ...lists });

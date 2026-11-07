@@ -6,7 +6,9 @@
  * bar showing up on the web app"). Each says what it is for and when, with
  * "In an hour" and Done (./ReminderButtons.tsx); it stays until one is
  * pressed, here, in "Waiting for you" or in the bell. It keeps to the top of
- * the screen as the page scrolls, and a screen reader hears it arrive.
+ * the screen as the page scrolls (the layout holds it there, under the bar
+ * of a meeting starting soon, ./MeetingSoonBar.tsx), and a screen reader
+ * hears it arrive.
  *
  * Drawn in the school layout (app/[school]/layout.tsx), which reads the due
  * ones and when the next is due (app/[school]/reminders.ts). A page left
@@ -80,7 +82,8 @@ export default function ReminderBar({
   const shown = due.slice(0, BAR_SHOWN);
   return (
     // Always drawn, so a screen reader hears a reminder arrive in it.
-    <div aria-live="polite" className="sticky top-0 z-20 print:hidden">
+    // The layout keeps it, with the meeting bar, at the top of the screen as the page scrolls.
+    <div aria-live="polite">
       {shown.length > 0 ? (
         <section aria-label={REMINDER_WORDS.barLabel} className="border-b border-current-page-edge bg-primary-tint px-12 py-2">
           <ul className="divide-y divide-current-page">
