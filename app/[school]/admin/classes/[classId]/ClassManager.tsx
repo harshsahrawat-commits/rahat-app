@@ -76,7 +76,7 @@ export default function ClassManager({
   const copy = classesCopy(terms);
 
   return (
-    <div className="mt-8 xl:grid xl:grid-cols-2 xl:items-start xl:gap-12">
+    <div className="mt-8 @min-[44rem]:grid @min-[44rem]:grid-cols-2 @min-[44rem]:items-start @min-[44rem]:gap-12">
       <AboutClass
         school={school}
         copy={copy}
@@ -86,7 +86,7 @@ export default function ClassManager({
         klass={klass}
         sectionCounts={sectionCounts}
       />
-      <section aria-labelledby="class-sections" className={`mt-8 xl:mt-0 ${CARD}`}>
+      <section aria-labelledby="class-sections" className={`mt-8 @min-[44rem]:mt-0 ${CARD}`}>
         {session ? (
           <SectionsPanel
             // A new session is a new set of Sections: start its panel fresh,

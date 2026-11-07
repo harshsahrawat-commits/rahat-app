@@ -12,6 +12,7 @@ import {
   ENDS_TEACHING_LINE,
   setClassSubjectsChange,
   SETUP_LIST_CHANGES,
+  SETUP_LIST_SUMMARIES,
   usualToAdd,
   type ClassSubjectsCopy,
   type ClassSubjectsSet,
@@ -133,6 +134,14 @@ describe("School set-up's cards, part 1's second half", () => {
     ]);
     expect(addSectionsChange.lines({ ...SECTIONS, names: [] })[0]).toBe("In 2026-27, each of these Classes gets one Section with no name, such as Class II");
     expect(addSubjectsChange.lines(SUBJECTS)).toEqual(["Adds to the school's list: Sanskrit, Robotics", "Already on the list: English", "Then set which Classes are taught them."]);
+    // One subject reads as one (#650).
+    expect(addSubjectsChange.lines({ ...SUBJECTS, names: ["Robotics"], alreadyListed: [], noLongerOffered: ["Drawing"] })).toEqual([
+      "Adds to the school's list: Robotics",
+      "On the list but no longer offered, so offer it again instead: Drawing",
+      "Then set which Classes are taught it.",
+    ]);
+    expect(SETUP_LIST_SUMMARIES.addSubjects({ ...SUBJECTS, names: ["Robotics"] })).toBe("Added the subject Robotics");
+    expect(SETUP_LIST_SUMMARIES.addSubjects(SUBJECTS)).toBe("Added the subjects Sanskrit, Robotics");
     expect(setClassSubjectsChange.lines(SET)).toEqual([
       "Class VIII in 2026-27:",
       "Mathematics: taught to the whole Section (it was not taught)",

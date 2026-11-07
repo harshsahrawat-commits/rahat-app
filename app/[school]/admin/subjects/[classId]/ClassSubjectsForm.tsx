@@ -223,7 +223,7 @@ export default function ClassSubjectsForm({
 
   return (
     <div
-      className={`mt-8 ${hasCopyPanels ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] xl:items-start xl:gap-12 2xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] 2xl:gap-16" : ""}`}
+      className={`mt-8 ${hasCopyPanels ? "@min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] @min-[44rem]:items-start @min-[44rem]:gap-12 @min-[64rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] @min-[64rem]:gap-16" : ""}`}
     >
       <form
         noValidate
@@ -244,10 +244,10 @@ export default function ClassSubjectsForm({
             return (
               <li
                 key={s.id}
-                className="py-4 2xl:grid 2xl:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)] 2xl:items-start 2xl:gap-6"
+                className="py-4 @min-[64rem]:grid @min-[64rem]:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)] @min-[64rem]:items-start @min-[64rem]:gap-6"
               >
                 {/* The visible name; the group's own legend, hidden, is what a screen reader hears. */}
-                <p aria-hidden="true" className="mb-2 flex flex-wrap items-center gap-2 2xl:mb-0 2xl:min-h-[44px]">
+                <p aria-hidden="true" className="mb-2 flex flex-wrap items-center gap-2 @min-[64rem]:mb-0 @min-[64rem]:min-h-[44px]">
                   <span className="text-[18px] font-medium text-text">{s.name}</span>
                   {s.archived ? (
                     <span className="rounded border border-edge px-1.5 py-0.5 text-[15px] text-muted">

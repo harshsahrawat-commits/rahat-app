@@ -55,7 +55,7 @@ const CARD = "rounded-md border border-border bg-surface p-5 sm:p-6";
 const LINK =
   "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-text rounded focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 /** The Class column and the Sections column, from xl up. */
-const COLUMNS = "xl:grid xl:grid-cols-[minmax(12rem,20rem)_minmax(0,1fr)] xl:gap-8";
+const COLUMNS = "@min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(12rem,20rem)_minmax(0,1fr)] @min-[44rem]:gap-8";
 
 export default function ClassesManager({
   school,
@@ -299,7 +299,7 @@ export default function ClassesManager({
 
         <div className="mt-3 rounded-md border border-border bg-surface">
           {session ? (
-            <div aria-hidden="true" className="hidden xl:flex items-center gap-4 border-b border-border px-6 py-2.5">
+            <div aria-hidden="true" className="hidden @min-[44rem]:flex items-center gap-4 border-b border-border px-6 py-2.5">
               {ordering ? <span className="w-11 shrink-0" /> : null}
               <div className={`min-w-0 flex-1 ${COLUMNS} text-[15px] font-medium text-muted`}>
                 <span>{copy.list.columnClass}</span>
@@ -352,7 +352,7 @@ export default function ClassesManager({
                         // While ordering on a phone the Sections are left out: the
                         // handle and arrows leave them too little room, and the
                         // order does not need them.
-                        <div className={`mt-3 min-w-0 xl:mt-0 xl:pt-0.5 ${ordering ? "hidden sm:block" : ""}`}>
+                        <div className={`mt-3 min-w-0 @min-[44rem]:mt-0 @min-[44rem]:pt-0.5 ${ordering ? "hidden sm:block" : ""}`}>
                           {chips.length === 0 ? (
                             <p className="text-[15px] text-muted">{copy.list.noSections(session.name)}</p>
                           ) : (
@@ -716,7 +716,7 @@ function FirstClasses({
   const copy = classesCopy(terms);
 
   return (
-    <div className="mt-10 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-12 2xl:gap-16">
+    <div className="mt-10 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[44rem]:gap-12 @min-[64rem]:gap-16">
       <UsualClassesCard
         school={school}
         terms={terms}
@@ -725,7 +725,7 @@ function FirstClasses({
         onAdded={onUsualAdded}
       />
 
-      <section aria-labelledby="own-class" className={`mt-8 xl:mt-0 xl:self-start ${CARD} sm:p-7`}>
+      <section aria-labelledby="own-class" className={`mt-8 @min-[44rem]:mt-0 @min-[44rem]:self-start ${CARD} sm:p-7`}>
         <h2 id="own-class" className={H2}>
           {copy.add.besideUsual}
         </h2>

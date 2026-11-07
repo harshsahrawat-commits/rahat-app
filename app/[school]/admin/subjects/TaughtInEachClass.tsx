@@ -47,7 +47,7 @@ export default function TaughtInEachClass({
   const base = `/${school}/admin`;
 
   return (
-    <section aria-labelledby="taught-heading" className="mt-12 min-w-0 xl:mt-0">
+    <section aria-labelledby="taught-heading" className="mt-12 min-w-0 @min-[44rem]:mt-0">
       <h2 id="taught-heading" className={H2}>
         {copy.heading}
       </h2>

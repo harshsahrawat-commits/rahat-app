@@ -159,8 +159,9 @@ export const addSubjectsChange: ChangeSpec<SubjectsAdd> = {
   lines: (s) => [
     `Adds to the school's list: ${listed(s.names, 20)}`,
     ...(s.alreadyListed.length > 0 ? [`Already on the list: ${listed(s.alreadyListed)}`] : []),
-    ...(s.noLongerOffered.length > 0 ? [`On the list but no longer offered, so offer them again instead: ${listed(s.noLongerOffered)}`] : []),
-    "Then set which Classes are taught them.",
+    ...(s.noLongerOffered.length > 0 ? [`On the list but no longer offered, so offer ${s.noLongerOffered.length === 1 ? "it" : "them"} again instead: ${listed(s.noLongerOffered)}`] : []),
+    // One subject reads as one (#650).
+    `Then set which Classes are taught ${s.names.length === 1 ? "it" : "them"}.`,
   ],
   fields: [],
 };
@@ -327,7 +328,7 @@ export const SETUP_LIST_TITLES = {
 export const SETUP_LIST_SUMMARIES = {
   addUsualClasses: (u: UsualClasses) => cap(`Added ${u.names.length === 1 ? "1 Class" : `${u.names.length} Classes`}: ${listed(u.names)}`),
   addSections: (s: SectionsForClasses) => cap(`Added Sections to ${listed(s.classes.map((c) => c.name))} in ${s.session}`),
-  addSubjects: (s: SubjectsAdd) => cap(`Added the subjects ${listed(s.names)}`),
+  addSubjects: (s: SubjectsAdd) => cap(`Added the ${s.names.length === 1 ? "subject" : "subjects"} ${listed(s.names)}`),
   editSubject: (s: SubjectEdit) => cap(`Changed the subject ${s.before.name}${s.name !== s.before.name ? ` to ${s.name}` : ""}`),
   removeSubject: (s: SubjectRef) => cap(`Removed the subject ${s.name}`),
   stopSubject: (s: SubjectRef) => cap(`Stopped offering ${s.name}`),
