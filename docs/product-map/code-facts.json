@@ -19722,7 +19722,7 @@
      "kind": "link",
      "written": "/${school}/admin/calendar${shown ?",
      "pattern": "/*/admin/calendar${shown ",
-     "at": "app/[school]/calendar/SchoolCalendar.tsx:74",
+     "at": "app/[school]/calendar/SchoolCalendar.tsx:75",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]"
@@ -19731,7 +19731,7 @@
     {
      "kind": "link",
      "computed": "t.href",
-     "at": "app/[school]/calendar/page.tsx:52",
+     "at": "app/[school]/calendar/page.tsx:49",
      "from": "screen"
     },
     {
@@ -20061,17 +20061,17 @@
    "gates": [
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/calendar/SchoolCalendar.tsx:50",
+     "at": "app/[school]/calendar/SchoolCalendar.tsx:51",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/calendar/page.tsx:71",
+     "at": "app/[school]/calendar/page.tsx:68",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/calendar/page.tsx:70",
+     "at": "app/[school]/calendar/page.tsx:67",
      "from": "screen"
     },
     {

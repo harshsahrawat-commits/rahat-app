@@ -3,7 +3,8 @@
  * school calendar flow, step 5; the owner's answer 2 of 30 October 2026:
  * everyone sees the calendar, staff the whole school's, and only the admin
  * changes it). Until 7 November 2026 a page of its own; My calendar is the
- * first tab now (./page.tsx, the My calendar plan's question 3, answer a).
+ * first tab now (./page.tsx; the owner's answer (a) to the My calendar
+ * plan's question 3, 7 November 2026).
  *
  * One session at a time, the current one unless another is chosen
  * (?session=, as in School set-up): what is coming in the next 30 days, then

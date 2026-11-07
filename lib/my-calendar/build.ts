@@ -35,8 +35,8 @@ import { reminderTimes, taskRuns, type TaskForCalendar } from "./times";
 import { MY_CALENDAR_WORDS as W } from "./words";
 
 /**
- * Whether the person's deadlines are on My calendar: the owner's question 5
- * of the plan, built as answer (a), yes. Answer (b) is this set to false.
+ * Whether the person's deadlines are on My calendar: yes, the owner's
+ * answer (a) to the plan's question 5 (7 November 2026).
  */
 export const DEADLINES_ON_CALENDAR = true;
 

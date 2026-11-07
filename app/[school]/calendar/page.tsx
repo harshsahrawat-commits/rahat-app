@@ -1,6 +1,7 @@
 /**
  * The Calendar page on the staff side, one row in the side menu with two
- * tabs (the My calendar plan, question 3, built as answer (a)): My calendar,
+ * tabs (the owner's answer (a) to the My calendar plan's question 3, 7
+ * November 2026): My calendar,
  * the person's own week or month (./MyCalendar.tsx; the owner, 6 November
  * 2026), and the School calendar, the whole school's year
  * (./SchoolCalendar.tsx; the owner, 30 October 2026). My calendar opens
@@ -8,10 +9,6 @@
  * (?view= and ?on= for My calendar, ?session= for the School calendar). An
  * address with a session and no tab opens the School calendar: its session
  * pills, shared with School set-up, add only the session.
- *
- * Answer (b), a menu row of its own for My calendar, would move
- * ./MyCalendar.tsx to a page of its own and add its address to the menu's
- * places (habits_suggest_links(), lib/habits/quick-links.ts MENU_PLACES).
  */
 
 import type { Metadata } from "next";

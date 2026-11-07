@@ -10,7 +10,7 @@ Every person gets a calendar of their own inside Rahat, not a link to Google Cal
 
 ## Where it is
 
-The side menu's row is **Calendar** (it was "School calendar"), with two tabs: **My calendar**, which opens first, and **School calendar**, the whole school's year as before (`app/[school]/calendar/`). This is the owner's question 3, built as answer (a) while the owner decides; answer (b), a row of its own, would move `MyCalendar.tsx` to its own page and add its address to the menu's places (`habits_suggest_links()` and `lib/habits/quick-links.ts`, `MENU_PLACES`), which is a database change.
+The side menu's row is **Calendar** (it was "School calendar"), with two tabs: **My calendar**, which opens first, and **School calendar**, the whole school's year as before (`app/[school]/calendar/`). The owner chose this over a row of its own (question 3, answer (a), 7 November 2026), which needs no database change.
 
 The address carries the tab (`?tab=school`), the view (`?view=month`, a week otherwise) and the day (`?on=2026-11-12`, today otherwise). A link that names a session (`?session=`) opens the School calendar, since its session pills, shared with School set-up, add only the session. Links that mean the whole school's calendar open its tab: the calendar news in "For your information" and a Section's "Coming up".
 
@@ -25,10 +25,20 @@ Everything comes from what Rahat already keeps; My calendar has no table of its 
 | A reminder | `rahat_reminders`, the person's own | At each time it goes off: its next time, and a repeating one's later times by `rahat_reminder_next()`'s rule (`lib/my-calendar/times.ts`). A repeating one's past times are not shown, because the database keeps only the next. A finished one-off shows as done |
 | A promise with a date | "Waiting for you" (`lib/waiting/promise-items.ts`) | Across the top of its date, until Done |
 | A task Rahat runs | `rahat_scheduled_tasks`, the person's own | At each run by `nextRun()` (`lib/agent/schedule.ts`): its days when the school is open, at its time or when the quiet hours end, from the day it was made. It shows when Rahat runs it, not whether a run happened |
-| A deadline | "Waiting for you": a notice sent to the person with a due date, and "Enter marks" for a test of theirs | Across the top of its date. This is the owner's question 5, built as answer (a); `DEADLINES_ON_CALENDAR` set to false is answer (b) |
+| A deadline | "Waiting for you": a notice sent to the person with a due date, and "Enter marks" for a test of theirs | Across the top of its date: the owner's question 5, answer (a), 7 November 2026 (`DEADLINES_ON_CALENDAR`) |
 
 The week runs Monday to Sunday: a row "All day", then the hours from 7 am to 6 pm, wider when something falls outside them. The month shows whole weeks, up to three items a day in one line and "2 more", which opens that week. Pressing an item opens a card over the calendar, never a new page: a reminder showing now has "In an hour" and Done, as in the bar; a promise has Done; a deadline its own button; a task and a reminder still to come lead to their lists in Your chats. Done redraws the page, so the calendar, the bell and the bar change together.
 
+## The owner's decisions (7 November 2026)
+
+The owner agreed every recommendation of the plan's five questions:
+
+1. **Who invites whom:** a member of staff invites colleagues freely, and families exactly as a notice reaches them, by the groups Rahat records (a Section, a Class, a teaching group, the whole school). An Olympiad batch is an extra-lessons teaching group whose children the admin ticks in. Parents invite nobody. Children have no sign-in, so inviting a child means inviting their parents.
+2. **The joining link:** the organiser pastes a Google Meet, Zoom or Teams link; Rahat names the service and shows "Join on Google Meet". Rahat making links itself can come later.
+3. **The menu:** one "Calendar" row with two tabs, above.
+4. **Answering:** nobody has to answer; an invited person can press "I can't come".
+5. **Deadlines:** on the calendar, above.
+
 ## Still to come
 
-The plan agreed with the owner (pull requests 2 to 7): meetings and online classes with their own table (2), adding a meeting or class by hand, once or weekly, with a joining link (3), the parent's calendar (4), a bar that says a meeting starts in ten minutes (5), Rahat's tools to read and add to it (6), and, if the owner's answer to question 1 is (a), the admin choosing the children of an extra-lessons group such as an Olympiad batch (7). Waiting on the owner: who may invite whom (question 1), whether a joining link is pasted or made by Rahat (question 2) and how an invited person answers (question 4); questions 3 and 5 are built as answer (a), above, and switch as it says.
+Pull requests 2 to 7: meetings and online classes with their own table (2, a database change), adding a meeting or class by hand, once or weekly, with a pasted joining link (3), the parent's calendar (4), a bar that says a meeting starts in ten minutes (5), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change).

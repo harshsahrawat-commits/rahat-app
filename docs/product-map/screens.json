@@ -14452,7 +14452,7 @@
      "label": "My calendar / School calendar (the tabs)",
      "to": "/[school]/calendar",
      "when": "Always",
-     "at": "app/[school]/calendar/page.tsx:52",
+     "at": "app/[school]/calendar/page.tsx:49",
      "toNote": "/[school]/calendar, or ?tab=school"
     },
     {
@@ -14487,7 +14487,7 @@
      "label": "Change it in School set-up",
      "to": "/[school]/admin/calendar",
      "when": "The admin, on the School calendar tab",
-     "at": "app/[school]/calendar/SchoolCalendar.tsx:74",
+     "at": "app/[school]/calendar/SchoolCalendar.tsx:75",
      "toNote": "/[school]/admin/calendar?session=<id>, the session shown"
     },
     {
@@ -14562,7 +14562,7 @@
      ],
      "result": "opens",
      "note": "Every staff kind sees My calendar, their own, and the whole school's calendar; row security answers only the person's own reminders and scheduled tasks, and lets the school's staff read all of the school calendar (migration 20261030140000). The admin also gets 'Change it in School set-up'",
-     "at": "app/[school]/calendar/page.tsx:70",
+     "at": "app/[school]/calendar/page.tsx:67",
      "text": "const actor = await staffForPage(school);"
     }
    ],
