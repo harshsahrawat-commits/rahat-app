@@ -61,6 +61,7 @@ function actions(over: Partial<SetupActions> = {}): SetupActions {
 function now(over: Partial<SetupNow> = {}): SetupNow {
   return {
     session: vi.fn(async () => ({ name: "2027-28", startsOn: "2027-04-01", endsOn: "2028-03-15" })),
+    sessionHasTerm: vi.fn(async () => false),
     currentSession: vi.fn(async () => uid(27)),
     term: vi.fn(async () => null),
     klass: vi.fn(async () => ({ name: "Class VIII", shortName: "VIII", level: 8 })),
@@ -156,6 +157,50 @@ describe("carrying out School set-up's cards", () => {
     expect(await held.undo({ after: {}, undoWith: { classId: uid(500) } }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     const signedOut = setupRuntimes(actions({ removeClass: vi.fn(async () => ({ ok: false as const, error: ADMIN_COPY.refusals.signIn })) }), now()).add_class!;
     expect(await signedOut.undo({ after: {}, undoWith: { classId: uid(500) } }, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.signIn });
+  });
+
+  it("leaves something added as it is when someone changed it since, so Undo never takes their change with it (#640)", async () => {
+    const TERM = { sessionId: uid(27), session: "2027-28", name: "Term II", startsOn: "2027-10-01", endsOn: "2028-03-31" };
+    const NEW_SECTION = { ...SECTION, unnamed: null, nameForUnnamed: null };
+    const cases = [
+      { kind: "add_session", proposal: SESSION, reader: "session", made: SESSION, since: { ...SESSION, name: "Session 2027-28" }, remove: "removeSession" },
+      { kind: "add_term", proposal: TERM, reader: "term", made: { name: "Term II", startsOn: "2027-10-01", endsOn: "2028-03-31" }, since: { name: "Second term", startsOn: "2027-10-01", endsOn: "2028-03-31" }, remove: "removeTerm" },
+      { kind: "add_class", proposal: CLASS, reader: "klass", made: { name: "Class XIII", shortName: "13", level: null }, since: { name: "Bridge Year", shortName: "BY", level: null }, remove: "removeClass" },
+      { kind: "add_section", proposal: NEW_SECTION, reader: "section", made: { name: "B", capacity: 35 }, since: { name: "B", capacity: 30 }, remove: "removeSection" },
+    ] as const;
+    for (const c of cases) {
+      const a = actions();
+      // Read back as the card made it once added, and as the colleague left it at Undo.
+      const n = now({ [c.reader]: vi.fn().mockResolvedValueOnce(c.made).mockResolvedValue(c.since) });
+      const run = setupRuntimes(a, n)[c.kind]!;
+      const done = await run.carryOut(c.proposal, CTX);
+      if (!done.ok) throw new Error(`${c.kind} not carried out`);
+      expect(done.undoWith, c.kind).toMatchObject({ made: c.made });
+      expect(await run.undo(done, CTX), c.kind).toEqual({ ok: true, outcome: "changed_since" });
+      expect(a[c.remove], c.kind).not.toHaveBeenCalled();
+      // Unchanged since: removed.
+      const same = setupRuntimes(a, now({ [c.reader]: vi.fn(async () => c.made) }))[c.kind]!;
+      expect(await same.undo(done, CTX), c.kind).toEqual({ ok: true, outcome: "undone" });
+      expect(a[c.remove], c.kind).toHaveBeenCalledWith("dev-school", uid(500));
+    }
+
+    // A term put on the new session since would go with it: left as it is.
+    const a = actions();
+    const n = now({ session: vi.fn(async () => SESSION) });
+    const done = await setupRuntimes(a, n).add_session!.carryOut(SESSION, CTX);
+    if (!done.ok) throw new Error("not carried out");
+    vi.mocked(n.sessionHasTerm).mockResolvedValue(true);
+    expect(await setupRuntimes(a, n).add_session!.undo(done, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(a.removeSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the card's own values when what it added can't be read back, and a card kept before that goes straight to the remove", async () => {
+    const a = actions();
+    const run = setupRuntimes(a, now({ klass: vi.fn(async () => Promise.reject(new Error("out of reach"))) })).add_class!;
+    const done = await run.carryOut(CLASS, CTX);
+    expect(done).toMatchObject({ ok: true, undoWith: { classId: uid(500), made: { name: "Class XIII", shortName: "13", level: null } } });
+    const older = setupRuntimes(a, now({ klass: vi.fn(async () => ({ name: "Bridge Year", shortName: "BY", level: null })) })).add_class!;
+    expect(await older.undo({ after: {}, undoWith: { classId: uid(500) } }, CTX)).toEqual({ ok: true, outcome: "undone" });
   });
 
   it("changes back what it changed, unless it was changed again since", async () => {

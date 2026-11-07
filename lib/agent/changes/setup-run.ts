@@ -4,9 +4,11 @@
  * action, under the admin's own sign-in in the school of the address, so the
  * database decides exactly as for the page.
  *
- * - Something added is undone by removing it, through the page's own remove;
- *   if something was put on it since (a Section on a new Class, a term in a
- *   new session), the remove is refused and it is left as it is.
+ * - Something added is undone by removing it, through the page's own remove,
+ *   only while it stands as the card made it: one renamed, given other dates
+ *   or seats since, or with something put on it since (a term in a new
+ *   session; a Section on a new Class, which the remove refuses), is left as
+ *   it is, so Undo never takes a colleague's change with it (#640).
  * - Something changed is undone by changing it back, unless it was changed
  *   again since; the current session by making the one before current, unless
  *   another was made current since; a Class moved by putting the order back,
@@ -65,6 +67,8 @@ export type SetupActions = {
 /** How things stand now, for Undo to see whether they changed since; null when gone. */
 export type SetupNow = {
   session(db: ServerSupabase, id: string): Promise<{ name: string; startsOn: string; endsOn: string } | null>;
+  /** Whether the session has a term; the page's remove would take its terms with it. */
+  sessionHasTerm(db: ServerSupabase, id: string): Promise<boolean>;
   currentSession(db: ServerSupabase, schoolId: string | null): Promise<string | null>;
   term(db: ServerSupabase, id: string): Promise<{ name: string; startsOn: string; endsOn: string } | null>;
   klass(db: ServerSupabase, id: string): Promise<{ name: string; shortName: string; level: number | null } | null>;
@@ -96,6 +100,9 @@ const REAL_NOW: SetupNow = {
   async session(db, id) {
     const r = readData(await db.from("academic_sessions").select("name, starts_on, ends_on").eq("id", id).maybeSingle());
     return r ? { name: r.name, startsOn: r.starts_on, endsOn: r.ends_on } : null;
+  },
+  async sessionHasTerm(db, id) {
+    return (readData(await db.from("session_terms").select("id").eq("session_id", id).limit(1)) ?? []).length > 0;
   },
   async currentSession(db, schoolId) {
     // The session row's school, when the card did not keep one.
@@ -148,6 +155,30 @@ export async function removeBack(remove: () => Promise<Result>) {
   return { ok: true as const, outcome: "changed_since" as const };
 }
 
+/**
+ * What a card added, as the database holds it once added, for Undo to compare
+ * with later. If it can't be read, the card's own values: the change is made
+ * either way, and the worst a difference can do is leave it where Undo would
+ * have removed it.
+ */
+export async function asMade<T>(read: () => Promise<T | null>, asked: T): Promise<T> {
+  try {
+    return (await read()) ?? asked;
+  } catch {
+    return asked;
+  }
+}
+
+/**
+ * Undo of something added: left as it is when it no longer stands as the card
+ * made it (renamed, other dates or seats, gone), otherwise the page's own
+ * remove. A card kept before Rahat kept what it made goes straight to the remove.
+ */
+async function removeIfAsMade(made: unknown, current: () => Promise<unknown>, remove: () => Promise<Result>) {
+  if (made !== undefined && !same(await current(), made)) return { ok: true as const, outcome: "changed_since" as const };
+  return removeBack(remove);
+}
+
 /** A card the page's action refused, in words. */
 const refusedBy = (r: Extract<Result, { ok: false }>) => ({ ok: false as const, reason: "refused", words: SETUP_WORDS.refused(r.error) });
 
@@ -185,12 +216,18 @@ export function setupRuntimes(actions: SetupActions = REAL, now: SetupNow = REAL
     add_session: runtime(
       SessionAdd,
       "That session's name or dates are not right.",
-      async (s, ctx) => ({ done: await actions.addSession(ctx.slug, s), before: null, after: (id) => ({ sessionId: id ?? null, ...s }) }),
+      async (s, ctx) => ({
+        done: await actions.addSession(ctx.slug, s),
+        before: null,
+        after: async (id) => ({ sessionId: id ?? null, ...s, made: id ? await asMade(() => now.session(ctx.db, id), s) : null }),
+      }),
       SETUP_SUMMARIES.addSession,
       async (c, ctx) => {
         const id = str(c.undoWith?.sessionId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        return removeBack(() => actions.removeSession(ctx.slug, id));
+        // A term put on it since would go with it: left as it is.
+        if (await now.sessionHasTerm(ctx.db, id)) return { ok: true, outcome: "changed_since" };
+        return removeIfAsMade(c.undoWith?.made, () => now.session(ctx.db, id), () => actions.removeSession(ctx.slug, id));
       },
     ),
 
@@ -243,12 +280,19 @@ export function setupRuntimes(actions: SetupActions = REAL, now: SetupNow = REAL
     add_term: runtime(
       TermAdd,
       "That term's name or dates are not right.",
-      async (t, ctx) => ({ done: await actions.addTerm(ctx.slug, t.sessionId, { name: t.name, startsOn: t.startsOn, endsOn: t.endsOn }), before: null, after: (id) => ({ termId: id ?? null, sessionId: t.sessionId }) }),
+      async (t, ctx) => {
+        const asked = { name: t.name, startsOn: t.startsOn, endsOn: t.endsOn };
+        return {
+          done: await actions.addTerm(ctx.slug, t.sessionId, asked),
+          before: null,
+          after: async (id) => ({ termId: id ?? null, sessionId: t.sessionId, made: id ? await asMade(() => now.term(ctx.db, id), asked) : null }),
+        };
+      },
       SETUP_SUMMARIES.addTerm,
       async (c, ctx) => {
         const id = str(c.undoWith?.termId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        return removeBack(() => actions.removeTerm(ctx.slug, id));
+        return removeIfAsMade(c.undoWith?.made, () => now.term(ctx.db, id), () => actions.removeTerm(ctx.slug, id));
       },
     ),
 
@@ -283,12 +327,16 @@ export function setupRuntimes(actions: SetupActions = REAL, now: SetupNow = REAL
     add_class: runtime(
       ClassAdd,
       "That Class's name, short name or year of school is not right.",
-      async (k, ctx) => ({ done: await actions.addClass(ctx.slug, { name: k.name, shortName: k.shortName, level: k.level, after: k.after }), before: null, after: (id) => ({ classId: id ?? null }) }),
+      async (k, ctx) => ({
+        done: await actions.addClass(ctx.slug, { name: k.name, shortName: k.shortName, level: k.level, after: k.after }),
+        before: null,
+        after: async (id) => ({ classId: id ?? null, made: id ? await asMade(() => now.klass(ctx.db, id), { name: k.name, shortName: k.shortName, level: k.level }) : null }),
+      }),
       SETUP_SUMMARIES.addClass,
       async (c, ctx) => {
         const id = str(c.undoWith?.classId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        return removeBack(() => actions.removeClass(ctx.slug, id));
+        return removeIfAsMade(c.undoWith?.made, () => now.klass(ctx.db, id), () => actions.removeClass(ctx.slug, id));
       },
     ),
 
@@ -342,13 +390,18 @@ export function setupRuntimes(actions: SetupActions = REAL, now: SetupNow = REAL
       async (s, ctx) => ({
         done: await actions.addSection(ctx.slug, s.sessionId, s.classId, { name: s.name, capacity: s.capacity, nameForUnnamed: s.nameForUnnamed }),
         before: s.unnamed ? { unnamed: s.unnamed } : null,
-        after: (id) => ({ sectionId: id ?? null, unnamed: s.unnamed, nameForUnnamed: s.nameForUnnamed }),
+        after: async (id) => ({
+          sectionId: id ?? null,
+          unnamed: s.unnamed,
+          nameForUnnamed: s.nameForUnnamed,
+          made: id ? await asMade(() => now.section(ctx.db, id), { name: s.name, capacity: s.capacity }) : null,
+        }),
       }),
       SETUP_SUMMARIES.addSection,
       async (c, ctx) => {
         const id = str(c.undoWith?.sectionId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        const removed = await removeBack(() => actions.removeSection(ctx.slug, id));
+        const removed = await removeIfAsMade(c.undoWith?.made, () => now.section(ctx.db, id), () => actions.removeSection(ctx.slug, id));
         if (!removed.ok || removed.outcome !== "undone") return removed;
         // The Class's one Section, named first, goes back to having no name, unless it was renamed since.
         const unnamed = c.undoWith?.unnamed as { id: string; capacity: number | null } | null | undefined;

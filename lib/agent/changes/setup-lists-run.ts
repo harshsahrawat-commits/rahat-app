@@ -5,10 +5,11 @@
  * the address, so the database decides exactly as for the page.
  *
  * - Classes, Sections or subjects added are taken away by the page's own
- *   remove. Undo first looks at them as they are now: one renamed since, or
- *   with something put on it since (a Section on a new Class; children, a
- *   Class teacher or an ability in a new Section; a Class taught a new
- *   subject), leaves them all as they are.
+ *   remove. Undo first looks at them as they are now: one renamed or given
+ *   other seats or a short name since, a subject stopped since, or one with
+ *   something put on it since (a Section on a new Class; children, a Class
+ *   teacher or an ability in a new Section; a Class taught a new subject),
+ *   leaves them all as they are (#640).
  * - A subject renamed, stopped or offered again is put back, unless it was
  *   changed since.
  * - How a Class is taught its subjects is put back, unless it changed since
@@ -70,7 +71,7 @@ export type SetupListNow = {
   classWord(db: ServerSupabase, schoolId: string): Promise<ClassWord>;
   /** Whether any of these Classes has a Section, in any session. */
   classesHeld(db: ServerSupabase, classIds: readonly string[]): Promise<boolean>;
-  sectionsOf(db: ServerSupabase, sessionId: string, classIds: readonly string[]): Promise<{ id: string; classId: string; name: string | null }[]>;
+  sectionsOf(db: ServerSupabase, sessionId: string, classIds: readonly string[]): Promise<{ id: string; classId: string; name: string | null; capacity: number | null }[]>;
   /** Whether a child, a Class teacher or an ability was put in any of these Sections. */
   sectionsHeld(db: ServerSupabase, sectionIds: readonly string[]): Promise<boolean>;
   subjects(db: ServerSupabase, schoolId: string): Promise<{ id: string; name: string; shortName: string | null; archived: boolean }[]>;
@@ -117,8 +118,8 @@ export const REAL_LIST_NOW: SetupListNow = {
   },
   async sectionsOf(db, sessionId, classIds) {
     if (classIds.length === 0) return [];
-    const rows = readData(await db.from("sections").select("id, class_level_id, name").eq("session_id", sessionId).in("class_level_id", [...classIds])) ?? [];
-    return rows.map((s) => ({ id: s.id, classId: s.class_level_id, name: s.name }));
+    const rows = readData(await db.from("sections").select("id, class_level_id, name, capacity").eq("session_id", sessionId).in("class_level_id", [...classIds])) ?? [];
+    return rows.map((s) => ({ id: s.id, classId: s.class_level_id, name: s.name, capacity: s.capacity }));
   },
   async sectionsHeld(db, sectionIds) {
     if (sectionIds.length === 0) return false;
@@ -171,7 +172,10 @@ const named = (s: { name: string; shortName: string | null } | null) => (s ? { n
 /** An undo the page's own action refused: "changed since" unless it was the sign-in or the database. */
 const undoRefused = (error: string) => (REAL_TROUBLE.includes(error) ? { ok: false as const, words: error } : { ok: true as const, outcome: "changed_since" as const });
 
-type Ref = { id: string; name: string };
+/** Something a card added, as it was once added; a card kept before #640 has only the id and name. */
+type Ref = { id: string; name: string; capacity?: number | null; shortName?: string | null; archived?: boolean };
+/** One value the card kept, unchanged since; a value the card did not keep is not compared. */
+const kept = <V>(was: V | undefined, nowIs: V) => was === undefined || was === nowIs;
 const refs = (v: unknown): Ref[] | null =>
   Array.isArray(v) && v.every((x) => x && typeof x === "object" && typeof (x as Ref).id === "string" && typeof (x as Ref).name === "string") ? (v as Ref[]) : null;
 
@@ -228,7 +232,11 @@ export function setupListRuntimes(actions: SetupListActions = REAL, now: SetupLi
           done: await actions.addSectionsToClasses(ctx.slug, s.sessionId, classIds, s.names),
           before: null,
           // The page adds them only to Classes with no Sections in the session, so every one there now is the card's.
-          after: async () => ({ sessionId: s.sessionId, classIds, sections: (await now.sectionsOf(ctx.db, s.sessionId, classIds)).map((x) => ({ id: x.id, name: x.name ?? "" })) }),
+          after: async () => ({
+            sessionId: s.sessionId,
+            classIds,
+            sections: (await now.sectionsOf(ctx.db, s.sessionId, classIds)).map((x) => ({ id: x.id, name: x.name ?? "", capacity: x.capacity })),
+          }),
         };
       },
       SETUP_LIST_SUMMARIES.addSections,
@@ -238,9 +246,9 @@ export function setupListRuntimes(actions: SetupListActions = REAL, now: SetupLi
         const classIds = c.undoWith?.classIds;
         if (!made || made.length === 0 || !sessionId || !Array.isArray(classIds)) return { ok: false, words: SETUP_WORDS.lost };
         const ids = made.map((m) => m.id);
-        // Each still there, by the name the card gave it, with nothing put in it since.
+        // Each still there, by the name and seats the card gave it, with nothing put in it since.
         const there = await now.sectionsOf(ctx.db, sessionId, classIds as string[]);
-        if (!made.every((m) => there.some((x) => x.id === m.id && (x.name ?? "") === m.name))) return { ok: true, outcome: "changed_since" };
+        if (!made.every((m) => there.some((x) => x.id === m.id && (x.name ?? "") === m.name && kept(m.capacity, x.capacity)))) return { ok: true, outcome: "changed_since" };
         if (await now.sectionsHeld(ctx.db, ids)) return { ok: true, outcome: "changed_since" };
         return removeAll(ids, (id) => actions.removeSection(ctx.slug, id));
       },
@@ -257,7 +265,7 @@ export function setupListRuntimes(actions: SetupListActions = REAL, now: SetupLi
           before: null,
           after: async () => {
             const all = await now.subjects(ctx.db, s.schoolId);
-            return { subjects: all.filter((x) => added.some((n) => sameName(n, x.name))).map((x) => ({ id: x.id, name: x.name })) };
+            return { subjects: all.filter((x) => added.some((n) => sameName(n, x.name))).map((x) => ({ id: x.id, name: x.name, shortName: x.shortName, archived: x.archived })) };
           },
         };
       },
@@ -265,6 +273,13 @@ export function setupListRuntimes(actions: SetupListActions = REAL, now: SetupLi
       async (c, ctx) => {
         const added = refs(c.undoWith?.subjects);
         if (!added || added.length === 0) return { ok: false, words: SETUP_WORDS.lost };
+        // Renamed, given a short name or stopped since: left as they are.
+        const there = await Promise.all(added.map((a) => now.subject(ctx.db, a.id)));
+        const asAdded = added.every((a, i) => {
+          const x = there[i];
+          return !!x && x.name === a.name && kept(a.shortName, x.shortName) && kept(a.archived, x.archived);
+        });
+        if (!asAdded) return { ok: true, outcome: "changed_since" };
         // Taught in a Class since: left as they are.
         if (await now.subjectsTaught(ctx.db, added.map((a) => a.id))) return { ok: true, outcome: "changed_since" };
         return removeAll(added.map((a) => a.id), (id) => actions.removeSubject(ctx.slug, id));
