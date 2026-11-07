@@ -90,6 +90,9 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   // ── The diary ────────────────────────────────────────────────────────────
   add_to_diary: () => "Preparing an entry for your diary…",
 
+  // ── Reminders ────────────────────────────────────────────────────────────
+  set_reminder: () => "Preparing your reminder…",
+
   // ── The register ─────────────────────────────────────────────────────────
   section_attendance: (i, t) => {
     const section = value(i, "section");

@@ -38,6 +38,8 @@ import { CARD_WORDS, furtherAlong, preparedAway, undoOpen, undoUntil, type Shown
 import { changeSpec, draftFrom, editedVersion, fieldsOf, TICKED } from "@/lib/agent/changes";
 import { SCHEDULE_TOOL } from "@/lib/agent/changes/scheduled";
 import { scheduledHref, SCHEDULED_WORDS } from "@/lib/agent/scheduled-view";
+import { SET_REMINDER_TOOL } from "@/lib/agent/changes/reminders";
+import { remindersHref, REMINDER_WORDS } from "@/lib/reminders/view";
 import { useRefreshPage } from "./use-refresh-page";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
@@ -285,6 +287,11 @@ export function CardView({ card: given }: { card: ShownCard }) {
             {card.tool === SCHEDULE_TOOL && card.change.undo === null && typeof at?.body.school === "string" ? (
               <a href={scheduledHref(at.body.school)} className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
                 {SCHEDULED_WORDS.see}
+              </a>
+            ) : null}
+            {card.tool === SET_REMINDER_TOOL && card.change.undo === null && typeof at?.body.school === "string" ? (
+              <a href={remindersHref(at.body.school)} className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+                {REMINDER_WORDS.see}
               </a>
             ) : null}
           </div>

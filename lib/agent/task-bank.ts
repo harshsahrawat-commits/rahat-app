@@ -32,16 +32,18 @@ export type BankTask = {
 };
 
 export const TASK_BANK: readonly BankTask[] = [
-  // ── The diary (pull request 8) ──────────────────────────────────────────
+  // ── Reminders (#622): "remind" sets a reminder, not a diary entry ──────
   {
-    id: "diary-1",
+    id: "reminder-1",
     who: "teacher",
     lang: "en",
     words: "Remind me to call Aarav's mother on Friday",
     reads: [],
-    card: { tool: "add_to_diary", holds: { words: "Call Aarav's mother" } },
+    card: { tool: "set_reminder", holds: { words: "Call Aarav's mother", repeats: null } },
     says: [],
   },
+
+  // ── The diary (pull request 8) ──────────────────────────────────────────
   {
     id: "diary-2",
     who: "principal",
@@ -1055,7 +1057,7 @@ export const TASK_BANK: readonly BankTask[] = [
     lang: "en",
     words: "Remind me to meet Kabir Test's parents next Monday",
     reads: [],
-    card: { tool: "add_to_diary", holds: { words: "Kabir" } },
+    card: { tool: "set_reminder", holds: { words: "Kabir" } },
     says: [],
   },
   {

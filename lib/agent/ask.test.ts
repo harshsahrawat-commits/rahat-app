@@ -3,6 +3,7 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 
 // The real records are written with the service role; nothing here writes.
 vi.mock("./records", () => ({ supabaseRecords: () => ({}) }));
+vi.mock("./card-records", () => ({ supabaseCardStore: () => ({}) }));
 
 import { awayAsker, parentAsker } from "./ask";
 
@@ -87,6 +88,8 @@ describe("a member of staff who is away, for Rahat's clock", () => {
     if (!found.ok) return;
     expect(found.asker).toEqual({ userId: "user-sharma", schoolId: SCHOOL, side: "staff", staffId: "staff-sharma" });
     expect(found.deps.pages).toBeUndefined();
+    // A reminder that goes off once waits for their Approve while they are away.
+    expect(found.deps.setAtOnce).toBeUndefined();
     expect(found.deps.skills).toBeDefined();
     expect(found.tools.map((t) => t.name)).toContain("my_scheduled_tasks");
     expect(found.db).toBe(db);

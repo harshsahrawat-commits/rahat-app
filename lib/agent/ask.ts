@@ -13,7 +13,9 @@
  * (tools/index.ts), each run under the same sign-in, for today in India. A
  * question short enough to name a page is matched against the pages the
  * person's own side menu leads to (pages.ts, app/[school]/menu-reach.ts),
- * read only when such a question comes. The
+ * read only when such a question comes. A card the person's own words
+ * already decided (a reminder that goes off once) is approved for them at
+ * once, under the same sign-in, through card-decide.ts. The
  * person's skills are read under the same sign-in (skills-read.ts), so a
  * skill they name is handed to the run (socket.ts). OpenAI's backup stands
  * by when its key is set and the hand switch leaves it on (backup.ts), for
@@ -44,6 +46,9 @@ import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
 import { barBackup } from "./backup";
+import { decideCard } from "./card-decide";
+import { supabaseCardStore } from "./card-records";
+import { changeRuntime } from "./changes/carry-out";
 import { claudeHealth } from "./claude-health";
 import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
@@ -73,7 +78,7 @@ export async function staffAsker(slug: string): Promise<StaffAsking | { ok: fals
     data: { user },
   } = await actor.supabase.auth.getUser();
   if (!user) return { ok: false, refusal: "sign_in" };
-  return staffAsking(actor, user.id, { pages: true });
+  return staffAsking(actor, user.id, { present: true });
 }
 
 /**
@@ -89,10 +94,15 @@ export async function awayAsker(
 ): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
   const found = await staffActorAt(db, who.userId, { id: who.schoolId });
   if (!found.ok) return found;
-  return staffAsking(found.actor, who.userId, { pages: false });
+  return staffAsking(found.actor, who.userId, { present: false });
 }
 
-function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): StaffAsking {
+/**
+ * `present`: the person is asking themselves, so a question may name a page,
+ * and a change their own words already decided (a reminder that goes off
+ * once) is carried out at once (socket.ts). Neither while they are away.
+ */
+function staffAsking(actor: StaffActor, userId: string, o: { present: boolean }): StaffAsking {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
   const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId);
   const pages: SocketDeps["pages"] = async (question) => {
@@ -104,6 +114,13 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
     ]);
     return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionId) => opensPage(actor, screen, sectionId) });
   };
+  const setAtOnce: SocketDeps["setAtOnce"] = async (cardId) => {
+    const answer = await decideCard(
+      { db: actor.supabase, schoolId: actor.schoolId, slug: actor.slug, store: supabaseCardStore(), runtime: changeRuntime },
+      { cardId, decision: "approve", final: null },
+    );
+    return answer.ok ? { card: answer.card, words: answer.words } : null;
+  };
   return {
     ok: true,
     asker,
@@ -114,7 +131,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { pages: boolean }): 
       // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
       backup: barBackup(process.env),
       health: CLAUDE_HEALTH,
-      ...(o.pages ? { pages } : {}),
+      ...(o.present ? { pages, setAtOnce } : {}),
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
         version: (versionId) => readSkillVersion(actor.supabase, actor.schoolId, versionId),

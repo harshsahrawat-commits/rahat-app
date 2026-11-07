@@ -1,10 +1,12 @@
 /**
  * Adding to the person's own diary at the school (My memory; docs/memory.md):
- * "Remind me to call Aarav's mother on Friday" becomes a card, "Add to your
+ * "Note that I promised to call Aarav's mother on Friday" becomes a card, "Add to your
  * diary: Call Aarav's mother. A promise, due Friday, 6 November 2026", and
  * once approved an entry like one written on My memory. A promise with a
  * date then shows in "Waiting for you" from two days before it is due, as
- * every promise does (lib/waiting/promise-items.ts).
+ * every promise does (lib/waiting/promise-items.ts). "Remind me" sets a
+ * reminder instead, which goes off at a time (./reminders.ts; the owner,
+ * 6 November 2026, answering #622).
  *
  * The first change Rahat can make (the Rahat bar, pull request 8), because
  * its way back is clean: Undo deletes the entry, as Delete on My memory does,
