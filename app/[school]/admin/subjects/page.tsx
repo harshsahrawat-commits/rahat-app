@@ -141,7 +141,7 @@ export default async function SubjectsPage({
       </h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
 
-      <div className="mt-10 xl:grid xl:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] xl:gap-12 2xl:gap-16">
+      <div className="mt-10 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] @min-[44rem]:gap-12 @min-[64rem]:gap-16">
         <SubjectsManager
           school={found.slug}
           terms={terms}

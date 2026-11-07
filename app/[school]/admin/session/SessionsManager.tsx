@@ -183,7 +183,7 @@ function SessionCard({
   return (
     <article
       aria-labelledby={headingId}
-      className="rounded-md border border-border bg-surface p-5 sm:p-6 xl:grid xl:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)] xl:gap-12"
+      className="rounded-md border border-border bg-surface p-5 sm:p-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)] @min-[44rem]:gap-12"
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -294,7 +294,7 @@ function TermsBlock({ school, session, copy }: { school: string; session: Sessio
   const range = rangeInWords(session.startsOn, session.endsOn);
 
   return (
-    <section aria-labelledby={headingId} className="mt-6 min-w-0 border-t border-border pt-5 xl:mt-0 xl:border-t-0 xl:pt-0">
+    <section aria-labelledby={headingId} className="mt-6 min-w-0 border-t border-border pt-5 @min-[44rem]:mt-0 @min-[44rem]:border-t-0 @min-[44rem]:pt-0">
       <h4
         id={headingId}
         ref={heading}

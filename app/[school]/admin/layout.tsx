@@ -66,7 +66,9 @@ export default async function AdminLayout({
       {/* One column while a page needs the whole screen and its list is set aside (components/app/wide-page.ts). */}
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 2xl:grid-cols-[280px_minmax(0,1fr)] 2xl:gap-20 lg:[html[data-wide-page]_&]:grid-cols-1">
         <AdminRail school={found.slug} areas={areas} />
-        <div className="mt-8 lg:mt-0 min-w-0 [html[data-wide-page]_&]:mt-0">{children}</div>
+        {/* A container: a page splits into columns by the room it has, not by the
+            window's width, so it stays readable with the Rahat panel open (#649). */}
+        <div className="@container mt-8 lg:mt-0 min-w-0 [html[data-wide-page]_&]:mt-0">{children}</div>
       </div>
     </div>
   );

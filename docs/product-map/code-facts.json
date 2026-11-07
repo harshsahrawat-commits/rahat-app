@@ -11067,7 +11067,7 @@
      "kind": "link",
      "written": "/${school}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:58",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:61",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -11077,7 +11077,7 @@
      "kind": "link",
      "written": "/${school}/admin/classes",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:83",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:86",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -11087,7 +11087,7 @@
      "kind": "link",
      "written": "/${school}/admin/subjects/${c.id}?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/subjects/*",
-     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:104",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:107",
      "from": "screen",
      "targets": [
       "/[school]/admin/subjects/[classId]"
