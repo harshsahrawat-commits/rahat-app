@@ -61,6 +61,14 @@ describe("draft_notice", () => {
     expect(reads.reach).toHaveBeenCalledWith(ctx, "section", [SEC_3A]);
   });
 
+  // #616: "Please attend to the forms for Friday's trip. Thank you." was all a draft said on 5 November 2026.
+  it("asks for a whole notice parents can act on, with a day named written as its date, and no fact of its own", () => {
+    const { description } = noticeTool("draft_notice");
+    expect(description).toMatch(/a whole notice parents can act on, saying what it is about, when it is, and what they must do and by when/);
+    expect(description).toMatch(/a day they named written as its date/);
+    expect(description).toMatch(/Add no fact they did not give/);
+  });
+
   it("names several Classes in the school's order, and all staff with no targets", async () => {
     const reads = noticeReads({ audiences: vi.fn(async () => [...ROWS, { audience: "staff", target_id: null, label: "All staff", sort_order: 0 }]) });
     const classes = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "staff_classes", to: ["class 7", "Class 6"] }, undefined);
