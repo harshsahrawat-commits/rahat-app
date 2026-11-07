@@ -84,7 +84,7 @@ describe("readHabitsPage", () => {
       habits: [
         { key: "h2", words: "Most days around 8 am, you open 8-B register" },
         { key: "h3", words: "Most Thursdays around 9 am, you opened a page you can no longer open" },
-        { key: "h1", words: "Most Tuesdays around 3 pm, you open School calendar" },
+        { key: "h1", words: "Most Tuesdays around 3 pm, you open Calendar" },
       ],
     });
 

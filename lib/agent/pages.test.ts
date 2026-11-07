@@ -47,7 +47,8 @@ describe("going to a page with no model", () => {
     expect(await match("school setup", ADMIN)).toMatchObject({ screen: "/admin" });
     expect(await match("Home", NONE)).toEqual({ screen: "/", href: "/dev-school", title: "Home" });
     expect(await match("open my class", TEACHER)).toEqual({ screen: "/your-class", href: "/dev-school/your-class", title: "Your Class" });
-    expect(await match("the calendar", NONE)).toMatchObject({ screen: "/calendar", title: "School calendar" });
+    expect(await match("the calendar", NONE)).toMatchObject({ screen: "/calendar", title: "Calendar" });
+    expect(await match("open my calendar", NONE)).toMatchObject({ screen: "/calendar", title: "Calendar" });
     expect(await match("open marks", TEACHER)).toMatchObject({ screen: "/marks", title: "Marks" });
   });
 

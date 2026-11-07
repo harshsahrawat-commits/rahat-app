@@ -19692,13 +19692,59 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/chats?view=scheduled",
+     "pattern": "/*/chats",
+     "at": "app/[school]/calendar/EntryButton.tsx:69",
+     "from": "screen",
+     "targets": [
+      "/[school]/chats",
+      "/parent/chats"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/calendar?tab=school",
+     "pattern": "/*/calendar",
+     "at": "app/[school]/calendar/EntryButton.tsx:93",
+     "from": "screen",
+     "targets": [
+      "/[school]/calendar",
+      "/parent/calendar"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "e.href",
+     "at": "app/[school]/calendar/EntryButton.tsx:81",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admin/calendar${shown ?",
      "pattern": "/*/admin/calendar${shown ",
-     "at": "app/[school]/calendar/page.tsx:80",
+     "at": "app/[school]/calendar/SchoolCalendar.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "t.href",
+     "at": "app/[school]/calendar/page.tsx:52",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:84",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:107",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -20001,18 +20047,6 @@
     },
     {
      "kind": "link",
-     "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
-     "from": "layout"
-    },
-    {
-     "kind": "link",
-     "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
-     "from": "layout"
-    },
-    {
-     "kind": "link",
      "computed": "link.href",
      "at": "components/app/rahat-chat.tsx:197",
      "from": "layout"
@@ -20026,18 +20060,93 @@
    ],
    "gates": [
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/calendar/SchoolCalendar.tsx:50",
+     "from": "screen"
+    },
+    {
      "gate": "notFound",
-     "at": "app/[school]/calendar/page.tsx:53",
+     "at": "app/[school]/calendar/page.tsx:71",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/calendar/page.tsx:52",
+     "at": "app/[school]/calendar/page.tsx:70",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/guesses.ts:50",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/notices/received.ts:23",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/calendar/page.tsx:55",
+     "at": "app/[school]/notices/received.ts:80",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/reminders.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/waiting.ts:115",
+     "from": "screen"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:120",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:122",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:123",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/workspace/request-reads.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/workspace/request-reads.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/issuer-cards.ts:23",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/issuer-cards.ts:42",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -20048,11 +20157,6 @@
     {
      "gate": "roleSatisfies",
      "at": "app/[school]/classes/read.ts:30",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
@@ -20092,67 +20196,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/received.ts:23",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/notices/received.ts:80",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
      "at": "app/[school]/quick-links.ts:136",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
      "at": "app/[school]/quick-links.ts:209",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/reminders.ts:25",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:115",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:120",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:122",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:123",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:27",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/workspace/request-reads.ts:48",
      "from": "layout"
     },
     {
@@ -20164,37 +20213,22 @@
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
      "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
-     "from": "layout"
     }
    ],
    "actions": [
     {
-     "action": "cleared-items.clearItem",
-     "at": "components/app/ClearButton.tsx:11",
-     "from": "layout"
-    },
-    {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
-     "from": "layout"
+     "from": "screen"
     },
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
     },
     {
@@ -20215,6 +20249,11 @@
    ],
    "api": [
     {
+     "route": "/api/rahat/reminders/act",
+     "at": "components/app/reminder-press.ts:13",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/due",
      "at": "components/app/DueRunner.tsx:28",
      "from": "layout"
@@ -20227,11 +20266,6 @@
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
-     "from": "layout"
-    },
-    {
-     "route": "/api/rahat/reminders/act",
-     "at": "components/app/reminder-press.ts:13",
      "from": "layout"
     }
    ]
@@ -24830,7 +24864,7 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/calendar",
+     "written": "/${school}/calendar?tab=school",
      "pattern": "/*/calendar",
      "at": "app/[school]/classes/sections/[sectionId]/coming-up/page.tsx:98",
      "from": "screen",

@@ -185,13 +185,13 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/const place = found === "marks" && !usesMarks && classes \? "classes" : found;/);
   });
 
-  it("gives everyone the School calendar, after Notices", () => {
+  it("gives everyone the Calendar, after Notices", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/\) : null\}\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/calendar`\}/);
     expect(menu.indexOf("/calendar`")).toBeGreaterThan(menu.indexOf("/notices`"));
   });
 
-  it("gives everyone the Workspace, after the School calendar and before Admissions", () => {
+  it("gives everyone the Workspace, after the Calendar and before Admissions", () => {
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/workspace`\}/);
     expect(menu.indexOf("/workspace`")).toBeGreaterThan(menu.indexOf("/calendar`"));
     expect(menu.indexOf("/workspace`")).toBeLessThan(menu.indexOf("/admissions`"));

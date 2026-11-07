@@ -142,7 +142,7 @@ const SHORT = {
   "/[school]/remarks/sections/[sectionId]": "Your Class's remarks",
   "/[school]/remarks/children/[studentId]": "A child's remark",
   "/[school]/admin/calendar": "Calendar",
-  "/[school]/calendar": "School calendar",
+  "/[school]/calendar": "Calendar",
   "/[school]/workspace": "Workspace",
   "/[school]/workspace/[documentId]": "A document",
   "/parent/calendar": "School calendar (parent)",
