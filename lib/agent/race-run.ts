@@ -109,6 +109,7 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
   const deps = contestantDeps(seat, contestant, counts, watched(seat.deps.records, seen));
   const cards: RaceAnswer["cards"] = [];
   let text = "";
+  let notice: string | null = null;
   let outcome: RaceAnswer["outcome"] = "failed";
   let firstWordsMs: number | null = null;
   const timeline: TimelineEntry[] = [];
@@ -133,6 +134,7 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
       outcome = "refused";
     } else if (e.type === "end") {
       outcome = e.outcome;
+      notice = e.notice;
     }
   }
   return {
@@ -142,6 +144,7 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
     tools: seen.tools,
     cards,
     text,
+    notice,
     models: seen.models,
     firstWordsMs,
     totalMs: now() - started,
