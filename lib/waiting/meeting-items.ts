@@ -13,8 +13,10 @@
  * The person's own meetings make none: they did it themselves. Each item
  * stays 30 days from when it happened, or until cleared, and opens My
  * calendar on the meeting's day. A meeting already over when the news came
- * makes none. The parent's side comes with the parent's calendar (pull
- * request 4).
+ * makes none. The parent's side (pull request 4) says the same of a child
+ * of theirs: "Mrs Sharma invited Aarav Sharma: Olympiad Maths class, every
+ * Saturday at 4 pm", one item however many of the family's children it
+ * invites, opening the parent's calendar.
  *
  * Pure: no Supabase, no React.
  */
@@ -23,10 +25,13 @@ import { clockWords } from "@/lib/agent/schedule";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { dayCancelled, lastDay, meetingDays, weekdaysWords, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { dayWithWeekday } from "@/lib/school/dates";
+import type { FamilyMeeting } from "@/lib/my-calendar/family";
+import { joinNames } from "@/lib/notices/parent-items";
 import { INFO_DAYS, type InfoItem } from "./information";
 
 export const MEETING_ITEM_COPY = {
   invited: (who: string, title: string, when: string) => `${who} invited you: ${title}, ${when}`,
+  invitedChild: (who: string, children: string, title: string, when: string) => `${who} invited ${children}: ${title}, ${when}`,
   changed: (who: string, title: string, when: string) => `${who} changed ${title}: now ${when}`,
   cancelled: (who: string, title: string) => `${who} cancelled ${title}`,
   dayOff: (title: string, day: string) => `${title} on ${day} is cancelled`,
@@ -34,6 +39,7 @@ export const MEETING_ITEM_COPY = {
   once: (day: string, clock: string) => `${day}, ${clock}`,
   detail: "Your calendar",
   action: "See it on your calendar",
+  forChildren: (names: string) => `For ${names}`,
 } as const;
 
 /** A change counts as news only when it came after the invitation, not in the same moment as it. */
@@ -74,6 +80,49 @@ export function meetingInfoItems(slug: string, meetings: readonly MeetingSeries[
       items.push({
         ...base,
         href: `/${slug}/calendar?on=${off.on}`,
+        key: `meeting-day-off:${m.id}:${off.on}`,
+        what: MEETING_ITEM_COPY.dayOff(m.title, dayWithWeekday(off.on) ?? off.on),
+        arrivedAt: off.at,
+      });
+    }
+  }
+  return items;
+}
+
+/**
+ * The news of the meetings and classes that invite a child of the family, as
+ * the parent's items: the same four as a member of staff's, one item however
+ * many of the children a meeting invites, each opening the parent's calendar
+ * on the meeting's day. An invitation counts from when it first reached one
+ * of the children.
+ */
+export function familyMeetingInfoItems(meetings: readonly FamilyMeeting[], today: string): (InfoItem & { studentId: string; studentIds: string[]; schoolId: string })[] {
+  const items: (InfoItem & { studentId: string; studentIds: string[]; schoolId: string })[] = [];
+  for (const m of meetings) {
+    if (m.children.length === 0 || lastDay(m) < today) continue;
+    const names = joinNames(m.children.map((c) => c.name));
+    const base = {
+      detail: MEETING_ITEM_COPY.forChildren(names),
+      href: `/parent/calendar?on=${dayToOpen(m, today)}`,
+      action: MEETING_ITEM_COPY.action,
+      studentId: m.children[0]!.studentId,
+      studentIds: m.children.map((c) => c.studentId),
+      schoolId: m.schoolId,
+    };
+    if (recent(m.invitedAt, today)) {
+      items.push({ ...base, key: `meeting-invite:${m.id}`, what: MEETING_ITEM_COPY.invitedChild(m.organiserName, names, m.title, heldWords(m)), arrivedAt: m.invitedAt });
+    }
+    if (m.changedAt && Date.parse(m.changedAt) - Date.parse(m.invitedAt) > CHANGE_AFTER_MS && recent(m.changedAt, today) && m.cancelledAt === null) {
+      items.push({ ...base, key: `meeting-changed:${m.id}:${m.changedAt}`, what: MEETING_ITEM_COPY.changed(m.organiserName, m.title, heldWords(m)), arrivedAt: m.changedAt });
+    }
+    if (m.cancelledAt && recent(m.cancelledAt, today)) {
+      items.push({ ...base, href: "/parent/calendar", key: `meeting-cancelled:${m.id}`, what: MEETING_ITEM_COPY.cancelled(m.organiserName, m.title), arrivedAt: m.cancelledAt });
+    }
+    for (const off of m.daysOff) {
+      if (off.on < today || !recent(off.at, today) || Date.parse(off.at) < Date.parse(m.invitedAt)) continue;
+      items.push({
+        ...base,
+        href: `/parent/calendar?on=${off.on}`,
         key: `meeting-day-off:${m.id}:${off.on}`,
         what: MEETING_ITEM_COPY.dayOff(m.title, dayWithWeekday(off.on) ?? off.on),
         arrivedAt: off.at,

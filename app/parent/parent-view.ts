@@ -403,6 +403,8 @@ export const GUIDE_PATH = "/parent/guide";
 
 /** The family's School calendar (the school calendar flow, step 5). */
 export const CALENDAR_PATH = "/parent/calendar";
+/** The Calendar page's School calendar tab: the whole year of the children's Classes. */
+export const SCHOOL_CALENDAR_PATH = "/parent/calendar?tab=school";
 
 /** The family's notices from the last year (#448). */
 export const NOTICES_PATH = "/parent/notices";

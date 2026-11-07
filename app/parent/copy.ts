@@ -112,8 +112,10 @@ export const PARENT_COPY = {
     withdrawn: "Withdrawn",
   },
   calendar: {
-    menu: "School calendar",
-    heading: "School calendar",
+    /** One row and one page, with two tabs (the My calendar plan, question 3, answer (a)). */
+    menu: "Calendar",
+    heading: "Calendar",
+    tabs: { label: "Which calendar", mine: "My calendar", school: "School calendar" },
     intro: "The holidays, exams, PTMs and events of your children's Classes, as the school has set them.",
     week: "Monday to Friday are school days, Sunday is not.",
     /** Before the Saturdays the school opens: "Saturdays: second and fourth Saturdays off" (lib/calendar/words.ts). */

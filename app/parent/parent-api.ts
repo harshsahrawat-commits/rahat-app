@@ -1,5 +1,7 @@
 import type { DiaryRow } from "@/components/memory/my-memory";
 import type { FamilyCalendar } from "@/lib/calendar/parent";
+import type { ShownRange } from "@/lib/my-calendar/build";
+import type { FamilyDay } from "@/lib/my-calendar/family";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
@@ -182,6 +184,23 @@ export function fetchCalendar(): Promise<Loaded<FamilyCalendar>> {
     children: (b.children ?? []) as FamilyCalendar["children"],
     days: (b.days ?? []) as FamilyCalendar["days"],
   }));
+}
+
+/** The family's own calendar: a week or month of their children's school days, deadlines and meetings (GET /api/parent/my-calendar). */
+export type FamilyMyCalendar = { today: string; range: ShownRange; days: FamilyDay[] };
+
+export function fetchMyCalendar(view: string, on: string): Promise<Loaded<FamilyMyCalendar>> {
+  const query = new URLSearchParams({ view, on }).toString();
+  return request(`/api/parent/my-calendar?${query}`, (b) => ({
+    today: String(b.today ?? ""),
+    range: b.range as ShownRange,
+    days: (b.days ?? []) as FamilyDay[],
+  }));
+}
+
+/** "I can't come" for one child on one day of a meeting or class, or taking it back. */
+export function answerMeeting(meetingId: string, studentId: string, on: string, cantCome: boolean): Promise<Loaded<null>> {
+  return request(`/api/parent/meetings/${encodeURIComponent(meetingId)}/answer`, () => null, post({ studentId, on, cantCome }));
 }
 
 /** The parent's yes, for one child. */
