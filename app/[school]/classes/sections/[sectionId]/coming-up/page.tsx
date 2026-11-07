@@ -95,7 +95,7 @@ export default async function SectionComingUpPage({ params }: { params: Promise<
         <p className="mt-6 text-[18px] leading-[1.55] text-text">{COPY.comingUpNone}</p>
       )}
       <p className="mt-4 text-[16px]">
-        <a href={`/${school}/calendar`} className="text-primary underline underline-offset-4">
+        <a href={`/${school}/calendar?tab=school`} className="text-primary underline underline-offset-4">
           {COPY.wholeCalendar}
         </a>
       </p>

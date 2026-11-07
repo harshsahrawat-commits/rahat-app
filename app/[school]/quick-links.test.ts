@@ -94,7 +94,7 @@ describe("readQuickLinks", () => {
       "students.select": { data: [], error: null },
     });
     const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
-    expect(links.map((l) => l.title)).toEqual(["School calendar"]);
+    expect(links.map((l) => l.title)).toEqual(["Calendar"]);
   });
 
   it("names a notice that reached the person as its page does, for someone who writes none", async () => {
@@ -193,7 +193,7 @@ describe("readQuickLinks", () => {
     const { client } = db({
       "habit_arrangement.select": { data: [{ id: id(1), kind: "pin", key: "x", value: { screen: "/calendar" }, started_at: at(1) }], error: null },
     });
-    expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).map((l) => l.title)).toEqual(["School calendar"]);
+    expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).map((l) => l.title)).toEqual(["Calendar"]);
     expect(mockStaffForPage).not.toHaveBeenCalled();
     expect(mocks.codesForSection).not.toHaveBeenCalled();
   });

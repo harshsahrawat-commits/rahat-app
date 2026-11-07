@@ -6,7 +6,7 @@
  * sides share (components/app/MenuFrame.tsx). Beside the Rahat name, the bell
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
- * places: Home, Students, the School calendar, and, for those who use them,
+ * places: Home, Students, the Calendar, and, for those who use them,
  * Your Class, Classes, Marks, Remarks, Notices, Admissions and School
  * set-up. At the
  * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
@@ -155,7 +155,7 @@ export default function SideMenu({
               <MenuLink href={`/${school}/notices`} icon={Megaphone} move="call" label={MENU_COPY.notices} current={place === "notices"} />
             </li>
           ) : null}
-          {/* Everyone's: the whole school's calendar (the owner, 30 October 2026). */}
+          {/* Everyone's: the Calendar, with My calendar and the whole school's as tabs (the owner, 30 October and 6 November 2026). */}
           <li>
             <MenuLink href={`/${school}/calendar`} icon={CalendarDays} move="page" label={MENU_COPY.calendar} current={place === "calendar"} />
           </li>

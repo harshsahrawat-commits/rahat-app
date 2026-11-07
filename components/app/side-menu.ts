@@ -21,7 +21,8 @@ export const MENU_COPY = {
   marks: "Marks",
   remarks: "Remarks",
   notices: "Notices",
-  calendar: "School calendar",
+  /** Two tabs: My calendar and the School calendar (app/[school]/calendar/page.tsx). */
+  calendar: "Calendar",
   workspace: "Workspace",
   admissions: "Admissions",
   setUp: "School set-up",

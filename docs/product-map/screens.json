@@ -14384,20 +14384,50 @@
   },
   {
    "route": "/[school]/calendar",
-   "name": "School calendar",
+   "name": "Calendar",
    "area": "Staff",
-   "purpose": "The school's year for every member of staff: the holidays and breaks, working days, exam weeks, PTMs and events the admin set in School set-up, what is coming in the next 30 days, and how many school days each Class has. Read-only.",
+   "purpose": "Every member of staff's Calendar, one row in the side menu with two tabs (the My calendar plan, question 3, built as answer (a)). My calendar, which opens first, is the person's own week or month from what Rahat already keeps: the school's closed days, the School calendar's exam weeks, PTMs and events, their reminders at each time, their promises with a date, the tasks Rahat runs for them, and their deadlines (a notice's due date, a test's Enter marks day). The School calendar tab is the school's year as the admin set it in School set-up: what is coming in the next 30 days, every month, and how many school days each Class has. Read-only, but for the Done buttons in an item's card.",
    "shows": [
-    "The heading 'School calendar' and 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.'",
-    "'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
-    "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
+    "The heading 'Calendar' and two tabs, 'My calendar' and 'School calendar', the open one underlined; My calendar opens first, ?tab=school (or a ?session= with no tab) opens the School calendar. The browser tab reads 'My calendar — Rahat' or 'School calendar — Rahat'",
+    "My calendar: 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026', 'November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links",
+    "The week: seven columns, Monday to Sunday, each headed 'Thu 12', today marked with 'today'; a row 'All day' with what lasts all day, then the hours from 7 am to 6 pm (wider when something falls outside them) with the reminders and Rahat's runs at their time. A day the whole school is closed is shaded, and across its top says why ('Diwali break', 'Second Saturday'), unless it is a plain Sunday",
+    "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', 'Promise', 'Due', 'Urgent, due'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
+    "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey; each day's number opens its week, up to three items in one line ('8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed') and '2 more', which opens that week",
+    "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'",
+    "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
+    "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
     "With no session: 'Your school has no academic session yet, so there is no calendar to show.'; before the admin starts the session's calendar: 'The calendar for 2026-27 isn't set up yet. Until it is, every day but Sunday counts as a school day.'",
     "'Coming up' with 'The next 30 days.': each day that touches the next 30 days, a break already under way included, in the order they start: its name, then its kind (Holiday or break, Working day, Exam week, PTM, Event), its dates and 'Whole school' or its Classes as runs in the school's order ('Nursery to UKG and Class X'), and for an exam week 'Marks due by <date>'. With none: 'Nothing in the next 30 days.'",
     "'Month by month': every month of the session with its count of school days for the whole school ('November 2026 · 23 school days') and the days that start in it, the same way; a month with none says 'Nothing added.'",
     "On the right on a wide screen (below on a narrower one): 'The week', 'Monday to Friday are school days, Sunday is not.', the school's Saturdays ('Saturdays: second and fourth Saturdays off.'), and 'Classes with their own Saturdays' ('Nursery: no Saturdays') when any; then 'School days in 2026-27', neighbouring Classes with the same count together ('Class I to Class XII: 221 school days')",
-    "The side menu, with 'School calendar' marked. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu, with 'Calendar' marked. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
+    {
+     "label": "In an hour (a reminder showing now, in its card)",
+     "does": "Shows the reminder again an hour from now: it moves in the calendar, the bar and Waiting for you, and the page redraws. Says why if it couldn't",
+     "calls": "POST /api/rahat/reminders/act",
+     "at": "components/app/ReminderButtons.tsx:61"
+    },
+    {
+     "label": "Done (a reminder showing now, in its card)",
+     "does": "Finishes a one-off reminder, or moves a repeating one on to its next time; the page redraws. Says why if it couldn't",
+     "calls": "POST /api/rahat/reminders/act",
+     "at": "components/app/ReminderButtons.tsx:70"
+    },
+    {
+     "label": "Done (a promise, in its card)",
+     "does": "Marks the promise done in the person's diary: it leaves the calendar, Waiting for you and the bell, and the page redraws. 'Not done after all' on My memory puts it back",
+     "calls": "app/actions/memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:46"
+    },
+    {
+     "label": "Not a promise (beside Done, on a promise Rahat picked up from the person's note)",
+     "does": "Takes the promise off the person's list for good; Rahat never picks that note up again",
+     "calls": "app/actions/memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:62"
+    },
     {
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
@@ -14419,18 +14449,66 @@
    ],
    "leadsTo": [
     {
+     "label": "My calendar / School calendar (the tabs)",
+     "to": "/[school]/calendar",
+     "when": "Always",
+     "at": "app/[school]/calendar/page.tsx:49",
+     "toNote": "/[school]/calendar, or ?tab=school"
+    },
+    {
+     "label": "See your reminders (in a reminder's card)",
+     "to": "/[school]/chats",
+     "when": "A reminder's card",
+     "at": "app/[school]/calendar/EntryButton.tsx:48",
+     "toNote": "/[school]/chats?view=reminders"
+    },
+    {
+     "label": "See your scheduled tasks (in a task's card)",
+     "to": "/[school]/chats",
+     "when": "A card of a task Rahat runs",
+     "at": "app/[school]/calendar/EntryButton.tsx:69",
+     "toNote": "/[school]/chats?view=scheduled"
+    },
+    {
+     "label": "[a deadline's own button] (in its card)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "A notice sent to the person with a due date",
+     "at": "app/[school]/calendar/EntryButton.tsx:81",
+     "toNote": "where the deadline's work is done: the notice, or a test's marks (/[school]/marks/tests/[testId])"
+    },
+    {
+     "label": "Open the School calendar (in a School calendar day's card)",
+     "to": "/[school]/calendar",
+     "when": "A School calendar day's card",
+     "at": "app/[school]/calendar/EntryButton.tsx:93",
+     "toNote": "/[school]/calendar?tab=school"
+    },
+    {
      "label": "Change it in School set-up",
      "to": "/[school]/admin/calendar",
-     "when": "The admin",
-     "at": "app/[school]/calendar/page.tsx:80",
+     "when": "The admin, on the School calendar tab",
+     "at": "app/[school]/calendar/SchoolCalendar.tsx:75",
      "toNote": "/[school]/admin/calendar?session=<id>, the session shown"
     },
     {
      "label": "Session pill",
      "to": "/[school]/calendar",
-     "when": "the school has more than one session",
+     "when": "The School calendar tab, when the school has more than one session",
      "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
-     "toNote": "/[school]/calendar?session=<id>"
+     "toNote": "/[school]/calendar?session=<id>, which opens the School calendar tab"
+    },
+    {
+     "label": "[an item's button] (a card in Waiting for you)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Not drawn on this page: the file holds the button style the cards' Done buttons share",
+     "at": "components/app/WaitingCard.tsx:84"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Side menu, from the bell",
+     "at": "components/app/WaitingCard.tsx:107",
+     "toNote": "each item leads where its work is done"
     },
     {
      "label": "Rahat (wordmark)",
@@ -14483,13 +14561,13 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees the whole school's calendar; row security lets the school's staff read all of it (migration 20261030140000). The admin also gets 'Change it in School set-up'",
-     "at": "app/[school]/calendar/page.tsx:52",
+     "note": "Every staff kind sees My calendar, their own, and the whole school's calendar; row security answers only the person's own reminders and scheduled tasks, and lets the school's staff read all of the school calendar (migration 20261030140000). The admin also gets 'Change it in School set-up'",
+     "at": "app/[school]/calendar/page.tsx:67",
      "text": "const actor = await staffForPage(school);"
     }
    ],
-   "differences": "The calendar is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
-   "asBuilt": "The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
+   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them and their deadlines, beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
+   "asBuilt": "My calendar is built from what Rahat already keeps, with no table of its own (lib/my-calendar/build.ts, read in app/[school]/calendar/my-calendar-reads.ts): Waiting for you's promises with a date and its notice and Enter-marks items, read once per request with the bell; the person's reminders, each repeating one's later times worked out by rahat_reminder_next()'s rule again (lib/my-calendar/times.ts), never its past times, which the database does not keep; the runs of their scheduled tasks by nextRun(), on the school's open days and outside its quiet hours, from the day the task was made; and the school's calendars. Today and the hours are India's. The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
   },
   {
    "route": "/[school]/workspace",
