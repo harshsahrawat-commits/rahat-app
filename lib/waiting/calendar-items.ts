@@ -43,7 +43,7 @@ export function staffCalendarItems(slug: string, news: readonly CalendarNews[], 
       what: n.what,
       detail: CALENDAR_ITEM_COPY.detail,
       arrivedAt: n.createdAt,
-      href: `/${slug}/calendar`,
+      href: `/${slug}/calendar?tab=school`,
       action: CALENDAR_ITEM_COPY.action,
     }));
 }

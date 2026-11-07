@@ -214,7 +214,7 @@ The gate measures Rahat before the first school, against the owner's pass marks 
 ## 10. Not built yet
 
 - **The gate's open rows** (section 9), to run now rather than before the first pilot school (the owner, 6 November 2026): the bank on NextGen's data and the fallback with the keys removed, within US$3 for both (the owner, 7 November 2026); and the fix for the add cards' Undo the rewind run found (#640).
-- **Reminders beyond the web app**: a phone notification once the iOS and Android apps exist, an entry in the person's own calendar inside Rahat ("My calendar", its own planning session), and telling schools about the word "remind" when they start (decision 23).
+- **Reminders beyond the web app**: a phone notification once the iOS and Android apps exist, and telling schools about the word "remind" when they start (decision 23). Each reminder already shows on the person's own calendar inside Rahat, at every time it goes off (`docs/my-calendar.md`).
 - **Voice**: holding the key opens the bar listening and releasing it shows the words to correct before sending. Its own later step: the microphone allowed for Rahat's own pages (`next.config.ts` blocks it today), a speech service chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later, with the four services of the voice plan in the project files (`step-1/voice-plan.md`; #423). Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
 - **The key's trial**: ⌘K and Ctrl+K checked on Windows and Mac laptops in Chrome.
 - **Moving or withdrawing a child, fees, leave and the timetable**: no screen does them, so Rahat has no tool for them.

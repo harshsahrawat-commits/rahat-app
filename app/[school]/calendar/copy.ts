@@ -1,13 +1,13 @@
 /**
- * The words of the staff School calendar (app/[school]/calendar/page.tsx; the
- * school calendar flow, step 5). The calendar's own words (the kinds of day,
+ * The words of the staff School calendar, the Calendar page's second tab
+ * (app/[school]/calendar/SchoolCalendar.tsx; the school calendar flow, step
+ * 5). The page's own words and My calendar's are lib/my-calendar/words.ts. The calendar's own words (the kinds of day,
  * the week, the counts) are School set-up's, in
  * app/[school]/admin/calendar/copy.ts, so both pages say them alike.
  */
 
 export const SCHOOL_CALENDAR_COPY = {
   title: "School calendar",
-  tabTitle: "School calendar — Rahat",
   intro:
     "The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.",
   whoChanges: "Only the school's admin changes it, in School set-up.",

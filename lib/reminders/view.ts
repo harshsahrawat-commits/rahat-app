@@ -102,7 +102,8 @@ export const LATER_MS = 60 * 60_000;
 /** How much of a reminder's words a line shows. */
 const SHOWN = 120;
 
-function firstLine(words: string): string {
+/** A reminder's words as one line, as every list shows them. */
+export function reminderLine(words: string): string {
   const line = words.split("\n")[0]!.trim();
   return line.length > SHOWN ? `${line.slice(0, SHOWN - 1).trimEnd()}…` : line;
 }
@@ -144,7 +145,7 @@ export function dueWords(dueAt: string, today: string): string {
 }
 
 export function dueReminder(r: FoundReminder & { dueAt: string }, today: string): DueReminder {
-  return { id: r.id, words: firstLine(r.words), at: dueWords(r.dueAt, today) };
+  return { id: r.id, words: reminderLine(r.words), at: dueWords(r.dueAt, today) };
 }
 
 export function shownReminder(r: FoundReminder, now: Date): ShownReminder {
@@ -173,7 +174,7 @@ export function reminderItem(slug: string, r: FoundReminder & { dueAt: string },
   const day = todayInIndia(new Date(r.dueAt));
   return {
     key: `reminder:${r.id}`,
-    what: firstLine(r.words),
+    what: reminderLine(r.words),
     detail: REMINDER_WORDS.itemDetail(dueWords(r.dueAt, today)),
     dueOn: day,
     arrivedOn: day,
