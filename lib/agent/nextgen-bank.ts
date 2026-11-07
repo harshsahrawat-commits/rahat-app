@@ -34,6 +34,9 @@ import type { BankTask, BankWho } from "./task-bank";
 /** NextGen's address segment. */
 export const NEXTGEN_SCHOOL = "nextgen";
 
+/** How the race's report names this bank and its school, in place of the race's own. */
+export const NEXTGEN_REPORT_AT = { title: "NextGen's bank", bank: "NextGen's bank", school: "NextGen Public School, on its own local stack" };
+
 /** Who answers for each kind of person (scripts/nextgen/people.json; the admin from `school:create`). */
 export const NEXTGEN_SEATS: Record<BankWho, string> = {
   teacher: "class-teacher.4b@nextgen.test",
