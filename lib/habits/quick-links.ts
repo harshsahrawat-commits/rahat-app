@@ -223,6 +223,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/notices": "Notices",
   "/notices/new": "Write a notice",
   "/calendar": "Calendar",
+  "/calendar/meeting/new": "New meeting or class",
   "/workspace": "Workspace",
   "/me": "My details",
   "/me/habits": "How Rahat arranges your screens",

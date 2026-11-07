@@ -13,18 +13,21 @@
  * plain links, so the address keeps the view and the day (#252: Next.js
  * 15.5's Link stalls on long pages).
  *
- * Read-only apart from the cards' own buttons; adding a reminder or a
- * meeting by hand comes with meetings (the plan, pull request 3).
+ * "+ New" adds a meeting or class (its own page) or a reminder (a small
+ * form over the calendar), ./NewButton.tsx; the plan, pull request 3. A
+ * day of the months beside the one shown carries its month's name ("26
+ * Oct"), so it never reads as the month's own (#642).
  */
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { todayInIndia } from "@/lib/attendance/register";
 import { dateWords } from "@/lib/agent/schedule";
-import { hasOwn, hourWords, myCalendarDays, readOn, readView, shortDay, shownRange, weekHours, type ShownDay, type ShownRange } from "@/lib/my-calendar/build";
+import { hasOwn, hourWords, monthDayWords, myCalendarDays, readOn, readView, shortDay, shownRange, weekHours, type ShownDay, type ShownRange } from "@/lib/my-calendar/build";
 import { MY_CALENDAR_WORDS as W } from "@/lib/my-calendar/words";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import EntryButton from "./EntryButton";
 import { readMyCalendar } from "./my-calendar-reads";
+import NewButton from "./NewButton";
 
 const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 const PLAIN = `inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-4 text-[15px] font-medium text-text hover:border-muted ${FOCUS}`;
@@ -44,6 +47,7 @@ function Toolbar({ school, range, today }: { school: string; range: ShownRange; 
       : `inline-flex min-h-[44px] items-center px-4 text-[15px] font-medium text-text hover:bg-text/[0.06] ${FOCUS}`;
   return (
     <div className="mt-8 flex flex-wrap items-center gap-3">
+      <NewButton school={school} day={range.on} today={today} />
       <a href={hrefFor(school, view, today)} className={PLAIN}>
         {W.today}
       </a>
@@ -153,11 +157,11 @@ function Month({ school, days }: { school: string; days: ShownDay[] }) {
                 <a
                   href={hrefFor(school, "week", d.day)}
                   aria-label={dateWords(d.day)}
-                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full font-medium underline-offset-4 hover:underline ${
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-1 font-medium underline-offset-4 hover:underline ${
                     d.today ? "bg-current-page text-text" : d.inMonth ? "text-text" : "text-muted"
                   } ${FOCUS}`}
                 >
-                  {Number(d.day.slice(8))}
+                  {d.inMonth ? Number(d.day.slice(8)) : monthDayWords(d.day)}
                 </a>
                 {d.today ? <span className="text-muted">{W.todayMark}</span> : null}
               </p>

@@ -14386,15 +14386,17 @@
    "route": "/[school]/calendar",
    "name": "Calendar",
    "area": "Staff",
-   "purpose": "Every member of staff's Calendar, one row in the side menu with two tabs (the My calendar plan, question 3, built as answer (a)). My calendar, which opens first, is the person's own week or month from what Rahat already keeps: the school's closed days, the School calendar's exam weeks, PTMs and events, their reminders at each time, their promises with a date, the tasks Rahat runs for them, and their deadlines (a notice's due date, a test's Enter marks day). The School calendar tab is the school's year as the admin set it in School set-up: what is coming in the next 30 days, every month, and how many school days each Class has. Read-only, but for the Done buttons in an item's card.",
+   "purpose": "Every member of staff's Calendar, one row in the side menu with two tabs (the My calendar plan, question 3, built as answer (a)). My calendar, which opens first, is the person's own week or month: the school's closed days, the School calendar's exam weeks, PTMs and events, their reminders at each time, their promises with a date, the tasks Rahat runs for them, their deadlines (a notice's due date, a test's Enter marks day), and the meetings and classes they set up or are invited to, with Join. '+ New' sets up a meeting or class (on its own page) or a reminder (a small form over the calendar), and the one who set up a meeting changes or cancels it from its card. The School calendar tab is the school's year as the admin set it in School set-up: what is coming in the next 30 days, every month, and how many school days each Class has.",
    "shows": [
     "The heading 'Calendar' and two tabs, 'My calendar' and 'School calendar', the open one underlined; My calendar opens first, ?tab=school (or a ?session= with no tab) opens the School calendar. The browser tab reads 'My calendar — Rahat' or 'School calendar — Rahat'",
-    "My calendar: 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026', 'November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links",
-    "The week: seven columns, Monday to Sunday, each headed 'Thu 12', today marked with 'today'; a row 'All day' with what lasts all day, then the hours from 7 am to 6 pm (wider when something falls outside them) with the reminders and Rahat's runs at their time. A day the whole school is closed is shaded, and across its top says why ('Diwali break', 'Second Saturday'), unless it is a plain Sunday",
-    "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', 'Promise', 'Due', 'Urgent, due'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
-    "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey; each day's number opens its week, up to three items in one line ('8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed') and '2 more', which opens that week",
+    "My calendar: '+ New', 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026', 'November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links",
+    "'+ New' opens a menu: 'Meeting or class', which opens New meeting or class on the day shown (today, if that has passed), and 'Reminder', a form over the calendar: 'Remind me to' ('Such as: Call Aarav's mother.'), 'Day', 'Time' ('8:00 am unless you change it.') and 'How often' ('Once', 'Every day', 'Every week', 'Every month'), with 'Set reminder' ('Setting…') and 'Cancel'; errors in words beside their field ('That time has passed. Choose a time still to come.'). The menu closes on Escape or a press elsewhere",
+    "The week: seven columns, Monday to Sunday, each headed 'Thu 12', today marked with 'today'; a row 'All day' with what lasts all day, then the hours from 7 am to 6 pm (wider when something falls outside them) with the meetings, reminders and Rahat's runs at their time. A day the whole school is closed is shaded, and across its top says why ('Diwali break', 'Second Saturday'), unless it is a plain Sunday",
+    "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
+    "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed') and '2 more', which opens that week",
     "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
-    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'",
+    "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join on Google Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel this day only' on a weekly one, and 'Cancel all of it' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails",
     "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
     "With no session: 'Your school has no academic session yet, so there is no calendar to show.'; before the admin starts the session's calendar: 'The calendar for 2026-27 isn't set up yet. Until it is, every day but Sunday counts as a school day.'",
@@ -14429,6 +14431,18 @@
      "at": "components/app/PromiseDoneButton.tsx:62"
     },
     {
+     "label": "Cancel this day / Cancel all of it (the one who set up a meeting, in its card, once asked again)",
+     "does": "Cancels that one day of a weekly meeting or class, or every day still to come; everyone invited is told in For your information, and the page redraws. Says why if it couldn't",
+     "calls": "app/actions/meetings.cancelMeeting",
+     "at": "app/[school]/calendar/MeetingActions.tsx:47"
+    },
+    {
+     "label": "Set reminder (the Reminder form from '+ New')",
+     "does": "Sets the reminder at that day and time, once even if pressed twice (the form's own key), once or repeating; it shows on the calendar and, at its time, in the bar and Waiting for you. A time already past is refused",
+     "calls": "app/actions/reminders.setReminder",
+     "at": "app/[school]/calendar/NewButton.tsx:104"
+    },
+    {
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
@@ -14459,29 +14473,49 @@
      "label": "See your reminders (in a reminder's card)",
      "to": "/[school]/chats",
      "when": "A reminder's card",
-     "at": "app/[school]/calendar/EntryButton.tsx:48",
+     "at": "app/[school]/calendar/EntryButton.tsx:56",
      "toNote": "/[school]/chats?view=reminders"
     },
     {
      "label": "See your scheduled tasks (in a task's card)",
      "to": "/[school]/chats",
      "when": "A card of a task Rahat runs",
-     "at": "app/[school]/calendar/EntryButton.tsx:69",
+     "at": "app/[school]/calendar/EntryButton.tsx:77",
      "toNote": "/[school]/chats?view=scheduled"
     },
     {
      "label": "[a deadline's own button] (in its card)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice sent to the person with a due date",
-     "at": "app/[school]/calendar/EntryButton.tsx:81",
+     "at": "app/[school]/calendar/EntryButton.tsx:89",
      "toNote": "where the deadline's work is done: the notice, or a test's marks (/[school]/marks/tests/[testId])"
     },
     {
      "label": "Open the School calendar (in a School calendar day's card)",
      "to": "/[school]/calendar",
      "when": "A School calendar day's card",
-     "at": "app/[school]/calendar/EntryButton.tsx:93",
+     "at": "app/[school]/calendar/EntryButton.tsx:103",
      "toNote": "/[school]/calendar?tab=school"
+    },
+    {
+     "label": "Meeting or class (in '+ New')",
+     "to": "/[school]/calendar/meeting/new",
+     "when": "My calendar",
+     "at": "app/[school]/calendar/NewButton.tsx:63",
+     "toNote": "/[school]/calendar/meeting/new?on=<the day shown, or today if that has passed>"
+    },
+    {
+     "label": "Change (the one who set up a meeting, in its card)",
+     "to": "/[school]/calendar/meeting/[meetingId]",
+     "when": "A meeting or class the person set up, not cancelled or over",
+     "at": "app/[school]/calendar/MeetingActions.tsx:77"
+    },
+    {
+     "label": "Join on Google Meet / Zoom / Microsoft Teams, or Join (in a meeting's card)",
+     "to": null,
+     "when": "A meeting or class with a joining link, on a day not cancelled; opens in a new tab",
+     "at": "app/[school]/calendar/EntryButton.tsx:133",
+     "toNote": "the joining link its organiser pasted (an outside site)"
     },
     {
      "label": "Change it in School set-up",
@@ -14561,13 +14595,232 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees My calendar, their own, and the whole school's calendar; row security answers only the person's own reminders and scheduled tasks, and lets the school's staff read all of the school calendar (migration 20261030140000). The admin also gets 'Change it in School set-up'",
+     "note": "Every staff kind sees My calendar, their own, and the whole school's calendar; row security answers only the person's own reminders and scheduled tasks, staff_meetings() only the meetings they set up or are invited to (migration 20261107150000), and lets the school's staff read all of the school calendar (migration 20261030140000). The admin also gets 'Change it in School set-up'",
      "at": "app/[school]/calendar/page.tsx:67",
      "text": "const actor = await staffForPage(school);"
     }
    ],
-   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them and their deadlines, beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
-   "asBuilt": "My calendar is built from what Rahat already keeps, with no table of its own (lib/my-calendar/build.ts, read in app/[school]/calendar/my-calendar-reads.ts): Waiting for you's promises with a date and its notice and Enter-marks items, read once per request with the bell; the person's reminders, each repeating one's later times worked out by rahat_reminder_next()'s rule again (lib/my-calendar/times.ts), never its past times, which the database does not keep; the runs of their scheduled tasks by nextRun(), on the school's open days and outside its quiet hours, from the day the task was made; and the school's calendars. Today and the hours are India's. The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
+   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them, their deadlines and their meetings and classes (nobody else sees whom a meeting invites, the principal included; only the one who set it up sees Change and Cancel), beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
+   "asBuilt": "My calendar is built from what Rahat already keeps (lib/my-calendar/build.ts, read in app/[school]/calendar/my-calendar-reads.ts): Waiting for you's promises with a date and its notice and Enter-marks items, read once per request with the bell; the person's reminders, each repeating one's later times worked out by rahat_reminder_next()'s rule again (lib/my-calendar/times.ts), never its past times, which the database does not keep; the runs of their scheduled tasks by nextRun(), on the school's open days and outside its quiet hours, from the day the task was made; the person's meetings and classes from staff_meetings() (migration 20261107150000), each day of a weekly one worked out in lib/my-calendar/meetings.ts, cut at the organiser's last day at the school; and the school's calendars. Cancelling goes through cancel_meeting() and cancel_meeting_day(), and a reminder from '+ New' through rahat_set_reminder(), which refuses a time more than five minutes past. Today and the hours are India's. The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
+  },
+  {
+   "route": "/[school]/calendar/meeting/new",
+   "name": "New meeting or class",
+   "area": "Staff",
+   "purpose": "Lets any member of staff set up an online meeting or class with a joining link they paste (Google Meet, Zoom or Teams), or one held in a room, once or every week, and invite colleagues, staff groups and the families they may send a notice to. Everyone invited sees it on their calendar with Join, and in For your information.",
+   "shows": [
+    "'Calendar' (back), the heading 'New meeting or class', and 'An online meeting or class with a joining link, or one in a room, held once or every week. Everyone you invite sees it on their calendar, with Join.' The day starts as the one My calendar showed, or today",
+    "'What and when': 'Name' ('Such as Olympiad Maths class, or Meeting with Aarav's parents.'), 'Day' ('First day' for a weekly one), 'Starts', 'How long' (30 minutes, 45 minutes, 1 hour, 1½ hours, or 'Another length' in minutes, from 5 to 480), and 'How often': 'Once', or 'Every week on' with the days of the week and 'Until' (the session's last day unless changed: 'The last day it is held. The session ends on …')",
+    "'Joining link' ('Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.'), and as it is typed 'A Google Meet link. Everyone invited sees \"Join on Google Meet\".' or 'A web link. Everyone invited sees \"Join\".'; 'In person instead: add a room' opens 'Room or place'; 'A note for those invited (if you like)'",
+    "On a day the school is closed: 'School is closed on Saturday, 14 November 2026 (Second Saturday). It is still held that day; you can cancel just that one later.', or for a weekly one 'N of its days fall when school is closed. They are still held; you can cancel any one of them later.'",
+    "'Who is invited': 'Colleagues' ('Find a colleague by name', colleagues who sign in to Rahat, each chosen one a chip with its 'Remove'), 'Staff groups' ('All staff', 'Teachers of a Class', 'Teachers of a subject') and 'Families' ('Children join through their parent's Rahat. Each family sees it on their calendar, with Join.': 'Parents of the whole school', 'Parents of a Class', 'Parents of a Section', 'Parents of a teaching group', and 'One child's parents' with 'Find a child by name or admission number'), the families only as the person may send them a notice; a long list folds away, with '3 of 12 chosen'",
+    "'Reaches 12 families and 1 colleague.' as the choice changes, with '2 families have no parent on Rahat yet.'; 'Counting who it reaches…' while counting, 'Choose who is invited.' before any, and 'It reaches nobody today.'",
+    "'Add and invite 12 families and 1 colleague' (or 'Add'), 'Adding…' while saving, and 'Cancel'; errors in words beside their field ('That day has passed. Choose today or a later day.', 'That isn't a joining link. Paste the whole address, starting with https://.', 'Invite someone: a colleague, a staff group or families.', 'One of those you chose is no longer within your reach. Choose who is invited again.')",
+    "The side menu, where 'Calendar' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Add and invite",
+     "does": "Adds the meeting or class, once even if pressed twice (the form's own key), and invites everyone chosen; the database checks again that each is within the person's reach, that the day has not passed and that a weekly one falls on at least one day. Each person invited is told in For your information",
+     "calls": "app/actions/meetings.addMeeting",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:227"
+    },
+    {
+     "label": "Who it reaches (as the choice changes)",
+     "does": "Counts the families and colleagues the invitations reach today, and the families with no parent on Rahat yet, before Add",
+     "calls": "app/api/meetings/reach",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:190"
+    },
+    {
+     "label": "Find a child (typing)",
+     "does": "Looks for children within the person's reach by name or admission number, as Write a notice does",
+     "calls": "app/api/notices/children",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:674"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Calendar (back)",
+     "to": "/[school]/calendar",
+     "when": null,
+     "at": "app/[school]/calendar/meeting/new/page.tsx:32",
+     "toNote": "/[school]/calendar?on=<the first day>"
+    },
+    {
+     "label": "Cancel",
+     "to": "/[school]/calendar",
+     "when": null,
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:501",
+     "toNote": "/[school]/calendar?on=<the first day, or today>"
+    },
+    {
+     "label": "Add and invite",
+     "to": "/[school]/calendar",
+     "when": "Once it is added",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:229",
+     "toNote": "/[school]/calendar?on=<its first day>, where it shows at once"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:141",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:141",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every staff kind may set one up (add_meeting(), migration 20261107150000). Everyone may invite any colleague who signs in, all staff, the teachers of a Class or of a subject; families only as notice_audiences() lets them send a notice, so the admin, who sends notices to staff only, invites no families",
+     "at": "app/[school]/calendar/meeting/new/page.tsx:25",
+     "text": "const actor = await staffForPage(school);"
+    }
+   ],
+   "differences": "The form is the same for every staff kind; the families offered are those the person may send a notice to (the whole school for the Principal kind and the office, a Class teacher's Section, a teacher's teaching groups, one child within reach), and none for the admin.",
+   "asBuilt": "The choices come from meeting_audiences() and the colleagues from the staff list (app/[school]/calendar/meeting-reads.ts), the count from meeting_reach(), and adding from add_meeting(), all in migration 20261107150000, which checks the same rules again; the form's own checks are lib/my-calendar/meeting-form.ts. The closed days come from the school's calendars. A child is found through Write a notice's search. Rahat does not make joining links: the organiser pastes one."
+  },
+  {
+   "route": "/[school]/calendar/meeting/[meetingId]",
+   "name": "Change a meeting or class",
+   "area": "Staff",
+   "purpose": "Lets the member of staff who set up a meeting or class change its name, times, link, room, note or who is invited. Everyone invited sees the new times at once and is told in For your information; anyone newly invited gets an invitation.",
+   "shows": [
+    "'Calendar' (back), the heading 'Change Staff meeting' (its name), and 'Change anything and save. Everyone invited sees the new times at once.'",
+    "The New meeting or class form filled in with the meeting as it is: 'What and when': 'Name' ('Such as Olympiad Maths class, or Meeting with Aarav's parents.'), 'Day' ('First day' for a weekly one), 'Starts', 'How long' (30 minutes, 45 minutes, 1 hour, 1½ hours, or 'Another length' in minutes, from 5 to 480), and 'How often': 'Once', or 'Every week on' with the days of the week and 'Until' (the session's last day unless changed: 'The last day it is held. The session ends on …'); 'Joining link' ('Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.'), and as it is typed 'A Google Meet link. Everyone invited sees \"Join on Google Meet\".' or 'A web link. Everyone invited sees \"Join\".'; 'In person instead: add a room' opens 'Room or place'; 'A note for those invited (if you like)'; 'Who is invited': 'Colleagues' ('Find a colleague by name', colleagues who sign in to Rahat, each chosen one a chip with its 'Remove'), 'Staff groups' ('All staff', 'Teachers of a Class', 'Teachers of a subject') and 'Families' ('Children join through their parent's Rahat. Each family sees it on their calendar, with Join.': 'Parents of the whole school', 'Parents of a Class', 'Parents of a Section', 'Parents of a teaching group', and 'One child's parents' with 'Find a child by name or admission number'), the families only as the person may send them a notice; a long list folds away, with '3 of 12 chosen'; 'Reaches 12 families and 1 colleague.' as the choice changes, with '2 families have no parent on Rahat yet.'; 'Counting who it reaches…' while counting, 'Choose who is invited.' before any, and 'It reaches nobody today.'",
+    "'Save changes' ('Saving…') and 'Cancel'; errors in words beside their field, as on New meeting or class. A first day already passed may stay as it is",
+    "Instead of the form, for one cancelled: 'It has been cancelled, so it can't be changed.'; for one over: 'It is over, so it can't be changed.'",
+    "The side menu, where 'Calendar' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Save changes",
+     "does": "Saves the changes; the database checks again that the person set it up, that it is not cancelled or over, and that each invitation is within their reach. Those invited are told it changed",
+     "calls": "app/actions/meetings.changeMeeting",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:227"
+    },
+    {
+     "label": "Who it reaches (as the choice changes)",
+     "does": "Counts the families and colleagues the invitations reach today, and the families with no parent on Rahat yet, before Add",
+     "calls": "app/api/meetings/reach",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:190"
+    },
+    {
+     "label": "Find a child (typing)",
+     "does": "Looks for children within the person's reach by name or admission number, as Write a notice does",
+     "calls": "app/api/notices/children",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:674"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Calendar (back)",
+     "to": "/[school]/calendar",
+     "when": null,
+     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:37",
+     "toNote": "/[school]/calendar?on=<its first day, or today if that has passed>"
+    },
+    {
+     "label": "Cancel",
+     "to": "/[school]/calendar",
+     "when": null,
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:501",
+     "toNote": "/[school]/calendar?on=<its first day, or today>"
+    },
+    {
+     "label": "Save changes",
+     "to": "/[school]/calendar",
+     "when": "Once it is saved",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:229",
+     "toNote": "/[school]/calendar?on=<its first day>"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:141",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:141",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Only the member of staff who set it up: staff_meetings() (migration 20261107150000) marks it as theirs, and change_meeting() refuses anyone else, the principal and the admin included",
+     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:29",
+     "text": "const meeting = (await readStaffMeetings(actor)).find((m) => m.id === meetingId && m.mine);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, someone invited to it included, a meeting of another school, or an address that is not a meeting's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
+     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:30",
+     "text": "if (!meeting) notFound();"
+    }
+   ],
+   "differences": "Only the one who set the meeting up reaches the form; to everyone else on staff the page does not exist.",
+   "asBuilt": "The meeting comes from staff_meetings(), the choices and count as on New meeting or class, and saving from change_meeting(), all in migration 20261107150000. A change made within a minute of adding it is not news to those invited."
   },
   {
    "route": "/[school]/workspace",
