@@ -16,7 +16,9 @@
  *     due by", and the School calendar tab;
  *   - a meeting or class: its times, Join with the service's name, its
  *     room, its note, who set it up or whom it invites, a closed day's
- *     reason, and for the organiser Change and Cancel (./MeetingActions.tsx).
+ *     reason; for the organiser who can't come that day ("2 can't come"),
+ *     Change and Cancel (./MeetingActions.tsx), and for anyone else it
+ *     invites "I can't come" (./MeetingAnswer.tsx, pull request 5).
  * A repeating reminder's card says how often it comes back (#642).
  * Done redraws the page (each button reads it again), so the calendar, the
  * bell and the bar change together.
@@ -31,6 +33,7 @@ import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import ReminderButtons from "@/components/app/ReminderButtons";
 import { ACTION } from "@/components/app/WaitingCard";
 import MeetingActions from "./MeetingActions";
+import MeetingAnswer from "./MeetingAnswer";
 
 const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
@@ -120,14 +123,15 @@ function MeetingBody({ school, entry: e }: { school: string; entry: Extract<Cale
       {e.place ? <p className={line}>{M.place(e.place)}</p> : null}
       <p className={line}>{e.mine ? M.yours : M.from(e.organiser)}</p>
       {e.mine && e.invited.length > 0 ? <p className={line}>{M.invited(e.invited.join(", "))}</p> : null}
+      {e.mine && e.cantCome.length > 0 && !e.cancelled ? <p className={`mt-3 ${line}`}>{M.whoCant(e.cantCome)}</p> : null}
       {e.note ? <p className="mt-3 whitespace-pre-line text-[18px] leading-[1.55] text-text">{e.note}</p> : null}
       {e.closedWhy && !e.cancelled ? <p className="mt-3 text-[15px] leading-[1.5] text-muted">{M.closed(e.closedWhy, e.mine)}</p> : null}
       {e.over && !e.cancelled ? <p className="mt-3 text-[15px] leading-[1.5] text-muted">{M.over}</p> : null}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
         {e.mine ? (
           <MeetingActions school={school} meetingId={e.meetingId} day={e.day} weekly={e.weekly} canChange={e.canChange} canCancelDay={e.canCancelDay} />
         ) : (
-          <span />
+          <MeetingAnswer school={school} meetingId={e.meetingId} day={e.day} organiser={e.organiser} cantCome={e.iCantCome} canAnswer={e.canAnswer} />
         )}
         {e.link && e.join && !e.cancelled && !e.over ? (
           <a href={e.link} target="_blank" rel="noopener noreferrer" className={`${ACTION} ${FOCUS}`}>
@@ -166,6 +170,9 @@ export default function EntryButton({ school, entry, look }: { school: string; e
           <>
             <span className="block text-[15px] leading-[1.35] text-muted">{entry.label}</span>
             <span className={`line-clamp-2 block text-[15px] font-medium leading-[1.35] ${entry.kind === "meeting" && entry.cancelled ? "line-through" : ""}`}>{entry.what}</span>
+            {entry.kind === "meeting" && entry.cantCome.length > 0 && !entry.cancelled ? (
+              <span className="block text-[15px] leading-[1.35] text-muted">{W.cantCount(entry.cantCome.length)}</span>
+            ) : null}
           </>
         )}
       </button>

@@ -32,7 +32,7 @@ import { X } from "lucide-react";
 import { addMeeting, changeMeeting } from "@/app/actions/meetings";
 import { addDays } from "@/lib/calendar/days";
 import { isoWeekday, lengthWords, linkService } from "@/lib/my-calendar/meetings";
-import { MEETING_FORM_WORDS as F, MEETING_LENGTHS, MEETING_LIMITS, firstWeeklyDay, tidyLink, type InviteInput, type MeetingField } from "@/lib/my-calendar/meeting-form";
+import { MEETING_FORM_WORDS as F, MEETING_LENGTHS, MEETING_LIMITS, daysAfterMove, firstWeeklyDay, tidyLink, type InviteInput, type MeetingField } from "@/lib/my-calendar/meeting-form";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { Colleague, InviteGroup } from "../meeting-reads";
 import { PrimaryButton } from "../../admin/ui/buttons";
@@ -214,10 +214,13 @@ export default function MeetingForm({
 
   function chooseStart(day: string) {
     setStartsOn(day);
-    // A weekly one starting on another day keeps its days; one not yet weekly takes the new day's.
+    // One not yet weekly takes the new day's; a new weekly one keeps the days ticked by hand, and a
+    // tick that only followed the old first day moves with it (#656). A change keeps its days.
     if (often === "once" && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
       setWeekdays([isoWeekday(day)]);
       setUntilOn(defaultUntil(day));
+    } else if (often === "weekly" && !draft) {
+      setWeekdays(daysAfterMove(weekdays, startsOn, day));
     }
   }
 

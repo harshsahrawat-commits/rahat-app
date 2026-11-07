@@ -51,6 +51,8 @@ export type MeetingSeries = {
   myCantCome: string[];
   /** For their own: whom they invited, in the words they saw. */
   invited: { audience: string; targets: string[]; label: string }[] | null;
+  /** For their own: each "I can't come", by day: a child's name for a family's, a colleague's own name; empty for anyone else's. */
+  cantCome: { on: string; name: string; family: boolean; at: string }[];
 };
 
 /** A row of staff_meetings(), as the database types have it. */
@@ -74,6 +76,8 @@ export type StaffMeetingRow = {
   days_off: unknown;
   my_cant_come: string[];
   invited: unknown;
+  /** Only for the organiser's own; the parent's rows have none. */
+  cant_come?: unknown;
 };
 
 function list<T>(value: unknown, keep: (v: Record<string, unknown>) => T | null): T[] {
@@ -123,6 +127,15 @@ export function meetingFromRow(r: StaffMeetingRow): MeetingSeries {
           return audience && label ? { audience, targets, label } : null;
         })
       : null,
+    cantCome: r.mine
+      ? list(r.cant_come, (c) => {
+          const on = text(c.on);
+          const at = text(c.at);
+          const family = c.family === true;
+          const name = text(c.name)?.trim() || (family ? "A family" : "A colleague");
+          return on && at ? { on, name, family, at } : null;
+        })
+      : [],
   };
 }
 

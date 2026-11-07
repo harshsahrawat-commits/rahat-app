@@ -43,7 +43,7 @@ export default async function MyCalendar({
     };
   return (
     <section aria-label={range.label}>
-      <CalendarToolbar range={range} today={today} hrefFor={hrefFor} first={<NewButton school={school} day={range.on} today={today} />} />
+      <CalendarToolbar range={range} today={today} hrefFor={hrefFor} first={<NewButton school={school} day={range.on} today={today} view={range.view} />} />
       {range.view === "week" ? <CalendarWeek days={days} entry={entry("week")} /> : <CalendarMonth days={days} hrefFor={hrefFor} entry={entry("month")} />}
       {hasOwn(days) ? null : <p className="mt-4 text-[18px] leading-[1.55] text-text">{W.nothing[range.view]}</p>}
       <p className="mt-4 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{W.legend}</p>

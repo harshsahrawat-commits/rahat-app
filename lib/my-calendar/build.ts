@@ -201,6 +201,12 @@ export type CalendarEntry =
       closedWhy: string | null;
       /** Whom it invites, in the organiser's words; only for their own. */
       invited: string[];
+      /** For their own: who said "I can't come" to this day, a child's name for a family's. */
+      cantCome: string[];
+      /** Someone invited said "I can't come" to this day. */
+      iCantCome: boolean;
+      /** Someone invited may still say "I can't come", or take it back: the day is on and not over. */
+      canAnswer: boolean;
       /** The organiser may still cancel this day, or change or cancel the whole of it. */
       canCancelDay: boolean;
       canChange: boolean;
@@ -373,6 +379,9 @@ export function myCalendarDays(range: ShownRange, facts: MyCalendarFacts, deadli
         over: dayOver,
         closedWhy: null,
         invited: (m.invited ?? []).map((i) => i.label),
+        cantCome: m.cantCome.filter((c) => c.on === day).map((c) => c.name),
+        iCantCome: m.myCantCome.includes(day),
+        canAnswer: !m.mine && cancelled === null && !dayOver,
         canCancelDay: series.canChange && cancelled === null && !dayOver,
       });
     }

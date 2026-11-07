@@ -19688,7 +19688,7 @@
      "kind": "link",
      "written": "/${school}/calendar?on=${firstDay >= today ? firstDay : today}",
      "pattern": "/*/calendar",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:501",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:504",
      "from": "screen",
      "targets": [
       "/[school]/calendar",
@@ -19699,7 +19699,7 @@
      "kind": "assign",
      "written": "/${school}/calendar?on=${result.startsOn}",
      "pattern": "/*/calendar",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:229",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:232",
      "from": "screen",
      "targets": [
       "/[school]/calendar",
@@ -20254,7 +20254,7 @@
     },
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:674",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:677",
      "from": "screen"
     },
     {
@@ -20291,7 +20291,7 @@
      "kind": "link",
      "written": "/${school}/calendar?on=${firstDay >= today ? firstDay : today}",
      "pattern": "/*/calendar",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:501",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:504",
      "from": "screen",
      "targets": [
       "/[school]/calendar",
@@ -20302,7 +20302,7 @@
      "kind": "assign",
      "written": "/${school}/calendar?on=${result.startsOn}",
      "pattern": "/*/calendar",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:229",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:232",
      "from": "screen",
      "targets": [
       "/[school]/calendar",
@@ -20846,7 +20846,7 @@
     },
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:674",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:677",
      "from": "screen"
     },
     {
@@ -20889,7 +20889,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=scheduled",
      "pattern": "/*/chats",
-     "at": "app/[school]/calendar/EntryButton.tsx:77",
+     "at": "app/[school]/calendar/EntryButton.tsx:80",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -20900,7 +20900,7 @@
      "kind": "link",
      "written": "/${school}/calendar?tab=school",
      "pattern": "/*/calendar",
-     "at": "app/[school]/calendar/EntryButton.tsx:103",
+     "at": "app/[school]/calendar/EntryButton.tsx:106",
      "from": "screen",
      "targets": [
       "/[school]/calendar",
@@ -20910,13 +20910,13 @@
     {
      "kind": "link",
      "computed": "e.href",
-     "at": "app/[school]/calendar/EntryButton.tsx:89",
+     "at": "app/[school]/calendar/EntryButton.tsx:92",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "e.link",
-     "at": "app/[school]/calendar/EntryButton.tsx:133",
+     "at": "app/[school]/calendar/EntryButton.tsx:137",
      "from": "screen"
     },
     {
@@ -20934,10 +20934,21 @@
      "kind": "link",
      "written": "/${school}/calendar/meeting/new?on=${first}",
      "pattern": "/*/calendar/meeting/new",
-     "at": "app/[school]/calendar/NewButton.tsx:63",
+     "at": "app/[school]/calendar/NewButton.tsx:64",
      "from": "screen",
      "targets": [
       "/[school]/calendar/meeting/new"
+     ]
+    },
+    {
+     "kind": "assign",
+     "written": "/${school}/calendar?${view === \"month\" ? \"view=month&\" : \"\"}on=${on}",
+     "pattern": "/*/calendar",
+     "at": "app/[school]/calendar/NewButton.tsx:108",
+     "from": "screen",
+     "targets": [
+      "/[school]/calendar",
+      "/parent/calendar"
      ]
     },
     {
@@ -21444,13 +21455,18 @@
      "from": "screen"
     },
     {
+     "action": "meetings.answerMeeting",
+     "at": "app/[school]/calendar/MeetingAnswer.tsx:15",
+     "from": "screen"
+    },
+    {
      "action": "reminders.setReminder",
-     "at": "app/[school]/calendar/NewButton.tsx:15",
+     "at": "app/[school]/calendar/NewButton.tsx:16",
      "from": "screen"
     },
     {
      "action": "reminders.ReminderField",
-     "at": "app/[school]/calendar/NewButton.tsx:15",
+     "at": "app/[school]/calendar/NewButton.tsx:16",
      "from": "screen"
     },
     {
