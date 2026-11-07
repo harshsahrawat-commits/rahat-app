@@ -91,6 +91,16 @@ describe("what Rahat is told at the start of a question", () => {
     expect(RAHAT_RULES).toMatch(/never offer to look again/);
     expect(RAHAT_RULES).toMatch(/4 November 2026/);
   });
+
+  // #616: answers that read wrongly on 5 and 6 November 2026, from Claude and the backup alike.
+  it("tells Rahat that a weekday named on that weekday is next week's, to say states plainly, and to say first when a register was not taken", () => {
+    expect(RAHAT_RULES).toMatch(/"on Friday" said on a Friday is a week from today, unless the person says today/);
+    expect(RAHAT_RULES).toMatch(/never by a status label or a button's name/);
+    expect(RAHAT_RULES).toMatch(/Never call what you propose a card/);
+    expect(RAHAT_RULES).toMatch(/When a register was not taken, say that first, before any count/);
+    expect(RAHAT_RULES).toMatch(/name the days it was taken/);
+    expect(RAHAT_RULES).toMatch(/each thing said once and only for the days and people asked about/);
+  });
 });
 
 describe("what Rahat is told when a parent asks", () => {
