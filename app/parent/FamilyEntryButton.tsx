@@ -54,7 +54,7 @@ function Answer({ entry, child, onChanged }: { entry: Extract<FamilyEntry, { kin
   }
   return (
     <div className="flex flex-col gap-1">
-      {child.cantCome ? <p className="text-[15px] leading-[1.5] text-text">{M.saidCant(child.name)}</p> : null}
+      {child.cantCome ? <p className="text-[15px] leading-[1.5] text-text">{M.saidCant(child.name, entry.organiser)}</p> : null}
       {entry.canAnswer ? (
         <button type="button" onClick={press} disabled={busy} aria-busy={busy} className={QUIET}>
           {busy ? M.saving : child.cantCome ? M.canCome(child.name) : M.cantCome(child.name)}

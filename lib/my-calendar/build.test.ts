@@ -71,6 +71,7 @@ function meeting(over: Partial<MeetingSeries> = {}): MeetingSeries {
     cancelledAt: null,
     daysOff: [],
     myCantCome: [],
+    cantCome: [],
     invited: [{ audience: "group", targets: ["g1"], label: "Parents of Olympiad Maths" }],
     ...over,
   };
@@ -278,6 +279,21 @@ describe("meetings and classes on the calendar", () => {
     expect(theirs).toMatchObject({ mine: false, canChange: false, canCancelDay: false, organiser: "Meera Sharma", invited: [] });
     const later = facts({ now: india("2026-11-14", "17:30"), meetings: [meeting()] });
     expect(on(myCalendarDays(week, later), "2026-11-14").timed[0]).toMatchObject({ over: true, canCancelDay: false, canChange: true });
+  });
+
+  it("gives someone invited I can't come for a day still on, and shows the organiser who can't come that day", () => {
+    const theirs = meeting({ mine: false, invited: null, myCantCome: ["2026-11-14"] });
+    const e = on(myCalendarDays(week, facts({ meetings: [theirs] })), "2026-11-14").timed[0];
+    expect(e).toMatchObject({ iCantCome: true, canAnswer: true, cantCome: [] });
+    const done = facts({ now: india("2026-11-14", "17:30"), meetings: [theirs] });
+    expect(on(myCalendarDays(week, done), "2026-11-14").timed[0]).toMatchObject({ canAnswer: false });
+    const own = meeting({
+      cantCome: [
+        { on: "2026-11-14", name: "Aarav Sharma", family: true, at: "2026-11-12T04:00:00Z" },
+        { on: "2026-11-21", name: "Riya Verma", family: true, at: "2026-11-12T04:00:00Z" },
+      ],
+    });
+    expect(on(myCalendarDays(week, facts({ meetings: [own] })), "2026-11-14").timed[0]).toMatchObject({ cantCome: ["Aarav Sharma"], iCantCome: false, canAnswer: false });
   });
 
   it("shows a one-off meeting on its day only", () => {

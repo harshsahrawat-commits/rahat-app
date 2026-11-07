@@ -21,6 +21,7 @@ function series(over: Partial<MeetingSeries> = {}): MeetingSeries {
     cancelledAt: null,
     daysOff: [],
     myCantCome: [],
+    cantCome: [],
     invited: [],
     ...over,
   };
@@ -111,5 +112,19 @@ describe("a row of staff_meetings()", () => {
     expect(meetingFromRow(row)).toMatchObject({ startsAt: "16:00", daysOff: [{ on: "2026-11-12", at: "2026-11-08T10:00:00Z" }], invited: null, place: "Staff room" });
     const mine = meetingFromRow({ ...row, mine: true, invited: [{ audience: "staff", targets: [], label: "All staff" }] });
     expect(mine.invited).toEqual([{ audience: "staff", targets: [], label: "All staff" }]);
+    expect(mine.cantCome).toEqual([]);
+    const answered = meetingFromRow({
+      ...row,
+      mine: true,
+      cant_come: [
+        { on: "2026-11-14", name: "Aarav Sharma", family: true, at: "2026-11-09T10:00:00Z" },
+        { on: "2026-11-14", name: " ", family: false, at: "2026-11-09T11:00:00Z" },
+      ],
+    });
+    expect(answered.cantCome).toEqual([
+      { on: "2026-11-14", name: "Aarav Sharma", family: true, at: "2026-11-09T10:00:00Z" },
+      { on: "2026-11-14", name: "A colleague", family: false, at: "2026-11-09T11:00:00Z" },
+    ]);
+    expect(meetingFromRow({ ...row, cant_come: [{ on: "2026-11-14", name: "Aarav Sharma", family: true, at: "2026-11-09T10:00:00Z" }] }).cantCome).toEqual([]);
   });
 });

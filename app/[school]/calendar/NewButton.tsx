@@ -7,7 +7,8 @@
  * when that is today or later. Reminder opens a small form over the
  * calendar: what to be reminded of, the day, the time (8:00 am unless
  * changed, as a reminder Rahat sets) and how often; Set reminder adds it
- * (app/actions/reminders.ts) and reads the page again, so it shows at once.
+ * (app/actions/reminders.ts) and opens the calendar on its day, so it shows
+ * at once even in another week (#656).
  */
 
 import { Plus } from "lucide-react";
@@ -20,7 +21,7 @@ import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../admin/ui/fields";
 const W = MY_CALENDAR_WORDS.add;
 const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
-export default function NewButton({ school, day, today }: { school: string; day: string; today: string }) {
+export default function NewButton({ school, day, today, view }: { school: string; day: string; today: string; view: "week" | "month" }) {
   const [menu, setMenu] = useState(false);
   const [reminder, setReminderOpen] = useState(false);
   const ids = useId();
@@ -78,12 +79,12 @@ export default function NewButton({ school, day, today }: { school: string; day:
           </li>
         </ul>
       ) : null}
-      {reminder ? <ReminderDialog school={school} day={first} today={today} onClose={() => setReminderOpen(false)} /> : null}
+      {reminder ? <ReminderDialog school={school} day={first} today={today} view={view} onClose={() => setReminderOpen(false)} /> : null}
     </div>
   );
 }
 
-function ReminderDialog({ school, day, today, onClose }: { school: string; day: string; today: string; onClose: () => void }) {
+function ReminderDialog({ school, day, today, view, onClose }: { school: string; day: string; today: string; view: "week" | "month"; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ids = useId();
   const [requestKey] = useState(() => crypto.randomUUID());
@@ -103,7 +104,8 @@ function ReminderDialog({ school, day, today, onClose }: { school: string; day: 
     startTransition(async () => {
       const result = await setReminder(school, requestKey, { words, on, at, repeats });
       if (result.ok) {
-        window.location.reload();
+        // Open the calendar on the reminder's day, so it is on screen even when that is another week (#656).
+        window.location.assign(`/${school}/calendar?${view === "month" ? "view=month&" : ""}on=${on}`);
         return;
       }
       setError(result.error);

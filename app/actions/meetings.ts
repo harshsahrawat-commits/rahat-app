@@ -10,6 +10,10 @@
  * over or cancelled changes. The checks here come first so a refusal
  * arrives in words beside its field.
  *
+ * "I can't come" for one day, or taking it back, is answer_meeting() for a
+ * member of staff the meeting invites (pull request 5); the organiser sees
+ * it on their card and in For your information.
+ *
  * The school comes from the address (#34), and the person is read again
  * from their sign-in (staffForAction). A second press of Add, or a retry
  * after a dropped answer, carries the same request key, and the database
@@ -137,6 +141,26 @@ export async function cancelMeeting(slug: string, meetingId: string, on: string 
   if (error) {
     const said = refusal(error, on === null ? "cancel_meeting" : "cancel_meeting_day");
     return { ok: false, error: said.error === words.tryAgain ? cancelWords.failed : said.error };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/** "I can't come" to one day of a meeting that invites the person, or taking it back (cantCome false). */
+export async function answerMeeting(slug: string, meetingId: string, on: string, cantCome: boolean): Promise<CancelResult> {
+  const failed = MY_CALENDAR_WORDS.card.meeting.answerFailed;
+  if (!isUuid(meetingId) || !isValidISODate(on) || typeof cantCome !== "boolean") return { ok: false, error: failed };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+
+  const { error } = await gate.actor.supabase.rpc("answer_meeting", { p_meeting_id: meetingId, p_on: on, p_cant_come: cantCome });
+  if (error) {
+    if (error.hint === "meeting_cancelled") return { ok: false, error: MY_CALENDAR_WORDS.card.meeting.answerCancelled };
+    if (error.hint === "meeting_over") return { ok: false, error: MY_CALENDAR_WORDS.card.meeting.answerOver };
+    if (error.hint !== "meeting_not_invited" && error.hint !== "meeting_no_such_day" && error.hint !== "meeting_yours") {
+      console.error("[meetings] answer_meeting failed:", error);
+    }
+    return { ok: false, error: failed };
   }
   revalidatePath("/[school]", "layout");
   return { ok: true };

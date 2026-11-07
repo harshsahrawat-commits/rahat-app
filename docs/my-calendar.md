@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), or a family's I can't come
 kind: living
-verified: 2026-11-07 at 03cebeb
+verified: 2026-11-07 at dc95077
 ---
 # My calendar
 
@@ -79,9 +79,19 @@ My calendar is **one calendar for the whole family**, not one per child, drawn b
 | A notice that still needs the family, with a due date | `parent_notices()`, as "Waiting for you" lists it (`lib/notices/parent-items.ts`) | Across the top of its due date, after the day's school items, until a parent presses Done; its card opens the notice |
 | A meeting or class a member of staff invited a child to | `parent_meetings()`, folded into one item for all the children it invites | At its time, as on the staff side ("4 pm to 5 pm", the coloured edge, a cancelled day dashed and struck through), always naming the children ("For Aarav Sharma") |
 
-A meeting's card says how often, the room, who set it up, which children are invited, its note, the reason the school is closed that day (only when it is closed for every child), and **Join on Google Meet** (or Zoom, Microsoft Teams, or plain **Join**), until it is over. Below, one button for each child invited: **Aarav Sharma can't come** for that day, and once pressed, "You said Aarav Sharma can't come this day." with **Aarav Sharma can come after all** (`app/parent/FamilyEntryButton.tsx`, through `POST /api/parent/meetings/<id>/answer` and `answer_meeting()`). The family counts as one: either parent's answer is the family's. A day cancelled, or a meeting over, has nothing to answer. The organiser does not yet see the answers; that comes with pull request 5.
+A meeting's card says how often, the room, who set it up, which children are invited, its note, the reason the school is closed that day (only when it is closed for every child), and **Join on Google Meet** (or Zoom, Microsoft Teams, or plain **Join**), until it is over. Below, one button for each child invited: **Aarav Sharma can't come** for that day, and once pressed, "You said Aarav Sharma can't come this day." with **Aarav Sharma can come after all** (`app/parent/FamilyEntryButton.tsx`, through `POST /api/parent/meetings/<id>/answer` and `answer_meeting()`). The family counts as one: either parent's answer is the family's. A day cancelled, or a meeting over, has nothing to answer. The organiser sees the answer (below).
 
 **For your information** on the parent's Home and on each invited child's page tells the family as it tells staff (`familyMeetingInfoItems()` in `lib/waiting/meeting-items.ts`): "Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm", with "For Aarav Sharma and Riya Sharma" and **See it on your calendar**, which opens My calendar on its next day; then "Mrs Sharma changed …", "… on Saturday, 21 November 2026 is cancelled" and "Mrs Sharma cancelled …", each for 30 days or until cleared. Brothers and sisters invited to the same class get one item, not one each.
+
+## Who can't come (pull request 5, part 1)
+
+Nobody has to answer an invitation (question 4, answer (a)), but anyone invited can say they can't come to one day.
+
+- **A member of staff** a colleague's meeting invites has **I can't come** in its card, for the day the card is open on; once pressed, "You said you can't come this day. Mr Rao can see it." with **I can come after all** (`app/[school]/calendar/MeetingAnswer.tsx`, through `answerMeeting` in `app/actions/meetings.ts` and `answer_meeting()`). Not on a day cancelled or over. A family answers from the parent's calendar, above.
+- **The organiser** sees who can't come on each day's card ("Aarav Sharma can't come this day.", or "2 can't come this day: Aarav Sharma and Sunita Rao."), and "2 can't come" under the meeting in the week. A family's answer shows the child's name. This comes from `staff_meetings()`'s `cant_come`, which only the organiser receives.
+- **For your information** tells the organiser, one item a day still ahead and held: "Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026", or "2 can't come to …: Aarav Sharma and Sunita Rao", opening My calendar on that day (`lib/waiting/meeting-items.ts`). Someone else answering brings a cleared item back as new; an answer taken back leaves the others.
+
+Two small fixes from the browser check (#656): in the New meeting or class form, a weekly class's ticked day follows its first day when that was the only day ticked (`daysAfterMove()` in `lib/my-calendar/meeting-form.ts`), and setting a reminder by hand opens the calendar on the reminder's day, so it is on screen even when that is another week.
 
 ## The owner's decisions (7 November 2026)
 
@@ -95,4 +105,4 @@ The owner agreed every recommendation of the plan's five questions:
 
 ## Still to come
 
-Pull requests 5 to 7: a bar that says a meeting starts in ten minutes, with "I can't come" for invited staff and "2 can't come" for the organiser (5), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change). Until 7, a teaching group reaches only the children who take its subject, so an extra-lessons group with no children ticked invites no family.
+Pull requests 5 to 7: a bar that says a meeting starts in ten minutes, and today's meetings in Waiting for you (5, part 2), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change). Until 7, a teaching group reaches only the children who take its subject, so an extra-lessons group with no children ticked invites no family.
