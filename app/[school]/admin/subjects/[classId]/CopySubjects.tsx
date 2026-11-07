@@ -53,7 +53,7 @@ export default function CopySubjects({
   const copy = subjectsCopy(terms);
   const sources = others.filter((c) => withSubjects.includes(c.id));
   return (
-    <div className="mt-12 grid gap-4 md:grid-cols-2 @min-[44rem]:mt-0 @min-[44rem]:grid-cols-1">
+    <div className="mt-12 grid gap-4 @min-[34rem]:grid-cols-2 @min-[44rem]:mt-0 @min-[44rem]:grid-cols-1">
       {hasOwn && others.length > 0 ? (
         <CopyToOthers school={school} copy={copy} session={session} klass={klass} dirty={dirty} others={others} />
       ) : null}

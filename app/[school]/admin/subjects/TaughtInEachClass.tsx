@@ -47,7 +47,10 @@ export default function TaughtInEachClass({
   const base = `/${school}/admin`;
 
   return (
-    <section aria-labelledby="taught-heading" className="mt-12 min-w-0 @min-[44rem]:mt-0">
+    // The list is its own container: each Class's row splits into its name and its subjects only when
+    // the list itself has the room (#649), whether it sits beside Your subjects or below them, with
+    // Rahat's panel open or closed.
+    <section aria-labelledby="taught-heading" className="@container mt-12 min-w-0 @min-[44rem]:mt-0">
       <h2 id="taught-heading" className={H2}>
         {copy.heading}
       </h2>
@@ -97,7 +100,7 @@ export default function TaughtInEachClass({
                 return (
                   <li
                     key={c.id}
-                    className="px-4 py-3 sm:px-5 md:grid md:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] md:items-start md:gap-6"
+                    className="px-4 py-3 sm:px-5 @min-[30rem]:grid @min-[30rem]:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] @min-[30rem]:items-start @min-[30rem]:gap-6"
                   >
                     <h3 className="flex flex-wrap items-center gap-x-3 font-heading font-semibold text-[18px] leading-[1.3]">
                       <Link
@@ -112,7 +115,7 @@ export default function TaughtInEachClass({
                         </span>
                       ) : null}
                     </h3>
-                    <div className="pb-2 text-[15px] leading-[1.55] text-text md:py-2.5">
+                    <div className="pb-2 text-[15px] leading-[1.55] text-text @min-[30rem]:py-2.5">
                       {whole.length > 0 ? <p>{copy.whole(whole)}</p> : null}
                       {choices.map((ch) => (
                         <p key={ch.name}>{copy.choice(ch.name, ch.subjects)}</p>
