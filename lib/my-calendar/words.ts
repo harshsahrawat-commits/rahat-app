@@ -6,6 +6,8 @@
  * (app/[school]/calendar/copy.ts). Plain strings, so a test can read them.
  */
 
+import { joinNames } from "@/lib/notices/parent-items";
+
 export const CALENDAR_WORDS = {
   /** The page's heading, and its row in the side menu. */
   title: "Calendar",
@@ -111,8 +113,20 @@ export const MY_CALENDAR_WORDS = {
       keep: "Keep it",
       cancelling: "Cancelling…",
       failed: "Couldn't cancel it just now. Try again.",
+      /** "I can't come" for someone invited (pull request 5), and the organiser's view of the answers. */
+      cantCome: "I can't come",
+      canCome: "I can come after all",
+      saidCant: (organiser: string) => `You said you can't come this day. ${organiser} can see it.`,
+      saving: "Saving…",
+      answerFailed: "Couldn't save that just now. Try again.",
+      answerCancelled: "That day has been cancelled, so there is nothing to answer.",
+      answerOver: "That day's meeting is over.",
+      whoCant: (names: readonly string[]) =>
+        names.length === 1 ? `${names[0]} can't come this day.` : `${names.length} can't come this day: ${joinNames(names)}.`,
     },
   },
+  /** Under the organiser's meeting in the week: "2 can't come". */
+  cantCount: (n: number) => `${n} can't come`,
 } as const;
 
 /** The reminder set by hand from "+ New" (app/actions/reminders.ts). */
@@ -168,7 +182,7 @@ export const FAMILY_CALENDAR_WORDS = {
       invited: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} invited.`,
       cantCome: (name: string) => `${name} can't come`,
       canCome: (name: string) => `${name} can come after all`,
-      saidCant: (name: string) => `You said ${name} can't come this day.`,
+      saidCant: (name: string, organiser: string) => `You said ${name} can't come this day. ${organiser} can see it.`,
       saving: "Saving…",
       failed: "Couldn't save that just now. Try again.",
     },

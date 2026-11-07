@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkMeeting, firstWeeklyDay, linkOk, MEETING_FORM_WORDS, readInvites, tidyInvites, tidyLink, type MeetingInput } from "./meeting-form";
+import { checkMeeting, daysAfterMove, firstWeeklyDay, linkOk, MEETING_FORM_WORDS, readInvites, tidyInvites, tidyLink, type MeetingInput } from "./meeting-form";
 
 const words = MEETING_FORM_WORDS.errors;
 const G = "11111111-1111-4111-8111-111111111111";
@@ -88,6 +88,14 @@ describe("the form's helpers", () => {
   it("finds a weekly meeting's first day", () => {
     expect(firstWeeklyDay("2026-11-12", [6], "2026-12-31")).toBe("2026-11-14");
     expect(firstWeeklyDay("2026-11-16", [6], "2026-11-20")).toBeNull();
+  });
+
+  it("moves a tick that only followed the first day, and keeps days ticked by hand (#656)", () => {
+    // Opened on Sunday 8 November, weekly chosen, then moved to Saturday 14 November.
+    expect(daysAfterMove([7], "2026-11-08", "2026-11-14")).toEqual([6]);
+    expect(daysAfterMove([2, 7], "2026-11-08", "2026-11-14")).toEqual([2, 7]);
+    expect(daysAfterMove([3], "2026-11-08", "2026-11-14")).toEqual([3]);
+    expect(daysAfterMove([7], "2026-11-08", "")).toEqual([7]);
   });
 
   it("names each invitation once, as the database keeps it", () => {

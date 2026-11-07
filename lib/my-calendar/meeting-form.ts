@@ -115,6 +115,17 @@ export function firstWeeklyDay(startsOn: string, weekdays: readonly number[], un
   return null;
 }
 
+/**
+ * A weekly meeting's days once its first day moves: a tick that only
+ * followed the old first day moves with it, so a class set up on a Sunday
+ * and moved to Saturday is not left on Sundays too (#656); days ticked by
+ * hand stay as they are.
+ */
+export function daysAfterMove(weekdays: readonly number[], oldDay: string, newDay: string): number[] {
+  if (!isValidISODate(oldDay) || !isValidISODate(newDay)) return [...weekdays];
+  return weekdays.length === 1 && weekdays[0] === isoWeekday(oldDay) ? [isoWeekday(newDay)] : [...weekdays];
+}
+
 /** The invitations, each once: targets sorted and repeats dropped, as the database keeps them. */
 export function tidyInvites(invites: readonly InviteInput[]): InviteInput[] {
   const seen = new Set<string>();
