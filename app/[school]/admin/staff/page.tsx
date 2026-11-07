@@ -249,9 +249,9 @@ export default async function StaffPage({
         />
       ) : null}
 
-      <div className="mt-14 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] xl:gap-12 2xl:gap-16">
+      <div className="mt-14 @min-[46rem]:grid @min-[46rem]:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] @min-[46rem]:gap-12 @min-[64rem]:gap-16">
         <StaffManager school={found.slug} terms={terms} staff={staff} kinds={kinds} designations={designations} />
-        <div className="mt-12 flex min-w-0 flex-col gap-12 xl:mt-0">
+        <div className="mt-12 flex min-w-0 flex-col gap-12 @min-[46rem]:mt-0">
           <KindsManager school={found.slug} terms={terms} kinds={kinds} />
           <DesignationsManager school={found.slug} terms={terms} designations={designations} />
         </div>

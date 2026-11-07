@@ -91,7 +91,7 @@ export default function ResponsibilitiesManager({
       </h2>
       <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
 
-      <div className="mt-6 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] xl:gap-12 2xl:gap-16">
+      <div className="mt-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] @min-[44rem]:gap-12 @min-[64rem]:gap-16">
         <div className="min-w-0">
           <h3 className={H3}>{words.list.heading}</h3>
           {offered.length === 0 ? (
@@ -325,7 +325,7 @@ function KindsList({ school, copy, kinds }: { school: string; copy: StaffCopy; k
   const [announce, setAnnounce] = useState<string | null>(null);
 
   return (
-    <div className="mt-10 min-w-0 xl:mt-0">
+    <div className="mt-10 min-w-0 @min-[44rem]:mt-0">
       <h3 ref={heading} tabIndex={-1} className={`${H3} focus:outline-none`}>
         {words.heading}
       </h3>

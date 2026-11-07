@@ -97,7 +97,7 @@ export default function PersonManager({
         />
       </section>
 
-      <div className="flex flex-col gap-10 xl:grid xl:grid-cols-2 xl:gap-x-16 xl:gap-y-10">
+      <div className="flex flex-col gap-10 @min-[44rem]:grid @min-[44rem]:grid-cols-2 @min-[44rem]:gap-x-16 @min-[44rem]:gap-y-10">
         <TeachingPart school={school} copy={copy} person={person} teaching={teaching} roles={roles} onSaid={setAnnounce} />
         <ClassTeacherPart school={school} copy={copy} person={person} held={classTeacher} roles={roles} onSaid={setAnnounce} />
         <DutiesPart
