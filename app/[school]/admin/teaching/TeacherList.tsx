@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * The teachers of one teaching group: who teaches it now and since when, each
- * with "Ends on", or until when once a last day is set, which is set once
- * (#400); "Assign a teacher" (a group can have several); and the earlier
+ * The teachers of one teaching group: who teaches it now and since when, or
+ * until when once a last day is set (#400), each with "Ends on". A last day
+ * still ahead can be moved earlier, never later: a school's own files can end
+ * every teacher on the session's last day (#647). "Assign a teacher" (a
+ * group can have several); and the earlier
  * teachers, folded away. Used for Rahat's whole-Section groups and
  * for the admin's own. Every change goes through
  * app/actions/setup-teaching.ts, which the database checks again: a closed
@@ -94,7 +96,7 @@ export default function TeacherList({
                   ]}
                 />
               </p>
-              {closed || t.to !== null ? null : (
+              {closed ? null : (
                 <EndOnForm
                   label={words.end}
                   ariaLabel={words.endAria(t.name, what)}

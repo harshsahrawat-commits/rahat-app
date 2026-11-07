@@ -114,6 +114,8 @@ export function teachingCopy(t: Terms) {
       endsBeforeStarts: "It cannot end before it started.",
       alreadyTeaches: "They already teach this group.",
       assignmentGone: "That assignment is no longer there. Reload the page.",
+      // An end moves a last day earlier, never later (#647).
+      alreadyEnds: (day: string) => `It already ends on ${day}. To end it sooner, choose an earlier day.`,
       subjectRequired: "Choose the subject.",
       subjectGone: "That subject is no longer offered. Reload the page.",
       nameRequired: "Give the group a name.",

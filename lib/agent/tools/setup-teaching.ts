@@ -21,6 +21,7 @@ import { z } from "zod";
 import { readSectionsWithLabels } from "@/app/[school]/admin/structure-reads";
 import { readAssignments, readGroupSections, readGroups } from "@/app/[school]/admin/teaching/read";
 import { formatDate } from "@/lib/dates";
+import { endsAfter, firstToStart } from "@/lib/school/still-running";
 import { readData } from "@/lib/supabase/read-guard";
 import {
   ADD_GROUP_SECTION_TOOL,
@@ -380,7 +381,9 @@ export function setupTeachingTools(ctx: StaffToolContext, reads: SetupTeachingRe
         return card(ASSIGN_TEACHER_TOOL, SETUP_TEACHING_TITLES.assign(t.name, what), p.data, true, `${t.name} teaches ${what}`);
       }
 
-      const theirs = r.mine.find((x) => x.groupId === g.id && x.staffId === t.id && x.to === null);
+      // The row an end on that day changes: no last day, or a later one, such
+      // as the session's last day a school's own files give every row (#647).
+      const theirs = firstToStart(r.mine.filter((x) => x.groupId === g.id && x.staffId === t.id && endsAfter(x.to, day)));
       if (!theirs) {
         const ending = now.find((x) => x.staffId === t.id);
         return ending?.to
@@ -388,7 +391,7 @@ export function setupTeachingTools(ctx: StaffToolContext, reads: SetupTeachingRe
           : not(`${t.name} does not teach ${what} now.`, "Doesn't teach it");
       }
       if (day < theirs.from) return not(`${t.name} started teaching ${what} on ${formatDate(theirs.from)}: their last day can't be before that.`, "Before it started");
-      const p = TeachingEnd.safeParse({ assignmentId: theirs.id, what, teacher: t.name, from: theirs.from, on: day });
+      const p = TeachingEnd.safeParse({ assignmentId: theirs.id, what, teacher: t.name, from: theirs.from, on: day, until: theirs.to });
       if (!p.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(END_TEACHING_TOOL, SETUP_TEACHING_TITLES.end(t.name, what), p.data, true, `end ${t.name}'s teaching of ${what}`);
     },

@@ -81,6 +81,8 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(giveResponsibilityChange.lines(IN_CHARGE)[0]).toBe("Sunita Teacher Test holds In charge of a part of the school (Class I and Class II) from 5 Nov 2026");
     expect(giveResponsibilityChange.lines({ ...IN_CHARGE, classIds: [], classNames: [] })[0]).toContain("(the whole school)");
     expect(endResponsibilityChange.lines(END)).toEqual(["Tarun Teacher Test stops as Class teacher of 4-A", "Their last day is 5 Nov 2026; they have held it since 1 Apr 2026.", ENDED_STAYS_LINE]);
+    // A last day still ahead, such as the session's last day an import gives, moves earlier (#647).
+    expect(endResponsibilityChange.lines({ ...END, until: "2027-03-31" })[2]).toBe("It was set to end on 31 Mar 2027.");
     expect(addResponsibilityKindChange.lines({ schoolId: SCHOOL, label: "Sports in-charge" })[0]).toBe("Sports in-charge joins the school's list of responsibilities");
     expect(removeResponsibilityKindChange.lines(KIND).at(-1)).toBe(REMOVAL_LINE);
     expect(responsibilityInUseChange.lines({ ...KIND, inUse: false })[0]).toBe("Stop using Sports in-charge");
@@ -112,8 +114,16 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", { staffId: uid(62), code: "in_charge", sectionId: null, classLevelId: null, subjectId: null, classLevelIds: [uid(11), uid(12)], from: "2026-11-05" });
     await run.give_responsibility!.carryOut(HOD, CTX);
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", expect.objectContaining({ subjectId: uid(71), classLevelIds: null }));
-    expect(await run.end_responsibility!.carryOut(END, CTX)).toMatchObject({ ok: true, summary: "Ended Tarun Teacher Test's time as Class teacher of 4-A on 5 Nov 2026" });
+    expect(await run.end_responsibility!.carryOut(END, CTX)).toMatchObject({ ok: true, summary: "Ended Tarun Teacher Test's time as Class teacher of 4-A on 5 Nov 2026", before: { validTo: null } });
     expect(a.endResponsibility).toHaveBeenCalledWith("dev-school", uid(81), "2026-11-05");
+    // One with a last day still ahead records the day it had (#647).
+    expect(await run.end_responsibility!.carryOut({ ...END, until: "2027-03-31" }, CTX)).toMatchObject({ ok: true, before: { validTo: "2027-03-31" }, after: { validTo: "2026-11-05" } });
+  });
+
+  it("checks a hand-over against the Section's Class teacher on the card's own day (#647)", async () => {
+    const classTeacher = vi.fn(async () => uid(81));
+    await setupDutyRuntimes(actions(), now({ classTeacher })).hand_over_class_teacher!.carryOut(HAND_OVER, CTX);
+    expect(classTeacher).toHaveBeenCalledWith(CTX.db, uid(41), "2026-11-09");
   });
 
   it("refuses a hand-over when the Section's Class teacher changed since the card", async () => {

@@ -316,6 +316,7 @@ export default async function StaffPage({
           sections={sections}
           classes={classes}
           subjects={subjects}
+          today={todayInIndia()}
         />
       </div>
       {/* "Open Staff" on a Class teacher card names #class-teachers. */}

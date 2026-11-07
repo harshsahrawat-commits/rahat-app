@@ -23,6 +23,7 @@ import { z } from "zod";
 import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
 import { formatDate } from "@/lib/dates";
 import { RESPONSIBILITY_CODE } from "@/lib/school/responsibilities";
+import { endsAfter, firstToStart, runsOnOrAfter } from "@/lib/school/still-running";
 import { codeFor } from "@/lib/school/validate";
 import {
   ADD_RESPONSIBILITY_TOOL,
@@ -245,21 +246,26 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       if ("output" in r) return r;
       const x = sectionOf(r, a.section);
       if ("output" in x) return x;
-      // The one with no last day set, as the page's hand-over reads it.
-      const current = r.held.find((h) => h.code === CLASS_TEACHER && h.sectionId === x.id && h.to === null) ?? null;
-      const ending = r.held.find((h) => h.code === CLASS_TEACHER && h.sectionId === x.id && h.to !== null && h.to >= ctx.today) ?? null;
       const day = a.on ?? ctx.today;
+      const theSections = r.held.filter((h) => h.code === CLASS_TEACHER && h.sectionId === x.id);
+      // The Section's Class teacher on that day or after it, as the page's
+      // hand-over reads it: no last day, or a last day on or after it, such as
+      // the session's last day a school's own files give every row (#647).
+      const current = firstToStart(theSections.filter((h) => runsOnOrAfter(h.to, day)));
+      // One whose last day is still ahead, but before that day.
+      const ending = theSections.find((h) => h.to !== null && h.to >= ctx.today && h.to < day) ?? null;
 
       if (a.do === "end") {
         if (!current) return ending ? not(`${r.person.get(ending.staffId)}'s time as Class teacher of ${x.label} already ends on ${formatDate(ending.to)}.`, "Already ending") : not(`${x.label} has no Class teacher now.`, "No Class teacher");
         const name = r.person.get(current.staffId) ?? "";
+        if (!endsAfter(current.to, day)) return not(`${name}'s time as Class teacher of ${x.label} already ends on ${formatDate(current.to)}.`, "Already ending");
         if (a.person) {
           const p = personOf(r, a.person);
           if ("output" in p) return p;
           if (p.id !== current.staffId) return not(`${p.name} is not Class teacher of ${x.label}: ${name} is.`, "Someone else");
         }
         if (day < current.from) return not(`${name} became Class teacher of ${x.label} on ${formatDate(current.from)}: their last day can't be before that.`, "Before it started");
-        const p = ResponsibilityEnd.safeParse({ assignmentId: current.id, what: `Class teacher of ${x.label}`, person: name, from: current.from, on: day });
+        const p = ResponsibilityEnd.safeParse({ assignmentId: current.id, what: `Class teacher of ${x.label}`, person: name, from: current.from, on: day, until: current.to });
         if (!p.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(name, `Class teacher of ${x.label}`), p.data, true, `end ${name}'s time as Class teacher of ${x.label}`);
       }
@@ -275,7 +281,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(HAND_OVER_CLASS_TEACHER_TOOL, SETUP_DUTY_TITLES.handOver(p.name, x.label), c.data, true, `${p.name} takes over ${x.label}`);
       }
-      if (ending) return not(`${r.person.get(ending.staffId)} is Class teacher of ${x.label} until ${formatDate(ending.to)}: a new one starts after that day, on the Staff page.`, "Still has one");
+      // Nobody holds the Section on that day or after it: one whose last day
+      // comes before it simply finishes, and the new one starts.
       const c = ClassTeacherGive.safeParse({ sectionId: x.id, label: x.label, session: r.s.name, staffId: p.id, person: p.name, from: day });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(GIVE_CLASS_TEACHER_TOOL, SETUP_DUTY_TITLES.giveClassTeacher(p.name, x.label), c.data, true, `${p.name} is Class teacher of ${x.label}`);
@@ -332,13 +339,18 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       }
 
       if (a.do === "end") {
-        const theirs = r.held.filter((h) => h.staffId === p.id && h.code === k.code && h.to === null && (!section || h.sectionId === section.id));
-        if (theirs.length === 0) return not(`${p.name} does not hold ${k.label} now, with no last day set.`, "Doesn't hold it");
+        const mine = r.held.filter((h) => h.staffId === p.id && h.code === k.code && (!section || h.sectionId === section.id));
+        // The ones an end on that day changes: no last day, or a later one (#647).
+        const theirs = mine.filter((h) => endsAfter(h.to, day));
+        if (theirs.length === 0) {
+          const ending = mine.find((h) => h.to !== null && h.to >= ctx.today);
+          return ending ? not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending") : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
+        }
         if (theirs.length > 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = theirs[0]!;
         if (day < h.from) return not(`${p.name} has held it since ${formatDate(h.from)}: their last day can't be before that.`, "Before it started");
         const what = r.what(h);
-        const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day });
+        const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
       }
@@ -365,7 +377,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           if (!classes.includes(c)) classes.push(c);
         }
       }
-      if (r.held.some((h) => h.staffId === p.id && h.code === k.code && h.to === null && h.sectionId === (section?.id ?? null))) {
+      if (r.held.some((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && h.sectionId === (section?.id ?? null))) {
         return not(`${p.name} already holds ${k.label}${section ? ` for ${section.label}` : ""}.`, "Already holds it");
       }
       const c = ResponsibilityGive.safeParse({

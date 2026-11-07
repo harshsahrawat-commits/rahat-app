@@ -114,6 +114,6 @@ describe("what the page pins", () => {
   });
 
   it("answers a refused read with try again, never with 'no longer there' (#142)", () => {
-    for (const s of Object.values(copy.errors)) expect(s).not.toMatch(/doesn't exist/);
+    for (const s of Object.values(copy.errors)) expect(typeof s === "function" ? s("31 March 2027") : s).not.toMatch(/doesn't exist/);
   });
 });

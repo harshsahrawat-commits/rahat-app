@@ -5,7 +5,10 @@
  * head of department, coordinator, examination duty, each from the school's
  * own list, held by a person with dates and, where it applies, a Section, a
  * Class or a subject. On the left who holds what, with "Assign" and "Ends
- * on"; on the right the list itself: Rahat's presets (#225), which the school
+ * on": one is held through its last day, so one whose last day is today or
+ * still ahead is current, "until" that day, and can still be ended earlier
+ * (a school's own files can end every one on the session's last day, #647);
+ * on the right the list itself: Rahat's presets (#225), which the school
  * stops using or uses again, and its own, added to and, while nobody has
  * ever held one, removed. Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.
@@ -55,6 +58,7 @@ export default function ResponsibilitiesManager({
   sections,
   classes,
   subjects,
+  today,
 }: {
   school: string;
   terms: Terms;
@@ -67,12 +71,14 @@ export default function ResponsibilitiesManager({
   sections: readonly SectionWithLabel[];
   classes: readonly NamedOption[];
   subjects: readonly NamedOption[];
+  /** Today in India, read on the server, so the page and the browser split the rows alike. */
+  today: string;
 }) {
   const copy = staffCopy(terms);
   const words = copy.responsibilities;
   const [announce, setAnnounce] = useState<string | null>(null);
-  const open = assignments.filter((a) => a.to === null);
-  const earlier = assignments.filter((a) => a.to !== null);
+  const open = assignments.filter((a) => a.to === null || a.to >= today);
+  const earlier = assignments.filter((a) => a.to !== null && a.to < today);
   const labelOf = new Map(kinds.map((k) => [k.code, k.label] as const));
   // A stopped responsibility is no longer given; it keeps its name on the
   // assignments made before.
@@ -119,7 +125,9 @@ export default function ResponsibilitiesManager({
                         a.staffName,
                         labelOf.get(a.code) ?? a.codeLabel,
                         ...[a.sectionLabel, a.className, a.subjectName].filter((p): p is string => Boolean(p)),
-                        words.list.since(dayInWords(a.from) ?? a.from),
+                        a.to === null
+                          ? words.list.since(dayInWords(a.from) ?? a.from)
+                          : words.list.until(dayInWords(a.from) ?? a.from, dayInWords(a.to) ?? a.to),
                       ]}
                     />
                   </p>
@@ -132,7 +140,7 @@ export default function ResponsibilitiesManager({
                     cancelLabel={ADMIN_COPY.common.cancel}
                     min={a.from}
                     onEnd={(on) => endResponsibility(school, a.id, on)}
-                    onDone={(on) => setAnnounce(words.list.ended(a.staffName, dayInWords(on) ?? on))}
+                    onDone={(on) => setAnnounce((on < todayInIndia() ? words.list.ended : words.list.ends)(a.staffName, dayInWords(on) ?? on))}
                   />
                 </li>
               ))}

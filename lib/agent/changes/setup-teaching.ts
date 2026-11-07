@@ -159,17 +159,27 @@ export const TeachingEnd = z
     from: Day,
     /** Their last day teaching it. */
     on: Day,
+    /** The last day it had before, still ahead; null or missing when it had none (#647). */
+    until: Day.nullable().optional(),
   })
   .refine((t) => t.on >= t.from, { message: "it cannot end before it started" });
 export type TeachingEnd = z.infer<typeof TeachingEnd>;
 
 export const END_STAYS_LINE = "If it was a mistake, give them the group again from a later day.";
 
+/** The card's line for a row that had a last day still ahead: the end moves it earlier (#647). */
+export const wasDue = (until: string) => `It was set to end on ${formatDate(until)}.`;
+
 export const endTeachingChange: ChangeSpec<TeachingEnd> = {
   tool: END_TEACHING_TOOL,
   title: "End a teacher's teaching of a group",
   schema: TeachingEnd,
-  lines: (t) => [`${t.teacher} stops teaching ${t.what}`, `Their last day teaching it is ${formatDate(t.on)}; they have taught it since ${formatDate(t.from)}.`, END_STAYS_LINE],
+  lines: (t) => [
+    `${t.teacher} stops teaching ${t.what}`,
+    `Their last day teaching it is ${formatDate(t.on)}; they have taught it since ${formatDate(t.from)}.`,
+    ...(t.until ? [wasDue(t.until)] : []),
+    END_STAYS_LINE,
+  ],
   fields: [{ key: "on", label: "Last day", kind: "date" }],
 };
 

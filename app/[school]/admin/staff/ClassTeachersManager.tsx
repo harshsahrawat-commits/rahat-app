@@ -7,8 +7,11 @@
  * Section has one Class teacher at a time (the owner, 3 October 2026; no
  * co-class teacher, #198), and "Ends on" for a current one. A Class teacher
  * holds the Section through their last day, so one whose end date is today
- * or still ahead is current, "until" that day, and the Section is assigned
- * again from the day after (#400). Earlier holders stay on record under
+ * or still ahead is current, "until" that day (#400). That one can still be
+ * ended earlier or replaced from a day before it, which moves their last day
+ * to the day before: a school's own files can end every Class teacher on the
+ * session's last day (#647). Replace starts at the day after that last day,
+ * when it is the only one set. Earlier holders stay on record under
  * "Earlier". Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.
  *
@@ -131,9 +134,11 @@ function SectionTeachers({
   onSaid: (message: string) => void;
 }) {
   const words = copy.classTeachers;
-  // Replace hands over from someone with no last day; with only a last day
-  // set, the next Class teacher is assigned from the day after it.
-  const replacing = open.some((a) => a.to === null);
+  // Replace hands over from the Class teacher it has today or later, one with
+  // a last day still ahead too (#647): from a day before that last day, theirs
+  // moves to the day before; from a later day, the new one simply starts.
+  // With only a last day set, the form starts at the day after it.
+  const replacing = open.length > 0;
   const lastDays = open.map((a) => a.to).filter((to): to is string => to !== null).sort();
   const firstFree = lastDays.length > 0 ? addDays(lastDays[lastDays.length - 1]!, 1) : today;
   const [assigning, setAssigning] = useState(false);
@@ -171,19 +176,17 @@ function SectionTeachers({
                   ]}
                 />
               </p>
-              {a.to !== null ? null : (
-                <EndOnForm
-                  label={words.end}
-                  ariaLabel={words.endAria(a.staffName, section.label)}
-                  dateLabel={words.fields.endsOn}
-                  confirmLabel={words.endConfirm}
-                  pendingLabel={words.ending}
-                  cancelLabel={ADMIN_COPY.common.cancel}
-                  min={a.from}
-                  onEnd={(on) => endResponsibility(school, a.id, on)}
-                  onDone={(on) => onSaid((on < todayInIndia() ? words.ended : words.ends)(a.staffName, dayInWords(on) ?? on))}
-                />
-              )}
+              <EndOnForm
+                label={words.end}
+                ariaLabel={words.endAria(a.staffName, section.label)}
+                dateLabel={words.fields.endsOn}
+                confirmLabel={words.endConfirm}
+                pendingLabel={words.ending}
+                cancelLabel={ADMIN_COPY.common.cancel}
+                min={a.from}
+                onEnd={(on) => endResponsibility(school, a.id, on)}
+                onDone={(on) => onSaid((on < todayInIndia() ? words.ended : words.ends)(a.staffName, dayInWords(on) ?? on))}
+              />
             </li>
           ))}
         </ul>
@@ -197,7 +200,7 @@ function SectionTeachers({
             section={section}
             staff={staff}
             replacing={replacing}
-            firstDay={replacing || firstFree < today ? today : firstFree}
+            firstDay={open.some((a) => a.to === null) || firstFree < today ? today : firstFree}
             onDone={(message) => {
               closeForm();
               onSaid(message);
