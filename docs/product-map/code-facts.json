@@ -33005,12 +33005,12 @@
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:24",
+     "at": "lib/agent/changes/carry-out.ts:25",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:24",
+     "at": "lib/agent/changes/carry-out.ts:25",
      "from": "screen"
     },
     {

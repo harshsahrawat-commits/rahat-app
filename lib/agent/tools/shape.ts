@@ -35,6 +35,14 @@ export type CardProposal = {
   proposal: Record<string, unknown>;
   /** Said on the card before the tap: an email sent or a list seen cannot be called back. */
   cannotUndo: boolean;
+  /**
+   * The person's own words already decided it, so it is carried out as soon
+   * as it is kept, with Undo for 30 minutes, and the card shows it done: a
+   * reminder that goes off once (the owner, 6 November 2026, answering
+   * #622). Only while the person is asking themselves (../socket.ts); in a
+   * run Rahat's clock started it waits for Approve like any card.
+   */
+  setAtOnce?: boolean;
 };
 
 /**

@@ -25,7 +25,7 @@ import { CARD_WAITING } from "../cards";
 import { DIARY_TOOL, diaryChange, DiaryEntry } from "../changes/diary";
 import { whereInWords } from "./children";
 import type { ServerSupabase, StaffToolContext } from "./context";
-import type { AnyRahatTool, RahatTool } from "./shape";
+import type { AnyRahatTool, RahatTool, ToolOutcome } from "./shape";
 
 export type DiaryReads = {
   searchChildren: typeof searchChildren;
@@ -67,7 +67,7 @@ export async function childrenIMayWriteAbout(db: ServerSupabase, schoolId: strin
   return mine;
 }
 
-const REAL: DiaryReads = { searchChildren, mayWriteAbout: childrenIMayWriteAbout };
+export const REAL_DIARY_READS: DiaryReads = { searchChildren, mayWriteAbout: childrenIMayWriteAbout };
 
 /** A child as the card names them: "Aarav Sharma, 4-A", or the name alone when not in a Section today. */
 export function childOnCard(c: Pick<ChildWithPlace, "name" | "place">): string {
@@ -75,16 +75,55 @@ export function childOnCard(c: Pick<ChildWithPlace, "name" | "place">): string {
   return named.length <= 120 ? named : `${named.slice(0, 119).trimEnd()}…`;
 }
 
+/** The child an entry or a reminder is filed under, from the name the person wrote, or why Rahat asks first. */
+export type FiledUnder =
+  | { ok: true; child: { studentId: string; about: string } | null; notFiled?: string }
+  | { ok: false; outcome: ToolOutcome };
+
+/**
+ * The one child, among those the person may write about in their diary,
+ * that the name fits: filed under them; none, filed under no child, said
+ * so; more than one, Rahat asks which. Shared by the diary and reminders
+ * (./reminders.ts), which keep the same rule.
+ */
+export async function childToFileUnder(ctx: StaffToolContext, reads: DiaryReads, name: string, what: "entry" | "reminder"): Promise<FiledUnder> {
+  const reader: Reader = { supabase: ctx.db, schoolId: ctx.schoolId };
+  const found = await reads.searchChildren(reader, name, ctx.today);
+  if (found.more) {
+    return {
+      ok: false,
+      outcome: {
+        output: { notProposed: `More children are called "${name}" than Rahat can choose between. Ask the person for the child's full name or admission number.` },
+        line: "Which child?",
+      },
+    };
+  }
+  const mine = await reads.mayWriteAbout(ctx.db, ctx.schoolId, found.children.map((c) => c.id));
+  const fits = found.children.filter((c) => mine.has(c.id));
+  if (fits.length > 1) {
+    return {
+      ok: false,
+      outcome: {
+        output: {
+          whichChild: `More than one child fits "${name}". Ask the person which one, then propose again with that child's full name or admission number.`,
+          children: fits.map((c) => ({ name: c.name, admissionNo: c.admissionNo, where: whereInWords(c.place) })),
+        },
+        line: "Which child?",
+      },
+    };
+  }
+  if (fits.length === 1) return { ok: true, child: { studentId: fits[0]!.id, about: childOnCard(fits[0]!) } };
+  return { ok: true, child: null, notFiled: `No child called "${name}" is one this person may write about in their diary, so the ${what} is filed under no child.` };
+}
+
 type Input = { words: string; dueOn: string | null; child: string | null };
 
-export function diaryTools(ctx: StaffToolContext, reads: DiaryReads = REAL): AnyRahatTool[] {
-  const reader: Reader = { supabase: ctx.db, schoolId: ctx.schoolId };
-
+export function diaryTools(ctx: StaffToolContext, reads: DiaryReads = REAL_DIARY_READS): AnyRahatTool[] {
   const addToDiary: RahatTool<Input> = {
     name: DIARY_TOOL,
     does: "draft",
     description:
-      "Proposes an entry in the person's own diary at this school, which only they read: a promise with the day it is due (\"Call Aarav's mother\", due 6 November 2026), or a note with no day. Use it when they ask Rahat to remind them of something or to note something down. When the words are about a child, or a child's parent (\"Aarav's mother\"), give that child's name in child, as the person wrote it, and the entry is filed under the child; when it answers that more than one child fits, ask which. It writes nothing: the person sees a card and presses Approve, Edit or Decline. Write the words short, as the person would write them, in English.",
+      "Proposes an entry in the person's own diary at this school, which only they read: a promise with the day it is due (\"Call Aarav's mother\", due 6 November 2026), or a note with no day. Use it when they ask Rahat to note something down, or to keep a promise with the day it is due. When they ask Rahat to remind them (\"remind me\"), use set_reminder instead. When the words are about a child, or a child's parent (\"Aarav's mother\"), give that child's name in child, as the person wrote it, and the entry is filed under the child; when it answers that more than one child fits, ask which. It writes nothing: the person sees a card and presses Approve, Edit or Decline. Write the words short, as the person would write them, in English.",
     input: z.object({
       words: z.string().min(1).max(500).describe("What to write in the diary, in the person's own voice"),
       dueOn: z.iso.date().nullable().describe("The day it is due, YYYY-MM-DD, for a promise; null for a note"),
@@ -106,29 +145,10 @@ export function diaryTools(ctx: StaffToolContext, reads: DiaryReads = REAL): Any
       let proposal = entry.data;
       let notFiled: string | undefined;
       if (input.child) {
-        const found = await reads.searchChildren(reader, input.child, ctx.today);
-        if (found.more) {
-          return {
-            output: { notProposed: `More children are called "${input.child}" than Rahat can choose between. Ask the person for the child's full name or admission number.` },
-            line: "Which child?",
-          };
-        }
-        const mine = await reads.mayWriteAbout(ctx.db, ctx.schoolId, found.children.map((c) => c.id));
-        const fits = found.children.filter((c) => mine.has(c.id));
-        if (fits.length > 1) {
-          return {
-            output: {
-              whichChild: `More than one child fits "${input.child}". Ask the person which one, then propose again with that child's full name or admission number.`,
-              children: fits.map((c) => ({ name: c.name, admissionNo: c.admissionNo, where: whereInWords(c.place) })),
-            },
-            line: "Which child?",
-          };
-        }
-        if (fits.length === 1) {
-          proposal = { ...proposal, studentId: fits[0]!.id, about: childOnCard(fits[0]!) };
-        } else {
-          notFiled = `No child called "${input.child}" is one this person may write about in their diary, so the entry is filed under no child.`;
-        }
+        const filed = await childToFileUnder(ctx, reads, input.child, "entry");
+        if (!filed.ok) return filed.outcome;
+        if (filed.child) proposal = { ...proposal, ...filed.child };
+        notFiled = filed.notFiled;
       }
       return {
         output: { waiting: CARD_WAITING, ...(notFiled ? { notFiled } : {}) },

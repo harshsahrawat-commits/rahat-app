@@ -57,7 +57,10 @@
  * keeps the card with the step, before the model reads that a card is
  * waiting, and streams it to the person with Rahat's words, so the card
  * shows in the chat under the answer. Nothing changes until the person
- * approves it (card-decide.ts).
+ * approves it (card-decide.ts), except a change their own words already
+ * decided (a reminder that goes off once, CardProposal.setAtOnce): while
+ * they ask themselves, it is carried out as soon as it is kept, under their
+ * sign-in as their Approve would be, and its card shows it done, with Undo.
  *
  * A read may also hand the person buttons to their own pages, where their
  * own presses are ("Open the notice: Trip forms"; tools/shape.ts,
@@ -95,7 +98,7 @@ import type { ModelMessage, SystemModelMessage } from "ai";
 import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
-import type { ShownCard } from "./cards";
+import { CARD_NOT_SET, CARD_SET_AT_ONCE, type ShownCard } from "./cards";
 import { titleFrom } from "./chat-turns";
 import type { Adapter, Provider } from "./adapters";
 import { backupRequestKey, HANDED_TO_BACKUP, type Backup } from "./backup";
@@ -196,6 +199,16 @@ export type SocketDeps = {
     /** The person's open skill offers (skill-offers-read.ts), the habits engine's. */
     offers?(): Promise<SkillOffer[]>;
   };
+  /**
+   * Carries out a card the person's own words already decided
+   * (CardProposal.setAtOnce: a reminder that goes off once), under their
+   * sign-in, as their Approve would (card-decide.ts): the card as it stands
+   * then, and why in words when it could not be carried out; null when it
+   * was not decided, and it waits for Approve. Only while the person is
+   * asking themselves: none when Rahat's clock asks for them while they are
+   * away (ask.ts, awayAsker).
+   */
+  setAtOnce?: (cardId: string) => Promise<{ card: ShownCard; words: string | null } | null>;
   now?: () => Date;
 };
 
@@ -439,6 +452,17 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     }
     if (!step.card) return;
     const card = await records.addCard(owner, { ...step.card, runId, chatId });
+    // Set at once, when the person's own words decided it and they asked
+    // themselves: what the model reads is what came of it. A card that
+    // could not be decided waits for Approve, as any card does.
+    if (step.card.setAtOnce && deps.setAtOnce && !input.scheduled) {
+      const set = await deps.setAtOnce(card.id).catch(() => null);
+      if (set) {
+        cards.push(set.card);
+        step.output = set.card.state === "done" ? { done: CARD_SET_AT_ONCE } : { notDone: set.words ?? CARD_NOT_SET };
+        return;
+      }
+    }
     cards.push({
       id: card.id,
       runId,

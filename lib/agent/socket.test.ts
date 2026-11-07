@@ -10,6 +10,7 @@ import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
 import type { SkillOffer } from "./skill-offers";
 import type { ShelfSkill } from "./skills";
 import type { AnyRahatTool } from "./tools";
+import { CARD_SET_AT_ONCE, type ShownCard } from "./cards";
 
 const ASKER = { userId: "user-ritu", schoolId: "school-dev", side: "staff" as const, staffId: "staff-ritu" };
 const AT = new Date("2026-11-04T04:30:00Z");
@@ -26,7 +27,14 @@ type Read = RouteKind | null | ((words: string, earlier: string | null) => Route
 
 function setup(
   turns: StandInTurn[],
-  over: { briefing?: () => Promise<{ cached: string; person: string }>; read?: Read; router?: false; pages?: SocketDeps["pages"]; skills?: SocketDeps["skills"] } = {},
+  over: {
+    briefing?: () => Promise<{ cached: string; person: string }>;
+    read?: Read;
+    router?: false;
+    pages?: SocketDeps["pages"];
+    skills?: SocketDeps["skills"];
+    setAtOnce?: SocketDeps["setAtOnce"];
+  } = {},
 ) {
   const mem = memoryRecords();
   const model = standInModel(turns);
@@ -46,6 +54,7 @@ function setup(
         router: over.router === false ? null : jev.router,
         pages: over.pages,
         skills: over.skills,
+        setAtOnce: over.setAtOnce,
         now: () => AT,
       },
     )) {
@@ -712,6 +721,84 @@ describe("Rahat's socket", () => {
     expect(at("card")).toBeLessThan(at("text"));
     expect(at("card")).toBeLessThan(at("end"));
     expect(events.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });
+  });
+
+  describe("a change the person's own words decided, set at once", () => {
+    const REMINDER = { words: "Call Aarav's mother", on: "2026-11-06", at: "4 pm", repeats: null };
+    const reminder = (setAtOnce: boolean): AnyRahatTool => ({
+      name: "set_reminder",
+      does: "draft",
+      description: "Sets a reminder.",
+      input: z.object({}),
+      run: async () => ({
+        output: { waiting: "A card is waiting." },
+        line: "Reminder to set",
+        card: { tool: "set_reminder", title: "Set a reminder", proposal: REMINDER, cannotUndo: false, setAtOnce },
+      }),
+    });
+    const doneCard = (id: string): ShownCard => ({
+      id,
+      runId: "run",
+      tool: "set_reminder",
+      title: "Set a reminder",
+      proposal: REMINDER,
+      final: REMINDER,
+      edited: false,
+      cannotUndo: false,
+      state: "done",
+      failed: null,
+      expiresAt: "2026-11-11T04:30:00.000Z",
+      change: { stepId: "step-1", summary: "Set a reminder: Call Aarav's mother", doneAt: AT.toISOString(), undo: null },
+    });
+
+    it("carries out the card as soon as it is kept, streams it done, and tells the model it is done", async () => {
+      const decided: string[] = [];
+      const { mem, model, run } = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "I've set it for Friday at 4 pm." }], {
+        setAtOnce: async (cardId) => {
+          decided.push(cardId);
+          return { card: doneCard(cardId), words: null };
+        },
+      });
+      const events = await run({ words: "Remind me to call Aarav's mother on Friday at 4 pm", tools: [reminder(true)] });
+      expect(decided).toEqual([mem.cards[0].id]);
+      expect(events.filter((e) => e.type === "card")).toEqual([{ type: "card", card: doneCard(mem.cards[0].id) }]);
+      const toModel = JSON.stringify(model.doStreamCalls[1].prompt);
+      expect(toModel).toContain(JSON.stringify(CARD_SET_AT_ONCE).slice(1, -1));
+      expect(toModel).not.toContain("A card is waiting.");
+      // The replay keeps what the model read.
+      expect(mem.messages[1].parts).toEqual([expect.objectContaining({ type: "step", tool: "set_reminder", output: { done: CARD_SET_AT_ONCE } })]);
+    });
+
+    it("tells the model why when it could not be carried out", async () => {
+      const { model, run } = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "That time has passed." }], {
+        setAtOnce: async (cardId) => ({ card: { ...doneCard(cardId), state: "failed", failed: "past", change: null }, words: "That time has passed." }),
+      });
+      const events = await run({ tools: [reminder(true)] });
+      expect(events.filter((e) => e.type === "card").map((e) => (e as { card: ShownCard }).card.state)).toEqual(["failed"]);
+      expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain('"notDone":"That time has passed."');
+    });
+
+    it("leaves the card waiting for Approve when it was not decided, when the change waits by its nature, and in a run Rahat's clock started", async () => {
+      let calls = 0;
+      const setAtOnce: SocketDeps["setAtOnce"] = async () => {
+        calls += 1;
+        return null;
+      };
+      const notDecided = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "Here it is." }], { setAtOnce });
+      const a = await notDecided.run({ tools: [reminder(true)] });
+      expect(calls).toBe(1);
+      expect(a.filter((e) => e.type === "card").map((e) => (e as { card: ShownCard }).card.state)).toEqual(["waiting"]);
+      expect(JSON.stringify(notDecided.model.doStreamCalls[1].prompt)).toContain("A card is waiting.");
+
+      const repeating = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "Here it is." }], { setAtOnce });
+      await repeating.run({ tools: [reminder(false)] });
+      expect(calls).toBe(1);
+
+      const scheduled = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "Here it is." }], { setAtOnce });
+      const c = await scheduled.run({ tools: [reminder(true)], scheduled: { taskId: "task-friday", title: "Friday" } });
+      expect(calls).toBe(1);
+      expect(c.filter((e) => e.type === "card").map((e) => (e as { card: ShownCard }).card.state)).toEqual(["waiting"]);
+    });
   });
 
   describe("buttons to the person's own pages", () => {
