@@ -170,29 +170,45 @@ const tokens = (s: string) => s.normalize("NFC").toLowerCase().split(/[^\p{L}\p{
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 
+/** The words that can name a child: a lone letter says nothing, since the "a" of "A-101" is also the "A" of "4-A". */
+const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
+
 /**
- * Whether the person's own words in the chat name this child as the card
- * gives them: one of the name's words ("Aarav" of "Aarav Mehta"), or the
- * roll or admission number, appears in what they wrote.
+ * Whether the person's own words in the chat name this child of the
+ * Section, as the card has them (`asked`, matched to `child` on the roster):
+ * by the roll number or the admission number they were asked by, or by
+ * words of the name that pick out this child alone. "Aarav" names neither
+ * Aarav Mehta nor Aarav Shah when both are in the Section; "Aarav Shah" or
+ * "Shah" names one.
  */
-export function saidBy(heard: string, child: string): boolean {
+export function saidBy(heard: string, asked: string, child: RosterChild, roster: readonly RosterChild[]): boolean {
   const said = new Set(tokens(heard));
-  const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/i.exec(child.trim())?.[1];
+  const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/i.exec(asked.trim())?.[1];
   if (roll !== undefined) return said.has(roll);
-  // A lone letter says nothing: the "a" of "A-101" is also the "A" of "4-A".
-  return tokens(child).some((w) => (w.length > 1 || /\p{N}/u.test(w)) && said.has(w));
+  if (child.admissionNo !== null && squash(child.admissionNo) === squash(asked)) {
+    const words = namingWords(child.admissionNo);
+    return words.length > 0 && words.every((w) => said.has(w));
+  }
+  const heardOfName = namingWords(child.name).filter((w) => said.has(w));
+  if (heardOfName.length === 0) return false;
+  return !roster.some((other) => other.id !== child.id && heardOfName.every((w) => namingWords(other.name).includes(w)));
 }
 
 /**
- * The names on a register card that the person never named (#631): asked
- * "Mark everyone in 4-A present today", the model once read 4-A's children
- * and proposed them all present, though a teacher calls each child's name
- * (the owner, 1 October 2026). Names typed in Devanagari reach the card in
- * the roster's own spelling, which cannot be found in the person's words, so
- * then only a card for the whole Section is refused.
+ * The children on a register card whom the person never named (#631):
+ * asked "Mark everyone in 4-A present today", the model once read 4-A's
+ * children and proposed them all present, though a teacher calls each
+ * child's name (the owner, 1 October 2026). Names typed in Devanagari reach
+ * the card in the roster's own spelling, which cannot be found in the
+ * person's words, so then only a card for the whole Section is refused.
  */
-export function namedByNobody(heard: string, children: readonly string[], wholeSection: boolean): string[] {
-  const unsaid = children.filter((c) => !saidBy(heard, c));
+export function namedByNobody(
+  heard: string,
+  picked: readonly { asked: string; child: RosterChild }[],
+  roster: readonly RosterChild[],
+  wholeSection: boolean,
+): string[] {
+  const unsaid = [...new Set(picked.filter((p) => !saidBy(heard, p.asked, p.child, roster)).map((p) => p.child.name))];
   if (DEVANAGARI.test(heard)) return wholeSection ? unsaid : [];
   return unsaid;
 }
@@ -348,10 +364,13 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const roster = await reads.roster(ctx, found.id, day, day);
       const unclear: { asked: string; children?: string[] }[] = [];
       const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
+      const picked: { asked: string; child: RosterChild }[] = [];
       for (const m of children) {
         const hit = matchChild(roster, m.child);
-        if ("found" in hit) asked.set(hit.found.id, { child: hit.found, status: m.status });
-        else unclear.push("several" in hit ? { asked: m.child, children: hit.several.map(named) } : { asked: m.child });
+        if ("found" in hit) {
+          asked.set(hit.found.id, { child: hit.found, status: m.status });
+          picked.push({ asked: m.child, child: hit.found });
+        } else unclear.push("several" in hit ? { asked: m.child, children: hit.several.map(named) } : { asked: m.child });
       }
       if (unclear.length > 0) {
         return {
@@ -360,7 +379,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
         };
       }
       if (turn) {
-        const notNamed = namedByNobody(turn.heard, children.map((m) => m.child), asked.size === roster.length);
+        const notNamed = namedByNobody(turn.heard, picked, roster, asked.size === roster.length);
         if (notNamed.length > 0) {
           return {
             output: {

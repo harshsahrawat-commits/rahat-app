@@ -584,15 +584,28 @@ describe("mark_register takes only children the person named (#631)", () => {
     expect(done.card).toBeDefined();
   });
 
-  it("finds a name by any of its words, a roll number or an admission number, never a part of a word", () => {
-    expect(saidBy("Mark Aarav absent", "Aarav Mehta")).toBe(true);
-    expect(saidBy("roll 12 absent", "roll 12")).toBe(true);
-    expect(saidBy("roll 12 absent", "roll 1")).toBe(false);
-    expect(saidBy("Mark A-103 absent", "A-103")).toBe(true);
-    expect(saidBy("Mark Riyaan absent", "Riya")).toBe(false);
-    expect(saidBy("Mark everyone in 4-A present today", "A-102")).toBe(false);
-    expect(namedByNobody("Mark everyone present", ["Riya"], false)).toEqual(["Riya"]);
-    expect(namedByNobody("सब उपस्थित", ["Riya"], false)).toEqual([]);
+  it("does not take a name two children share as naming either of them", async () => {
+    const done = await run(all("present"), "Mark Aarav Mehta, Riya Kapoor and Ishaan Verma present; everyone else present");
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: ["Aarav Shah"] });
+    const bySurname = await run([{ child: "Aarav Shah", status: "absent" }], "Shah is absent today");
+    expect(bySurname.card).toBeDefined();
+  });
+
+  it("finds a child by words of the name that pick them out, a roll number or an admission number, never a part of a word", () => {
+    const [mehta, riya, ishaan, shah] = ROSTER as [RosterChild, RosterChild, RosterChild, RosterChild];
+    expect(saidBy("Mark Riya absent", "Riya", riya, ROSTER)).toBe(true);
+    expect(saidBy("Mark Aarav absent", "Aarav Mehta", mehta, ROSTER)).toBe(false);
+    expect(saidBy("Mark Aarav Mehta absent", "Aarav Mehta", mehta, ROSTER)).toBe(true);
+    expect(saidBy("Mehta is absent", "Aarav Mehta", mehta, ROSTER)).toBe(true);
+    expect(saidBy("roll 4 absent", "roll 4", shah, ROSTER)).toBe(true);
+    expect(saidBy("roll 41 absent", "roll 4", shah, ROSTER)).toBe(false);
+    expect(saidBy("Mark A-103 absent", "A-103", ishaan, ROSTER)).toBe(true);
+    expect(saidBy("Mark A-101 absent", "A-103", ishaan, ROSTER)).toBe(false);
+    expect(saidBy("Mark Riyaan absent", "Riya", riya, ROSTER)).toBe(false);
+    expect(saidBy("Mark everyone in 4-A present today", "A-102", riya, ROSTER)).toBe(false);
+    expect(namedByNobody("Mark everyone present", [{ asked: "Riya", child: riya }], ROSTER, false)).toEqual(["Riya Kapoor"]);
+    expect(namedByNobody("सब उपस्थित", [{ asked: "Riya", child: riya }], ROSTER, false)).toEqual([]);
   });
 });
 
