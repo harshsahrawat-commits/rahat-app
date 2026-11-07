@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-04 at f03ebd1
+verified: 2026-11-07 at 03c5d08
 ---
 
 # How Rahat understands a school
@@ -486,6 +486,16 @@ names and email addresses.
 - If the Class teacher changes mid-session, the old assignment ends and the new
   one begins. Both stay on record, so Rahat can always say who was responsible
   for 8-B on any date.
+- **A last day still ahead can be moved earlier, never later.** A Class
+  teacher, a subject teacher or another responsibility holds through its last
+  day, so one whose last day is today or still ahead is current. A school's
+  own files can end every row on the session's last day (NextGen's import
+  gives each 31 March 2027), so ending one early moves its last day earlier,
+  and Replace from a day before it ends it the day before the new one starts.
+  An end on a later day is refused with the day it already ends. The one rule
+  is `lib/school/still-running.ts`, used by School set-up, the Staff pages and
+  Rahat (#647). An ability given to one person is the exception: once its last
+  day is set the database keeps it (`ability_is_dated`).
 - Only the admin assigns Class teachers. Every member of staff can see who they
   are.
 

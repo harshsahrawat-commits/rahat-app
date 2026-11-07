@@ -111,8 +111,21 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await run(asAdmin(), "change_class_teacher", { ...CT, section: "4-A", person: "Sunita", on: "2026-04-01" })).output).toMatchObject({ notProposed: expect.stringContaining("later day") });
     expect((await run(asAdmin(), "change_class_teacher", { ...CT, section: "4-A", person: "Tarun" })).output).toMatchObject({ notProposed: "Tarun Teacher Test is already Class teacher of 4-A." });
     expect((await run(asAdmin(), "change_class_teacher", { ...CT, section: "4-B", person: "Arun" })).output).toMatchObject({ notProposed: expect.stringContaining("can't sign in") });
-    // A Class teacher whose last day is set and still ahead: a new one starts after it, on the Staff page.
-    expect((await run(asAdmin(), "change_class_teacher", { ...CT, section: "8-A", person: "Tarun" })).card).toBeUndefined();
+    // A Class teacher whose last day is set and still ahead is handed over too: theirs moves to the day before (#647).
+    const early = await run(asAdmin(), "change_class_teacher", { ...CT, section: "8-A", person: "Tarun", on: "2026-11-09" });
+    expect(early.card).toMatchObject({ tool: "hand_over_class_teacher", proposal: { fromAssignmentId: uid(82), fromPerson: "Sunita Teacher Test", staffId: uid(61), from: "2026-11-09" } });
+    // From a day after that last day, nobody holds the Section: the new one simply starts.
+    const after = await run(asAdmin(), "change_class_teacher", { ...CT, section: "8-A", person: "Tarun", on: "2026-12-01" });
+    expect(after.card).toMatchObject({ tool: "give_class_teacher", proposal: { sectionId: uid(43), staffId: uid(61), from: "2026-12-01" } });
+  });
+
+  it("hands over and ends a Class teacher a school's own files gave the session's last day (#647)", async () => {
+    // NextGen's import ends every Class teacher on 31 March 2027, the session's last day.
+    const imported = reads({ held: vi.fn(async () => [at(85, 61, "class_teacher", { sectionId: uid(42), to: "2027-03-31" })]) });
+    const over = await run(asAdmin(imported), "change_class_teacher", { ...CT, section: "4-B", person: "Sunita", on: "2026-11-09" });
+    expect(over.card).toMatchObject({ tool: "hand_over_class_teacher", proposal: { fromAssignmentId: uid(85), fromPerson: "Tarun Teacher Test", staffId: uid(62), from: "2026-11-09" } });
+    const end = await run(asAdmin(imported), "change_class_teacher", { ...CT, do: "end", section: "4-B" });
+    expect(end.card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(85), on: "2026-11-05", until: "2027-03-31" } });
   });
 
   it("ends a Section's Class teacher on their last day, and only theirs", async () => {
@@ -120,7 +133,11 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect(end.card).toMatchObject({ tool: "end_responsibility", title: "End Tarun Teacher Test's time as Class teacher of 4-A", proposal: { assignmentId: uid(81), what: "Class teacher of 4-A", on: "2026-11-30" } });
     expect((await run(asAdmin(), "change_class_teacher", { ...CT, do: "end", section: "4-A", person: "Sunita" })).output).toMatchObject({ notProposed: expect.stringContaining("Tarun Teacher Test is") });
     expect((await run(asAdmin(), "change_class_teacher", { ...CT, do: "end", section: "4-B" })).output).toMatchObject({ notProposed: "4-B has no Class teacher now." });
-    expect((await run(asAdmin(), "change_class_teacher", { ...CT, do: "end", section: "8-A" })).output).toMatchObject({ notProposed: expect.stringContaining("already ends on 30 Nov 2026") });
+    // A last day still ahead moves earlier; never later, and never to the same day.
+    const earlier = await run(asAdmin(), "change_class_teacher", { ...CT, do: "end", section: "8-A" });
+    expect(earlier.card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(82), on: "2026-11-05", until: "2026-11-30" } });
+    expect((await run(asAdmin(), "change_class_teacher", { ...CT, do: "end", section: "8-A", on: "2026-11-30" })).output).toMatchObject({ notProposed: expect.stringContaining("already ends on 30 Nov 2026") });
+    expect((await run(asAdmin(), "change_class_teacher", { ...CT, do: "end", section: "8-A", on: "2026-12-15" })).output).toMatchObject({ notProposed: expect.stringContaining("already ends on 30 Nov 2026") });
   });
 
   it("gives a responsibility with where it applies, and refuses one stopped or held already", async () => {

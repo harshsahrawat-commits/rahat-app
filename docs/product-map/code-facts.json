@@ -10213,17 +10213,17 @@
     },
     {
      "action": "setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:21",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:24",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:21",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:24",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.replaceClassTeacher",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:21",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:24",
      "from": "screen"
     },
     {
@@ -10283,27 +10283,27 @@
     },
     {
      "action": "setup-responsibilities.addResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.removeResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.setResponsibilityKindInUse",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
      "from": "screen"
     },
     {
@@ -12351,12 +12351,12 @@
     },
     {
      "action": "setup-teaching.assignTeacher",
-     "at": "app/[school]/admin/teaching/TeacherList.tsx:18",
+     "at": "app/[school]/admin/teaching/TeacherList.tsx:20",
      "from": "screen"
     },
     {
      "action": "setup-teaching.endAssignment",
-     "at": "app/[school]/admin/teaching/TeacherList.tsx:18",
+     "at": "app/[school]/admin/teaching/TeacherList.tsx:20",
      "from": "screen"
     },
     {

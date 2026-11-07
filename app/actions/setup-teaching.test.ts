@@ -221,10 +221,19 @@ describe("assignTeacher and endAssignment", () => {
     expect(await endAssignment("sunrise", ROW, "2026-09-30")).toEqual({ ok: true, id: ROW });
     expect(callsOf(supabase, "teaching_assignments", "update")[0]!.args[0]).toEqual({ valid_to: "2026-09-30" });
     expect(callsOf(supabase, "teaching_assignments", "eq").map((c) => c.args)).toEqual([["id", ROW], ["school_id", SCHOOL]]);
+    // No last day, or a later one, such as the session's last day an import gives (#647).
+    expect(callsOf(supabase, "teaching_assignments", "or").map((c) => c.args)).toEqual([["valid_to.is.null,valid_to.gt.2026-09-30"]]);
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "teaching_assignment.ended", payload: { valid_to: "2026-09-30" } });
 
     setup({ "teaching_assignments.update": { data: [] } });
     expect(await endAssignment("sunrise", ROW, "2026-09-30")).toEqual({ ok: false, error: "That assignment is no longer there. Reload the page." });
+    // It already ends on that day or sooner: an end never moves a last day later.
+    mockRecordEvent.mockClear();
+    setup({ "teaching_assignments.update": { data: [] }, "teaching_assignments.select": { data: { valid_to: "2026-09-01" } } });
+    expect(await endAssignment("sunrise", ROW, "2026-09-30")).toEqual({ ok: false, error: "It already ends on 1 September 2026. To end it sooner, choose an earlier day.", field: "endsOn" });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    setup({ "teaching_assignments.update": { data: [] }, "teaching_assignments.select": { error: { code: "PGRST000" } } });
+    expect(await endAssignment("sunrise", ROW, "2026-09-30")).toEqual({ ok: false, error: COULDNT_REACH });
     setup({ "teaching_assignments.update": { error: { code: "23514", message: "teaching_assignments_dates_check" } } });
     expect(await endAssignment("sunrise", ROW, "2026-03-01")).toEqual({ ok: false, error: "It cannot end before it started.", field: "endsOn" });
     setup();

@@ -24,6 +24,7 @@ import {
   assignResponsibility,
   endResponsibility,
   removeResponsibilityKind,
+  replaceClassTeacher,
   setResponsibilityKindInUse,
 } from "./setup-responsibilities";
 
@@ -104,6 +105,8 @@ describe("assignResponsibility", () => {
       field: "section",
     });
     expect(callsOf(supabase, "responsibility_assignments", "insert")).toHaveLength(0);
+    // The Class teacher on the new one's first day or after it (#647).
+    expect(callsOf(supabase, "responsibility_assignments", "or").map((c) => c.args)).toEqual([["valid_to.is.null,valid_to.gte.2026-04-01"]]);
   });
 
   it("records the Classes an in-charge leads, each once", async () => {
@@ -157,7 +160,8 @@ describe("endResponsibility", () => {
     expect(await endResponsibility("sunrise", ROW, "2026-09-30")).toEqual({ ok: true, id: ROW });
     expect(callsOf(supabase, "responsibility_assignments", "update")[0]!.args[0]).toEqual({ valid_to: "2026-09-30" });
     expect(callsOf(supabase, "responsibility_assignments", "eq").map((c) => c.args)).toEqual([["id", ROW], ["school_id", SCHOOL]]);
-    expect(callsOf(supabase, "responsibility_assignments", "is")[0]!.args).toEqual(["valid_to", null]);
+    // No last day, or a later one, such as the session's last day an import gives (#647).
+    expect(callsOf(supabase, "responsibility_assignments", "or")[0]!.args).toEqual(["valid_to.is.null,valid_to.gt.2026-09-30"]);
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "responsibility.ended", payload: { valid_to: "2026-09-30" } });
   });
 
@@ -169,6 +173,69 @@ describe("endResponsibility", () => {
     expect(await endResponsibility("sunrise", ROW, "2026-03-01")).toEqual({ ok: false, error: "It cannot end before it started.", field: "from" });
     setup({ "responsibility_assignments.update": { data: [] } });
     expect(await endResponsibility("sunrise", ROW, "2026-09-30")).toEqual({ ok: false, error: "That assignment is no longer there. Reload the page." });
+    // It already ends on that day or sooner: an end never moves a last day later.
+    setup({ "responsibility_assignments.update": { data: [] }, "responsibility_assignments.select": { data: { valid_to: "2026-09-30" } } });
+    expect(await endResponsibility("sunrise", ROW, "2026-09-30")).toEqual({ ok: false, error: "It already ends on 30 September 2026. To end it sooner, choose an earlier day.", field: "endsOn" });
+    setup({ "responsibility_assignments.update": { data: [] }, "responsibility_assignments.select": { error: { code: "PGRST000" } } });
+    expect(await endResponsibility("sunrise", ROW, "2026-09-30")).toEqual({ ok: false, error: COULDNT_REACH });
+  });
+});
+
+describe("replaceClassTeacher", () => {
+  const NEW = id(10);
+  const other = id(9);
+  const input = { sectionId: SECTION, staffId: PERSON, from: "2026-11-09" };
+  /** The Section's Class teacher read: first the one it has, then (in the assign's own check) nobody. */
+  const heldOnce = (row: Record<string, unknown> | null) => {
+    let reads = 0;
+    return () => ({ data: reads++ === 0 && row ? [row] : [] });
+  };
+
+  it("hands over from a Class teacher whose last day an import set to the session's last day (#647)", async () => {
+    const supabase = setup({
+      "responsibility_assignments.select": heldOnce({ id: ROW, staff_id: other, valid_from: "2026-04-01", valid_to: "2027-03-31" }),
+      "staff.select": { data: { full_name: "Ritu Verma", email: null } },
+      "responsibility_assignments.update": { data: [{ id: ROW }] },
+      "responsibility_assignments.insert": { data: { id: NEW } },
+    });
+    expect(await replaceClassTeacher("sunrise", input)).toEqual({ ok: true, id: NEW });
+    // Ritu's last day moves from 31 March 2027 to the day before the new one starts.
+    expect(callsOf(supabase, "responsibility_assignments", "update")[0]!.args[0]).toEqual({ valid_to: "2026-11-08" });
+    expect(callsOf(supabase, "responsibility_assignments", "or").map((c) => c.args[0])).toEqual([
+      "valid_to.is.null,valid_to.gte.2026-11-09",
+      "valid_to.is.null,valid_to.gt.2026-11-08",
+      "valid_to.is.null,valid_to.gte.2026-11-09",
+    ]);
+    expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({ staff_id: PERSON, code: "class_teacher", section_id: SECTION, valid_from: "2026-11-09" });
+  });
+
+  it("starts the new one alone when the one it has finishes before that day", async () => {
+    const supabase = setup({
+      "responsibility_assignments.select": heldOnce(null),
+      "responsibility_assignments.insert": { data: { id: NEW } },
+    });
+    expect(await replaceClassTeacher("sunrise", input)).toEqual({ ok: true, id: NEW });
+    expect(callsOf(supabase, "responsibility_assignments", "update")).toHaveLength(0);
+  });
+
+  it("puts back the last day the Class teacher had when the new one is refused", async () => {
+    const supabase = setup({
+      "responsibility_assignments.select": heldOnce({ id: ROW, staff_id: other, valid_from: "2026-04-01", valid_to: "2027-03-31" }),
+      "staff.select": { data: { full_name: "Ritu Verma", email: null } },
+      "responsibility_assignments.update": { data: [{ id: ROW }] },
+      "responsibility_assignments.insert": { error: { code: "23514", hint: "class_teacher_taken" } },
+    });
+    expect(await replaceClassTeacher("sunrise", input)).toMatchObject({ ok: false, field: "section" });
+    const updates = callsOf(supabase, "responsibility_assignments", "update").map((c) => c.args[0]);
+    expect(updates).toEqual([{ valid_to: "2026-11-08" }, { valid_to: "2027-03-31" }]);
+  });
+
+  it("refuses a day on or before the one the Class teacher started", async () => {
+    setup({
+      "responsibility_assignments.select": heldOnce({ id: ROW, staff_id: other, valid_from: "2026-11-09", valid_to: null }),
+      "staff.select": { data: { full_name: "Ritu Verma", email: null } },
+    });
+    expect(await replaceClassTeacher("sunrise", input)).toEqual({ ok: false, error: "Ritu Verma became Class teacher on 9 November 2026. Choose a later day for the new one to start.", field: "from" });
   });
 });
 

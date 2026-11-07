@@ -137,8 +137,19 @@ describe("Rahat's School set-up, who teaches what", () => {
     const out = await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Tarun", subject: "Mathematics", section: "4-A" });
     expect(out.card).toMatchObject({ tool: "end_teaching", cannotUndo: true, proposal: { assignmentId: uid(81), what: "Mathematics for 4-A", from: "2026-04-01", on: "2026-11-05" } });
     expect((await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Tarun", subject: "Mathematics", section: "4-A", on: "2026-03-01" })).output).toMatchObject({ notProposed: expect.stringContaining("can't be before") });
-    expect((await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Sunita Teacher Test", subject: "Mathematics", section: "8-A" })).output).toMatchObject({ notProposed: expect.stringContaining("already ends on 30 Nov 2026") });
+    // A last day still ahead moves earlier (#647); never later, and never to the same day.
+    const earlier = await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Sunita Teacher Test", subject: "Mathematics", section: "8-A" });
+    expect(earlier.card).toMatchObject({ tool: "end_teaching", proposal: { assignmentId: uid(82), on: "2026-11-05", until: "2026-11-30" } });
+    expect((await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Sunita Teacher Test", subject: "Mathematics", section: "8-A", on: "2026-11-30" })).output).toMatchObject({ notProposed: expect.stringContaining("already ends on 30 Nov 2026") });
+    expect((await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Sunita Teacher Test", subject: "Mathematics", section: "8-A", on: "2026-12-15" })).output).toMatchObject({ notProposed: expect.stringContaining("already ends on 30 Nov 2026") });
     expect((await run(asAdmin(), "change_teacher", { ...TEACHER, do: "end", teacher: "Sunita Teacher Test", subject: "English", section: "4-A" })).output).toMatchObject({ notProposed: expect.stringContaining("does not teach") });
+  });
+
+  it("ends a teaching a school's own files gave the session's last day, from today (#647)", async () => {
+    // NextGen's import ends every teacher's row on 31 March 2027, the session's last day.
+    const imported = reads({ assignments: vi.fn(async () => [{ id: uid(85), staffId: uid(62), groupId: uid(52), from: "2026-04-01", to: "2027-03-31" }]) });
+    const out = await run(asAdmin(imported), "change_teacher", { ...TEACHER, do: "end", teacher: "Sunita Teacher Test", subject: "English", section: "4-A" });
+    expect(out.card).toMatchObject({ tool: "end_teaching", proposal: { assignmentId: uid(85), what: "English for 4-A", from: "2026-04-01", on: "2026-11-05", until: "2027-03-31" } });
   });
 
   it("proposes a group of one Class's Sections for an offered subject, with a name not already open", async () => {

@@ -27,6 +27,7 @@ import { RESPONSIBILITY_CODE as CODE, isBuiltInResponsibility as isBuiltIn } fro
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
+import { endsAfterFilter, runsOnOrAfterFilter } from "@/lib/school/still-running";
 import { checkDay, cleanName, codeFor } from "@/lib/school/validate";
 import { COULDNT_REACH } from "@/lib/supabase/access";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -92,18 +93,26 @@ function assignmentRefusal(error: { code?: string; message?: string; hint?: stri
 
 type AdminActor = Extract<Awaited<ReturnType<typeof gateAdmin>>, { ok: true }>["actor"];
 
-/** The Section's open Class teacher row, if any, with the person's name. */
+/**
+ * The Section's Class teacher on a day or after it, with the person's name:
+ * the first to start of the rows with no last day, or a last day on or after
+ * that day (#647, lib/school/still-running.ts). A row a school's own files
+ * end on the session's last day is still the Section's Class teacher until
+ * then, so a hand-over before it ends it the day before.
+ */
 async function currentClassTeacher(
   actor: AdminActor,
   sectionId: string,
-): Promise<{ ok: true; row: { id: string; staff_id: string; valid_from: string } | null; name: string } | { ok: false }> {
+  on: string,
+): Promise<{ ok: true; row: { id: string; staff_id: string; valid_from: string; valid_to: string | null } | null; name: string } | { ok: false }> {
   const res = await actor.supabase
     .from("responsibility_assignments")
-    .select("id, staff_id, valid_from")
+    .select("id, staff_id, valid_from, valid_to")
     .eq("school_id", actor.schoolId)
     .eq("code", "class_teacher")
     .eq("section_id", sectionId)
-    .is("valid_to", null)
+    .or(runsOnOrAfterFilter(on))
+    .order("valid_from", { ascending: true })
     .limit(1);
   if (res.error) return { ok: false };
   const row = res.data?.[0] ?? null;
@@ -133,9 +142,10 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
   const { actor } = gate;
 
   // One Class teacher per Section at a time (the owner, 3 October 2026): a
-  // Section that has one is handed over with replaceClassTeacher instead.
+  // Section that has one on the day asked or after it is handed over with
+  // replaceClassTeacher instead.
   if (code === "class_teacher") {
-    const held = await currentClassTeacher(actor, section.id!);
+    const held = await currentClassTeacher(actor, section.id!, from.day);
     if (!held.ok) return { ok: false, error: COULDNT_REACH };
     if (held.row && held.row.staff_id !== input.staffId) {
       return { ok: false, error: copy.errors.sectionHasClassTeacher(held.name), field: "section" };
@@ -187,15 +197,22 @@ export async function endResponsibility(slug: string, assignmentId: string, on: 
   if (!gate.ok) return gate;
   const { actor } = gate;
 
+  // A row with no last day, or a later one, is still held: the end moves its
+  // last day earlier, never later (#647, lib/school/still-running.ts).
   const { data, error } = await actor.supabase
     .from("responsibility_assignments")
     .update({ valid_to: day.day })
     .eq("id", assignmentId)
     .eq("school_id", actor.schoolId)
-    .is("valid_to", null)
+    .or(endsAfterFilter(day.day))
     .select("id");
   if (error) return assignmentRefusal(error, "responsibility end");
-  if (!data || data.length === 0) return { ok: false, error: copy.errors.assignmentGone };
+  if (!data || data.length === 0) {
+    const now = await actor.supabase.from("responsibility_assignments").select("valid_to").eq("id", assignmentId).eq("school_id", actor.schoolId).maybeSingle();
+    if (now.error) return { ok: false, error: COULDNT_REACH };
+    const to = now.data?.valid_to ?? null;
+    return to ? { ok: false, error: copy.errors.alreadyEnds(dayInWords(to) ?? to), field: "endsOn" } : { ok: false, error: copy.errors.assignmentGone };
+  }
 
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
@@ -354,11 +371,14 @@ export async function setResponsibilityKindInUse(slug: string, code: string, inU
 }
 
 /**
- * Hands a Section over to a new Class teacher from a date: the one it has
- * ends the day before, then the new one starts (a Section has one Class
- * teacher at a time, the owner, 3 October 2026). Two writes; if the second is
- * refused the first is undone, so the Section is never left without one by
- * accident.
+ * Hands a Section over to a new Class teacher from a date: the one it has on
+ * that day or after it ends the day before, then the new one starts (a
+ * Section has one Class teacher at a time, the owner, 3 October 2026). The
+ * one it has may already have a last day still ahead (#647): the hand-over
+ * moves it earlier. One whose last day is before the date is left as it is,
+ * and the new one simply starts. Two writes; if the second is refused the
+ * first is undone, putting back the last day it had, so the Section is never
+ * left without one by accident.
  */
 export async function replaceClassTeacher(
   slug: string,
@@ -373,7 +393,7 @@ export async function replaceClassTeacher(
   if (!gate.ok) return gate;
   const { actor } = gate;
 
-  const held = await currentClassTeacher(actor, input.sectionId);
+  const held = await currentClassTeacher(actor, input.sectionId, from.day);
   if (!held.ok) return { ok: false, error: COULDNT_REACH };
   if (held.row && held.row.staff_id === input.staffId) return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
   if (held.row) {
@@ -392,10 +412,10 @@ export async function replaceClassTeacher(
     from: from.day,
   });
   if (!made.ok && held.row) {
-    // Put the Section's Class teacher back as they were.
+    // Put the Section's Class teacher back as they were, with the last day they had.
     const undo = await actor.supabase
       .from("responsibility_assignments")
-      .update({ valid_to: null })
+      .update({ valid_to: held.row.valid_to })
       .eq("id", held.row.id)
       .eq("school_id", actor.schoolId);
     if (undo.error) console.error("[setup-responsibilities] could not undo the hand-over:", undo.error);

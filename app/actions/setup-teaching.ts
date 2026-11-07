@@ -21,9 +21,11 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
 import { teachingCopy } from "@/app/[school]/admin/teaching/copy";
 import { recordEvent } from "@/lib/events";
+import { dayInWords } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
+import { endsAfterFilter } from "@/lib/school/still-running";
 import { checkDay, cleanName } from "@/lib/school/validate";
 import { COULDNT_REACH } from "@/lib/supabase/access";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -302,15 +304,22 @@ export async function endAssignment(slug: string, assignmentId: string, on: stri
   if (!gate.ok) return gate;
   const { actor } = gate;
 
+  // A row with no last day, or a later one, is still running: the end moves
+  // its last day earlier, never later (#647, lib/school/still-running.ts).
   const { data, error } = await actor.supabase
     .from("teaching_assignments")
     .update({ valid_to: day.day })
     .eq("id", assignmentId)
     .eq("school_id", actor.schoolId)
-    .is("valid_to", null)
+    .or(endsAfterFilter(day.day))
     .select("id");
   if (error) return teacherRefusal(error, "assignment end");
-  if (!data || data.length === 0) return { ok: false, error: copy.errors.assignmentGone };
+  if (!data || data.length === 0) {
+    const now = await actor.supabase.from("teaching_assignments").select("valid_to").eq("id", assignmentId).eq("school_id", actor.schoolId).maybeSingle();
+    if (now.error) return { ok: false, error: COULDNT_REACH };
+    const to = now.data?.valid_to ?? null;
+    return to ? { ok: false, error: copy.errors.alreadyEnds(dayInWords(to) ?? to), field: "endsOn" } : { ok: false, error: copy.errors.assignmentGone };
+  }
 
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
