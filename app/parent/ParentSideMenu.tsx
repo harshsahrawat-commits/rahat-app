@@ -5,8 +5,8 @@
  * owner, 26 October 2026; docs/product-look.md, "The side menu"), in the frame
  * both share (components/app/MenuFrame.tsx). Home, then each of the parent's
  * children by name, then, once there is a child, the family's Notices of the
- * last year (#448), the School calendar of
- * their Classes (the school calendar flow, step 5) and the school's Welcome
+ * last year (#448), the Calendar (the family's own and their Classes' school
+ * calendar as two tabs; the My calendar plan, pull request 4) and the school's Welcome
  * guide (docs/admissions.md, step 11). At the foot, the name the school
  * recorded for them (the address they sign in with until that is known, #446),
  * Your chats with Rahat and My memory once there is a child (their own notes; the memory plan, pull

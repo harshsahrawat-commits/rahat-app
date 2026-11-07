@@ -142,3 +142,35 @@ export const REMINDER_FORM_WORDS = {
     tryAgain: "Couldn't set it just now. Try again.",
   },
 } as const;
+
+/**
+ * The parent's own calendar (the My calendar plan, pull request 4): the
+ * family's week or month, with their children's school days, the notices
+ * with a deadline still waiting for them, and the meetings and classes a
+ * member of staff invited a child of theirs to (app/parent/FamilyMyCalendar.tsx).
+ * The grid and the item lines are My calendar's own (MY_CALENDAR_WORDS).
+ */
+export const FAMILY_CALENDAR_WORDS = {
+  /** Whose an item is, in a family of more than one child and always for a meeting: "For Aarav Sharma", "For Aarav Sharma and Riya Sharma". */
+  whose: (names: string) => `For ${names}`,
+  legend:
+    "Shaded days: school closed for every child. Across the top: a school day off, an exam week, a PTM or an event, and a notice's deadline. In the hours: the meetings and classes your children are invited to. Press any of them to open it.",
+  nothing: {
+    week: "Nothing for your family this week. Your children's meetings and classes and the notices with a deadline show here, beside their school days.",
+    month: "Nothing for your family this month. Your children's meetings and classes and the notices with a deadline show here, beside their school days.",
+  },
+  card: {
+    deadline: "A notice from the school that still needs you, due this day.",
+    school: "On the School calendar.",
+    seeSchool: "Open the School calendar",
+    /** A meeting or class's card. */
+    meeting: {
+      invited: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} invited.`,
+      cantCome: (name: string) => `${name} can't come`,
+      canCome: (name: string) => `${name} can come after all`,
+      saidCant: (name: string) => `You said ${name} can't come this day.`,
+      saving: "Saving…",
+      failed: "Couldn't save that just now. Try again.",
+    },
+  },
+} as const;

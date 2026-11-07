@@ -93,7 +93,7 @@ export function parentCalendarItems(
       what: n.what,
       detail: CALENDAR_ITEM_COPY.forChildren(names(n.studentIds.map((id) => childNames.get(id) ?? "").filter(Boolean))),
       arrivedAt: n.createdAt,
-      href: "/parent/calendar",
+      href: "/parent/calendar?tab=school",
       action: CALENDAR_ITEM_COPY.action,
       studentId: n.studentIds[0]!,
       studentIds: n.studentIds,

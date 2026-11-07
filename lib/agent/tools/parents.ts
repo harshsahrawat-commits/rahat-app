@@ -30,7 +30,7 @@
 
 import { z } from "zod";
 import { statusLabel } from "@/app/parent/attendance-view";
-import { CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH, NOTICES_PATH } from "@/app/parent/parent-view";
+import { SCHOOL_CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH, NOTICES_PATH } from "@/app/parent/parent-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { addDays, daysBetween } from "@/lib/calendar/days";
 import { childDay, childPlaces, placeOn, type ChildPlace } from "@/lib/calendar/parent";
@@ -234,7 +234,7 @@ export const BUTTON = {
   documents: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#documents`, title: `Open ${firstName(c.name)}'s documents` }),
   notice: (n: Pick<FamilyNotice, "id" | "title">): PageLink => ({ href: `${NOTICES_PATH}/${encodeURIComponent(n.id)}`, title: `Open the notice: ${cut(n.title, 50)}` }),
   notices: { href: NOTICES_PATH, title: "Open Notices" } satisfies PageLink,
-  calendar: { href: CALENDAR_PATH, title: "Open the school calendar" } satisfies PageLink,
+  calendar: { href: SCHOOL_CALENDAR_PATH, title: "Open the school calendar" } satisfies PageLink,
   guide: { href: GUIDE_PATH, title: "Open the welcome guide" } satisfies PageLink,
   notes: { href: MEMORY_PATH, title: "Open My memory" } satisfies PageLink,
 };

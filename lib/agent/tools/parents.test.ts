@@ -388,7 +388,7 @@ describe("the buttons under Rahat's answer", () => {
     expect((await run(tool("child_remarks"), { child: null })).links).toEqual([BUTTON.remarks(AARAV)]);
     expect((await run(tool("child_documents"), { child: null })).links).toEqual([BUTTON.documents(AARAV)]);
     expect((await run(tool("child_details"), { child: null })).links).toEqual([{ href: "/parent/children/s-aarav", title: "Open Aarav's page" }]);
-    expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2026-11-07" })).links).toEqual([{ href: "/parent/calendar", title: "Open the school calendar" }]);
+    expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2026-11-07" })).links).toEqual([{ href: "/parent/calendar?tab=school", title: "Open the school calendar" }]);
     expect((await run(tool("welcome_guide"), {})).links).toEqual([{ href: "/parent/guide", title: "Open the welcome guide" }]);
     expect((await run(tool("my_notes"), { child: null })).links).toEqual([{ href: "/parent/memory", title: "Open My memory" }]);
   });

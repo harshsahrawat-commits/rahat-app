@@ -133,7 +133,7 @@
      "at": "components/app/SideMenu.tsx:155"
     },
     {
-     "label": "School calendar",
+     "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
      "at": "components/app/SideMenu.tsx:160"
@@ -459,7 +459,7 @@
      "at": "app/parent/ParentSideMenu.tsx:103"
     },
     {
-     "label": "School calendar",
+     "label": "Calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
      "at": "app/parent/ParentSideMenu.tsx:108"
@@ -914,7 +914,7 @@
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
-    "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, School calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
+    "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, Calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
    ],
    "actions": [
@@ -3010,7 +3010,7 @@
    "area": "School set-up",
    "purpose": "Set each session's school days: which Saturdays the school opens, a Class's own Saturdays where they differ, and the holidays and breaks, working days, exam weeks, PTMs and events that break the week, entered by hand or read by Rahat from the school's uploaded year planner and checked by the admin.",
    "shows": [
-    "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents see it (School calendar, in their side menus) and only the admin changes it",
+    "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents see it (the School calendar tab of Calendar, in their side menus) and only the admin changes it",
     "A muted line: 'Registers, reminders and marks deadlines follow this calendar: no register waits on a day the school is closed.'",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
     "With no session: 'Add your academic session first. The calendar belongs to a session.' and 'Open Session and terms'",
@@ -12304,7 +12304,7 @@
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test · For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar · For Riya Sharma' (every child of the family it reached), 'See the calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear'. With nothing there, a muted tick and 'Nothing new'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar · For Riya Sharma' (every child of the family it reached), 'See the calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear'. A meeting or class a member of staff invited a child to: 'Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm', with 'For Aarav Sharma and Riya Sharma' under it and 'See it on your calendar', which opens Calendar on the next day it is held; then, as they happen, 'Mrs Sharma changed Olympiad Maths class: now every Saturday at 4 pm', 'Olympiad Maths class on Saturday, 21 November 2026 is cancelled' and 'Mrs Sharma cancelled Olympiad Maths class', each for 30 days or until cleared. With nothing there, a muted tick and 'Nothing new'",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
     "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
@@ -12642,7 +12642,7 @@
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test · For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) · Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks · Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar · For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 · Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'See the document', which opens this page at the documents (#documents)",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) · Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks · Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar · For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 · Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'See the document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo–Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -15290,19 +15290,71 @@
   },
   {
    "route": "/parent/calendar",
-   "name": "School calendar (parent)",
+   "name": "Calendar (parent)",
    "area": "Parents",
-   "purpose": "The school calendar for a family: the holidays, exam weeks, PTMs and events of their children's Classes only, as the school's admin set them, and which Saturdays each child's Class opens. One page for the whole family, from the side menu.",
+   "purpose": "A family's Calendar, one row in the parent side menu with two tabs, as on the staff side (the My calendar plan, question 3, answer (a); pull request 4). My calendar, which opens first, is the family's own week or month: each child's school days, the notices with a deadline still waiting for them, and the meetings and classes a member of staff invited a child to, with Join and 'I can't come'. The School calendar tab is the holidays, exam weeks, PTMs and events of their children's Classes only, as the school's admin set them, and which Saturdays each child's Class opens. One page for the whole family, from the side menu.",
    "shows": [
-    "The heading 'School calendar' and 'The holidays, exams, PTMs and events of your children's Classes, as the school has set them.'",
-    "'One moment.' while loading; 'Couldn't load' with the server's own message if the calendar can't be read",
+    "The heading 'Calendar' and two tabs, 'My calendar' and 'School calendar', the open one underlined; My calendar opens first, ?tab=school opens the School calendar. The browser tab reads 'My calendar — Rahat' or 'School calendar — Rahat'",
+    "My calendar: 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links. The grid is the staff calendar's own: the week's seven columns with 'All day' and the hours, the month's whole weeks with up to three items a day and '2 more'",
+    "Each item with its first line and words, and whose it is when the family has more than one child ('For Aarav Sharma'): a day off ('School closed' with 'Diwali break' or 'Second Saturday'), an exam week, a PTM or an event of a child's Class; 'Due' or 'Urgent, due' on the deadline of a notice still waiting for the family; and a meeting or class at its time ('4 pm to 5 pm', always naming the child), a cancelled day dashed and struck through. A day is shaded only when school is closed for every child",
+    "A meeting or class's card: when, how often ('Every Saturday until Saturday, 27 March 2027'), the room, 'From Mrs Sharma.', 'Aarav Sharma is invited.', its note, 'School is closed this day (Second Saturday). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', 'Join on Google Meet' (or Zoom, Microsoft Teams, or 'Join'), which opens the link in a new tab, and for each child invited 'Aarav Sharma can't come'; once pressed, 'You said Aarav Sharma can't come this day.' with 'Aarav Sharma can come after all'",
+    "A deadline's card: 'A notice from the school that still needs you, due this day.', who sent it and for whom, and the notice's own button ('Open'). A school day's card: its dates and 'Open the School calendar'",
+    "With nothing of the family's own in the days shown: 'Nothing for your family this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
+    "The School calendar tab: 'The holidays, exams, PTMs and events of your children's Classes, as the school has set them.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if a calendar can't be read",
     "'Coming up' with 'The next 30 days.': each day of the children's Classes that touches the next 30 days, a break already under way included: its name, then its kind (Holiday or break, Working day, Exam week, PTM, Event) and its dates, and for a family of two or more children, whose ('For Riya Sharma and Arjun Sharma'). A day the children share shows once. With none: 'Nothing in the next 30 days.'",
     "'Month by month': every month with a day of the children's Classes starting in it, in order, the same way, days gone by in grey. With none: 'Nothing on the calendar yet.'",
     "On the right on a wide screen (below on a narrower one): 'Monday to Friday are school days, Sunday is not.' and 'Saturdays: second and fourth Saturdays off.' when every child's are the same, else a line per child ('Riya Sharma: no Saturdays'); for a child whose school has no calendar yet, 'Riya Sharma's school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.'",
-    "The parent side menu, with 'School calendar' marked"
+    "The parent side menu, with 'Calendar' marked"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "Aarav Sharma can't come / can come after all (in a meeting's card)",
+     "does": "Tells the organiser the child can't come that day, or takes it back; the family counts as one, and the card reads the calendar again. Refused, with words, on a day cancelled or over",
+     "calls": "POST /api/parent/meetings/[meetingId]/answer",
+     "at": "app/parent/FamilyEntryButton.tsx:50"
+    }
+   ],
    "leadsTo": [
+    {
+     "label": "My calendar / School calendar (the tabs)",
+     "to": "/parent/calendar",
+     "when": "Always",
+     "at": "app/parent/(family)/calendar/page.tsx:46",
+     "toNote": "/parent/calendar, or ?tab=school"
+    },
+    {
+     "label": "Join on Google Meet / Zoom / Microsoft Teams, or Join (in a meeting's card)",
+     "to": null,
+     "when": "A meeting or class with a joining link, on a day neither cancelled nor over; opens in a new tab",
+     "at": "app/parent/FamilyEntryButton.tsx:92",
+     "toNote": "the joining link its organiser pasted (an outside site)"
+    },
+    {
+     "label": "[the notice's own button] (in a deadline's card)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A notice still waiting for the family, with a deadline",
+     "at": "app/parent/FamilyEntryButton.tsx:112"
+    },
+    {
+     "label": "Open the School calendar (in a school day's card)",
+     "to": "/parent/calendar",
+     "when": "A school day's card",
+     "at": "app/parent/FamilyEntryButton.tsx:123",
+     "toNote": "/parent/calendar?tab=school"
+    },
+    {
+     "label": "[an item's button] (a card in Waiting for you)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Not drawn on this page: the file holds the button style the cards share",
+     "at": "components/app/WaitingCard.tsx:84"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Not drawn on this page: the file holds the button style the cards share",
+     "at": "components/app/WaitingCard.tsx:107"
+    },
     {
      "label": "automatic redirect",
      "to": "/parent",
@@ -15374,8 +15426,8 @@
      "text": "if (leaveFor) router.replace(leaveFor);"
     }
    ],
-   "differences": "A parent sees only the days of their own children's Classes, of the sessions the children hold a place in that have not ended, and each day only within the child's place there. A day for the whole school or for a child's Class shows; a day for other Classes does not. An exam week's 'Marks due by' is for staff and is not shown.",
-   "asBuilt": "Everything comes from GET /api/parent/calendar, which reads parent_child_calendar() for each confirmed child (migration 20261030140000; the day's id, whole-school flag and Classes added by 20261030160000), self-scoped to the parent's own children, and puts the family's days together once (lib/calendar/parent.ts). 'Coming up' and the grey of a day gone by are counted from the day in India when the endpoint answers. The page is read-only; the school's admin changes the calendar in School set-up."
+   "differences": "My calendar is each family's own: their children's school days, the notices still waiting for them and the meetings their children are invited to, each naming the child; nobody else sees it. On the School calendar tab a parent sees only the days of their own children's Classes, of the sessions the children hold a place in that have not ended, and each day only within the child's place there. A day for the whole school or for a child's Class shows; a day for other Classes does not. An exam week's 'Marks due by' is for staff and is not shown.",
+   "asBuilt": "My calendar comes from GET /api/parent/my-calendar, which reads parent_child_calendar() for each confirmed child, parent_notices() and parent_meetings() (migration 20261107150000), each self-scoped to the parent's own confirmed children, and builds the week or month in lib/my-calendar/family.ts; the grid is shared with the staff calendar (components/app/CalendarGrid.tsx). 'I can't come' goes through answer_meeting(), which checks the child, the invitation and the day again. The School calendar tab comes from GET /api/parent/calendar, which reads parent_child_calendar() for each confirmed child (migration 20261030140000; the day's id, whole-school flag and Classes added by 20261030160000) and puts the family's days together once (lib/calendar/parent.ts). 'Coming up' and the grey of a day gone by are counted from the day in India when the endpoint answers. The school's admin changes the calendar in School set-up."
   },
   {
    "route": "/check",

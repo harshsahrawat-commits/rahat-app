@@ -351,7 +351,7 @@ describe("GET /api/parent/waiting", () => {
         what: "School is closed on Thu, 29 Oct 2026: Heavy rain",
         detail: "School calendar · For Arjun Sharma and Riya Sharma",
         arrivedAt: "2026-10-28T12:05:00Z",
-        href: "/parent/calendar",
+        href: "/parent/calendar?tab=school",
         action: "See the calendar",
         studentId: ARJUN,
         studentIds: [ARJUN, RIYA],
