@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import type { FamilyCalendar as Calendar } from "@/lib/calendar/parent";
-import { PAGE_GUTTER } from "@/lib/page-frame";
 import { familyComingUp, familyMonths, saturdayLines, type FamilyDayView } from "./calendar-view";
 import { PARENT_COPY } from "./copy";
 import { fetchCalendar } from "./parent-api";
 import type { Loaded } from "./parent-view";
 
 /**
- * The School calendar, for a parent (the school calendar flow, step 5; the
- * owner's answer 2 of 30 October 2026): the holidays, exam weeks, PTMs and
+ * The School calendar, for a parent: the second tab of the parent's Calendar
+ * page (app/parent/(family)/calendar/page.tsx; the school calendar flow,
+ * step 5; the owner's answer 2 of 30 October 2026): the holidays, exam weeks, PTMs and
  * events of their children's Classes only, as the school's admin set them.
  * One page for the whole family, from the side menu (ParentSideMenu.tsx):
  * what is coming in the next 30 days, then month by month, a day once however
@@ -37,9 +37,8 @@ export default function FamilyCalendar() {
   const copy = PARENT_COPY.calendar;
 
   return (
-    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
-      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.1] tracking-tight">{copy.heading}</h1>
-      <p className="mt-3 text-muted text-[18px] leading-[1.6] max-w-[70ch]">{copy.intro}</p>
+    <section aria-label={copy.tabs.school}>
+      <p className="mt-8 text-muted text-[18px] leading-[1.6] max-w-[70ch]">{copy.intro}</p>
 
       {calendar === null ? (
         <p role="status" aria-live="polite" className="mt-10 text-muted text-[18px]">
@@ -108,7 +107,7 @@ function Days({ calendar }: { calendar: Calendar }) {
         </section>
       </div>
 
-      <aside aria-label={copy.heading} className="flex flex-col gap-3">
+      <aside aria-label={copy.tabs.school} className="flex flex-col gap-3">
         <p className="text-text text-[18px] leading-[1.5]">{copy.week}</p>
         {saturdayLines(calendar).map((line) => (
           <p key={line} className="text-text text-[18px] leading-[1.5]">

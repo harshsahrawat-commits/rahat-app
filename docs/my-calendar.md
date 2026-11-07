@@ -1,8 +1,8 @@
 ---
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
-read_when: Changing the staff Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), or the parent's calendar
+read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), or a family's I can't come
 kind: living
-verified: 2026-11-07 at 03c5d08
+verified: 2026-11-07 at 03cebeb
 ---
 # My calendar
 
@@ -65,7 +65,23 @@ Each meeting comes back once, with its days off and the answers, and the screens
 - **Change**, in the card of the person's own meeting, opens `/[school]/calendar/meeting/<id>` with the same form filled in; only the one who set it up reaches it, and a meeting cancelled or over says so instead. **Cancel this day only** (a weekly one) and **Cancel all of it** (**Cancel it** for a one-off) are in the card, each asked again there before it is done.
 - **Reminder** opens a small form over the calendar: what to be reminded of, the day, the time (8:00 am unless changed, as a reminder Rahat sets) and once, every day, every week or every month (`app/actions/reminders.ts`, through `rahat_set_reminder()`, which refuses a time already past). It shows on the calendar at once.
 
-**For your information** tells those a colleague's meeting invites (`lib/waiting/meeting-items.ts`): "Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm" (or "every Saturday at 4 pm"), "Mr Rao changed Staff meeting: now …" when the words or times change after the invitation (not within its first minute), "Mr Rao cancelled Staff meeting", and "Olympiad Maths class on Saturday, 14 November 2026 is cancelled". Each opens My calendar on the day and stays 30 days or until cleared; the person's own meetings, and news of a meeting already over, make none. The parent's side comes with the parent's calendar.
+**For your information** tells those a colleague's meeting invites (`lib/waiting/meeting-items.ts`): "Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm" (or "every Saturday at 4 pm"), "Mr Rao changed Staff meeting: now …" when the words or times change after the invitation (not within its first minute), "Mr Rao cancelled Staff meeting", and "Olympiad Maths class on Saturday, 14 November 2026 is cancelled". Each opens My calendar on the day and stays 30 days or until cleared; the person's own meetings, and news of a meeting already over, make none. The parent's side is below.
+
+## The parent's calendar (pull request 4)
+
+A parent's side menu row is **Calendar** too (it was "School calendar"), with the same two tabs: **My calendar**, which opens first, and **School calendar**, their children's Classes' year as before (`app/parent/(family)/calendar/page.tsx`, `?tab=school`). Links that mean the school's year open that tab: the calendar news in "For your information" and Rahat's answer about the calendar (`SCHOOL_CALENDAR_PATH`).
+
+My calendar is **one calendar for the whole family**, not one per child, drawn by the same week and month grid as the staff side (`components/app/CalendarGrid.tsx`), from `GET /api/parent/my-calendar?view=&on=`, which the page reads in the browser like the parent's other pages (`app/parent/FamilyMyCalendar.tsx`; the days are worked out in `lib/my-calendar/family.ts`).
+
+| What | From | Where on the calendar |
+|---|---|---|
+| A day off, an exam week, a PTM or an event of a child's Class | `parent_child_calendar()`, each child's own (`lib/calendar/parent.ts`) | Across the top. A day is shaded only when the school is closed for every child; with two children, each item names whose it is, and a day both share is one item ("Diwali break, For Aarav Sharma and Riya Sharma"; "Second Saturday, For Aarav Sharma" when only Aarav's Class has it off) |
+| A notice that still needs the family, with a due date | `parent_notices()`, as "Waiting for you" lists it (`lib/notices/parent-items.ts`) | Across the top of its due date, after the day's school items, until a parent presses Done; its card opens the notice |
+| A meeting or class a member of staff invited a child to | `parent_meetings()`, folded into one item for all the children it invites | At its time, as on the staff side ("4 pm to 5 pm", the coloured edge, a cancelled day dashed and struck through), always naming the children ("For Aarav Sharma") |
+
+A meeting's card says how often, the room, who set it up, which children are invited, its note, the reason the school is closed that day (only when it is closed for every child), and **Join on Google Meet** (or Zoom, Microsoft Teams, or plain **Join**), until it is over. Below, one button for each child invited: **Aarav Sharma can't come** for that day, and once pressed, "You said Aarav Sharma can't come this day." with **Aarav Sharma can come after all** (`app/parent/FamilyEntryButton.tsx`, through `POST /api/parent/meetings/<id>/answer` and `answer_meeting()`). The family counts as one: either parent's answer is the family's. A day cancelled, or a meeting over, has nothing to answer. The organiser does not yet see the answers; that comes with pull request 5.
+
+**For your information** on the parent's Home and on each invited child's page tells the family as it tells staff (`familyMeetingInfoItems()` in `lib/waiting/meeting-items.ts`): "Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm", with "For Aarav Sharma and Riya Sharma" and **See it on your calendar**, which opens My calendar on its next day; then "Mrs Sharma changed …", "… on Saturday, 21 November 2026 is cancelled" and "Mrs Sharma cancelled …", each for 30 days or until cleared. Brothers and sisters invited to the same class get one item, not one each.
 
 ## The owner's decisions (7 November 2026)
 
@@ -79,4 +95,4 @@ The owner agreed every recommendation of the plan's five questions:
 
 ## Still to come
 
-Pull requests 4 to 7: the parent's calendar, with their meetings, Join and For your information (4), a bar that says a meeting starts in ten minutes (5), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change).
+Pull requests 5 to 7: a bar that says a meeting starts in ten minutes, with "I can't come" for invited staff and "2 can't come" for the organiser (5), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change). Until 7, a teaching group reaches only the children who take its subject, so an extra-lessons group with no children ticked invites no family.

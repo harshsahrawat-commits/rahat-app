@@ -403,7 +403,7 @@ export function hasOwn(days: readonly ShownDay[]): boolean {
 export const DAY_HOURS = { from: 7, to: 18 } as const;
 
 /** The hours of a week's grid, each a row: every hour from the earliest item's, or 7 am, to the latest's, or 6 pm. */
-export function weekHours(days: readonly ShownDay[]): number[] {
+export function weekHours(days: readonly { timed: readonly { at: string | null }[] }[]): number[] {
   const hours = days.flatMap((d) => d.timed.map((e) => Number(e.at!.slice(0, 2))));
   const first = Math.min(DAY_HOURS.from, ...hours);
   const last = Math.max(DAY_HOURS.to, ...hours);

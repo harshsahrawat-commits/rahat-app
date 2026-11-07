@@ -20,7 +20,10 @@
  * a new Class teacher (lib/waiting/child-changes.ts; the memory plan, Q2),
  * and each document the school issued for a child and showed the family, or
  * corrected (lib/waiting/document-items.ts; the documents' core, pull
- * request 10, part c); these five for their information only. A teacher's questions add
+ * request 10, part c), and the meetings and classes a member of staff
+ * invited a child to: invited, changed, cancelled, a day cancelled
+ * (lib/waiting/meeting-items.ts; the My calendar plan, pull request 4);
+ * these for their information only. A teacher's questions add
  * theirs as their flow is built (docs/build-plan.md, step 1).
  *
  * Each child's line for today reads the school calendar too: on a day the
@@ -41,6 +44,8 @@ import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/cale
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { documentItems } from "@/lib/waiting/document-items";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
+import { familyMeetingInfoItems } from "@/lib/waiting/meeting-items";
+import type { FamilyMeeting } from "@/lib/my-calendar/family";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { resultItems } from "@/lib/waiting/marks-items";
 import { remarkItems } from "@/lib/waiting/remarks-items";
@@ -103,6 +108,7 @@ export function familyLists(
   calendar: FamilyCalendarToday = NO_CALENDAR,
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
   documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
+  meetings: readonly FamilyMeeting[] = [],
 ): FamilyLists {
   const waiting: (WaitingItem & Whose)[] = [];
   const information: (InfoItem & Whose)[] = [];
@@ -131,6 +137,9 @@ export function familyLists(
   for (const item of parentCalendarItems(calendar.news, new Map(children.map((c) => [c.id, c.fullName])), today)) {
     if (!cleared.has(clearedName(item.schoolId, item.key))) information.push(item);
   }
+  for (const item of familyMeetingInfoItems(meetings, today)) {
+    if (!cleared.has(clearedName(item.schoolId, item.key))) information.push(item);
+  }
   return {
     today,
     children: children.map((c) => ({
@@ -154,6 +163,7 @@ export function possibleKeys(
   calendarNews: readonly FamilyCalendarNews[] = [],
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
   documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
+  meetings: readonly FamilyMeeting[] = [],
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -174,5 +184,6 @@ export function possibleKeys(
     key: i.key,
   }));
   const fromCalendar = parentCalendarItems(calendarNews, new Map(), today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
-  return [...fromRegisters, ...fromNotices, ...fromCalendar];
+  const fromMeetings = familyMeetingInfoItems(meetings, today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
+  return [...fromRegisters, ...fromNotices, ...fromCalendar, ...fromMeetings];
 }

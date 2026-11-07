@@ -45375,6 +45375,42 @@
    ],
    "links": [
     {
+     "kind": "link",
+     "computed": "t.href",
+     "at": "app/parent/(family)/calendar/page.tsx:46",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "e.link",
+     "at": "app/parent/FamilyEntryButton.tsx:92",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "e.href",
+     "at": "app/parent/FamilyEntryButton.tsx:112",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "SCHOOL_CALENDAR_PATH",
+     "at": "app/parent/FamilyEntryButton.tsx:123",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:84",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:107",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -45510,18 +45546,6 @@
      "kind": "link",
      "computed": "href",
      "at": "components/app/MenuFrame.tsx:210",
-     "from": "layout"
-    },
-    {
-     "kind": "link",
-     "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
-     "from": "layout"
-    },
-    {
-     "kind": "link",
-     "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
      "from": "layout"
     },
     {
