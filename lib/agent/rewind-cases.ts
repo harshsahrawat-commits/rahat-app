@@ -470,6 +470,13 @@ export const REWIND_CASES: readonly RewindCase[] = [
         },
       },
     ],
+    // Undo leaves the session a colleague put a term on or renamed (#640), so the cases after start without them.
+    async tidy(h) {
+      const { removeSession } = await setupSessions();
+      for (const s of await h.sql<{ id: string }>("select id from public.academic_sessions where school_id = $1 and name in ('2027-28', '2028-29', 'Session 2028-29')", [h.schoolId])) {
+        await admin(h, "remove the session", () => removeSession(h.slug, s.id));
+      }
+    },
   },
   {
     kind: "edit_session",
@@ -760,6 +767,14 @@ export const REWIND_CASES: readonly RewindCase[] = [
         const { updateSubject } = await setupSubjects();
         await admin(h, "rename the subject", async () => updateSubject(h.slug, await subjectId(h, "French"), { name: "French (optional)", shortName: null }));
       },
+    },
+    // Undo leaves the subject the colleague renamed (#640).
+    async tidy(h) {
+      const { removeSubject } = await setupSubjects();
+      for (const name of ["French", "French (optional)"]) {
+        const found = await h.sql<{ id: string }>("select id from public.subjects where school_id = $1 and name = $2", [h.schoolId, name]);
+        for (const x of found) await admin(h, "remove the subject", () => removeSubject(h.slug, x.id));
+      }
     },
   },
   {
