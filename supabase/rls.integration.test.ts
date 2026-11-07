@@ -18565,6 +18565,531 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("meetings are their organiser's and those they invite (20261107150000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+    /** A day counted from today in India, as text ("2026-11-08"). */
+    const dayFrom = async (n: number) =>
+      one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+    type Invite = { audience: string; targets?: string[] };
+    type Fields = {
+      school?: string;
+      key?: string;
+      title?: string;
+      on?: string;
+      at?: string;
+      minutes?: number;
+      weekdays?: number[];
+      until?: string | null;
+      link?: string | null;
+      place?: string | null;
+      note?: string;
+      invites?: Invite[] | unknown;
+      card?: string | null;
+    };
+    const ADD =
+      "select add_meeting($1, $2, $3, $4::date, $5::time, $6, $7::smallint[], $8::date, $9, $10, $11, $12::jsonb, $13) as id";
+    const addParams = async (o: Fields) => [
+      o.school ?? S1,
+      o.key ?? randomUUID(),
+      o.title ?? "Staff meeting",
+      o.on ?? (await dayFrom(1)),
+      o.at ?? "16:00",
+      o.minutes ?? 60,
+      o.weekdays ?? [],
+      o.until ?? null,
+      o.link === undefined ? "https://meet.google.com/abc-defg-hij" : o.link,
+      o.place ?? null,
+      o.note ?? "",
+      JSON.stringify(o.invites ?? [{ audience: "staff" }]),
+      o.card ?? null,
+    ];
+    /** Inside inTx, signed in: a new meeting's id. */
+    const add = async (o: Fields = {}) => one(await client.query<{ id: string }>(ADD, await addParams(o))).id;
+    /** Inside inTx, signed in: the hint an add is refused with, or "no error". */
+    const addHint = async (o: Fields = {}) => hintFrom(ADD, await addParams(o));
+    type StaffRow = {
+      meeting_id: string;
+      title: string;
+      organiser_name: string;
+      mine: boolean;
+      organiser_left_on: string | null;
+      invited_at: string | null;
+      days_off: { on: string }[];
+      my_cant_come: string[];
+      invited: { audience: string; label: string }[] | null;
+      cant_come: { on: string; name: string; family: boolean }[] | null;
+    };
+    /** Inside inTx, signed in: what staff_meetings() gives them. */
+    const staffRows = async (school = S1) =>
+      (
+        await client.query<StaffRow>(
+          `select meeting_id, title, organiser_name, mine, organiser_left_on::text, invited_at::text, days_off,
+                  my_cant_come::text[] as my_cant_come, invited, cant_come
+             from staff_meetings($1)`,
+          [school],
+        )
+      ).rows;
+    const seen = async (school = S1) => (await staffRows(school)).map((r) => r.meeting_id).sort();
+    /** Inside inTx, signed in: what parent_meetings() gives them, as "meeting:child". */
+    const parentSeen = async () =>
+      (await client.query<{ m: string; c: string }>("select meeting_id as m, student_id as c from parent_meetings()")).rows
+        .map((r) => `${r.m}:${r.c}`)
+        .sort();
+    const answer = (id: string, on: string, cant = true, student: string | null = null) =>
+      hintFrom("select answer_meeting($1, $2::date, $3, $4)", [id, on, cant, student]);
+    /** On the owner connection: a meeting already over, organised by someone, inviting one colleague. */
+    async function pastMeeting(organiser: string, colleague: string): Promise<string> {
+      const id = await insId(
+        `insert into meetings (school_id, organiser_staff_id, request_key, title, starts_on, starts_at, minutes, created_at, changed_at)
+         values ($1, $2, gen_random_uuid(), 'Last week''s meeting', ${TODAY} - 3, '10:00', 60, now() - interval '5 days', now() - interval '5 days')
+         returning id`,
+        [S1, await staffOf(organiser)],
+      );
+      await client.query(
+        "insert into meeting_invites (meeting_id, school_id, audience, targets, label) values ($1, $2, 'colleague', array[$3::uuid], 'them')",
+        [id, S1, await staffOf(colleague)],
+      );
+      return id;
+    }
+
+    it("nobody reads or writes its tables directly, the principal and the admin included; only its functions do", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const id = await add({ invites: [{ audience: "staff" }] });
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, await dayFrom(1)])).toBe("no error");
+        await as(TSEC);
+        expect(await answer(id, await dayFrom(1))).toBe("meeting_cancelled");
+        for (const uid of [TPRI, TSEC, P1, ADM, GPAR]) {
+          await as(uid);
+          for (const sql of [
+            "select id from meetings",
+            "select id from meeting_invites",
+            "select on_date from meeting_days_off",
+            "select id from meeting_cant_come",
+            `insert into meetings (school_id, organiser_staff_id, request_key, title, starts_on, starts_at, minutes)
+             values ('${S1}', '${randomUUID()}', '${randomUUID()}', 'x', ${TODAY}, '10:00', 30)`,
+            "update meetings set title = 'x'",
+            "delete from meeting_invites",
+          ]) {
+            expect((await attempt(sql))?.code, `${uid} ${sql}`).toBe("42501");
+          }
+        }
+        await as(null);
+        for (const table of ["meetings", "meeting_invites", "meeting_days_off", "meeting_cant_come"]) {
+          for (const role of ["authenticated", "service_role", "anon"]) {
+            for (const right of ["select", "insert", "update", "delete", "truncate"]) {
+              const ok = one(await client.query<{ ok: boolean }>("select has_table_privilege($1, $2, $3) as ok", [role, `public.${table}`, right])).ok;
+              expect(ok, `${role} ${right} ${table}`).toBe(false);
+            }
+          }
+        }
+      });
+    });
+
+    it("a member of staff invites colleagues freely and families exactly as a notice of theirs reaches them; a parent, a leaver or another school sets up none", async () => {
+      await inTx(async (as) => {
+        const tsec = await staffOf(TSEC);
+        const tpri = await staffOf(TPRI);
+        const p2 = await staffOf(P2, S2);
+        await as(null);
+        const theirCard = await insId(
+          "insert into rahat_cards (school_id, user_id, side, tool, title, proposal) values ($1, $2, 'staff', 'add_meeting', 'Add a meeting', '{}') returning id",
+          [S1, TSEC],
+        );
+        await as(TPRI);
+        const key = randomUUID();
+        const id = await add({
+          key,
+          invites: [
+            { audience: "group", targets: [s.grpPriA] },
+            { audience: "staff" },
+            { audience: "staff_classes", targets: [s.lvl7] },
+            { audience: "staff_subject", targets: [s.subjS1] },
+            { audience: "colleague", targets: [tsec] },
+            // The same group twice is one invitation.
+            { audience: "colleague", targets: [tsec] },
+          ],
+        });
+        expect(await add({ key })).toBe(id);
+        // One child she teaches, as a notice of hers may reach them.
+        expect(await addHint({ invites: [{ audience: "child", targets: [s.stuPriA] }] })).toBe("no error");
+        // A Section she only teaches a group in, the whole school, a child of 7-A: not hers to reach.
+        for (const invites of [
+          [{ audience: "section", targets: [s.secPriA] }],
+          [{ audience: "school" }],
+          [{ audience: "child", targets: [s.stuSec] }],
+          [{ audience: "colleague", targets: [tpri] }],
+          [{ audience: "colleague", targets: [p2] }],
+          [{ audience: "staff_classes", targets: [s.lvlS2] }],
+          [{ audience: "staff_subject", targets: [s.subjS2] }],
+        ]) {
+          expect(await addHint({ invites }), JSON.stringify(invites)).toBe("meeting_out_of_reach");
+        }
+        expect(await addHint({ invites: [{ audience: "everyone" }] })).toBe("meeting_audience_unknown");
+        for (const invites of [[], {}, [{ audience: "staff", targets: ["not an id"] }], [{ targets: [] }], [{ audience: "staff", targets: [tsec] }]]) {
+          expect(await addHint({ invites }), JSON.stringify(invites)).toBe("meeting_invites");
+        }
+        expect(await addHint({ key: randomUUID(), card: theirCard })).toBe("meeting_card");
+        await as(TSEC);
+        expect(await addHint({ key })).toBe("meeting_key_taken");
+        // The principal reaches every family.
+        await as(P1);
+        expect(await addHint({ invites: [{ audience: "school" }, { audience: "section", targets: [s.secPriA] }] })).toBe("no error");
+        await as(GPAR);
+        expect(await addHint()).toBe("meeting_not_staff");
+        await as(P2);
+        expect(await addHint()).toBe("meeting_not_staff");
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+        await as(TSEC);
+        expect(await addHint()).toBe("meeting_not_staff");
+
+        await as(null);
+        const invites = (
+          await client.query<{ audience: string; label: string }>(
+            "select audience, label from meeting_invites where meeting_id = $1 order by audience",
+            [id],
+          )
+        ).rows;
+        expect(invites.map((i) => i.audience)).toEqual(["colleague", "group", "staff", "staff_classes", "staff_subject"]);
+        expect(invites.find((i) => i.audience === "colleague")?.label).toBe("tsec");
+        expect(invites.find((i) => i.audience === "group")?.label).toMatch(/^Parents of /);
+        expect(invites.find((i) => i.audience === "staff")?.label).toBe("All staff");
+        expect(invites.find((i) => i.audience === "staff_classes")?.label).toBe("Teachers of Class VII");
+        expect(invites.find((i) => i.audience === "staff_subject")?.label).toBe("English teachers");
+      });
+    });
+
+    it("checks its name, note, link, place, length and days", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(await addHint({ title: "  " })).toBe("meeting_title");
+        expect(await addHint({ title: "x".repeat(121) })).toBe("meeting_title");
+        expect(await addHint({ note: "x".repeat(1001) })).toBe("meeting_note");
+        for (const link of ["javascript:alert(1)", "http://meet.google.com/abc-defg-hij", "https://", "https://meet.google.com/abc def"]) {
+          expect(await addHint({ link }), link).toBe("meeting_link");
+        }
+        expect(await addHint({ link: null, place: "Room 12" })).toBe("no error");
+        expect(await addHint({ place: "x".repeat(121) })).toBe("meeting_place");
+        expect(await addHint({ minutes: 4 })).toBe("meeting_minutes");
+        expect(await addHint({ minutes: 481 })).toBe("meeting_minutes");
+        expect(await addHint({ on: await dayFrom(-1) })).toBe("meeting_past");
+        expect(await addHint({ on: await dayFrom(0) })).toBe("no error");
+        expect(await addHint({ weekdays: [6] })).toBe("meeting_repeat");
+        expect(await addHint({ weekdays: [8], until: await dayFrom(30) })).toBe("meeting_repeat");
+        expect(await addHint({ until: await dayFrom(30) })).toBe("meeting_repeat");
+        expect(await addHint({ weekdays: [6], on: await dayFrom(1), until: await dayFrom(402) })).toBe("meeting_repeat");
+        // 1 March 2027 is a Monday: no Saturday by Tuesday.
+        expect(await addHint({ weekdays: [6], on: "2027-03-01", until: "2027-03-02" })).toBe("meeting_no_days");
+        const weekly = await add({ weekdays: [6, 3, 6], on: "2027-03-01", until: "2027-06-30", title: "  Olympiad Maths class  " });
+        await as(null);
+        expect(
+          one(await client.query("select title, weekdays::text as w, until_on::text as u from meetings where id = $1", [weekly])),
+        ).toEqual({ title: "Olympiad Maths class", w: "{3,6}", u: "2027-06-30" });
+      });
+    });
+
+    it("only the organiser and those it invites read a meeting, the principal and the admin included; a family reads it for the child it invites", async () => {
+      await inTx(async (as) => {
+        const tsec = await staffOf(TSEC);
+        await as(TPRI);
+        const hers = await add({ title: "Aarav's parents", invites: [{ audience: "group", targets: [s.grpPriA] }, { audience: "colleague", targets: [tsec] }] });
+        await as(P1);
+        const allStaff = await add({ invites: [{ audience: "staff" }] });
+        await as(P2);
+        const otherSchool = await add({ school: S2, invites: [{ audience: "staff" }] });
+
+        await as(TPRI);
+        const rows = await staffRows();
+        expect(rows.map((r) => r.meeting_id).sort()).toEqual([hers, allStaff].sort());
+        const own = rows.find((r) => r.meeting_id === hers)!;
+        expect(own).toMatchObject({ mine: true, organiser_name: "tpri", cant_come: [] });
+        expect(own.invited?.map((i) => i.audience).sort()).toEqual(["colleague", "group"]);
+        const invitedTo = rows.find((r) => r.meeting_id === allStaff)!;
+        expect(invitedTo).toMatchObject({ mine: false, organiser_name: "p1", invited: null, cant_come: null });
+        expect(invitedTo.invited_at).not.toBeNull();
+        await as(TSEC);
+        expect(await seen()).toEqual([hers, allStaff].sort());
+        for (const uid of [P1, ADM, OFF, CNS]) {
+          await as(uid);
+          expect(await seen(), uid).toEqual([allStaff]);
+        }
+        await as(P2);
+        expect(await seen(S2)).toEqual([otherSchool]);
+        expect(await seen(S1)).toEqual([]);
+        await as(GPAR);
+        expect(await parentSeen()).toEqual([`${hers}:${s.stuPriA}`]);
+        expect(await seen()).toEqual([]);
+        // Another Section's family, a link not confirmed: nothing.
+        for (const uid of [GPAR2, GPAR3]) {
+          await as(uid);
+          expect(await parentSeen(), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("reads who is invited on the day: a colleague who starts teaching a Class, never one who left, nor an archived child; an organiser's meetings stop after their last day", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const classThree = await add({ invites: [{ audience: "staff_classes", targets: [s.lvl3] }] });
+        const families = await add({ invites: [{ audience: "group", targets: [s.grpPriA] }] });
+        await as(TSEC);
+        expect(await seen()).toEqual([]);
+        await as(null);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+          [S1, await staffOf(TSEC), s.grpPriB],
+        );
+        await as(TSEC);
+        expect(await seen()).toEqual([classThree]);
+
+        await as(GPAR);
+        expect(await parentSeen()).toEqual([`${families}:${s.stuPriA}`]);
+        await as(null);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        expect(await parentSeen()).toEqual([]);
+
+        // The principal's weekly meeting, every day; her last day in three days.
+        await as(P1);
+        const weekly = await add({ weekdays: [1, 2, 3, 4, 5, 6, 7], until: await dayFrom(20), invites: [{ audience: "staff" }] });
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} + 3 where user_id = $1 and school_id = $2`, [P1, S1]);
+        await as(TSEC);
+        const row = (await staffRows()).find((r) => r.meeting_id === weekly)!;
+        expect(row.organiser_left_on).toBe(await dayFrom(3));
+        expect(await answer(weekly, await dayFrom(2))).toBe("no error");
+        expect(await answer(weekly, await dayFrom(5))).toBe("meeting_no_such_day");
+
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+        await as(TSEC);
+        expect(await seen()).toEqual([]);
+      });
+    });
+
+    it("the organiser changes it, cancels one day or all of it; nobody else does, and a meeting over stays as it was", async () => {
+      await inTx(async (as) => {
+        const tsec = await staffOf(TSEC);
+        const tomorrow = await dayFrom(1);
+        await as(TPRI);
+        const id = await add({ weekdays: [1, 2, 3, 4, 5, 6, 7], until: await dayFrom(20), invites: [{ audience: "colleague", targets: [tsec] }] });
+        const CHANGE =
+          "select change_meeting($1, $2, $3::date, $4::time, $5, $6::smallint[], $7::date, $8, $9, $10, $11::jsonb)";
+        const change = async (o: { title?: string; on?: string; invites?: Invite[] } = {}) =>
+          hintFrom(CHANGE, [
+            id,
+            o.title ?? "Staff meeting",
+            o.on ?? tomorrow,
+            "16:00",
+            60,
+            [1, 2, 3, 4, 5, 6, 7],
+            await dayFrom(20),
+            "https://meet.google.com/abc-defg-hij",
+            null,
+            "",
+            JSON.stringify(o.invites ?? [{ audience: "colleague", targets: [tsec] }]),
+          ]);
+        for (const uid of [TSEC, P1, ADM]) {
+          await as(uid);
+          expect(await change(), uid).toBe("meeting_not_yours");
+          expect(await hintFrom("select cancel_meeting($1)", [id]), uid).toBe("meeting_not_yours");
+          expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, tomorrow]), uid).toBe("meeting_not_yours");
+        }
+
+        await as(null);
+        const before = one(
+          await client.query<{ invited: string; changed: string }>(
+            "select (select created_at::text from meeting_invites where meeting_id = $1) as invited, changed_at::text as changed from meetings where id = $1",
+            [id],
+          ),
+        );
+        await as(TPRI);
+        // The same words and times: nothing to tell anyone.
+        expect(await change({ invites: [{ audience: "colleague", targets: [tsec] }, { audience: "staff_subject", targets: [s.subjS1] }] })).toBe("no error");
+        await as(null);
+        expect(
+          one(await client.query("select changed_at::text as changed, (select count(*)::integer from meeting_invites where meeting_id = $1) as n from meetings where id = $1", [id])),
+        ).toEqual({ changed: before.changed, n: 2 });
+        await as(TPRI);
+        expect(await change({ title: "Staff meeting, moved", invites: [{ audience: "colleague", targets: [tsec] }] })).toBe("no error");
+        expect(await change({ on: await dayFrom(-1) })).toBe("meeting_past");
+        await as(null);
+        const after = one(
+          await client.query<{ title: string; changed: string; invited: string; n: number }>(
+            `select title, changed_at::text as changed,
+                    (select created_at::text from meeting_invites where meeting_id = $1 and audience = 'colleague') as invited,
+                    (select count(*)::integer from meeting_invites where meeting_id = $1) as n
+               from meetings where id = $1`,
+            [id],
+          ),
+        );
+        expect(after).toMatchObject({ title: "Staff meeting, moved", invited: before.invited, n: 1 });
+        expect(after.changed).not.toBe(before.changed);
+
+        await as(TPRI);
+        const dayAfter = await dayFrom(2);
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, dayAfter])).toBe("no error");
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, dayAfter])).toBe("no error");
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, await dayFrom(30)])).toBe("meeting_no_such_day");
+        await as(TSEC);
+        expect((await staffRows()).find((r) => r.meeting_id === id)?.days_off.map((d) => d.on)).toEqual([dayAfter]);
+
+        await as(TPRI);
+        expect(await hintFrom("select cancel_meeting($1)", [id])).toBe("no error");
+        expect(await hintFrom("select cancel_meeting($1)", [id])).toBe("no error");
+        expect(await change()).toBe("meeting_cancelled");
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, await dayFrom(3)])).toBe("meeting_cancelled");
+        await as(TSEC);
+        expect((await staffRows()).find((r) => r.meeting_id === id)?.title).toBe("Staff meeting, moved");
+
+        await as(null);
+        const over = await pastMeeting(TPRI, TSEC);
+        await as(TPRI);
+        expect(await hintFrom("select cancel_meeting($1)", [over])).toBe("meeting_over");
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [over, await dayFrom(-3)])).toBe("meeting_over");
+        expect(
+          await hintFrom(CHANGE, [over, "x", await dayFrom(-3), "10:00", 60, [], null, null, null, "", JSON.stringify([{ audience: "staff" }])]),
+        ).toBe("meeting_over");
+      });
+    });
+
+    it("I can't come: for someone it invites, on a day it falls on, not off and not over, the family counting as one; taken back; the organiser hears who", async () => {
+      await inTx(async (as) => {
+        const tsec = await staffOf(TSEC);
+        const tomorrow = await dayFrom(1);
+        await as(TPRI);
+        const id = await add({
+          weekdays: [1, 2, 3, 4, 5, 6, 7],
+          until: await dayFrom(10),
+          invites: [{ audience: "group", targets: [s.grpPriA] }, { audience: "colleague", targets: [tsec] }],
+        });
+        expect(await answer(id, tomorrow)).toBe("meeting_yours");
+        expect(await hintFrom("select cancel_meeting_day($1, $2::date)", [id, await dayFrom(2)])).toBe("no error");
+
+        await as(TSEC);
+        expect(await answer(id, tomorrow)).toBe("no error");
+        expect(await answer(id, tomorrow)).toBe("no error");
+        expect((await staffRows()).find((r) => r.meeting_id === id)?.my_cant_come).toEqual([tomorrow]);
+        expect(await answer(id, await dayFrom(2))).toBe("meeting_cancelled");
+        expect(await answer(id, await dayFrom(30))).toBe("meeting_no_such_day");
+        expect(await answer(id, tomorrow, true, s.stuPriA)).toBe("meeting_not_invited");
+
+        await as(GPAR);
+        expect(await answer(id, tomorrow, true, s.stuPriA)).toBe("no error");
+        expect(await answer(id, tomorrow)).toBe("meeting_not_invited");
+        expect(
+          (await client.query<{ d: string[] }>("select family_cant_come::text[] as d from parent_meetings() where meeting_id = $1", [id])).rows,
+        ).toEqual([{ d: [tomorrow] }]);
+        await as(GPAR2);
+        expect(await answer(id, tomorrow, true, s.stuPriB)).toBe("meeting_not_invited");
+        for (const uid of [OFF, ADM, P1]) {
+          await as(uid);
+          expect(await answer(id, tomorrow), uid).toBe("meeting_not_invited");
+        }
+
+        await as(TPRI);
+        expect((await staffRows()).find((r) => r.meeting_id === id)?.cant_come?.map((c) => ({ on: c.on, name: c.name, family: c.family }))).toEqual([
+          { on: tomorrow, name: "Pri A", family: true },
+          { on: tomorrow, name: "tsec", family: false },
+        ]);
+
+        await as(TSEC);
+        expect(await answer(id, tomorrow, false)).toBe("no error");
+        expect((await staffRows()).find((r) => r.meeting_id === id)?.my_cant_come).toEqual([]);
+        await as(null);
+        expect(one(await client.query("select count(*)::integer as n from meeting_cant_come where meeting_id = $1", [id])).n).toBe(1);
+
+        const over = await pastMeeting(TPRI, TSEC);
+        await as(TSEC);
+        expect(await answer(over, await dayFrom(-3))).toBe("meeting_over");
+        await as(TPRI);
+        await client.query("select cancel_meeting($1)", [id]);
+        await as(TSEC);
+        expect(await answer(id, await dayFrom(3))).toBe("meeting_cancelled");
+      });
+    });
+
+    it("tells the form which groups the person may invite and how many an invitation reaches, as a notice would", async () => {
+      await inTx(async (as) => {
+        const tsec = await staffOf(TSEC);
+        const tpri = await staffOf(TPRI);
+        const offered = async () =>
+          (await client.query<{ a: string; t: string | null }>("select audience as a, target_id as t from meeting_audiences($1)", [S1])).rows.map(
+            (r) => (r.t ? `${r.a}:${r.t}` : r.a),
+          );
+        type Reach = { family_count: number; no_sign_in_count: number; staff_count: number };
+        const REACH = "select * from meeting_reach($1, $2::jsonb)";
+        const reach = async (invites: Invite[]) => one(await client.query<Reach>(REACH, [S1, JSON.stringify(invites)]));
+
+        await as(TPRI);
+        const hers = await offered();
+        expect(hers).toEqual(expect.arrayContaining([`group:${s.grpPriA}`, "staff", `staff_classes:${s.lvl3}`, `staff_classes:${s.lvl7}`, `staff_subject:${s.subjS1}`]));
+        for (const no of ["school", `section:${s.secPriA}`, `group:${s.grpPriB}`]) expect(hers, no).not.toContain(no);
+        await as(P1);
+        expect(await offered()).toEqual(expect.arrayContaining(["school", `section:${s.secPriA}`, "staff"]));
+        await as(GPAR);
+        expect(await offered()).toEqual([]);
+        expect(await hintFrom(REACH, [S1, JSON.stringify([{ audience: "staff" }])])).toBe("meeting_not_staff");
+
+        await as(null);
+        const colleagues = one(
+          await client.query<{ n: number }>(
+            `select count(*)::integer as n from staff
+              where school_id = $1 and user_id is not null and id <> $2
+                and (joined_on is null or joined_on <= ${TODAY}) and (left_on is null or left_on >= ${TODAY})`,
+            [S1, tpri],
+          ),
+        ).n;
+        await as(TPRI);
+        expect(await reach([{ audience: "group", targets: [s.grpPriA] }])).toEqual({ family_count: 1, no_sign_in_count: 0, staff_count: 0 });
+        expect(await reach([{ audience: "staff" }, { audience: "colleague", targets: [tsec] }])).toEqual({
+          family_count: 0,
+          no_sign_in_count: 0,
+          staff_count: colleagues,
+        });
+        expect(await reach([{ audience: "colleague", targets: [tsec] }, { audience: "child", targets: [s.stuPriA] }])).toEqual({
+          family_count: 1,
+          no_sign_in_count: 0,
+          staff_count: 1,
+        });
+        expect(await hintFrom(REACH, [S1, JSON.stringify([{ audience: "school" }])])).toBe("meeting_out_of_reach");
+      });
+    });
+
+    it("its functions are for signed-in people, never for anyone signed out; its helpers for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "add_meeting(uuid,uuid,text,date,time,integer,smallint[],date,text,text,text,jsonb,uuid)",
+        "change_meeting(uuid,text,date,time,integer,smallint[],date,text,text,text,jsonb)",
+        "cancel_meeting(uuid)",
+        "cancel_meeting_day(uuid,date)",
+        "answer_meeting(uuid,date,boolean,uuid)",
+        "staff_meetings(uuid)",
+        "parent_meetings()",
+        "meeting_audiences(uuid)",
+        "meeting_reach(uuid,jsonb)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of [
+        "meeting_falls_on(date,smallint[],date,date)",
+        "meeting_reaches_staff(uuid,uuid,uuid)",
+        "meeting_reaches_child(uuid,uuid,uuid)",
+        "meeting_invite_label(uuid,text,uuid[],uuid)",
+        "meeting_invites_checked(uuid,jsonb,uuid)",
+        "meeting_fields_checked(text,date,time,integer,smallint[],date,text,text,text)",
+        "meeting_of_mine(uuid)",
+      ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
