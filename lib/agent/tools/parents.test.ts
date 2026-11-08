@@ -4,6 +4,7 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { ResultRow } from "@/lib/parent/results";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { PARENT_DIARY_TOOL, parentDiaryChange } from "../changes/parent-diary";
+import type { FamilyMeeting } from "@/lib/my-calendar/family";
 import type { ServerSupabase } from "./context";
 import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
 import { ownPath, TOOL_NAME, type AnyRahatTool } from "./shape";
@@ -69,6 +70,7 @@ function reads(over: Partial<ParentReads> = {}): ParentReads {
     documents: vi.fn(async () => []),
     notices: vi.fn(async () => []),
     places: vi.fn(async () => []),
+    meetings: vi.fn(async () => []),
     guide: vi.fn(async () => null),
     notes: vi.fn(async () => []),
     ...over,
@@ -350,6 +352,63 @@ describe("family_calendar", () => {
 
   it("refuses more than two months at once", async () => {
     expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2027-02-01" })).line).toBe("Too many days");
+  });
+
+  it("lists the meetings and classes a member of staff invited the children to, each day they fall on, with a button to the family's own calendar", async () => {
+    const olympiad: FamilyMeeting = {
+      id: "m1",
+      schoolId: SCHOOL,
+      title: "Olympiad Maths class",
+      note: "",
+      link: "https://meet.google.com/abc-defg-hij",
+      place: null,
+      startsOn: "2026-11-07",
+      startsAt: "16:00",
+      minutes: 60,
+      weekdays: [6],
+      untilOn: "2027-03-27",
+      organiserName: "Sunita Sharma",
+      mine: false,
+      organiserLeftOn: null,
+      invitedAt: "2026-11-06T10:00:00Z",
+      changedAt: null,
+      cancelledAt: null,
+      daysOff: [{ on: "2026-11-21", at: "2026-11-10T10:00:00Z" }],
+      myCantCome: [],
+      invited: null,
+      cantCome: [],
+      children: [{ studentId: AARAV.id, name: AARAV.name, invitedAt: "2026-11-06T10:00:00Z", cantCome: ["2026-11-14"] }],
+    };
+    const r = reads({ meetings: vi.fn(async () => [olympiad]) });
+    const out = await run(tool("family_calendar", r), { from: "2026-11-09", to: "2026-11-22" });
+    expect((out.output as { meetings: unknown }).meetings).toEqual([
+      {
+        date: "Saturday, 14 November 2026",
+        meeting: "Olympiad Maths class",
+        times: "4 pm to 5 pm",
+        for: "Aarav Mehta",
+        setUpBy: "Sunita Sharma",
+        repeats: "Every Saturday until Saturday, 27 March 2027",
+        join: "Join on Google Meet",
+        familySaidCantCome: "Aarav Mehta",
+      },
+      {
+        date: "Saturday, 21 November 2026",
+        meeting: "Olympiad Maths class",
+        times: "4 pm to 5 pm",
+        for: "Aarav Mehta",
+        setUpBy: "Sunita Sharma",
+        repeats: "Every Saturday until Saturday, 27 March 2027",
+        join: "Join on Google Meet",
+        cancelled: "this day only",
+      },
+    ]);
+    expect(r.meetings).toHaveBeenCalledWith(expect.anything(), SCHOOL, [AARAV]);
+    expect(out.line).toBe("0 on the calendar, 0 closed, 2 meetings");
+    expect(out.links).toEqual([
+      { href: "/parent/calendar?on=2026-11-14", title: "Open your calendar" },
+      { href: "/parent/calendar?tab=school", title: "Open the school calendar" },
+    ]);
   });
 });
 

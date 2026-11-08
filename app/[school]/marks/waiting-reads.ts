@@ -23,7 +23,11 @@ import { readMyClassSections } from "../your-class/read";
 import { describeGroups } from "./read";
 
 /** The person's tests that have been held and are not yet published, with how far their marks have got. */
-export async function readTestsToMark(actor: StaffActor, today: string): Promise<TestToMark[]> {
+/**
+ * Only the person's sign-in and the school are needed, so the Rahat bar's
+ * calendar read (lib/agent/tools/my-calendar.ts) can hand in its own.
+ */
+export async function readTestsToMark(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string): Promise<TestToMark[]> {
   const { supabase, schoolId } = actor;
   const groupIds = readData(await supabase.rpc("groups_i_mark")) ?? [];
   if (groupIds.length === 0) return [];

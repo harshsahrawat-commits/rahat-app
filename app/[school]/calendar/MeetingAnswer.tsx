@@ -6,12 +6,15 @@
  * answer (a) to question 4: nobody has to answer, and one button tells the
  * organiser). It answers for the one day the card is open on, through
  * answerMeeting (app/actions/meetings.ts) and answer_meeting(); once said,
- * the card says so and offers "I can come after all". Then the page is read
- * again (a full load, as a router move could stall, #252), so the card shows
- * where it stands.
+ * the card says so and offers "I can come after all". Then the page's data
+ * is read again in place (router.refresh(), which keeps the page's own state),
+ * so the card stays open and shows where it stands; a full load closed it
+ * (#661). The calendar, the bell and the bar of a meeting starting soon
+ * change with it.
  */
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { answerMeeting } from "@/app/actions/meetings";
 import { MY_CALENDAR_WORDS } from "@/lib/my-calendar/words";
 
@@ -36,6 +39,7 @@ export default function MeetingAnswer({
   /** The day is on and not over, so the answer can still change. */
   canAnswer: boolean;
 }) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -44,7 +48,7 @@ export default function MeetingAnswer({
     startTransition(async () => {
       const result = await answerMeeting(school, meetingId, day, !cantCome);
       if (result.ok) {
-        window.location.reload();
+        router.refresh();
         return;
       }
       setError(result.error);

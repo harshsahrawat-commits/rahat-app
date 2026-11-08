@@ -5,6 +5,7 @@ import { CalendarMonth, CalendarToolbar, CalendarWeek, type HrefFor } from "@/co
 import { familyHasOwn, type FamilyEntry } from "@/lib/my-calendar/family";
 import { FAMILY_CALENDAR_WORDS as F } from "@/lib/my-calendar/words";
 import FamilyEntryButton from "./FamilyEntryButton";
+import { useParentLists } from "./ParentLists";
 import { PARENT_COPY } from "./copy";
 import { fetchMyCalendar, type FamilyMyCalendar as Calendar } from "./parent-api";
 import type { Loaded } from "./parent-view";
@@ -20,11 +21,14 @@ import type { Loaded } from "./parent-view";
  * parent page; the grid is the staff calendar's own
  * (components/app/CalendarGrid.tsx), so a day looks the same on both sides.
  * The address keeps the view and the day (?view=month&on=2026-11-12).
+ * "Can't come", or taking it back, reads the calendar again and the family's
+ * lists too, so the bar of a meeting on now leaves at once (#661).
  */
 const hrefFor: HrefFor = (view, on) => `/parent/calendar?${view === "month" ? "view=month&" : ""}on=${on}`;
 
 export default function FamilyMyCalendar({ view, on }: { view: string; on: string }) {
   const [calendar, setCalendar] = useState<Loaded<Calendar> | null>(null);
+  const { reread } = useParentLists();
 
   const read = useCallback(async () => {
     const result = await fetchMyCalendar(view, on);
@@ -61,7 +65,16 @@ export default function FamilyMyCalendar({ view, on }: { view: string; on: strin
   const { range, days, today } = calendar.value;
   const entry = (look: "week" | "month") =>
     function drawEntry(e: FamilyEntry) {
-      return <FamilyEntryButton entry={e} look={look} onChanged={() => void read()} />;
+      return (
+        <FamilyEntryButton
+          entry={e}
+          look={look}
+          onChanged={() => {
+            void read();
+            reread();
+          }}
+        />
+      );
     };
   return (
     <section aria-label={range.label}>

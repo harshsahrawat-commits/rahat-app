@@ -21808,7 +21808,7 @@
     },
     {
      "action": "meetings.answerMeeting",
-     "at": "app/[school]/calendar/MeetingAnswer.tsx:15",
+     "at": "app/[school]/calendar/MeetingAnswer.tsx:18",
      "from": "screen"
     },
     {
@@ -34897,6 +34897,16 @@
     {
      "action": "marks.saveMark",
      "at": "lib/agent/changes/marks-run.ts:23",
+     "from": "screen"
+    },
+    {
+     "action": "meetings.addMeeting",
+     "at": "lib/agent/changes/meetings-run.ts:22",
+     "from": "screen"
+    },
+    {
+     "action": "meetings.cancelMeeting",
+     "at": "lib/agent/changes/meetings-run.ts:22",
      "from": "screen"
     },
     {

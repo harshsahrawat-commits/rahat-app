@@ -93,6 +93,11 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   // ── Reminders ────────────────────────────────────────────────────────────
   set_reminder: () => "Preparing your reminder…",
 
+  // ── My calendar ──────────────────────────────────────────────────────────
+  my_calendar: (i, t) => `Reading your calendar${span(i, "from", "to", t)}…`,
+  add_to_calendar: (i) => (value(i, "title") ? `Preparing ${value(i, "title")} for your calendar…` : "Preparing the meeting for your calendar…"),
+  cancel_meeting: (i) => (value(i, "meeting") ? `Finding ${value(i, "meeting")} on your calendar…` : "Finding the meeting on your calendar…"),
+
   // ── The register ─────────────────────────────────────────────────────────
   section_attendance: (i, t) => {
     const section = value(i, "section");
