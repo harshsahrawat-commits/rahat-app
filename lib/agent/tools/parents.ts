@@ -30,13 +30,15 @@
 
 import { z } from "zod";
 import { statusLabel } from "@/app/parent/attendance-view";
-import { SCHOOL_CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH, NOTICES_PATH } from "@/app/parent/parent-view";
+import { CALENDAR_PATH, SCHOOL_CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH, NOTICES_PATH } from "@/app/parent/parent-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { addDays, daysBetween } from "@/lib/calendar/days";
 import { childDay, childPlaces, placeOn, type ChildPlace } from "@/lib/calendar/parent";
 import { closedWhy, KIND_LABEL } from "@/lib/calendar/words";
 import { formatMarks, percentOf } from "@/lib/marks/sheet";
-import { familyNotices, needsFamily, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice, type ParentNoticeRow } from "@/lib/notices/parent-items";
+import { familyMeetings, type FamilyMeeting, type ParentMeetingRow } from "@/lib/my-calendar/family";
+import { dayCancelled, joinWords, meetingDays, repeatWords, timesWords } from "@/lib/my-calendar/meetings";
+import { familyNotices, joinNames, needsFamily, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice, type ParentNoticeRow } from "@/lib/notices/parent-items";
 import { collapseToDays, yearsIn, type AttendanceDay } from "@/lib/parent/attendance";
 import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
 import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
@@ -95,6 +97,8 @@ export type ParentReads = {
   notices(db: ServerSupabase, schoolId: string, children: readonly ParentChild[]): Promise<FamilyNotice[]>;
   /** The child's places in Sections, each with the calendar that holds for it. */
   places(db: ServerSupabase, studentId: string): Promise<ChildPlace[]>;
+  /** The meetings and classes a member of staff invited these children to at this school, one each, as My calendar shows them (parent_meetings()). */
+  meetings(db: ServerSupabase, schoolId: string, children: readonly ParentChild[]): Promise<FamilyMeeting[]>;
   guide(db: ServerSupabase, schoolId: string): Promise<GuideFacts | null>;
   notes(db: ServerSupabase, schoolId: string): Promise<NoteRow[]>;
 };
@@ -132,6 +136,13 @@ export const REAL_PARENT_READS: ParentReads = {
   },
   async places(db, studentId) {
     return childPlaces(readData(await db.rpc("parent_child_calendar", { stu: studentId })) ?? []);
+  },
+  async meetings(db, schoolId, children) {
+    const rows = (readData(await db.rpc("parent_meetings")) ?? []) as ParentMeetingRow[];
+    return familyMeetings(
+      rows.filter((r) => r.school_id === schoolId),
+      new Map(children.map((c) => [c.id, c.name])),
+    );
   },
   async guide(db, schoolId) {
     const rows = (readData(await db.rpc("parent_welcome_guides")) ?? []).filter((r) => r.school_id === schoolId);
@@ -217,7 +228,7 @@ const ON_PAGE = {
   documents: (name: string) => `${name}'s page, under Documents, where each one downloads`,
   details: (name: string) => `${name}'s page, under Details`,
   notices: "Notices, in the side menu; each notice's own page has its Done, I know or Reply",
-  calendar: "School calendar, in the side menu",
+  calendar: "Calendar, in the side menu: the school's days under School calendar, and the meetings and classes, with Join and can't come, under My calendar",
   guide: "Welcome guide, in the side menu",
   notes: "My memory, in the side menu",
 };
@@ -235,6 +246,8 @@ export const BUTTON = {
   notice: (n: Pick<FamilyNotice, "id" | "title">): PageLink => ({ href: `${NOTICES_PATH}/${encodeURIComponent(n.id)}`, title: `Open the notice: ${cut(n.title, 50)}` }),
   notices: { href: NOTICES_PATH, title: "Open Notices" } satisfies PageLink,
   calendar: { href: SCHOOL_CALENDAR_PATH, title: "Open the school calendar" } satisfies PageLink,
+  /** The family's own calendar on the week of a day, where Join and "can't come" are. */
+  myCalendar: (on: string): PageLink => ({ href: `${CALENDAR_PATH}?on=${on}`, title: "Open your calendar" }),
   guide: { href: GUIDE_PATH, title: "Open the welcome guide" } satisfies PageLink,
   notes: { href: MEMORY_PATH, title: "Open My memory" } satisfies PageLink,
 };
@@ -531,13 +544,13 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
   const calendar: RahatTool<{ from: string; to: string }> = {
     name: "family_calendar",
     does: "read",
-    description: `The school calendar for the parent's children here between two dates, at most ${CALENDAR_SPAN} days apart: holidays and breaks, exam weeks, PTMs and events, with which child each is for, and the days the school is closed for them, with why. Sundays are closed and not listed.`,
+    description: `The school calendar for the parent's children here between two dates, at most ${CALENDAR_SPAN} days apart: holidays and breaks, exam weeks, PTMs and events, with which child each is for, and the days the school is closed for them, with why; and the meetings and classes a member of staff invited the children to on those days (an online class such as an Olympiad class, a meeting with a teacher), with the times, the joining link's service, the room, who set each up, which child it is for, a day cancelled, and a day the family said a child can't come. Sundays are closed and not listed.`,
     input: z.object({ from: DATE, to: DATE }),
     async run({ from, to }) {
       if (to < from) return { output: { notRead: "The second date comes before the first." }, line: "Dates the wrong way round" };
       if (daysBetween(from, to) > CALENDAR_SPAN) return { output: { notRead: `Ask for at most ${CALENDAR_SPAN} days at a time.` }, line: "Too many days" };
       const kids = await ctx.children();
-      const places = await Promise.all(kids.map((k) => reads.places(ctx.db, k.id)));
+      const [places, meetings] = await Promise.all([Promise.all(kids.map((k) => reads.places(ctx.db, k.id))), reads.meetings(ctx.db, ctx.schoolId, kids)]);
 
       const entries = new Map<string, { kind: string; name: string; from: string; to: string; for: string[] }>();
       kids.forEach((k, i) => {
@@ -568,17 +581,44 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       const listed = [...entries.values()]
         .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name))
         .map((e) => ({ ...e, from: dayInWords(e.from), to: dayInWords(e.to) }));
+      // Each day a meeting falls on, as the family's My calendar shows it (lib/my-calendar/family.ts).
+      const held = meetings
+        .flatMap((m) =>
+          meetingDays(m, from, to).map((day) => {
+            const cancelled = dayCancelled(m, day);
+            const cant = m.children.filter((c) => c.cantCome.includes(day)).map((c) => c.name);
+            return {
+              day,
+              at: m.startsAt,
+              said: {
+                date: dayInWords(day),
+                meeting: m.title,
+                times: timesWords(m.startsAt, m.minutes),
+                for: joinNames(m.children.map((c) => c.name)),
+                setUpBy: m.organiserName,
+                repeats: repeatWords(m),
+                ...(m.link ? { join: joinWords(m.link) } : {}),
+                ...(m.place ? { place: m.place } : {}),
+                ...(m.note ? { note: m.note } : {}),
+                ...(cancelled ? { cancelled: cancelled === "day" ? "this day only" : "all of it" } : {}),
+                ...(cant.length > 0 ? { familySaidCantCome: joinNames(cant) } : {}),
+              },
+            };
+          }),
+        )
+        .sort((a, b) => a.day.localeCompare(b.day) || a.at.localeCompare(b.at));
       return {
         output: {
           from: dayInWords(from),
           to: dayInWords(to),
           entries: listed,
           closedDays: closed,
+          ...(held.length > 0 ? { meetings: held.map((h) => h.said) } : {}),
           ...(unknown ? { note: "The school has no calendar for some of these dates, so only Sundays are known to be closed then." } : {}),
           onTheirPage: ON_PAGE.calendar,
         },
-        line: `${listed.length} on the calendar, ${closed.length} closed`,
-        links: [BUTTON.calendar],
+        line: `${listed.length} on the calendar, ${closed.length} closed${held.length > 0 ? `, ${held.length} ${held.length === 1 ? "meeting" : "meetings"}` : ""}`,
+        links: held.length > 0 ? [BUTTON.myCalendar(held[0]!.day), BUTTON.calendar] : [BUTTON.calendar],
       };
     },
   };

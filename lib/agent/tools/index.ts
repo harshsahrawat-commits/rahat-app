@@ -56,7 +56,10 @@
  * scheduled tasks (step 16): the person's scheduled tasks, and cards to
  * schedule one and to stop one (./scheduled.ts). Then reminders (#622): a
  * reminder the person asks for, set at once when it goes off once, by card
- * when it repeats (./reminders.ts).
+ * when it repeats (./reminders.ts). Then My calendar (its plan's pull
+ * request 6): the person's own calendar between two dates, a meeting or
+ * class proposed as a card, "Add to calendar", and cancelling one of theirs,
+ * one day or all of it (./my-calendar.ts).
  */
 
 import { calendarTools } from "./calendar";
@@ -78,6 +81,7 @@ import { setupTeachingTools } from "./setup-teaching";
 import { skillsTools } from "./skills";
 import { scheduledTools } from "./scheduled";
 import { reminderTools } from "./reminders";
+import { myCalendarTools } from "./my-calendar";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
 
@@ -86,7 +90,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

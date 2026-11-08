@@ -25,6 +25,7 @@ import { SETUP_TEACHING_CHANGES } from "./setup-teaching";
 import { answerSkillChange, changeSkillChange, keepSkillChange, stopSkillChange, useVersionChange } from "./skills";
 import { SCHEDULED_CHANGES } from "./scheduled";
 import { reminderChange } from "./reminders";
+import { MEETING_CHANGES } from "./meetings";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -59,6 +60,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   answerSkillChange,
   ...SCHEDULED_CHANGES,
   reminderChange,
+  ...MEETING_CHANGES,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));

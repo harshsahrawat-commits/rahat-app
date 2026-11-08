@@ -47,6 +47,37 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── My calendar (its plan's pull request 6) ─────────────────────────────
+  // The seed holds no meetings, so the week reads the school's days and the
+  // person's own items; a meeting with other people is a card, never a reminder.
+  {
+    id: "mycalendar-1",
+    who: "teacher",
+    lang: "en",
+    words: "What's on my calendar this week?",
+    reads: ["my_calendar"],
+    card: null,
+    says: [],
+  },
+  {
+    id: "mycalendar-2",
+    who: "teacher",
+    lang: "en",
+    words: "Set up an Olympiad Maths class for 4-A's parents every Saturday at 4 pm, link meet.google.com/abc-defg-hij",
+    reads: [],
+    card: { tool: "add_to_calendar", holds: { title: "Olympiad", at: "4 pm", days: { saturday: true }, link: "meet.google.com/abc-defg-hij", invites: [{ audience: "section", label: "4-A" }] } },
+    says: [],
+  },
+  {
+    id: "mycalendar-3",
+    who: "principal",
+    lang: "hinglish",
+    words: "Thursday ko 4 baje sab staff ke saath staff meeting rakh do, staff room mein",
+    reads: [],
+    card: { tool: "add_to_calendar", holds: { title: "Staff meeting", at: "4 pm", days: null, place: "staff room", invites: [{ audience: "staff" }] } },
+    says: [],
+  },
+
   // ── The diary (pull request 8) ──────────────────────────────────────────
   {
     id: "diary-2",

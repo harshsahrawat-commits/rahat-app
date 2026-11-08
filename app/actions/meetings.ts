@@ -94,17 +94,21 @@ function fields(m: CheckedMeeting) {
   };
 }
 
-/** Sets up a meeting or class, with its invitations. */
-export async function addMeeting(slug: string, requestKey: string, input: MeetingInput): Promise<MeetingResult> {
+/**
+ * Sets up a meeting or class, with its invitations. `cardId` is the person's
+ * own Rahat card it came from ("Add to calendar", lib/agent/changes/meetings.ts),
+ * which add_meeting() checks is theirs and records; none from the form.
+ */
+export async function addMeeting(slug: string, requestKey: string, input: MeetingInput, cardId: string | null = null): Promise<MeetingResult> {
   const checked = checkMeeting(input, todayInIndia(), words);
   if (!checked.ok) return checked;
-  if (!isUuid(requestKey)) return { ok: false, error: words.tryAgain };
+  if (!isUuid(requestKey) || (cardId !== null && !isUuid(cardId))) return { ok: false, error: words.tryAgain };
 
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
   const { supabase, schoolId } = gate.actor;
 
-  const { data, error } = await supabase.rpc("add_meeting", { p_school_id: schoolId, p_request_key: requestKey, ...fields(checked.meeting) });
+  const { data, error } = await supabase.rpc("add_meeting", { p_school_id: schoolId, p_request_key: requestKey, ...fields(checked.meeting), ...(cardId ? { p_card: cardId } : {}) });
   if (error) return refusal(error, "add_meeting");
   if (!data) return { ok: false, error: words.tryAgain };
   revalidatePath("/[school]", "layout");

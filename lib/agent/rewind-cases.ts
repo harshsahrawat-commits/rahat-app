@@ -445,6 +445,34 @@ export const REWIND_CASES: readonly RewindCase[] = [
     },
   },
 
+  // My calendar (./changes/meetings.ts): everyone a meeting invites sees it at once, and is told when
+  // it is cancelled, so neither card can be undone. The days are counted from the run's day.
+  {
+    kind: "add_to_calendar",
+    who: "teacher",
+    words: "Set up a maths help class for 4-A's parents a week from today at 4 pm in Room 12, and invite Sunita",
+    call: {
+      tool: "add_to_calendar",
+      input: { title: "Maths help class", on: dayFromToday(7), at: "4 pm", minutes: null, weekly: null, until: null, link: null, place: "Room 12", note: null, invite: [{ who: "section", names: ["4-A"] }, { who: "colleague", names: ["Sunita"] }] },
+    },
+    cannotUndo: true,
+  },
+  {
+    kind: "cancel_meeting",
+    who: "teacher",
+    words: "Cancel the Science club the week after next",
+    call: { tool: "cancel_meeting", input: { meeting: "Science club", on: dayFromToday(14) } },
+    cannotUndo: true,
+    // A weekly club the teacher sets up on My calendar's own form, for all staff, on the weekday a week from today.
+    async prepare(h) {
+      const { addMeeting } = await import("@/app/actions/meetings");
+      const first = dayFromToday(7);
+      const weekday = new Date(`${first}T00:00:00Z`).getUTCDay() || 7;
+      const input = { title: "Science club", startsOn: first, startsAt: "3 pm", minutes: "45", often: "weekly" as const, weekdays: [weekday], untilOn: dayFromToday(35), link: "", place: "Lab", note: "", invites: [{ audience: "staff", targets: [] }] };
+      await h.act("teacher", () => addMeeting(h.slug, randomUUID(), input)).then((r) => ok("set up the Science club", r));
+    },
+  },
+
   // School set-up, part 1: sessions, terms, Classes and Sections (./changes/setup.ts), as the admin.
   {
     kind: "add_session",

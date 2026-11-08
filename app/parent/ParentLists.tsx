@@ -29,9 +29,15 @@ type ListsContext = {
   clear: (item: { schoolId: string; key: string }) => Promise<string | null>;
   /** Takes an item out of both lists once something else has stored that it is done. */
   drop: (item: { schoolId: string; key: string }) => void;
+  /**
+   * Reads the lists again, once something on the page changed what they
+   * hold: "can't come" to a meeting on now takes it off the bar across the
+   * top at once (#661).
+   */
+  reread: () => void;
 };
 
-const Context = createContext<ListsContext>({ lists: null, clear: async () => null, drop: () => {} });
+const Context = createContext<ListsContext>({ lists: null, clear: async () => null, drop: () => {}, reread: () => {} });
 
 /** The lists and the way to clear an item, for any part of a parent page. */
 export function useParentLists(): ListsContext {
@@ -41,9 +47,12 @@ export function useParentLists(): ListsContext {
 export default function ParentListsProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [lists, setLists] = useState<Loaded<ParentLists> | null>(null);
+  // Bumped by reread(), to ask again without a new page.
+  const [asked, setAsked] = useState(0);
 
   // Each page asks as it opens, so moving between a family's pages counts as
-  // being in Rahat and picks up a mark made in the meantime.
+  // being in Rahat and picks up a mark made in the meantime. A read again
+  // keeps what is shown until its answer comes, so nothing flickers.
   useEffect(() => {
     let live = true;
     void fetchWaiting().then((read) => {
@@ -52,7 +61,9 @@ export default function ParentListsProvider({ children }: { children: React.Reac
     return () => {
       live = false;
     };
-  }, [pathname]);
+  }, [pathname, asked]);
+
+  const reread = useCallback(() => setAsked((n) => n + 1), []);
 
   const count = lists?.ok ? bellCount(lists.value.waiting, lists.value.today) : 0;
   useEffect(() => {
@@ -87,5 +98,5 @@ export default function ParentListsProvider({ children }: { children: React.Reac
     [drop],
   );
 
-  return <Context.Provider value={{ lists, clear, drop }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ lists, clear, drop, reread }}>{children}</Context.Provider>;
 }
