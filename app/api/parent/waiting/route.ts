@@ -71,12 +71,13 @@ export async function GET(req: Request) {
   }
 
   const { supabase } = session;
-  const today = todayInIndia();
+  const now = new Date();
+  const today = todayInIndia(now);
 
   const display = await supabase.rpc("parent_children_display");
   if (display.error) return failed(session.user.id, display.error);
   const ids = [...new Set((display.data ?? []).map((row) => row.student_id))];
-  if (ids.length === 0) return json({ ok: true, today, children: [], waiting: [], information: [], newSince: {} });
+  if (ids.length === 0) return json({ ok: true, today, children: [], waiting: [], information: [], meetingsToday: { readAt: now.toISOString(), slots: [] }, newSince: {} });
 
   const students = await supabase
     .from("students")
@@ -156,7 +157,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, now),
     newSince: Object.fromEntries(schools.map((s, i) => [s, visits[i]!.data ?? null])),
   });
 }

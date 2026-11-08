@@ -96,7 +96,7 @@ describe("app/[school]/layout — the Ask Rahat box", () => {
     const check = layout.indexOf("if (!found)");
     const box = layout.indexOf("<AskRahat");
     expect(box).toBeGreaterThan(check);
-    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?(\{reminders \? \([\s\S]*?<ReminderBar[\s\S]*?\) : null\}\s*)?(\{\}\s*)?<AskRahat ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\} chats=\{`\/\$\{school\}\/chats`\} \/>\s*\{children\}/);
+    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?(<div className="sticky top-0 z-20 print:hidden">[\s\S]*?<\/div>\s*)?(\{\}\s*)?<AskRahat ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\} chats=\{`\/\$\{school\}\/chats`\} \/>\s*\{children\}/);
   });
 
   it("draws the person's due reminders above the box, only after the check that the person is staff here", () => {
@@ -105,5 +105,12 @@ describe("app/[school]/layout — the Ask Rahat box", () => {
     expect(bar).toBeGreaterThan(check);
     expect(bar).toBeGreaterThan(layout.indexOf('<main id="main"'));
     expect(bar).toBeLessThan(layout.indexOf("<AskRahat"));
+  });
+
+  it("draws a meeting starting soon above the reminders, in the same place kept at the top", () => {
+    const meeting = layout.indexOf("<MeetingSoonBar");
+    expect(meeting).toBeGreaterThan(layout.indexOf("if (!found)"));
+    expect(meeting).toBeGreaterThan(layout.indexOf('<div className="sticky top-0 z-20 print:hidden">'));
+    expect(meeting).toBeLessThan(layout.indexOf("<ReminderBar"));
   });
 });

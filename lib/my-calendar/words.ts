@@ -188,3 +188,21 @@ export const FAMILY_CALENDAR_WORDS = {
     },
   },
 } as const;
+
+/**
+ * The bar ten minutes before a meeting or class, on any open Rahat page, and
+ * today's meetings in "Waiting for you" (pull request 5; lib/my-calendar/soon.ts).
+ */
+export const SOON_WORDS = {
+  barLabel: "Starting soon",
+  tag: "Starting soon",
+  tagOn: "On now",
+  startsIn: (title: string, minutes: number) => `${title} starts in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
+  started: (title: string, until: string) => `${title} has started, until ${until}`,
+  place: (place: string) => `In ${place}`,
+  hide: "Hide",
+  hideLabel: (title: string) => `Hide ${title} from this bar`,
+  /** Under a meeting in "Waiting for you": "Today, 4 pm to 5 pm" or "Today, 4 pm to 5 pm, in Room 12". */
+  itemDetail: (times: string, place: string | null) => (place ? `Today, ${times}, in ${place}` : `Today, ${times}`),
+  action: "See it on your calendar",
+} as const;
