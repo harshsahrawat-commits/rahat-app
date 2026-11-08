@@ -288,6 +288,17 @@ describe("School set-up's cards, part 1's second half", () => {
     expect(await setupListRuntimes(actions(), now()).edit_subject!.carryOut(EDIT, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
   });
 
+  it("undoes a rename typed with extra spaces, as the page saved it (#596)", async () => {
+    const a = actions();
+    const typed = { ...EDIT, name: "  Computer   Science ", shortName: " CS " };
+    const done = await setupListRuntimes(a, now({ subject: vi.fn(async () => ({ name: "Maths", shortName: null, archived: false })) })).edit_subject!.carryOut(typed, CTX);
+    const undoWith = done.ok ? done.undoWith : null;
+    expect(undoWith).toMatchObject({ now: { name: "Computer Science", shortName: "CS" } });
+    const saved = now({ subject: vi.fn(async () => ({ name: "Computer Science", shortName: "CS", archived: false })) });
+    expect(await setupListRuntimes(a, saved).edit_subject!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.updateSubject).toHaveBeenLastCalledWith("dev-school", uid(71), { name: "Maths", shortName: null });
+  });
+
   it("stops and offers subjects again, each undone by the other unless changed since", async () => {
     const ref = { subjectId: uid(72), name: "Sanskrit" };
     const offered = now({ subject: vi.fn(async () => ({ name: "Sanskrit", shortName: null, archived: false })) });
@@ -308,8 +319,44 @@ describe("School set-up's cards, part 1's second half", () => {
     expect(await setupListRuntimes(taught, offered).restore_subject!.undo({ after: back, undoWith: back }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
   });
 
+  it("stops, offers again or removes only the subject the card named, not one renamed since (#596)", async () => {
+    const ref = { subjectId: uid(72), name: "Robotics" };
+    const renamed = (archived: boolean) => now({ subject: vi.fn(async () => ({ name: "Coding", shortName: null, archived })) });
+    const a = actions();
+    // Renamed "Coding" on the Subjects page before Approve: the card named Robotics, so nothing is done.
+    expect(await setupListRuntimes(a, renamed(false)).stop_subject!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(await setupListRuntimes(a, renamed(true)).restore_subject!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(await setupListRuntimes(a, renamed(false)).remove_subject!.carryOut(ref, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(a.archiveSubject).not.toHaveBeenCalled();
+    expect(a.restoreSubject).not.toHaveBeenCalled();
+    expect(a.removeSubject).not.toHaveBeenCalled();
+
+    // Stopped as Robotics, then renamed before the Undo: left as it is.
+    const stopped = now({ subject: vi.fn(async () => ({ name: "Robotics", shortName: null, archived: true })) });
+    const done = await setupListRuntimes(a, now({ subject: vi.fn(async () => ({ name: "Robotics", shortName: null, archived: false })) })).stop_subject!.carryOut(ref, CTX);
+    const undoWith = done.ok ? done.undoWith : null;
+    expect(undoWith).toMatchObject({ name: "Robotics", offered: false });
+    expect(await setupListRuntimes(a, renamed(true)).stop_subject!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(a.restoreSubject).not.toHaveBeenCalled();
+    expect(await setupListRuntimes(a, stopped).stop_subject!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+
+    // Offered again as Robotics, then renamed before the Undo: left as it is.
+    const again = await setupListRuntimes(actions(), stopped).restore_subject!.carryOut(ref, CTX);
+    const back = again.ok ? again.undoWith : null;
+    const b = actions();
+    expect(await setupListRuntimes(b, renamed(false)).restore_subject!.undo({ after: back, undoWith: back }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(b.archiveSubject).not.toHaveBeenCalled();
+
+    // An Undo kept before the name was kept with it still checks whether the subject is offered.
+    const older = { subjectId: uid(72), offered: false };
+    expect(await setupListRuntimes(actions(), stopped).stop_subject!.undo({ after: older, undoWith: older }, CTX)).toEqual({ ok: true, outcome: "undone" });
+  });
+
   it("removes a subject with no Undo", async () => {
-    const done = await setupListRuntimes(actions(), now()).remove_subject!.carryOut({ subjectId: uid(73), name: "Robotics" }, CTX);
+    const a = actions();
+    const robotics = now({ subject: vi.fn(async () => ({ name: "Robotics", shortName: null, archived: false })) });
+    const done = await setupListRuntimes(a, robotics).remove_subject!.carryOut({ subjectId: uid(73), name: "Robotics" }, CTX);
+    expect(a.removeSubject).toHaveBeenCalledWith("dev-school", uid(73));
     const undoWith = done.ok ? done.undoWith : null;
     expect(await setupListRuntimes(actions(), now()).remove_subject!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: SETUP_WORDS.noRemovalUndo });
   });

@@ -16,16 +16,19 @@
  *   or a teacher was given one of them there since; a card that took a
  *   subject away or stopped teaching it to the whole Section cannot be
  *   undone (./setup-lists.ts says why).
- * - A card is carried out only on what it showed: a list, a Class's subjects
- *   or the school's word for Class that someone changed since the card was
- *   made is refused, so Approve never does more than the card said.
+ * - A card is carried out only on what it showed: a list, a Class's subjects,
+ *   a subject renamed since or the school's word for Class that someone
+ *   changed since the card was made is refused, so Approve never does more
+ *   than the card said (#596).
+ * - Names are kept as the page saves them (cleanName: trimmed, inner spaces
+ *   folded to one), so an Undo compares like with like (#596).
  *
  * The actions and the reads are handed in, so the tests run without a database.
  */
 
 import type { addSectionsToClasses, addUsualClasses, removeClass, removeSection } from "@/app/actions/setup-classes";
 import type { addSubjects, archiveSubject, copyClassSubjects, removeSubject, restoreSubject, saveClassSubjects, updateSubject } from "@/app/actions/setup-subjects";
-import { sameName } from "@/lib/school/validate";
+import { cleanName, cleanOptionalName, sameName } from "@/lib/school/validate";
 import { readSchoolSettings } from "@/lib/settings/read";
 import type { ClassWord } from "@/lib/settings/registry";
 import { readData } from "@/lib/supabase/read-guard";
@@ -176,6 +179,12 @@ const undoRefused = (error: string) => (REAL_TROUBLE.includes(error) ? { ok: fal
 type Ref = { id: string; name: string; capacity?: number | null; shortName?: string | null; archived?: boolean };
 /** One value the card kept, unchanged since; a value the card did not keep is not compared. */
 const kept = <V>(was: V | undefined, nowIs: V) => was === undefined || was === nowIs;
+/**
+ * A subject still as a card showed it: offered or not, and under the name the card named. An Undo
+ * kept before the name was kept with it (#596) checks only whether it is offered.
+ */
+const asShown = (x: { name: string; archived: boolean } | null, name: string | null, archived: boolean) =>
+  x !== null && x.archived === archived && (name === null || x.name === name);
 const refs = (v: unknown): Ref[] | null =>
   Array.isArray(v) && v.every((x) => x && typeof x === "object" && typeof (x as Ref).id === "string" && typeof (x as Ref).name === "string") ? (v as Ref[]) : null;
 
@@ -297,7 +306,8 @@ export function setupListRuntimes(actions: SetupListActions = REAL, now: SetupLi
       async (s, ctx) => ({
         done: await actions.updateSubject(ctx.slug, s.subjectId, { name: s.name, shortName: s.shortName }),
         before: s.before,
-        after: () => ({ subjectId: s.subjectId, now: { name: s.name, shortName: s.shortName }, before: s.before }),
+        // As the page saves them, so the Undo's check matches a name typed with extra spaces (#596).
+        after: () => ({ subjectId: s.subjectId, now: { name: cleanName(s.name), shortName: cleanOptionalName(s.shortName) }, before: s.before }),
       }),
       SETUP_LIST_SUMMARIES.editSubject,
       async (c, ctx) => {
@@ -317,37 +327,38 @@ export function setupListRuntimes(actions: SetupListActions = REAL, now: SetupLi
       async (s, ctx) => ({ done: await actions.removeSubject(ctx.slug, s.subjectId), before: { name: s.name }, after: () => ({ subjectId: s.subjectId, removed: true }) }),
       SETUP_LIST_SUMMARIES.removeSubject,
       noUndo,
+      async (s, ctx) => (await now.subject(ctx.db, s.subjectId))?.name === s.name,
     ),
 
     stop_subject: runtime(
       SubjectRef,
       "That is not one of the school's subjects.",
-      async (s, ctx) => ({ done: await actions.archiveSubject(ctx.slug, s.subjectId), before: { offered: true }, after: () => ({ subjectId: s.subjectId, offered: false }) }),
+      async (s, ctx) => ({ done: await actions.archiveSubject(ctx.slug, s.subjectId), before: { offered: true }, after: () => ({ subjectId: s.subjectId, name: s.name, offered: false }) }),
       SETUP_LIST_SUMMARIES.stopSubject,
       async (c, ctx) => {
         const id = str(c.undoWith?.subjectId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        if ((await now.subject(ctx.db, id))?.archived !== true) return { ok: true, outcome: "changed_since" };
+        if (!asShown(await now.subject(ctx.db, id), str(c.undoWith?.name), true)) return { ok: true, outcome: "changed_since" };
         const back = await actions.restoreSubject(ctx.slug, id);
         return back.ok ? { ok: true, outcome: "undone" } : undoRefused(back.error);
       },
-      async (s, ctx) => (await now.subject(ctx.db, s.subjectId))?.archived === false,
+      async (s, ctx) => asShown(await now.subject(ctx.db, s.subjectId), s.name, false),
     ),
 
     restore_subject: runtime(
       SubjectRef,
       "That is not one of the school's subjects.",
-      async (s, ctx) => ({ done: await actions.restoreSubject(ctx.slug, s.subjectId), before: { offered: false }, after: () => ({ subjectId: s.subjectId, offered: true }) }),
+      async (s, ctx) => ({ done: await actions.restoreSubject(ctx.slug, s.subjectId), before: { offered: false }, after: () => ({ subjectId: s.subjectId, name: s.name, offered: true }) }),
       SETUP_LIST_SUMMARIES.restoreSubject,
       async (c, ctx) => {
         const id = str(c.undoWith?.subjectId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
-        if ((await now.subject(ctx.db, id))?.archived !== false) return { ok: true, outcome: "changed_since" };
+        if (!asShown(await now.subject(ctx.db, id), str(c.undoWith?.name), false)) return { ok: true, outcome: "changed_since" };
         // Refused because a Class was set to it since: left as it is.
         const back = await actions.archiveSubject(ctx.slug, id);
         return back.ok ? { ok: true, outcome: "undone" } : undoRefused(back.error);
       },
-      async (s, ctx) => (await now.subject(ctx.db, s.subjectId))?.archived === true,
+      async (s, ctx) => asShown(await now.subject(ctx.db, s.subjectId), s.name, true),
     ),
 
     set_class_subjects: runtime(
