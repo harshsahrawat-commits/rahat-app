@@ -5,6 +5,7 @@ import AskRahat from "@/components/app/AskRahat";
 import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
+import MeetingSoonBar from "@/components/app/MeetingSoonBar";
 import ReminderBar from "@/components/app/ReminderBar";
 import SideMenu from "@/components/app/SideMenu";
 import VisitRecorder from "@/components/app/VisitRecorder";
@@ -25,6 +26,7 @@ import { staffInformation } from "./information";
 import { readMenuReach } from "./menu-reach";
 import { readQuickLinks } from "./quick-links";
 import { staffReminders } from "./reminders";
+import { staffMeetingSlots } from "./meeting-slots";
 import { staffWaiting } from "./waiting";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
@@ -189,8 +191,9 @@ export default async function SchoolLayout({
   // leaves them out of the menu, as with the menu's rows. The person's due
   // reminders too, for the bar across the top (./reminders.ts, shared with
   // the bell's read): a failed read leaves the bar out, and the bell says
-  // it couldn't load.
-  const [waiting, information, words, quickLinks, reminders] = await Promise.all([
+  // it couldn't load. Today's meetings too, for the bar ten minutes before
+  // one (./meeting-slots.ts, shared with the list's read), the same way.
+  const [waiting, information, words, quickLinks, reminders, meetings] = await Promise.all([
     staffWaiting(school).catch(() => null),
     staffInformation(school).catch(() => null),
     // The school's words for Class and Section, for Classes' row; a failed
@@ -202,6 +205,10 @@ export default async function SchoolLayout({
     }),
     staffReminders(school).catch((e: unknown) => {
       console.error("[reminders] read failed:", e instanceof Error ? e.message : "error");
+      return null;
+    }),
+    staffMeetingSlots(school).catch((e: unknown) => {
+      console.error("[meetings] today's read failed:", e instanceof Error ? e.message : "error");
       return null;
     }),
   ]);
@@ -228,17 +235,22 @@ export default async function SchoolLayout({
         information={information}
       />
       <main id="main" className="min-w-0 flex-1">
-        {/* The person's due reminders, across the top of every page until
-            Done (components/app/ReminderBar.tsx); it reads the page again
-            when the next one is due. */}
-        {reminders ? (
-          <ReminderBar
-            school={school}
-            due={reminders.due.map((r) => dueReminder(r, reminders.today))}
-            nextAt={reminders.nextAt}
-            readAt={reminders.readAt}
-          />
-        ) : null}
+        {/* Across the top of every page, kept there as it scrolls: a meeting
+            from ten minutes before until it ends, with Join
+            (components/app/MeetingSoonBar.tsx), and the person's due
+            reminders until Done (components/app/ReminderBar.tsx), which
+            reads the page again when the next one is due. */}
+        <div className="sticky top-0 z-20 print:hidden">
+          {meetings ? <MeetingSoonBar slots={meetings.slots} readAt={meetings.readAt} /> : null}
+          {reminders ? (
+            <ReminderBar
+              school={school}
+              due={reminders.due.map((r) => dueReminder(r, reminders.today))}
+              nextAt={reminders.nextAt}
+              readAt={reminders.readAt}
+            />
+          ) : null}
+        </div>
         {/* The Ask Rahat box across the top of every page, and ⌘K or
             Ctrl+K (the owner's answer 7 b; components/app/AskRahat.tsx).
             Only here, after the check that the person is staff of this

@@ -23,7 +23,10 @@
  * request 10, part c), and the meetings and classes a member of staff
  * invited a child to: invited, changed, cancelled, a day cancelled
  * (lib/waiting/meeting-items.ts; the My calendar plan, pull request 4);
- * these for their information only. A teacher's questions add
+ * these for their information only. Today's meetings and classes also sit
+ * in "Waiting for you" until they end, unless every child invited can't come,
+ * and come back with the lists for the bar ten minutes before (pull request
+ * 5; lib/my-calendar/soon.ts). A teacher's questions add
  * theirs as their flow is built (docs/build-plan.md, step 1).
  *
  * Each child's line for today reads the school calendar too: on a day the
@@ -46,6 +49,7 @@ import { documentItems } from "@/lib/waiting/document-items";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { familyMeetingInfoItems } from "@/lib/waiting/meeting-items";
 import type { FamilyMeeting } from "@/lib/my-calendar/family";
+import { familySlots, slotItem, type FamilySlot } from "@/lib/my-calendar/soon";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { resultItems } from "@/lib/waiting/marks-items";
 import { remarkItems } from "@/lib/waiting/remarks-items";
@@ -74,6 +78,8 @@ export type FamilyLists = {
   waiting: (WaitingItem & Whose)[];
   /** Newest first. */
   information: (InfoItem & Whose)[];
+  /** Today's meetings and classes still to end, for the bar ten minutes before (lib/my-calendar/soon.ts), counted from `readAt`. */
+  meetingsToday: { readAt: string; slots: FamilySlot[] };
 };
 
 /** A cleared item's name: the school and its key, as cleared_items keeps it. */
@@ -109,6 +115,7 @@ export function familyLists(
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
   documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
   meetings: readonly FamilyMeeting[] = [],
+  now: Date = new Date(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose)[] = [];
   const information: (InfoItem & Whose)[] = [];
@@ -140,6 +147,11 @@ export function familyLists(
   for (const item of familyMeetingInfoItems(meetings, today)) {
     if (!cleared.has(clearedName(item.schoolId, item.key))) information.push(item);
   }
+  // Today's meetings sit in "Waiting for you" until they end; nothing to clear, they leave on their own.
+  const slots = familySlots(meetings, today, now);
+  for (const slot of slots) {
+    waiting.push({ ...slotItem(slot, `/parent/calendar?on=${slot.day}`), studentId: slot.studentId, studentIds: slot.studentIds, schoolId: slot.schoolId });
+  }
   return {
     today,
     children: children.map((c) => ({
@@ -149,6 +161,7 @@ export function familyLists(
     })),
     waiting: inOrder(waiting, today),
     information: infoInOrder(information, new Set()),
+    meetingsToday: { readAt: now.toISOString(), slots },
   };
 }
 

@@ -1,6 +1,6 @@
 ---
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
-read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), or a family's I can't come
+read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), I can't come, or the bar of a meeting starting soon
 kind: living
 verified: 2026-11-07 at dc95077
 ---
@@ -93,6 +93,12 @@ Nobody has to answer an invitation (question 4, answer (a)), but anyone invited 
 
 Two small fixes from the browser check (#656): in the New meeting or class form, a weekly class's ticked day follows its first day when that was the only day ticked (`daysAfterMove()` in `lib/my-calendar/meeting-form.ts`), and setting a reminder by hand opens the calendar on the reminder's day, so it is on screen even when that is another week.
 
+## Starting soon (pull request 5, part 2)
+
+**The bar.** From ten minutes before a meeting or class until it ends, a bar across the top of every page says "Olympiad Maths class starts in 8 minutes", then "Olympiad Maths class has started, until 5 pm", with the times, the room, whose it is on the parent side, **Hide** and **Join on Google Meet** (Zoom, Microsoft Teams, or **Join**), which opens the link in a new tab (`components/app/MeetingSoonBar.tsx`). It sits above the reminders' bar and stays at the top as the page scrolls. Staff see their own meetings and those that invite them, read in the school layout (`app/[school]/meeting-slots.ts`); parents see those that invite a child, from the lists the parent's pages already read (`GET /api/parent/waiting`, `app/parent/ParentMeetingSoonBar.tsx`). A day cancelled, or one the person said they can't come to (for a family, every child invited), never shows. The minutes count on the person's computer but from the server's clock at the read, so a clock set wrong never decides when it shows; the bar looks again every fifteen seconds while a meeting is still to end today. **Hide** takes that meeting off the bar for the rest of the visit, in that browser tab only.
+
+**Waiting for you.** Today's meetings also sit in "Waiting for you" and the bell from the start of the day until each ends, as a reminder does: its name, "Today, 4 pm to 5 pm" (", in Room 12"; " · For Riya Sharma" for a family), due today, with **See it on your calendar** (`lib/my-calendar/soon.ts`). Nothing to clear: each leaves when it ends.
+
 ## The owner's decisions (7 November 2026)
 
 The owner agreed every recommendation of the plan's five questions:
@@ -105,4 +111,4 @@ The owner agreed every recommendation of the plan's five questions:
 
 ## Still to come
 
-Pull requests 5 to 7: a bar that says a meeting starts in ten minutes, and today's meetings in Waiting for you (5, part 2), Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change). Until 7, a teaching group reaches only the children who take its subject, so an extra-lessons group with no children ticked invites no family.
+Pull requests 6 and 7: Rahat's tools to read and add to it (6), and the admin ticking the children of an extra-lessons group such as an Olympiad batch (7, a database change). Until 7, a teaching group reaches only the children who take its subject, so an extra-lessons group with no children ticked invites no family.

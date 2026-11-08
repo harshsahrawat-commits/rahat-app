@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import ParentAskRahat from "./ParentAskRahat";
+import ParentMeetingSoonBar from "./ParentMeetingSoonBar";
 import ParentSideMenu from "./ParentSideMenu";
 import ParentListsProvider from "./ParentLists";
 import { PARENT_COPY } from "./copy";
@@ -57,6 +58,12 @@ export default async function ParentLayout({
       <div className="flex min-h-dvh">
         <ParentSideMenu name={user.email || PARENT_COPY.menuName} startCollapsed={startCollapsed} />
         <main id="main" className="min-w-0 flex-1">
+          {/* A meeting or class a child is invited to, from ten minutes
+              before until it ends, with Join, kept at the top as the page
+              scrolls (./ParentMeetingSoonBar.tsx). */}
+          <div className="sticky top-0 z-20 print:hidden">
+            <ParentMeetingSoonBar />
+          </div>
           {/* The Ask Rahat box across the top of every parent page, at a
               school of the parent's own children (./ParentAskRahat.tsx). */}
           <ParentAskRahat />

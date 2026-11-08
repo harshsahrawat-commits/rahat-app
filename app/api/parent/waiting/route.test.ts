@@ -85,7 +85,7 @@ describe("GET /api/parent/waiting", () => {
     signedIn({ "rpc.parent_children_display": { data: [] } });
     const res = await GET(req());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, today: TODAY, children: [], waiting: [], information: [], newSince: {} });
+    expect(await res.json()).toEqual({ ok: true, today: TODAY, children: [], waiting: [], information: [], meetingsToday: { readAt: expect.any(String), slots: [] }, newSince: {} });
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
@@ -459,6 +459,52 @@ describe("GET /api/parent/waiting", () => {
     ]);
     expect(JSON.stringify(body)).not.toContain("issued/");
     expect(body.waiting).toEqual([]);
+  });
+
+  it("puts today's meeting in Waiting for you until it ends, and hands it on for the bar, with the read's moment", async () => {
+    const meeting = {
+      school_id: SCHOOL_A,
+      student_id: RIYA,
+      meeting_id: "cccccccc-0000-4000-8000-000000000001",
+      title: "Olympiad Maths class",
+      note: "",
+      link: "https://meet.google.com/abc-defg-hij",
+      place: null,
+      starts_on: TODAY,
+      starts_at: "16:00:00",
+      minutes: 60,
+      weekdays: [],
+      until_on: null,
+      organiser_name: "Mrs Sharma",
+      organiser_left_on: null,
+      invited_at: "2026-10-28T10:00:00Z",
+      changed_at: null,
+      cancelled_at: null,
+      days_off: [],
+      family_cant_come: [],
+    };
+    signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "rpc.parent_meetings": { data: [meeting] } });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([
+      expect.objectContaining({
+        key: "meeting-today:cccccccc-0000-4000-8000-000000000001:2026-10-29",
+        what: "Olympiad Maths class",
+        detail: "Today, 4 pm to 5 pm · For Riya Sharma",
+        dueOn: TODAY,
+        href: "/parent/calendar?on=2026-10-29",
+        studentId: RIYA,
+        studentIds: [RIYA],
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    expect(body.meetingsToday).toEqual({
+      readAt: NOW.toISOString(),
+      slots: [expect.objectContaining({ title: "Olympiad Maths class", join: "Join on Google Meet", startsAt: "2026-10-29T10:30:00.000Z", whose: "For Riya Sharma" })],
+    });
+    signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "rpc.parent_meetings": { data: [{ ...meeting, family_cant_come: [TODAY] }] } });
+    const cant = await (await GET(req())).json();
+    expect(cant.waiting).toEqual([]);
+    expect(cant.meetingsToday.slots).toEqual([]);
   });
 
   it("is a 502, never empty lists, when any read fails", async () => {
