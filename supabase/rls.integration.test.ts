@@ -3423,6 +3423,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("closing a group also ends a teacher whose last day is still ahead, and leaves one already ended (#652)", async () => {
+      // A school's own files can end every row on the session's last day; closing the group in
+      // November must still end its teacher then, or they keep its Sections in reach until March.
+      const club = await id(
+        `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+         values ($1, $2, (select subject_id from class_subjects where id = $3), 'custom', 'Reading club') returning id`,
+        [S1, fx.s1.session, fx.s1.mathsCs],
+      );
+      const dated = await id(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, '2026-04-01', '2027-03-31') returning id",
+        [S1, fx.tsec, club],
+      );
+      const ended = await id(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, '2026-04-01', '2026-10-31') returning id",
+        [S1, fx.s1.staff, club],
+      );
+      try {
+        // asUser rolls its work back at the end, so the last days are read inside it.
+        await asUser(ADM, async (c) => {
+          await c.query("update teaching_groups set closed_on = '2026-11-10' where id = $1", [club]);
+          const lastDays = await c.query<{ id: string; valid_to: string }>(
+            "select id, valid_to::text from teaching_assignments where id = any($1::uuid[])",
+            [[dated, ended]],
+          );
+          const lastDay = (row: string) => lastDays.rows.find((r) => r.id === row)?.valid_to;
+          expect(lastDay(dated)).toBe("2026-11-10");
+          expect(lastDay(ended)).toBe("2026-10-31");
+        });
+      } finally {
+        await client.query("delete from teaching_assignments where teaching_group_id = $1", [club]);
+        await client.query("delete from teaching_groups where id = $1", [club]);
+      }
+    });
+
     it("the responsibilities' rules: responsibility_unknown, class_teacher_needs_section, responsibility_moves", async () => {
       expect(
         await hintOf(
