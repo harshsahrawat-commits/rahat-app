@@ -124,6 +124,20 @@ export class DocumentSaver {
     return run;
   }
 
+  /**
+   * Rahat saved the next version under this person's lock (edit_text, while
+   * the page held its words still): the next save builds on Rahat's. Answers
+   * false, changing nothing, when this line has moved on from `from` (it
+   * saved since, has words unsaved, is saving now) or has stopped.
+   */
+  adopt(from: number, to: number, at: Date): boolean {
+    if (this.closed || this.stopped || this.dirty || this.current.kind === "saving" || this.versionNo !== from || to <= from) return false;
+    this.versionNo = to;
+    this.savedAt = at;
+    this.set({ kind: "saved", at });
+    return true;
+  }
+
   /** Renews the lock every 45 seconds while the document is open. */
   keepLock(): void {
     if (this.renewer || this.closed) return;

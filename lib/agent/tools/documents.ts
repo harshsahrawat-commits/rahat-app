@@ -2,15 +2,23 @@
  * Documents, for every member of staff (docs/documents-plan.md, "The
  * helper's four document tools"; docs/rahat-bar.md, section 4): Rahat finds
  * the person's documents in their Workspace and reads one, so it can answer
- * about it, and makes a new document for them (create_file), blank or from
- * a template, with words it wrote. Editing the one they are working on
- * comes next.
+ * about it, makes a new document for them (create_file), blank or from a
+ * template, with words it wrote, and changes the one they are editing on
+ * screen (edit_text).
  *
  * "Write a circular for the PTM on 14 November" makes the document at once
  * in the person's own My documents, shared with nobody, because writing in
  * their own Workspace changes no record (the plan: "By itself, no tap"); its
  * card shows it made, with Undo for 30 minutes (../changes/documents.ts),
  * and the answer a button to open it.
+ *
+ * "Change the meeting time to 11 am" on the circular's own page, while the
+ * person is editing it, changes one block of it (lib/documents/editor/
+ * edits.ts): only the document open on screen, only while the person holds
+ * its lock (the plan: "only under the lock, and only while the person holds
+ * it"), and a block is replaced only while it holds what Rahat read, by its
+ * fingerprint. It is saved at once as a new version, the page shows it at
+ * once as one step Ctrl+Z takes back, and its card has Undo for 30 minutes.
  *
  * "What does my PTM circular say about timings?" finds the circular by its
  * name (my_documents) and reads it (read_file). "Read this to me" on a
@@ -38,7 +46,8 @@
 
 import { z } from "zod";
 import { documentBlocks, type DocumentBlock } from "@/lib/documents/editor/blocks";
-import { documentFromMarkdown, MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
+import { applyEdit, EDIT_OPERATIONS, type EditOperation, type EditRefusal } from "@/lib/documents/editor/edits";
+import { blocksFromMarkdown, documentFromMarkdown, MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
 import { readOnServer, viewKindOf, type FilePreview } from "@/lib/documents/reading/kinds";
 import { TITLE_MAX, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { listWorkspace, readDocument, type DocumentFile, type DocumentView, type Workspace, type WorkspaceItem } from "@/lib/documents/reads";
@@ -46,7 +55,7 @@ import { savedByWords, fileKindWords } from "@/lib/documents/workspace-view";
 import { isUuid } from "@/lib/school/sessions";
 import { readData } from "@/lib/supabase/read-guard";
 import { CARD_WAITING } from "../cards";
-import { CREATE_FILE_TOOL, CreateFile, createFileChange } from "../changes/documents";
+import { CREATE_FILE_TOOL, CreateFile, createFileChange, EDIT_TEXT_TOOL, EditText, editTextChange, firstWords } from "../changes/documents";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -246,6 +255,17 @@ const NOT_READ: Record<string, string> = {
 type FindInput = { find: string | null; whose: "mine" | "shared" | null };
 type ReadInput = { file: string | null; from: string | null };
 type CreateInput = { kind: "document"; title: string; template: string | null; words: string | null };
+type EditInput = { operation: EditOperation; target: string | null; fingerprint: string | null; words: string };
+
+/** What the model is told when an edit could not be made as asked. */
+const EDIT_NOT_MADE: Record<EditRefusal, (target: string | null) => string> = {
+  no_target: () => "Name the block to change: its reference from read_file, or a few words it holds.",
+  not_found: (t) => `No block of the document is "${t}" or holds those words. Read it again with read_file.`,
+  several: () => "Those words are in more than one block. Name the block by its reference from read_file.",
+  changed: () => "That block changed after you read it: the person may have typed in it. Read the document again with read_file, then make the change.",
+  no_fingerprint: () => "To replace a block, give its fingerprint from read_file.",
+  empty: () => "Give the words to add.",
+};
 
 type Template = { ok: true; template: WorkspaceItem | null } | { ok: false; output: unknown; line: string };
 
@@ -413,5 +433,59 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
     },
   };
 
-  return [createFile, myDocuments, readFile];
+  const editText: RahatTool<EditInput> = {
+    name: EDIT_TEXT_TOOL,
+    does: "draft",
+    description:
+      "Changes the words of the Rahat document open on the person's screen, while they are editing it: replaces one block, puts new blocks after one, or adds them at the end. Use it when the person asks you to change, correct, shorten, add to or rewrite part of the document they are working on. Read it with read_file first; name the block by its reference from that read (\"p2\", \"#3\") or by a few words it holds; to replace a block give its fingerprint from that read, so words the person changed since are never written over; to take a block out, replace it with no words. Write the new words in Markdown, as create_file says, keeping the person's own words and facts as they are except what they asked to change. It is saved at once as a new version and shows on their page at once, with Undo on its card for 30 minutes (Ctrl+Z on the page takes it back too); its result gives the new blocks' references and fingerprints, for another change. One change per call: for changes in several places, call it once for each. Only the document open on screen, never another; never share, send, issue or delete it.",
+    input: z.object({
+      operation: z.enum(EDIT_OPERATIONS).describe("replace one block, insert_after one block, or append at the end"),
+      target: z.string().trim().min(1).max(200).nullable().describe("The block's reference from read_file, or a few words it holds; null only to append"),
+      fingerprint: z.string().trim().min(1).max(40).nullable().describe("The block's fingerprint from read_file: needed to replace"),
+      words: z.string().max(MARKDOWN_MAX).describe("The new words, in Markdown; empty only to take the block out"),
+    }),
+    async run(input) {
+      const id = documentOnScreen(ctx);
+      if (!id) {
+        return {
+          output: { notProposed: "You change only the document open on the person's screen, while they edit it. Ask them to open it and press Edit, or offer to make a new one with create_file." },
+          line: "No document on screen",
+        };
+      }
+      const view = await reads.document(ctx, id);
+      if (!view || view.deletedAt) return { output: { notProposed: "The person cannot open the document on their screen any more." }, line: "Can't open it" };
+      if (view.kind !== "document") return { output: { notProposed: "An uploaded file is not changed in Rahat. Offer to make a Rahat document from its words with create_file." }, line: "An uploaded file" };
+      if (view.access === "view") return { output: { notProposed: "The person may only read this document, so it is not changed." }, line: "Only for reading" };
+      if (!view.lock?.byMe) {
+        const who = view.lock ? `${view.lock.name} is editing it now, so it is not changed.` : "The person is not editing it now. Ask them to press Edit on the page, then ask again.";
+        return { output: { notProposed: who }, line: "Not being edited" };
+      }
+      const words = input.words.trim() ? input.words : "";
+      if (words && !documentFromMarkdown(words).ok) {
+        return { output: { notProposed: "Those words could not be made into the document's words. Write them again in plain Markdown, without pictures or links." }, line: "Couldn't use the words" };
+      }
+      const target = input.operation === "append" ? null : input.target;
+      const applied = applyEdit(view.body, { target, operation: input.operation, blocks: blocksFromMarkdown(words), fingerprint: input.fingerprint });
+      if (!applied.ok) return { output: { notProposed: EDIT_NOT_MADE[applied.why](target) }, line: "Couldn't change it" };
+      const block = applied.target ? documentBlocks(view.body).find((b) => b.ref === applied.target) : undefined;
+      const proposal: EditText = {
+        documentId: id,
+        title: view.title,
+        operation: input.operation,
+        target: applied.target,
+        targetWords: block ? firstWords(block.text, 80) || null : null,
+        words,
+        // Checked again when it is carried out: the block Rahat aimed at, as it is now.
+        fingerprint: block?.fingerprint ?? null,
+      };
+      return {
+        // Made at once, so the socket replaces this with what came of it, and the new blocks' fingerprints.
+        output: { waiting: CARD_WAITING },
+        line: "Change to make",
+        card: { tool: EDIT_TEXT_TOOL, title: editTextChange.title, proposal, cannotUndo: false, setAtOnce: true },
+      };
+    },
+  };
+
+  return [createFile, editText, myDocuments, readFile];
 }

@@ -107,6 +107,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(file) ? "Reading the document…" : `Reading "${file}"…`;
   },
   create_file: (i) => (value(i, "title") ? `Writing "${value(i, "title")}"…` : "Writing your document…"),
+  edit_text: () => "Changing the document on your screen…",
 
   // ── The register ─────────────────────────────────────────────────────────
   section_attendance: (i, t) => {

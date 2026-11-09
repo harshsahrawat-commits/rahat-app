@@ -20,7 +20,7 @@
  * ./setup-run.ts, ./setup-lists-run.ts and ./setup-staff-run.ts, a kept
  * skill's in ./skills-run.ts, a scheduled task's in ./scheduled-run.ts, a
  * reminder's in ./reminders-run.ts, a meeting's in ./meetings-run.ts, and a
- * document Rahat makes in ./documents-run.ts.
+ * document Rahat makes or changes in ./documents-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -51,8 +51,8 @@ import { scheduledRuntimes } from "./scheduled-run";
 import { SET_REMINDER_TOOL } from "./reminders";
 import { reminderRuntime } from "./reminders-run";
 import { meetingRuntimes } from "./meetings-run";
-import { CREATE_FILE_TOOL } from "./documents";
-import { createFileRuntime } from "./documents-run";
+import { CREATE_FILE_TOOL, EDIT_TEXT_TOOL } from "./documents";
+import { createFileRuntime, editTextRuntime } from "./documents-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -181,5 +181,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
   if (tool === SET_REMINDER_TOOL) return reminderRuntime();
   if (tool === CREATE_FILE_TOOL) return createFileRuntime();
+  if (tool === EDIT_TEXT_TOOL) return editTextRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }

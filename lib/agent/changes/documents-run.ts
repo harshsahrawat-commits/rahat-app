@@ -1,6 +1,7 @@
 /**
- * The server's half of a document Rahat makes (./documents.ts holds the
- * card's pure half): making exactly the document on the card, and Undo.
+ * The server's half of a document Rahat makes or changes (./documents.ts
+ * holds the cards' pure half): making exactly the document on the card, or
+ * making exactly the change on it, and Undo of each.
  *
  * Rahat's words are made into the editor's blocks (lib/documents/editor/
  * markdown.ts) and the document is made by the Workspace's own action,
@@ -16,16 +17,28 @@
  * shared, renamed, or already deleted, it is left as it is, and the person
  * is told so.
  *
+ * A change to the document the person is editing (edit_text) is made to
+ * its newest saved version, read again as the person when the card is
+ * carried out, and saved as the next version by the Workspace's own save,
+ * saveWorkspaceDocument(), which the database lets through only under the
+ * lock the person holds and only on the version it was made to. The page
+ * shows the new version as one step Ctrl+Z takes back (components/app/
+ * rahat-chat.tsx tells it). Undo, for 30 minutes, saves the words as they
+ * were as a newer version again, while that version is still the newest and
+ * the person is still editing.
+ *
  * The actions are handed in, so the tests run without a database.
  */
 
-import type { deleteWorkspaceDocument, makeWorkspaceDocument } from "@/app/actions/documents";
-import { documentFromMarkdown } from "@/lib/documents/editor/markdown";
+import type { deleteWorkspaceDocument, makeWorkspaceDocument, saveWorkspaceDocument } from "@/app/actions/documents";
+import { applyEdit, type EditRefusal } from "@/lib/documents/editor/edits";
+import { blocksFromMarkdown, documentFromMarkdown } from "@/lib/documents/editor/markdown";
+import { readVersion } from "@/lib/documents/reads";
 import { cleanText, TITLE_MAX } from "@/lib/documents/rules";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
-import { CreateFile, createSummary } from "./documents";
+import { CreateFile, createSummary, EditText, editSummary } from "./documents";
 
 export type CreateFileActions = {
   make: typeof makeWorkspaceDocument;
@@ -98,6 +111,94 @@ export function createFileRuntime(actions: CreateFileActions = REAL): ChangeRunt
       }
       const gone = await actions.remove(ctx.slug, { documentId });
       return gone.ok ? { ok: true, outcome: "undone" } : { ok: false, words: gone.error };
+    },
+  };
+}
+
+// ─── A change to the document the person is editing ─────────────────────────
+
+export type EditTextActions = {
+  /** The document's newest saved version as the person may open it, and whether they hold its lock now; null when they cannot open it. */
+  open(db: ServerSupabase, documentId: string): Promise<{ versionNo: number; body: unknown; kind: string; deletedAt: string | null; editing: boolean } | null>;
+  /** One saved version's words, as the person may read them. */
+  version(db: ServerSupabase, documentId: string, versionNo: number): Promise<unknown | null>;
+  save: typeof saveWorkspaceDocument;
+};
+
+const REAL_EDIT: EditTextActions = {
+  async open(db, documentId) {
+    const [{ data: who }, doc] = await Promise.all([
+      db.auth.getUser(),
+      db.from("workspace_documents").select("kind, version_no, locked_by, locked_until, deleted_at").eq("id", documentId).maybeSingle(),
+    ]);
+    const row = readData(doc);
+    const me = who.user?.id ?? null;
+    if (!row || !me) return null;
+    const body = row.version_no > 0 ? await readVersion(db, documentId, row.version_no) : null;
+    return {
+      versionNo: row.version_no,
+      body,
+      kind: row.kind,
+      deletedAt: row.deleted_at,
+      // The person's own lock, still live (lock_document()).
+      editing: row.locked_by === me && row.locked_until !== null && new Date(row.locked_until).getTime() > Date.now(),
+    };
+  },
+  version: (db, documentId, versionNo) => readVersion(db, documentId, versionNo),
+  save: async (...a) => (await import("@/app/actions/documents")).saveWorkspaceDocument(...a),
+};
+
+/** What the person reads on the card when the change could not be made. */
+export const EDIT_REFUSED: Record<EditRefusal | "not_editing" | "gone", string> = {
+  not_editing: "You are not editing this document now. Press Edit on its page, then ask Rahat again.",
+  gone: "Rahat can't open this document any more.",
+  changed: "That part of the document changed after Rahat read it, so Rahat left it as it is.",
+  not_found: "Rahat couldn't find that part of the document any more.",
+  several: "Rahat couldn't tell which part of the document to change.",
+  no_target: "Rahat couldn't tell which part of the document to change.",
+  no_fingerprint: "Rahat couldn't tell which part of the document to change.",
+  empty: "Rahat had no words to add.",
+};
+
+export function editTextRuntime(actions: EditTextActions = REAL_EDIT): ChangeRuntime {
+  return {
+    async carryOut(final, ctx) {
+      const p = EditText.safeParse(final);
+      if (!p.success) return { ok: false, reason: "not_valid", words: "The change was not right." };
+      const e = p.data;
+      if (e.words.trim() && !documentFromMarkdown(e.words).ok) return { ok: false, reason: "not_valid", words: "Rahat couldn't make document words of that." };
+      const now = await actions.open(ctx.db, e.documentId);
+      if (!now || now.deletedAt !== null || now.kind !== "document") return { ok: false, reason: "gone", words: EDIT_REFUSED.gone };
+      if (!now.editing) return { ok: false, reason: "not_editing", words: EDIT_REFUSED.not_editing };
+      const applied = applyEdit(now.body, { target: e.target, operation: e.operation, blocks: blocksFromMarkdown(e.words), fingerprint: e.fingerprint });
+      if (!applied.ok) return { ok: false, reason: applied.why, words: EDIT_REFUSED[applied.why] };
+      const saved = await actions.save(ctx.slug, { documentId: e.documentId, seenVersion: now.versionNo, body: applied.body, name: null });
+      if (!saved.ok) return { ok: false, reason: saved.reason ?? "refused", words: saved.error };
+      return {
+        ok: true,
+        summary: editSummary(e),
+        before: { versionNo: now.versionNo },
+        after: { documentId: e.documentId, versionNo: saved.value },
+        undoWith: { documentId: e.documentId, restore: now.versionNo, made: saved.value },
+        // The new blocks' references and fingerprints, so Rahat can read or change them next.
+        told: { documentId: e.documentId, versionNo: saved.value, changed: applied.target, made: applied.made, where: "On the person's page now." },
+      };
+    },
+
+    async undo(change, ctx) {
+      const documentId = str(change.undoWith?.documentId);
+      const restore = change.undoWith?.restore;
+      const made = change.undoWith?.made;
+      if (!documentId || typeof restore !== "number" || typeof made !== "number") return { ok: false, words: "Rahat can't find the change it made." };
+      const now = await actions.open(ctx.db, documentId);
+      // Saved again since (by the person, or another change), or gone: left as it is.
+      if (!now || now.deletedAt !== null || now.versionNo !== made) return { ok: true, outcome: "changed_since" };
+      if (!now.editing) return { ok: false, words: "Press Edit on the document's page first, then Undo again." };
+      const body = await actions.version(ctx.db, documentId, restore);
+      if (!body) return { ok: false, words: "Rahat can't find the words as they were." };
+      const saved = await actions.save(ctx.slug, { documentId, seenVersion: made, body, name: null });
+      if (saved.ok) return { ok: true, outcome: "undone" };
+      return saved.reason === "stale" ? { ok: true, outcome: "changed_since" } : { ok: false, words: saved.error };
     },
   };
 }

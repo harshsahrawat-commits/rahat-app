@@ -20,6 +20,7 @@
 import "./editor.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
+import { Node as PmNode } from "@tiptap/pm/model";
 import { documentExtensions } from "@/lib/documents/editor/schema";
 import { CommentHighlights, highlightsKey, type Highlight } from "@/lib/documents/editor/highlights";
 import { NoRecordWords } from "@/lib/documents/editor/no-record";
@@ -27,6 +28,7 @@ import { PlaceMarks, placeRange, placesKey, type PlaceMark } from "@/lib/documen
 import { openingSelection } from "@/lib/documents/editor/opening";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { plainBody } from "@/lib/documents/editor/plain-body";
+import { holdKey, RAHAT_CHANGE, RahatHold, takeTransaction } from "@/lib/documents/editor/hold";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
 import { LETTERHEAD_CSS, letterheadHtml, type LetterheadView } from "@/lib/documents/look";
 import Toolbar from "./Toolbar";
@@ -40,6 +42,14 @@ export type EditorHandle = {
   getBody: () => JSONContent;
   /** Shows another body (an older version, or the newest after someone else saved), leaving undo empty. */
   setBody: (body: JSONContent) => void;
+  /**
+   * Takes in the version Rahat saved: only the blocks that differ, as one
+   * step Ctrl+Z takes back, not counted as the person's typing (it is saved
+   * already). Answers false when it could not be read.
+   */
+  takeBody: (body: JSONContent) => boolean;
+  /** Holds the words still while Rahat writes (lib/documents/editor/hold.ts), or lets go. */
+  hold: (on: boolean) => void;
   /** The selected words and the block they start in, for a comment; null when nothing is selected. */
   selection: () => { block?: string; quote: string } | null;
   focus: () => void;
@@ -87,6 +97,20 @@ function handleFor(editor: Editor): EditorHandle {
       editor.commands.setContent(body, { emitUpdate: false });
       openAtFirstLine(editor);
     },
+    takeBody: (body) => {
+      let next;
+      try {
+        next = PmNode.fromJSON(editor.schema, body);
+      } catch {
+        return false;
+      }
+      const tr = takeTransaction(editor.state, next);
+      if (tr) editor.view.dispatch(tr);
+      return true;
+    },
+    hold: (on) => {
+      if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(holdKey, on).setMeta("addToHistory", false));
+    },
     selection: () => {
       const { from, to, empty } = editor.state.selection;
       if (empty) return null;
@@ -124,7 +148,7 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
 
   const editor = useEditor({
     // The letterhead is drawn as the page opened; a change in School set-up shows on the next opening.
-    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights, PlaceMarks, NoRecordWords],
+    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights, PlaceMarks, NoRecordWords, RahatHold],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.
@@ -142,7 +166,10 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
       transformPastedHTML: cleanWordHtml,
     },
     onCreate: ({ editor: made }) => openAtFirstLine(made),
-    onUpdate: () => changed.current?.(),
+    // Rahat's own change is saved already: not the person's typing.
+    onUpdate: ({ transaction }) => {
+      if (transaction.getMeta(RAHAT_CHANGE) !== true) changed.current?.();
+    },
   });
 
   useEffect(() => {

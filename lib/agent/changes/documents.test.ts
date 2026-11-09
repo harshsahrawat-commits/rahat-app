@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ServerSupabase } from "../tools/context";
-import { createFileChange, createSummary, firstWords, type CreateFile } from "./documents";
-import { createFileRuntime, type CreateFileActions } from "./documents-run";
+import { blockFingerprint, documentBlocks } from "@/lib/documents/editor/blocks";
+import { createFileChange, createSummary, editSummary, editTextChange, firstWords, type CreateFile, type EditText } from "./documents";
+import { createFileRuntime, EDIT_REFUSED, editTextRuntime, type CreateFileActions, type EditTextActions } from "./documents-run";
 
 // The real actions sit behind the secret key's server-only module; the tests hand theirs in.
 vi.mock("server-only", () => ({}));
@@ -129,5 +130,103 @@ describe("Undo of a document Rahat made", () => {
     const a = actions({ remove: vi.fn(async () => ({ ok: false as const, error: "Rahat couldn't do that just now." })) });
     expect(await createFileRuntime(a).undo(change, ctx)).toEqual({ ok: false, words: "Rahat couldn't do that just now." });
     expect(await createFileRuntime(actions()).undo({ after: null, undoWith: null }, ctx)).toMatchObject({ ok: false });
+  });
+});
+
+const para = (id: string, words: string) => ({ type: "paragraph", attrs: { id, textAlign: null }, content: [{ type: "text", text: words }] });
+const P1 = para("p1", "Dear parents,");
+const P2 = para("p2", "The meeting is on 14 November at 10 am.");
+const BODY = { type: "doc", content: [P1, P2] };
+const CHANGE: EditText = {
+  documentId: DOC,
+  title: "PTM circular",
+  operation: "replace",
+  target: "p2",
+  targetWords: "The meeting is on 14 November at 10 am.",
+  words: "The meeting is on 14 November at **11 am**.",
+  fingerprint: blockFingerprint(P2),
+};
+
+describe("a change to the document on screen, on its card", () => {
+  it("reads which document, where and the new words", () => {
+    expect(editTextChange.lines(CHANGE)).toEqual([
+      "PTM circular",
+      'In place of "The meeting is on 14 November at 10 am."',
+      "New words: The meeting is on 14 November at 11 am.",
+      "Saved as a new version, on your page at once; Ctrl+Z there takes it back too",
+    ]);
+    expect(editTextChange.lines({ ...CHANGE, words: "" })[1]).toBe('Takes out "The meeting is on 14 November at 10 am."');
+    expect(editTextChange.lines({ ...CHANGE, operation: "insert_after", target: "p1", targetWords: "Dear parents," })[1]).toBe('After "Dear parents,"');
+    expect(editTextChange.lines({ ...CHANGE, operation: "append", target: null, targetWords: null })[1]).toBe("At the end of the document");
+    expect(editSummary({ title: "PTM circular" })).toBe("Changed the words of PTM circular");
+  });
+});
+
+function edits(over: Partial<EditTextActions> = {}) {
+  return {
+    open: vi.fn(async () => ({ versionNo: 4, body: BODY, kind: "document", deletedAt: null, editing: true })),
+    version: vi.fn(async () => BODY),
+    save: vi.fn(async () => ({ ok: true as const, value: 5 })),
+    ...over,
+  } as unknown as EditTextActions & { open: ReturnType<typeof vi.fn>; version: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
+}
+
+describe("making the change", () => {
+  it("makes it to the newest version and saves it as the next one under the person's lock, telling Rahat the new blocks", async () => {
+    const a = edits();
+    const done = await editTextRuntime(a).carryOut(CHANGE, ctx);
+    expect(a.open).toHaveBeenCalledWith(db, DOC);
+    const [slug, input] = a.save.mock.calls[0]!;
+    expect(slug).toBe("dev-school");
+    expect(input).toMatchObject({ documentId: DOC, seenVersion: 4, name: null });
+    const saved = documentBlocks(input.body);
+    expect(saved.map((b) => b.text)).toEqual(["Dear parents,", "The meeting is on 14 November at **11 am**."]);
+    expect(saved[0]!.ref).toBe("p1");
+    expect(done).toMatchObject({
+      ok: true,
+      summary: "Changed the words of PTM circular",
+      before: { versionNo: 4 },
+      after: { documentId: DOC, versionNo: 5 },
+      undoWith: { documentId: DOC, restore: 4, made: 5 },
+      told: { documentId: DOC, versionNo: 5, changed: "p2", made: [{ ref: saved[1]!.ref, fingerprint: saved[1]!.fingerprint }] },
+    });
+  });
+
+  it("changes nothing when the person stopped editing, the block changed since, or the save was refused", async () => {
+    const notEditing = edits({ open: vi.fn(async () => ({ versionNo: 4, body: BODY, kind: "document", deletedAt: null, editing: false })) });
+    expect(await editTextRuntime(notEditing).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "not_editing", words: EDIT_REFUSED.not_editing });
+    expect(notEditing.save).not.toHaveBeenCalled();
+    const typed = edits({ open: vi.fn(async () => ({ versionNo: 5, body: { type: "doc", content: [P1, para("p2", "The meeting is on 14 November at 9 am.")] }, kind: "document", deletedAt: null, editing: true })) });
+    expect(await editTextRuntime(typed).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "changed", words: EDIT_REFUSED.changed });
+    expect(typed.save).not.toHaveBeenCalled();
+    const gone = edits({ open: vi.fn(async () => null) });
+    expect(await editTextRuntime(gone).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "gone", words: EDIT_REFUSED.gone });
+    const stale = edits({ save: vi.fn(async () => ({ ok: false as const, error: "Someone saved this document after you opened it.", reason: "stale" as const })) });
+    expect(await editTextRuntime(stale).carryOut(CHANGE, ctx)).toEqual({ ok: false, reason: "stale", words: "Someone saved this document after you opened it." });
+  });
+});
+
+describe("Undo of a change", () => {
+  const change = { after: { documentId: DOC, versionNo: 5 }, undoWith: { documentId: DOC, restore: 4, made: 5 } };
+
+  it("saves the words as they were as a newer version, while Rahat's is still the newest and the person edits", async () => {
+    const a = edits({ open: vi.fn(async () => ({ versionNo: 5, body: {}, kind: "document", deletedAt: null, editing: true })) });
+    expect(await editTextRuntime(a).undo(change, ctx)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.version).toHaveBeenCalledWith(db, DOC, 4);
+    expect(a.save).toHaveBeenCalledWith("dev-school", { documentId: DOC, seenVersion: 5, body: BODY, name: null });
+  });
+
+  it("leaves it once saved again since, and asks for Edit when the person is not editing", async () => {
+    const since = edits({ open: vi.fn(async () => ({ versionNo: 6, body: {}, kind: "document", deletedAt: null, editing: true })) });
+    expect(await editTextRuntime(since).undo(change, ctx)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(since.save).not.toHaveBeenCalled();
+    const closed = edits({ open: vi.fn(async () => ({ versionNo: 5, body: {}, kind: "document", deletedAt: null, editing: false })) });
+    expect(await editTextRuntime(closed).undo(change, ctx)).toMatchObject({ ok: false, words: expect.stringMatching(/Press Edit/) });
+    const raced = edits({
+      open: vi.fn(async () => ({ versionNo: 5, body: {}, kind: "document", deletedAt: null, editing: true })),
+      save: vi.fn(async () => ({ ok: false as const, error: "Someone saved.", reason: "stale" as const })),
+    });
+    expect(await editTextRuntime(raced).undo(change, ctx)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(await editTextRuntime(edits()).undo({ after: null, undoWith: null }, ctx)).toMatchObject({ ok: false });
   });
 });
