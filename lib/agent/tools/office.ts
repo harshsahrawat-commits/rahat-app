@@ -336,6 +336,32 @@ function listed(r: OfficeApplication, duplicates: ReadonlySet<string>) {
   };
 }
 
+/**
+ * Where an application stands and what can happen to it next, as a person
+ * says them, for the one application read whole: the step's label ("New")
+ * read back as "It is New" (#616, and again in the wording set on 9
+ * November 2026), and the next steps as a list of labels. The list of
+ * applications keeps the labels, which are the office list's own filters.
+ */
+const STANDS: Record<Status, string> = {
+  submitted: "is new: it has come in, and the office has not moved it on yet",
+  under_review: "is under review",
+  waiting_list: "is on the waiting list",
+  offered: "has been offered a seat",
+  accepted: "has been accepted, and the child admitted",
+  declined: "was declined",
+  withdrawn: "was withdrawn",
+};
+const NEXT_SAID: Record<Status, string> = {
+  submitted: "put back as new",
+  under_review: "put under review",
+  waiting_list: "moved to the waiting list",
+  offered: "offered a seat, which emails the family",
+  accepted: "accepted",
+  declined: "declined, which emails the family",
+  withdrawn: "marked withdrawn, when the family no longer wants a place",
+};
+
 /** "Which Anaya?": the applications a name fits, for the model to ask the person. */
 const choices = (rows: readonly OfficeApplication[]) => rows.map((r) => `${r.child}, ${r.className}, ${r.session}, ${STATUS_WORDS[r.status]} (${r.reference})`);
 
@@ -409,7 +435,7 @@ export function officeTools(ctx: StaffToolContext, reads: OfficeReads = REAL_OFF
       return {
         output: {
           reference: app.reference,
-          step: STATUS_WORDS[app.status],
+          stands: `${app.child}'s application ${STANDS[app.status]}.`,
           ...(app.kind === "waiting_list" ? { from: "the waiting-list form" } : {}),
           child: { name: app.child, dateOfBirth: app.dateOfBirth, gender: d.gender, ...(app.ageOutsideRule ? { outsideTheAgeRule: true } : {}) },
           class: app.className,
@@ -432,7 +458,7 @@ export function officeTools(ctx: StaffToolContext, reads: OfficeReads = REAL_OFF
           ...(app.status === "accepted"
             ? { admitted: "This child has been admitted. Their parents' sign-ins are on the child's record." }
             : {
-                nextSteps: next.map((s) => STATUS_WORDS[s]),
+                canNextBe: next.map((s) => NEXT_SAID[s]),
                 accepting: "Accepting and admitting the child is done on the application's page.",
               }),
           ...(d.entryLevel ? { entryLevel: "An entry-level application: its claims and lists are on the Entry level pages." } : {}),
