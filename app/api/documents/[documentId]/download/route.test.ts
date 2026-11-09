@@ -111,7 +111,7 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(await text.text()).toBe("Dev Public School\nSector 4, Rohini, Delhi\n\nPTM on 14 November\n");
   });
 
-  it("answers 404 for a document the person may not open, and sends an upload or a deleted one back in words", async () => {
+  it("answers 404 for a document the person may not open, and sends an upload, a sheet or a deleted one back in words", async () => {
     signedIn();
     mockReadDocument.mockResolvedValue(null);
     const gone = await call(`school=${SCHOOL}&as=pdf`);
@@ -120,6 +120,10 @@ describe("GET /api/documents/[documentId]/download", () => {
 
     mockReadDocument.mockResolvedValue(view({ kind: "upload", body: null }));
     expect((await call(`school=${SCHOOL}&as=pdf`)).status).toBe(409);
+    mockReadDocument.mockResolvedValue(view({ kind: "sheet", body: { type: "sheet", version: 1, tabs: [] } }));
+    const sheet = await call(`school=${SCHOOL}&as=docx`);
+    expect(sheet.status).toBe(409);
+    expect((await sheet.json()).error).toBe("A sheet isn't downloaded as a PDF, Word or text file.");
     mockReadDocument.mockResolvedValue(view({ deletedAt: "2026-11-01T10:00:00Z" }));
     const deleted = await call(`school=${SCHOOL}&as=txt`);
     expect(deleted.status).toBe(409);

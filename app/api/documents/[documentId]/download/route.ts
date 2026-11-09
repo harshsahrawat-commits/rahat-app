@@ -61,6 +61,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   }
   if (!view) return problem(words.gone, 404);
   if (view.kind === "upload") return problem(words.upload, 409);
+  // A sheet's own download (Excel and CSV) is its own pull request (the sheet plan, PR 5).
+  if (view.kind === "sheet") return problem(words.sheet, 409);
   if (view.deletedAt) return problem(words.deleted, 409);
 
   try {

@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 const CIRCULAR_ID = "dddddddd-0000-4000-8000-0000000000c1";
 const SHEET_ID = "dddddddd-0000-4000-8000-0000000000c2";
 const PDF_ID = "dddddddd-0000-4000-8000-0000000000c3";
+const MARKS_ID = "dddddddd-0000-4000-8000-0000000000c6";
 
 const ctx = (place: string | null = null): StaffToolContext => ({
   db: {} as ServerSupabase,
@@ -88,6 +89,7 @@ const VIEWS: Record<string, DocumentView> = {
     file: { id: "file-1", name: "fees.xlsx", contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", sizeBytes: 9000 },
   }),
   [PDF_ID]: view(PDF_ID, { title: "Old circular", kind: "upload", body: null, lock: null, file: { id: "file-2", name: "old.pdf", contentType: "application/pdf", sizeBytes: 9000 } }),
+  [MARKS_ID]: view(MARKS_ID, { title: "Unit test 2 marks", kind: "sheet", body: { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Marks", rows: 10, cols: 4, cells: { A1: { v: "Name" } } }] } }),
 };
 
 function reads(o: { upload?: UploadReading } = {}) {
@@ -207,6 +209,13 @@ describe("read_file", () => {
     expect(pdf.links).toEqual([{ href: `/dev-school/workspace/${PDF_ID}`, title: "Open Old circular" }]);
   });
 
+  it("names a Rahat sheet, and does not read its cells yet", async () => {
+    const r = reads();
+    const done = await tools(r).readFile.run({ file: MARKS_ID, from: null }, undefined);
+    expect(done.output).toMatchObject({ document: { kind: "Rahat sheet" }, notRead: expect.stringContaining("cannot read a sheet's cells yet") });
+    expect(r.upload).not.toHaveBeenCalled();
+  });
+
   it("says why an upload could not be read", async () => {
     const done = await tools(reads({ upload: { ok: false, why: "too_large" } })).readFile.run({ file: SHEET_ID, from: null }, undefined);
     expect((done.output as { notRead: string }).notRead).toContain("too large");
@@ -323,6 +332,8 @@ describe("edit_text", () => {
     expect((notOnScreen.output as { notProposed: string }).notProposed).toMatch(/only the document open on the person's screen/);
     const upload = await tools(reads(), `/dev-school/workspace/${SHEET_ID}`).editText.run({ operation: "append", target: null, fingerprint: null, words: NEW }, undefined);
     expect((upload.output as { notProposed: string }).notProposed).toMatch(/uploaded file/);
+    const sheet = await tools(reads(), `/dev-school/workspace/${MARKS_ID}`).editText.run({ operation: "append", target: null, fingerprint: null, words: NEW }, undefined);
+    expect((sheet.output as { notProposed: string }).notProposed).toMatch(/sheet's cells are not changed with edit_text/);
     const notEditing = { ...reads(), document: vi.fn(async () => view(CIRCULAR_ID, { lock: null })) };
     expect(((await tools(notEditing, onScreen).editText.run({ operation: "append", target: null, fingerprint: null, words: NEW }, undefined)).output as { notProposed: string }).notProposed).toMatch(/press Edit/);
     const colleague = { ...reads(), document: vi.fn(async () => view(CIRCULAR_ID, { lock: { byMe: false, name: "Ritu Sharma", until: "2026-11-09T05:02:00Z" } })) };

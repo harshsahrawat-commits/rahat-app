@@ -30,6 +30,12 @@
  * then comes in as one step Ctrl+Z takes back, and saving carries on from
  * Rahat's version (lib/documents/rahat-writes.ts).
  *
+ * A Rahat sheet (the sheet plan, pull request 2) opens the same way: the
+ * grid (components/documents/sheet/SheetGrid.tsx) in place of the page,
+ * with the same lock, saving as they type, Versions, comments on the cells
+ * selected, sharing and Save as a copy. A sheet is never issued, sent to be
+ * issued, kept as a template or downloaded as a PDF or Word file.
+ *
  * Every rule (who may edit, the lock, the version check) is the database's;
  * the page only asks and says what came back, through
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
@@ -67,6 +73,7 @@ import {
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import { sendBackIssueRequest, takeBackIssueRequest } from "@/app/actions/issue-requests";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
+import SheetGrid, { type SheetHandle } from "@/components/documents/sheet/SheetGrid";
 import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/SavingStatus";
 import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
 import Button from "@/components/ui/Button";
@@ -97,6 +104,9 @@ import ShareDialog from "./ShareDialog";
 import SidePanel from "./SidePanel";
 
 type Body = Parameters<EditorHandle["setBody"]>[0];
+
+/** What the page asks of the document's editor or the sheet's grid, alike. */
+type PageHandle = Pick<SheetHandle, "setBody" | "takeBody" | "hold" | "selection"> & { getBody: () => unknown };
 
 /**
  * reading: not editing (may only view, a colleague is editing, deleted, an
@@ -153,14 +163,19 @@ export default function DocumentPage({
 }) {
   const documentId = view.id;
   const isDocument = view.kind === "document";
+  const isSheet = view.kind === "sheet";
+  // A Rahat document or sheet: edited in Rahat, under the lock, with Versions.
+  const isRahatFile = isDocument || isSheet;
+  // What the page falls back to when the editor or grid has nothing to give.
+  const blank = isSheet ? view.body : EMPTY_BODY;
   const deleted = view.deletedAt !== null;
   const mayEdit = view.access === "own" || view.access === "edit";
   // A document waiting to be issued stays exactly as sent until it is taken back.
   const waiting = request.open;
-  const canEdit = mayEdit && isDocument && !deleted && !waiting;
+  const canEdit = mayEdit && isRahatFile && !deleted && !waiting;
   const firstEditor = view.lock && !view.lock.byMe ? view.lock.name : null;
 
-  const handle = useRef<EditorHandle | null>(null);
+  const handle = useRef<PageHandle | null>(null);
   const [ready, setReady] = useState(false);
   // The version on screen. A ref, because the saving line reads it when a turn starts.
   const screen = useRef({ versionNo: view.versionNo, savedAt: view.savedAt });
@@ -174,7 +189,7 @@ export default function DocumentPage({
   const [copyId, setCopyId] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [looking, setLooking] = useState<{ entry: VersionEntry; body: Body } | null>(null);
+  const [looking, setLooking] = useState<{ entry: VersionEntry; body: unknown } | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [shareOpen, setShareOpen] = useState(openShare);
   const mayIssue = isDocument && !deleted && issueStart?.mayIssue === true;
@@ -204,7 +219,7 @@ export default function DocumentPage({
 
   /** Shows this version, if it is not the one on screen already. */
   const show = useCallback((versionNo: number, savedAt: string | null, body: unknown) => {
-    if (versionNo !== screen.current.versionNo && body) handle.current?.setBody(body as Body);
+    if (versionNo !== screen.current.versionNo && body) handle.current?.setBody(body);
     screen.current = { versionNo, savedAt };
     setOnScreen(versionNo);
   }, []);
@@ -239,7 +254,7 @@ export default function DocumentPage({
       const from = savingNow.current.seenVersion();
       const newest = await workspaceNewest(school, { documentId });
       if (!alive || !newest.ok || newest.value.versionNo <= from || !newest.value.body) return;
-      const body = newest.value.body as Body;
+      const body = newest.value.body;
       if (!handle.current?.takeBody(body)) handle.current?.setBody(body);
       savingNow.current.adopt(from, newest.value.versionNo, newest.value.savedAt ? new Date(newest.value.savedAt) : new Date());
     };
@@ -352,7 +367,7 @@ export default function DocumentPage({
 
   const keepAsCopy = () =>
     run("copy", async () => {
-      const made = await saveWorkspaceDocumentAsCopy(school, { documentId, body: handle.current?.getBody() ?? EMPTY_BODY, title: view.title });
+      const made = await saveWorkspaceDocumentAsCopy(school, { documentId, body: handle.current?.getBody() ?? blank, title: view.title });
       if (made.ok) setCopyId(made.value);
       else setProblem(made.error);
     });
@@ -375,7 +390,7 @@ export default function DocumentPage({
         setProblem(newest.error);
         return;
       }
-      handle.current?.setBody((newest.value.body ?? EMPTY_BODY) as Body);
+      handle.current?.setBody(newest.value.body ?? blank);
       screen.current = { versionNo: newest.value.versionNo, savedAt: newest.value.savedAt };
       setOnScreen(newest.value.versionNo);
       setOtherEditor(newest.value.editingBy);
@@ -386,7 +401,7 @@ export default function DocumentPage({
   const look = (entry: VersionEntry) =>
     run(`look-${entry.versionNo}`, async () => {
       const read = await workspaceVersion(school, { documentId, versionNo: entry.versionNo });
-      if (read.ok) setLooking({ entry, body: read.value as Body });
+      if (read.ok) setLooking({ entry, body: read.value });
       else setProblem(read.error);
     });
 
@@ -486,9 +501,26 @@ export default function DocumentPage({
   );
 
   const onReady = useCallback((h: EditorHandle) => {
+    handle.current = {
+      getBody: () => h.getBody(),
+      setBody: (body) => h.setBody(body as Body),
+      takeBody: (body) => h.takeBody(body as Body),
+      hold: (on) => h.hold(on),
+      selection: () => h.selection(),
+    };
+    setReady(true);
+  }, []);
+
+  const onSheetReady = useCallback((h: SheetHandle) => {
     handle.current = h;
     setReady(true);
   }, []);
+
+  // The cells each open comment is about, marked on the sheet.
+  const commentedCells = useMemo(
+    () => view.comments.filter((c) => c.parentId === null && !c.resolved && c.anchor.block).map((c) => c.anchor.block as string),
+    [view.comments],
+  );
 
   const closeShare = () => {
     setShareOpen(false);
@@ -573,7 +605,7 @@ export default function DocumentPage({
               </>
             ) : null}
             {mode === "reading" && edited && !savingNeedsYou(saving.state) ? <SavingStatus state={saving.state} /> : null}
-            {mode === "reading" && isDocument && !mayEdit && !deleted && !waiting ? <p>{w.viewOnly}</p> : null}
+            {mode === "reading" && isRahatFile && !mayEdit && !deleted && !waiting ? <p>{w.viewOnly}</p> : null}
             {isDocument && view.file ? (
               <p className="flex flex-wrap items-center gap-x-2">
                 <span>{FILE_WORDS.madeFrom(view.file.name)}</span>
@@ -645,7 +677,7 @@ export default function DocumentPage({
               {w.edit}
             </Button>
           ) : null}
-          {(mode === "stopped" && !copyId) || (mode === "reading" && isDocument && !mayEdit && !deleted && !copyId) ? (
+          {(mode === "stopped" && !copyId) || (mode === "reading" && isRahatFile && !mayEdit && !deleted && !copyId) ? (
             <Button type="button" variant={mode === "stopped" ? "primary" : "secondary"} busy={busy === "copy"} onClick={keepAsCopy}>
               {w.saveAsCopy}
             </Button>
@@ -895,7 +927,7 @@ export default function DocumentPage({
           the Comments move below the A4 page, which keeps a readable width (#674). */}
       <div className="grid gap-6 @min-[60rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[70rem]:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0">
-          {isDocument ? (
+          {isRahatFile ? (
             <>
               {looking ? (
                 <div className="flex flex-col gap-4">
@@ -912,28 +944,48 @@ export default function DocumentPage({
                       </Button>
                     </div>
                   </div>
-                  <RahatEditor
-                    key={looking.entry.versionNo}
-                    body={looking.body}
-                    editable={false}
-                    font={font}
-                    letterhead={letterhead}
-                    label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
-                  />
+                  {isSheet ? (
+                    <SheetGrid
+                      key={looking.entry.versionNo}
+                      body={looking.body}
+                      editable={false}
+                      label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
+                    />
+                  ) : (
+                    <RahatEditor
+                      key={looking.entry.versionNo}
+                      body={looking.body as Body}
+                      editable={false}
+                      font={font}
+                      letterhead={letterhead}
+                      label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
+                    />
+                  )}
                 </div>
               ) : null}
               {/* The page itself stays open under an older version, so saving carries on. */}
               <div hidden={looking !== null}>
-                <RahatEditor
-                  body={(view.body ?? EMPTY_BODY) as Body}
-                  editable={mode === "editing"}
-                  font={font}
-                  letterhead={letterhead}
-                  label={view.title}
-                  onChange={saving.changed}
-                  highlights={highlights}
-                  onReady={onReady}
-                />
+                {isSheet ? (
+                  <SheetGrid
+                    body={view.body}
+                    editable={mode === "editing"}
+                    label={view.title}
+                    onChange={saving.changed}
+                    onReady={onSheetReady}
+                    commented={commentedCells}
+                  />
+                ) : (
+                  <RahatEditor
+                    body={(view.body ?? EMPTY_BODY) as Body}
+                    editable={mode === "editing"}
+                    font={font}
+                    letterhead={letterhead}
+                    label={view.title}
+                    onChange={saving.changed}
+                    highlights={highlights}
+                    onReady={onReady}
+                  />
+                )}
               </div>
             </>
           ) : view.file ? (
@@ -990,7 +1042,8 @@ export default function DocumentPage({
             canComment={!deleted}
             canResolveAny={mayEdit}
             selection={() => handle.current?.selection() ?? null}
-            versions={isDocument ? versions : null}
+            versions={isRahatFile ? versions : null}
+            sheet={isSheet}
             onScreen={onScreen}
             lookingAt={looking?.entry.versionNo ?? null}
             editing={mode === "editing"}
