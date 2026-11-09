@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MarkGroup, TestPage, TestRow } from "@/app/[school]/marks/read";
 import { CARD_WAITING } from "../cards";
+import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { marksTools, pickGroups, TESTS_SHOWN, type MarksReads } from "./marks";
 import type { AnyRahatTool } from "./shape";
@@ -82,6 +83,18 @@ describe("my_tests", () => {
       ],
     });
     expect(read.line).toBe("2 tests in 2 classes");
+  });
+
+  it("says a test every child has a mark for is ready to publish, as its home item does (#616)", async () => {
+    // "Still being entered, and all 3 are in" called one test two things.
+    const full = testRow({ counts: { marked: 2, absent: 1, missing: 0, total: 3 } });
+    const read = await marksTool("my_tests", marksReads({ groups: vi.fn(async () => [MATHS]), tests: vi.fn(async () => [full]) })).run({ group: null }, undefined);
+    const stands = (read.output as { groups: { tests: { stands: string }[] }[] }).groups[0]!.tests[0]!.stands;
+    expect(stands).toBe(MARKS_ITEM_COPY.ready);
+    // A test with no children yet keeps Marks' own words.
+    const empty = testRow({ counts: { marked: 0, absent: 0, missing: 0, total: 0 } });
+    const none = await marksTool("my_tests", marksReads({ groups: vi.fn(async () => [MATHS]), tests: vi.fn(async () => [empty]) })).run({ group: null }, undefined);
+    expect((none.output as { groups: { tests: { stands: string }[] }[] }).groups[0]!.tests[0]!.stands).toBe("No children yet");
   });
 
   it("reads one group when named, says which groups there are when none fits, and says so when the person keeps no marks", async () => {

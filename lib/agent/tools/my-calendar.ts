@@ -56,6 +56,9 @@ import type { StaffToolContext } from "./context";
 import { REAL_NOTICE_READS, type NoticeChild } from "./notices";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
+/** The button someone invited presses in My calendar, named as it reads there (#664). */
+const CANT_COME = `"${MY_CALENDAR_WORDS.card.meeting.cantCome}"`;
+
 /** The longest stretch one read of the calendar covers: a month. */
 export const MY_CALENDAR_SPAN = 31;
 
@@ -570,7 +573,7 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
     name: CANCEL_MEETING_TOOL,
     does: "draft",
     description:
-      "Proposes cancelling one of this person's own meetings or classes, as a card: one day of a weekly one (\"cancel Saturday's Olympiad class\"), or every day still to come. It cancels nothing: the person presses Approve, Edit or Decline, and Approve cancels it and tells everyone invited. Give the meeting's name as the person said it, and on as the day to cancel, YYYY-MM-DD, or null for all of it. Only the person who set a meeting up can cancel it; someone it invites can say they can't come on its card on their calendar. When it answers that more than one fits, ask which.",
+      `Proposes cancelling one of this person's own meetings or classes, as a card: one day of a weekly one ("cancel Saturday's Olympiad class"), or every day still to come. It cancels nothing: the person presses Approve, Edit or Decline, and Approve cancels it and tells everyone invited. Give the meeting's name as the person said it, and on as the day to cancel, YYYY-MM-DD, or null for all of it. Only the person who set a meeting up can cancel it; someone it invites presses ${CANT_COME} on it in My calendar instead. When it answers that more than one fits, ask which.`,
     input: z.object({
       meeting: z.string().trim().min(1).max(MEETING_LIMITS.title).describe("The meeting's or class's name, as the person said it"),
       on: z.iso.date().nullable().describe("The one day to cancel, YYYY-MM-DD; null to cancel every day still to come"),
@@ -583,7 +586,7 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
       const mine = named.filter((m) => m.mine);
       if (mine.length === 0) {
         if (named.length > 0) {
-          return no(`"${named[0]!.title}" was set up by ${named[0]!.organiserName}, so only they can cancel it. This person can say they can't come to a day of it on its card in My calendar.`, "Not theirs to cancel");
+          return no(`"${named[0]!.title}" was set up by ${named[0]!.organiserName}, so only they can cancel it. This person can press ${CANT_COME} on it in My calendar, and ${named[0]!.organiserName} will see it.`, "Not theirs to cancel");
         }
         const theirs = all.filter((m) => m.mine && live(m)).map((m) => m.title);
         return no(`No meeting or class of this person's still to come is called "${meeting}".`, "No such meeting", theirs.length > 0 ? { theirs } : {});

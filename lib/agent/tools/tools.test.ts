@@ -4,7 +4,7 @@ import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import type { DatedCalendar } from "@/lib/calendar/days";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { runLoop } from "../loop";
-import { CALENDAR_SPAN, calendarTools, type CalendarReads } from "./calendar";
+import { CALENDAR_SPAN, calendarTools, notSetUpNote, type CalendarReads } from "./calendar";
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
 import { childOnCard, childrenIMayWriteAbout, diaryTools, SCOPE_PAGE, type DiaryReads } from "./diary";
@@ -202,9 +202,31 @@ describe("the school calendar tool", () => {
     expect(done.line).toBe("2 on the calendar, 6 closed days");
   });
 
-  it("says when the school has no calendar for the dates", async () => {
+  it("says plainly that nothing is on when the school has not set up its calendar for the dates (#664, #616)", async () => {
+    // "The school has no calendar for some of these dates, so only Sundays are known to be closed" read as a gap,
+    // and drew "I can only tell you that Sunday, 15 November 2026 is closed".
     const done = await tool(calendarTools(context(), reads([])), "school_calendar").run({ from: "2026-11-04", to: "2026-11-05" }, undefined);
-    expect(done.output).toMatchObject({ entries: [], closedDays: [], note: expect.stringContaining("no calendar") });
+    expect(done.output).toMatchObject({
+      entries: [],
+      closedDays: [],
+      note: "The school hasn't set up its calendar for these dates yet, so nothing is on the school calendar then, and every day but Sunday counts as a school day.",
+    });
+    // A Sunday with no calendar set up is left out like any Sunday, never listed as the one day known to be closed.
+    const weekend = await tool(calendarTools(context(), reads([])), "school_calendar").run({ from: "2026-11-14", to: "2026-11-16" }, undefined);
+    expect(weekend.output).toMatchObject({ closedDays: [] });
+    // A stretch that runs past the session's last day names the days with no calendar.
+    const past = await tool(calendarTools(context(), reads()), "school_calendar").run({ from: "2027-03-30", to: "2027-04-02" }, undefined);
+    expect((past.output as { note: string }).note).toBe(
+      "The school hasn't set up its calendar yet for Thursday, 1 April 2027 to Friday, 2 April 2027, so nothing is on the school calendar on those days, and every day but Sunday counts as a school day then.",
+    );
+    // Every date with a calendar: no note.
+    expect((await tool(calendarTools(context(), reads()), "school_calendar").run({ from: "2026-11-04", to: "2026-11-05" }, undefined)).output).not.toHaveProperty("note");
+  });
+
+  it("names separate stretches with no calendar in order", () => {
+    const dates = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"];
+    expect(notSetUpNote(dates, new Set())).toBeNull();
+    expect(notSetUpNote(dates, new Set(["2026-11-01", "2026-11-02", "2026-11-05"]))).toContain("for Sunday, 1 November 2026 to Monday, 2 November 2026 and Thursday, 5 November 2026, so");
   });
 
   it("refuses dates the wrong way round or too far apart, without reading", async () => {
@@ -653,6 +675,21 @@ describe("section_attendance", () => {
       daysTaken: 3,
       children: [{ name: "Aarav Mehta", rollNo: "1", present: 1, absent: 2, absentOn: ["2026-10-05", "2026-10-06"], onLeave: 0, leaveOn: [] }],
     });
+  });
+
+  it("names the days the register was taken over a month or less (#616)", async () => {
+    // "Taken on 3 days, from Monday 2 to Friday 6 November" read as if all five had a register.
+    const marks = vi.fn(async () => [
+      { studentId: id(1), day: "2026-11-04", status: "present" as const },
+      { studentId: id(1), day: "2026-11-02", status: "absent" as const },
+      { studentId: id(2), day: "2026-11-02", status: "present" as const },
+      { studentId: id(2), day: "2026-11-03", status: "present" as const },
+    ]);
+    const week = await run({ from: "2026-11-02", to: "2026-11-06", child: null }, registerReads({ marks }));
+    expect(week.output).toMatchObject({ from: "2026-11-02", to: "2026-11-04", daysTaken: 3, takenOn: ["2026-11-02", "2026-11-03", "2026-11-04"] });
+    // A longer stretch gives the count alone, to keep the read short.
+    const long = await run({ from: "2026-10-01", to: "2026-11-04", child: null }, registerReads({ marks }));
+    expect(long.output).not.toHaveProperty("takenOn");
   });
 
   it("says plainly when the person does not see the Section's attendance, never an empty register", async () => {

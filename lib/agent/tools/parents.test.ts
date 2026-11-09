@@ -98,6 +98,11 @@ describe("add_note_to_diary", () => {
   const KABIR: ParentChild = { id: "bbbbbbbb-0000-4000-8000-000000000001", name: "Kabir Mehta", section: "2-A" };
   const MIRA: ParentChild = { id: "bbbbbbbb-0000-4000-8000-000000000002", name: "Mira Mehta", section: null };
 
+  it("asks for a day the parent named to be written as its date, since a note keeps none (#616)", () => {
+    // "Note that Aarav's fees are due on Friday" was kept with no date: today, or next week?
+    expect(tool(PARENT_DIARY_TOOL).description).toContain("write a day the parent named into its words as its date");
+  });
+
   it("proposes a note about the child the parent named, as a card, and writes nothing", async () => {
     const r = reads();
     const out = await run(tool(PARENT_DIARY_TOOL, r, context([KABIR, MIRA])), { words: "Kabir's fees are due on Friday", kind: "note", child: "Kabir" });
@@ -352,6 +357,19 @@ describe("family_calendar", () => {
 
   it("refuses more than two months at once", async () => {
     expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2027-02-01" })).line).toBe("Too many days");
+  });
+
+  it("says plainly that nothing is on when the school has not set up its calendar (#664)", async () => {
+    // "Nothing is on the school calendar… the school has no calendar for some of these dates" opened a parent's answer.
+    const r = reads({ places: vi.fn(async () => [place([], { calendar: { saturdays: null, classSaturdays: new Map(), days: [] } })]) });
+    const out = await run(tool("family_calendar", r), { from: "2026-11-09", to: "2026-11-22" });
+    expect(out.output).toMatchObject({
+      entries: [],
+      closedDays: [],
+      note: "The school hasn't set up its calendar for these dates yet, so nothing is on the school calendar then, and every day but Sunday counts as a school day.",
+    });
+    const set = await run(tool("family_calendar", reads({ places: vi.fn(async () => [place([diwali])]) })), { from: "2026-11-09", to: "2026-11-22" });
+    expect(set.output).not.toHaveProperty("note");
   });
 
   it("lists the meetings and classes a member of staff invited the children to, each day they fall on, with a button to the family's own calendar", async () => {
