@@ -342,6 +342,16 @@
   line-height: 1.5;
 }
 
+/* In a table cell a chip keeps inside the cell's padding, its words wrapping
+   in a narrow column, so it never runs into the cell's border (#689). The
+   page's boxes are border-box, so 100% holds the chip's own padding too. */
+.rahat-page td .rahat-field,
+.rahat-page th .rahat-field {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
 /* The letterhead and the issue footer: placeholders until the document is made or issued. */
 .rahat-page .rahat-letterhead,
 .rahat-page .rahat-issue-footer {

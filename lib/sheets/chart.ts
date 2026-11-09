@@ -310,6 +310,34 @@ export function newChart(tab: Tab, area: CellArea, id: string = newChartId()): C
 }
 
 /**
+ * Where to scroll the grid so a box, such as a chart just added, is wholly in
+ * sight (#695). The grid moves only as far as it must, so the cells beside
+ * the box stay in view where they fit; a box wider or taller than the room
+ * puts its left or top edge at the room's, with a little margin, as Google
+ * Sheets does. `view` is the grid's scrolled place and size, and `cover` the
+ * row numbers' width and the headings' height (with a kept row 1) lying over
+ * it; the box is in the grid's own pixels, the row numbers and headings
+ * included.
+ */
+export function scrollToShow(
+  view: { left: number; top: number; width: number; height: number },
+  box: { x: number; y: number; w: number; h: number },
+  cover: { left: number; top: number },
+  margin = 16,
+): { left: number; top: number } {
+  const along = (at: number, size: number, start: number, room: number, over: number) => {
+    const fits = size + 2 * margin <= room - over;
+    if (!fits || at - margin < start + over) return Math.max(0, at - margin - over);
+    if (at + size + margin > start + room) return at + size + margin - room;
+    return start;
+  };
+  return {
+    left: along(box.x, box.w, view.left, view.width, cover.left),
+    top: along(box.y, box.h, view.top, view.height, cover.top),
+  };
+}
+
+/**
  * Where a chart's corner lands when it is dragged to a point of the grid: the
  * cell under the point and how far into it. `x` is from the left of column
  * A and `y` from the top of row 1, in pixels; `lefts` holds where each column

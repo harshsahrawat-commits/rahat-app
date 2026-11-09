@@ -9,7 +9,8 @@
  * Where the sheet can be changed, a press on a chart selects it: it can then
  * be dragged to move it, resized from its corner, given another kind, a
  * title or other cells from the bar above it, moved with the arrow keys, or
- * taken away with Delete. Elsewhere a chart is only looked at.
+ * taken away with Delete. Ctrl+Z and Ctrl+Y (Cmd on a Mac) undo and redo
+ * there as they do on the cells. Elsewhere a chart is only looked at.
  */
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -44,6 +45,8 @@ export default function SheetCharts({
   onChange,
   onRemove,
   onDone,
+  onUndo,
+  onRedo,
 }: {
   charts: PlacedChart[];
   /** The chart selected, by its id. */
@@ -60,6 +63,9 @@ export default function SheetCharts({
   onRemove: (id: string) => void;
   /** Done with the chart: back to the cells. */
   onDone: () => void;
+  /** The grid's own Undo and Redo, so the keys work with a chart selected as they do on the cells. */
+  onUndo: () => void;
+  onRedo: () => void;
 }) {
   const gesture = useRef<Gesture | null>(null);
   const [live, setLive] = useState<{ id: string; x: number; y: number; w: number; h: number } | null>(null);
@@ -97,8 +103,13 @@ export default function SheetCharts({
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>, placed: PlacedChart) {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Delete" || e.key === "Backspace") {
+    if (e.target !== e.currentTarget || !editable) return;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")) {
+      e.preventDefault();
+      if (key === "y" || e.shiftKey) onRedo();
+      else onUndo();
+    } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       onRemove(placed.chart.id);
     } else if (e.key === "Escape") {
