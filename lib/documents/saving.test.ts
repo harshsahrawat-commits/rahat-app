@@ -136,6 +136,30 @@ describe("saving as you type", () => {
   });
 });
 
+describe("a version Rahat saved", () => {
+  it("is built on by the next save, when nothing was typed or saved since", async () => {
+    const t = setUp();
+    expect(t.saver.adopt(4, 5, new Date("2026-11-02T05:12:30Z"))).toBe(true);
+    expect(t.saver.seenVersion).toBe(5);
+    expect(t.last()).toEqual({ kind: "saved", at: new Date("2026-11-02T05:12:30Z") });
+    t.saver.changed();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER_PAUSE_MS);
+    expect(t.save.mock.calls[0]![0]).toMatchObject({ seenVersion: 5 });
+  });
+
+  it("is not built on once the line moved on: words unsaved, saved since, or another version", async () => {
+    const typed = setUp();
+    typed.saver.changed();
+    expect(typed.saver.adopt(4, 5, new Date())).toBe(false);
+    expect(typed.saver.seenVersion).toBe(4);
+    const other = setUp();
+    expect(other.saver.adopt(3, 5, new Date())).toBe(false);
+    expect(other.saver.adopt(4, 4, new Date())).toBe(false);
+    other.saver.close();
+    expect(other.saver.adopt(4, 5, new Date())).toBe(false);
+  });
+});
+
 describe("a forgotten tab", () => {
   it("lets go of the lock after ten minutes without typing, so a colleague can edit", async () => {
     const t = setUp();

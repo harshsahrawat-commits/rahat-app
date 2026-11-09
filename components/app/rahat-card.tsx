@@ -40,6 +40,7 @@ import { SCHEDULE_TOOL } from "@/lib/agent/changes/scheduled";
 import { scheduledHref, SCHEDULED_WORDS } from "@/lib/agent/scheduled-view";
 import { SET_REMINDER_TOOL } from "@/lib/agent/changes/reminders";
 import { remindersHref, REMINDER_WORDS } from "@/lib/reminders/view";
+import { holdPageForRahat, PAGE_CHANGING_TOOLS, releasePageAfterRahat } from "@/lib/documents/rahat-writes";
 import { useRefreshPage } from "./use-refresh-page";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
@@ -147,7 +148,11 @@ export function CardView({ card: given }: { card: ShownCard }) {
     }
     setBusy(decision);
     setSaid(null);
+    // A change to the document on this page: it saves first and holds still until the tap's answer (rahat-writes.ts).
+    const onPage = decision === "approve" && PAGE_CHANGING_TOOLS.has(card.tool);
+    if (onPage) await holdPageForRahat();
     const { status, said: answer } = await tap(at, "card", { cardId: card.id, decision, ...(decision === "approve" && editing ? { final: version } : {}) });
+    if (onPage) releasePageAfterRahat(status === 200 && answer?.ok === true && (answer.card as ShownCard | undefined)?.state === "done");
     setBusy(null);
     if (status === 200 && answer?.ok === true && answer.card) {
       setEditing(false);
@@ -166,7 +171,10 @@ export function CardView({ card: given }: { card: ShownCard }) {
     if (!at || busy || !card.change) return;
     setBusy("undo");
     setSaid(null);
+    const onPage = PAGE_CHANGING_TOOLS.has(card.tool);
+    if (onPage) await holdPageForRahat();
     const { status, said: answer } = await tap(at, "undo", { stepId: card.change.stepId });
+    if (onPage) releasePageAfterRahat(status === 200 && answer?.ok === true && answer.undo === "undone");
     setBusy(null);
     setNow(new Date());
     if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
