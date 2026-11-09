@@ -57,16 +57,27 @@ function trimmed(rows: string[][]): string[][] {
   return kept.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ""));
 }
 
-export async function readExcel(file: Uint8Array): Promise<SheetReading> {
+/**
+ * An uploaded Excel file opened by exceljs, after its zip is unpacked within
+ * limits; null when it cannot be read. Making a Rahat sheet from the file
+ * (lib/sheets/import.ts) opens it the same way.
+ */
+export async function openWorkbook(file: Uint8Array): Promise<Workbook | null> {
   const zip = zipWithinLimits(file);
-  if (!zip) return { ok: false, problem: "unreadable" };
+  if (!zip) return null;
   const ExcelJS = (await import("exceljs")).default;
   const workbook: Workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(Buffer.from(zip.buffer, zip.byteOffset, zip.byteLength) as unknown as ArrayBuffer);
   } catch {
-    return { ok: false, problem: "unreadable" };
+    return null;
   }
+  return workbook;
+}
+
+export async function readExcel(file: Uint8Array): Promise<SheetReading> {
+  const workbook = await openWorkbook(file);
+  if (!workbook) return { ok: false, problem: "unreadable" };
   const visible = workbook.worksheets.filter((ws) => ws.state === "visible");
   const sheets = visible.slice(0, SHEETS_SHOWN).map((ws): SheetView => {
     const rows: string[][] = [];
@@ -88,20 +99,19 @@ export async function readExcel(file: Uint8Array): Promise<SheetReading> {
 }
 
 /**
- * A CSV file's rows (RFC 4180: commas, double quotes around a field that
- * holds a comma, a quote or a line break, a quote inside doubled). A
- * semicolon-separated file, as Excel writes in some countries, is read too.
+ * Each row of a CSV file in turn, as the words of its fields (RFC 4180:
+ * commas, double quotes around a field that holds a comma, a quote or a line
+ * break, a quote inside doubled). A semicolon-separated file, as Excel writes
+ * in some countries, is read too. False when the file is not text. Making a
+ * Rahat sheet from the file (lib/sheets/import.ts) reads it the same way.
  */
-export function readCsv(file: Uint8Array): SheetReading {
+export function eachCsvRow(file: Uint8Array, onRow: (fields: string[]) => void): boolean {
   let text = new TextDecoder("utf-8").decode(file);
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  if (text.includes("\u0000")) return { ok: false, problem: "unreadable" };
+  if (text.includes("\u0000")) return false;
   const firstLine = text.slice(0, text.search(/\r?\n|$/));
   const separator = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
 
-  const rows: string[][] = [];
-  let totalRows = 0;
-  let widest = 0;
   let row: string[] = [];
   let field = "";
   let quoted = false;
@@ -111,9 +121,7 @@ export function readCsv(file: Uint8Array): SheetReading {
   };
   const endRow = () => {
     endField();
-    totalRows += 1;
-    widest = Math.max(widest, row.length);
-    if (rows.length < ROWS_SHOWN) rows.push(row.slice(0, COLUMNS_SHOWN).map(cut));
+    onRow(row);
     row = [];
   };
   for (let i = 0; i < text.length; i++) {
@@ -133,5 +141,19 @@ export function readCsv(file: Uint8Array): SheetReading {
     } else field += ch;
   }
   if (field !== "" || row.length > 0) endRow();
+  return true;
+}
+
+/** A CSV file's first rows, for the Workspace to show. */
+export function readCsv(file: Uint8Array): SheetReading {
+  const rows: string[][] = [];
+  let totalRows = 0;
+  let widest = 0;
+  const read = eachCsvRow(file, (row) => {
+    totalRows += 1;
+    widest = Math.max(widest, row.length);
+    if (rows.length < ROWS_SHOWN) rows.push(row.slice(0, COLUMNS_SHOWN).map(cut));
+  });
+  if (!read) return { ok: false, problem: "unreadable" };
   return { ok: true, sheets: [{ name: "Sheet 1", rows: trimmed(rows), totalRows, totalColumns: widest }], moreSheets: 0 };
 }

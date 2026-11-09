@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
 import { documentWord } from "@/lib/documents/print/word";
+import { sheetExcel } from "@/lib/sheets/excel";
 
 /**
  * The Workspace on the staff side, with Supabase, "who is asking" and the
@@ -40,6 +41,7 @@ import {
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
   makeDocumentFromUpload,
+  makeSheetFromUpload,
   workspaceChildSearch,
   recordWorkspaceUploads,
   saveWorkspaceDocument,
@@ -478,6 +480,85 @@ describe("makeDocumentFromUpload", () => {
     const supabase = upload();
     storage({ download: vi.fn(async () => ({ data: new Blob(["not a Word file"]), error: null })) });
     expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+});
+
+describe("makeSheetFromUpload", () => {
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const upload = (contentType = XLSX, access = "own", over: Record<string, unknown> = {}) =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "UT1 marks",
+          kind: "upload",
+          is_template: false,
+          owner_id: USER,
+          version_no: 0,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: id(20),
+          ...over,
+        },
+      },
+      "rpc.document_access": { data: access },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "files.select": { data: { id: id(20), original_name: "UT1 marks.xlsx", content_type: contentType, size_bytes: 9000, storage_path: `${SCHOOL}/uploads/${USER}/${id(20)}.xlsx` } },
+      "staff.select": { data: [] },
+      "rpc.create_document": { data: id(32) },
+    });
+  const excelFile = async () =>
+    new Blob([
+      new Uint8Array(
+        await sheetExcel({
+          type: "sheet",
+          version: 1,
+          tabs: [{ id: "t1", name: "Marks", rows: 100, cols: 26, cells: { A1: { v: "Aarav" }, B1: { v: 18 }, C1: { f: "=B1*5" } } }],
+        }),
+      ),
+    ]);
+
+  it("reads the person's own Excel upload and saves it as a new sheet with the original beside it", async () => {
+    const supabase = upload();
+    const { bucket } = storage({ download: vi.fn(async () => ({ data: await excelFile(), error: null })) });
+    expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toEqual({
+      ok: true,
+      value: { documentId: id(32), report: { tabsLeftOut: 0, linesLeftOut: false, formulasAsValues: 0, cellsCut: 0 } },
+    });
+    expect(bucket.download).toHaveBeenCalledWith(`${SCHOOL}/uploads/${USER}/${id(20)}.xlsx`);
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as { p_body: { tabs: { name: string; cells: unknown }[] } } & Record<string, unknown>;
+    expect(made).toMatchObject({ p_school_id: SCHOOL, p_kind: "sheet", p_title: "UT1 marks", p_file_id: id(20), p_is_template: false });
+    expect(made.p_body.tabs[0]).toMatchObject({ name: "Marks", cells: { A1: { v: "Aarav" }, B1: { v: 18 }, C1: { f: "=B1*5" } } });
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a CSV upload too", async () => {
+    const supabase = upload("text/csv");
+    storage({ download: vi.fn(async () => ({ data: new Blob(["Name,UT1\nAarav,18\n"]), error: null })) });
+    expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toMatchObject({ ok: true, value: { documentId: id(32) } });
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as { p_body: { tabs: { cells: unknown }[] } };
+    expect(made.p_body.tabs[0]!.cells).toEqual({ A1: { v: "Name" }, B1: { v: "UT1" }, A2: { v: "Aarav" }, B2: { v: 18 } });
+  });
+
+  it("refuses a file that is not an Excel or CSV upload, or one a colleague shared, before fetching anything", async () => {
+    upload("application/vnd.ms-excel");
+    const { bucket } = storage();
+    expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.notSheet });
+    upload(XLSX, "view");
+    expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.notYourUpload });
+    upload(XLSX, "own", { deleted_at: "2026-11-01T10:00:00Z" });
+    expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: words.refusals.deleted, reason: "deleted" });
+    expect(bucket.download).not.toHaveBeenCalled();
+  });
+
+  it("says in words when the file cannot be read as an Excel file", async () => {
+    const supabase = upload();
+    storage({ download: vi.fn(async () => ({ data: new Blob(["not an Excel file"]), error: null })) });
+    expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
     expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 });

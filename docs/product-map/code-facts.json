@@ -43354,7 +43354,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:551",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:552",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -43364,7 +43364,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:861",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:862",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -43374,7 +43374,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:893",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:894",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43384,7 +43384,17 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:905",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:906",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/workspace/${madeSheet.documentId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:185",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43394,7 +43404,17 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:118",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:123",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "push",
+     "written": "/${school}/workspace/${made.value.documentId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43975,12 +43995,22 @@
     },
     {
      "action": "documents.makeDocumentFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:23",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:26",
+     "from": "screen"
+    },
+    {
+     "action": "documents.makeSheetFromUpload",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:23",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:26",
+     "from": "screen"
+    },
+    {
+     "action": "documents.MadeSheet",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:26",
      "from": "screen"
     },
     {
@@ -44072,7 +44102,7 @@
     },
     {
      "route": "/api/documents/*/preview",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:76",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:81",
      "from": "screen"
     },
     {

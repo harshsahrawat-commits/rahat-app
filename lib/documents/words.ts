@@ -288,7 +288,22 @@ export const FILE_WORDS = {
   notWord: "Only a Word file (.docx) can be made into a Rahat document.",
   notYourUpload: "Only the person who uploaded this file can make a Rahat document from it. Open the file, save it, and upload your own copy.",
   wordTooLarge: "This Word file is too large for one Rahat document. Split it into two in Word, then upload each part.",
-  madeFrom: (name: string) => `Made from the Word file "${name}", kept beside it.`,
+  makeSheet: "Make a Rahat sheet",
+  makeSheetNote:
+    "Make a Rahat sheet from this file to edit, share and download it in Rahat. Its values, the formulas Rahat knows, number formats, tabs and column widths come across; charts and colours do not. This file stays as it is, beside it.",
+  notSheet: "Only an Excel file (.xlsx) or a CSV file can be made into a Rahat sheet.",
+  sheetTooLarge: "This file is too large for one Rahat sheet. Split it into smaller files in Excel, then upload each one.",
+  sheetMade: "The Rahat sheet is made, with this file kept beside it.",
+  tabsLeftOut: (n: number) =>
+    n === 1 ? "1 worksheet stayed in the file: a hidden one, or one past the tenth." : `${n} worksheets stayed in the file: hidden ones, or ones past the tenth.`,
+  linesLeftOut: "Rows past 1,000 and columns past AZ stayed in the file.",
+  formulasAsValues: (n: number) =>
+    n === 1
+      ? "1 formula Rahat doesn't work out the same way kept its last result as a plain value."
+      : `${n} formulas Rahat doesn't work out the same way kept their last results as plain values.`,
+  cellsCut: (n: number) => (n === 1 ? "1 cell longer than 5,000 characters was cut there." : `${n} cells longer than 5,000 characters were cut there.`),
+  openSheet: "Open the sheet",
+  madeFrom: (name: string, kind: "Word" | "Excel" | "CSV" = "Word") => `Made from the ${kind} file "${name}", kept beside it.`,
   openOriginal: "Open the original",
   // The preview route's refusals.
   signIn: "Your sign-in has ended. Sign in again, then try once more.",
