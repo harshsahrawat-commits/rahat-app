@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-09 at 4873328
+verified: 2026-11-09 at 5c2902e
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -524,7 +524,9 @@ Checked at `1ba7683` during the planning sweep and filed on 19 October 2026
 with the owner's go-ahead; none is fixed here.
 
 1. A member of staff who leaves keeps their Class-teacher and teaching
-   assignments open, and nobody is warned (#323).
+   assignments open, and nobody is warned (#323). The admin's set-up gaps
+   began warning with #409; R1 (migration `20261110120000`) ends the
+   assignments on the last day.
 2. The office is never told when the new-child email to the Class teacher
    could not be sent; both callers ignore the helper's answer (#324).
 3. Four comments and one document line still describe the access rule as not

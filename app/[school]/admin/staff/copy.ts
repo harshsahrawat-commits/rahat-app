@@ -71,6 +71,8 @@ export function staffCopy(t: Terms) {
       noDesignation: "None",
       joinedOn: "Joined on",
       leftOn: "Left on",
+      /** Under "Left on" when saving it ends what they hold: a day set, or moved earlier (#323). */
+      leftEnds: "Their teaching and responsibilities, Class teacher included, end on this day.",
       optional: "Optional",
     },
 

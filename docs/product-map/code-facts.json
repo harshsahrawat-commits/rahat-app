@@ -9048,7 +9048,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:225",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:226",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -9775,7 +9775,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:225",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:226",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"

@@ -26,6 +26,7 @@ import {
   updateStaffMember,
 } from "@/app/actions/setup-staff";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
+import { leavingEnds } from "@/lib/school/still-running";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -466,7 +467,7 @@ function StaffEditForm({
           onChange={(e) => setLeftOn(e.target.value)}
           readOnly={action.pending}
           error={errorFor("leftOn")}
-          after={dayWithWeekday(leftOn)}
+          after={leavingEnds(person.leftOn, leftOn || null) ? `${dayWithWeekday(leftOn) ?? leftOn}. ${copy.fields.leftEnds}` : dayWithWeekday(leftOn)}
           width={WIDTH.date}
           frameClassName="w-full sm:w-auto"
         />

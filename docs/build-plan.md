@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-09 at 4873328
+verified: 2026-11-09 at 5c2902e
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -116,9 +116,9 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
   (`next.config.ts:28`).
 - Staff who have left read nothing of their old school from the day after
   their last day, and `/app` no longer takes a person's first school (step 0,
-  #307 and #312). Leavers still keep their Class teacher and teaching
-  assignments open (#323), and parents are absent from the per-child functions
-  (#308).
+  #307 and #312). Since R1, a leaver's last day also ends their Class teacher
+  post, other responsibilities and teaching (#323); parents are still absent
+  from the per-child functions (#308).
 - `main`'s merge rules were not enforced on 25 October (#387 merged while a
   required check was still running; GitHub answered the ruleset with "Upgrade
   to GitHub Pro"). The owner turned GitHub Pro back on on 26 October 2026, so
@@ -583,7 +583,7 @@ new School set-up screen.
 | #319 Main is not protected | GitHub Pro is back on (26 October 2026); the recorded ruleset file and the merge rule's wording remain |
 | #294 Local checks fail on the NextGen worktree | Every step's local checks |
 | #284 Stale model ids | The Rahat bar; the first step |
-| #323 Leavers keep their assignments | The leaver rule; "who is responsible"; the helper |
+| #323 Leavers keep their assignments | Fixed by R1 on 9 November 2026: a last day ends the leaver's assignments, in the database |
 | #308 Parents missing from the per-child check | Memory's retrieval for parents; done with the first feature that needs it |
 | #122 A set-up action can stop half way | The helper's 60 set-up tools and its rewind |
 | #126 Work lost on a reload | The editor and the bar's drafts |

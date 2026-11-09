@@ -24,6 +24,7 @@
 
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
+import { leavingEnds } from "@/lib/school/still-running";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { REMOVAL_LINE } from "./setup";
 import type { ChangeField, ChangeSpec } from "./spec";
@@ -104,6 +105,12 @@ export const StaffEdit = z
   .refine((s) => (Object.keys(Details) as (keyof StaffDetails)[]).some((k) => s[k] !== s.before[k]), { message: "a change" });
 export type StaffEdit = z.infer<typeof StaffEdit>;
 
+/** What a last day set, or moved earlier, does besides (#323); the bar's Undo cannot bring it back. */
+export const LEAVING_ENDS_LINE = "Their teaching and responsibilities, Class teacher included, end on that day.";
+
+/** A last day moved later or cleared gives nothing back (#323). */
+export const LEAVING_KEPT_LINE = "Teaching and responsibilities their last day already ended stay ended: give back what continues in School set-up.";
+
 const dayWords = (d: string | null) => (d ? formatDate(d) : "none");
 
 /** What a change to a person changes, a line each, with how it was. */
@@ -115,6 +122,8 @@ export function staffChanges(s: StaffDetails & { before: StaffDetails }): string
   if (s.joinedOn !== s.before.joinedOn) out.push(`Joined on: ${dayWords(s.joinedOn)} (it was ${dayWords(s.before.joinedOn)})`);
   if (s.leftOn !== s.before.leftOn) {
     out.push(`Left on: ${dayWords(s.leftOn)} (it was ${dayWords(s.before.leftOn)})${s.leftOn ? ". After that day they can no longer sign in." : ""}`);
+    if (leavingEnds(s.before.leftOn, s.leftOn)) out.push(LEAVING_ENDS_LINE);
+    else if (s.before.leftOn) out.push(LEAVING_KEPT_LINE);
   }
   return out;
 }
