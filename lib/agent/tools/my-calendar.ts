@@ -533,7 +533,7 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
       if (reach.families + reach.colleagues === 0) {
         const families = invites.some((i) => reachesFamilies(i.audience));
         return no(
-          `${MEETING_FORM_WORDS.reaches(0, 0)}${families ? " A teaching group reaches only the children enrolled in it, so an extra-lessons group with no children in it yet reaches no family." : ""}`,
+          `${MEETING_FORM_WORDS.reaches(0, 0)}${families ? " A teaching group reaches only the children enrolled in it, so an extra-lessons group with no children in it yet reaches no family until the admin ticks its children under School set-up." : ""}`,
           "Nobody to reach",
         );
       }

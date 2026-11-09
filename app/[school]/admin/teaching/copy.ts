@@ -44,7 +44,7 @@ export function teachingCopy(t: Terms) {
 
     groups: {
       heading: "Groups for chosen subjects and other groups",
-      intro: `For a subject chosen by each child, a practical taught in batches, or extra lessons: make a group, say which ${t.Sections} its children come from, and choose its teachers.`,
+      intro: `For a subject chosen by each child, a practical taught in batches, or extra lessons: make a group, say which ${t.Sections} its children come from, choose its teachers and tick its children.`,
       make: "Make a group",
       makeHeading: "Make a group",
       making: "Making…",
@@ -75,6 +75,29 @@ export function teachingCopy(t: Terms) {
       closed: (name: string) => `Closed ${name}.`,
       closedOn: (on: string) => `Closed ${on}`,
       earlier: (n: number) => `Earlier (${n})`,
+    },
+
+    /**
+     * The children of a group the admin made (the My calendar plan, pull
+     * request 7): ticked from the children placed today in its Sections.
+     * Notices and meetings sent to the group reach their families.
+     */
+    children: {
+      heading: "Children",
+      count: (n: number) => (n === 0 ? "No children ticked yet" : n === 1 ? "1 child" : `${n} children`),
+      choose: "Choose children",
+      chooseAria: (name: string) => `Choose the children of ${name}`,
+      legend: (name: string) => `Children of ${name}`,
+      hint: `Tick the children who belong to this group, from the children in its ${t.Sections} today. Notices and meetings sent to the group reach their families.`,
+      noneToTick: `No child is placed in its ${t.Sections} today.`,
+      allOf: (label: string) => `All of ${label}`,
+      save: "Save children",
+      saving: "Saving…",
+      saved: (name: string, added: number, left: number) =>
+        added === 0 && left === 0
+          ? `No change to ${name}.`
+          : `${name}: ${[added > 0 ? `${added} joined` : "", left > 0 ? `${left} left` : ""].filter(Boolean).join(", ")}.`,
+      notNow: "Only for a group in the current session.",
     },
 
     /** Teachers on a group, and assigning one. */
@@ -127,6 +150,13 @@ export function teachingCopy(t: Terms) {
       oneClass: `A group's ${t.Sections} all come from one ${t.Class}. Teaching ${t.Classes} together is not set up in Rahat yet.`,
       groupGone: "That group is no longer there. Reload the page.",
       groupClosed: "That group has closed, so it cannot be given a teacher.",
+      childrenClosed: "That group has closed, so its children can no longer change.",
+      fillsItself: `A group for a subject taught to the whole ${t.Section} takes every child of its ${t.Section} by itself.`,
+      sessionOver: "That group's session is over, so its children can no longer change.",
+      childrenTooMany: "Tick at most 1,000 children at a time.",
+      childNotPlaced: `A child ticked is no longer in one of the group's ${t.Sections}. Reload the page.`,
+      childExempt: "A child ticked is excused from this subject, so can't join its group. Untick them, or end the exemption first.",
+      childHasMarks: "A child unticked has a mark in this group from today on, so can't leave it. Keep them ticked.",
       sessionGone: "That session no longer exists.",
     },
   };

@@ -172,11 +172,13 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   who_teaches_what: (i) => {
     const section = value(i, "section");
     const teacher = value(i, "teacher");
+    const group = value(i, "group");
+    if (group) return `Reading who is in ${group}…`;
     if (section) return `Reading who teaches what in ${section}…`;
     return teacher ? `Reading what ${teacher} teaches…` : "Reading who teaches what…";
   },
   change_teacher: (i) => (value(i, "teacher") ? `Preparing a change to what ${value(i, "teacher")} teaches…` : "Preparing a change to who teaches what…"),
-  change_teaching_group: () => "Preparing a change to the teaching groups…",
+  change_teaching_group: (i) => (value(i, "do") === "children" && value(i, "group") ? `Preparing the children of ${value(i, "group")}…` : "Preparing a change to the teaching groups…"),
   school_responsibilities: (i) => {
     const section = value(i, "section");
     const person = value(i, "person");

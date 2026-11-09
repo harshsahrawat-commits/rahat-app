@@ -1035,8 +1035,8 @@ export const REWIND_CASES: readonly RewindCase[] = [
     kind: "make_teaching_group",
     who: "admin",
     words: "Make a Hindi group for 4-A called Hindi club",
-    call: { tool: "change_teaching_group", input: { do: "make", session: null, group: null, subject: "Hindi", name: "Hindi club", sections: ["4-A"], section: null } },
-    again: { tool: "change_teaching_group", input: { do: "make", session: null, group: null, subject: "Hindi", name: "Hindi reading group", sections: ["8-A"], section: null } },
+    call: { tool: "change_teaching_group", input: { do: "make", session: null, group: null, subject: "Hindi", name: "Hindi club", sections: ["4-A"], section: null, add: null, remove: null } },
+    again: { tool: "change_teaching_group", input: { do: "make", session: null, group: null, subject: "Hindi", name: "Hindi reading group", sections: ["8-A"], section: null, add: null, remove: null } },
     leaves: { rowsAdded: { teaching_groups: (r) => r.closed_on !== null, teaching_group_sections: true }, why: "Undo closes the group, which the page keeps under Earlier as it keeps every group" },
     colleague: {
       who: "admin",
@@ -1051,7 +1051,7 @@ export const REWIND_CASES: readonly RewindCase[] = [
     kind: "add_group_section",
     who: "admin",
     words: "Add 4-B to the Hindi circle",
-    call: { tool: "change_teaching_group", input: { do: "add_section", session: null, group: "Hindi circle", subject: null, name: null, sections: null, section: "4-B" } },
+    call: { tool: "change_teaching_group", input: { do: "add_section", session: null, group: "Hindi circle", subject: null, name: null, sections: null, section: "4-B", add: null, remove: null } },
     // A group takes Sections of one Class only, and the seed's Class IV has one Section.
     async prepare(h) {
       const { addSection } = await setupClasses();
@@ -1062,10 +1062,17 @@ export const REWIND_CASES: readonly RewindCase[] = [
     cannotUndo: true,
   },
   {
+    kind: "set_group_children",
+    who: "admin",
+    words: "Put Aarav and Diya in the Hindi circle",
+    call: { tool: "change_teaching_group", input: { do: "children", session: null, group: "Hindi circle", subject: null, name: null, sections: null, section: null, add: ["Aarav Test", "Diya Test"], remove: null } },
+    cannotUndo: true,
+  },
+  {
     kind: "close_teaching_group",
     who: "admin",
     words: "Close the Hindi circle",
-    call: { tool: "change_teaching_group", input: { do: "close", session: null, group: "Hindi circle", subject: null, name: null, sections: null, section: null } },
+    call: { tool: "change_teaching_group", input: { do: "close", session: null, group: "Hindi circle", subject: null, name: null, sections: null, section: null, add: null, remove: null } },
     cannotUndo: true,
   },
   {

@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-11-08 at dba87aa
+verified: 2026-11-09 at b64b8f9
 ---
 # My calendar
 
@@ -120,6 +120,10 @@ Rahat reads My calendar and adds to it through three tools (`lib/agent/tools/my-
 
 The race's bank asks three of these (`lib/agent/task-bank.ts`, `mycalendar-1` to `-3`, one in Hinglish), and the rewind run proposes both cards and checks their Undo is refused (`lib/agent/rewind-cases.ts`).
 
+## The children of an extra-lessons group (pull request 7)
+
+An Olympiad batch or a remedial class is a teaching group the admin makes in School set-up › Who teaches what, from the Sections of one Class; the admin then ticks its children there (**Choose children**, with **All of 9-A** for a whole Section, then **Save children**), or asks Rahat ("Put Aarav Sharma and Diya Test in the Maths Olympiad"), which proposes a card that names who joins and who leaves (`change_teaching_group` with `children`; card `set_group_children`). Either way `set_group_children()` makes the group's memberships match the ticks from today (migration `20261109120000`; [school-architecture.md](school-architecture.md#the-children-of-a-group-the-admin-made) has the rules). A meeting or notice sent to the group then reaches those children's families, read each day, so a child ticked in later gets the next class and one ticked out stops seeing it. A group with no children ticked still reaches nobody: asked to invite only such a group, Rahat says so and proposes no card.
+
 ## Still to come
 
-Pull request 7: the admin ticking the children of an extra-lessons group such as an Olympiad batch (a database change). Until then a teaching group reaches only the children who take its subject, so an extra-lessons group with no children ticked invites no family; asked to invite only such a group, Rahat says it reaches nobody yet and proposes no card.
+My calendar's seven pull requests are built. Later, as the owner's plan keeps them: the timetable's periods in the week view and parent-teacher meeting slots, phone notifications (with the iOS and Android apps), Rahat making the joining link itself, and Yes, Maybe or No answers.

@@ -63,7 +63,7 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   session_calendar: [{ session: null, from: null, to: null }],
   skill_versions: [{ skill: "Friday absences", whose: null }],
   test_marks: [{ testId: "de000000-0000-4000-8000-0000000000e2" }],
-  who_teaches_what: [{ session: null, section: null, teacher: null }, { session: null, section: "4-A", teacher: null }],
+  who_teaches_what: [{ session: null, section: null, teacher: null, group: null }, { session: null, section: "4-A", teacher: null, group: null }],
 };
 
 /**

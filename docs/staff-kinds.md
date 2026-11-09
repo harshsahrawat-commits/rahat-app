@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-03 at 0b27f42
+verified: 2026-11-09 at b64b8f9
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -236,7 +236,9 @@ register opens for whoever takes that Section's attendance.
 - **Places:** a child's first place in a Section needs `pupils.admit` (the office places the
   child it admits); every other place, and every move, needs `pupils.place` for that Section
   (Section allotment for its Classes, or an ability). **Subject choices:** `pupils.admit` and
-  the child's Class teacher. The admin writes none of these.
+  the child's Class teacher. The admin writes none of these, but for the children of a
+  teaching group the admin made, which the admin ticks (`set_group_children()`; the owner,
+  7 November 2026).
 - **Admission records** are read by the admin, by whoever holds `pupils.admit` or
   `pupils.place`, and by whoever the details rule reaches for the child; **subject
   memberships** by the admin, `pupils.admit`, the group's teachers and the details rule.
