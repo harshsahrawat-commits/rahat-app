@@ -2,9 +2,9 @@
 //
 // Habits is checked on a simulated school year that runs in minutes, not on a
 // month of real teachers (Harsh, 31 October 2026, Q4 of the habits brief;
-// docs/habits-plan.md, section 3, "The gate"). This file makes that year:
-// twenty made-up members of staff, some with planted steady habits, one with a
-// weekday habit held over twenty weeks, some with no routine at all, a
+// docs/habits.md, section 6, "How habits are checked"). This file makes that
+// year: twenty made-up members of staff, some with planted steady habits, one
+// with a weekday habit held over twenty weeks, some with no routine at all, a
 // two-week holiday, an exam week and noise. It answers the visits (as
 // habit_visits would hold them) and the truth: which habits were planted, so a
 // test can say whether the nightly summary found them and invented none.

@@ -1,5 +1,5 @@
 // The pass marks a guess must reach, person by person, before Rahat lets it
-// change what a person sees (decision 8 of docs/habits-plan.md, agreed with
+// change what a person sees (decision 8 of docs/habits.md, agreed with
 // the owner on 20 October 2026; the habits brief's gate, 31 October 2026).
 //
 // The nightly summary keeps each guess's silent score in

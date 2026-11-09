@@ -1,6 +1,6 @@
 // The simulated school year, and the plain rule run over it: the check habits
-// must pass before a suggestion is switched on (docs/habits-plan.md, section
-// 3, "The gate"; the habits brief, "The check: a simulated school year, in
+// must pass before a suggestion is switched on (docs/habits.md, section
+// 6, "How habits are checked"; the habits brief, "The check: a simulated school year, in
 // minutes"). The nightly summary in the database is held to the same answers.
 
 import { describe, expect, it } from "vitest";

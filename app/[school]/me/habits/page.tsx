@@ -7,7 +7,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { ChangeItem, Exits, HabitItem } from "./HabitsControls";
 import { readHabitsPage } from "./read";
 
-// "How Rahat arranges your screens" (habits, capability 4; docs/habits-plan.md,
+// "How Rahat arranges your screens" (habits, capability 4; docs/habits.md,
 // decisions 10, 14 and 16), reached from My details and from the one-time
 // notice: everything Rahat changed for the person with "Put it back", every
 // habit it noticed with "Forget this", and the two exits kept apart. During

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The one-time notice (habits, capability 4; docs/habits-plan.md: "the first
- * time a slot changes for a person, Rahat says so once, with a link to their
- * page"): one line at the top of the person's landing page once Rahat has
+ * The one-time notice (habits, capability 4; docs/habits.md, "The one-time
+ * notice": the first time Rahat changes something for a person, it says so
+ * once, with a link to their page): one line at the top of the person's landing page once Rahat has
  * changed something for them, with "See what changed" (How Rahat arranges
  * your screens) and "OK". Either press keeps it from showing again, as the
  * person's own remembered choice (lib/habits/choices.ts, CONTROLS.habitsNotice).

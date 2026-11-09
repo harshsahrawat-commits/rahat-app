@@ -2,7 +2,7 @@
 
 /**
  * One change Rahat made inside a page, said in one plain line, with "Put
- * it back" beside it (habits, capability 4; docs/habits-plan.md, "Where a
+ * it back" beside it (habits, capability 4; docs/habits.md, "Where a
  * person sees it, and how they undo it"): the class the chooser chose by the
  * day, and the order of work due the same day (lib/habits/guesses.ts).
  *

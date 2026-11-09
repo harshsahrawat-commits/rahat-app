@@ -1,6 +1,6 @@
 /**
  * The two guesses Rahat makes inside a page once a person's own month has
- * shown them right (habits, capability 4; docs/habits-plan.md, decisions 7
+ * shown them right (habits, capability 4; docs/habits.md, decisions 7
  * and 8): the pre-fill by habit in "Take attendance for another class", and
  * the tie-break in "Waiting for you", which puts work equally urgent and due
  * the same day in the order the person usually opens it, in place of the

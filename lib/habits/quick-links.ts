@@ -1,5 +1,5 @@
 /**
- * Quick links (habits, capability 4, slot 2; docs/habits-plan.md, decision 9;
+ * Quick links (habits, capability 4, slot 2; docs/habits.md, decision 9;
  * Harsh's Q1 a and Q2 a of the habits brief, 31 October 2026): up to four
  * pages of the person's own in the side menu, under the school's places, with
  * a small "Quick links" heading, so nothing above them ever moves.
@@ -154,7 +154,7 @@ export const WEEKDAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Frid
  * A suggestion's line, from the habit under it (the mock-up the owner chose,
  * 31 October 2026): "You open it most afternoons", "You open it most
  * Tuesdays". Never the hour itself, so it never feels like watching
- * (docs/habits-plan.md, "Where a person sees it").
+ * (docs/habits.md, "Where a person sees it").
  */
 export function becauseLine(hour: number | null, weekday: number | null): string {
   if (weekday !== null && weekday >= 1 && weekday <= 7) return `You open it most ${WEEKDAYS[weekday - 1]}`;

@@ -43,7 +43,7 @@ not repeated: the [memory document](memory.md) (capability 1), the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
 learning, proactive behaviour and the backbone), the [Rahat bar](rahat-bar.md)
 (capability 2), the [communication plan](communication-plan.md) (capability 3)
-and the [habits plan](habits-plan.md) (capability 4). Section 2 was checked against
+and the [habits document](habits.md) (capability 4). Section 2 was checked against
 the code on 3 November 2026; the rest was written at `c47d8e8`, so check it
 again before building. The owner's model is
 ChatGPT Space, checked on OpenAI's page on 20 October 2026: a "page" is

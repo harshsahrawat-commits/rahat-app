@@ -4,7 +4,7 @@
  * suggestions in force, each named, each re-checked against what the person
  * can open today, at most four.
  *
- * Re-checked, as docs/habits-plan.md asks ("What never changes"): the page
+ * Re-checked, as docs/habits.md asks ("What never changes"): the page
  * must belong to a place the menu shows the person (Admissions, Marks,
  * School set-up and the rest), the record it is about must be one the person
  * can read now, through the same row rules the page itself reads under, and

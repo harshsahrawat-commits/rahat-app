@@ -1,5 +1,5 @@
 /**
- * Habits' two plain slots that guess nothing (capability 4, docs/habits-plan.md,
+ * Habits' two plain slots that guess nothing (capability 4, docs/habits.md,
  * section 2, "Recent" and "Remembered choices"; decision 7: they need no
  * month): "Recent", the records of one kind the person opened last, and "Last
  * opened", the one card in a picker they opened last.

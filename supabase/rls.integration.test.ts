@@ -15478,7 +15478,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  // 20261101090000: habits' first migration (docs/habits-plan.md). The record
+  // 20261101090000: habits' first migration (docs/habits.md). The record
   // of the screens a member of staff opens, the nightly summaries, the
   // person's arrangement with its history, and the no-names counts. Each
   // person reaches only their own rows while they are current staff; nobody

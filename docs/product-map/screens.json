@@ -1800,7 +1800,7 @@
     }
    ],
    "differences": "Every member of staff sees only their own: their own changes, habits and exits, by the row rules of habit_arrangement and habit_summaries. Parents have no such page.",
-   "asBuilt": "The changes and exits are the person's habit_arrangement rows in force; the habits are those of their latest habit_summaries row, each page named as Quick links name it (a record they can no longer read is said without its name). The first month is read from that summary's school_days. 'Let Rahat arrange my screens again' is built pending the owner's answer on whether an exit can be turned back on (recommended yes)."
+   "asBuilt": "The changes and exits are the person's habit_arrangement rows in force; the habits are those of their latest habit_summaries row, each page named as Quick links name it (a record they can no longer read is said without its name). The first month is read from that summary's school_days. 'Let Rahat arrange my screens again' turns either exit off, as the owner agreed on 1 November 2026 (docs/habits.md, decision 17)."
   },
   {
    "route": "/[school]/[...rest]",
