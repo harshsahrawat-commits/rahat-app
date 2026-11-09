@@ -92,6 +92,14 @@ describe("the school's functions", () => {
     expect(value("=ABS(-4)")).toBe(4);
   });
 
+  it("rounds very small and very large numbers, written with an exponent", () => {
+    expect(value("=ROUND(0.0000001,8)")).toBe(0.0000001);
+    expect(value("=ROUND(0.00000015,7)")).toBe(0.0000002);
+    expect(value("=ROUNDDOWN(0.00000019,7)")).toBe(0.0000001);
+    expect(value("=ROUND(1E+21,2)")).toBe(1e21);
+    expect(value("=ROUND(123456789012345678901,-20)")).toBe(1e20);
+  });
+
   it("decides grades with IF and works only the branch taken", () => {
     const grade = '=IF(B2>=91,"A1",IF(B2>=81,"A2","B1"))';
     expect(value(grade, { B2: 95 })).toBe("A1");
@@ -166,6 +174,16 @@ describe("calculate", () => {
     const values = calculate(sheetOf({ A1: "=A2*2", A2: "=A3+1", A3: 4 })).get("t1")!;
     expect(values.get("A1")).toBe(10);
     expect(values.get("A2")).toBe(5);
+  });
+
+  it("works out a SUMIF's whole sum area first, though only its top-left cell is named", () => {
+    // C1 is stored before B2, and names only B1: Excel adds B1:B2.
+    const values = calculate(sheetOf({ C1: "=SUMIF(A1:A2,1,B1)", A1: 1, A2: 1, B1: 10, B2: "=B1*2" })).get("t1")!;
+    expect(values.get("C1")).toBe(30);
+    const average = calculate(sheetOf({ C1: "=AVERAGEIF(A1:A2,1,B1)", A1: 1, A2: 1, B1: 10, B2: "=B1*2" })).get("t1")!;
+    expect(average.get("C1")).toBe(15);
+    const loop = calculate(sheetOf({ B2: "=SUMIF(A1:A2,1,B1)", A1: 1, A2: 1, B1: 10 })).get("t1")!;
+    expect(displayText(loop.get("B2")!)).toBe("#LOOP!");
   });
 
   it("works a chain of a thousand rows without running out of stack", () => {

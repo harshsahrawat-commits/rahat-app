@@ -56,28 +56,33 @@ export function calculate(sheet: Sheet): SheetValues {
   const uses = new Map<string, string[]>();
   for (const [k, fc] of formulas) {
     const deps = new Set<string>();
+    const addArea = (t: number, top: number, left: number, bottom: number, right: number) => {
+      if ((bottom - top + 1) * (right - left + 1) <= perTab[t]!.length) {
+        for (let r = top; r <= bottom; r += 1)
+          for (let c = left; c <= right; c += 1) {
+            const d = key(t, r, c);
+            if (formulas.has(d)) deps.add(d);
+          }
+        return;
+      }
+      for (const o of perTab[t]!) {
+        if (o.row >= top && o.row <= bottom && o.col >= left && o.col <= right) deps.add(key(t, o.row, o.col));
+      }
+    };
     if (fc.node) {
       for (const n of walk(fc.node)) {
+        if (n.type === "call") {
+          // SUMIF and AVERAGEIF read a sum area as large as their test area, from the sum range's
+          // top-left cell (=SUMIF(A1:A40,">=33",B1) adds B1:B40), so the whole of it comes first.
+          const sum = sumArea(n, fc.tab, tabOf);
+          if (sum) addArea(sum.tab, sum.top, sum.left, sum.bottom, sum.right);
+          continue;
+        }
         if (n.type !== "ref" && n.type !== "range") continue;
         const t = tabOf(fc.tab, n.tab);
         if (t === undefined) continue;
-        if (n.type === "ref") {
-          const d = key(t, n.at.row, n.at.col);
-          if (formulas.has(d)) deps.add(d);
-          continue;
-        }
-        const area = (n.to.row - n.from.row + 1) * (n.to.col - n.from.col + 1);
-        if (area <= perTab[t]!.length) {
-          for (let r = n.from.row; r <= n.to.row; r += 1)
-            for (let c = n.from.col; c <= n.to.col; c += 1) {
-              const d = key(t, r, c);
-              if (formulas.has(d)) deps.add(d);
-            }
-        } else {
-          for (const o of perTab[t]!) {
-            if (o.row >= n.from.row && o.row <= n.to.row && o.col >= n.from.col && o.col <= n.to.col) deps.add(key(t, o.row, o.col));
-          }
-        }
+        if (n.type === "ref") addArea(t, n.at.row, n.at.col, n.at.row, n.at.col);
+        else addArea(t, n.from.row, n.from.col, n.to.row, n.to.col);
       }
     }
     uses.set(k, [...deps]);
@@ -125,6 +130,29 @@ function finish(v: Value): Value {
   if (v === null) return 0;
   if (typeof v === "number" && !Number.isFinite(v)) return err("#NUM!");
   return v;
+}
+
+/**
+ * The cells a SUMIF or AVERAGEIF adds up: as many rows and columns as its
+ * test area, counted from the top-left cell of its sum range, as Excel reads
+ * them. Null for any other function, or when either range is not a plain
+ * reference.
+ */
+function sumArea(
+  node: Extract<Node, { type: "call" }>,
+  own: number,
+  tabOf: (own: number, name: string | undefined) => number | undefined,
+): { tab: number; top: number; left: number; bottom: number; right: number } | null {
+  if ((node.name !== "SUMIF" && node.name !== "AVERAGEIF") || node.args.length < 3) return null;
+  const test = unwrap(node.args[0]!);
+  const sum = unwrap(node.args[2]!);
+  if ((test.type !== "ref" && test.type !== "range") || (sum.type !== "ref" && sum.type !== "range")) return null;
+  const t = tabOf(own, sum.tab);
+  if (t === undefined) return null;
+  const [height, width] = test.type === "ref" ? [1, 1] : [test.to.row - test.from.row + 1, test.to.col - test.from.col + 1];
+  const top = sum.type === "ref" ? sum.at.row : sum.from.row;
+  const left = sum.type === "ref" ? sum.at.col : sum.from.col;
+  return { tab: t, top, left, bottom: top + height - 1, right: left + width - 1 };
 }
 
 type Group = { cells: string[]; loop: boolean };

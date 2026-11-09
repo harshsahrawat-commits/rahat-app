@@ -82,11 +82,21 @@ function rangeOf(c: FunctionContext, i: number): RangeArg | CellError {
 function roundTo(n: number, digits: number, mode: "half" | "up" | "down"): number {
   const d = Math.trunc(digits);
   const sign = n < 0 ? -1 : 1;
-  const shifted = Number(`${Math.abs(n)}e${d}`);
+  const shifted = shiftPoint(Math.abs(n), d);
   // Clear the floating-point noise first, so 2.675 rounds to 2.68 as in Excel.
   const clean = Number(shifted.toPrecision(15));
   const whole = mode === "half" ? Math.round(clean) : mode === "up" ? Math.ceil(clean) : Math.floor(clean);
-  return sign * Number(`${whole}e${-d}`);
+  return sign * shiftPoint(whole, -d);
+}
+
+/**
+ * Moves a number's decimal point by `places` through its written form, which
+ * keeps it exact (2.675 moved by 2 is 267.5, not 267.49999). A number already
+ * written with an exponent (1e-7, 1e+21) has `places` added to that exponent.
+ */
+function shiftPoint(n: number, places: number): number {
+  const [digits, exponent = "0"] = String(n).split("e");
+  return Number(`${digits}e${Number(exponent) + places}`);
 }
 
 /** A criteria test as COUNTIF, SUMIF and AVERAGEIF read it: 5, ">=33", "<>", "A*", "Absent". */
