@@ -51,6 +51,7 @@ import { BAR_WORDS, CHATS_WORDS, keyName, MAX_WORDS, opensBar } from "@/lib/agen
 import { turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
 import { CardsContext } from "./rahat-card";
 import { AnswerView, ChatLog, useRahatChat } from "./rahat-chat";
+import { RAHAT_PANEL_ATTR } from "./wide-page";
 
 type Ask = { endpoint: string; body: Record<string, string> };
 
@@ -62,7 +63,7 @@ type Ask = { endpoint: string; body: Record<string, string> };
  * page, and 460px from 1600px, #555).
  */
 const PANEL_KEY = "rahat-panel";
-const PANEL_ATTR = "data-rahat-panel";
+const PANEL_ATTR = RAHAT_PANEL_ATTR;
 
 type KeptPanel = { where: string; chatId: string };
 

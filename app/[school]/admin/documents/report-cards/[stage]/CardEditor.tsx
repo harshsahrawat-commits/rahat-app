@@ -21,8 +21,12 @@
  *   left (ExamplePane), the page on the right, what can be done in a band
  *   above them, and the side menu folded and School set-up's list set aside
  *   meanwhile (useWidePage), so both fit on a 1440-pixel laptop at about
- *   three quarters of their size. Each place still to settle is marked on
- *   the page, and pressing it in For you to place brings it into view.
+ *   three quarters of their size; with less room than that (Rahat's side
+ *   panel open) the card goes above the page. Each place still to settle is
+ *   marked on the page, and pressing it in For you to place brings it into
+ *   view.
+ * - While Rahat's side panel is open the page asks for the whole screen in
+ *   the same way, so the A4 page stays readable beside the panel (#674).
  *
  * One of the school's other documents ("Show Rahat your document") opens
  * here the same way (target "document"): its versions, its draft, its own
@@ -50,7 +54,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useWidePage } from "@/components/app/wide-page";
+import { useRahatPanelOpen, useWidePage } from "@/components/app/wide-page";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
 import {
   activateReportCard,
@@ -196,7 +200,10 @@ export default function CardEditor({
   const action = useSetupAction();
   const editing = shown.kind === "draft" && shown.layoutId !== null;
   const review = example && shown.layoutId !== null;
-  useWidePage(review);
+  // The whole screen, too, while Rahat's side panel is open: beside the panel, the side menu and School
+  // set-up's list would leave the A4 page too narrow to read, just when the admin asks Rahat to change it (#674).
+  const panelOpen = useRahatPanelOpen();
+  useWidePage(review || panelOpen);
   const handle = useRef<EditorHandle | null>(null);
 
   // Saving as the admin types: one save at a time, the newest page last.
@@ -645,7 +652,7 @@ export default function CardEditor({
       <div>
         {heading}
         <div className="mt-8 flex flex-col gap-8">
-          <div className="grid gap-6 border-b border-divider pb-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          <div className="grid gap-6 border-b border-divider pb-8 @min-[60rem]:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             {actions}
             {editing && places.length > 0 ? (
               <section>
@@ -655,11 +662,11 @@ export default function CardEditor({
               </section>
             ) : null}
           </div>
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-6 @min-[60rem]:grid-cols-2">
             <ExamplePane school={school} layoutId={shown.layoutId!} font={font} words={words.example.view} />
             {page}
           </div>
-          <div className="grid gap-8 border-t border-divider pt-8 lg:grid-cols-2">
+          <div className="grid gap-8 border-t border-divider pt-8 @min-[60rem]:grid-cols-2">
             {shown.kind === "retired" ? null : (
               <section>
                 <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{words.example.heading}</h2>

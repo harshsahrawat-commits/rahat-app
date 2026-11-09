@@ -145,7 +145,9 @@ export default function LookManager({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] 2xl:grid-cols-[minmax(0,1fr)_minmax(420px,560px)]">
+    // The form and the preview split by the room School set-up's page has (its layout is the container), not
+    // by the window's width, so with Rahat's panel open the preview moves below the form (#674).
+    <form onSubmit={submit} noValidate className="mt-10 grid gap-8 @min-[44rem]:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] @min-[64rem]:grid-cols-[minmax(0,1fr)_minmax(420px,560px)]">
       <div className="flex min-w-0 flex-col gap-4">
         <section aria-labelledby="letterhead" className={CARD}>
           <div>
@@ -194,7 +196,7 @@ export default function LookManager({
               />
             ))}
           </fieldset>
-          <div className="grid gap-5 2xl:grid-cols-2">
+          <div className="grid gap-5 @min-[64rem]:grid-cols-2">
             <LogoField
               school={school}
               which="logo"
@@ -422,7 +424,7 @@ function Preview({ view, font, copy, number }: { view: LetterheadView; font: Doc
   const words = copy.preview;
 
   return (
-    <section aria-labelledby="preview" className="min-w-0 xl:sticky xl:top-12 xl:self-start">
+    <section aria-labelledby="preview" className="min-w-0 @min-[44rem]:sticky @min-[44rem]:top-12 @min-[44rem]:self-start">
       <h2 id="preview" className={H2}>
         {words.heading}
       </h2>
