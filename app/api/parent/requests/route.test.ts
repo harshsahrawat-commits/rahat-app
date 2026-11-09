@@ -77,7 +77,7 @@ describe("GET /api/parent/requests", () => {
           },
         ],
       },
-      "request_recipients.select": { data: [{ request_id: REQUEST, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null }] },
+      "request_recipients.select": { data: [{ request_id: REQUEST, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z" }] },
     });
     const res = await GET(get());
     expect(res.status).toBe(200);

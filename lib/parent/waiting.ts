@@ -57,6 +57,8 @@ import type { DayAnswer } from "@/lib/calendar/days";
 import type { RemarkMeeting } from "@/lib/parent/remarks";
 import type { ResultRow } from "@/lib/parent/results";
 import type { ChildDocumentRow } from "@/lib/parent/documents";
+import { parentRequestHref, requestNews } from "@/lib/requests/news";
+import type { RequestSummary } from "@/lib/requests/read";
 
 export type FamilyChild = { id: string; fullName: string; schoolId: string };
 
@@ -115,6 +117,7 @@ export function familyLists(
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
   documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
   meetings: readonly FamilyMeeting[] = [],
+  requests: readonly RequestSummary[] = [],
   now: Date = new Date(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose)[] = [];
@@ -147,6 +150,16 @@ export function familyLists(
   for (const item of familyMeetingInfoItems(meetings, today)) {
     if (!cleared.has(clearedName(item.schoolId, item.key))) information.push(item);
   }
+  // The family's conversations: waiting while it is the family's turn
+  // (nothing to clear: answering or Done takes it away), and the news of
+  // what happened to them without the family, which is cleared like the rest.
+  const conversations = requestNews(requests, { today, staffId: null, href: parentRequestHref });
+  for (const item of conversations.waiting) {
+    if (item.studentId) waiting.push({ ...item, studentId: item.studentId });
+  }
+  for (const item of conversations.information) {
+    if (item.studentId && !cleared.has(clearedName(item.schoolId, item.key))) information.push({ ...item, studentId: item.studentId });
+  }
   // Today's meetings sit in "Waiting for you" until they end; nothing to clear, they leave on their own.
   const slots = familySlots(meetings, today, now);
   for (const slot of slots) {
@@ -177,6 +190,7 @@ export function possibleKeys(
   changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
   documents: ReadonlyMap<string, readonly ChildDocumentRow[]> = new Map(),
   meetings: readonly FamilyMeeting[] = [],
+  requests: readonly RequestSummary[] = [],
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -198,5 +212,6 @@ export function possibleKeys(
   }));
   const fromCalendar = parentCalendarItems(calendarNews, new Map(), today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
   const fromMeetings = familyMeetingInfoItems(meetings, today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
-  return [...fromRegisters, ...fromNotices, ...fromCalendar, ...fromMeetings];
+  const fromRequests = requestNews(requests, { today, staffId: null, href: parentRequestHref }).information.map((i) => ({ schoolId: i.schoolId, key: i.key }));
+  return [...fromRegisters, ...fromNotices, ...fromCalendar, ...fromMeetings, ...fromRequests];
 }

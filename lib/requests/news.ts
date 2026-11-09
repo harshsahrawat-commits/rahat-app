@@ -1,0 +1,146 @@
+/**
+ * Requests between people in the two lists every person has (capability 3,
+ * R3; lib/waiting/items.ts and lib/waiting/information.ts): "Waiting for
+ * you", which the bell counts, and "For your information", which it never
+ * does. Both sides of a conversation, staff and families alike.
+ *
+ * WAITING, by whose turn it is. There is no "read" state (decision 12), so a
+ * conversation waits for whoever has to answer: for its recipient while the
+ * last message is the asker's, and for its asker once the recipient has
+ * replied. Something to do that the recipient took on ("I'll do it") waits
+ * for them until it is done, by its day. An office request waits for every
+ * clerk until one takes it, then for that clerk alone. A closed conversation
+ * waits for nobody. None of these is cleared by hand: answering, Done or the
+ * clock's seven quiet days take them away.
+ *
+ * FOR YOUR INFORMATION, what happened to a conversation without the person:
+ * for its asker, a decline with its reason, Rahat closing it after seven
+ * quiet days or because the record answered it (the register was taken),
+ * the recipient's Done, and every move to someone else (the asker is told
+ * each time); for its recipient, the asker's Done and the asker taking it
+ * back. Each stays 30 days or until cleared, under a key that names the
+ * event.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import { addDays } from "@/lib/attendance/register";
+import { istDayOf } from "@/lib/admissions/status-view";
+import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
+import type { WaitingItem } from "@/lib/waiting/items";
+import { DECLINE_WORDS } from "./compose";
+import type { RequestSummary } from "./read";
+
+/** The words of the requests' items. */
+export const REQUEST_NEWS_WORDS = {
+  asked: (who: string, title: string) => `${who} asked: ${title}`,
+  askedToDo: (who: string, title: string) => `${who} asked you to: ${title}`,
+  saidYouWould: (title: string) => `You said you'd do it: ${title}`,
+  replied: (who: string, title: string) => `${who} replied: ${title}`,
+  forTheOffice: "For the office · Not taken yet",
+  takenByYou: "For the office · Taken by you",
+  declined: (who: string, title: string) => `${who} declined: ${title}`,
+  expired: (title: string) => `Nobody wrote for seven days: ${title}`,
+  expiredDetail: "Rahat closed it",
+  closedByRecord: (title: string) => `Rahat closed: ${title}`,
+  closedByRecordDetail: "The register for that day was taken",
+  doneBy: (who: string, title: string) => `${who} marked it done: ${title}`,
+  withdrawn: (who: string, title: string) => `${who} took it back: ${title}`,
+  moved: (who: string, title: string) => `Rahat passed it to ${who}: ${title}`,
+  reply: "Reply",
+  open: "Open",
+} as const;
+
+const words = REQUEST_NEWS_WORDS;
+
+/** A request's item, with what it is about, for a family's lists (which child) and the clearing (which school). */
+export type RequestWaitingItem = WaitingItem & { requestId: string; schoolId: string; studentId: string | null };
+export type RequestInfoItem = InfoItem & { requestId: string; schoolId: string; studentId: string | null };
+
+export type RequestNewsOptions = {
+  /** Today in India. */
+  today: string;
+  /** The person's staff id at the school, for an office request one clerk took; null for a family. */
+  staffId: string | null;
+  /** Where a conversation opens. */
+  href: (requestId: string) => string;
+};
+
+/** The child a conversation is about, or the child whose family wrote or was written to. */
+const childOf = (r: RequestSummary) => r.aboutStudentId ?? r.askerStudentId ?? r.recipient?.studentId ?? null;
+
+/** Who wrote or was written to, by name: the recipient's name, or "The office". */
+const recipientName = (r: RequestSummary) => r.recipient?.name ?? "The office";
+
+/** The day a task is for: its needed-by day, else the day it is about. */
+const dueOf = (r: RequestSummary) => r.neededBy ?? (r.kind === "task" ? r.aboutOn : null);
+
+/** Whether the recipient moved: it reached them after the request was sent. */
+const moved = (r: RequestSummary) => r.recipient !== null && Date.parse(r.recipient.reachedAt) > Date.parse(r.sentAt) + 1000;
+
+function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitingItem | null {
+  if (r.state !== "open") return null;
+  const base = { requestId: r.id, schoolId: r.schoolId, studentId: childOf(r), key: `request:${r.id}`, urgent: false, href: opts.href(r.id) };
+  const arrivedOn = istDayOf(r.lastMessageAt);
+  if (r.side === "asker") {
+    if (r.lastMessageSide !== "recipient") return null;
+    return { ...base, what: words.replied(recipientName(r), r.title), detail: null, dueOn: dueOf(r), arrivedOn, arrived: "Sent", action: words.open };
+  }
+  const office = r.recipient?.kind === "office";
+  const claimedBy = r.recipient?.claimedBy ?? null;
+  if (office && claimedBy !== null && claimedBy !== opts.staffId) return null;
+  const detail = office ? (claimedBy === null ? words.forTheOffice : words.takenByYou) : null;
+  if (r.kind === "task" && r.recipient?.accepted) {
+    return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open };
+  }
+  if (r.lastMessageSide !== "asker") return null;
+  const what = r.kind === "task" ? words.askedToDo(r.askerName, r.title) : words.asked(r.askerName, r.title);
+  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: r.kind === "task" ? words.open : words.reply };
+}
+
+function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem[] {
+  const first = addDays(opts.today, -(INFO_DAYS - 1));
+  const base = { requestId: r.id, schoolId: r.schoolId, studentId: childOf(r), href: opts.href(r.id), action: words.open };
+  const items: RequestInfoItem[] = [];
+  const recent = (at: string | null): at is string => at !== null && istDayOf(at) >= first;
+
+  if (r.side === "asker" && moved(r) && recent(r.recipient!.reachedAt)) {
+    const to = r.recipient!;
+    items.push({ ...base, key: `request:${r.id}:moved:${to.reachedAt}`, what: words.moved(to.name, r.title), detail: to.label, arrivedAt: to.reachedAt, fromRahat: true });
+  }
+  if (r.state === "open" || !recent(r.closedAt)) return items;
+  const closedAt = r.closedAt;
+  const key = `request:${r.id}:${r.state}`;
+  if (r.side === "asker") {
+    if (r.state === "declined") {
+      const reason = r.declineReason ? DECLINE_WORDS[r.declineReason] : null;
+      const detail = r.declineWords ? (reason && r.declineReason !== "other" ? `${reason}: ${r.declineWords}` : r.declineWords) : reason;
+      items.push({ ...base, key, what: words.declined(recipientName(r), r.title), detail, arrivedAt: closedAt });
+    } else if (r.state === "expired") {
+      items.push({ ...base, key, what: words.expired(r.title), detail: words.expiredDetail, arrivedAt: closedAt, fromRahat: true });
+    } else if (r.state === "done" && r.closedSide === "rahat") {
+      items.push({ ...base, key, what: words.closedByRecord(r.title), detail: words.closedByRecordDetail, arrivedAt: closedAt, fromRahat: true });
+    } else if (r.state === "done" && r.closedSide === "recipient") {
+      items.push({ ...base, key, what: words.doneBy(recipientName(r), r.title), detail: null, arrivedAt: closedAt });
+    }
+  } else if (r.state === "withdrawn") {
+    items.push({ ...base, key, what: words.withdrawn(r.askerName, r.title), detail: null, arrivedAt: closedAt });
+  } else if (r.state === "done" && r.closedSide === "asker") {
+    items.push({ ...base, key, what: words.doneBy(r.askerName, r.title), detail: null, arrivedAt: closedAt });
+  }
+  return items;
+}
+
+/** The person's conversations as items in their two lists. */
+export function requestNews(requests: readonly RequestSummary[], opts: RequestNewsOptions): { waiting: RequestWaitingItem[]; information: RequestInfoItem[] } {
+  return {
+    waiting: requests.flatMap((r) => waitingItem(r, opts) ?? []),
+    information: requests.flatMap((r) => infoItems(r, opts)),
+  };
+}
+
+/** Where a member of staff opens a conversation: the Messages page (R4). */
+export const staffRequestHref = (slug: string) => (requestId: string) => `/${slug}/messages/${requestId}`;
+
+/** Where a parent opens one: the family's Messages page (R5). */
+export const parentRequestHref = (requestId: string) => `/parent/messages/${requestId}`;
