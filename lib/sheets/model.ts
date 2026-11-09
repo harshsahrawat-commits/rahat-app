@@ -5,11 +5,13 @@
  * sheet is one `document_versions.body`, like a Rahat document's, and every
  * save is checked here first (checkSheet) before the database keeps it.
  *
- *   { type: "sheet", version: 1, tabs: [{ id, name, rows, cols, cells, widths, freeze }] }
+ *   { type: "sheet", version: 1, tabs: [{ id, name, rows, cols, cells: { B4: { v | f, s? } }, widths, freeze }] }
  *
  * A tab's cells are kept by address ("B4"), only the ones that hold
  * something. A cell holds a value (a number, words, TRUE or FALSE) or a
- * formula in Excel's spelling ("=SUM(C2:C41)"); a formula's result is worked
+ * formula in Excel's spelling ("=SUM(C2:C41)"), and may have a look (bold,
+ * alignment, a number format: ./format.ts), which an empty cell can have
+ * too, as in Excel; a formula's result is worked
  * out each time the sheet opens (./calc.ts), never saved, so it can never be
  * out of date. Limits: 10 tabs, 1,000 rows and 52 columns (A to AZ) a tab,
  * 5,000 characters a cell, 2,000 a formula; the database refuses a version
@@ -20,6 +22,7 @@
 
 import { z } from "zod";
 import { MAX_COLS, MAX_ROWS, parseCellName } from "./address";
+import { ALIGNMENTS, NUMBER_FORMATS } from "./format";
 import { MAX_FORMULA_CHARS } from "./formula";
 
 export const MAX_TABS = 10;
@@ -35,6 +38,16 @@ export const DEFAULT_WIDTH = 100;
 export const NEW_TAB_ROWS = 100;
 export const NEW_TAB_COLS = 26;
 
+/** A cell's look (./format.ts): kept only when it differs from the usual. */
+const styleSchema = z
+  .object({
+    b: z.literal(true).optional(),
+    al: z.enum(ALIGNMENTS).optional(),
+    nf: z.enum(NUMBER_FORMATS).optional(),
+  })
+  .strict()
+  .refine((s) => Object.keys(s).length > 0, "a style holds something");
+
 const cellSchema = z
   .object({
     /** What the person typed, unless it is a formula. */
@@ -46,9 +59,14 @@ const cellSchema = z
       .max(MAX_FORMULA_CHARS)
       .refine((f) => f.startsWith("="))
       .optional(),
+    /** How it looks. A cell can be formatted before anything is typed into it, as in Excel. */
+    s: styleSchema.optional(),
   })
   .strict()
-  .refine((c) => (c.v === undefined) !== (c.f === undefined), "a cell holds a value or a formula");
+  .refine(
+    (c) => (c.v === undefined) !== (c.f === undefined) || (c.v === undefined && c.f === undefined && c.s !== undefined),
+    "a cell holds a value or a formula, or only its look",
+  );
 
 export type Cell = z.infer<typeof cellSchema>;
 
@@ -65,7 +83,7 @@ const tabSchema = z
     cells: z.record(z.string(), cellSchema),
     /** Columns given their own width, by letter ("B": 180). */
     widths: z.record(z.string(), z.number().int().min(MIN_WIDTH).max(MAX_WIDTH)).optional(),
-    /** How many rows stay in view at the top while the rest scroll: 0 or 1 for now. */
+    /** How many rows stay in view at the top while the rest scroll: 0, or 1 to keep the heading row in view. */
     freeze: z.number().int().min(0).max(1).optional(),
   })
   .strict();
@@ -141,4 +159,9 @@ export function tabNameProblem(sheet: Sheet, name: string, exceptTabId?: string)
   if (TAB_NAME_REFUSED.test(n) || n.startsWith("'") || n.endsWith("'")) return "characters";
   if (sheet.tabs.some((t) => t.id !== exceptTabId && t.name.toLowerCase() === n.toLowerCase())) return "taken";
   return null;
+}
+
+/** Whether a cell holds a value or a formula, not only a look. */
+export function holdsContent(cell: Cell | undefined): boolean {
+  return cell !== undefined && (cell.v !== undefined || cell.f !== undefined);
 }

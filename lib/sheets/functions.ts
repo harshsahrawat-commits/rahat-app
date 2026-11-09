@@ -96,7 +96,7 @@ function largest(ns: number[]): number {
 }
 
 /** Excel's rounding: halves away from zero, to `digits` places (negative rounds to tens, hundreds). */
-function roundTo(n: number, digits: number, mode: "half" | "up" | "down"): number {
+export function roundTo(n: number, digits: number, mode: "half" | "up" | "down"): number {
   const d = Math.trunc(digits);
   const sign = n < 0 ? -1 : 1;
   const shifted = shiftPoint(Math.abs(n), d);
