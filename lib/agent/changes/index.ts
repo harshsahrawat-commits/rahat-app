@@ -28,6 +28,7 @@ import { reminderChange } from "./reminders";
 import { MEETING_CHANGES } from "./meetings";
 import { createFileChange, editTextChange } from "./documents";
 import { changeLayoutChange } from "./layouts";
+import { addChartChange, editCellsChange } from "./sheets";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -65,6 +66,8 @@ const CHANGES: readonly AnyChangeSpec[] = [
   ...MEETING_CHANGES,
   createFileChange,
   editTextChange,
+  editCellsChange,
+  addChartChange,
   changeLayoutChange,
 ];
 

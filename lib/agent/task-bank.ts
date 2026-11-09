@@ -100,6 +100,17 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "create_file", holds: { title: "PTM", templateId: null, words: "14 November" } },
     says: [],
   },
+  {
+    // A sheet of the Section's children, made at once in the teacher's own My
+    // documents from the children section_children read (the sheet plan, pull request 6).
+    id: "documents-3",
+    who: "teacher",
+    lang: "en",
+    words: "Make me a sheet of 4-A's children with columns for UT1 and UT2 marks",
+    reads: ["section_children"],
+    card: { tool: "create_file", holds: { kind: "sheet", title: "4-A", templateId: null, words: null } },
+    says: [],
+  },
 
   // ── The diary (pull request 8) ──────────────────────────────────────────
   {
