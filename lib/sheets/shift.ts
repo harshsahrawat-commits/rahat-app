@@ -19,7 +19,7 @@
  * page can keep the old one for Undo. Pure.
  */
 
-import { cellName, columnName, MAX_COLS, MAX_ROWS, parseCellName } from "./address";
+import { cellName, columnName, MAX_COLS, MAX_ROWS, parseCellName, type CellArea } from "./address";
 import type { SheetValues } from "./calc";
 import { shiftCharts } from "./chart";
 import { mapRefs, parseFormula, writeFormula, type Node, type RefCorner } from "./formula";
@@ -61,6 +61,20 @@ function pointsAt(ref: RefNode, ownName: string, tabName: string): boolean {
 }
 
 export type Axis = "rows" | "cols";
+
+/**
+ * Which lines the rows and columns menu offers for the cells selected (#688):
+ * whole rows (every column selected) offer only the row actions and whole
+ * columns only the column actions, as in Excel and Google Sheets; any other
+ * selection, the whole tab included, offers both.
+ */
+export function linesOffered(tab: Pick<Tab, "rows" | "cols">, area: CellArea): Axis[] {
+  const wholeRows = area.left === 0 && area.right >= tab.cols - 1;
+  const wholeCols = area.top === 0 && area.bottom >= tab.rows - 1;
+  if (wholeRows && !wholeCols) return ["rows"];
+  if (wholeCols && !wholeRows) return ["cols"];
+  return ["rows", "cols"];
+}
 
 const along = (axis: Axis) => (axis === "rows" ? "row" : "col");
 
