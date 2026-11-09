@@ -19,10 +19,18 @@ type Db = SupabaseClient<Database>;
 
 export type Access = "own" | ShareAccess;
 
+/** What a Workspace file is: a Rahat document, a Rahat sheet (migration 20261110090000), or an uploaded file. */
+export type WorkspaceKind = "document" | "sheet" | "upload";
+
+/** A kind as the table keeps it; one this app does not know yet opens as a document, as before the sheet. */
+export function workspaceKind(raw: string): WorkspaceKind {
+  return raw === "upload" || raw === "sheet" ? raw : "document";
+}
+
 export type WorkspaceItem = {
   id: string;
   title: string;
-  kind: "document" | "upload";
+  kind: WorkspaceKind;
   /** An upload's kind of file (its content type), or null for a Rahat document. */
   fileType: string | null;
   isTemplate: boolean;
@@ -128,7 +136,7 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
     const item: WorkspaceItem = {
       id: r.id,
       title: r.title,
-      kind: r.kind === "upload" ? "upload" : "document",
+      kind: workspaceKind(r.kind),
       fileType: r.kind === "upload" && r.file_id ? (fileTypes.get(r.file_id) ?? null) : null,
       isTemplate: r.is_template,
       ownerId: r.owner_id,
@@ -176,7 +184,7 @@ export type DocumentView = {
   id: string;
   schoolId: string;
   title: string;
-  kind: "document" | "upload";
+  kind: WorkspaceKind;
   isTemplate: boolean;
   ownerId: string;
   ownerName: string;
@@ -248,7 +256,7 @@ export async function readDocument(
     id: doc.id,
     schoolId: doc.school_id,
     title: doc.title,
-    kind: doc.kind === "upload" ? "upload" : "document",
+    kind: workspaceKind(doc.kind),
     isTemplate: doc.is_template,
     ownerId: doc.owner_id,
     ownerName: who(doc.owner_id),

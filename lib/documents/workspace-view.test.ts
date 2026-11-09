@@ -85,6 +85,11 @@ describe("a row of the list", () => {
     expect(rowFor(item(), "mine", NOW).fileKind).toBeNull();
   });
 
+  it("names a Rahat sheet as a sheet, so it is told apart from a document of the same name", () => {
+    expect(rowFor(item({ kind: "sheet" }), "mine", NOW)).toMatchObject({ isSheet: true, isUpload: false, fileKind: "Sheet" });
+    expect(rowFor(item(), "mine", NOW)).toMatchObject({ isSheet: false, fileKind: null });
+  });
+
   it("in Shared with me: whose it is and what the person may do, with no Share or Delete", () => {
     const row = rowFor(item({ ownerName: "Ritu Sharma", access: "view" }), "shared", NOW);
     expect(row).toMatchObject({ people: "Ritu Sharma; you can view", canShare: false, canDelete: false, canRestore: false });

@@ -5,7 +5,8 @@
  * core brief, pull request 2): a member of staff makes a Rahat document
  * (blank, from a template, or from one of the school's documents in use,
  * filled in for a child they choose: the owner's answer 2a of 3 November
- * 2026), saves it under the lock with the version check, shares it by name, comments,
+ * 2026) or a Rahat sheet (the sheet plan, pull request 2), saves it under
+ * the lock with the version check, shares it by name, comments,
  * deletes and restores it, uploads files into their Workspace and opens them;
  * the admin hands a leaver's documents to a successor. The Workspace and the
  * document page call them (app/[school]/workspace, pull request 4); the
@@ -52,6 +53,7 @@ import {
   type DocumentsResult,
 } from "@/lib/documents/operations";
 import {
+  BODY_MAX_BYTES,
   COMMENT_MAX,
   FILE_LINK_SECONDS,
   TITLE_MAX,
@@ -83,6 +85,7 @@ import { fillLayout } from "@/lib/documents/fill";
 import { readDocumentLayout } from "@/lib/documents/layouts";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
+import { checkSheet, emptySheet } from "@/lib/sheets/model";
 
 const words = DOCUMENTS_WORDS;
 
@@ -118,13 +121,30 @@ function answer<T>(result: DocumentsResult<T>): { ok: true; value: T } | Failure
 /**
  * A body the person sent, as the editor's own schema writes it, or why not:
  * only Rahat's blocks, marks and attributes are ever saved
- * (lib/documents/editor/schema.ts).
+ * (lib/documents/editor/schema.ts). A sheet's cells are checked as the
+ * sheet's own shape (lib/sheets/model.ts); the database keeps each kind's
+ * body with its own kind (migration 20261110090000).
  */
-function bodyToSave(body: unknown): { ok: true; body: Json } | Failure {
+function bodyToSave(body: unknown): { ok: true; body: Json; kind: "document" | "sheet" } | Failure {
+  if (isSheetJson(body)) {
+    const sheet = checkSheet(body);
+    if (!sheet.ok || !fitsBody(sheet.sheet)) return { ok: false, error: words.sheetBody };
+    return { ok: true, body: sheet.sheet as Json, kind: "sheet" };
+  }
   if (!isDocumentBody(body)) return { ok: false, error: words.body };
   const checked = checkDocumentBody(body);
   if (!checked.ok) return { ok: false, error: checked.problem === "picture" ? words.picture : words.body };
-  return { ok: true, body: checked.body as Json };
+  return { ok: true, body: checked.body as Json, kind: "document" };
+}
+
+/** Whether a body says it is a sheet's, as the database tells them apart (documents_is_sheet_body()). */
+function isSheetJson(body: unknown): boolean {
+  return typeof body === "object" && body !== null && !Array.isArray(body) && (body as { type?: unknown }).type === "sheet";
+}
+
+/** Whether a body is no larger than a version holds. */
+function fitsBody(body: unknown): boolean {
+  return new TextEncoder().encode(JSON.stringify(body)).length <= BODY_MAX_BYTES;
 }
 
 /** The Workspace's pages show these lists; refreshed after a change to them. */
@@ -157,6 +177,19 @@ export async function createWorkspaceDocument(
   const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title, isTemplate: input?.isTemplate === true }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { template: input?.isTemplate === true });
+  refreshWorkspace();
+  return made;
+}
+
+/** A new Rahat sheet, one empty tab called Sheet 1, in the person's own Workspace (the sheet plan, pull request 2). */
+export async function createWorkspaceSheet(slug: string, input: { title: string }): Promise<{ ok: true; value: string } | Failure> {
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, kind: "sheet", title, body: emptySheet() as Json }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { sheet: true });
   refreshWorkspace();
   return made;
 }
@@ -238,6 +271,7 @@ export async function makeWorkspaceDocument(
   if (input?.body !== null && input?.body !== undefined) {
     const checked = bodyToSave(input.body);
     if (!checked.ok) return checked;
+    if (checked.kind !== "document") return { ok: false, error: words.body };
     added = topBlocks(checked.body);
   }
   const g = await gate(slug);
@@ -450,7 +484,7 @@ export async function saveWorkspaceDocumentAsCopy(
   if (doc.error) return failed("try_again");
   const title = doc.data?.title ?? cleanText(input.title, TITLE_MAX);
   if (!title) return { ok: false, error: words.gone };
-  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title, body: body.body }));
+  const made = answer(await saveAsCopy(g.actor.supabase, { schoolId: g.actor.schoolId, title, body: body.body, kind: body.kind }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { copy_of: input.documentId });
   refreshWorkspace();

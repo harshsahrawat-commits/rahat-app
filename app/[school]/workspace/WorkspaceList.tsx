@@ -13,7 +13,8 @@
  * them (the owner's answer 3a, 2 November 2026; pull request 7). It offers
  * the school's documents in use too, to everyone on staff (the owner's
  * answer 2a, 3 November 2026): one naming no child is made at once; one
- * about a child asks which child first (FormatStart.tsx).
+ * about a child asks which child first (FormatStart.tsx). New sheet makes
+ * an empty Rahat sheet at once and opens it (the sheet plan, pull request 2).
  */
 
 import Link from "next/link";
@@ -24,6 +25,7 @@ import {
   createWorkspaceDocument,
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
+  createWorkspaceSheet,
   deleteWorkspaceDocument,
   restoreWorkspaceDocument,
 } from "@/app/actions/documents";
@@ -113,6 +115,19 @@ export default function WorkspaceList({
     setError(made.error);
   }
 
+  /** A new, empty sheet, opened at once. */
+  async function makeSheet() {
+    setMaking("sheet");
+    setError(null);
+    const made = await createWorkspaceSheet(school, { title: w.untitledSheet });
+    if (made.ok) {
+      router.push(`/${school}/workspace/${made.value}`);
+      return;
+    }
+    setMaking(false);
+    setError(made.error);
+  }
+
   async function act(id: string, action: typeof deleteWorkspaceDocument) {
     setBusy(id);
     setError(null);
@@ -186,6 +201,10 @@ export default function WorkspaceList({
           <Button type="button" variant="secondary" busy={uploads.state.busy} className="gap-2" title={FILE_WORDS.uploadHint} onClick={() => picker.current?.click()}>
             <Upload aria-hidden="true" className="size-5" />
             {FILE_WORDS.upload}
+          </Button>
+          <Button type="button" variant="secondary" busy={making === "sheet"} className="gap-2" onClick={() => void makeSheet()}>
+            <FileSpreadsheet aria-hidden="true" className="size-5" />
+            {w.newSheet}
           </Button>
           <Button
             type="button"
@@ -322,6 +341,8 @@ export default function WorkspaceList({
                     <div className="flex items-start gap-3">
                       {r.isUpload ? (
                         <UploadIcon kind={r.fileKind} />
+                      ) : r.isSheet ? (
+                        <FileSpreadsheet aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
                       ) : (
                         <FileText aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
                       )}
@@ -336,7 +357,7 @@ export default function WorkspaceList({
                             {r.title}
                           </Link>
                         )}
-                        {r.isUpload || r.isTemplate || r.editing ? (
+                        {r.fileKind || r.isTemplate || r.editing ? (
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[15px] leading-[1.5] text-muted">
                             {r.fileKind ? <span>{r.fileKind}</span> : null}
                             {r.isTemplate ? <span>{w.template}</span> : null}

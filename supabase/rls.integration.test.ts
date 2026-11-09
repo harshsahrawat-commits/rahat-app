@@ -19312,6 +19312,88 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("a Workspace file may be a sheet (20261110090000)", () => {
+    const SHEET = { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Sheet 1", rows: 100, cols: 26, cells: { A1: { v: "Name" } } }] };
+    const DOC = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Annual day on 14 November." }] }] };
+    const CREATE = "select create_document($1, $2, $3, $4::jsonb) as id";
+    const SAVE = "select save_document($1, $2, $3::jsonb, $4) as n";
+    const json = (body: unknown) => (body === null ? null : JSON.stringify(body));
+    /** Inside inTx, signed in: a new file of the kind asked in the person's own Workspace. */
+    const make = async (kind: string, body: unknown) =>
+      one(await client.query<{ id: string }>(CREATE, [S1, kind, kind === "sheet" ? "Unit test 2 marks" : "Annual day circular", json(body)])).id;
+
+    it("a sheet starts from a sheet's JSON, and a document never takes one", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const sheet = await make("sheet", SHEET);
+        const first = one(
+          await client.query<{ kind: string; version_no: number; body: unknown }>(
+            `select d.kind, d.version_no, v.body from workspace_documents d
+               join document_versions v on v.document_id = d.id and v.version_no = d.version_no
+              where d.id = $1`,
+            [sheet],
+          ),
+        );
+        expect(first).toEqual({ kind: "sheet", version_no: 1, body: SHEET });
+        expect(await hintFrom(CREATE, [S1, "sheet", "Marks", null])).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "sheet", "Marks", json(DOC)])).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "sheet", "Marks", json([1, 2])])).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "document", "Circular", json(SHEET)])).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "slides", "Deck", json(SHEET)])).toBe("documents_kind");
+        // A document still starts empty when no body is sent, as before.
+        const doc = await make("document", null);
+        expect(one(await client.query<{ kind: string; version_no: number }>("select kind, version_no from workspace_documents where id = $1", [doc]))).toEqual({
+          kind: "document",
+          version_no: 1,
+        });
+        // Only the school's staff make one, as with a document.
+        for (const uid of [GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(CREATE, [S1, "sheet", "Marks", json(SHEET)]), uid).toBe("documents_not_staff");
+        }
+      });
+    });
+
+    it("a sheet is locked and saved as a document is, and each kind keeps its own JSON", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const sheet = await make("sheet", SHEET);
+        const doc = await make("document", DOC);
+        const save = (file: string, seen: number, body: unknown) => hintFrom(SAVE, [file, seen, json(body), null]);
+        expect(await save(sheet, 1, SHEET)).toBe("documents_not_locked");
+        expect(await hintFrom("select lock_document($1)", [sheet])).toBe("no error");
+        const marks = { ...SHEET, tabs: [{ ...SHEET.tabs[0], cells: { A1: { v: "Name" }, B2: { v: 82 }, B3: { f: "=SUM(B2)" } } }] };
+        expect(one(await client.query<{ n: number }>(SAVE, [sheet, 1, json(marks), null])).n).toBe(2);
+        expect(await save(sheet, 2, DOC)).toBe("documents_body");
+        expect(await save(sheet, 2, [1, 2])).toBe("documents_body");
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+        expect(await save(doc, 1, SHEET)).toBe("documents_body");
+        expect(one(await client.query<{ n: number }>(SAVE, [doc, 1, json(DOC), null])).n).toBe(2);
+        // Someone it is shared with to edit takes the lock in turn; a viewer never does.
+        await client.query("select share_document($1, $2, 'edit')", [sheet, TSEC]);
+        await client.query("select share_document($1, $2, 'view')", [sheet, CNS]);
+        await as(TSEC);
+        expect(await hintFrom("select lock_document($1)", [sheet])).toBe("documents_locked");
+        await as(CNS);
+        expect(await hintFrom("select lock_document($1)", [sheet])).toBe("documents_no_access");
+        expect((await client.query("select id from document_versions where document_id = $1", [sheet])).rowCount).toBe(2);
+        // A sheet is never sent to be issued.
+        await as(TPRI);
+        expect(await hintFrom("select send_document_to_be_issued($1, 'letter', null, 'Marks', null)", [sheet])).toBe("documents_kind");
+      });
+    });
+
+    it("tells a sheet's JSON from any other, for the documents functions alone", async () => {
+      const is = async (body: unknown) => one(await client.query<{ b: boolean }>("select documents_is_sheet_body($1::jsonb) as b", [json(body)])).b;
+      expect(await is(SHEET)).toBe(true);
+      expect(await is({ type: "sheet" })).toBe(true);
+      for (const other of [DOC, null, [1, 2], "sheet", { type: "Sheet" }, { kind: "sheet" }]) expect(await is(other), JSON.stringify(other)).toBe(false);
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'documents_is_sheet_body(jsonb)', 'execute') as ok", [role])).ok;
+      for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role), role).toBe(false);
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

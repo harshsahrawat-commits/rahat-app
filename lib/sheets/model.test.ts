@@ -69,7 +69,12 @@ describe("what a person types into a cell", () => {
     expect(cellFromInput("12,34,567")).toEqual({ v: 1234567 });
     expect(cellFromInput("1,2")).toEqual({ v: "1,2" });
     expect(cellFromInput("true")).toEqual({ v: true });
-    expect(cellFromInput("=sum(B2:B5)")).toEqual({ f: "=sum(B2:B5)" });
+    expect(cellFromInput("=sum(B2:B5)")).toEqual({ f: "=SUM(B2:B5)" });
+    expect(cellFromInput("= sum( c2 : c41 ) / 4")).toEqual({ f: "=SUM(C2:C41)/4" });
+    // A formula Rahat cannot read, or with a word it doesn't know, stays exactly as typed.
+    expect(cellFromInput("=SUM(")).toEqual({ f: "=SUM(" });
+    expect(cellFromInput("=Total+b1")).toEqual({ f: "=Total+b1" });
+    expect(cellFromInput("=#REF!+a1")).toEqual({ f: "=#REF!+A1" });
     expect(cellFromInput("=")).toEqual({ v: "=" });
     expect(cellFromInput("'007")).toEqual({ v: "007" });
     expect(cellFromInput("'")).toBeNull();
