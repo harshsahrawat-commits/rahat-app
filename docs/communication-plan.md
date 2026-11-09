@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-09 at ece2ef8
+verified: 2026-11-10 at c80bec7
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -437,6 +437,18 @@ full. Where the build settled something section 2 left open:
   closes a cover request once that day's register is taken, expires the quiet
   ones, moves a request whose Class teacher or subject teacher changed or
   left, and frees an office request a leaver had taken.
+
+**The operations, as built (R3's first half).** Staff act through server
+actions (`app/actions/requests.ts`): send, write again, "I'll do it",
+decline with a reason, Done, take back, and the office's claim. Parents act
+through `app/api/parent/requests`: the family's list, the address book for a
+child, one conversation, and the same steps, so the Android and iOS apps can
+share them. Both check the words first (`lib/requests/compose.ts`) and read
+through the person's own sign-in (`lib/requests/read.ts`). A member of staff
+who sends inside the school's quiet hours is told when the other person is
+likely to see it, and the request still goes (`lib/requests/quiet.ts`); a
+parent cannot read the school's settings, so the parent's line waits for R5's
+screen.
 
 ## 5. What the research found
 

@@ -1,0 +1,262 @@
+/**
+ * Reading requests between people for the person signed in (capability 3;
+ * migration 20261110150000): their conversations, one conversation's
+ * messages, and the address book for a new one. Every read goes through the
+ * caller's own client, so row-level security answers: a request is read by
+ * its two sides only (requests_i_see()), the office's by whoever admits
+ * children today, a family's by any confirmed parent of the child.
+ *
+ * WHICH SIDE the person is on is worked out here from the rows they can
+ * read, as request_side_of_me() does in the database: the asker when they
+ * asked (as a member of staff, by their staff id; as a family, by one of
+ * their children), otherwise the recipient, the only other side row-level
+ * security lets them see.
+ *
+ * A failed read throws (readData): a list that silently came back empty
+ * would tell a person nobody wrote to them. The parent routes turn the throw
+ * into a 502.
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { readData } from "@/lib/supabase/read-guard";
+import type { DeclineReason, RequestKind, RequestToKind } from "./compose";
+
+type Db = SupabaseClient<Database>;
+
+export type RequestSide = "asker" | "recipient";
+export type RequestState = "open" | "done" | "declined" | "expired" | "withdrawn";
+
+/** Who the person is, for telling their side: their staff id at the school, or their children. */
+export type Me = { staffId: string | null; childIds: ReadonlySet<string> };
+
+/** Who a request reaches now. */
+export type RequestRecipient = {
+  kind: RequestToKind;
+  staffId: string | null;
+  studentId: string | null;
+  name: string;
+  /** "Class teacher of 3-A", "English teacher"; null for the office and a family. */
+  label: string | null;
+  /** The clerk who took an office request, by staff id. */
+  claimedBy: string | null;
+  /** "I'll do it" pressed, on something to do. */
+  accepted: boolean;
+  firstReplyAt: string | null;
+};
+
+/** One conversation, as a list shows it. */
+export type RequestSummary = {
+  id: string;
+  schoolId: string;
+  kind: RequestKind;
+  title: string;
+  state: RequestState;
+  side: RequestSide;
+  askerKind: "staff" | "family";
+  askerName: string;
+  askerStaffId: string | null;
+  askerStudentId: string | null;
+  recipient: RequestRecipient | null;
+  aboutStudentId: string | null;
+  aboutSectionId: string | null;
+  aboutOn: string | null;
+  neededBy: string | null;
+  sentAt: string;
+  sentOn: string;
+  lastMessageAt: string;
+  lastMessageSide: "asker" | "recipient";
+  expiresOn: string;
+  closedAt: string | null;
+  closedSide: "asker" | "recipient" | "rahat" | null;
+  declineReason: DeclineReason | null;
+  declineWords: string | null;
+};
+
+/** One message in a conversation, Rahat's own lines included. */
+export type RequestMessage = {
+  id: string;
+  side: "asker" | "recipient" | "rahat";
+  authorName: string | null;
+  /** The person's own message, by their sign-in, so a screen can say "You". */
+  authorUserId: string | null;
+  body: string;
+  choice: string | null;
+  drafted: boolean;
+  /** Rahat's line: "moved", "expired" or "closed_by_record". */
+  line: string | null;
+  sentAt: string;
+};
+
+export type Conversation = { request: RequestSummary; messages: RequestMessage[] };
+
+/** One person the address book offers, in its order. */
+export type RequestPerson = {
+  kind: RequestToKind;
+  staffId: string | null;
+  studentId: string | null;
+  name: string;
+  label: string | null;
+  via: string;
+  sortOrder: number;
+};
+
+const REQUEST_COLUMNS =
+  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
+const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, claimed_by, accepted_at, first_reply_at";
+
+type RequestRow = Pick<
+  Database["public"]["Tables"]["requests"]["Row"],
+  | "id"
+  | "school_id"
+  | "kind"
+  | "title"
+  | "state"
+  | "asker_kind"
+  | "asker_name"
+  | "asker_staff_id"
+  | "asker_student_id"
+  | "about_student_id"
+  | "about_section_id"
+  | "about_on"
+  | "needed_by"
+  | "sent_at"
+  | "sent_on"
+  | "last_message_at"
+  | "last_message_side"
+  | "expires_on"
+  | "closed_at"
+  | "closed_side"
+  | "decline_reason"
+  | "decline_words"
+>;
+type RecipientRow = Pick<
+  Database["public"]["Tables"]["request_recipients"]["Row"],
+  "request_id" | "kind" | "staff_id" | "student_id" | "name" | "label" | "claimed_by" | "accepted_at" | "first_reply_at"
+>;
+
+/** The person's side of a request they can read: the asker when they asked, else the recipient. */
+export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "asker_student_id">, me: Me): RequestSide {
+  if (row.asker_kind === "staff" && row.asker_staff_id !== null && row.asker_staff_id === me.staffId) return "asker";
+  if (row.asker_kind === "family" && row.asker_student_id !== null && me.childIds.has(row.asker_student_id)) return "asker";
+  return "recipient";
+}
+
+function toRecipient(row: RecipientRow): RequestRecipient {
+  return {
+    kind: row.kind as RequestToKind,
+    staffId: row.staff_id,
+    studentId: row.student_id,
+    name: row.name,
+    label: row.label,
+    claimedBy: row.claimed_by,
+    accepted: row.accepted_at !== null,
+    firstReplyAt: row.first_reply_at,
+  };
+}
+
+export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me): RequestSummary {
+  return {
+    id: row.id,
+    schoolId: row.school_id,
+    kind: row.kind as RequestKind,
+    title: row.title,
+    state: row.state as RequestState,
+    side: sideOf(row, me),
+    askerKind: row.asker_kind as "staff" | "family",
+    askerName: row.asker_name,
+    askerStaffId: row.asker_staff_id,
+    askerStudentId: row.asker_student_id,
+    recipient: recipient ? toRecipient(recipient) : null,
+    aboutStudentId: row.about_student_id,
+    aboutSectionId: row.about_section_id,
+    aboutOn: row.about_on,
+    neededBy: row.needed_by,
+    sentAt: row.sent_at,
+    sentOn: row.sent_on,
+    lastMessageAt: row.last_message_at,
+    lastMessageSide: row.last_message_side as "asker" | "recipient",
+    expiresOn: row.expires_on,
+    closedAt: row.closed_at,
+    closedSide: row.closed_side as RequestSummary["closedSide"],
+    declineReason: row.decline_reason as DeclineReason | null,
+    declineWords: row.decline_words,
+  };
+}
+
+/** How many conversations a list reads at most: the newest first. */
+export const REQUEST_LIST_LIMIT = 200;
+
+/**
+ * The person's conversations at the given schools, open ones first, then
+ * the newest; `openOnly` for the lists that need only those still open.
+ */
+export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean } = {}): Promise<RequestSummary[]> {
+  if (schoolIds.length === 0) return [];
+  let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]);
+  if (opts.openOnly) query = query.eq("state", "open");
+  const rows = readData(await query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT)) ?? [];
+  if (rows.length === 0) return [];
+  const recipients =
+    readData(
+      await db
+        .from("request_recipients")
+        .select(RECIPIENT_COLUMNS)
+        .in(
+          "request_id",
+          rows.map((r) => r.id),
+        )
+        .eq("current", true),
+    ) ?? [];
+  const current = new Map(recipients.map((r) => [r.request_id, r]));
+  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me));
+  return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
+}
+
+/** One conversation and its messages in order, or null when the person may not read it. */
+export async function readConversation(db: Db, requestId: string, me: Me): Promise<Conversation | null> {
+  const row = readData(await db.from("requests").select(REQUEST_COLUMNS).eq("id", requestId).maybeSingle());
+  if (!row) return null;
+  const [recipient, messages] = await Promise.all([
+    db.from("request_recipients").select(RECIPIENT_COLUMNS).eq("request_id", requestId).eq("current", true).maybeSingle(),
+    db
+      .from("request_messages")
+      .select("id, side, author_name, author_user_id, body, choice, drafted, line, sent_at")
+      .eq("request_id", requestId)
+      .order("sent_at", { ascending: true })
+      .order("id", { ascending: true }),
+  ]);
+  return {
+    request: toSummary(row, readData(recipient), me),
+    messages: (readData(messages) ?? []).map((m) => ({
+      id: m.id,
+      side: m.side as RequestMessage["side"],
+      authorName: m.author_name,
+      authorUserId: m.author_user_id,
+      body: m.body,
+      choice: m.choice,
+      drafted: m.drafted,
+      line: m.line,
+      sentAt: m.sent_at,
+    })),
+  };
+}
+
+/**
+ * Who the person may write to at a school, in the picker's order: as a
+ * parent, about one of their children; as staff, about a child or about
+ * nobody (request_people(), which answers nothing for anyone else).
+ */
+export async function readRequestPeople(db: Db, schoolId: string, side: "staff" | "parent", studentId: string | null): Promise<RequestPerson[]> {
+  const rows =
+    readData(await db.rpc("request_people", { s: schoolId, p_side: side, ...(studentId ? { p_student: studentId } : {}) })) ?? [];
+  return rows.map((r) => ({
+    kind: r.kind as RequestToKind,
+    staffId: r.staff_id,
+    studentId: r.student_id,
+    name: r.name,
+    label: r.label,
+    via: r.via,
+    sortOrder: r.sort_order,
+  }));
+}

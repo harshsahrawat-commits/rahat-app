@@ -1,0 +1,140 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * A member of staff's requests by hand, with the staff check and the
+ * database mocked: what is checked first, what the database is asked, the
+ * quiet-hours line, and the refusals in words. Who may write to whom, who
+ * reads a conversation and who may close it are proven in the
+ * tenant-isolation suite.
+ */
+
+const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+  mockStaffForAction: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+}));
+vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+
+import { acceptRequest, claimRequest, declineRequest, markRequestDone, replyToRequest, sendRequest, withdrawRequest } from "./requests";
+
+const SCHOOL = "00000000-0000-4000-8000-000000000001";
+const KEY = "00000000-0000-4000-8000-0000000000aa";
+const TO = "00000000-0000-4000-8000-0000000000b1";
+const REQUEST = "00000000-0000-4000-8000-0000000000cc";
+const input = { kind: "question", toKind: "staff", toStaffId: TO, title: "Hindi test", body: "Which chapters are in next week's test?" };
+const SENT = { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] };
+
+function asStaff(responses: MockResponses = {}) {
+  const supabase = createMockSupabase({ user: { id: "u" }, responses });
+  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "st", role: "teacher", codes: [] } });
+  return supabase;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useRealTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("sending a request", () => {
+  it("asks send_request() for the school in the address, as staff, with the form's key, and redraws the pages", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-09T10:00:00+05:30"), toFake: ["Date"] });
+    const supabase = asStaff({ "rpc.send_request": SENT, "school_settings.select": { data: [] } });
+    expect(await sendRequest("sunrise", KEY, input)).toEqual({ ok: true, id: REQUEST, recipientName: "Ritu Sharma", recipientLabel: "Class teacher of 3-A", warning: null });
+    expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
+    expect(supabase.callsFor("rpc.send_request")[0]?.args[0]).toEqual({
+      p_school_id: SCHOOL,
+      p_request_key: KEY,
+      p_side: "staff",
+      p_to_kind: "staff",
+      p_to_staff_id: TO,
+      p_kind: "question",
+      p_title: "Hindi test",
+      p_body: "Which chapters are in next week's test?",
+      p_drafted: false,
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("sends inside the school's quiet hours, and says when the other person will most likely see it", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-09T22:00:00+05:30"), toFake: ["Date"] });
+    asStaff({ "rpc.send_request": SENT, "school_settings.select": { data: [{ key: "quiet_hours", value: { from: "20:00", to: "07:00" } }] } });
+    const sent = await sendRequest("sunrise", KEY, input);
+    expect(sent).toMatchObject({ ok: true, warning: "It's after 8 pm, so Ritu Sharma will most likely see this after 7 am tomorrow. It's sent." });
+  });
+
+  it("still answers sent when the quiet hours can't be read", async () => {
+    asStaff({ "rpc.send_request": SENT, "school_settings.select": { data: null, error: { message: "down" } } });
+    expect(await sendRequest("sunrise", KEY, input)).toMatchObject({ ok: true, warning: null });
+  });
+
+  it("checks the words before asking anyone", async () => {
+    expect(await sendRequest("sunrise", KEY, { ...input, title: "" })).toMatchObject({ ok: false, field: "title" });
+    expect(await sendRequest("sunrise", "not-a-key", input)).toEqual({ ok: false, error: "Couldn't do that right now. Try again in a moment." });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("says the database's refusals in words, beside their field", async () => {
+    asStaff({ "rpc.send_request": { data: null, error: { code: "23514", hint: "request_nobody" } } });
+    expect(await sendRequest("sunrise", KEY, input)).toEqual({ ok: false, error: "Nobody is there to answer it today. Try the office.", field: "to" });
+    asStaff({ "rpc.send_request": { data: null, error: { code: "XX000", message: "boom" } } });
+    expect(await sendRequest("sunrise", KEY, input)).toEqual({ ok: false, error: "Couldn't do that right now. Try again in a moment." });
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("refuses someone who is not the school's staff", async () => {
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "not_staff" });
+    expect(await sendRequest("sunrise", KEY, input)).toEqual({ ok: false, error: "Only the school's staff can do that here." });
+  });
+});
+
+describe("after sending", () => {
+  it("writes again with the screen's key, and a button's code when one was pressed", async () => {
+    const supabase = asStaff({ "rpc.reply_to_request": { data: "m1" } });
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "  Chapters 3 to 5.  ")).toEqual({ ok: true });
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Yes", "yes", true)).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.reply_to_request").map((c) => c.args[0])).toEqual([
+      { p_request_id: REQUEST, p_message_key: KEY, p_body: "Chapters 3 to 5.", p_drafted: false },
+      { p_request_id: REQUEST, p_message_key: KEY, p_body: "Yes", p_choice: "yes", p_drafted: true },
+    ]);
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Yes", "Yes!")).toMatchObject({ ok: false });
+    expect(await replyToRequest("sunrise", REQUEST, KEY, " ")).toEqual({ ok: false, error: "Write your message first." });
+  });
+
+  it("says a closed conversation in words", async () => {
+    asStaff({ "rpc.reply_to_request": { data: null, error: { code: "23514", hint: "request_closed" } } });
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Thanks")).toEqual({ ok: false, error: "This conversation has closed." });
+  });
+
+  it("takes on, closes and takes back with the request's id alone", async () => {
+    const supabase = asStaff();
+    expect(await acceptRequest("sunrise", REQUEST)).toEqual({ ok: true });
+    expect(await markRequestDone("sunrise", REQUEST)).toEqual({ ok: true });
+    expect(await withdrawRequest("sunrise", REQUEST)).toEqual({ ok: true });
+    for (const fn of ["accept_request", "mark_request_done", "withdraw_request"]) {
+      expect(supabase.callsFor(`rpc.${fn}`)[0]?.args[0]).toEqual({ p_request_id: REQUEST });
+    }
+    expect(await acceptRequest("sunrise", "nope")).toMatchObject({ ok: false });
+  });
+
+  it("declines with a reason, and words only when given", async () => {
+    const supabase = asStaff();
+    expect(await declineRequest("sunrise", REQUEST, "ask_office")).toEqual({ ok: true });
+    expect(await declineRequest("sunrise", REQUEST, "other", "I'm on leave this week")).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.decline_request").map((c) => c.args[0])).toEqual([
+      { p_request_id: REQUEST, p_reason: "ask_office" },
+      { p_request_id: REQUEST, p_reason: "other", p_words: "I'm on leave this week" },
+    ]);
+    expect(await declineRequest("sunrise", REQUEST, "other", "")).toEqual({ ok: false, error: "Say why, in up to 500 characters." });
+  });
+
+  it("tells a clerk who has an office request, and whether it is them", async () => {
+    asStaff({ "rpc.claim_request": { data: [{ claimed_by_name: "Sunita Rao", mine: false }] } });
+    expect(await claimRequest("sunrise", REQUEST)).toEqual({ ok: true, claimedBy: "Sunita Rao", mine: false });
+    asStaff({ "rpc.claim_request": { data: [] } });
+    expect(await claimRequest("sunrise", REQUEST)).toEqual({ ok: true, claimedBy: null, mine: false });
+    asStaff({ "rpc.claim_request": { data: null, error: { code: "23514", hint: "request_not_office" } } });
+    expect(await claimRequest("sunrise", REQUEST)).toEqual({ ok: false, error: "That conversation isn't the office's." });
+  });
+});

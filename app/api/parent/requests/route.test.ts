@@ -1,0 +1,149 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+const { mockResolveApiSession } = vi.hoisted(() => ({ mockResolveApiSession: vi.fn() }));
+vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
+
+import { GET, POST } from "./route";
+
+/**
+ * The family's conversations and a parent writing to the school, with the
+ * session and the database mocked: whose children, what is checked first,
+ * what send_request() is asked, and the refusals in words. Who may write to
+ * whom and who reads what are proven in the tenant-isolation suite.
+ */
+
+const SCHOOL = "00000000-0000-4000-8000-000000000001";
+const CHILD = "11111111-2222-4333-8444-555555555555";
+const TEACHER = "00000000-0000-4000-8000-0000000000b1";
+const KEY = "00000000-0000-4000-8000-0000000000aa";
+const REQUEST = "00000000-0000-4000-8000-0000000000cc";
+
+const FAMILY: MockResponses = {
+  "rpc.parent_children_display": { data: [{ student_id: CHILD }] },
+  "students.select": { data: [{ id: CHILD, school_id: SCHOOL }] },
+};
+
+function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
+  const supabase = createMockSupabase({ user: { id: userId }, responses });
+  mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
+  return supabase;
+}
+
+const post = (body: unknown) =>
+  new Request("http://localhost/api/parent/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const get = () => new Request("http://localhost/api/parent/requests");
+const message = { requestKey: KEY, childId: CHILD, toKind: "staff", toStaffId: TEACHER, title: "Homework", body: "Aarav missed the maths homework. What was it?" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("GET /api/parent/requests", () => {
+  it("401s when signed out", async () => {
+    mockResolveApiSession.mockResolvedValue(null);
+    expect((await GET(get())).status).toBe(401);
+  });
+
+  it("reads the family's conversations at their children's schools, the family's side on each", async () => {
+    const supabase = signedIn({
+      ...FAMILY,
+      "requests.select": {
+        data: [
+          {
+            id: REQUEST,
+            school_id: SCHOOL,
+            kind: "question",
+            title: "Homework",
+            state: "open",
+            asker_kind: "family",
+            asker_name: "Priya Mehta",
+            asker_staff_id: null,
+            asker_student_id: CHILD,
+            about_student_id: CHILD,
+            about_section_id: null,
+            about_on: null,
+            needed_by: null,
+            sent_at: "2026-11-09T04:00:00Z",
+            sent_on: "2026-11-09",
+            last_message_at: "2026-11-09T04:00:00Z",
+            last_message_side: "asker",
+            expires_on: "2026-11-16",
+            closed_at: null,
+            closed_side: null,
+            decline_reason: null,
+            decline_words: null,
+          },
+        ],
+      },
+      "request_recipients.select": { data: [{ request_id: REQUEST, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null }] },
+    });
+    const res = await GET(get());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    const body = await res.json();
+    expect(body.requests.map((r: { id: string; side: string; recipient: { name: string } }) => [r.id, r.side, r.recipient.name])).toEqual([[REQUEST, "asker", "Ritu Sharma"]]);
+    expect(supabase.callsFor("requests")).toContainEqual(expect.objectContaining({ method: "in", args: ["school_id", [SCHOOL]] }));
+  });
+
+  it("answers an empty list for a parent with no children on Rahat, without reading requests", async () => {
+    const supabase = signedIn({ "rpc.parent_children_display": { data: [] } });
+    expect((await (await GET(get())).json()).requests).toEqual([]);
+    expect(supabase.callsFor("requests")).toEqual([]);
+  });
+
+  it("502s on a failed read, never an empty list", async () => {
+    signedIn({ ...FAMILY, "requests.select": { data: null, error: { message: "down" } } });
+    expect((await GET(get())).status).toBe(502);
+  });
+});
+
+describe("POST /api/parent/requests", () => {
+  it("sends a question about the child, at the child's school, with the form's key", async () => {
+    const supabase = signedIn({ ...FAMILY, "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] } });
+    const res = await POST(post(message));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, id: REQUEST, recipientName: "Ritu Sharma", recipientLabel: "Class teacher of 3-A" });
+    expect(supabase.callsFor("rpc.send_request")[0]?.args[0]).toEqual({
+      p_school_id: SCHOOL,
+      p_request_key: KEY,
+      p_side: "parent",
+      p_to_kind: "staff",
+      p_to_staff_id: TEACHER,
+      p_kind: "question",
+      p_title: "Homework",
+      p_body: "Aarav missed the maths homework. What was it?",
+      p_about_student_id: CHILD,
+    });
+  });
+
+  it("writes to the office with no member of staff named", async () => {
+    const supabase = signedIn({ ...FAMILY, "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "The office", recipient_label: null }] } });
+    expect((await POST(post({ ...message, toKind: "office", toStaffId: undefined }))).status).toBe(200);
+    expect(supabase.callsFor("rpc.send_request")[0]?.args[0]).toMatchObject({ p_to_kind: "office", p_to_staff_id: null });
+  });
+
+  it("checks the words, the key and the child before asking the database", async () => {
+    const supabase = signedIn(FAMILY);
+    const empty = await POST(post({ ...message, body: "  " }));
+    expect(empty.status).toBe(400);
+    expect(await empty.json()).toEqual({ ok: false, error: "Write your message first.", field: "body" });
+    expect((await POST(post({ ...message, toKind: "family", toStaffId: undefined }))).status).toBe(400);
+    expect((await POST(post({ ...message, requestKey: "x" }))).status).toBe(400);
+    const notMine = await POST(post({ ...message, childId: "99999999-2222-4333-8444-555555555555" }));
+    expect(notMine.status).toBe(404);
+    expect(supabase.callsFor("rpc.send_request")).toEqual([]);
+  });
+
+  it("says the database's refusals in words", async () => {
+    signedIn({ ...FAMILY, "rpc.send_request": { data: null, error: { code: "42501", hint: "request_out_of_reach" } } });
+    const res = await POST(post(message));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: "That's not someone you can write to about this.", field: "to" });
+    signedIn({ ...FAMILY, "rpc.send_request": { data: null, error: { code: "23514", hint: "request_nobody" } } });
+    expect((await POST(post(message))).status).toBe(409);
+    signedIn({ ...FAMILY, "rpc.send_request": { data: null, error: { code: "XX000", message: "boom" } } });
+    expect((await POST(post(message))).status).toBe(502);
+  });
+});
