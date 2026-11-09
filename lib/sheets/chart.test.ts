@@ -53,6 +53,16 @@ describe("what a chart shows", () => {
     ]);
   });
 
+  it("keeps a first row of marks as data when one mark in it is a word", () => {
+    const t = tab({ A1: 18, B1: "absent", A2: 19, B2: 17, A3: 20, B3: 15 });
+    const d = dataOf(t, "A1:B3");
+    expect(d.categories).toEqual(["1", "2", "3"]);
+    expect(d.series.map((s) => [s.name, s.values])).toEqual([
+      ["Column A", [18, 19, 20]],
+      ["Column B", [null, 17, 15]],
+    ]);
+  });
+
   it("gives each column of numbers its own colour, in the palette's order", () => {
     const t = tab({ A1: "Name", B1: "UT1", C1: "UT2", A2: "Aarav", B2: 18, C2: 15, A3: "Diya", B3: 20, C3: 19 });
     const d = dataOf(t, "A1:C3");

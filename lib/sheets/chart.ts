@@ -140,9 +140,13 @@ export function chartData(tab: Tab, values: SheetValues, area: CellArea, hidden?
     }
     return names > 0 && names >= numbers;
   };
-  let header = height >= 2 && headerOver(width >= 2 ? area.left + 1 : area.left);
-  const labels = labelsIn(header ? area.top + 1 : area.top);
-  if (!header && height >= 2) header = headerOver(firstSeriesCol(labels));
+  // The first column is judged below the first row, which may be headings. The first row is then
+  // headings only when it holds no number over any column of numbers, the first column included
+  // when it is a series, so a first child's marks with one "absent" stay a row of data. With no
+  // headings, the first row counts towards the first column's judgement too.
+  const labelsBelow = labelsIn(height >= 2 ? area.top + 1 : area.top);
+  const header = height >= 2 && headerOver(firstSeriesCol(labelsBelow));
+  const labels = header ? labelsBelow : labelsIn(area.top);
   const dataTop = header ? area.top + 1 : area.top;
   const from = firstSeriesCol(labels);
 
