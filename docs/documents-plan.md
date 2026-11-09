@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core is
 read_when: Building signing, requests, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, read docs/documents.md
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-11-09 at 1ad89f9
+verified: 2026-11-09 at 388ae68
 ---
 # Capability 5: documents inside Rahat
 
@@ -32,7 +32,8 @@ of what is still to come, which waits for the pieces it stands on:
   tool, which comes with the sheet).
 - **After the bar:** the sheet with its Excel export, then slides with
   PowerPoint (decision 13), each cut together with its export if it fails its
-  bank.
+  bank. The sheet's build was planned on 9 November 2026 (section 8); its
+  data and formulas are built (`lib/sheets/`).
 - **The testing phase with the full data** (the owner, 3 November 2026: build
   the capabilities first, then load NextGen's data and test on it): the gate's
   rows on NextGen's data in section 3 not yet run, and the walkthrough as each
@@ -572,3 +573,55 @@ with the owner's go-ahead.
    for report cards, staff requests and open-ended work, against the owner's
    decision of 16 October 2026 (#336); fixed in the pull request that records
    this plan, because it edits that document.
+
+## 8. The sheet, as planned on 9 November 2026
+
+Planned in Main 2's Thread 51 against `main` at `8cc062a`, from decisions 2,
+13 and 15 above; seven pull requests and one database change. Four product
+questions went to the owner the same day and are open: where a chart sits
+(on the grid like Excel, a strip beside it, or a tab of its own), whether
+charts may use colours beyond wine and grey, whether Rahat writes the Excel
+file itself instead of through Claude's Excel skill (decision 13), and
+whether an uploaded Excel file can become a Rahat sheet.
+
+**Taken without the owner, as technical or reversible:**
+
+- **Rahat's own grid and JSON**, no spreadsheet library (decision 3 applied
+  to the sheet): `{type: "sheet", version: 1, tabs: [{id, name, rows, cols,
+  cells, widths, freeze}]}`, a tab's cells kept by address ("B4"), each a
+  typed value or a formula. Results are worked out when the sheet opens and
+  never saved, so they cannot go stale. Limits: 10 tabs, 1,000 rows and 52
+  columns (A to AZ) a tab, 5,000 characters a cell, 2,000 a formula, 2 MB a
+  version. Checked before every save by `checkSheet()` in
+  [lib/sheets/model.ts](../lib/sheets/model.ts).
+- **Formulas in Excel's spelling** ([formula.ts](../lib/sheets/formula.ts)),
+  with Excel's order of operations, references to other tabs, and the
+  functions a school uses ([functions.ts](../lib/sheets/functions.ts)): SUM,
+  AVERAGE, COUNT, COUNTA, COUNTBLANK, MIN, MAX, MEDIAN, ROUND, ROUNDUP,
+  ROUNDDOWN, ABS, IF, IFERROR, AND, OR, NOT, COUNTIF, SUMIF, AVERAGEIF, RANK
+  (RANK.EQ), CONCAT (CONCATENATE), LEN, UPPER, LOWER, TRIM. Errors are
+  Excel's (`#DIV/0!`, `#VALUE!`, `#REF!`, `#NAME?`, `#NUM!`, `#N/A`), with
+  `#ERROR!` for a formula Rahat cannot read and `#LOOP!` for one that leads
+  back to itself ([calc.ts](../lib/sheets/calc.ts)).
+- **Behaviour copied from Excel and Google Sheets**: tabs, a formula bar,
+  copy and paste with Excel and Sheets, formulas following added and removed
+  rows and columns and sorted rows, and renamed or removed tabs
+  ([shift.ts](../lib/sheets/shift.ts)); sort is saved, a filter hides rows
+  only on the person's own screen. Everything else is the document's:
+  sharing by name, the lock, saving as you type, versions, comments (on a
+  cell, through the comment's free anchor), the Deleted list. A sheet is
+  never issued or signed.
+- **Rahat in a sheet** follows the document tools' rules: it reads a sheet as
+  data, makes one in the person's own Workspace, and changes cells or adds a
+  chart only in the sheet open on screen, under the person's lock, each at
+  once with Undo.
+
+**The pull requests:** (1) the sheet's data and formulas, built; (2) the one
+database change, letting a Workspace file be a `sheet` (today
+`workspace_documents_kind_check`, `create_document()`, `lock_document()` and
+`save_document()` take only `document` and `upload`), with New sheet and the
+sheet page; (3) formatting, sort and filter; (4) charts; (5) the Excel and
+CSV downloads; (6) Rahat's sheet tools, `add_chart` among them; (7) a Rahat
+sheet made from an uploaded Excel or CSV file. The gate's row is unchanged:
+the Excel file and its charts open in Excel, Google Sheets and LibreOffice,
+or the sheet is cut from the version with its download.
