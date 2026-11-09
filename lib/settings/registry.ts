@@ -17,6 +17,13 @@
  * which Rahat starts no scheduled work (the Rahat bar plan, answer 3). "to"
  * may fall the next morning; the two are never the same.
  *
+ * Requests' two settings (migration 20261110150000, the communication plan's
+ * decisions 8 and 13): whom a parent may start a message to ("all_staff", any
+ * member of staff on Rahat, or "child_staff", the child's Class teachers and
+ * subject teachers and the Principal kind; the office is always open to
+ * parents), and how many hours a typed answer is reused for the same
+ * audience (0 to 168, 0 meaning never; 36 by default).
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -31,7 +38,14 @@ export type SectionWord = (typeof SECTION_WORDS)[number];
 /** The pass mark is a whole percentage in this range. */
 export const PASS_MARK_RANGE = { min: 1, max: 100 } as const;
 
-export const SETTING_KEYS = ["term_for_class", "term_for_section", "pass_mark_percent", "quiet_hours"] as const;
+export const SETTING_KEYS = [
+  "term_for_class",
+  "term_for_section",
+  "pass_mark_percent",
+  "quiet_hours",
+  "parents_may_message",
+  "standing_answer_hours",
+] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /** A time of day as "HH:MM", 24-hour. */
@@ -39,6 +53,13 @@ const TIME_OF_DAY = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 /** The school's quiet hours, from one time of day to another (24-hour, Indian time). */
 export type QuietHours = { from: string; to: string };
+
+/** Whom a parent may start a message to (decision 13). */
+export const PARENTS_MAY_MESSAGE = ["all_staff", "child_staff"] as const;
+export type ParentsMayMessage = (typeof PARENTS_MAY_MESSAGE)[number];
+
+/** How long a typed answer is reused, in whole hours; 0 means never (decision 8). */
+export const STANDING_ANSWER_HOURS_RANGE = { min: 0, max: 168 } as const;
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -48,6 +69,10 @@ export type SchoolSettings = {
   passMarkPercent: number | null;
   /** When Rahat starts no scheduled work. */
   quietHours: QuietHours;
+  /** Whom a parent may start a message to. */
+  parentsMayMessage: ParentsMayMessage;
+  /** How many hours a typed answer is reused for the same audience. */
+  standingAnswerHours: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -55,6 +80,8 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   termForSection: "Section",
   passMarkPercent: null,
   quietHours: { from: "21:00", to: "06:00" },
+  parentsMayMessage: "all_staff",
+  standingAnswerHours: 36,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -63,6 +90,15 @@ function isWholePercent(value: unknown): value is number {
     Number.isInteger(value) &&
     value >= PASS_MARK_RANGE.min &&
     value <= PASS_MARK_RANGE.max
+  );
+}
+
+function isStandingAnswerHours(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= STANDING_ANSWER_HOURS_RANGE.min &&
+    value <= STANDING_ANSWER_HOURS_RANGE.max
   );
 }
 
@@ -94,6 +130,10 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return isWholePercent(value);
     case "quiet_hours":
       return isQuietHours(value);
+    case "parents_may_message":
+      return (PARENTS_MAY_MESSAGE as readonly unknown[]).includes(value);
+    case "standing_answer_hours":
+      return isStandingAnswerHours(value);
     default:
       return false;
   }
@@ -115,6 +155,8 @@ export function settingsFromRows(
     else if (key === "term_for_section") out.termForSection = value as SectionWord;
     else if (key === "pass_mark_percent") out.passMarkPercent = value as number;
     else if (key === "quiet_hours") out.quietHours = value as QuietHours;
+    else if (key === "parents_may_message") out.parentsMayMessage = value as ParentsMayMessage;
+    else if (key === "standing_answer_hours") out.standingAnswerHours = value as number;
   }
   return out;
 }
@@ -126,10 +168,18 @@ export type SettingInput =
 /**
  * A value typed or chosen on the settings page, checked for `key`. For the
  * pass mark an empty box means "no pass mark" (value null: the row is
- * removed). The caller turns a refusal into words.
+ * removed). For the standing-answer hours an empty box means Rahat's default
+ * (value null: the row is removed). The caller turns a refusal into words.
  */
 export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
   const text = raw.trim();
+  if (key === "standing_answer_hours") {
+    if (text === "") return { ok: true, value: null };
+    if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
+    const n = Number(text);
+    if (!isStandingAnswerHours(n)) return { ok: false, reason: "out_of_range" };
+    return { ok: true, value: n };
+  }
   if (key === "pass_mark_percent") {
     if (text === "") return { ok: true, value: null };
     const cleaned = text.replace(/%$/, "").trim();
