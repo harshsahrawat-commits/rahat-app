@@ -98,6 +98,15 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   add_to_calendar: (i) => (value(i, "title") ? `Preparing ${value(i, "title")} for your calendar…` : "Preparing the meeting for your calendar…"),
   cancel_meeting: (i) => (value(i, "meeting") ? `Finding ${value(i, "meeting")} on your calendar…` : "Finding the meeting on your calendar…"),
 
+  // ── Documents ────────────────────────────────────────────────────────────
+  my_documents: (i) => (value(i, "find") ? `Looking for "${value(i, "find")}" in your Workspace…` : "Looking through your Workspace…"),
+  read_file: (i) => {
+    const file = value(i, "file");
+    if (file === null) return "Reading the document on your screen…";
+    // An id from my_documents names nothing a person would read.
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(file) ? "Reading the document…" : `Reading "${file}"…`;
+  },
+
   // ── The register ─────────────────────────────────────────────────────────
   section_attendance: (i, t) => {
     const section = value(i, "section");

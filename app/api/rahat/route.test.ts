@@ -82,7 +82,8 @@ describe("POST /api/rahat", () => {
     expect(res.headers.get("Content-Type")).toBe("application/x-ndjson; charset=utf-8");
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     const got = await events(res);
-    expect(mockStaffAsker).toHaveBeenCalledWith("dev-school");
+    // With the page it was asked on, so "this document" is the one open there.
+    expect(mockStaffAsker).toHaveBeenCalledWith("dev-school", "/dev-school/your-class");
     expect(got[0]).toMatchObject({ type: "start", chatId: mem.chats[0].id });
     expect(got.filter((e) => e.type === "text").map((e) => (e as { text: string }).text).join("")).toBe("Aarav Mehta is absent in 3-A today.");
     expect(got.at(-1)).toEqual({ type: "end", outcome: "done", notice: null });

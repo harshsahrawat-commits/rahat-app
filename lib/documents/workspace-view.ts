@@ -66,9 +66,14 @@ const KINDS: Record<string, string> = {
   "text/csv": "CSV file",
 } satisfies Record<UploadType, string>;
 
+/** An uploaded file's kind in words ("Excel file", "PDF"); "File" for one the Workspace does not name. */
+export function fileKindWords(contentType: string): string {
+  return KINDS[contentType] ?? "File";
+}
+
 /** "PDF, 240 KB": an uploaded file's kind and size. */
 export function fileWords(contentType: string, sizeBytes: number): string {
-  const kind = KINDS[contentType] ?? "File";
+  const kind = fileKindWords(contentType);
   const size =
     sizeBytes >= 1_048_576 ? `${(sizeBytes / 1_048_576).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(sizeBytes / 1024))} KB`;
   return `${kind}, ${size}`;

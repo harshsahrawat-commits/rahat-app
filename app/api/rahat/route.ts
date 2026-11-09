@@ -38,7 +38,8 @@ export async function POST(req: Request) {
   const school = typeof question.body.school === "string" ? question.body.school : "";
   if (school.length === 0 || school.length > 100) return barJson({ ok: false, error: BAR_WORDS.unreachable }, 400);
 
-  const found = await staffAsker(school);
+  // The page it was asked on, so "this document" is the one open there (lib/agent/tools/documents.ts).
+  const found = await staffAsker(school, question.place);
   if (!found.ok) {
     if (found.refusal === "sign_in") return barJson({ ok: false, error: BAR_WORDS.signIn }, 401);
     if (found.refusal === "not_staff") return barJson({ ok: false, error: BAR_WORDS.notYours }, 403);
