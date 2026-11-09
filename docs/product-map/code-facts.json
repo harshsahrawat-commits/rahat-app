@@ -1010,13 +1010,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -1572,13 +1572,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -2221,13 +2221,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -2915,13 +2915,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -3611,13 +3611,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -4298,13 +4298,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -4924,14 +4924,14 @@
     {
      "kind": "link",
      "computed": "${home}?version=${v.id}",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:630",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:637",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -4940,13 +4940,13 @@
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:327",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
      "from": "screen"
     },
     {
@@ -4988,13 +4988,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -5530,42 +5530,42 @@
     },
     {
      "action": "setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.readLayoutDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:63",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:67",
      "from": "screen"
     },
     {
      "action": "setup-school-documents.startSchoolDocumentChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:63",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:67",
      "from": "screen"
     },
     {
@@ -5674,14 +5674,14 @@
     {
      "kind": "link",
      "computed": "${home}?version=${v.id}",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:630",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:637",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -5690,13 +5690,13 @@
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:327",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
      "from": "screen"
     },
     {
@@ -5738,13 +5738,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -6290,42 +6290,42 @@
     },
     {
      "action": "setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.readLayoutDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:55",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:59",
      "from": "screen"
     },
     {
      "action": "setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:63",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:67",
      "from": "screen"
     },
     {
      "action": "setup-school-documents.startSchoolDocumentChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:63",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:67",
      "from": "screen"
     },
     {
@@ -6476,13 +6476,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -7154,13 +7154,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -7774,13 +7774,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -8436,13 +8436,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -9113,13 +9113,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -9852,13 +9852,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -10642,13 +10642,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -11325,13 +11325,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -12023,13 +12023,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -12739,13 +12739,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -13386,13 +13386,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -14071,13 +14071,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -14669,13 +14669,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -15250,13 +15250,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -15830,13 +15830,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -16438,13 +16438,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -17073,13 +17073,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -17686,13 +17686,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -18303,13 +18303,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -18878,13 +18878,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -19478,13 +19478,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -20097,13 +20097,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -20710,13 +20710,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -21380,13 +21380,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -21985,13 +21985,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -22534,13 +22534,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -23109,13 +23109,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -23686,13 +23686,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -24278,13 +24278,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -24875,13 +24875,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -25462,13 +25462,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -26044,13 +26044,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -26626,13 +26626,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -27209,13 +27209,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -27876,13 +27876,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -28464,13 +28464,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -29045,13 +29045,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -29638,13 +29638,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -30233,13 +30233,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -30838,13 +30838,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -31419,13 +31419,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -31979,13 +31979,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -32575,13 +32575,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -33166,13 +33166,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -33775,13 +33775,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -34411,13 +34411,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -35072,13 +35072,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -35681,13 +35681,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -36263,13 +36263,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -36874,13 +36874,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -37448,13 +37448,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -38035,13 +38035,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -38625,13 +38625,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -39212,13 +39212,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -39773,13 +39773,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -40373,13 +40373,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -40953,13 +40953,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -41575,13 +41575,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -42246,13 +42246,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -42828,13 +42828,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -43354,7 +43354,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:516",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:517",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -43364,7 +43364,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:824",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:825",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -43374,7 +43374,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:856",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:857",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43384,7 +43384,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:868",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:869",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43433,13 +43433,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -44178,13 +44178,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -44861,13 +44861,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -45432,13 +45432,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -46354,13 +46354,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -46619,13 +46619,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -46881,13 +46881,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -47098,13 +47098,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -47339,13 +47339,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -47584,13 +47584,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -47825,13 +47825,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -48063,13 +48063,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {
@@ -48357,13 +48357,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "from": "layout"
     },
     {

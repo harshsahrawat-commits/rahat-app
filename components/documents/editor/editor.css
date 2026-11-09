@@ -144,11 +144,23 @@
 }
 
 
+/*
+ * The page keeps its A4 width, drawn smaller by RahatEditor when the column is
+ * narrower, and never squeezes: a flex item would otherwise shrink to the
+ * column and break its lines where they will not print (#674). It sits in the
+ * middle by its own margins rather than by the desk's centring, so a page
+ * wider than its column scrolls sideways from its left edge instead of being
+ * cut off on both sides.
+ */
 .rahat-desk {
   display: flex;
-  justify-content: center;
   padding: 24px 0 48px;
   overflow-x: auto;
+}
+
+.rahat-desk > .rahat-page {
+  flex-shrink: 0;
+  margin-inline: auto;
 }
 
 .rahat-page {
