@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-09 at e1ec48e
+verified: 2026-11-09 at 12e2726
 ---
 # Choosing how Rahat uses AI
 
@@ -115,9 +115,11 @@ Rahat reads from a school's uploaded year planner, which code also checks
 ([reader](../lib/calendar/planner-reader.ts)), and the school's own report
 card or another of its documents rebuilt as a draft layout
 ([reader](../lib/documents/example-reader.ts)) and its letterhead read
-([reader](../lib/documents/letterhead-reader.ts)). One JEV judgement: whether
-a note a member of staff saved holds a dated promise of the writer's
-([reader](../lib/memory/promise-reader.ts)). And the agent loop: the Rahat
+([reader](../lib/documents/letterhead-reader.ts)). Two JEV judgements: how
+urgent a notice is, from four yes-or-no questions about its words asked once
+as it is sent, which code turns into its level ([level](../lib/notices/level.ts));
+and whether a note a member of staff saved holds a dated promise of the
+writer's ([reader](../lib/memory/promise-reader.ts)). And the agent loop: the Rahat
 bar, for staff and parents (above), which Rahat's clock also runs for a
 scheduled task while its owner is away. The parent-remark draft and roster
 parsing left with the old class pages in step 5a, and the form reader with

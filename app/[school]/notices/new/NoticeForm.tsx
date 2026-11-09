@@ -16,7 +16,8 @@
  * THEN THE WORDS: a title, the text, an optional deadline with "About how many
  * days does this take?" once there is one (Q3), and Urgent. Beside the form,
  * where it will land, by the sender's own choices (lib/notices/level.ts,
- * levelFromSender) until JEV is switched on.
+ * levelFromSender), and, while JEV decides the level once the notice is sent
+ * (`rahatReads`), that Rahat reads the words then and can change it.
  *
  * SENDING ASKS ONCE: Send shows whom it goes to and how many, and "Send now"
  * sends it. A notice is never edited, only withdrawn (Q4), so the question is
@@ -81,6 +82,7 @@ export default function NoticeForm({
   terms,
   today,
   draft,
+  rahatReads,
 }: {
   school: string;
   schoolId: string;
@@ -88,6 +90,8 @@ export default function NoticeForm({
   terms: Terms;
   today: string;
   draft: NoticeDraft | null;
+  /** JEV decides the level when the notice is sent (a JEV key is set), so the level shown here can change. */
+  rahatReads: boolean;
 }) {
   const copy = noticesCopy(terms);
   const [pending, startTransition] = useTransition();
@@ -469,6 +473,7 @@ export default function NoticeForm({
               )}
             </p>
             <p className="mt-1 text-[15px] leading-[1.5] text-muted">{level === "waiting" && !dueOn ? copy.landsNoDeadline : copy.lands[level]}</p>
+            {rahatReads ? <p className="mt-2 text-[15px] leading-[1.5] text-muted">{copy.rahatReads[level]}</p> : null}
           </div>
         </div>
       </aside>

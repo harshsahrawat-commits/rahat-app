@@ -10,9 +10,11 @@
  * it, and that a person marks only their own. The checks here come first so a
  * refusal arrives in words beside its field.
  *
- * How urgent a notice is, is set by the database from the sender's own
- * choices (lib/notices/level.ts, levelFromSender) until JEV is switched on,
- * which is a later pull request: nothing here calls JEV.
+ * How urgent a notice is: send_notice gives it the level of the sender's own
+ * choices (lib/notices/level.ts, levelFromSender), and then, while the sender
+ * waits on Send, JEV reads its words and Rahat's server records the level it
+ * decides (lib/notices/settle.ts; decision 6a). Without a JEV key, or when
+ * JEV cannot answer, the sender's choices stand.
  *
  * The school comes from the address (#34). A second press of Send, or a retry
  * after a dropped answer, carries the same request key, and the database
@@ -21,7 +23,9 @@
 
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
+import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
+import { settleNoticeLevel } from "@/lib/notices/settle";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -96,6 +100,51 @@ export async function sendNotice(slug: string, requestKey: string, input: Notice
   if (error) return sendRefusal(error);
   const sent = data?.[0];
   if (!sent) return { ok: false, error: words.couldntSend };
+
+  // JEV's level, recorded once by Rahat's server before the notice's page
+  // opens; a second press finds the level already settled, so nothing is read
+  // or recorded again.
+  await settleNoticeLevel(
+    {
+      asker: jevAsker(process.env),
+      read: async (id) => {
+        const { data: row, error: readError } = await supabase
+          .from("notices")
+          .select("title, body, sender_name, audience_label, sent_on, due_on, sender_urgent, asks_reply, level_by")
+          .eq("id", id)
+          .eq("school_id", schoolId)
+          .maybeSingle();
+        if (readError) throw new Error(`${readError.code ?? ""} ${readError.message}`.trim());
+        if (!row || row.level_by !== "sender") return null;
+        return {
+          title: row.title,
+          text: row.body,
+          sender: row.sender_name,
+          audience: row.audience_label,
+          sentOn: row.sent_on,
+          dueOn: row.due_on,
+          senderUrgent: row.sender_urgent,
+          asksReply: row.asks_reply,
+        };
+      },
+      record: async (id, decision) => {
+        if (decision.confidence === null || decision.model === null) return "no answer of JEV's to record";
+        // Loaded only here, as the Rahat bar's other changes load their actions
+        // (lib/agent/changes/setup-staff-run.ts): the bar's notices card
+        // imports this file, and the admin client is server-only.
+        const { createAdminClient } = await import("@/lib/supabase/admin");
+        const { error: levelError } = await createAdminClient().rpc("set_notice_level", {
+          p_notice_id: id,
+          p_level: decision.level,
+          p_confidence: decision.confidence,
+          p_model: decision.model,
+          p_fell_back: decision.fellBack,
+        });
+        return levelError ? `${levelError.code ?? ""} ${levelError.hint ?? levelError.message}`.trim() : null;
+      },
+    },
+    sent.notice_id,
+  );
 
   // The ledger line (notice.sent) is written by the database step itself.
   revalidatePath("/[school]", "layout");

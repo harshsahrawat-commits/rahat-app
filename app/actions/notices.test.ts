@@ -9,13 +9,17 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * reaches and who may withdraw it are proven in the tenant-isolation suite.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockJevAsker, mockCreateAdminClient } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockJevAsker: vi.fn(),
+  mockCreateAdminClient: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-10-29" }));
+vi.mock("@/lib/jev/system-one", () => ({ jevAsker: mockJevAsker }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClient }));
 
 import { markNoticeDone, sendNotice, showSchoolNews, withdrawNotice } from "./notices";
 
@@ -34,7 +38,35 @@ function asStaff(responses: MockResponses = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  // No JEV key unless a test gives one: the sender's choices decide.
+  mockJevAsker.mockReturnValue(null);
 });
+
+/** JEV, standing in: the notice changes the school day tomorrow, and asks nothing. */
+const JEV_SAYS_CLOSED = {
+  ask: vi.fn(async () => ({
+    model: "jev-1.14.0",
+    requestId: null,
+    answers: {
+      asks_action: { type: "noul", noul: 0.1 },
+      act_soon: { type: "noul", noul: 0.1 },
+      day_changes: { type: "noul", noul: 0.95 },
+      health_or_safety: { type: "noul", noul: 0.05 },
+    },
+  })),
+};
+
+const KEPT = {
+  title: "School closed tomorrow",
+  body: "Heavy rain: the school stays closed tomorrow.",
+  sender_name: "Meera Iyer",
+  audience_label: "Parents of the whole school",
+  sent_on: "2026-10-29",
+  due_on: null,
+  sender_urgent: false,
+  asks_reply: false,
+  level_by: "sender",
+};
 
 describe("sending a notice", () => {
   it("asks send_notice() for the school in the address, with the form's key, and redraws the pages", async () => {
@@ -111,6 +143,50 @@ describe("sending a notice", () => {
     expect(await sendNotice("sunrise", KEY, input)).toMatchObject({ error: "Only the school's staff send notices." });
     asStaff({ "rpc.send_notice": { error: { code: "08006", message: "connection failure" } } });
     expect(await sendNotice("sunrise", KEY, input)).toMatchObject({ error: "Couldn't send it just now. Try again." });
+  });
+});
+
+describe("JEV's level for a notice just sent (decision 6a)", () => {
+  it("asks nothing and records nothing without a JEV key: the sender's choices stand", async () => {
+    const supabase = asStaff({ "rpc.send_notice": { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 0 }] } });
+    expect(await sendNotice("sunrise", KEY, input)).toMatchObject({ ok: true });
+    expect(supabase.callsFor("notices.select")).toHaveLength(0);
+    expect(mockCreateAdminClient).not.toHaveBeenCalled();
+  });
+
+  it("reads the notice as it was kept, asks JEV about its words, and records the level through Rahat's server", async () => {
+    mockJevAsker.mockReturnValue(JEV_SAYS_CLOSED);
+    const admin = createMockSupabase({ responses: { "rpc.set_notice_level": { data: null } } });
+    mockCreateAdminClient.mockReturnValue(admin);
+    asStaff({
+      "rpc.send_notice": { data: [{ notice_id: NOTICE, recipient_count: 900, no_sign_in_count: 0 }] },
+      "notices.select": { data: KEPT },
+    });
+    expect(await sendNotice("sunrise", KEY, { ...input, audience: "school", targets: [], dueOn: "", leadDays: "" })).toMatchObject({ ok: true, id: NOTICE });
+    expect(JEV_SAYS_CLOSED.ask).toHaveBeenCalledWith(
+      { notice: { title: KEPT.title, text: KEPT.body }, sender: "Meera Iyer", audience: "Parents of the whole school" },
+      expect.any(Object),
+    );
+    expect(admin.callsFor("rpc.set_notice_level")[0]?.args[0]).toEqual({
+      p_notice_id: NOTICE,
+      p_level: "urgent",
+      p_confidence: 0.9,
+      p_model: "jev-1.14.0",
+      p_fell_back: false,
+    });
+  });
+
+  it("still answers that the notice was sent when recording JEV's level fails", async () => {
+    mockJevAsker.mockReturnValue(JEV_SAYS_CLOSED);
+    mockCreateAdminClient.mockImplementation(() => {
+      throw new Error("SUPABASE_SECRET_KEY is not set");
+    });
+    asStaff({
+      "rpc.send_notice": { data: [{ notice_id: NOTICE, recipient_count: 900, no_sign_in_count: 0 }] },
+      "notices.select": { data: KEPT },
+    });
+    expect(await sendNotice("sunrise", KEY, input)).toMatchObject({ ok: true, id: NOTICE });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 });
 

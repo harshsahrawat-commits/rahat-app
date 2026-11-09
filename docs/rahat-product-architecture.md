@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-09 at 04d53cb
+verified: 2026-11-09 at 12e2726
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -249,12 +249,27 @@ confidently wrong". So group 1's notices measure it, and report how often it
 falls back, before they ship. Notices are written in English, Rahat's one
 language, so JEV is measured on English notices only (the owner, 29 October
 2026).
-The adapter is `lib/jev/system-one.ts`; the notice's question, its confidence
-floor and the rule that the sender's own choices decide while there is no key
-are in `lib/notices/level.ts`; the bank of thirty notices, each labelled
-with its reason, is `lib/notices/level-bank.ts`, and `npm run test:jev`
-reports JEV's agreement, its fall-backs and the sender's own choices beside
-them. The second caller, Rahat picking up a promise from a saved note, asks
+The adapter is `lib/jev/system-one.ts`. Built on 9 November 2026 in the shape
+TypeSafe's skill asks for (judgements from JEV, the decision in code): JEV is
+asked four yes-or-no questions (Nouls) about the notice's words, who sent it
+and who it goes to, in one request, and a truth table in code turns the
+answers, the deadline counted to the next school day, "Ask for a reply" and the
+sender's Urgent tick into the level. An answer between 0.3 and 0.7 is
+unsettled and counts as no, so the notice falls back towards For information
+unless the tick settles it, and the notice records that it fell back; JEV's
+confidence is kept for the record and is never the gate. The questions, the
+two thresholds and the rule that the sender's own choices decide without a
+key or when JEV cannot answer are in `lib/notices/level.ts`; the level is
+recorded once, while the sender waits on Send (`lib/notices/settle.ts`,
+through `set_notice_level()`). The bank of thirty notices, each labelled with
+its reason, and twelve more held out, is `lib/notices/level-bank.ts`, and
+`npm run test:jev` reports, for each bank, every question's answers, the
+level, the misses and the sender's own choices beside them. Its run of 9
+November 2026, answered by `jev-1.14.0` (now pinned in `lib/ai-models.ts`) for
+about a quarter of a US cent: 40 of the 42 notices right (29 of 30 and 11 of
+the 12 held out), every urgent one among them, against 24 by the sender's own
+choices alone; both misses made Urgent a notice about health that could wait.
+The second caller, Rahat picking up a promise from a saved note, asks
 several Nouls about one note in one request (`jevAsker`), while code reads
 the dates: its questions and truth table are `lib/memory/promise-reader.ts`,
 its labelled notes `lib/memory/promise-bank.ts` (forty-two, then twice
@@ -375,8 +390,9 @@ Documents pages, the school's own report card or another of its documents rebuil
 layout, and its letterhead read, each checked by the admin before use
 ([actions](../app/actions/setup-examples.ts#L186); [documents](documents.md)). After a member
 of staff saves a note, TypeSafe's JEV is asked once whether it holds a dated promise of the
-writer's, while code reads the dates ([memory](memory.md), section 4); notices do not ask JEV
-yet (section 7). The agent is [the Rahat bar](rahat-bar.md), for staff and parents, on Rahat's
+writer's, while code reads the dates ([memory](memory.md), section 4); and as a notice is
+sent, JEV answers four questions about its words, from which code sets how urgent it is
+(section 7). The agent is [the Rahat bar](rahat-bar.md), for staff and parents, on Rahat's
 own loop and tools (`lib/agent/`): every question goes to Claude Sonnet 5.5, with OpenAI's
 model as the backup. Roster parsing and the parent-remark draft
 left with the old class pages in step 5a, and the drafter's code was retired on 30 October
