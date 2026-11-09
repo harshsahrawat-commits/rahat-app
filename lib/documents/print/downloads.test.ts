@@ -1,7 +1,7 @@
 // The download kinds' file names and the header that saves them (downloads.ts).
 
 import { describe, expect, it } from "vitest";
-import { attachmentHeader, downloadName, isDownloadKind, nameFromHeader } from "./downloads";
+import { attachmentHeader, DOCUMENT_DOWNLOADS, downloadName, isDownloadKind, isSheetDownload, nameFromHeader, SHEET_DOWNLOADS } from "./downloads";
 
 describe("the file's name", () => {
   it("is the document's title without the characters a computer refuses in a name, with its extension", () => {
@@ -10,6 +10,7 @@ describe("the file's name", () => {
     expect(downloadName("  ...  ", "txt")).toBe("Document.txt");
     expect(downloadName("x".repeat(150), "pdf")).toBe(`${"x".repeat(100)}.pdf`);
     expect(downloadName("वार्षिक खेल दिवस", "pdf")).toBe("वार्षिक खेल दिवस.pdf");
+    expect(downloadName("Unit Test 2 - Marks", "csv")).toBe("Unit Test 2 - Marks.csv");
   });
 
   it("travels in the header exactly, Hindi included, with an English-letters copy for old browsers", () => {
@@ -21,8 +22,10 @@ describe("the file's name", () => {
     expect(nameFromHeader(null)).toBeNull();
   });
 
-  it("knows only the three kinds", () => {
-    expect(["pdf", "docx", "txt"].every(isDownloadKind)).toBe(true);
+  it("knows only a document's three kinds and a sheet's two", () => {
+    expect(["pdf", "docx", "txt", "xlsx", "csv"].every(isDownloadKind)).toBe(true);
+    expect(DOCUMENT_DOWNLOADS.some(isSheetDownload)).toBe(false);
+    expect(SHEET_DOWNLOADS.every(isSheetDownload)).toBe(true);
     expect(isDownloadKind("exe")).toBe(false);
     expect(isDownloadKind("toString")).toBe(false);
   });

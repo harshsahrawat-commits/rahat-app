@@ -3,13 +3,16 @@ import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { readDocument } from "@/lib/documents/reads";
-import { attachmentHeader, DOWNLOAD_KINDS, downloadName, isDownloadKind, type DownloadKind } from "@/lib/documents/print/downloads";
+import { attachmentHeader, DOWNLOAD_KINDS, downloadName, isDownloadKind, isSheetDownload, type DownloadKind } from "@/lib/documents/print/downloads";
 import { printablePage } from "@/lib/documents/print/page";
 import { printPdf } from "@/lib/documents/print/pdf";
 import { documentPlainText } from "@/lib/documents/print/text";
 import { documentWord } from "@/lib/documents/print/word";
 import { DOWNLOAD_WORDS as words } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
+import { tabCsv } from "@/lib/sheets/csv";
+import { sheetExcel } from "@/lib/sheets/excel";
+import { checkSheet } from "@/lib/sheets/model";
 
 export const runtime = "nodejs";
 // A cold function unpacks Chromium (about three seconds) before the first print.
@@ -22,7 +25,10 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 /**
  * GET /api/documents/<id>/download?school=<id>&as=pdf|docx|txt — a Workspace
  * document's newest saved version as a PDF, a Word file or plain text (the
- * documents' core, pull request 5).
+ * documents' core, pull request 5); &as=xlsx|csv[&tab=<tab id>] — a Rahat
+ * sheet's as an Excel file of every tab, charts included, or a CSV file of
+ * the tab in view (the sheet plan, pull request 5; lib/sheets/excel.ts and
+ * lib/sheets/csv.ts). A tab no longer in the sheet gives its first tab.
  *
  * A read, so a route and not a server action, as /api/notices/reach is. The
  * document is read through the caller's own client, so the database decides
@@ -61,17 +67,36 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   }
   if (!view) return problem(words.gone, 404);
   if (view.kind === "upload") return problem(words.upload, 409);
-  // A sheet's own download (Excel and CSV) is its own pull request (the sheet plan, PR 5).
-  if (view.kind === "sheet") return problem(words.sheet, 409);
+  // A sheet downloads as Excel or CSV, and a document as a PDF, Word or text file.
+  if (view.kind === "sheet" && !isSheetDownload(kind)) return problem(words.sheet, 409);
+  if (view.kind !== "sheet" && isSheetDownload(kind)) return problem(words.document, 409);
   if (view.deletedAt) return problem(words.deleted, 409);
 
   try {
-    const bytes = await make(kind, { title: view.title, body: view.body, font: look.font, letterhead: look.letterhead });
+    let bytes: Uint8Array;
+    let name: string;
+    if (view.kind === "sheet") {
+      const checked = checkSheet(view.body);
+      if (!checked.ok) throw new Error(`the saved sheet did not pass its check (${checked.problem})`);
+      const sheet = checked.sheet;
+      if (kind === "xlsx") {
+        bytes = await sheetExcel(sheet, view.title);
+        name = downloadName(view.title, kind);
+      } else {
+        const tab = sheet.tabs.find((t) => t.id === url.searchParams.get("tab")) ?? sheet.tabs[0]!;
+        bytes = new TextEncoder().encode(tabCsv(sheet, tab.id));
+        // Named as Google Sheets names one tab's CSV: the sheet's title, then the tab's.
+        name = downloadName(`${view.title} - ${tab.name}`, kind);
+      }
+    } else {
+      bytes = await make(kind, { title: view.title, body: view.body, font: look.font, letterhead: look.letterhead });
+      name = downloadName(view.title, kind);
+    }
     return new Response(new Uint8Array(bytes), {
       status: 200,
       headers: {
         "Content-Type": DOWNLOAD_KINDS[kind].type,
-        "Content-Disposition": attachmentHeader(downloadName(view.title, kind)),
+        "Content-Disposition": attachmentHeader(name),
         "Cache-Control": "private, no-store",
       },
     });
@@ -81,6 +106,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   }
 }
 
+/** A document's file; the route has already refused a sheet's kinds for a document. */
 async function make(kind: DownloadKind, d: Parameters<typeof documentWord>[0]): Promise<Uint8Array> {
   if (kind === "pdf") return printPdf(await printablePage(d));
   if (kind === "docx") return documentWord(d);

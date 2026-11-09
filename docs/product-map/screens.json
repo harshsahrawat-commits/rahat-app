@@ -15092,8 +15092,8 @@
      "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:405"
     },
     {
-     "label": "Download, then PDF, Word or Plain text",
-     "does": "Saves what the person typed if they are editing, then saves the newest version as a file named after the document, made afresh each time: the PDF printed by headless Chromium in the school's document font, the Word file through docx, the plain text from the document's own blocks",
+     "label": "Download, then PDF, Word or Plain text (a sheet: Excel or CSV)",
+     "does": "Saves what the person typed if they are editing, then saves the newest version as a file named after the document, made afresh each time: the PDF printed by headless Chromium in the school's document font, the Word file through docx, the plain text from the document's own blocks. A sheet offers Excel (every tab, with its formulas, looks, widths and charts, written by Rahat) and CSV (the tab in view, as its cells show, named '<sheet> - <tab>.csv')",
      "calls": "app/api/documents/[documentId]/download",
      "at": "app/[school]/workspace/[documentId]/DownloadMenu.tsx:70"
     },
@@ -15262,7 +15262,7 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:825",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:861",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     }
    ],

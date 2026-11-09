@@ -2,28 +2,33 @@
 
 /**
  * The document page's Download menu (the documents' core, pull request 5):
- * the newest saved version as a PDF, a Word file or plain text, made by
- * app/api/documents/[documentId]/download. Whoever is editing has their last
- * words saved first, so the file holds what is on their screen. A refusal is
- * shown on the page as the route words it.
+ * the newest saved version as a PDF, a Word file or plain text, or for a
+ * sheet as an Excel file or a CSV file of the tab in view (the sheet plan,
+ * pull request 5), made by app/api/documents/[documentId]/download. Whoever
+ * is editing has their last words saved first, so the file holds what is on
+ * their screen. A refusal is shown on the page as the route words it.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { DOWNLOAD_KINDS, isDownloadKind, nameFromHeader, type DownloadKind } from "@/lib/documents/print/downloads";
+import { DOCUMENT_DOWNLOADS, DOWNLOAD_KINDS, nameFromHeader, type DownloadKind } from "@/lib/documents/print/downloads";
 import { DOWNLOAD_WORDS as words } from "@/lib/documents/words";
-
-const KINDS = Object.keys(DOWNLOAD_KINDS).filter(isDownloadKind);
 
 export default function DownloadMenu({
   schoolId,
   documentId,
+  kinds = DOCUMENT_DOWNLOADS,
+  tabInView,
   saveFirst,
   onProblem,
 }: {
   schoolId: string;
   documentId: string;
+  /** What the file downloads as: a document's three kinds, unless a sheet's are given. */
+  kinds?: readonly DownloadKind[];
+  /** A sheet's tab in view, whose cells a CSV holds. */
+  tabInView?: () => string | undefined;
   /** Saves what the person has typed, when they are editing. */
   saveFirst: () => Promise<unknown>;
   onProblem: (message: string | null) => void;
@@ -56,7 +61,7 @@ export default function DownloadMenu({
       close();
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const next = (at + (e.key === "ArrowDown" ? 1 : KINDS.length - 1)) % KINDS.length;
+      const next = (at + (e.key === "ArrowDown" ? 1 : kinds.length - 1)) % kinds.length;
       items.current[next]?.focus();
     }
   }
@@ -67,7 +72,10 @@ export default function DownloadMenu({
     onProblem(null);
     try {
       await saveFirst();
-      const res = await fetch(`/api/documents/${documentId}/download?school=${encodeURIComponent(schoolId)}&as=${kind}`, { credentials: "same-origin" });
+      const tab = kind === "csv" ? tabInView?.() : undefined;
+      const res = await fetch(`/api/documents/${documentId}/download?school=${encodeURIComponent(schoolId)}&as=${kind}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}`, {
+        credentials: "same-origin",
+      });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
         onProblem(typeof body?.error === "string" ? body.error : words.failed);
@@ -106,7 +114,7 @@ export default function DownloadMenu({
       {open ? (
         <div role="menu" aria-label={words.menu} className="absolute right-0 top-full z-20 mt-1 flex w-64 flex-col rounded-md border border-edge bg-sheet py-1 shadow-lg">
           <p className="px-4 pb-1 pt-2 text-[13px] text-muted">{words.newest}</p>
-          {KINDS.map((kind, i) => (
+          {kinds.map((kind, i) => (
             <button
               key={kind}
               ref={(el) => {

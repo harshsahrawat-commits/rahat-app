@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unzipSync, strFromU8 } from "fflate";
 
 /**
- * Downloading a Workspace document, with the session, the reads and the PDF
+ * Downloading a Workspace document or sheet, with the session, the reads and the PDF
  * printer mocked: what is checked first, who the database lets through, and
  * the file that comes back. The printing itself is proven in
  * lib/documents/print/pdf.test.ts, and who may open a document in the
@@ -27,6 +27,21 @@ const DOC = "aaaaaaaa-0000-4000-8000-0000000000d1";
 const BODY = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "PTM on 14 November" }] }] };
 const LETTERHEAD = { preset: "centred", name: "Dev Public School", lines: ["Sector 4, Rohini, Delhi"], logo: null, boardLogo: null };
 const WITH_LETTERHEAD = { type: "doc", content: [{ type: "letterhead" }, ...BODY.content] };
+const SHEET = {
+  type: "sheet",
+  version: 1,
+  tabs: [
+    {
+      id: "marks",
+      name: "Marks",
+      rows: 20,
+      cols: 10,
+      cells: { A1: { v: "Name" }, B1: { v: "Marks" }, A2: { v: "Aarav" }, B2: { v: 82 }, A3: { v: "Diya" }, B3: { v: 91 } },
+      charts: [{ id: "c1", type: "column", range: "A1:B3", row: 0, col: 3, dx: 0, dy: 0, w: 480, h: 300 }],
+    },
+    { id: "grades", name: "Grades", rows: 20, cols: 10, cells: { A1: { v: "Grade" }, B1: { v: "Children" }, A2: { v: "A1" }, B2: { f: '=COUNTIF(Marks!B2:B3,">=85")+1' } } },
+  ],
+};
 
 function signedIn(userId = `t-${Math.random()}`) {
   mockResolveApiSession.mockResolvedValue({ supabase: { tag: "rls" }, user: { id: userId }, via: "cookie" });
@@ -123,11 +138,37 @@ describe("GET /api/documents/[documentId]/download", () => {
     mockReadDocument.mockResolvedValue(view({ kind: "sheet", body: { type: "sheet", version: 1, tabs: [] } }));
     const sheet = await call(`school=${SCHOOL}&as=docx`);
     expect(sheet.status).toBe(409);
-    expect((await sheet.json()).error).toBe("A sheet isn't downloaded as a PDF, Word or text file.");
+    expect((await sheet.json()).error).toBe("A sheet downloads as an Excel or CSV file.");
+    mockReadDocument.mockResolvedValue(view());
+    const doc = await call(`school=${SCHOOL}&as=xlsx`);
+    expect(doc.status).toBe(409);
+    expect((await doc.json()).error).toBe("A document downloads as a PDF, Word or text file.");
     mockReadDocument.mockResolvedValue(view({ deletedAt: "2026-11-01T10:00:00Z" }));
     const deleted = await call(`school=${SCHOOL}&as=txt`);
     expect(deleted.status).toBe(409);
     expect((await deleted.json()).error).toBe("This document is in the Deleted list. Put it back to download it.");
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+
+  it("makes a sheet's Excel file of every tab, and a CSV of the tab asked for, named after it", async () => {
+    signedIn();
+    mockReadDocument.mockResolvedValue(view({ kind: "sheet", title: "Unit Test 2: 4-A", body: SHEET }));
+    const excel = await call(`school=${SCHOOL}&as=xlsx`);
+    expect(excel.status).toBe(200);
+    expect(excel.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(excel.headers.get("Content-Disposition")).toContain('filename="Unit Test 2 4-A.xlsx"');
+    const parts = unzipSync(new Uint8Array(await excel.arrayBuffer()));
+    expect(strFromU8(parts["xl/workbook.xml"]!)).toContain('name="Grades"');
+    expect(parts["xl/charts/chart1.xml"]).toBeDefined();
+
+    const csv = await call(`school=${SCHOOL}&as=csv&tab=grades`);
+    expect(csv.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
+    expect(csv.headers.get("Content-Disposition")).toContain('filename="Unit Test 2 4-A - Grades.csv"');
+    expect(await csv.text()).toBe("Grade,Children\r\nA1,2\r\n");
+    // A tab no longer in the sheet gives its first.
+    const first = await call(`school=${SCHOOL}&as=csv&tab=gone`);
+    expect(first.headers.get("Content-Disposition")).toContain('filename="Unit Test 2 4-A - Marks.csv"');
+    expect(await first.text()).toBe("Name,Marks\r\nAarav,82\r\nDiya,91\r\n");
     expect(mockPrintPdf).not.toHaveBeenCalled();
   });
 

@@ -1,18 +1,29 @@
 /**
- * The three ways a Workspace document is downloaded (the documents' core,
- * pull request 5; docs/documents-plan.md, decision 13): a PDF printed by
- * Rahat, a Word file and plain text. What each is called on screen lives in
- * lib/documents/words.ts; this file says the file's kind, its type and the
- * name the computer saves it under.
+ * The ways a Workspace file is downloaded. A Rahat document: a PDF printed by
+ * Rahat, a Word file and plain text (the documents' core, pull request 5;
+ * docs/documents-plan.md, decision 13). A Rahat sheet: an Excel file of every
+ * tab and a CSV file of one (the sheet plan, pull request 5). What each is
+ * called on screen lives in lib/documents/words.ts; this file says the
+ * file's kind, its type and the name the computer saves it under.
  */
 
 export const DOWNLOAD_KINDS = {
   pdf: { extension: "pdf", type: "application/pdf" },
   docx: { extension: "docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
   txt: { extension: "txt", type: "text/plain; charset=utf-8" },
+  xlsx: { extension: "xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+  csv: { extension: "csv", type: "text/csv; charset=utf-8" },
 } as const;
 
 export type DownloadKind = keyof typeof DOWNLOAD_KINDS;
+
+/** What a Rahat document downloads as, and what a Rahat sheet does, in the menu's order. */
+export const DOCUMENT_DOWNLOADS = ["pdf", "docx", "txt"] as const satisfies readonly DownloadKind[];
+export const SHEET_DOWNLOADS = ["xlsx", "csv"] as const satisfies readonly DownloadKind[];
+
+export function isSheetDownload(kind: DownloadKind): boolean {
+  return (SHEET_DOWNLOADS as readonly DownloadKind[]).includes(kind);
+}
 
 export function isDownloadKind(value: unknown): value is DownloadKind {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(DOWNLOAD_KINDS, value);
