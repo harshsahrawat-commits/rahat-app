@@ -2,8 +2,15 @@
  * Documents, for every member of staff (docs/documents-plan.md, "The
  * helper's four document tools"; docs/rahat-bar.md, section 4): Rahat finds
  * the person's documents in their Workspace and reads one, so it can answer
- * about it, and, in the pull requests after this one, write a new document
- * or edit the one they are working on.
+ * about it, and makes a new document for them (create_file), blank or from
+ * a template, with words it wrote. Editing the one they are working on
+ * comes next.
+ *
+ * "Write a circular for the PTM on 14 November" makes the document at once
+ * in the person's own My documents, shared with nobody, because writing in
+ * their own Workspace changes no record (the plan: "By itself, no tap"); its
+ * card shows it made, with Undo for 30 minutes (../changes/documents.ts),
+ * and the answer a button to open it.
  *
  * "What does my PTM circular say about timings?" finds the circular by its
  * name (my_documents) and reads it (read_file). "Read this to me" on a
@@ -31,12 +38,15 @@
 
 import { z } from "zod";
 import { documentBlocks, type DocumentBlock } from "@/lib/documents/editor/blocks";
+import { documentFromMarkdown, MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
 import { readOnServer, viewKindOf, type FilePreview } from "@/lib/documents/reading/kinds";
-import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { TITLE_MAX, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { listWorkspace, readDocument, type DocumentFile, type DocumentView, type Workspace, type WorkspaceItem } from "@/lib/documents/reads";
 import { savedByWords, fileKindWords } from "@/lib/documents/workspace-view";
 import { isUuid } from "@/lib/school/sessions";
 import { readData } from "@/lib/supabase/read-guard";
+import { CARD_WAITING } from "../cards";
+import { CREATE_FILE_TOOL, CreateFile, createFileChange } from "../changes/documents";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -235,6 +245,30 @@ const NOT_READ: Record<string, string> = {
 
 type FindInput = { find: string | null; whose: "mine" | "shared" | null };
 type ReadInput = { file: string | null; from: string | null };
+type CreateInput = { kind: "document"; title: string; template: string | null; words: string | null };
+
+type Template = { ok: true; template: WorkspaceItem | null } | { ok: false; output: unknown; line: string };
+
+/** The working template the model named, by id or name, among the person's own and those shared with them. */
+async function whichTemplate(ctx: StaffToolContext, reads: DocumentReads, asked: string | null): Promise<Template> {
+  if (asked === null) return { ok: true, template: null };
+  const workspace = await reads.workspace(ctx);
+  const templates = [...workspace.mine, ...workspace.shared].filter((d) => d.isTemplate && d.kind === "document");
+  const byId = isUuid(asked) ? templates.filter((t) => t.id === asked) : [];
+  const found = byId.length > 0 ? byId : findByName(templates, asked);
+  if (found.length === 1 || (found.length > 1 && squash(found[0]!.title) === squash(asked) && squash(found[1]!.title) !== squash(asked))) {
+    return { ok: true, template: found[0]! };
+  }
+  const list = templates.slice(0, FOUND_MAX).map((t) => ({ id: t.id, title: t.title, owner: t.ownerName === "You" ? "the person" : t.ownerName }));
+  if (found.length === 0) {
+    return {
+      ok: false,
+      output: { notProposed: templates.length ? `No template called "${asked}". Ask the person which of their templates they mean.` : "The person has no templates yet, and none is shared with them. Offer a blank page.", templates: list },
+      line: "No such template",
+    };
+  }
+  return { ok: false, output: { notProposed: `More than one template fits "${asked}". Ask the person which.`, templates: found.slice(0, FOUND_MAX).map((t) => ({ id: t.id, title: t.title })) }, line: "Which template?" };
+}
 
 export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL_DOCUMENT_READS): AnyRahatTool[] {
   const myDocuments: RahatTool<FindInput> = {
@@ -351,5 +385,33 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
     },
   };
 
-  return [myDocuments, readFile];
+  const createFile: RahatTool<CreateInput> = {
+    name: CREATE_FILE_TOOL,
+    does: "draft",
+    description:
+      "Makes a new Rahat document in the person's own My documents, shared with nobody: blank, or started from one of their templates or one a colleague shared with them, with words you write after it. Use it when the person asks you to write, draft or make a document, letter, circular or template for them. Writing in their own Workspace changes no record, so it is made as soon as you call this, with Undo on its card for 30 minutes; its result gives the new document's id. Give it a short name, as the person would. Write the words in Markdown: # for headings (three levels), blank lines between paragraphs (a single line break stays a line break, as in an address), - or 1. for lists, | tables | with a | --- | line under the heading row, **bold**, *italic*, <u>underline</u>, --- for a divider, and [Page break] or [The school's letterhead] alone on a line. Write only words the person gave or asked for, never a fact you don't have from them or a tool: leave a blank such as ______ for a date or name you don't know. Only Rahat documents are made, not sheets or slides. Never share, send, issue or delete a document: those are the person's own presses on its page.",
+    input: z.object({
+      kind: z.enum(["document"]).describe("A Rahat document, the only kind made for now"),
+      title: z.string().trim().min(1).max(TITLE_MAX).describe("The document's name, short, as the person would name it (\"PTM circular, 14 November\")"),
+      template: z.string().trim().min(1).max(200).nullable().describe("A template's id from my_documents, or its name as the person said it; null for a blank page"),
+      words: z.string().max(MARKDOWN_MAX).nullable().describe("The words to start it with, in Markdown, after the template's own; null for none"),
+    }),
+    async run(input) {
+      const template = await whichTemplate(ctx, reads, input.template);
+      if (!template.ok) return { output: template.output, line: template.line };
+      const words = input.words && input.words.trim() ? input.words : null;
+      if (words && !documentFromMarkdown(words).ok) {
+        return { output: { notProposed: "Those words could not be made into a document. Write them again in plain Markdown, without pictures or links." }, line: "Couldn't use the words" };
+      }
+      const proposal: CreateFile = { title: input.title.trim(), templateId: template.template?.id ?? null, templateTitle: template.template?.title ?? null, words };
+      return {
+        // Made at once, so the socket replaces this with what came of it, and the new document's id.
+        output: { waiting: CARD_WAITING },
+        line: "Document to make",
+        card: { tool: CREATE_FILE_TOOL, title: createFileChange.title, proposal, cannotUndo: false, setAtOnce: true },
+      };
+    },
+  };
+
+  return [createFile, myDocuments, readFile];
 }

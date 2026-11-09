@@ -19,7 +19,8 @@
  * entry-level cards' in ./entry-level-run.ts, School set-up's in
  * ./setup-run.ts, ./setup-lists-run.ts and ./setup-staff-run.ts, a kept
  * skill's in ./skills-run.ts, a scheduled task's in ./scheduled-run.ts, a
- * reminder's in ./reminders-run.ts, and a meeting's in ./meetings-run.ts.
+ * reminder's in ./reminders-run.ts, a meeting's in ./meetings-run.ts, and a
+ * document Rahat makes in ./documents-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -50,6 +51,8 @@ import { scheduledRuntimes } from "./scheduled-run";
 import { SET_REMINDER_TOOL } from "./reminders";
 import { reminderRuntime } from "./reminders-run";
 import { meetingRuntimes } from "./meetings-run";
+import { CREATE_FILE_TOOL } from "./documents";
+import { createFileRuntime } from "./documents-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -63,7 +66,21 @@ export type ChangeContext = {
 export type JsonObject = Record<string, unknown>;
 
 export type Carried =
-  | { ok: true; summary: string; before: JsonObject | null; after: JsonObject; undoWith: JsonObject }
+  | {
+      ok: true;
+      summary: string;
+      before: JsonObject | null;
+      after: JsonObject;
+      undoWith: JsonObject;
+      /**
+       * What the model is told of it when it was carried out at once
+       * (CardProposal.setAtOnce), beside "it is done": a new document's id
+       * and name, so Rahat can name it and read it next (../socket.ts).
+       */
+      told?: JsonObject;
+      /** A button under Rahat's answer to what was made, when carried out at once ("Open PTM circular"). */
+      link?: { href: string; title: string };
+    }
   /** `reason` is a short code for the card's record; `words` what the person reads. */
   | { ok: false; reason: string; words: string };
 
@@ -163,5 +180,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === STOP_SKILL_TOOL) return stopSkillRuntime();
   if (tool === ANSWER_SKILL_TOOL) return answerSkillRuntime();
   if (tool === SET_REMINDER_TOOL) return reminderRuntime();
+  if (tool === CREATE_FILE_TOOL) return createFileRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }

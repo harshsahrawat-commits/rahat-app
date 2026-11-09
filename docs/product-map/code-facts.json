@@ -34891,12 +34891,12 @@
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:25",
+     "at": "lib/agent/changes/carry-out.ts:26",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:25",
+     "at": "lib/agent/changes/carry-out.ts:26",
      "from": "screen"
     },
     {

@@ -769,6 +769,28 @@ describe("Rahat's socket", () => {
       expect(mem.messages[1].parts).toEqual([expect.objectContaining({ type: "step", tool: "set_reminder", output: { done: CARD_SET_AT_ONCE } })]);
     });
 
+    it("tells the model what it made beside \"it is done\" and puts a button to it under the answer, only once it is done", async () => {
+      const DOC = "dddddddd-0000-4000-8000-0000000000d1";
+      const told = { documentId: DOC, title: "PTM circular" };
+      const link = { href: `/dev-school/workspace/${DOC}`, title: "Open PTM circular" };
+      const made = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "I've made the PTM circular in My documents." }], {
+        setAtOnce: async (cardId) => ({ card: doneCard(cardId), words: null, told, link }),
+      });
+      const events = await made.run({ tools: [reminder(true)] });
+      expect(made.mem.messages[1].parts).toEqual([
+        expect.objectContaining({ type: "step", output: { documentId: DOC, title: "PTM circular", done: CARD_SET_AT_ONCE } }),
+        { type: "link", ...link },
+      ]);
+      expect(events.filter((e) => e.type === "link")).toEqual([{ type: "link", link }]);
+
+      const refused = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "I couldn't." }], {
+        setAtOnce: async (cardId) => ({ card: { ...doneCard(cardId), state: "failed", failed: "refused", change: null }, words: "Not made.", told, link }),
+      });
+      const none = await refused.run({ tools: [reminder(true)] });
+      expect(none.filter((e) => e.type === "link")).toEqual([]);
+      expect(JSON.stringify(refused.model.doStreamCalls[1].prompt)).not.toContain(DOC);
+    });
+
     it("tells the model why when it could not be carried out", async () => {
       const { model, run } = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "That time has passed." }], {
         setAtOnce: async (cardId) => ({ card: { ...doneCard(cardId), state: "failed", failed: "past", change: null }, words: "That time has passed." }),

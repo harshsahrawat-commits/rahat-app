@@ -86,6 +86,18 @@ describe("approving a card", () => {
     expect(s.outcomes).toEqual([{ cardId: CARD, outcome: { done: true } }]);
   });
 
+  it("hands back what a change carried out tells Rahat, and its button, without keeping them in the change's record", async () => {
+    const told = { documentId: "doc-1", title: "PTM circular" };
+    const link = { href: "/dev-school/workspace/doc-1", title: "Open PTM circular" };
+    const rt = runtime({
+      carryOut: vi.fn(async () => ({ ok: true as const, summary: "Made a document in My documents: PTM circular", before: null, after: { documentId: "doc-1" }, undoWith: { documentId: "doc-1" }, told, link })),
+    });
+    const { s, deps: d } = deps({ "rahat_cards.select": { data: card(), error: null }, "rpc.rahat_decide_card": { data: "approved", error: null } }, rt);
+    expect(await decideCard(d, { cardId: CARD, decision: "approve", final: null })).toMatchObject({ ok: true, told, link });
+    expect(s.changes[0]).not.toHaveProperty("told");
+    expect(s.changes[0]).not.toHaveProperty("link");
+  });
+
   it("approves the person's edit, checked first, and marks it edited only when it differs", async () => {
     const { db, deps: d } = deps({ "rahat_cards.select": { data: card(), error: null }, "rpc.rahat_decide_card": { data: "approved", error: null } });
     const edited = await decideCard(d, { cardId: CARD, decision: "approve", final: { words: " Call Aarav's father ", dueOn: null } });

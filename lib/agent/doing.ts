@@ -106,6 +106,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     // An id from my_documents names nothing a person would read.
     return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(file) ? "Reading the document…" : `Reading "${file}"…`;
   },
+  create_file: (i) => (value(i, "title") ? `Writing "${value(i, "title")}"…` : "Writing your document…"),
 
   // ── The register ─────────────────────────────────────────────────────────
   section_attendance: (i, t) => {
