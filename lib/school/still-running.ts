@@ -47,3 +47,15 @@ export function endsAfterFilter(day: string): string {
 export function firstToStart<T extends { from: string }>(rows: readonly T[]): T | null {
   return rows.reduce<T | null>((first, r) => (first === null || r.from < first.from ? r : first), null);
 }
+
+/**
+ * Whether saving a person's last day at the school ends what they hold: a day
+ * set where there was none, or moved earlier. The database then ends every
+ * Class teacher post, other responsibility and teaching of theirs that runs
+ * past it (staff_left_ends_assignments, #323). Moving the day later, or
+ * clearing it, gives nothing back. The Staff page and the bar's card say so,
+ * and the bar's Undo refuses a change that ended them.
+ */
+export function leavingEnds(was: string | null, now: string | null): boolean {
+  return now !== null && (was === null || now < was);
+}
