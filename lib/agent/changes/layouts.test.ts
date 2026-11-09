@@ -35,8 +35,8 @@ const CHANGE: ChangeLayout = {
 };
 
 /** A draft kept in memory, as document_layouts keeps one. */
-function actions(o: { status?: string; unplaced?: Unplaced[]; draft?: Awaited<ReturnType<LayoutActions["draft"]>>; refuseSave?: boolean } = {}) {
-  const state = { body: structuredClone(BODY) as unknown, status: o.status ?? "draft", saves: [] as unknown[], drafted: [] as unknown[] };
+function actions(o: { body?: unknown; status?: string; unplaced?: Unplaced[]; draft?: Awaited<ReturnType<LayoutActions["draft"]>>; refuseSave?: boolean } = {}) {
+  const state = { body: structuredClone(o.body ?? BODY) as unknown, status: o.status ?? "draft", saves: [] as unknown[], drafted: [] as unknown[] };
   const a: LayoutActions = {
     async draft(slug, layout) {
       state.drafted.push({ slug, layout });
@@ -65,6 +65,8 @@ describe("the card", () => {
     ]);
     expect(changeLayoutChange.lines({ ...CHANGE, operation: "replace", words: "" })[1]).toMatch(/^Takes out/);
     expect(changeLayoutChange.lines({ ...CHANGE, operation: "append", target: null })[1]).toBe("At the end of the page");
+    expect(changeLayoutChange.lines({ ...CHANGE, targetWords: "[The school's letterhead]" })[1]).toBe("After the school's letterhead");
+    expect(changeLayoutChange.lines({ ...CHANGE, targetWords: null })[1]).toBe("After a part of the page");
     expect(layoutSummary(CHANGE)).toBe("Changed the draft of Middle stage");
   });
 });
@@ -116,6 +118,19 @@ describe("Undo", () => {
     expect(documentBlocks(state.body, { recordKeys: true })[2]!.text).toBe("Signed by {{card.principal}}, Principal");
     expect(await changeLayoutRuntime(a).undo({ after: done.after, undoWith: done.undoWith }, ctx)).toEqual({ ok: true, outcome: "undone" });
     expect(topBlocks(state.body)).toEqual(blocks);
+  });
+
+  it("still undoes once the page has given ids to a draft made from blocks without any, and saved it", async () => {
+    // Rahat's own card has no block ids: the draft made from it has none, and the page gives them as it shows it.
+    const bare = { type: "doc", content: blocks.map((b) => ({ ...b, attrs: { ...(b.attrs as object), id: null } })) };
+    const { a, state } = actions({ body: bare });
+    const done = await changeLayoutRuntime(a).carryOut({ ...CHANGE, target: "#2" }, ctx);
+    if (!done.ok) throw new Error("not done");
+    let n = 0;
+    const given = topBlocks(state.body).map((b) => ({ ...b, attrs: { ...(b.attrs as object), id: `given-${++n}` } }));
+    state.body = { type: "doc", content: [...given, { type: "paragraph", attrs: { id: "trailing", textAlign: null } }] };
+    expect(await changeLayoutRuntime(a).undo({ after: done.after, undoWith: done.undoWith }, ctx)).toEqual({ ok: true, outcome: "undone" });
+    expect(documentBlocks(state.body).map((b) => b.text)).toEqual([...documentBlocks(BODY).map((b) => b.text), ""]);
   });
 
   it("leaves it as it is when the draft changed since, or was put in use", async () => {

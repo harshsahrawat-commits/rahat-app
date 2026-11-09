@@ -68,8 +68,16 @@ function asLabels(words: string): string {
   });
 }
 
+/** The block a change is beside, as the card names it: its first words, or what it is when it holds no words of its own. */
+function blockWords(words: string | null): string {
+  if (!words) return "a part of the page";
+  if (/^\[the school['’]s letterhead\]$/i.test(words)) return "the school's letterhead";
+  if (/^\[page break\]$/i.test(words)) return "the page break";
+  return `"${asLabels(words)}"`;
+}
+
 function whereLine(p: ChangeLayout): string {
-  const at = p.targetWords ? `"${asLabels(p.targetWords)}"` : "a part";
+  const at = blockWords(p.targetWords);
   if (p.operation === "append") return "At the end of the page";
   if (p.operation === "insert_after") return `After ${at}`;
   return p.words.trim() ? `In place of ${at}` : `Takes out ${at}`;

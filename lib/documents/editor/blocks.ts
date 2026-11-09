@@ -239,11 +239,24 @@ export function documentBlocks(body: unknown, read: { recordKeys?: boolean } = {
 }
 
 /**
- * What a whole page holds, as one short fingerprint: each block's reference
- * and fingerprint in order, so it changes when any block is changed, moved,
- * added or taken out. Undo of a change to a layout's draft, which keeps no
- * versions of its own, checks it to know nobody changed the draft since.
+ * What a whole page holds, as one short fingerprint: each block's fingerprint
+ * in order, so it changes when any block is changed, moved, added or taken
+ * out. Undo of a change to a layout's draft, which keeps no versions of its
+ * own, checks it to know nobody changed the draft since. What the page adds
+ * by itself as soon as it shows a draft, and saves, is left out, since it
+ * changes nothing the admin would see: ids for blocks that have none (Rahat's
+ * own card, and the blocks Rahat writes; left out of each block's fingerprint
+ * too), and an empty line after a page that ends with a table. The Mac
+ * browser check of #675 found Undo refused after that save.
  */
 export function bodyFingerprint(body: unknown): string {
-  return hash(documentBlocks(body).map((b) => `${b.ref}:${b.fingerprint}`).join("\n"));
+  const blocks = documentBlocks(body);
+  let end = blocks.length;
+  while (end > 0 && blocks[end - 1]!.kind === "paragraph" && blocks[end - 1]!.text === "") end--;
+  return hash(
+    blocks
+      .slice(0, end)
+      .map((b) => b.fingerprint)
+      .join("\n"),
+  );
 }

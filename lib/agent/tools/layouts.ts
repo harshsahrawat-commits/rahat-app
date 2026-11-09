@@ -105,7 +105,7 @@ export function layoutOnScreen(ctx: Pick<StaffToolContext, "slug" | "place">): L
 }
 
 const NOT_ON_SCREEN =
-  "You read and change a layout only on its own page in School set-up, Documents: a report card stage's page, or one of the school's documents' page. Ask the admin to open it there, then ask again.";
+  "This is how Rahat works, not a fault: you read and change a report card or one of the school's documents only while its own page is open, in School set-up › Documents (a report card under Report cards, by its stage; any other under The school's documents). Tell the admin which page to open, by its name, and to ask you again there. Say it as the way it works: not \"just now\", not \"couldn't\", and not the word \"layout\".";
 
 const SHOWING_WORDS: Record<LayoutView["showing"], string> = {
   draft: "The draft: changes not yet in use. A change goes into this draft.",
@@ -213,7 +213,8 @@ export function layoutTools(ctx: StaffToolContext, reads: LayoutReads = REAL_LAY
         name: view.name,
         operation: input.operation,
         target: applied.target,
-        targetWords: block ? firstWords(block.text, 80) || null : null,
+        // A block with no words of its own (the letterhead, a page break) is named by what it is.
+        targetWords: block ? firstWords(block.text, 80) || block.text.trim().slice(0, 80) || null : null,
         words,
         // Checked again when it is carried out: the block Rahat aimed at, as it is now.
         fingerprint: block?.fingerprint ?? null,

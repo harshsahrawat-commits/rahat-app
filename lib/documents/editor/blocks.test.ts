@@ -124,4 +124,11 @@ describe("a layout's records and the whole page's fingerprint", () => {
     expect(bodyFingerprint({ type: "doc", content: [body.content[0], para("p2", text("Signed!"))] })).not.toBe(print);
     expect(bodyFingerprint({ type: "doc", content: [{ content: [text("Signed.")], attrs: { textAlign: null, id: "p1" }, type: "paragraph" }, body.content[1]] })).not.toBe(print);
   });
+
+  it("stays the same for what the page adds by itself as it shows a draft: ids for blocks with none, an empty last line", () => {
+    const bare = { type: "doc", content: [para(null, text("Name: "), chip("child.name", "Name")), para(null, text("Signed."))] };
+    expect(bodyFingerprint(bare)).toBe(bodyFingerprint(body));
+    expect(bodyFingerprint({ type: "doc", content: [...body.content, { type: "paragraph", attrs: { id: "trail", textAlign: null } }] })).toBe(bodyFingerprint(body));
+    expect(bodyFingerprint({ type: "doc", content: [body.content[0], { type: "paragraph", attrs: { id: "gap", textAlign: null } }, body.content[1]] })).not.toBe(bodyFingerprint(body));
+  });
 });
