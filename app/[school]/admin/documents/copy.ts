@@ -42,6 +42,9 @@ export function documentsCopy() {
     saving: "Saving…",
     saved: "Saved",
     notSaved: "Not saved. Rahat tries again as you type.",
+    // While Rahat changes the draft from the bar (lib/documents/rahat-writes.ts).
+    rahatAnswering: "Rahat is answering. You can type again as soon as it finishes.",
+    rahatChanged: "Rahat changed this draft. Reload the page to see it before you go on.",
     records: "Put a record here",
     recordsHint: "Click in the page where it should go, then choose the record. Report cards fill it in for each child.",
     recordsRepeat: "Subjects, assessments and areas: put their records in one row of a table, and the row is repeated for each.",

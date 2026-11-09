@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blockFingerprint, documentBlocks } from "./blocks";
-import { blocksFromMarkdown, documentFromMarkdown, inlineNodes } from "./markdown";
+import { blocksFromMarkdown, documentFromMarkdown, inlineNodes, unknownRecordNames, withRecordPlaces } from "./markdown";
 
 /** Ids in order, so a test can name them. */
 function ids() {
@@ -106,5 +106,34 @@ describe("what Rahat read, written again", () => {
     const first = blocksFromMarkdown(md, ids());
     const again = blocksFromMarkdown(documentBlocks({ type: "doc", content: first }).map((b) => b.text).join("\n\n"), ids());
     expect(again.map(blockFingerprint)).toEqual(first.map(blockFingerprint));
+  });
+});
+
+describe("records' places in a layout", () => {
+  const place = (key: string) => (["child.name", "child.roll_no", "subjects.marks"].includes(key) ? { type: "field", attrs: { key, label: key } } : null);
+
+  it("makes each {{key}} Rahat keeps into the record's place, keeping marks on the words beside it", () => {
+    const [p] = withRecordPlaces(blocksFromMarkdown("Name: **{{child.name}} ({{ child.roll_no }})** and {{child.blood_group}}", ids()), place);
+    expect(p!.content).toEqual([
+      { type: "text", text: "Name: " },
+      { type: "field", attrs: { key: "child.name", label: "child.name" } },
+      { type: "text", text: " (", marks: [{ type: "bold" }] },
+      { type: "field", attrs: { key: "child.roll_no", label: "child.roll_no" } },
+      { type: "text", text: ")", marks: [{ type: "bold" }] },
+      { type: "text", text: " and {{child.blood_group}}" },
+    ]);
+  });
+
+  it("reaches table cells, and reads back as it was written", () => {
+    const md = "| Subject | Marks |\n| --- | --- |\n| Maths | {{subjects.marks}} |";
+    const made = withRecordPlaces(blocksFromMarkdown(md, ids()), place);
+    expect(JSON.stringify(made)).toContain('"key":"subjects.marks"');
+    expect(documentBlocks({ type: "doc", content: made }, { recordKeys: true })[0]!.text).toBe(md);
+    expect(documentBlocks({ type: "doc", content: made })[0]!.text).toContain("[subjects.marks]");
+  });
+
+  it("names the keys Rahat does not keep, once each", () => {
+    expect(unknownRecordNames("{{child.name}} {{child.blood_group}} {{ child.blood_group }} {{Name}}", place)).toEqual(["child.blood_group", "Name"]);
+    expect(unknownRecordNames("No records here {single}", place)).toEqual([]);
   });
 });

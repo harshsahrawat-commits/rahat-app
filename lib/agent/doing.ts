@@ -108,6 +108,8 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   },
   create_file: (i) => (value(i, "title") ? `Writing "${value(i, "title")}"…` : "Writing your document…"),
   edit_text: () => "Changing the document on your screen…",
+  read_layout: () => "Reading the layout on your screen…",
+  change_layout: () => "Changing the draft on your screen…",
 
   // ── The register ─────────────────────────────────────────────────────────
   section_attendance: (i, t) => {

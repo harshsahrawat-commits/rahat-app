@@ -12,8 +12,11 @@
  * answers: nothing typed then could be saved over Rahat's version, or be
  * lost under it. Once the answer ends the page lets go and, when Rahat
  * changed the document, shows the new version as one step Ctrl+Z takes back
- * (app/[school]/workspace/[documentId]/DocumentPage.tsx). A page that is not
- * a document being edited hears nothing, and the bar asks at once.
+ * (app/[school]/workspace/[documentId]/DocumentPage.tsx). The admin's page
+ * for a layout in School set-up does the same with the layout's draft
+ * (app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx), and
+ * shows the draft Rahat made when it was showing another version. Any other
+ * page hears nothing, and the bar asks at once.
  *
  * Browser events on the window, so the bar (components/app/rahat-chat.tsx,
  * rahat-card.tsx) and the page need not know each other.
@@ -25,8 +28,8 @@ export const RAHAT_WROTE = "rahat:wrote";
 /** How long the bar waits for the page to save before it asks anyway. */
 export const SAVE_WAIT_MS = 4_000;
 
-/** The changes whose card, once done or undone, changed the document on the page. */
-export const PAGE_CHANGING_TOOLS: ReadonlySet<string> = new Set(["edit_text"]);
+/** The changes whose card, once done or undone, changed the document on the page: a Workspace document, or a layout's draft in School set-up. */
+export const PAGE_CHANGING_TOOLS: ReadonlySet<string> = new Set(["edit_text", "change_layout"]);
 
 /** What the page adds to the event: its save, for the bar to wait on. */
 export type WritingDetail = { waits: Promise<unknown>[] };

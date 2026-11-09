@@ -30,6 +30,12 @@
  * school's records alone when it names no child. It has no Rahat-made
  * version, so neither Use this card nor Start again from Rahat's card.
  *
+ * The admin can also tell the Rahat bar what to change (lib/agent/tools/
+ * layouts.ts): Rahat changes only the draft, made from the version in use
+ * when there is none, and this page saves first, holds still while Rahat
+ * answers, then shows the change as one step Ctrl+Z takes back
+ * (lib/documents/rahat-writes.ts).
+ *
  * Every version is kept and listed under Versions (decision 7). The actions
  * refresh School set-up's pages themselves, so the page redraws with the
  * change (useSetupAction). This component stays on screen through that
@@ -50,6 +56,7 @@ import {
   activateReportCard,
   chooseRahatsReportCard,
   putRahatsCardBack,
+  readLayoutDraft,
   saveReportCardDraft,
   startReportCardChanges,
 } from "@/app/actions/setup-layouts";
@@ -62,6 +69,7 @@ import type { DocumentFont } from "@/lib/documents/fonts";
 import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
 import type { LetterheadView } from "@/lib/documents/look";
+import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from "@/lib/documents/rahat-writes";
 import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
 import type { Json } from "@/lib/supabase/database.types";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../../ui/buttons";
@@ -280,6 +288,60 @@ export default function CardEditor({
     setView("layout");
   }, [shownId]);
 
+  // Rahat changing the draft from the bar (lib/documents/rahat-writes.ts,
+  // lib/agent/changes/layouts-run.ts). Before Rahat answers, what was typed
+  // is saved and the page holds its words still, so nothing typed then is
+  // saved over Rahat's change, which a draft (keeping no versions) could not
+  // tell. Once the answer ends, the page shows the draft as Rahat left it, as
+  // one step Ctrl+Z takes back; if it cannot read it, it stays held and asks
+  // for a reload rather than save over it. Showing another version, the bar's
+  // refresh brings the draft Rahat made, unless ?version= pins the page to
+  // that version, when it goes to the draft.
+  const [rahatAnswering, setRahatAnswering] = useState(false);
+  const [rahatUnseen, setRahatUnseen] = useState(false);
+  const saveLatest = useRef(saveNow);
+  saveLatest.current = saveNow;
+  // Another version shown starts a new editor, which holds nothing.
+  useEffect(() => {
+    setRahatAnswering(false);
+    setRahatUnseen(false);
+  }, [shownId]);
+  useEffect(() => {
+    const writing = (e: Event) => {
+      if (!editing || !handle.current) return;
+      handle.current.hold(true);
+      setRahatAnswering(true);
+      if (timer.current) clearTimeout(timer.current);
+      (e as CustomEvent<WritingDetail>).detail?.waits.push(saveLatest.current());
+    };
+    const wrote = (e: Event) => {
+      const changed = (e as CustomEvent<WroteDetail>).detail?.changed === true;
+      if (!editing) {
+        if (changed && new URLSearchParams(window.location.search).has("version")) window.location.assign(home);
+        return;
+      }
+      void (async () => {
+        if (changed && shown.layoutId) {
+          const now = await readLayoutDraft(school, { layoutId: shown.layoutId }).catch(() => null);
+          if (!now?.ok || !handle.current) {
+            setRahatAnswering(false);
+            setRahatUnseen(true);
+            return;
+          }
+          if (!handle.current.takeBody(now.body as Body)) handle.current.setBody(now.body as Body);
+        }
+        handle.current?.hold(false);
+        setRahatAnswering(false);
+      })();
+    };
+    window.addEventListener(RAHAT_WRITING, writing);
+    window.addEventListener(RAHAT_WROTE, wrote);
+    return () => {
+      window.removeEventListener(RAHAT_WRITING, writing);
+      window.removeEventListener(RAHAT_WROTE, wrote);
+    };
+  }, [editing, home, school, shown.layoutId]);
+
   // Leaving with changes not yet saved asks the browser to hold the page.
   useEffect(() => {
     if (!editing) return;
@@ -343,7 +405,18 @@ export default function CardEditor({
     );
   }
 
-  const saveLine = saveState === "saving" ? words.saving : saveState === "saved" ? words.saved : saveState === "failed" ? (saveError ?? words.notSaved) : null;
+  const saveLine = rahatUnseen
+    ? words.rahatChanged
+    : rahatAnswering
+      ? words.rahatAnswering
+      : saveState === "saving"
+        ? words.saving
+        : saveState === "saved"
+          ? words.saved
+          : saveState === "failed"
+            ? (saveError ?? words.notSaved)
+            : null;
+  const saveAlert = rahatUnseen || (!rahatAnswering && saveState === "failed");
 
   // A place in For you to place is pressed: the page brings it into view, the cursor just after its words,
   // going back to the page as laid out first if the filled card is showing.
@@ -540,7 +613,7 @@ export default function CardEditor({
               <RecordPicker words={words} onPick={(field) => handle.current?.insertField(field)} />
               {/* In the toolbar, which stays on screen, so the admin sees each save wherever they work on the card. */}
               {saveLine ? (
-                <span role={saveState === "failed" ? "alert" : "status"} className={`ml-auto px-2 text-[15px] ${saveState === "failed" ? "text-primary-hover" : "text-muted"}`}>
+                <span role={saveAlert ? "alert" : "status"} className={`ml-auto px-2 text-[15px] ${saveAlert ? "text-primary-hover" : "text-muted"}`}>
                   {saveLine}
                 </span>
               ) : null}

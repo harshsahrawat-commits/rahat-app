@@ -3749,19 +3749,19 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
     },
     {
      "label": "Use this card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:409"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:482"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:224"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:232"
     },
     {
      "label": "Put a record here, then a record",
@@ -3773,19 +3773,19 @@
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:457"
     },
     {
      "label": "Start again from Rahat's card, then Yes, start again",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:395"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:468"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:400"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
     },
     {
      "label": "Show Rahat your card, then a file and Read my card",
@@ -3797,7 +3797,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft straight away without it; the draft can be put in use once no place is left",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:436"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:509"
     }
    ],
    "leadsTo": [
@@ -3805,21 +3805,28 @@
      "label": "School set-up › Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "toNote": "the stage's own page, which opens the draft"
+    },
+    {
+     "label": "After Rahat changed the draft from the bar, on an earlier version",
+     "to": "/[school]/admin/documents/report-cards/[stage]",
+     "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "toNote": "the stage's own page, which opens the draft Rahat made"
     },
     {
      "label": "Overview (side menu)",
@@ -3994,13 +4001,13 @@
      "label": "Make changes",
      "does": "Opens the document's draft, or makes one from the version in use; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-school-documents.startSchoolDocumentChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:224"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:232"
     },
     {
      "label": "Put a record here, then a record",
@@ -4012,13 +4019,13 @@
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the version in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:457"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the version in use again",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:400"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
     },
     {
      "label": "Filled for a child, then a child",
@@ -4036,7 +4043,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft without it",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:436"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:509"
     }
    ],
    "leadsTo": [
@@ -4044,21 +4051,28 @@
      "label": "School set-up › Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
      "toNote": "/[school]/admin/documents/school-documents/<id>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "toNote": "the document's own page, which opens the draft"
+    },
+    {
+     "label": "After Rahat changed the draft from the bar, on an earlier version",
+     "to": "/[school]/admin/documents/school-documents/[layoutId]",
+     "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "toNote": "the document's own page, which opens the draft Rahat made"
     },
     {
      "label": "Overview (side menu)",
