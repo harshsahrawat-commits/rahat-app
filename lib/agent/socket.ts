@@ -208,7 +208,14 @@ export type SocketDeps = {
    * asking themselves: none when Rahat's clock asks for them while they are
    * away (ask.ts, awayAsker).
    */
-  setAtOnce?: (cardId: string) => Promise<{ card: ShownCard; words: string | null } | null>;
+  setAtOnce?: (cardId: string) => Promise<{
+    card: ShownCard;
+    words: string | null;
+    /** What the model is told of it beside "it is done": a new document's id and name. */
+    told?: Record<string, unknown>;
+    /** A button under the answer to what it made ("Open PTM circular"). */
+    link?: PageLink;
+  } | null>;
   now?: () => Date;
 };
 
@@ -444,12 +451,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // leaves mid-answer ends before the loop's last event hands back its steps.
   // Claude's and the backup's alike, when the backup carried the question on.
   const tookTools: string[] = [];
+  // A button to one of Rahat's own pages, each page once, up to MAX_LINKS.
+  const addLink = (l: PageLink) => {
+    if (links.length < MAX_LINKS && ownPath(l.href) && l.title.trim().length > 0 && !links.some((x) => x.href === l.href)) links.push({ href: l.href, title: l.title.trim().slice(0, 80) });
+  };
   const keepStep = async (step: LoopStep) => {
     await records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() });
     tookTools.push(step.tool);
-    for (const l of step.links ?? []) {
-      if (links.length < MAX_LINKS && ownPath(l.href) && l.title.trim().length > 0 && !links.some((x) => x.href === l.href)) links.push({ href: l.href, title: l.title.trim().slice(0, 80) });
-    }
+    for (const l of step.links ?? []) addLink(l);
     if (!step.card) return;
     const card = await records.addCard(owner, { ...step.card, runId, chatId });
     // Set at once, when the person's own words decided it and they asked
@@ -459,7 +468,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       const set = await deps.setAtOnce(card.id).catch(() => null);
       if (set) {
         cards.push(set.card);
-        step.output = set.card.state === "done" ? { done: CARD_SET_AT_ONCE } : { notDone: set.words ?? CARD_NOT_SET };
+        const done = set.card.state === "done";
+        // What it made, beside "it is done" (a new document's id), and a button to it.
+        step.output = done ? { ...(set.told ?? {}), done: CARD_SET_AT_ONCE } : { notDone: set.words ?? CARD_NOT_SET };
+        if (done && set.link) addLink(set.link);
         return;
       }
     }

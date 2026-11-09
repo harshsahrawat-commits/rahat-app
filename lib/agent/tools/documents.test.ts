@@ -99,8 +99,9 @@ function reads(o: { upload?: UploadReading } = {}) {
 }
 
 const tools = (r = reads(), place: string | null = null) => {
-  const [myDocuments, readFile] = documentTools(ctx(place), r);
-  return { myDocuments: myDocuments!, readFile: readFile! };
+  const all = documentTools(ctx(place), r);
+  const named = (name: string) => all.find((t) => t.name === name)!;
+  return { myDocuments: named("my_documents"), readFile: named("read_file"), createFile: named("create_file") };
 };
 
 describe("the document open on screen", () => {
@@ -227,5 +228,47 @@ describe("a long document, read in parts", () => {
   it("cuts one block too long for a whole read, and says so", () => {
     const long = blocksFrom([{ ref: "b", kind: "paragraph", text: "y".repeat(READ_CHARS + 50), fingerprint: "f" }], null)!;
     expect(long.blocks[0]!.text).toMatch(/cut here/);
+  });
+});
+
+describe("create_file", () => {
+  const PTM = "## Parent-teacher meeting\n\nDear parents,\n\nThe meeting is on **14 November** at ______.";
+
+  it("makes the document at once in the person's own My documents, on a card with Undo, and draws nothing from Deleted", async () => {
+    const done = await tools().createFile.run({ kind: "document", title: " PTM circular, 14 November ", template: null, words: PTM }, undefined);
+    expect(done.output).toEqual({ waiting: expect.any(String) });
+    expect(done.card).toEqual({
+      tool: "create_file",
+      title: "Make a document",
+      proposal: { title: "PTM circular, 14 November", templateId: null, templateTitle: null, words: PTM },
+      cannotUndo: false,
+      setAtOnce: true,
+    });
+    const blank = await tools().createFile.run({ kind: "document", title: "Notes", template: null, words: "  " }, undefined);
+    expect((blank.card?.proposal as { words: unknown }).words).toBeNull();
+  });
+
+  it("starts from a template the person has or one shared with them, by its id or its name", async () => {
+    const r = reads();
+    const byName = await tools(r).createFile.run({ kind: "document", title: "Feedback, Class 4", template: "syllabus", words: null }, undefined);
+    expect(byName.card?.proposal).toMatchObject({ templateId: "dddddddd-0000-4000-8000-0000000000c4", templateTitle: "Syllabus feedback" });
+    const byId = await tools(r).createFile.run({ kind: "document", title: "Feedback", template: "dddddddd-0000-4000-8000-0000000000c4", words: null }, undefined);
+    expect(byId.card?.proposal).toMatchObject({ templateId: "dddddddd-0000-4000-8000-0000000000c4" });
+  });
+
+  it("asks which template when the name fits none, and makes nothing", async () => {
+    const done = await tools().createFile.run({ kind: "document", title: "Circular", template: "PTM circular", words: null }, undefined);
+    expect(done.card).toBeUndefined();
+    expect(done.output).toEqual({
+      notProposed: 'No template called "PTM circular". Ask the person which of their templates they mean.',
+      templates: [{ id: "dddddddd-0000-4000-8000-0000000000c4", title: "Syllabus feedback", owner: "Ritu Sharma" }],
+    });
+  });
+
+  it("offers a blank page when the person has no templates", async () => {
+    const r = { ...reads(), workspace: vi.fn(async () => ({ mine: [], shared: [], deleted: [] })) };
+    const done = await tools(r).createFile.run({ kind: "document", title: "Circular", template: "Circular", words: null }, undefined);
+    expect(done.card).toBeUndefined();
+    expect((done.output as { notProposed: string }).notProposed).toMatch(/no templates yet/);
   });
 });

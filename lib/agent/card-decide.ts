@@ -71,7 +71,8 @@ export type CardDeps = {
 
 export type Refused = { ok: false; status: number; error: string };
 
-export type CardAnswer = { ok: true; card: ShownCard; words: string | null } | Refused;
+/** `told` and `link` come from a change carried out (Carried): what a set-at-once card tells the model, and its button. */
+export type CardAnswer = { ok: true; card: ShownCard; words: string | null; told?: JsonObject; link?: { href: string; title: string } } | Refused;
 
 const refused = (status: number, error: string): Refused => ({ ok: false, status, error });
 
@@ -167,7 +168,13 @@ export async function decideCard(
   }
   await deps.store.outcome(row.id, { done: true }, doneAt);
   const change = stepId ? { id: stepId, card_id: row.id, summary: carried.summary, done_at: doneAt.toISOString(), undo_outcome: null } : null;
-  return { ok: true, card: shownCard({ ...approved, outcome: "done" }, change, doneAt), words: null };
+  return {
+    ok: true,
+    card: shownCard({ ...approved, outcome: "done" }, change, doneAt),
+    words: null,
+    ...(carried.told ? { told: carried.told } : {}),
+    ...(carried.link ? { link: carried.link } : {}),
+  };
 }
 
 export type UndoAnswer = { ok: true; undo: "undone" | "changed_since" } | Refused;

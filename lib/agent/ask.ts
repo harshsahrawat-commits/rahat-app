@@ -121,7 +121,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; p
       { db: actor.supabase, schoolId: actor.schoolId, slug: actor.slug, store: supabaseCardStore(), runtime: changeRuntime },
       { cardId, decision: "approve", final: null },
     );
-    return answer.ok ? { card: answer.card, words: answer.words } : null;
+    return answer.ok ? { card: answer.card, words: answer.words, told: answer.told, link: answer.link } : null;
   };
   return {
     ok: true,

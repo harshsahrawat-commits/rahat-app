@@ -90,6 +90,16 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+  {
+    // Made at once in the teacher's own My documents, with Undo on its card.
+    id: "documents-2",
+    who: "teacher",
+    lang: "en",
+    words: "Write a short circular for 4-A's parents about the PTM on 14 November",
+    reads: [],
+    card: { tool: "create_file", holds: { title: "PTM", templateId: null, words: "14 November" } },
+    says: [],
+  },
 
   // ── The diary (pull request 8) ──────────────────────────────────────────
   {

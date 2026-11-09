@@ -1,0 +1,72 @@
+/**
+ * A document Rahat makes in the person's own Workspace (docs/documents-plan.md,
+ * "The helper's four document tools", create_file): "Write a circular for
+ * the PTM on 14 November" makes a new Rahat document, named, blank or from
+ * one of the person's working templates, with the words Rahat wrote.
+ *
+ * Writing in the person's own Workspace changes no record (the plan, "By
+ * itself, no tap: … draft or complete a person's own working file"), so the
+ * card is carried out as soon as Rahat proposes it, with Undo for 30
+ * minutes (CardProposal.setAtOnce), as a reminder that goes off once is. In
+ * a run Rahat's clock started while the person was away it waits for
+ * Approve, like any card.
+ *
+ * Pure: the card in the browser draws from this, and ./documents-run.ts
+ * carries it out.
+ */
+
+import { z } from "zod";
+import { MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
+import { TITLE_MAX } from "@/lib/documents/rules";
+import type { ChangeSpec } from "./spec";
+
+export const CREATE_FILE_TOOL = "create_file";
+
+export const CreateFile = z.object({
+  title: z.string().trim().min(1).max(TITLE_MAX),
+  /** One of the person's working templates, or one shared with them, to start from; null for a blank page. */
+  templateId: z.uuid().nullable(),
+  /** The template's name, for the card. */
+  templateTitle: z.string().trim().min(1).max(TITLE_MAX).nullable(),
+  /** Rahat's words, as Markdown (lib/documents/editor/markdown.ts), after the template's; null for none. */
+  words: z.string().max(MARKDOWN_MAX).nullable(),
+});
+export type CreateFile = z.infer<typeof CreateFile>;
+
+/** The first words Rahat wrote, as plain words on one line, for the card. */
+export function firstWords(markdown: string, room = 120): string {
+  const line =
+    markdown
+      .split(/\r?\n/)
+      .map((l) =>
+        l
+          .replace(/^\s*(#{1,6}|[-*+]|\d{1,4}[.)])\s+/, "")
+          .replace(/<\/?u>/gi, "")
+          .replace(/\*\*|[*_]/g, "")
+          .replace(/^\|\s*|\s*\|$/g, "")
+          .trim(),
+      )
+      .find((l) => l.length > 0 && !/^\[(page break|the school['’]s letterhead)\]$/i.test(l) && !/^[-|: ]+$/.test(l)) ?? "";
+  return line.length <= room ? line : `${line.slice(0, room - 1).trimEnd()}…`;
+}
+
+/** What "What Rahat did for you" and the card say once it is made. */
+export function createSummary(p: Pick<CreateFile, "title">): string {
+  const title = p.title.replace(/\s+/g, " ").trim();
+  const room = 300 - "Made a document in My documents: ".length;
+  return `Made a document in My documents: ${title.length <= room ? title : `${title.slice(0, room - 1).trimEnd()}…`}`;
+}
+
+export const createFileChange: ChangeSpec<CreateFile> = {
+  tool: CREATE_FILE_TOOL,
+  title: "Make a document",
+  schema: CreateFile,
+  lines: (p) =>
+    [
+      p.title,
+      p.templateTitle ? `From the template "${p.templateTitle}"` : "On a blank page",
+      p.words && firstWords(p.words) ? `Starts: ${firstWords(p.words)}` : null,
+      "In My documents, where only you can open it until you share it",
+    ].filter((l): l is string => l !== null),
+  fields: [{ key: "title", label: "Name", kind: "text" }],
+};

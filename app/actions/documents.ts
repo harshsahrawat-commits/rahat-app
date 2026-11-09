@@ -72,6 +72,7 @@ import {
 import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { listVersions, readDocument, readVersion, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
+import { topBlocks } from "@/lib/documents/editor/blocks";
 import { WORD_TYPE } from "@/lib/documents/reading/kinds";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
@@ -211,6 +212,55 @@ export async function createWorkspaceDocumentFromTemplate(slug: string, input: {
   const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title: view.title, body: view.body ?? undefined }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { from_template: input.templateId });
+  refreshWorkspace();
+  return made;
+}
+
+/**
+ * A new Rahat document in the person's own Workspace, named, blank or
+ * started from one of their working templates (or one shared with them),
+ * with words to start it with after the template's: what Rahat makes when
+ * asked to (docs/documents-plan.md, create_file; lib/agent/changes/documents-run.ts).
+ * The words are checked by the editor's own schema, as a save is, and the
+ * template is read as the person, as New document reads it. Writing in the
+ * person's own Workspace changes no record, so Rahat makes it without a
+ * tap, with Undo on its card for 30 minutes. Answers the new document's id.
+ */
+export async function makeWorkspaceDocument(
+  slug: string,
+  input: { title: string; templateId: string | null; body: unknown | null },
+): Promise<{ ok: true; value: string } | Failure> {
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const templateId = input?.templateId ?? null;
+  if (templateId !== null && !isUuid(templateId)) return { ok: false, error: words.gone, reason: "not_found" };
+  let added: Record<string, unknown>[] = [];
+  if (input?.body !== null && input?.body !== undefined) {
+    const checked = bodyToSave(input.body);
+    if (!checked.ok) return checked;
+    added = topBlocks(checked.body);
+  }
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  let start: Record<string, unknown>[] = [];
+  if (templateId) {
+    const userId = await userIdOf(g.actor);
+    if (!userId) return { ok: false, error: words.signIn };
+    let view;
+    try {
+      view = await readDocument(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: templateId, userId });
+    } catch {
+      return failed("try_again");
+    }
+    if (!view || view.deletedAt || view.kind !== "document" || !view.isTemplate) return { ok: false, error: words.gone, reason: "not_found" };
+    start = topBlocks(view.body);
+  }
+  const content = [...start, ...added];
+  const body = content.length > 0 ? { type: "doc", content } : undefined;
+  if (body && !isDocumentBody(body)) return { ok: false, error: words.body };
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title, body: body as Json | undefined }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { by_rahat: true, ...(templateId ? { from_template: templateId } : {}) });
   refreshWorkspace();
   return made;
 }
