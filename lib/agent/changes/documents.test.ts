@@ -3,6 +3,7 @@ import type { ServerSupabase } from "../tools/context";
 import { blockFingerprint, documentBlocks } from "@/lib/documents/editor/blocks";
 import { createFileChange, createSummary, editSummary, editTextChange, firstWords, type CreateFile, type EditText } from "./documents";
 import { createFileRuntime, EDIT_REFUSED, editTextRuntime, type CreateFileActions, type EditTextActions } from "./documents-run";
+import { sheetFromRows } from "@/lib/sheets/rahat";
 
 // The real actions sit behind the secret key's server-only module; the tests hand theirs in.
 vi.mock("server-only", () => ({}));
@@ -57,10 +58,11 @@ describe("a document Rahat makes, on its card", () => {
 function actions(over: Partial<CreateFileActions> = {}) {
   return {
     make: vi.fn(async () => ({ ok: true as const, value: DOC })),
+    makeSheet: vi.fn(async () => ({ ok: true as const, value: DOC })),
     remove: vi.fn(async () => ({ ok: true as const })),
     read: vi.fn(async () => ({ title: "PTM circular, 14 November", versionNo: 1, deletedAt: null, editing: false, shared: false })),
     ...over,
-  } as unknown as CreateFileActions & { make: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; read: ReturnType<typeof vi.fn> };
+  } as unknown as CreateFileActions & { make: ReturnType<typeof vi.fn>; makeSheet: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; read: ReturnType<typeof vi.fn> };
 }
 
 describe("making the document", () => {
@@ -97,6 +99,61 @@ describe("making the document", () => {
     const a = actions();
     expect(await createFileRuntime(a).carryOut({ ...PTM, title: "" }, ctx)).toMatchObject({ ok: false, reason: "not_valid" });
     expect(a.make).not.toHaveBeenCalled();
+  });
+});
+
+const MARKS = sheetFromRows(
+  [
+    { name: "Marks", rows: [["Name", "UT1", "UT2"], ["Aarav Test", "18", "15"], ["Diya Test", "20", "19"]], headings: true },
+    { name: "Grades", rows: [], headings: false },
+  ],
+  [{ tab: "Marks", type: "column", cells: "A1:C3", title: null }],
+);
+if (!MARKS.ok) throw new Error(MARKS.why);
+const SHEET_CARD: CreateFile = { kind: "sheet", title: "Unit Test 2, 4-A", templateId: null, templateTitle: null, words: null, sheet: MARKS.sheet };
+
+describe("a sheet Rahat makes", () => {
+  it("reads its name, its tabs, how it starts and its charts on the card", () => {
+    expect(createFileChange.lines(SHEET_CARD)).toEqual([
+      "Unit Test 2, 4-A",
+      "A sheet with 2 tabs: Marks, Grades",
+      "Starts: Name, UT1, UT2",
+      "With a chart drawn from its cells",
+      "In My documents, where only you can open it until you share it",
+    ]);
+    const empty = sheetFromRows([]);
+    expect(createFileChange.lines({ ...SHEET_CARD, sheet: empty.ok ? empty.sheet : MARKS.sheet })).toEqual([
+      "Unit Test 2, 4-A",
+      "A sheet with one tab, Sheet 1",
+      "Empty, ready for you to type in",
+      "In My documents, where only you can open it until you share it",
+    ]);
+    expect(createSummary({ title: "Unit Test 2, 4-A", kind: "sheet" })).toBe("Made a sheet in My documents: Unit Test 2, 4-A");
+  });
+
+  it("keeps a sheet's cells and a document's words apart on the card", () => {
+    expect(createFileChange.schema.safeParse(SHEET_CARD).success).toBe(true);
+    expect(createFileChange.schema.safeParse({ ...SHEET_CARD, sheet: undefined }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...SHEET_CARD, words: "Hello" }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...SHEET_CARD, templateId: TEMPLATE }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...SHEET_CARD, sheet: { type: "sheet", version: 1, tabs: [] } }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...PTM, sheet: MARKS.sheet }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...PTM, kind: "document" }).success).toBe(true);
+  });
+
+  it("makes exactly the card's sheet, and tells Rahat its id with a button to it", async () => {
+    const a = actions();
+    const done = await createFileRuntime(a).carryOut(SHEET_CARD, ctx);
+    expect(a.make).not.toHaveBeenCalled();
+    expect(a.makeSheet).toHaveBeenCalledWith("dev-school", { title: "Unit Test 2, 4-A", body: MARKS.sheet });
+    expect(done).toMatchObject({
+      ok: true,
+      summary: "Made a sheet in My documents: Unit Test 2, 4-A",
+      after: { documentId: DOC, title: "Unit Test 2, 4-A", versionNo: 1 },
+      undoWith: { documentId: DOC },
+      told: { documentId: DOC, title: "Unit Test 2, 4-A", kind: "Rahat sheet" },
+      link: { href: `/dev-school/workspace/${DOC}`, title: "Open Unit Test 2, 4-A" },
+    });
   });
 });
 

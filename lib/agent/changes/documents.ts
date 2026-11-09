@@ -11,6 +11,12 @@
  * a run Rahat's clock started while the person was away it waits for
  * Approve, like any card.
  *
+ * "Make a sheet of 4-A's children with columns for UT1 and UT2" makes a
+ * Rahat sheet the same way (the sheet plan, pull request 6): its tabs,
+ * cells and charts as Rahat wrote them (lib/sheets/rahat.ts,
+ * sheetFromRows), made and checked before the card, so the card holds
+ * exactly the sheet that is made.
+ *
  * A change to the document the person is editing on screen (edit_text):
  * "Change the meeting time to 11 am" replaces the block that says it, puts
  * new blocks after one, or adds them at the end (lib/documents/editor/
@@ -26,20 +32,30 @@ import { z } from "zod";
 import { EDIT_OPERATIONS } from "@/lib/documents/editor/edits";
 import { MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
 import { TITLE_MAX } from "@/lib/documents/rules";
+import { cellName } from "@/lib/sheets/address";
+import { inputFromCell } from "@/lib/sheets/input";
+import { checkSheet, type Sheet } from "@/lib/sheets/model";
 import type { ChangeSpec } from "./spec";
 
 export const CREATE_FILE_TOOL = "create_file";
 export const EDIT_TEXT_TOOL = "edit_text";
 
-export const CreateFile = z.object({
-  title: z.string().trim().min(1).max(TITLE_MAX),
-  /** One of the person's working templates, or one shared with them, to start from; null for a blank page. */
-  templateId: z.uuid().nullable(),
-  /** The template's name, for the card. */
-  templateTitle: z.string().trim().min(1).max(TITLE_MAX).nullable(),
-  /** Rahat's words, as Markdown (lib/documents/editor/markdown.ts), after the template's; null for none. */
-  words: z.string().max(MARKDOWN_MAX).nullable(),
-});
+export const CreateFile = z
+  .object({
+    /** A Rahat document or a Rahat sheet; a card made before sheets has none, and is a document. */
+    kind: z.enum(["document", "sheet"]).optional(),
+    title: z.string().trim().min(1).max(TITLE_MAX),
+    /** One of the person's working templates, or one shared with them, to start from; null for a blank page. */
+    templateId: z.uuid().nullable(),
+    /** The template's name, for the card. */
+    templateTitle: z.string().trim().min(1).max(TITLE_MAX).nullable(),
+    /** Rahat's words, as Markdown (lib/documents/editor/markdown.ts), after the template's; null for none. */
+    words: z.string().max(MARKDOWN_MAX).nullable(),
+    /** A sheet's tabs, cells and charts, as lib/sheets/rahat.ts made them from Rahat's rows; only for a sheet. */
+    sheet: z.custom<Sheet>((v) => checkSheet(v).ok, "a sheet as Rahat keeps it").optional(),
+  })
+  // A sheet holds its own cells, never a template's or a document's words; a document holds no sheet.
+  .refine((p) => (p.kind === "sheet" ? p.sheet !== undefined && p.templateId === null && p.words === null : p.sheet === undefined), "a document's words, or a sheet's cells");
 export type CreateFile = z.infer<typeof CreateFile>;
 
 /** The first words Rahat wrote, as plain words on one line, for the card. */
@@ -60,10 +76,35 @@ export function firstWords(markdown: string, room = 120): string {
 }
 
 /** What "What Rahat did for you" and the card say once it is made. */
-export function createSummary(p: Pick<CreateFile, "title">): string {
+export function createSummary(p: Pick<CreateFile, "title" | "kind">): string {
   const title = p.title.replace(/\s+/g, " ").trim();
-  const room = 300 - "Made a document in My documents: ".length;
-  return `Made a document in My documents: ${title.length <= room ? title : `${title.slice(0, room - 1).trimEnd()}…`}`;
+  const lead = `Made a ${p.kind === "sheet" ? "sheet" : "document"} in My documents: `;
+  const room = 300 - lead.length;
+  return `${lead}${title.length <= room ? title : `${title.slice(0, room - 1).trimEnd()}…`}`;
+}
+
+/** A new sheet's first row as typed, on one line, for the card: "Name, UT1, UT2". */
+function firstRow(sheet: Sheet, room = 120): string {
+  const tab = sheet.tabs[0]!;
+  const words: string[] = [];
+  for (let col = 0; col < tab.cols; col += 1) {
+    const typed = inputFromCell(tab.cells[cellName({ row: 0, col })]).replace(/\s+/g, " ").trim();
+    if (typed) words.push(typed);
+  }
+  const line = words.join(", ");
+  return line.length <= room ? line : `${line.slice(0, room - 1).trimEnd()}…`;
+}
+
+/** The card's lines for a new sheet: its tabs, how it starts, and its charts. */
+function sheetLines(sheet: Sheet): string[] {
+  const names = sheet.tabs.map((t) => t.name);
+  const charts = sheet.tabs.reduce((n, t) => n + (t.charts?.length ?? 0), 0);
+  const start = firstRow(sheet);
+  return [
+    names.length === 1 ? `A sheet with one tab, ${names[0]}` : `A sheet with ${names.length} tabs: ${names.join(", ")}`,
+    start ? `Starts: ${start}` : "Empty, ready for you to type in",
+    charts > 0 ? (charts === 1 ? "With a chart drawn from its cells" : `With ${charts} charts drawn from its cells`) : null,
+  ].filter((l): l is string => l !== null);
 }
 
 export const createFileChange: ChangeSpec<CreateFile> = {
@@ -73,8 +114,9 @@ export const createFileChange: ChangeSpec<CreateFile> = {
   lines: (p) =>
     [
       p.title,
-      p.templateTitle ? `From the template "${p.templateTitle}"` : "On a blank page",
-      p.words && firstWords(p.words) ? `Starts: ${firstWords(p.words)}` : null,
+      ...(p.kind === "sheet" && p.sheet
+        ? sheetLines(p.sheet)
+        : [p.templateTitle ? `From the template "${p.templateTitle}"` : "On a blank page", p.words && firstWords(p.words) ? `Starts: ${firstWords(p.words)}` : null]),
       "In My documents, where only you can open it until you share it",
     ].filter((l): l is string => l !== null),
   fields: [{ key: "title", label: "Name", kind: "text" }],

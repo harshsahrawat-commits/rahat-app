@@ -11,6 +11,10 @@
  * shared with nobody. What the model is told of it carries the new
  * document's id and name, and the answer a button to open it.
  *
+ * A sheet Rahat wrote is made the same way, by makeWorkspaceSheet(), with
+ * the tabs, cells and charts the card holds, checked again by the sheet's
+ * own shape.
+ *
  * Undo, for 30 minutes, puts the document in the Deleted list, where it
  * waits 30 days and can be put back, while nobody touched it since: saved
  * again (by the person in the editor, or by Rahat), open for editing now,
@@ -30,7 +34,7 @@
  * The actions are handed in, so the tests run without a database.
  */
 
-import type { deleteWorkspaceDocument, makeWorkspaceDocument, saveWorkspaceDocument } from "@/app/actions/documents";
+import type { deleteWorkspaceDocument, makeWorkspaceDocument, makeWorkspaceSheet, saveWorkspaceDocument } from "@/app/actions/documents";
 import { applyEdit, type EditRefusal } from "@/lib/documents/editor/edits";
 import { blocksFromMarkdown, documentFromMarkdown } from "@/lib/documents/editor/markdown";
 import { readVersion } from "@/lib/documents/reads";
@@ -42,6 +46,7 @@ import { CreateFile, createSummary, EditText, editSummary } from "./documents";
 
 export type CreateFileActions = {
   make: typeof makeWorkspaceDocument;
+  makeSheet: typeof makeWorkspaceSheet;
   remove: typeof deleteWorkspaceDocument;
   /** The document as it is now, under the person's own sign-in, or null when they can no longer see it. */
   read(db: ServerSupabase, documentId: string): Promise<{ title: string; versionNo: number; deletedAt: string | null; editing: boolean; shared: boolean } | null>;
@@ -52,6 +57,7 @@ export type CreateFileActions = {
 // the documents actions' server-only modules with them.
 const REAL: CreateFileActions = {
   make: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceDocument(...a),
+  makeSheet: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceSheet(...a),
   remove: async (...a) => (await import("@/app/actions/documents")).deleteWorkspaceDocument(...a),
   async read(db, documentId) {
     const [doc, shares] = await Promise.all([
@@ -78,25 +84,31 @@ export function createFileRuntime(actions: CreateFileActions = REAL): ChangeRunt
     async carryOut(final, ctx) {
       const p = CreateFile.safeParse(final);
       if (!p.success) return { ok: false, reason: "not_valid", words: "The document's name or words were not right." };
-      let body: Record<string, unknown> | null = null;
-      if (p.data.words && p.data.words.trim()) {
-        const made = documentFromMarkdown(p.data.words);
-        if (!made.ok) return { ok: false, reason: "not_valid", words: "Rahat couldn't make a document of those words." };
-        body = made.body;
-      }
+      const sheet = p.data.kind === "sheet";
       // The name as the Workspace keeps it (spaces run together), so Undo can tell a rename.
       const title = cleanText(p.data.title, TITLE_MAX) ?? p.data.title;
-      const done = await actions.make(ctx.slug, { title, templateId: p.data.templateId, body });
+      let done;
+      if (sheet) {
+        done = await actions.makeSheet(ctx.slug, { title, body: p.data.sheet });
+      } else {
+        let body: Record<string, unknown> | null = null;
+        if (p.data.words && p.data.words.trim()) {
+          const made = documentFromMarkdown(p.data.words);
+          if (!made.ok) return { ok: false, reason: "not_valid", words: "Rahat couldn't make a document of those words." };
+          body = made.body;
+        }
+        done = await actions.make(ctx.slug, { title, templateId: p.data.templateId, body });
+      }
       if (!done.ok) return { ok: false, reason: "refused", words: done.error };
       const documentId = done.value;
       return {
         ok: true,
-        summary: createSummary({ title }),
+        summary: createSummary({ title, kind: p.data.kind }),
         before: null,
         // A new document's first version is 1 (create_document()).
         after: { documentId, title, versionNo: 1 },
         undoWith: { documentId },
-        told: { documentId, title, where: "In the person's My documents, shared with nobody." },
+        told: { documentId, title, ...(sheet ? { kind: "Rahat sheet" } : {}), where: "In the person's My documents, shared with nobody." },
         link: { href: `/${ctx.slug}/workspace/${documentId}`, title: `Open ${title}`.slice(0, 80) },
       };
     },
@@ -125,7 +137,7 @@ export type EditTextActions = {
   save: typeof saveWorkspaceDocument;
 };
 
-const REAL_EDIT: EditTextActions = {
+export const REAL_EDIT: EditTextActions = {
   async open(db, documentId) {
     const [{ data: who }, doc] = await Promise.all([
       db.auth.getUser(),
@@ -185,20 +197,33 @@ export function editTextRuntime(actions: EditTextActions = REAL_EDIT): ChangeRun
       };
     },
 
-    async undo(change, ctx) {
-      const documentId = str(change.undoWith?.documentId);
-      const restore = change.undoWith?.restore;
-      const made = change.undoWith?.made;
-      if (!documentId || typeof restore !== "number" || typeof made !== "number") return { ok: false, words: "Rahat can't find the change it made." };
-      const now = await actions.open(ctx.db, documentId);
-      // Saved again since (by the person, or another change), or gone: left as it is.
-      if (!now || now.deletedAt !== null || now.versionNo !== made) return { ok: true, outcome: "changed_since" };
-      if (!now.editing) return { ok: false, words: "Press Edit on the document's page first, then Undo again." };
-      const body = await actions.version(ctx.db, documentId, restore);
-      if (!body) return { ok: false, words: "Rahat can't find the words as they were." };
-      const saved = await actions.save(ctx.slug, { documentId, seenVersion: made, body, name: null });
-      if (saved.ok) return { ok: true, outcome: "undone" };
-      return saved.reason === "stale" ? { ok: true, outcome: "changed_since" } : { ok: false, words: saved.error };
-    },
+    undo: (change, ctx) => undoPageSave(actions, change, ctx, "document"),
   };
+}
+
+/**
+ * Undo of a change Rahat saved as the next version of the document or sheet
+ * the person is editing (edit_text here; edit_cells and add_chart in
+ * ./sheets-run.ts): the version before it saved as a newer one again, while
+ * Rahat's is still the newest and the person still holds the lock.
+ */
+export async function undoPageSave(
+  actions: EditTextActions,
+  change: Parameters<ChangeRuntime["undo"]>[0],
+  ctx: Parameters<ChangeRuntime["undo"]>[1],
+  what: "document" | "sheet",
+): ReturnType<ChangeRuntime["undo"]> {
+  const documentId = str(change.undoWith?.documentId);
+  const restore = change.undoWith?.restore;
+  const made = change.undoWith?.made;
+  if (!documentId || typeof restore !== "number" || typeof made !== "number") return { ok: false, words: "Rahat can't find the change it made." };
+  const now = await actions.open(ctx.db, documentId);
+  // Saved again since (by the person, or another change), or gone: left as it is.
+  if (!now || now.deletedAt !== null || now.versionNo !== made) return { ok: true, outcome: "changed_since" };
+  if (!now.editing) return { ok: false, words: `Press Edit on the ${what}'s page first, then Undo again.` };
+  const body = await actions.version(ctx.db, documentId, restore);
+  if (!body) return { ok: false, words: what === "sheet" ? "Rahat can't find the cells as they were." : "Rahat can't find the words as they were." };
+  const saved = await actions.save(ctx.slug, { documentId, seenVersion: made, body, name: null });
+  if (saved.ok) return { ok: true, outcome: "undone" };
+  return saved.reason === "stale" ? { ok: true, outcome: "changed_since" } : { ok: false, words: saved.error };
 }
