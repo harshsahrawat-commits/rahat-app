@@ -327,6 +327,16 @@ export function noticesCopy(terms: Terms) {
     } satisfies Record<NoticeLevel, string>,
     /** A notice that needs them but has no deadline: one that asks for a reply. */
     landsNoDeadline: 'It goes to their "Waiting for you", and into their bell from the day it\'s sent.',
+    /**
+     * Under where it lands, when JEV decides the level as the notice is sent
+     * (lib/notices/level.ts, decide): how the words can still move it from
+     * where the sender's own choices put it.
+     */
+    rahatReads: {
+      urgent: "Rahat also reads the words when you send it. If neither they nor the deadline show it can't wait, it lands lower instead.",
+      waiting: "Rahat also reads the words when you send it, and makes it Urgent if they show it can't wait or the deadline is the next school day.",
+      information: 'Rahat also reads the words when you send it. If they ask something of them, it goes to their "Waiting for you", and to the top, marked Urgent, if it can\'t wait.',
+    } satisfies Record<NoticeLevel, string>,
     page: {
       to: (label: string) => `To ${label}`,
       sentBy: (name: string, when: string) => `Sent by ${name} on ${when}`,

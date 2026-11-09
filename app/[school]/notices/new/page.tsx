@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
 import { todayInIndia } from "@/lib/attendance/register";
+import { jevKey } from "@/lib/jev/system-one";
 import { noticesCopy } from "@/lib/notices/compose";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { refusalWords } from "@/lib/school/refusal";
@@ -64,7 +65,15 @@ export default async function WriteNoticePage({
       </Link>
       <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.form.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{draft ? copy.form.correcting : copy.form.intro}</p>
-      <NoticeForm school={school} schoolId={actor.schoolId} kinds={kinds} terms={terms} today={today} draft={draft} />
+      <NoticeForm
+        school={school}
+        schoolId={actor.schoolId}
+        kinds={kinds}
+        terms={terms}
+        today={today}
+        draft={draft}
+        rahatReads={jevKey() !== null}
+      />
     </section>
   );
 }

@@ -14,6 +14,11 @@
  *
  * Every notice is sent on Tuesday 3 November 2026, so "tomorrow" is Wednesday
  * 4 November and "Friday" is 6 November.
+ *
+ * The thirty were written before the questions JEV is asked now
+ * (lib/notices/level.ts, 9 November 2026), and those questions were written
+ * with them in view; the twelve of HELD_OUT_LEVEL_BANK, below, were written
+ * after the questions and before any run, so they measure them fresh.
  */
 
 import type { NoticeForLevel, NoticeLevel } from "./level";
@@ -256,5 +261,104 @@ export const LEVEL_BANK: readonly BankNotice[] = [
     audience: SCHOOL,
     senderUrgent: true,
   }),
+];
 
+const CT_6C = "Farah Khan, Class teacher of 6-C";
+const SPORTS = "Deepak Singh, Sports teacher";
+const PARENTS_6C = "Parents of 6-C";
+const CLASS_5 = "Parents of Class 5";
+
+/**
+ * Twelve more, four at each level, written on 9 November 2026 after the four
+ * questions of lib/notices/level.ts and before any run of them, so the
+ * questions were not shaped on these (as the promise reader's held-out notes
+ * were, lib/memory/promise-bank.ts). They lean on the cases the questions
+ * could blur: an illness that is already over, a future closure, a deadline
+ * set on news, an urgent notice with neither a deadline nor a tick, and a
+ * ticked one that asks for something next week. Sent on the same Tuesday.
+ */
+export const HELD_OUT_LEVEL_BANK: readonly BankNotice[] = [
+  // ─── Urgent ───────────────────────────────────────────────────────────────
+  n("held-01", "urgent", "A safety warning that changes today's pick-up.", {
+    title: "Stray dogs near the back lane",
+    text: "Stray dogs have been seen near the back lane this morning. The lane will not be used at home time today; please collect your child from the front gate only.",
+    sender: PRINCIPAL,
+    audience: SCHOOL,
+  }),
+  n("held-02", "urgent", "A child unwell, and a parent is needed now.", {
+    title: "Kabir has a high temperature",
+    text: "Kabir has a temperature of 101°F and is lying down in the medical room. Please come and take him home as soon as you can.",
+    sender: CT_6C,
+    audience: "Kabir Mehta's parents",
+  }),
+  n("held-03", "urgent", "Sports kit needed tomorrow; the deadline is set to tomorrow.", {
+    title: "Sports kit for tomorrow's practice",
+    text: "The inter-school relay practice has moved to tomorrow morning. Children in the team must come in sports kit with their own water.",
+    sender: SPORTS,
+    audience: CLASS_5,
+    dueOn: "2026-11-04",
+  }),
+  n("held-04", "urgent", "Tomorrow starts late; the sender ticked it.", {
+    title: "School starts at 10 am tomorrow",
+    text: "Because of the polling arrangements in the building, school will start at 10 am tomorrow instead of 8 am. Buses will run two hours later than usual.",
+    sender: OFFICE,
+    audience: SCHOOL,
+    senderUrgent: true,
+  }),
+  // ─── Waiting ──────────────────────────────────────────────────────────────
+  n("held-05", "waiting", "A form to fill in next week; the Urgent tick is wrong.", {
+    title: "Fill in the transport form by 13 Nov",
+    text: "If your child will use the school bus next term, please fill in the transport form sent home today and return it by Friday 13 November.",
+    sender: OFFICE,
+    audience: SCHOOL,
+    dueOn: "2026-11-13",
+    senderUrgent: true,
+  }),
+  n("held-06", "waiting", "Something to send, with no deadline set.", {
+    title: "Old newspapers for the craft project",
+    text: "6-C is making papier-mache masks this month. Please send any old newspapers with your child over the next two weeks.",
+    sender: CT_6C,
+    audience: PARENTS_6C,
+  }),
+  n("held-07", "waiting", "Parents must come on a later date.", {
+    title: "Sports day: parents' race on 21 Nov",
+    text: "Sports day is on Saturday 21 November. Parents who would like to run in the parents' race, please give your name to the Class teacher by 18 November.",
+    sender: SPORTS,
+    audience: CLASS_5,
+    dueOn: "2026-11-18",
+  }),
+  n("held-08", "waiting", "A question for one family, by Friday.", {
+    title: "Will Sana join the Hindi elocution?",
+    text: "Sana reads Hindi poems beautifully. Would you like her to take part in the inter-house elocution on 25 November? Please reply by Friday.",
+    sender: CT_6C,
+    audience: "Sana Ali's parents",
+    dueOn: "2026-11-06",
+    asksReply: true,
+  }),
+  // ─── Information ──────────────────────────────────────────────────────────
+  n("held-09", "information", "An illness that is over: nothing to do now.", {
+    title: "Chickenpox in 6-C is over",
+    text: "The children who had chickenpox in 6-C are all well and back at school. The classroom was cleaned last week. No action is needed.",
+    sender: CT_6C,
+    audience: PARENTS_6C,
+  }),
+  n("held-10", "information", "A closure next month: news, not urgent.", {
+    title: "School closed on 14 December for Founders' Day",
+    text: "The school will be closed on Monday 14 December for Founders' Day. There is no school that day.",
+    sender: PRINCIPAL,
+    audience: SCHOOL,
+  }),
+  n("held-11", "information", "Good news about the team.", {
+    title: "Our relay team won the zonal final",
+    text: "Congratulations to the Class 5 relay team, who won the zonal final on Saturday. They go on to the district meet in January.",
+    sender: SPORTS,
+    audience: CLASS_5,
+  }),
+  n("held-12", "information", "A reminder of something already known; the sender ticked it.", {
+    title: "Reminder: winter timings already in place",
+    text: "As shared last month, the winter timings of 8:30 am to 2:30 pm have been in place since Monday. Nothing changes this week.",
+    sender: PRINCIPAL,
+    audience: SCHOOL,
+    senderUrgent: true,
+  }),
 ];
