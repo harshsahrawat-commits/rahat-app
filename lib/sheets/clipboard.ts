@@ -94,11 +94,12 @@ function nextBreak(s: string, from: number): number {
   return s.length;
 }
 
-/** The cells of an area as text, each as it shows on the sheet. */
-export function areaText(tab: Tab, values: SheetValues, area: CellArea): string {
+/** The cells of an area as text, each as it shows on the sheet, leaving out the rows in `skip` (those a filter hides, as Excel copies). */
+export function areaText(tab: Tab, values: SheetValues, area: CellArea, skip?: ReadonlySet<number>): string {
   const shown = values.get(tab.id);
   const rows: string[][] = [];
   for (let r = area.top; r <= area.bottom; r += 1) {
+    if (skip?.has(r)) continue;
     const row: string[] = [];
     for (let c = area.left; c <= area.right; c += 1) {
       const address = cellName({ row: r, col: c });

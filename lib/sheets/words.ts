@@ -1,7 +1,7 @@
 /**
  * The words of a Rahat sheet's page (components/documents/sheet): the
- * formula bar, the tabs, the rows and columns menu, the cells' look, sorting
- * and what the page says when something cannot be done. Settled here so every part says the same.
+ * formula bar, the tabs, the rows and columns menu, the cells' look, sorting,
+ * the filter and what the page says when something cannot be done. Settled here so every part says the same.
  */
 
 import { MAX_COLS, MAX_ROWS } from "./address";
@@ -18,6 +18,8 @@ export const SHEET_WORDS = {
   insertRowsAbove: (n: number) => (n === 1 ? "Add a row above" : `Add ${n} rows above`),
   insertRowsBelow: (n: number) => (n === 1 ? "Add a row below" : `Add ${n} rows below`),
   deleteRows: (from: number, to: number) => (from === to ? `Delete row ${from}` : `Delete rows ${from} to ${to}`),
+  /** When the filter hides some of the rows selected, only those in view are deleted. */
+  deleteShownRows: (n: number) => (n === 1 ? "Delete the row in view" : `Delete the ${n} rows in view`),
   insertColsLeft: (n: number) => (n === 1 ? "Add a column to the left" : `Add ${n} columns to the left`),
   insertColsRight: (n: number) => (n === 1 ? "Add a column to the right" : `Add ${n} columns to the right`),
   deleteCols: (from: string, to: string) => (from === to ? `Delete column ${from}` : `Delete columns ${from} to ${to}`),
@@ -58,6 +60,21 @@ export const SHEET_WORDS = {
   sortDesc: "Z to A",
   sortAscLabel: (letter: string) => `Sort the rows by column ${letter}, A to Z, smallest number first`,
   sortDescLabel: (letter: string) => `Sort the rows by column ${letter}, Z to A, largest number first`,
+  // The filter, on the person's own screen only.
+  filter: "Filter",
+  filterHint: "Hide rows on your screen only, by what a column shows. Anyone else opening the sheet still sees every row.",
+  filterColumn: (letter: string) => `Filter column ${letter}`,
+  filterColumnOn: (letter: string) => `Column ${letter} is filtered: change what it shows`,
+  filterMenu: (letter: string) => `Show the rows where column ${letter} shows`,
+  filterFind: "Find a value",
+  filterAll: "Select all",
+  filterNone: "Clear",
+  filterBlank: "(Blank)",
+  filterNoMatch: "No value matches.",
+  filterApply: "OK",
+  filterShowing: (shown: number, total: number) =>
+    `The filter shows ${shown.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} rows, on your screen only. Anyone else opening the sheet sees every row.`,
+  filterOff: "Turn off the filter",
   // What cannot be done, in words.
   problems: {
     rowsFull: `A tab holds up to ${MAX_ROWS.toLocaleString("en-IN")} rows.`,
@@ -69,6 +86,7 @@ export const SHEET_WORDS = {
     pasteCut: `Some cells didn't fit: a tab holds ${MAX_ROWS.toLocaleString("en-IN")} rows and ${MAX_COLS} columns.`,
     formulaLong: "A formula is up to 2,000 characters.",
     sortNothing: "There is nothing to sort yet: fill in two or more rows, or select the rows to sort.",
+    pasteHidden: "Nothing was pasted: the filter hides some of the rows it would go into. Paste where every row shows, or turn off the filter first.",
     tabName: {
       empty: "Give the tab a name.",
       long: `A tab's name is up to ${MAX_TAB_NAME} characters.`,

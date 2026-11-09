@@ -21,6 +21,14 @@
  * 1 in view while the rest scroll, and sorts the rows by a column, as
  * Google Sheets does: the rows selected, or every row below a kept row 1.
  *
+ * The toolbar's Filter puts a button on each column heading that hides the
+ * rows whose cell shows a value left unticked (lib/sheets/filter.ts), on the
+ * person's own screen only: it is never saved, and it works on a version only
+ * looked at too. While rows are hidden the keyboard passes over them, and
+ * clearing, the cells' look, copying, cutting and deleting rows touch only
+ * the rows in view, as in Excel; a paste that would land on a hidden row is
+ * refused, rather than write over what the person cannot see.
+ *
  * Formulas are worked out in the browser after every change
  * (lib/sheets/calc.ts) and never saved. Only the rows in view are drawn, so
  * a tab of 1,000 rows scrolls as smoothly as one of ten.
@@ -37,19 +45,21 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
-import { ArrowDownAZ, ArrowDownZA, Bold, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
-import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellPlace } from "@/lib/sheets/address";
+import { ArrowDownAZ, ArrowDownZA, Bold, Funnel, ListFilter, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
+import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellArea, type CellPlace } from "@/lib/sheets/address";
 import { calculate } from "@/lib/sheets/calc";
 import { areaText, blockFromText } from "@/lib/sheets/clipboard";
 import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setFreeze, setWidth, styleArea, typedCell, widthOf, type Block, type StyleChange } from "@/lib/sheets/edit";
+import { conditionsOn, filterChoices, hiddenRows, hidesPartOf, layoutRows, moveInView, nextShown, setColumnFilter, shiftFilter, shiftHidden, shownRuns, unshiftFilter, type Filter } from "@/lib/sheets/filter";
 import { formatValue, NUMBER_FORMATS, type Alignment, type NumberFormat } from "@/lib/sheets/format";
 import { MAX_FORMULA_CHARS } from "@/lib/sheets/formula";
 import { entryFromInput, inputFromCell } from "@/lib/sheets/input";
 import { checkSheet, emptySheet, MAX_CELL_CHARS, MAX_WIDTH, MIN_WIDTH, tabNameProblem, type Sheet, type Tab } from "@/lib/sheets/model";
-import { clampPlace, filledPlaces, lastUsed, moveFrom, type Direction } from "@/lib/sheets/navigate";
+import { clampPlace, filledPlaces, lastUsed, type Direction } from "@/lib/sheets/navigate";
 import { insertLines, removeLines, removeTab, renameTab, sortRows, type ShiftResult } from "@/lib/sheets/shift";
 import { isError, type Value } from "@/lib/sheets/values";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
+import FilterMenu from "./FilterMenu";
 import LinesMenu, { type LinesAction } from "./LinesMenu";
 import SheetTabs from "./SheetTabs";
 
@@ -75,6 +85,9 @@ const ROW_HEAD_W = 56;
 const OVERSCAN = 8;
 const HISTORY = 100;
 const ADD_ROWS = 100;
+
+/** No row hidden. */
+const NONE: ReadonlySet<number> = new Set();
 
 const ARROWS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 
@@ -141,6 +154,9 @@ export default function SheetGrid({
   const current = useRef(sheet);
   const past = useRef<Sheet[]>([]);
   const future = useRef<Sheet[]>([]);
+  // The steps that added or deleted columns, by the sheet each made, so Undo and Redo move the
+  // filter's conditions with the columns ("taken" holds the conditions a deletion took).
+  const colSteps = useRef(new WeakMap<Sheet, { tabId: string; at: number; count: number; taken: Filter }>());
   const [, setSteps] = useState(0);
   const [tabId, setTabId] = useState(first.tabs[0]!.id);
   const tab: Tab = sheet.tabs.find((t) => t.id === tabId) ?? sheet.tabs[0]!;
@@ -156,6 +172,20 @@ export default function SheetGrid({
   const [liveWidth, setLiveWidth] = useState<{ col: number; width: number } | null>(null);
   const liveWidthNow = useRef<{ col: number; width: number } | null>(null);
   const [view, setView] = useState({ top: 0, left: 0, height: 640 });
+  // The filter, on this screen only and never saved: each tab's by its id ({} while it is on and
+  // nothing is filtered yet), the rows it hides on the tab worked out last, and its menu when open.
+  const [filters, setFilters] = useState<Record<string, Filter>>({});
+  const filtersNow = useRef(filters);
+  filtersNow.current = filters;
+  const [hidden, setHidden] = useState<{ tabId: string; rows: ReadonlySet<number> }>({ tabId: "", rows: NONE });
+  const [filterMenu, setFilterMenu] = useState<{ col: number; x: number; y: number } | null>(null);
+  const filter = filters[tab.id];
+  const filtering = filter !== undefined;
+  const filtered = filtering && Object.keys(filter).length > 0;
+  const rowsHidden = hidden.tabId === tab.id ? hidden.rows : NONE;
+  // Where each row sits, the hidden ones taking no room.
+  const layout = useMemo(() => layoutRows(tab.rows, rowsHidden), [tab.rows, rowsHidden]);
+  const topOf = (r: number) => HEAD_H + (layout.before[Math.min(Math.max(r, 0), tab.rows)] ?? 0) * ROW_H;
 
   const scroller = useRef<HTMLDivElement>(null);
   const cellBox = useRef<HTMLInputElement>(null);
@@ -190,8 +220,38 @@ export default function SheetGrid({
   const activeCell = tab.cells[activeAddress];
 
   // The latest of everything, for the handle and the window's listeners, which outlive a render.
-  const latest = useRef({ tab, sel, area, editing, canEdit });
-  latest.current = { tab, sel, area, editing, canEdit };
+  const latest = useRef({ tab, sel, area, editing, canEdit, filled, layout });
+  latest.current = { tab, sel, area, editing, canEdit, filled, layout };
+
+  /** Works out again which rows the filter hides on a tab, as a sheet now stands (sorting, Undo, another version). */
+  const refilter = useCallback((next: Sheet, id: string, f: Filter | undefined = filtersNow.current[id]) => {
+    const t = next.tabs.find((x) => x.id === id);
+    setHidden({ tabId: id, rows: t && f && Object.keys(f).length > 0 ? hiddenRows(t, calculate(next), f) : NONE });
+  }, []);
+
+  /** Sets a tab's filter, or turns it off (undefined), at once, so an Undo before the screen redraws reads it. */
+  const putFilter = useCallback((id: string, f: Filter | undefined) => {
+    const next = { ...filtersNow.current };
+    if (f) next[id] = f;
+    else delete next[id];
+    filtersNow.current = next;
+    setFilters(next);
+  }, []);
+
+  /** Moves the filter's conditions back (Undo) or forward again (Redo) with a step that added or deleted columns. */
+  const filterThrough = useCallback(
+    (made: Sheet, back: boolean) => {
+      const step = colSteps.current.get(made);
+      const f = step && filtersNow.current[step.tabId];
+      if (!step || !f) return;
+      if (back) putFilter(step.tabId, unshiftFilter(f, step.at, step.count, step.taken));
+      else {
+        if (step.count < 0) step.taken = conditionsOn(f, step.at, -step.count);
+        putFilter(step.tabId, shiftFilter(f, step.at, step.count));
+      }
+    },
+    [putFilter],
+  );
 
   /** A change of the person's: one step of Undo, and counted as typing. */
   const apply = useCallback((next: Sheet, typing = true) => {
@@ -207,22 +267,26 @@ export default function SheetGrid({
   const undo = useCallback(() => {
     const before = past.current.pop();
     if (!before) return;
+    filterThrough(current.current, true);
     future.current.push(current.current);
     current.current = before;
     setSheet(before);
     setSteps((n) => n + 1);
+    refilter(before, latest.current.tab.id);
     changed.current?.();
-  }, []);
+  }, [refilter, filterThrough]);
 
   const redo = useCallback(() => {
     const after = future.current.pop();
     if (!after) return;
+    filterThrough(after, false);
     past.current.push(current.current);
     current.current = after;
     setSheet(after);
     setSteps((n) => n + 1);
+    refilter(after, latest.current.tab.id);
     changed.current?.();
-  }, []);
+  }, [refilter, filterThrough]);
 
   /**
    * Ends editing the cell: keeps what was typed (unless `keep` is false),
@@ -231,7 +295,7 @@ export default function SheetGrid({
    */
   const finish = useCallback(
     (keep: boolean, move?: Direction, refocus = true): boolean => {
-      const { editing: e, tab: t, sel: s } = latest.current;
+      const { editing: e, tab: t, sel: s, filled: f, layout: l } = latest.current;
       if (!e) return true;
       if (keep) {
         const entry = entryFromInput(e.text);
@@ -248,7 +312,7 @@ export default function SheetGrid({
       setEditing(null);
       setNotice(null);
       if (move) {
-        const to = clampPlace(t, moveFrom(t, s.anchor, move));
+        const to = clampPlace(t, moveInView(t, s.anchor, move, false, f, l));
         reveal.current = true;
         setSel({ anchor: to, focus: to });
       }
@@ -272,11 +336,13 @@ export default function SheetGrid({
         setSheet(checked.sheet);
         setSteps((n) => n + 1);
         setEditing(null);
+        refilter(checked.sheet, latest.current.tab.id);
       },
       takeBody: (next) => {
         const checked = checkSheet(next);
         if (!checked.ok) return false;
         apply(checked.sheet, false);
+        refilter(checked.sheet, latest.current.tab.id);
         return true;
       },
       hold: (on) => {
@@ -289,12 +355,28 @@ export default function SheetGrid({
       },
       focus: () => cellBox.current?.focus(),
     });
-  }, [apply, finish]);
+  }, [apply, finish, refilter]);
 
-  // A tab that went (Undo, a colleague's version) leaves the first tab shown.
+  // A tab that went (Undo, a colleague's version) leaves the first tab shown, with its filter.
   useEffect(() => {
-    if (!sheet.tabs.some((t) => t.id === tabId)) setTabId(sheet.tabs[0]!.id);
-  }, [sheet, tabId]);
+    if (sheet.tabs.some((t) => t.id === tabId)) return;
+    setTabId(sheet.tabs[0]!.id);
+    refilter(sheet, sheet.tabs[0]!.id);
+  }, [sheet, tabId, refilter]);
+
+  // A row the filter hides can't hold the cell selected: it moves to the nearest row in view.
+  useEffect(() => {
+    if (rowsHidden.size === 0) return;
+    const { sel: s, tab: t } = latest.current;
+    const near = (row: number) => {
+      if (!rowsHidden.has(row)) return row;
+      const down = nextShown(row, 1, rowsHidden, t.rows);
+      return rowsHidden.has(down) ? nextShown(row, -1, rowsHidden, t.rows) : down;
+    };
+    const anchor = { row: near(s.anchor.row), col: s.anchor.col };
+    const focus = { row: near(s.focus.row), col: s.focus.col };
+    if (anchor.row !== s.anchor.row || focus.row !== s.focus.row) setSel({ anchor, focus });
+  }, [rowsHidden]);
 
   // Editing ended (Done editing, a colleague took over): a cell half typed is left as it was.
   useEffect(() => {
@@ -325,7 +407,7 @@ export default function SheetGrid({
     if (!el || !reveal.current) return;
     reveal.current = false;
     const place = clampPlace(tab, sel.focus);
-    const top = HEAD_H + place.row * ROW_H;
+    const top = topOf(place.row);
     const left = ROW_HEAD_W + (lefts[place.col] ?? 0);
     const width = widths[place.col] ?? 0;
     // A kept row 1 is always in view; the rest scroll under it.
@@ -361,16 +443,17 @@ export default function SheetGrid({
           lo = mid + 1;
         } else hi = mid - 1;
       }
-      // Under a kept row 1, the rows scrolled behind it cannot be reached.
+      // Under a kept row 1, the rows scrolled behind it cannot be reached; the filter's hidden rows take no room.
       const onFrozen = t.freeze === 1 && vy >= HEAD_H && vy < HEAD_H + ROW_H;
-      const row = onFrozen ? 0 : Math.min(t.rows - 1, Math.max(0, Math.floor(y / ROW_H)));
+      const inView = layout.shown;
+      const row = onFrozen ? 0 : (inView[Math.min(inView.length - 1, Math.max(0, Math.floor(y / ROW_H)))] ?? 0);
       if (vy < HEAD_H && vx < ROW_HEAD_W) return { kind: "corner", row: 0, col: 0 };
       if (vy < HEAD_H) return { kind: "col", row: 0, col };
       if (vx < ROW_HEAD_W) return { kind: "row", row, col: 0 };
-      if (x > totalWidth || (!onFrozen && y > t.rows * ROW_H)) return { kind: "none", row, col };
+      if (x > totalWidth || (!onFrozen && y > inView.length * ROW_H)) return { kind: "none", row, col };
       return { kind: "cell", row, col };
     },
-    [lefts, totalWidth],
+    [lefts, totalWidth, layout],
   );
 
   /** The selection a heading or cell under the mouse makes, extended from the anchor with Shift. */
@@ -466,24 +549,33 @@ export default function SheetGrid({
   function moveBy(direction: Direction, extend: boolean, jump: boolean) {
     reveal.current = true;
     if (extend) {
-      const to = moveFrom(tab, clampPlace(tab, sel.focus), direction, jump, filled);
+      const to = moveInView(tab, clampPlace(tab, sel.focus), direction, jump, filled, layout);
       setSel({ anchor: sel.anchor, focus: to });
     } else {
-      const to = moveFrom(tab, active, direction, jump, filled);
+      const to = moveInView(tab, active, direction, jump, filled, layout);
       setSel({ anchor: to, focus: to });
     }
   }
 
+  /** The cell selected moved to a place, or to the nearest row in view above it when the filter hides that row. */
   const goTo = (place: CellPlace) => {
     reveal.current = true;
-    const to = clampPlace(tab, place);
+    const p = clampPlace(tab, place);
+    const to = { row: nextShown(p.row, -1, rowsHidden, tab.rows), col: p.col };
     setSel({ anchor: to, focus: to });
   };
 
+  /** A change made to each run of rows in view inside the cells selected, so a row the filter hides is never touched. */
+  const inViewOf = (from: Sheet, change: (s: Sheet, run: CellArea) => Sheet) => shownRuns(area, rowsHidden).reduce(change, from);
+  // How many of the rows selected are in view, and whether the filter hides any of them.
+  const rowsInView = Math.max(1, (layout.before[area.bottom + 1] ?? 0) - (layout.before[area.top] ?? 0));
+  const partHidden = hidesPartOf(area, rowsHidden);
+
   /** What a change that moves rows or columns answered: kept, or why not in words. */
-  function shifted(r: ShiftResult, rows: boolean) {
+  function shifted(r: ShiftResult, rows: boolean, after?: (next: Sheet) => void) {
     if (r.ok) {
       apply(r.sheet);
+      after?.(r.sheet);
       setNotice(null);
       return;
     }
@@ -494,24 +586,47 @@ export default function SheetGrid({
     setMenu(null);
     cellBox.current?.focus({ preventScroll: true });
     if (!canEdit) return;
-    const rows = area.bottom - area.top + 1;
+    // Rows added are as many as are selected in view, and show; the rows hidden move with them.
+    const rows = rowsInView;
     const cols = area.right - area.left + 1;
     const now = current.current;
+    const id = tab.id;
+    const rowsAdded = (at: number) => () => setHidden({ tabId: id, rows: shiftHidden(rowsHidden, at, rows) });
+    // The filter's conditions move with their columns; a filtered column deleted takes its condition
+    // with it, kept with the step so Undo puts it back.
+    const colsMoved = (at: number, count: number) => (next: Sheet) => {
+      colSteps.current.set(next, { tabId: id, at, count, taken: filter && count < 0 ? conditionsOn(filter, at, -count) : {} });
+      if (!filter) return;
+      const moved = shiftFilter(filter, at, count);
+      putFilter(id, moved);
+      if (Object.keys(moved).length !== Object.keys(filter).length) refilter(next, id, moved);
+    };
     switch (action) {
       case "rowsAbove":
-        return shifted(insertLines(now, tab.id, "rows", area.top, rows), true);
+        return shifted(insertLines(now, id, "rows", area.top, rows), true, rowsAdded(area.top));
       case "rowsBelow":
-        return shifted(insertLines(now, tab.id, "rows", area.bottom + 1, rows), true);
-      case "deleteRows":
-        return shifted(removeLines(now, tab.id, "rows", area.top, rows), true);
+        return shifted(insertLines(now, id, "rows", area.bottom + 1, rows), true, rowsAdded(area.bottom + 1));
+      case "deleteRows": {
+        // Only the rows in view go, the lowest run first so the rows above keep their places.
+        let next = now;
+        let stillHidden = rowsHidden;
+        for (const run of shownRuns(area, rowsHidden).reverse()) {
+          const count = run.bottom - run.top + 1;
+          const r = removeLines(next, id, "rows", run.top, count);
+          if (!r.ok) return shifted(r, true);
+          next = r.sheet;
+          stillHidden = shiftHidden(stillHidden, run.top, -count);
+        }
+        return shifted({ ok: true, sheet: next }, true, () => setHidden({ tabId: id, rows: stillHidden }));
+      }
       case "colsLeft":
-        return shifted(insertLines(now, tab.id, "cols", area.left, cols), false);
+        return shifted(insertLines(now, id, "cols", area.left, cols), false, colsMoved(area.left, cols));
       case "colsRight":
-        return shifted(insertLines(now, tab.id, "cols", area.right + 1, cols), false);
+        return shifted(insertLines(now, id, "cols", area.right + 1, cols), false, colsMoved(area.right + 1, cols));
       case "deleteCols":
-        return shifted(removeLines(now, tab.id, "cols", area.left, cols), false);
+        return shifted(removeLines(now, id, "cols", area.left, cols), false, colsMoved(area.left, -cols));
       case "clear":
-        apply(clearArea(now, tab.id, area));
+        apply(inViewOf(now, (s, run) => clearArea(s, id, run)));
     }
   }
 
@@ -521,7 +636,7 @@ export default function SheetGrid({
   function restyle(change: StyleChange) {
     if (!canEdit) return;
     if (editing && !finish(true, undefined, false)) return;
-    const next = styleArea(current.current, tab.id, area, change);
+    const next = inViewOf(current.current, (s, run) => styleArea(s, tab.id, run, change));
     if (next !== current.current) apply(next);
     cellBox.current?.focus({ preventScroll: true });
   }
@@ -543,7 +658,10 @@ export default function SheetGrid({
       setNotice(sw.problems.sortNothing);
       return;
     }
-    apply(sortRows(current.current, values, { tabId: tab.id, fromRow, toRow, byCol: active.col, descending }));
+    const sorted = sortRows(current.current, values, { tabId: tab.id, fromRow, toRow, byCol: active.col, descending });
+    apply(sorted);
+    // The rows moved, so the filter is worked out again: the rows in view stay sorted among themselves.
+    refilter(sorted, tab.id);
     setNotice(null);
     cellBox.current?.focus({ preventScroll: true });
   }
@@ -611,7 +729,7 @@ export default function SheetGrid({
       case "Delete":
       case "Backspace":
         e.preventDefault();
-        if (canEdit) apply(clearArea(current.current, tab.id, area));
+        if (canEdit) apply(inViewOf(current.current, (s, run) => clearArea(s, tab.id, run)));
         return;
       case "Home":
         e.preventDefault();
@@ -624,10 +742,13 @@ export default function SheetGrid({
         }
         return;
       case "PageDown":
-      case "PageUp":
+      case "PageUp": {
+        // A screen's worth of the rows in view.
         e.preventDefault();
-        goTo({ row: active.row + (e.key === "PageDown" ? page : -page), col: active.col });
+        const at = (layout.before[active.row] ?? 0) + (e.key === "PageDown" ? page : -page);
+        goTo({ row: layout.shown[Math.min(layout.shown.length - 1, Math.max(0, at))] ?? 0, col: active.col });
         return;
+      }
       case "Escape":
         setNotice(null);
         return;
@@ -644,12 +765,13 @@ export default function SheetGrid({
   function onCopy(e: ClipboardEvent<HTMLInputElement>, cut: boolean) {
     if (editing) return;
     e.preventDefault();
-    const text = areaText(tab, values, area);
-    const block = blockOf(tab, area);
+    // Only the rows in view are copied, as Excel copies a filtered list.
+    const text = areaText(tab, values, area, rowsHidden);
+    const block = blockOf(tab, area, rowsHidden);
     e.clipboardData.setData("text/plain", text);
     // Cut cells move: their formulas paste as they were, and the cells empty now.
     lastCopy = { text, block: cut ? { cells: block.cells } : block };
-    if (cut && canEdit) apply(clearArea(current.current, tab.id, area));
+    if (cut && canEdit) apply(inViewOf(current.current, (s, run) => clearArea(s, tab.id, run)));
   }
 
   function onPaste(e: ClipboardEvent<HTMLInputElement>) {
@@ -660,6 +782,11 @@ export default function SheetGrid({
     if (text === "") return;
     const block = lastCopy && sameText(lastCopy.text, text) ? lastCopy.block : blockFromText(text);
     const pasted = pasteBlock(current.current, tab.id, { row: area.top, col: area.left }, block, area);
+    // Never over a row the person cannot see.
+    if (hidesPartOf(pasted.area, rowsHidden)) {
+      setNotice(sw.problems.pasteHidden);
+      return;
+    }
     apply(pasted.sheet);
     reveal.current = true;
     setSel({ anchor: { row: pasted.area.top, col: pasted.area.left }, focus: { row: pasted.area.bottom, col: pasted.area.right } });
@@ -681,7 +808,10 @@ export default function SheetGrid({
       return;
     }
     apply(r.sheet);
-    if (id === tabId) setTabId(r.sheet.tabs[0]!.id);
+    if (id === tabId) {
+      setTabId(r.sheet.tabs[0]!.id);
+      refilter(r.sheet, r.sheet.tabs[0]!.id);
+    }
   }
 
   function onAddTab() {
@@ -697,15 +827,61 @@ export default function SheetGrid({
   function showTab(id: string) {
     if (editing) finish(true, undefined, false);
     setTabId(id);
+    refilter(current.current, id);
     setSel({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } });
     setMenu(null);
+    setFilterMenu(null);
   }
 
-  // What is drawn: the rows in view, and every column of them.
-  const firstRow = Math.max(0, Math.floor((view.top - HEAD_H) / ROW_H) - OVERSCAN);
-  const lastRow = Math.min(tab.rows - 1, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
+  /** The toolbar's Filter: on puts a filter button on each column heading; off shows every row again. */
+  function toggleFilter() {
+    if (editing && !finish(true, undefined, false)) return;
+    const id = tab.id;
+    if (filtering) {
+      putFilter(id, undefined);
+      setHidden({ tabId: id, rows: NONE });
+      setFilterMenu(null);
+    } else putFilter(id, {});
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
+  /** A column's filter button: opens its menu under the heading, or closes it. */
+  function openFilter(col: number, button: HTMLElement) {
+    if (filterMenu?.col === col) {
+      setFilterMenu(null);
+      return;
+    }
+    if (editing && !finish(true, undefined, false)) return;
+    const r = button.getBoundingClientRect();
+    setFilterMenu({ col, x: r.right - 320, y: r.bottom + 4 });
+  }
+
+  /** What a column's menu set: the values to show, or null for every value. */
+  function applyFilter(col: number, allowed: string[] | null) {
+    const next = setColumnFilter(filter ?? {}, col, allowed);
+    putFilter(tab.id, next);
+    refilter(current.current, tab.id, next);
+    setFilterMenu(null);
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
+  const closeFilterMenu = useCallback(() => {
+    setFilterMenu(null);
+    cellBox.current?.focus({ preventScroll: true });
+  }, []);
+  const menuCol = filterMenu?.col;
+  const choices = useMemo(() => (menuCol === undefined ? [] : filterChoices(tab, values, menuCol)), [tab, values, menuCol]);
+  // The rows below row 1 in use, for the line that says how many the filter shows.
+  const rowsInUse = useMemo(() => lastUsed(tab).row, [tab]);
+
+  // What is drawn: the rows in view (counting only those the filter shows), and every column of them.
+  const firstAt = Math.max(0, Math.floor((view.top - HEAD_H) / ROW_H) - OVERSCAN);
+  const lastAt = Math.min(layout.shown.length - 1, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
   const rowsDrawn: number[] = [];
-  for (let r = frozen ? Math.max(1, firstRow) : firstRow; r <= lastRow; r += 1) rowsDrawn.push(r);
+  for (let i = firstAt; i <= lastAt; i += 1) {
+    const r = layout.shown[i]!;
+    if (!(frozen && r === 0)) rowsDrawn.push(r);
+  }
   const columns = widths.map((w, c) => ({ c, w, letter: columnName(c) }));
 
   const boxText = editing ? editing.text : "";
@@ -716,7 +892,8 @@ export default function SheetGrid({
   // The selection's box: the part on a kept row 1 sits with it, the rest scrolls.
   const frozenPick = frozen && area.top === 0;
   const scrolledTop = frozen ? Math.max(1, area.top) : area.top;
-  const scrolledPick = scrolledTop <= area.bottom;
+  const pickRows = scrolledTop <= area.bottom ? (layout.before[area.bottom + 1] ?? 0) - (layout.before[scrolledTop] ?? 0) : 0;
+  const scrolledPick = pickRows > 0;
   // The box the keyboard types into sits on a kept row 1 when its cell is there.
   const boxOnFrozen = frozen && active.row === 0;
   const shownValue = activeCell ? formatValue(shown?.get(activeAddress) ?? null, activeCell.s?.nf) : "";
@@ -728,7 +905,7 @@ export default function SheetGrid({
       <div key={r} role="row" aria-rowindex={r + 2} className={`${place} flex`} style={{ top, height: ROW_H, width: ROW_HEAD_W + totalWidth }}>
         <div
           role="rowheader"
-          className={`sticky left-0 z-10 flex shrink-0 items-center justify-center border-b border-r border-border text-[14px] font-medium ${rowOn ? "bg-primary-tint text-text" : "bg-surface text-muted"} ${frozen && r === 0 ? "border-b-2 border-b-edge" : ""}`}
+          className={`sticky left-0 z-10 flex shrink-0 items-center justify-center border-b border-r border-border text-[14px] font-medium ${rowOn ? "bg-primary-tint text-text" : filtered ? "bg-surface text-primary" : "bg-surface text-muted"} ${frozen && r === 0 ? "border-b-2 border-b-edge" : ""}`}
           style={{ width: ROW_HEAD_W }}
         >
           {r + 1}
@@ -853,6 +1030,11 @@ export default function SheetGrid({
           <ArrowDownZA aria-hidden="true" className="size-5" />
           {sw.sortDesc}
         </button>
+        {/* The filter is the person's own view, so it works where the cells can't be changed too. */}
+        <button type="button" className={`${TOOL} ${filtering ? "bg-text/[0.08]" : ""}`} aria-pressed={filtering} title={sw.filterHint} onClick={toggleFilter}>
+          <Funnel aria-hidden="true" className="size-5" />
+          {sw.filter}
+        </button>
       </div>
 
       <div className="flex items-stretch gap-2">
@@ -907,6 +1089,16 @@ export default function SheetGrid({
         </p>
       ) : null}
 
+      {filtered ? (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-md bg-primary-tint px-4 py-1 text-[15px] text-text">
+          <Funnel aria-hidden="true" className="size-5 shrink-0 text-primary" />
+          <p className="min-w-0 flex-1">{sw.filterShowing(Math.max(0, rowsInUse - rowsHidden.size), rowsInUse)}</p>
+          <button type="button" className={TOOL} onClick={toggleFilter}>
+            {sw.filterOff}
+          </button>
+        </div>
+      ) : null}
+
       <div
         ref={scroller}
         role="grid"
@@ -925,7 +1117,7 @@ export default function SheetGrid({
         onScroll={(e) => setView({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft, height: e.currentTarget.clientHeight })}
         className="relative h-[calc(100vh-24rem)] min-h-[26rem] select-none overflow-auto rounded-md border border-edge bg-sheet"
       >
-        <div className="relative" style={{ width: ROW_HEAD_W + totalWidth, height: HEAD_H + tab.rows * ROW_H }}>
+        <div className="relative" style={{ width: ROW_HEAD_W + totalWidth, height: HEAD_H + layout.shown.length * ROW_H }}>
           {/* The column headings stay at the top while the rows scroll, and a kept row 1 with them. */}
           <div className="sticky top-0 z-20" style={{ height: HEAD_H + frozenH, width: ROW_HEAD_W + totalWidth }}>
           <div role="row" aria-rowindex={1} className="flex" style={{ height: HEAD_H, width: ROW_HEAD_W + totalWidth }}>
@@ -941,6 +1133,22 @@ export default function SheetGrid({
                   style={{ width: w }}
                 >
                   {letter}
+                  {filtering ? (
+                    <button
+                      type="button"
+                      data-filter-of={c}
+                      aria-label={filter[c] ? sw.filterColumnOn(letter) : sw.filterColumn(letter)}
+                      title={filter[c] ? sw.filterColumnOn(letter) : sw.filterColumn(letter)}
+                      aria-haspopup="dialog"
+                      aria-expanded={filterMenu?.col === c}
+                      // The heading's own press selects the column; this button's press opens the menu only.
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => openFilter(c, e.currentTarget)}
+                      className={`absolute right-1.5 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded hover:bg-text/[0.08] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary ${filter[c] ? "text-primary" : "text-muted"}`}
+                    >
+                      {filter[c] ? <Funnel aria-hidden="true" className="size-4" fill="currentColor" /> : <ListFilter aria-hidden="true" className="size-4" />}
+                    </button>
+                  ) : null}
                   {canEdit ? (
                     <span
                       data-width-of={c}
@@ -960,14 +1168,14 @@ export default function SheetGrid({
           {frozen ? drawRow(0, "relative bg-sheet") : null}
           </div>
 
-          {rowsDrawn.map((r) => drawRow(r, "absolute left-0", HEAD_H + r * ROW_H))}
+          {rowsDrawn.map((r) => drawRow(r, "absolute left-0", topOf(r)))}
 
           {/* The cells selected, and the one the keyboard is on: on a kept row 1, and among the rows that scroll. */}
           {scrolledPick ? (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute z-[5] border-2 border-primary bg-primary/[0.08]"
-              style={{ top: HEAD_H + scrolledTop * ROW_H - 1, left: areaLeft - 1, width: areaWidth, height: (area.bottom - scrolledTop + 1) * ROW_H + 1 }}
+              style={{ top: topOf(scrolledTop) - 1, left: areaLeft - 1, width: areaWidth, height: pickRows * ROW_H + 1 }}
             />
           ) : null}
           {frozenPick ? (
@@ -1001,7 +1209,7 @@ export default function SheetGrid({
               if (editing) finish(true, undefined, false);
             }}
             className={`absolute ${boxOnFrozen ? "z-[22]" : "z-[15]"} border-2 border-primary bg-sheet px-1.5 text-[15px] text-text outline-none ${editing ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={{ top: boxOnFrozen ? view.top + HEAD_H : HEAD_H + active.row * ROW_H, left: ROW_HEAD_W + (lefts[active.col] ?? 0), width: boxWidth, height: ROW_H }}
+            style={{ top: boxOnFrozen ? view.top + HEAD_H : topOf(active.row), left: ROW_HEAD_W + (lefts[active.col] ?? 0), width: boxWidth, height: ROW_H }}
           />
         </div>
       </div>
@@ -1026,7 +1234,18 @@ export default function SheetGrid({
         </div>
       </div>
 
-      {menu && canEdit ? <LinesMenu area={area} at={menu} onAction={onLines} onClose={closeMenu} /> : null}
+      {menu && canEdit ? <LinesMenu area={area} shownRows={partHidden ? rowsInView : undefined} at={menu} onAction={onLines} onClose={closeMenu} /> : null}
+      {filterMenu && filtering ? (
+        <FilterMenu
+          key={`${tab.id}:${filterMenu.col}`}
+          letter={columnName(filterMenu.col)}
+          choices={choices}
+          allowed={filter[filterMenu.col]}
+          at={filterMenu}
+          onApply={(allowed) => applyFilter(filterMenu.col, allowed)}
+          onClose={closeFilterMenu}
+        />
+      ) : null}
     </div>
   );
 }
