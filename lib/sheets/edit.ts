@@ -159,19 +159,25 @@ export function setFreeze(sheet: Sheet, tabId: string, on: boolean): Sheet {
  * A block of cells, as copied or as read from pasted text: rows of cells,
  * null for an empty one. `from` is where it was copied from on a Rahat
  * sheet, so its formulas move by the distance pasted, as in Excel; a block
- * that was cut, or read from text, keeps its formulas as they are.
+ * that was cut, or read from text, keeps its formulas as they are. `rows`
+ * names the row each of the block's rows came from, when they were not side
+ * by side (rows hidden by a filter were left out, ./filter.ts).
  */
-export type Block = { cells: (Cell | null)[][]; from?: CellPlace };
+export type Block = { cells: (Cell | null)[][]; from?: CellPlace; rows?: number[] };
 
-/** The cells of an area, as Copy takes them. */
-export function blockOf(tab: Tab, area: CellArea): Block {
+/** The cells of an area, as Copy takes them, leaving out the rows in `skip` (those a filter hides). */
+export function blockOf(tab: Tab, area: CellArea, skip?: ReadonlySet<number>): Block {
   const cells: (Cell | null)[][] = [];
+  const rows: number[] = [];
   for (let r = area.top; r <= area.bottom; r += 1) {
+    if (skip?.has(r)) continue;
     const row: (Cell | null)[] = [];
     for (let c = area.left; c <= area.right; c += 1) row.push(tab.cells[cellName({ row: r, col: c })] ?? null);
     cells.push(row);
+    rows.push(r);
   }
-  return { cells, from: { row: area.top, col: area.left } };
+  const block: Block = { cells, from: { row: area.top, col: area.left } };
+  return rows.length === area.bottom - area.top + 1 ? block : { ...block, rows };
 }
 
 export type Pasted = {
@@ -207,7 +213,7 @@ export function pasteBlock(sheet: Sheet, tabId: string, at: CellPlace, block: Bl
       const j = (c - target.left) % width;
       const cell = block.cells[i]?.[j] ?? null;
       if (cell && cell.f !== undefined && block.from) {
-        changes[cellName({ row: r, col: c })] = { ...cell, f: translateFormula(cell.f, r - (block.from.row + i), c - (block.from.col + j)) };
+        changes[cellName({ row: r, col: c })] = { ...cell, f: translateFormula(cell.f, r - (block.rows?.[i] ?? block.from.row + i), c - (block.from.col + j)) };
       } else {
         changes[cellName({ row: r, col: c })] = cell;
       }

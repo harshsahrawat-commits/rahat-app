@@ -4,7 +4,9 @@
  * The rows and columns menu of a Rahat sheet (the sheet plan, pull request
  * 2): add rows above or below the cells selected, columns to their left or
  * right, as many as are selected, delete their rows or columns, or clear
- * them. It opens where the person right-clicks the grid or its headings, or
+ * them. While the filter hides some of the rows selected, the rows counted,
+ * added and deleted are those in view only. It opens where the person
+ * right-clicks the grid or its headings, or
  * under the toolbar's Rows and columns button, and works with the keyboard:
  * the arrows move through it, Escape closes it.
  */
@@ -17,12 +19,15 @@ export type LinesAction = "rowsAbove" | "rowsBelow" | "deleteRows" | "colsLeft" 
 
 export default function LinesMenu({
   area,
+  shownRows,
   at,
   onAction,
   onClose,
 }: {
   /** The cells selected: the menu names their rows and columns. */
   area: CellArea;
+  /** How many of the rows selected are in view, when the filter hides some of them. */
+  shownRows?: number;
   /** Where it opens, in the window's own pixels. */
   at: { x: number; y: number };
   onAction: (action: LinesAction) => void;
@@ -30,12 +35,12 @@ export default function LinesMenu({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
-  const rows = area.bottom - area.top + 1;
+  const rows = shownRows ?? area.bottom - area.top + 1;
   const cols = area.right - area.left + 1;
   const entries: { action: LinesAction; label: string }[] = [
     { action: "rowsAbove", label: sw.insertRowsAbove(rows) },
     { action: "rowsBelow", label: sw.insertRowsBelow(rows) },
-    { action: "deleteRows", label: sw.deleteRows(area.top + 1, area.bottom + 1) },
+    { action: "deleteRows", label: shownRows === undefined ? sw.deleteRows(area.top + 1, area.bottom + 1) : sw.deleteShownRows(rows) },
     { action: "colsLeft", label: sw.insertColsLeft(cols) },
     { action: "colsRight", label: sw.insertColsRight(cols) },
     { action: "deleteCols", label: sw.deleteCols(columnName(area.left), columnName(area.right)) },
