@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-07 at d5a9799
+verified: 2026-11-09 at 4873328
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -51,6 +51,22 @@ inside Rahat, on one waiting list that the home page and a bell on every page
 both show. The helper is the Rahat bar, called Rahat (decision 15). The
 address book ("who is responsible") and the JEV connection are built earlier,
 with group 1's notices, and this plan uses them. Nothing else here changes.
+
+**Changed on 9 November 2026**, when requests' build was planned with the
+owner, against `main` at `04d53cb`. Most of what section 2 lists as missing
+has been built since October, so the "Exists today" column there and the order
+in section 3 are out of date; what was built, and what it changes, is in
+section 4's "Decided on 9 November 2026", and the build order is now the build
+plan's R0 to R16 ([section 4.3](build-plan.md#43-the-five-capabilities)). Three
+things changed the design. Instructions to staff are already notices, so they
+stay there, with a private reply to the sender and counts, never names
+(decision 19; the report's names in section 2 and in the gate give way to
+counts). A parent already learns of every absence the same morning, so the
+reason is asked on that item instead of a card per absent child (decision 17).
+And nothing yet holds a conversation, so a Messages page for staff and parents
+holds them, and one request can go back and forth (decisions 20 and 21, in
+place of one reply per recipient). The owner took every recommendation, seven
+decisions numbered 17 to 23 below.
 
 ## 1. What this is for a school in daily use
 
@@ -341,6 +357,49 @@ answer" unless the sender says otherwise; parents reply with buttons first and
 quiet hours counts from the next school morning, and a deadline set by a
 record's lock never moves; the first clerk to open a request
 claims it and a second is warned, not locked; nothing crosses schools.
+
+### Decided on 9 November 2026: the build brief's seven questions
+
+The planning session for requests' build (9 November 2026) read this plan
+against the code and asked only what was still open. Its brief found most of
+section 2's foundations built: the waiting list and the bell
+(`lib/waiting/items.ts`); cards with Approve, Edit, Decline and Undo
+(`docs/rahat-bar.md`, section 4); the clock and the away mode
+("Let Rahat work while I'm gone", reads and drafts only); quiet hours as a
+setting, 21:00 to 06:00 by default (`lib/settings/registry.ts`); JEV
+(`lib/jev/system-one.ts`); the file store; and half of the address book, built
+for notices (`audience_children()`, `audience_staff()`, `notice_audiences()`
+in migration `20261029180000`), still missing a child's Class teacher and
+subject teachers by name, the office, the admin and one named colleague.
+Instructions to staff were built as notices to staff, with Done, a deadline
+and "30 of 34 done" on the sender's page; a question to one child's parents as
+a notice with "Ask for a reply"; a parent's absence item, "Aarav Mehta was
+marked absent today", with "I know" (`lib/waiting/child-attendance.ts`); and
+"Send to be issued" inside documents. The owner's answer, in the project chat
+on 9 November 2026 at 18:26 UTC: "I like all of your recommendations, so I
+would like to go with the recommendations for each question."
+
+| # | Question | The owner's answer, 9 November 2026 |
+| --- | --- | --- |
+| 17 | When a child is marked absent, how the Class teacher learns why | The parent answers on the absence item they already get: under "Aarav Mehta was marked absent today", "Tell Mrs Sharma why" with Unwell, Family matter, Travelling and Other. The Class teacher gets "Aarav's mother says he is unwell" in "For your information" with "Add to today's register note" while the register can still change; a reply after the register locks is shown and proposes nothing. No card per absent child, and no tap from the teacher to ask |
+| 18 | What Rahat prepares ahead of time by itself | Three things, each timed by a rule and never sent without a tap: a reply draft for every request that reaches a person, ready when they open it or earlier under "Let Rahat work while I'm gone"; the office's draft answers to families' admissions questions, two school days before the question window closes; and, the day before a new child joins, a short note for the Class teacher in "For your information". Each lands as one item, never a stream of cards |
+| 19 | How an instruction to staff is sent, and what its sender sees | Through Notices, as today, with a private "Reply to <sender>" on each staff notice. The sender's page keeps counts only ("18 of 23 done") and one "Remind the 5 who haven't" press, the one nudge, never names (the owner, 3 November 2026: "I don't want to enable the principal to monitor a teacher's work"). For families' deadline items, such as a trip consent, the Class teacher sees which families have not answered, because the Class teacher follows up with each |
+| 20 | Where a person finds their conversations | A "Messages" row in the side menu, for staff and for parents: every conversation they sent or received, open ones first, then newest; each opens the whole conversation; "New message" picks from the people they may write to (for a parent: the child's Class teacher and subject teachers, the office, the principal). The office sees a shared list with "Not taken" and "Mine". Open items still show in "Waiting for you" and the bell |
+| 21 | Whether two people can go back and forth on one request | Yes, a short conversation: after the first answer either side can write again on the same request, each message the writer's own tap, Rahat drafting if asked. It closes when either side marks it done, or seven days after the last message. Every other rule (quiet hours, no reminders, two sides only, kept for good) still holds |
+| 22 | Telling the parent about a note: which notes go to the parent with no tap (memory's idea B, the owner's direction of 31 October 2026) | Directly, as "From Rahat", only something the school is doing for the child that a parent would want to know, in plain facts ("Aarav will sit in the front row because he finds the board hard to read"). The writer first, as "Tell the parent?", for how the child is doing or behaving. Never, not even as a card: a counsellor's note, anything about home or family, a concern still being looked into, health beyond what the school will do, and anything naming another child. When unsure, Rahat asks the writer. Tested first on a bank of about 60 notes; one wrong direct send to a parent cuts direct sending, and the "Tell the parent?" card stays |
+| 23 | Which models, and the test budget | Words (the request, the prepared reply, the audience line): Claude Sonnet 5.5 at medium, as every Rahat bar question already is. The yes-or-no checks (the same question? does this answer fit this parent? should this note reach the parent?): JEV run side by side with Sonnet 5.5 at low on the test bank, which picks. The paid bank run, about US$3 to US$5, needs its own budget line from the owner when it is reached: nothing is approved for spending yet |
+
+Taken without asking at the same time, reversible and not product choices:
+requests keep their own tables, not the diary's (section 6, item 3); "Ask for
+a reply" on a one-child notice opens a request conversation in place of
+today's reply box once requests exist; a parent's picker offers all staff
+(decision 4), the child's Class teacher, subject teachers, the office and the
+principal first, and the admin can narrow it per audience (decision 13); a
+request to a Class teacher moves to the new one on the handover date, and one
+to a leaver to whoever takes their responsibility, else to the office, the
+asker told each time; the parent's end runs no model unless they ask Rahat in
+words; attachments on a request wait for parents' uploads (documents); and the
+counters run from day one, read on the Rahat team's side only.
 
 ## 5. What the research found
 
