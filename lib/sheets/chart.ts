@@ -96,14 +96,27 @@ export function newChartId(): string {
 }
 
 /**
- * What a chart of an area shows: categories from a first column of words or
- * dates, series from the columns after it, named by a first row of words.
- * Empty rows at the end are left out; past MAX_SERIES columns and
- * MAX_CATEGORIES rows the rest are left out, and `problem` says so. Rows
- * the filter hides on this screen (`hidden`) are left out too, as Excel
- * leaves out the rows its filter hides.
+ * Which cells of an area a chart reads, as Google Sheets reads them: whether
+ * the first row names the series and the first column the categories, the
+ * columns drawn as series (up to MAX_SERIES), and the rows drawn, in order,
+ * without the empty ones at the end and up to MAX_CATEGORIES. Rows the filter
+ * hides on this screen (`hidden`) are left out, as Excel leaves out the rows
+ * its filter hides. The screen's chart (chartData) and the Excel download's
+ * (./excel.ts) both read their cells from here, so they always agree.
  */
-export function chartData(tab: Tab, values: SheetValues, area: CellArea, hidden?: ReadonlySet<number>): ChartData {
+export type ChartLayout = {
+  header: boolean;
+  labels: boolean;
+  /** The first row below the headings. */
+  dataTop: number;
+  /** The first and last columns drawn as series. */
+  from: number;
+  lastCol: number;
+  rows: number[];
+  problem?: "too_many_series" | "too_many_rows";
+};
+
+export function chartLayout(tab: Tab, values: SheetValues, area: CellArea, hidden?: ReadonlySet<number>): ChartLayout {
   const shown = values.get(tab.id);
   const valueAt = (r: number, c: number): Value | undefined => (tab.cells[cellName({ row: r, col: c })] ? (shown?.get(cellName({ row: r, col: c })) ?? null) : undefined);
   const textAt = (r: number, c: number): string => {
@@ -150,7 +163,7 @@ export function chartData(tab: Tab, values: SheetValues, area: CellArea, hidden?
   const dataTop = header ? area.top + 1 : area.top;
   const from = firstSeriesCol(labels);
 
-  let problem: ChartData["problem"];
+  let problem: ChartLayout["problem"];
   const lastCol = Math.min(area.right, from + MAX_SERIES - 1);
   if (area.right > lastCol) problem = "too_many_series";
 
@@ -170,6 +183,24 @@ export function chartData(tab: Tab, values: SheetValues, area: CellArea, hidden?
     kept = kept.slice(0, MAX_CATEGORIES);
     problem ??= "too_many_rows";
   }
+  return { header, labels, dataTop, from, lastCol, rows: kept, ...(problem ? { problem } : {}) };
+}
+
+/**
+ * What a chart of an area shows: categories from a first column of words or
+ * dates, series from the columns after it, named by a first row of words,
+ * from the cells chartLayout picks; `problem` says what was left out, or that
+ * there is nothing to draw.
+ */
+export function chartData(tab: Tab, values: SheetValues, area: CellArea, hidden?: ReadonlySet<number>): ChartData {
+  const shown = values.get(tab.id);
+  const valueAt = (r: number, c: number): Value | undefined => (tab.cells[cellName({ row: r, col: c })] ? (shown?.get(cellName({ row: r, col: c })) ?? null) : undefined);
+  const textAt = (r: number, c: number): string => {
+    const cell = tab.cells[cellName({ row: r, col: c })];
+    return cell ? formatValue(valueAt(r, c) ?? null, cell.s?.nf) : "";
+  };
+  const { header, labels, from, lastCol, rows: kept, problem: left } = chartLayout(tab, values, area, hidden);
+  let problem: ChartData["problem"] = left;
 
   const series: ChartSeries[] = [];
   const formats: (NumberFormat | undefined)[] = [];

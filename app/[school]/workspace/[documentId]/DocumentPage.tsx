@@ -34,7 +34,8 @@
  * grid (components/documents/sheet/SheetGrid.tsx) in place of the page,
  * with the same lock, saving as they type, Versions, comments on the cells
  * selected, sharing and Save as a copy. A sheet is never issued, sent to be
- * issued, kept as a template or downloaded as a PDF or Word file.
+ * issued or kept as a template, and downloads as an Excel file or a CSV
+ * file of the tab in view rather than a PDF or Word file.
  *
  * Every rule (who may edit, the lock, the version check) is the database's;
  * the page only asks and says what came back, through
@@ -86,6 +87,7 @@ import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import type { RequestState } from "@/lib/documents/requests";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
+import { DOCUMENT_DOWNLOADS, SHEET_DOWNLOADS } from "@/lib/documents/print/downloads";
 import {
   FILE_WORDS,
   inSentence,
@@ -106,7 +108,7 @@ import SidePanel from "./SidePanel";
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
 /** What the page asks of the document's editor or the sheet's grid, alike. */
-type PageHandle = Pick<SheetHandle, "setBody" | "takeBody" | "hold" | "selection"> & { getBody: () => unknown };
+type PageHandle = Pick<SheetHandle, "setBody" | "takeBody" | "hold" | "selection"> & { getBody: () => unknown; tabInView?: () => string };
 
 /**
  * reading: not editing (may only view, a colleague is editing, deleted, an
@@ -618,10 +620,12 @@ export default function DocumentPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isDocument && !deleted ? (
+          {isRahatFile && !deleted ? (
             <DownloadMenu
               schoolId={view.schoolId}
               documentId={documentId}
+              kinds={isSheet ? SHEET_DOWNLOADS : DOCUMENT_DOWNLOADS}
+              tabInView={() => handle.current?.tabInView?.()}
               saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve())}
               onProblem={setProblem}
             />
