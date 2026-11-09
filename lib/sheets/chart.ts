@@ -12,8 +12,8 @@
  * (chartData), never saved, so it can't go out of date, and the Excel
  * download (pull request 5) writes the same anchor.
  *
- * The cells are read as Google Sheets reads them: a first column of words
- * (or dates) names the categories; a first row of words names the series,
+ * The cells are read as Google Sheets reads them: a first column mostly of
+ * words (or dates) names the categories; a first row of words names the series,
  * one a column; numbers are drawn and anything else leaves a gap. Empty rows
  * at the end are left out, so a whole column can be charted.
  *
@@ -126,15 +126,19 @@ export function chartData(tab: Tab, values: SheetValues, area: CellArea, hidden?
     }
     return any;
   };
-  // A first column of words or dates, below any heading, names the categories.
+  // A first column mostly of words or dates, below any heading, names the categories. A column
+  // mostly of numbers stays a series, so a mark written "absent" leaves a gap rather than turning
+  // the whole column of marks into names.
   const labelsIn = (fromRow: number) => {
     if (width < 2) return false;
+    let names = 0;
+    let numbers = 0;
     for (let r = fromRow; r <= area.bottom; r += 1) {
       const v = valueAt(r, area.left);
-      if (isWords(v)) return true;
-      if (isNumber(v) && tab.cells[cellName({ row: r, col: area.left })]?.s?.nf === "date") return true;
+      if (isWords(v) || (isNumber(v) && tab.cells[cellName({ row: r, col: area.left })]?.s?.nf === "date")) names += 1;
+      else if (isNumber(v)) numbers += 1;
     }
-    return false;
+    return names > 0 && names >= numbers;
   };
   let header = height >= 2 && headerOver(width >= 2 ? area.left + 1 : area.left);
   const labels = labelsIn(header ? area.top + 1 : area.top);

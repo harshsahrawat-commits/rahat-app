@@ -43,6 +43,16 @@ describe("what a chart shows", () => {
     expect(d.series[0]!.values).toEqual([82, 77]);
   });
 
+  it("keeps a first column of marks as a series when one mark is a word", () => {
+    const t = tab({ A1: "UT1", B1: "UT2", A2: 18, B2: 20, A3: "absent", B3: 15, A4: 19, B4: 17 });
+    const d = dataOf(t, "A1:B4");
+    expect(d.categories).toEqual(["2", "3", "4"]);
+    expect(d.series.map((s) => [s.name, s.values])).toEqual([
+      ["UT1", [18, null, 19]],
+      ["UT2", [20, 15, 17]],
+    ]);
+  });
+
   it("gives each column of numbers its own colour, in the palette's order", () => {
     const t = tab({ A1: "Name", B1: "UT1", C1: "UT2", A2: "Aarav", B2: 18, C2: 15, A3: "Diya", B3: 20, C3: 19 });
     const d = dataOf(t, "A1:C3");
