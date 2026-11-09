@@ -31,7 +31,11 @@
  * Options: --out <folder> (default ~/rahat-map-screenshots/<today>; keep it
  * outside the repository), --only admin,parent (some kinds of person only),
  * --base <address> (default http://localhost:3000), --mailpit <address>
- * (default http://127.0.0.1:54324).
+ * (default http://127.0.0.1:54324), --chrome <file> (a Chrome or Chromium to
+ * drive instead of the installed Google Chrome, such as a cloud machine's
+ * Playwright Chromium) and --no-cloudflare (for a computer that cannot reach
+ * Cloudflare: the sign-in page's robot check is answered in the browser, see
+ * TURNSTILE_STAND_IN).
  *
  * Writes <out>/<person>/<screen>.png and <out>/results.json, prints what it
  * found, and exits 1 when anything differs from screens.json. It works on
@@ -75,6 +79,31 @@ export const SAMPLE_PEOPLE = {
 
 /** A well-formed id that names nothing, for the visits that ask for something not there. */
 const NOWHERE = "00000000-0000-4000-8000-000000000000";
+
+/**
+ * A well-formed document check code (lib/documents/issue.ts, three groups of four) that no issued document has: the
+ * local data issues none, so /check/<code> is shown answering a code it does not know.
+ */
+const UNKNOWN_CODE = "2222-2222-2222";
+
+/**
+ * Cloudflare's robot-check script (components/auth/RobotCheck.tsx), stood in for with --no-cloudflare on a computer
+ * that cannot reach Cloudflare, such as a cloud machine. It passes every check at once with Cloudflare's own test
+ * token, as the test site key the local stack uses always does (lib/feature-flags.ts), so the pictures are the same.
+ * The local stack's Auth asks Cloudflare about every token too, so that stack must be started with [auth.captcha]
+ * switched off in its copy of supabase/config.toml (docs/product-map.md, "The screenshots").
+ */
+export const TURNSTILE_STAND_IN = `(() => {
+  const widgets = {};
+  let made = 0;
+  const pass = (id) => setTimeout(() => widgets[id] && widgets[id].callback && widgets[id].callback("XXXX.DUMMY.TOKEN.XXXX"), 50);
+  window.turnstile = {
+    render(container, options) { const id = "stand-in-" + ++made; widgets[id] = options; if (options.execution !== "execute") pass(id); return id; },
+    execute(id) { pass(id); },
+    reset(id) { if (widgets[id] && widgets[id].execution !== "execute") pass(id); },
+    remove(id) { delete widgets[id]; },
+  };
+})();`;
 
 const WIDTH = 1440;
 
@@ -152,13 +181,20 @@ function parseArgs(argv) {
     only: null,
     base: "http://localhost:3000",
     mailpit: "http://127.0.0.1:54324",
+    chrome: null,
+    cloudflare: true,
   };
   for (let i = 0; i < argv.length; i++) {
     const [flag, value] = [argv[i], argv[i + 1]];
+    if (flag === "--no-cloudflare") {
+      args.cloudflare = false;
+      continue;
+    }
     if (flag === "--out") args.out = path.resolve(value.replace(/^~(?=\/)/, os.homedir()));
     else if (flag === "--only") args.only = value.split(",");
     else if (flag === "--base") args.base = value.replace(/\/$/, "");
     else if (flag === "--mailpit") args.mailpit = value.replace(/\/$/, "");
+    else if (flag === "--chrome") args.chrome = path.resolve(value);
     else throw new Error(`Unknown option ${flag}. See the comment at the top of this file.`);
     i++;
   }
@@ -200,7 +236,9 @@ async function codeFrom(mailpit, email, before) {
     }
     await sleep(500);
   }
-  throw new Error(`No sign-in code reached Mailpit for ${email}.`);
+  throw new Error(
+    `No sign-in code reached Mailpit for ${email}. With --no-cloudflare, start the local stack with [auth.captcha] off (see TURNSTILE_STAND_IN).`,
+  );
 }
 
 /** Signs in through /sign-in as a person does, and returns where Rahat took them. */
@@ -220,21 +258,61 @@ async function signIn(context, args, email) {
   return home;
 }
 
+/** Each open page's requests to this computer still waiting for an answer, and how many it has made (watchRequests). */
+const traffic = new WeakMap();
+const isLocal = (url) => {
+  try {
+    return ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
+
 /**
- * Waits until the screen has finished: its data loaded, and its address held
- * still for a moment, because some screens send a person on from the browser
- * after loading (the parent pages do).
+ * The requests a page sends without waiting for an answer: habits' visit and
+ * choice reports (components/app/VisitRecorder.tsx, lib/habits/remember.ts)
+ * go with `keepalive`, and the browser never tells Playwright such a request
+ * has finished, so waiting on one would hold every staff screen for the full
+ * fifteen seconds.
+ */
+const UNWAITED = /^\/api\/habits\//;
+
+/**
+ * Keeps count of every page's requests to this computer: the app and the local
+ * stack. Requests elsewhere are left out, because the sign-in page's robot
+ * check and the website's visitor counter keep talking to Cloudflare and
+ * Plausible and never go quiet (#367).
+ */
+function watchRequests(context) {
+  context.on("page", (page) => {
+    const mine = { open: new Set(), made: 0 };
+    traffic.set(page, mine);
+    page.on("request", (r) => {
+      if (!isLocal(r.url()) || UNWAITED.test(new URL(r.url()).pathname)) return;
+      mine.open.add(r);
+      mine.made++;
+    });
+    const done = (r) => mine.open.delete(r);
+    page.on("requestfinished", done);
+    page.on("requestfailed", done);
+  });
+}
+
+/**
+ * Waits until the screen has finished: loaded, no request to the app or the
+ * local stack still waiting, and its address held still, all for a moment,
+ * because some screens load their data from the browser and some send a
+ * person on from the browser after loading (the parent pages do).
  */
 async function settle(page) {
-  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-  let last = page.url();
-  let still = 0;
-  for (let waited = 0; waited < 10_000 && still < 1_500; waited += 250) {
+  await page.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
+  const mine = traffic.get(page) ?? { open: new Set(), made: 0 };
+  let [last, made, still] = [page.url(), mine.made, 0];
+  for (let waited = 0; waited < 15_000 && still < 1_000; waited += 250) {
     await sleep(250);
-    still = page.url() === last ? still + 250 : 0;
-    last = page.url();
+    still = page.url() === last && mine.made === made && mine.open.size === 0 ? still + 250 : 0;
+    [last, made] = [page.url(), mine.made];
   }
-  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 }
 
 /** The first link on a page whose address matches, preferring one whose words match `prefer`. */
@@ -246,6 +324,41 @@ async function findLink(page, address, pattern, prefer) {
   const pick = (prefer && found.find((l) => prefer.test(l.text))) ?? found[0];
   if (!pick) throw new Error(`No link matching ${pattern} on ${address}: has the seed changed?`);
   return { pick: pick.href, all: found.map((l) => l.href) };
+}
+
+/** Every link on a page, with its words. */
+async function linksOn(page, address) {
+  await page.goto(address);
+  await settle(page);
+  return page.$$eval("a[href]", (as) => as.map((a) => ({ href: a.getAttribute("href") ?? "", text: a.innerText })));
+}
+
+/** The first of these links whose address matches, preferring one whose words match `prefer`, or null. */
+function pickLink(links, pattern, prefer) {
+  const found = links.filter((l) => pattern.test(l.href));
+  return ((prefer && found.find((l) => prefer.test(l.text))) ?? found[0])?.href ?? null;
+}
+
+/**
+ * A meeting the person set up, from My calendar: its Change link is only on
+ * the card that opens when the meeting is pressed, so each meeting on the
+ * calendar (drawn with a thick left edge, tone() in
+ * app/[school]/calendar/EntryButton.tsx) is opened in turn. Null when they
+ * have none.
+ */
+async function ownMeeting(page, address) {
+  await page.goto(address);
+  await settle(page);
+  const items = await page.locator("main button[class*='border-l-4']").all();
+  for (const item of items.slice(0, 20)) {
+    await item.click().catch(() => {});
+    const href = await page.$$eval("a[href*='/calendar/meeting/']", (as) =>
+      as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/calendar\/meeting\/[0-9a-f-]{36}$/.test(h)) ?? null,
+    );
+    if (href) return href;
+    await page.keyboard.press("Escape");
+  }
+  return null;
 }
 
 /**
@@ -263,7 +376,12 @@ async function findLink(page, address, pattern, prefer) {
  * teacher's group from Marks, which takes a teacher with one group straight
  * to it, with a test from that group's page when one has been added (the
  * seed has none, so a test's page is then opened for a test that does not
- * exist).
+ * exist). Since the map's refresh of 9 November 2026 also: a stage's report
+ * card and one of the school's documents from the admin's Document look, a
+ * Class from the principal's Classes, a subject and a test from how the
+ * teacher's Section is doing, and the teacher's own Workspace document and
+ * meeting when they have one (the seed has neither, so those pages are then
+ * opened for one that does not exist).
  */
 async function sampleIds(contexts, args) {
   const ids = {};
@@ -275,6 +393,9 @@ async function sampleIds(contexts, args) {
   ids.subjectsAddress = subjects.pick;
   const person = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/staff`, /\/admin\/staff\/[0-9a-f-]{36}$/, /Tarun/);
   ids.staffId = person.pick.split("/").pop();
+  const look = await linksOn(adminPage, `${args.base}/${SCHOOL}/admin/documents`);
+  ids.stageAddress = pickLink(look, /\/admin\/documents\/report-cards\/[a-z]+$/, /Preparatory/i);
+  ids.layoutAddress = pickLink(look, /\/admin\/documents\/school-documents\/[0-9a-f-]{36}$/);
   await adminPage.close();
   const teacherPage = await open("teacher");
   const section = await findLink(teacherPage, `${args.base}/${SCHOOL}`, /\/sections\/[0-9a-f-]{36}\/attendance$/);
@@ -290,6 +411,9 @@ async function sampleIds(contexts, args) {
   ids.testAddress = await teacherPage.$$eval("a[href*='/marks/tests/']", (as) =>
     as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/marks\/tests\/[0-9a-f-]{36}$/.test(h)) ?? null,
   );
+  // A Workspace document and a meeting are seen only by the person who made them (and whom they share them with).
+  ids.documentAddress = pickLink(await linksOn(teacherPage, `${args.base}/${SCHOOL}/workspace`), /\/workspace\/[0-9a-f-]{36}$/);
+  ids.meetingAddress = await ownMeeting(teacherPage, `${args.base}/${SCHOOL}/calendar`);
   await teacherPage.close();
   // A parent with one child is taken straight to that child's page.
   const parentPage = await open("parent");
@@ -307,10 +431,26 @@ async function sampleIds(contexts, args) {
   );
   await parentPage.close();
   const principalPage = await open("principal");
-  const students = await findLink(principalPage, `${args.base}/${SCHOOL}/students`, new RegExp(`^/${SCHOOL}/students/[0-9a-f-]{36}$`));
-  const studentIds = students.all.map((h) => h.split("/").pop());
+  // Students lists the school's Sections, and a Section's children once it is chosen (?section=), so the children
+  // are read from each Section's list in turn.
+  const child = new RegExp(`^/${SCHOOL}/students/([0-9a-f-]{36})$`);
+  const studentsPage = await linksOn(principalPage, `${args.base}/${SCHOOL}/students`);
+  const studentIds = [];
+  for (const view of [null, ...new Set(studentsPage.filter((l) => /\/students\?section=/.test(l.href)).map((l) => l.href.replace(/#.*$/, "")))]) {
+    for (const l of view ? await linksOn(principalPage, `${args.base}${view}`) : studentsPage) {
+      const id = child.exec(l.href)?.[1];
+      if (id && !studentIds.includes(id)) studentIds.push(id);
+    }
+  }
+  if (!studentIds.length) throw new Error(`No child's page linked from ${args.base}/${SCHOOL}/students or its Sections: has the seed changed?`);
   ids.studentId = studentIds.includes(ids.childId) ? ids.childId : studentIds[0];
   ids.otherStudentId = studentIds.find((id) => id !== ids.childId);
+  ids.classPageAddress = pickLink(await linksOn(principalPage, `${args.base}/${SCHOOL}/classes`), new RegExp(`^/${SCHOOL}/classes/[0-9a-f-]{36}$`), /\bIV\b/);
+  const doing = `/${SCHOOL}/classes/sections/${ids.sectionId}/analytics`;
+  ids.subjectAddress = pickLink(await linksOn(principalPage, `${args.base}${doing}`), /\/analytics\/subjects\/[0-9a-f-]{36}(\?|$)/, /Mathematics/);
+  ids.analyticsTestAddress = ids.subjectAddress
+    ? pickLink(await linksOn(principalPage, `${args.base}${ids.subjectAddress}`), /\/analytics\/tests\/[0-9a-f-]{36}$/)
+    : null;
   await principalPage.goto(`${args.base}/${SCHOOL}/notices`);
   await settle(principalPage);
   ids.noticeAddress = await principalPage.$$eval("a[href*='/notices/']", (as) =>
@@ -343,6 +483,17 @@ function visitsFor(routes, ids) {
     // The teacher's Marks group is one she teaches, so it is hers in Remarks too.
     "/[school]/remarks/groups/[groupId]": `/${SCHOOL}/remarks/groups/${ids.groupId}`,
     "/[school]/marks/tests/[testId]": ids.testAddress ?? `/${SCHOOL}/marks/tests/${NOWHERE}`,
+    "/[school]/classes/[classId]": ids.classPageAddress ?? `/${SCHOOL}/classes/${NOWHERE}`,
+    "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]":
+      ids.subjectAddress ?? `/${SCHOOL}/classes/sections/${ids.sectionId}/analytics/subjects/${NOWHERE}`,
+    "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]":
+      ids.analyticsTestAddress ?? `/${SCHOOL}/classes/sections/${ids.sectionId}/analytics/tests/${NOWHERE}`,
+    "/[school]/workspace/[documentId]": ids.documentAddress ?? `/${SCHOOL}/workspace/${NOWHERE}`,
+    "/[school]/calendar/meeting/[meetingId]": ids.meetingAddress ?? `/${SCHOOL}/calendar/meeting/${NOWHERE}`,
+    "/[school]/admin/documents/report-cards/[stage]": ids.stageAddress ?? `/${SCHOOL}/admin/documents/report-cards/preparatory`,
+    "/[school]/admin/documents/school-documents/[layoutId]":
+      ids.layoutAddress ?? `/${SCHOOL}/admin/documents/school-documents/${NOWHERE}`,
+    "/check/[code]": `/check/${UNKNOWN_CODE}`,
   };
   const fill = (route) =>
     sample[route] ??
@@ -375,6 +526,10 @@ function visitsFor(routes, ids) {
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
     ["/parent/notices/[noticeId]", "not-an-id", "/parent/notices/not-an-id"],
+    ["/[school]/workspace/[documentId]", "not-an-id", `/${SCHOOL}/workspace/not-an-id`],
+    ["/[school]/calendar/meeting/[meetingId]", "not-an-id", `/${SCHOOL}/calendar/meeting/not-an-id`],
+    ["/[school]/admin/documents/report-cards/[stage]", "no-such-stage", `/${SCHOOL}/admin/documents/report-cards/no-such-stage`],
+    ["/[school]/admin/documents/school-documents/[layoutId]", "not-an-id", `/${SCHOOL}/admin/documents/school-documents/not-an-id`],
   ];
   for (const [route, variant, address] of extra) visits.push({ route, variant, address, window: "desktop" });
   return visits;
@@ -461,30 +616,39 @@ async function main() {
   }
   mkdirSync(args.out, { recursive: true });
 
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = await chromium.launch(args.chrome ? { executablePath: args.chrome, headless: true } : { channel: "chrome", headless: true });
+  const prepare = async (context) => {
+    watchRequests(context);
+    if (!args.cloudflare) {
+      await context.route("https://challenges.cloudflare.com/**", (route) =>
+        route.fulfill({ status: 200, contentType: "text/javascript", body: TURNSTILE_STAND_IN }),
+      );
+    }
+    return context;
+  };
   const contexts = {};
   const phones = {};
   const homes = {};
   try {
     // Every sample person is signed in, so the ids can be read from their screens.
     for (const id of Object.keys(SAMPLE_PEOPLE)) {
-      contexts[id] = await browser.newContext({
+      contexts[id] = await prepare(await browser.newContext({
         viewport: { width: WIDTH, height: 900 },
         colorScheme: "light",
         reducedMotion: "reduce",
         locale: "en-IN",
         timezoneId: "Asia/Kolkata",
-      });
+      }));
       if (SAMPLE_PEOPLE[id]) homes[id] = await signIn(contexts[id], args, SAMPLE_PEOPLE[id]);
       // The same person on a phone: the sign-in travels with the cookies.
-      phones[id] = await browser.newContext({
+      phones[id] = await prepare(await browser.newContext({
         ...PHONE_WINDOW,
         storageState: await contexts[id].storageState(),
         colorScheme: "light",
         reducedMotion: "reduce",
         locale: "en-IN",
         timezoneId: "Asia/Kolkata",
-      });
+      }));
       console.log(`Signed in: ${id}${SAMPLE_PEOPLE[id] ? ` (${SAMPLE_PEOPLE[id]}) → ${homes[id]}` : " (not signed in)"}`);
     }
     const ids = await sampleIds(contexts, args);
