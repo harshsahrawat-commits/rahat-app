@@ -10,7 +10,7 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
  * POST /api/habits/recent: "Remove" on an item in a Recent list (habits,
- * capability 4, docs/habits-plan.md, "Recent"). Called by the list itself
+ * capability 4, docs/habits.md, "Recent"). Called by the list itself
  * (components/app/RecentList.tsx), which hides the item at once, so the page
  * never reloads or moves.
  *

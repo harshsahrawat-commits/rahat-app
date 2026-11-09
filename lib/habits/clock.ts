@@ -1,6 +1,6 @@
 /**
  * Habits' work on Rahat's clock (migration 20261101120000_habits_nightly.sql;
- * docs/habits-plan.md, section 2): what /api/clock runs for habits each hour,
+ * docs/habits.md, section 3): what /api/clock runs for habits each hour,
  * as service_role, beside memory's (lib/memory/clock.ts).
  *
  * One database function does the whole night: habits_nightly() summarises

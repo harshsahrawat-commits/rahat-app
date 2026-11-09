@@ -259,7 +259,7 @@ export default async function SchoolLayout({
         {children}
       </main>
       {/* Habits' recorder: which screen this member of staff opened, once it
-          is on screen (docs/habits-plan.md). Only here, after the check that
+          is on screen (docs/habits.md). Only here, after the check that
           the person is staff of this school; it draws nothing. */}
       <VisitRecorder schoolId={found.id} />
       {/* The person's due scheduled tasks, run now that they are here

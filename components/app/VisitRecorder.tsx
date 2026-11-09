@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Habits' recorder (capability 4, docs/habits-plan.md): tells Rahat which
+ * Habits' recorder (capability 4, docs/habits.md): tells Rahat which
  * screen a member of staff opened, once it is on their screen. Drawn once in
  * the school layout (app/[school]/layout.tsx), so every staff page has it and
  * it follows the person from page to page.

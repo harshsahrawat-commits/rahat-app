@@ -3,7 +3,7 @@
 // 20261101230000_habits_links_outside_menu.sql and
 // 20261102040000_workspace_in_the_menu.sql): the check habits must pass
 // before a suggestion is switched on (Harsh's Q4 of the habits brief, 31
-// October 2026; docs/habits-plan.md, section 3, "The gate").
+// October 2026; docs/habits.md, section 6, "How habits are checked").
 //
 // Twenty made-up members of staff, a year of their visits
 // (./simulated-year.ts), the school's autumn break and exam week in its

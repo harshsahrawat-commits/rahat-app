@@ -13,7 +13,7 @@ import {
 import { becauseLine } from "./quick-links";
 
 // "How Rahat arranges your screens": the rules the page draws by and its
-// words (docs/habits-plan.md, decisions 10, 14 and 16).
+// words (docs/habits.md, decisions 10, 14 and 16).
 
 const SECTION = "0A0B0C0D-0000-4000-8000-000000000007";
 

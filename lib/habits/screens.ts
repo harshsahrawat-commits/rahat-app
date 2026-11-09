@@ -1,5 +1,5 @@
 /**
- * Habits' words for a screen (capability 4, docs/habits-plan.md): the
+ * Habits' words for a screen (capability 4, docs/habits.md): the
  * address pattern a visit is kept under, what the screen was about, and the
  * checks the database makes on both (migration 20261101090000_habits.sql).
  *

@@ -57,14 +57,14 @@ This document does not replace either.
   standing answers and the gate are in the
   [communication plan](communication-plan.md); the five-step route below was
   its starting point.
-- **An interface that learns each person's habits is planned, not built**
-  (capability 4, agreed on 20 October 2026). What Rahat watches, the five
-  places on a screen that may adapt, the counting rules that decide them, the
-  gate and the build order are in the [habits plan](habits-plan.md). Its
-  first version makes no model call at all: the rules are arithmetic, and one
-  bounded JEV judgement is measured against them at the gate, as section 7 of
-  the product architecture requires; if it is measurably better it is used
-  from a later version, never in version 1.
+- **An interface that learns each person's habits is built** (capability 4,
+  agreed on 20 October 2026, built on 1 November 2026). What Rahat records,
+  the places on a screen that learn, the counting rules that decide them and
+  how they are checked are in the [habits document](habits.md). It makes no
+  model call at all: the rules are arithmetic. One bounded JEV judgement on
+  borderline patterns is to be measured against them, as section 7 of the
+  product architecture requires, and has not run; if it is measurably better
+  it is used from a later version, never in version 1.
 - **Documents inside Rahat: the core is built, signing and the helper's tools
   are not** (capability 5, agreed on 21 October 2026; the core built 1 to 3
   November 2026). Each person's Workspace, the school's templates and issuing
