@@ -19124,6 +19124,194 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // ── the children the admin ticks in a group they made (20261109120000) ─────
+  // The My calendar plan's pull request 7: an Olympiad batch or a remedial
+  // class is a group the admin made, and set_group_children() makes its
+  // memberships match the children ticked, from today. School 1's Class III
+  // has 3-A (stuPriA) and 3-B (stuPriB); Class VII has 7-A (stuSec).
+  describe("the children of a group the admin made (20261109120000)", () => {
+    const SET = "select set_group_children($1, $2::uuid[]) as r";
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    /** Inside inTx, on the owner connection: a group drawn from 3-A and 3-B, of English unless another subject is named. */
+    async function club(kind: "custom" | "closed" = "custom", subject: string = s.subjS1): Promise<string> {
+      const g = await insId(
+        `insert into teaching_groups (school_id, session_id, subject_id, kind, name, closed_on)
+         values ($1, $2, $3, 'custom', 'Club', ${kind === "closed" ? TODAY : "null"}) returning id`,
+        [S1, s.sess1, subject],
+      );
+      for (const sec of [s.secPriA, s.secPriB]) {
+        await client.query(
+          "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+          [S1, g, s.sess1, sec],
+        );
+      }
+      return g;
+    }
+    /** Inside inTx: the group's memberships, as the owner reads them. */
+    const members = async (g: string) =>
+      (
+        await client.query<{ student_id: string; source: string; from_today: boolean; valid_to: string | null }>(
+          `select student_id, source, valid_from = ${TODAY} as from_today, valid_to::text from subject_enrollments
+            where teaching_group_id = $1 order by student_id`,
+          [g],
+        )
+      ).rows;
+
+    it("the admin ticks children in, then unticks one, and the group reaches exactly their families", async () => {
+      await inTx(async (as) => {
+        const g = await club();
+        await as(ADM);
+        const first = one(await client.query<{ r: { added: number; ended: number } }>(SET, [g, [s.stuPriA, s.stuPriB]])).r;
+        expect(first).toMatchObject({ added: 2, ended: 0 });
+        // The same list again changes nothing: a second press is harmless.
+        expect(one(await client.query<{ r: { added: number; ended: number } }>(SET, [g, [s.stuPriB, s.stuPriA]])).r).toMatchObject({ added: 0, ended: 0 });
+        await as(null);
+        const now = await members(g);
+        expect(now).toHaveLength(2);
+        expect(now.every((m) => m.source === "chosen" && m.from_today && m.valid_to === null)).toBe(true);
+        const reached = await client.query<{ id: string }>("select audience_children($1, 'group', array[$2]::uuid[]) as id", [S1, g]);
+        expect(reached.rows.map((r) => r.id).sort()).toEqual([s.stuPriA, s.stuPriB].sort());
+
+        await as(ADM);
+        expect(one(await client.query<{ r: { added: number; ended: number } }>(SET, [g, [s.stuPriA]])).r).toMatchObject({ added: 0, ended: 1 });
+        await as(null);
+        // Unticked the day it began, it never held: the row is gone, not ended.
+        expect((await members(g)).map((m) => m.student_id)).toEqual([s.stuPriA]);
+      });
+    });
+
+    it("a child who joined earlier leaves from yesterday, and a choice recorded without a group is given this one", async () => {
+      await inTx(async (as) => {
+        const g = await club();
+        const earlier = await insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+           values ($1, $2, $3, $4, $5, 'chosen', '2026-07-01') returning id`,
+          [S1, s.stuPriB, s.sess1, s.subjS1, g],
+        );
+        await as(ADM);
+        expect(one(await client.query<{ r: { added: number; ended: number } }>(SET, [g, []])).r).toMatchObject({ added: 0, ended: 1 });
+        await as(null);
+        const ended = one(await client.query<{ yesterday: boolean }>(`select valid_to = ${TODAY} - 1 as yesterday from subject_enrollments where id = $1`, [earlier]));
+        expect(ended.yesterday).toBe(true);
+
+        // Sanskrit chosen in 3-A before the school set up its group: ticking gives that choice the group.
+        const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (batch)') returning id", [S1]);
+        const batch = await insId(
+          "insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'Sanskrit batch') returning id",
+          [S1, s.sess1, sanskrit],
+        );
+        await client.query(
+          "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+          [S1, batch, s.sess1, s.secPriA],
+        );
+        const choice = await insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, valid_from)
+           values ($1, $2, $3, $4, 'chosen', '2026-04-01') returning id`,
+          [S1, s.stuPriA, s.sess1, sanskrit],
+        );
+        await as(ADM);
+        expect(one(await client.query<{ r: { added: number } }>(SET, [batch, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+        await as(null);
+        const rows = await client.query<{ id: string; teaching_group_id: string | null }>(
+          "select id, teaching_group_id from subject_enrollments where student_id = $1 and subject_id = $2",
+          [s.stuPriA, sanskrit],
+        );
+        expect(rows.rows).toEqual([{ id: choice, teaching_group_id: batch }]);
+      });
+    });
+
+    it("a choice recorded before the child came to one of the group's Sections gives way to a membership from today", async () => {
+      await inTx(async (as) => {
+        // Sanskrit chosen in 3-A in April; the batch draws from 3-B only, where the child moved on 1 June.
+        const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (moved)') returning id", [S1]);
+        const choice = await insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, valid_from)
+           values ($1, $2, $3, $4, 'chosen', '2026-04-01') returning id`,
+          [S1, s.stuPriA, s.sess1, sanskrit],
+        );
+        const batch = await insId(
+          "insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'Sanskrit 3-B') returning id",
+          [S1, s.sess1, sanskrit],
+        );
+        await client.query(
+          "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+          [S1, batch, s.sess1, s.secPriB],
+        );
+        await giveAbility(OFF, "pupils.place");
+        await as(OFF);
+        await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
+        await as(ADM);
+        expect(one(await client.query<{ r: { added: number } }>(SET, [batch, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+        await as(null);
+        const rows = await client.query<{ id: string; teaching_group_id: string | null; from_today: boolean; ended_yesterday: boolean }>(
+          `select id, teaching_group_id, valid_from = ${TODAY} as from_today, coalesce(valid_to = ${TODAY} - 1, false) as ended_yesterday
+             from subject_enrollments where student_id = $1 and subject_id = $2 order by valid_from`,
+          [s.stuPriA, sanskrit],
+        );
+        expect(rows.rows).toEqual([
+          { id: choice, teaching_group_id: null, from_today: false, ended_yesterday: true },
+          { id: expect.any(String), teaching_group_id: batch, from_today: true, ended_yesterday: false },
+        ]);
+      });
+    });
+
+    it("refuses anyone but the admin, another school's admin, and a group or child it does not take, each with its hint", async () => {
+      await inTx(async (as) => {
+        const g = await club();
+        const closed = await club("closed");
+        for (const who of [P1, TPRI, OFF, P2]) {
+          await as(who);
+          expect(await hintFrom(SET, [g, [s.stuPriA]]), who).toBe("not_admin");
+        }
+        await as(ADM);
+        expect(await hintFrom(SET, [randomUUID(), []])).toBe("group_moves");
+        expect(await hintFrom(SET, [s.grpPriA, [s.stuPriA]])).toBe("group_fills_itself");
+        expect(await hintFrom(SET, [closed, [s.stuPriA]])).toBe("group_closed");
+        // 7-A is not one of the club's Sections; school 2's child is not the school's.
+        expect(await hintFrom(SET, [g, [s.stuSec]])).toBe("group_child_not_placed");
+        expect(await hintFrom(SET, [g, [s.stuS2]])).toBe("group_child_not_placed");
+        await as(null);
+        expect(await members(g)).toEqual([]);
+      });
+    });
+
+    it("a child excused from the subject, or with a mark in the group still ahead, is refused in words", async () => {
+      await inTx(async (as) => {
+        // Music, from which 3-B's child is excused: its club does not take them.
+        const music = await insId("insert into subjects (school_id, name) values ($1, 'Music (club)') returning id", [S1]);
+        const choir = await club("custom", music);
+        await client.query(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from)
+           values ($1, $2, $3, $4, 'chosen', 'exempt', '2026-04-01')`,
+          [S1, s.stuPriB, s.sess1, music],
+        );
+        await as(ADM);
+        expect(await hintFrom(SET, [choir, [s.stuPriB]])).toBe("group_child_exempt");
+        await as(null);
+        const g = await club();
+        await as(ADM);
+        expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+        await as(null);
+        // A test of the club held tomorrow, with stuPriA's mark: unticking would strand it.
+        const test = await insId(
+          `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+           values ($1, $2, 'Club quiz', 100, ${TODAY} + 1) returning id`,
+          [S1, g],
+        );
+        await insMark(S1, test, s.stuPriA);
+        await as(ADM);
+        expect(await hintFrom(SET, [g, []])).toBe("group_child_has_marks");
+      });
+    });
+
+    it("is open to signed-in people only (it checks the admin itself)", async () => {
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'set_group_children(uuid,uuid[])', 'execute') as ok", [role])).ok;
+      expect(await can("authenticated")).toBe(true);
+      expect(await can("anon")).toBe(false);
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

@@ -12,7 +12,7 @@ import { todayInIndia } from "../subjects/logic";
 import SessionSwitcher from "../ui/SessionSwitcher";
 import { teachingCopy } from "./copy";
 import GroupsManager, { type CustomGroupView } from "./GroupsManager";
-import { readAssignments, readGroupSections, readGroups } from "./read";
+import { readAssignments, readGroupMembers, readGroupSections, readGroups, readPlacedChildren } from "./read";
 import type { TeacherView } from "./TeacherList";
 import WholeSectionTeaching, { type WholeClassView, type WholeSectionView } from "./WholeSectionTeaching";
 
@@ -146,6 +146,30 @@ export default async function TeachingPage({
   }
 
   const labelOf = new Map(sections.map((s) => [s.id, s.label] as const));
+  // The children of the admin's open groups, ticked from those placed today in
+  // their Sections (the My calendar plan, pull request 7): only in the current
+  // session, where today falls.
+  const tickable = shown.id === sessions.currentId ? groups.filter((g) => g.kind === "custom" && g.closed_on === null) : [];
+  const tickSections = [...new Set(tickable.flatMap((g) => sectionsOf.get(g.id) ?? []))];
+  const [placed, members] = await Promise.all([
+    readPlacedChildren(supabase, found.id, shown.id, tickSections, today),
+    readGroupMembers(
+      supabase,
+      found.id,
+      tickable.map((g) => g.id),
+      today,
+    ),
+  ]);
+  const sectionOrder = new Map(sections.map((s, i) => [s.id, i] as const));
+  const rollOrder = (r: string | null) => (r !== null && /^\d+$/.test(r) ? Number(r) : Number.MAX_SAFE_INTEGER);
+  placed.sort(
+    (a, b) =>
+      (sectionOrder.get(a.section_id) ?? 0) - (sectionOrder.get(b.section_id) ?? 0) ||
+      rollOrder(a.roll_no) - rollOrder(b.roll_no) ||
+      a.full_name.localeCompare(b.full_name),
+  );
+  const membersOf = new Map<string, string[]>();
+  for (const m of members) (membersOf.get(m.teaching_group_id) ?? membersOf.set(m.teaching_group_id, []).get(m.teaching_group_id)!).push(m.student_id);
   const custom: CustomGroupView[] = groups
     .filter((g) => g.kind === "custom")
     .map((g) => {
@@ -160,6 +184,14 @@ export default async function TeachingPage({
         closedOn: g.closed_on,
         open: t.open,
         earlier: t.earlier,
+        children: tickable.some((x) => x.id === g.id)
+          ? {
+              placed: placed
+                .filter((c) => ids.includes(c.section_id))
+                .map((c) => ({ id: c.student_id, name: c.full_name, sectionId: c.section_id, sectionLabel: labelOf.get(c.section_id) ?? "" })),
+              ticked: membersOf.get(g.id) ?? [],
+            }
+          : null,
       };
     });
   const offered = subjects.filter((s) => s.archived_at === null).map((s) => ({ id: s.id, name: s.name }));

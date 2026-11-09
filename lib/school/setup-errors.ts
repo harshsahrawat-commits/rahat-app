@@ -75,6 +75,14 @@ export const TRIGGER_HINTS = [
   // held only by someone on its kind (#64).
   "class_teacher_taken",
   "designation_kind_mismatch",
+  // 20261109120000: the children the admin ticks in a group they made
+  // (set_group_children, the My calendar plan's pull request 7).
+  "group_fills_itself",
+  "group_session_over",
+  "group_children_too_many",
+  "group_child_not_placed",
+  "group_child_exempt",
+  "group_child_has_marks",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

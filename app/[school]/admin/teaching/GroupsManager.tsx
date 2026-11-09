@@ -10,7 +10,7 @@
  */
 
 import { useId, useRef, useState } from "react";
-import { addGroupSection, closeGroup, createGroup } from "@/app/actions/setup-teaching";
+import { addGroupSection, closeGroup, createGroup, setGroupChildren } from "@/app/actions/setup-teaching";
 import { dayInWords } from "@/lib/school/dates";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -32,7 +32,15 @@ export type CustomGroupView = {
   closedOn: string | null;
   open: TeacherView[];
   earlier: TeacherView[];
+  /**
+   * The children placed today in its Sections, and those ticked (its open
+   * memberships); null when they cannot change here (a closed group, or a
+   * session other than the current one).
+   */
+  children: { placed: GroupChildView[]; ticked: string[] } | null;
 };
+
+export type GroupChildView = { id: string; name: string; sectionId: string; sectionLabel: string };
 
 export type NamedOption = { id: string; name: string };
 
@@ -187,6 +195,7 @@ function GroupCard({
           onSaid={onSaid}
         />
       </div>
+      {group.children ? <GroupChildren school={school} copy={copy} group={group} pupils={group.children} onSaid={onSaid} /> : null}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-2">
         {notIn.length > 0 ? <AddSectionForm school={school} copy={copy} group={group} sections={notIn} onDone={onSaid} /> : null}
         <ConfirmRemove
@@ -205,6 +214,129 @@ function GroupCard({
           }
         />
       </div>
+    </div>
+  );
+}
+
+/**
+ * The children of a group the admin made (the My calendar plan, pull request
+ * 7): how many are in it, and "Choose children", which ticks them from those
+ * placed today in its Sections, Section by Section. Save sends the whole list;
+ * the database makes the group match it from today.
+ */
+function GroupChildren({
+  school,
+  copy,
+  group,
+  pupils,
+  onSaid,
+}: {
+  school: string;
+  copy: TeachingCopy;
+  group: CustomGroupView;
+  pupils: { placed: GroupChildView[]; ticked: string[] };
+  onSaid: (message: string) => void;
+}) {
+  const words = copy.children;
+  const placedIds = new Set(pupils.placed.map((c) => c.id));
+  // Only a child still placed in its Sections can stay ticked: Save ends the others.
+  const start = pupils.ticked.filter((id) => placedIds.has(id));
+  const [asking, setAsking] = useState(false);
+  const [chosen, setChosen] = useState<string[]>(start);
+  const action = useSetupAction();
+  const idBase = useId();
+
+  const bySection: { id: string; label: string; children: GroupChildView[] }[] = [];
+  for (const c of pupils.placed) {
+    const last = bySection[bySection.length - 1];
+    if (last && last.id === c.sectionId) last.children.push(c);
+    else bySection.push({ id: c.sectionId, label: c.sectionLabel, children: [c] });
+  }
+
+  function toggle(id: string) {
+    if (action.pending) return;
+    setChosen((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+  }
+  function toggleAll(ids: string[], on: boolean) {
+    if (action.pending) return;
+    setChosen((now) => (on ? [...new Set([...now, ...ids])] : now.filter((x) => !ids.includes(x))));
+  }
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    action.run(() => setGroupChildren(school, group.id, chosen), {
+      onDone: (r) => {
+        setAsking(false);
+        onSaid(words.saved(group.name, r.added, r.left));
+      },
+    });
+  }
+
+  return (
+    <div className="mt-2 border-t border-border/60 pt-2">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-text">
+        <span>
+          <span className="font-medium">{words.heading}:</span> {words.count(start.length)}
+        </span>
+        {!asking ? (
+          pupils.placed.length > 0 ? (
+            <TextButton
+              type="button"
+              aria-label={words.chooseAria(group.name)}
+              onClick={() => {
+                setChosen(start);
+                action.setError(null);
+                setAsking(true);
+              }}
+            >
+              {words.choose}
+            </TextButton>
+          ) : (
+            <span className="text-muted">{words.noneToTick}</span>
+          )
+        ) : null}
+      </p>
+      {asking ? (
+        <form noValidate onSubmit={submit} className="mt-2 flex flex-col gap-3">
+          <fieldset className="min-w-0" aria-describedby={`${idBase}-hint`}>
+            <legend className="text-[15px] font-medium text-text">{words.legend(group.name)}</legend>
+            <p id={`${idBase}-hint`} className="mt-1 max-w-[60ch] text-[15px] leading-[1.5] text-muted">
+              {words.hint}
+            </p>
+            <div className="mt-2 flex flex-col gap-3">
+              {bySection.map((sec) => {
+                const ids = sec.children.map((c) => c.id);
+                const all = ids.every((id) => chosen.includes(id));
+                return (
+                  <div key={sec.id} className="min-w-0">
+                    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[15px] font-medium text-text">
+                      <input type="checkbox" checked={all} onChange={() => toggleAll(ids, !all)} className="h-4 w-4 accent-primary" />
+                      {words.allOf(sec.label)}
+                    </label>
+                    <div className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                      {sec.children.map((c) => (
+                        <label key={c.id} className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[15px] text-text">
+                          <input type="checkbox" checked={chosen.includes(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 accent-primary" />
+                          {c.name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-3">
+            <PrimaryButton type="submit" busy={action.pending}>
+              {action.pending ? words.saving : words.save}
+            </PrimaryButton>
+            <TextButton type="button" onClick={() => setAsking(false)}>
+              {ADMIN_COPY.common.cancel}
+            </TextButton>
+          </div>
+          <FormMessage error={action.error} />
+        </form>
+      ) : null}
     </div>
   );
 }

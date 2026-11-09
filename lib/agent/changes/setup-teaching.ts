@@ -2,9 +2,11 @@
  * The admin's School set-up changes for who teaches what (the Rahat bar,
  * pull request 14, School set-up part 2; docs/school-architecture.md, parts 6
  * and 7): a teaching group the admin makes for a chosen subject, a practical
- * batch or extra lessons; a Section added to such a group; a group closed; a
- * teacher given a group, Rahat's whole-Section ones included, from a day; and
- * a teacher's teaching of a group ended on their last day. Each is carried out
+ * batch or extra lessons; a Section added to such a group; the children of
+ * such a group, ticked in or out (the My calendar plan, pull request 7); a
+ * group closed; a teacher given a group, Rahat's whole-Section ones included,
+ * from a day; and a teacher's teaching of a group ended on their last day.
+ * Each is carried out
  * by the "Who teaches what" page's own action once the admin presses Approve
  * (./setup-teaching-run.ts).
  *
@@ -15,7 +17,9 @@
  * Section was given it since. The rest cannot be undone from the card: the
  * page has no way to take a Section out of a group, reopen a group, take back
  * a teacher's days on a group (from the first day they teach it, its marks and
- * register are theirs too), or reopen an assignment that ended.
+ * register are theirs too), or reopen an assignment that ended; and a child
+ * ticked out of a group has left it, so ticking them in again starts a new
+ * membership from that day.
  *
  * Pure, so the card in the browser draws and checks an edit with the rule
  * the server checks it with.
@@ -29,6 +33,7 @@ import type { ChangeSpec } from "./spec";
 export const MAKE_GROUP_TOOL = "make_teaching_group";
 export const ADD_GROUP_SECTION_TOOL = "add_group_section";
 export const CLOSE_GROUP_TOOL = "close_teaching_group";
+export const GROUP_CHILDREN_TOOL = "set_group_children";
 export const ASSIGN_TEACHER_TOOL = "assign_teacher";
 export const END_TEACHING_TOOL = "end_teaching";
 
@@ -94,6 +99,61 @@ export const addGroupSectionChange: ChangeSpec<GroupSectionAdd> = {
   title: "Add a Section to a teaching group",
   schema: GroupSectionAdd,
   lines: (g) => [`${g.label} becomes part of ${g.group} (${g.subject})`, SECTION_STAYS_LINE],
+  fields: [],
+};
+
+/** A child on a card: their name and their Section today. */
+const ChildRef = z.object({ id: Id, name: Person, label: Label });
+/** The most children a group takes at a time, as set_group_children() holds. */
+export const MOST_GROUP_CHILDREN = 1000;
+/** Past this many, a card counts the children rather than naming them. */
+const NAMED_ON_A_CARD = 8;
+
+export const GroupChildren = z.object({
+  groupId: Id,
+  group: GroupName,
+  subject: Name(FIELD_LIMITS.subjectName),
+  /** The day it holds from: today, or the session's first day while it is still to come. */
+  from: Day,
+  join: z.array(ChildRef).max(MOST_GROUP_CHILDREN),
+  leave: z.array(ChildRef).max(MOST_GROUP_CHILDREN),
+  /** Those in it who stay. */
+  stay: z.array(Id).max(MOST_GROUP_CHILDREN),
+  /** Those in it who are no longer placed in one of its Sections: they leave it too. */
+  gone: z.number().int().min(0).max(MOST_GROUP_CHILDREN),
+  /** Who was in it when the card was made, so it never undoes a tick made since. */
+  before: z.array(Id).max(MOST_GROUP_CHILDREN),
+});
+export type GroupChildren = z.infer<typeof GroupChildren>;
+
+/** The children a card ticks in, as the whole list the page saves. */
+export const groupChildrenAfter = (g: GroupChildren) => [...new Set([...g.stay, ...g.join.map((c) => c.id)])];
+
+/** "Aarav Sharma (4-A) and Diya Test (4-B)", or "12 children of 9-A" past a handful. */
+function whoOf(children: readonly { name: string; label: string }[]): string {
+  if (children.length > NAMED_ON_A_CARD) return `${children.length} children of ${andWords([...new Set(children.map((c) => c.label))])}`;
+  return andWords(children.map((c) => `${c.name} (${c.label})`));
+}
+
+/** A child ticked out has left: ticking them in again starts afresh from that day. */
+export const CHILDREN_STAY_LINE = "If it was a mistake, tick the children again under Who teaches what.";
+
+export const groupChildrenChange: ChangeSpec<GroupChildren> = {
+  tool: GROUP_CHILDREN_TOOL,
+  title: "Choose the children of a teaching group",
+  schema: GroupChildren,
+  lines: (g) => {
+    const one = (n: number, it: string, they: string) => (n === 1 ? it : they);
+    const after = groupChildrenAfter(g).length;
+    return [
+      `${g.group} (${g.subject}): ${after} ${one(after, "child", "children")} from ${formatDate(g.from)}`,
+      ...(g.join.length > 0 ? [`${whoOf(g.join)} ${one(g.join.length, "joins", "join")} it.`] : []),
+      ...(g.leave.length > 0 ? [`${whoOf(g.leave)} ${one(g.leave.length, "leaves", "leave")} it.`] : []),
+      ...(g.gone > 0 ? [`${g.gone} ${one(g.gone, "child", "children")} no longer in its Sections ${one(g.gone, "leaves", "leave")} it too.`] : []),
+      "Its notices and meetings reach the families of the children in it.",
+      CHILDREN_STAY_LINE,
+    ];
+  },
   fields: [],
 };
 
@@ -189,6 +249,7 @@ export const SETUP_TEACHING_TITLES = {
   makeGroup: (name: string) => `Make the teaching group ${name}`,
   addSection: (label: string, group: string) => `Add ${label} to ${group}`,
   closeGroup: (group: string) => `Close ${group}`,
+  children: (group: string) => `Choose the children of ${group}`,
   assign: (teacher: string, what: string) => `${teacher} teaches ${what}`,
   end: (teacher: string, what: string) => `End ${teacher}'s teaching of ${what}`,
 } as const;
@@ -197,8 +258,18 @@ export const SETUP_TEACHING_SUMMARIES = {
   makeGroup: (g: GroupMake) => cap(`Made the teaching group ${g.name} (${g.subject}), from ${andWords(g.sections.map((s) => s.label))}`),
   addSection: (g: GroupSectionAdd) => cap(`Added ${g.label} to ${g.group}`),
   closeGroup: (g: GroupClose) => cap(`Closed ${g.group}`),
+  children: (g: GroupChildren) =>
+    cap(
+      `Chose the children of ${g.group}: ${[
+        g.join.length > 0 ? `${g.join.length} joined` : "",
+        g.leave.length + g.gone > 0 ? `${g.leave.length + g.gone} left` : "",
+        `${groupChildrenAfter(g).length} in it from ${formatDate(g.from)}`,
+      ]
+        .filter(Boolean)
+        .join(", ")}`,
+    ),
   assign: (t: TeacherAssign) => cap(`${t.teacher} teaches ${t.what} from ${formatDate(t.from)}`),
   end: (t: TeachingEnd) => cap(`Ended ${t.teacher}'s teaching of ${t.what} on ${formatDate(t.on)}`),
 } as const;
 
-export const SETUP_TEACHING_CHANGES = [makeGroupChange, addGroupSectionChange, closeGroupChange, assignTeacherChange, endTeachingChange] as const;
+export const SETUP_TEACHING_CHANGES = [makeGroupChange, addGroupSectionChange, groupChildrenChange, closeGroupChange, assignTeacherChange, endTeachingChange] as const;

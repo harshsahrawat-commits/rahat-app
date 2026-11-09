@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-08 at dd322ce
+verified: 2026-11-09 at b64b8f9
 ---
 
 # How Rahat understands a school
@@ -406,6 +406,37 @@ EVS and more:
 The same happens in Class XI for English, if the admin marks it as taught to the
 whole Section.
 
+### The children of a group the admin made
+
+A group the admin makes (Sanskrit for Class IX, a practical batch, an
+Olympiad batch, a remedial class) fills itself with nobody: only a child's
+recorded choice of its subject, or a school's own files, put children in it.
+So the admin ticks them in School set-up › Who teaches what (the owner's
+answer (a) to the My calendar plan's question 1, 7 November 2026; pull
+request 7). Each open group of the current session shows "N children" and
+**Choose children**, which lists the children placed today in its Sections,
+Section by Section, with **All of 9-A** for a whole Section; **Save
+children** makes the group's memberships match the ticks from today
+(`set_group_children()`, migration `20261109120000`):
+
+- a child newly ticked joins from today, or from the session's first day
+  while it is still to come, as a `chosen` membership of the group's subject;
+  a choice of that subject recorded without a group is given this group
+  instead, when the child was already in one of its Sections the day the
+  choice began (otherwise the choice ends the day before and the membership
+  starts that day);
+- a child no longer ticked leaves: their membership ends yesterday, or is
+  removed when it began today, so it never held;
+- a child already in it stays as they are, so a second press changes nothing.
+
+Only the admin may do this, only for an open group they made, in a session not
+yet over, and only for children placed today in one of its Sections. A child
+excused from the subject, or with a mark in the group after the day they
+would leave, is refused in words. A group's notices and meetings reach the
+families of the children in it, read each day, so a child ticked in later gets
+the next class. The Rahat bar does the same by a card (`change_teaching_group`,
+`set_group_children`).
+
 ### Subject choices
 
 Choices are most common from Class IX on, but a subject can be marked as chosen
@@ -680,7 +711,10 @@ no marks, and records no health or details. A test's unpublished marks stay its
 teacher's working copy. This reverses the 22 September 2026 default that kept
 health information from the admin. Since the access rule's tidy-up the same
 holds for a child's own record, the family's records, admissions, places and
-subject choices: the admin reads them all and writes none.
+subject choices: the admin reads them all and writes none. The one exception
+is the children of a teaching group the admin made, which the admin ticks
+([above](#the-children-of-a-group-the-admin-made); the owner, 7 November
+2026).
 
 The [configuration model](school-configuration-model.md) separates applicable
 requirements, Rahat capabilities, school choices and records. The three kinds
@@ -1725,7 +1759,7 @@ another trigger), and dropped the three helpers.
 | How whole-Section subjects fill themselves | `sync_section_teaching(section)`, trigger-only, called after a Section is added and after a `class_subjects` row is added, changes `taught_to` or is removed: one open whole-section group per subject taught to the whole Section, closed (on the day in India) when the subject stops being taught that way, never touching a custom group. Removing a `class_subjects` row whose group has any teaching assignment is refused (`subject_in_use`); an empty Section still goes and takes its own whole-section groups with it (`sections_remove_teaching`), and one with a teacher or a Class teacher on record refuses through its foreign key. Step 5a adds the children: `sync_student_subjects(student, session)`, trigger-only, run when a place is made or ended, when a whole-section group gains a Section (`teaching_group_sections_follow`) and when an exemption is recorded or ended, keeps one open `section_default` membership per open whole-section group of each Section the child holds an open place in, ending it with the place, with the group (`teaching_groups_closed_ends_memberships`) or the day before an exemption; it never touches a `chosen` row, and a signed-in person cannot write a `section_default` one (`membership_section_default`) | 4b and 5a |
 | Admission | `student_admissions` (`admitted_on`, `class_level_id`, the Class admitted into, empty only for a child a form added by itself until their first place fills it, `left_on`, `leaving_reason`); one open admission per child, never overlapping. The admission number stays on the child (`students.admission_no`), not on the admission: the owner's decision that a returning child keeps it (23 September 2026) makes it the child's. It is unique per school through `students_admission_no_uq` on `normalize_admission_no()`, which compares it the way the form reader's `normalizeAdmissionNo` does; blanks are ignored (#86). An uploaded form still writes its number to `identity_claims` too, as the register alarm and as provenance. Since the access rule's tidy-up, read by the admin, whoever holds `pupils.admit` or `pupils.place` and those the details rule reaches; written with `pupils.admit` | 5a, #64 |
 | Place in a Section | `enrollments`, rebuilt: `admission_id`, `section_id`, `session_id` (from the Section), `status` (`active`, `section_changed`, `promoted`, `repeated`, `withdrawn`, `completed`; open means active), `valid_from`, `valid_to`, `roll_no`; one open place per child per session (`enrollments_open_uq`), places never overlap and lie inside their admission and session; an open place lasts at most to its session's last day, so next session's places can be made before this session's are ended. No `position`: a roster is ordered by roll number. The stream or combination label arrives with step 6. Read by every member of staff (the catalogue's "every child's name and Section"); since the access rule's tidy-up, a child's first place is written with `pupils.admit` (`child_never_placed`) and every other place and move with `pupils.place` for the Section (`sections_in_scope`) | 5a, #64 |
-| Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side. Since the access rule's tidy-up, read by the admin, `pupils.admit`, the group's teachers and those the details rule reaches; written with `pupils.admit` and by the child's Class teacher (`children_i_class_teach()`) | 5a, #64 |
+| Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side. Since the access rule's tidy-up, read by the admin, `pupils.admit`, the group's teachers and those the details rule reaches; written with `pupils.admit` and by the child's Class teacher (`children_i_class_teach()`). The admin ticks the children of a group they made through `set_group_children(group, children)` (security definer, signed-in only, admin of the group's school only; it repeats the place, exemption and marks checks of `subject_enrollments_guard()`, which steps aside for a caller with neither `pupils.admit` nor the child's Class; hints `group_fills_itself`, `group_session_over`, `group_children_too_many`, `group_child_not_placed`, `group_child_exempt`, `group_child_has_marks`). Migration `20261109120000`, reverse `supabase/reverse/20261109120000_group_children.sql` | 5a, #64, My calendar 7 |
 | Attendance mark | `attendance`, rebuilt: `section_id`, `session_id`, `day`, `slot` (only `'day'` for now), `teaching_group_id` (empty, kept for period-wise attendance), `status`, `notes`; unique by child, day and slot. A mark requires the child's place in that Section on that day (`attendance_needs_place`, #87). `validate_status_vocab` accepts only Rahat's own rows, so attendance takes only the four global marks (#88). Since step 5b: `marked_by` and `marked_at`, filled by `attendance_guard` from the signed-in person who set the status (never from the request; a note alone keeps them); the same guard refuses a signed-in change to a day older than the six before today (`attendance_locked`) or still to come (`attendance_future`), and lets Rahat's own housekeeping through on any day. Read and recorded by the access rule since #64 (`attendance.see`, `attendance.mark`; [staff-kinds.md](staff-kinds.md#6-enforcement)); before it, read by the five original kinds and recorded only by the Teacher kind. Migration `20261001150000` | 5a and 5b |
 | Test | `assessments`, rebuilt: `teaching_group_id`, `session_id` (the group's), `term_id` (a term of that session), `name`, `component` (the vocab domain `assessment_component`: theory, practical, internal assessment, project and oral, and a school's own rows), `grading` (only `marks` until grade scales), `max_marks`, `conducted_on` (inside the session), `archived_at`. Read and written by the access rule since #64 (before it, read by the five original kinds and added and changed by a teacher of the group or staff who saw every child); no delete grant; `marks` references it `on delete restrict` (#73). A mark requires the child's active membership of the test's group on the day it was held (`mark_needs_membership`, #87), and is never above the maximum | 5a |
 | Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason). Security invoker, so the table rules decide; each writes a ledger line | 5a |

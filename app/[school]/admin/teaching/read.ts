@@ -108,3 +108,70 @@ export async function readAssignments(supabase: ServerSupabase, schoolId: string
   }
   return rows;
 }
+
+export type PlacedChildRow = { student_id: string; section_id: string; roll_no: string | null; full_name: string };
+
+/**
+ * The children placed on `day` in any of the given Sections (one session's),
+ * still on the school's roll: those the admin may tick for a group drawn
+ * from those Sections (the My calendar plan, pull request 7).
+ */
+export async function readPlacedChildren(
+  supabase: ServerSupabase,
+  schoolId: string,
+  sessionId: string,
+  sectionIds: readonly string[],
+  day: string,
+): Promise<PlacedChildRow[]> {
+  if (sectionIds.length === 0) return [];
+  const rows: PlacedChildRow[] = [];
+  for (let from = 0; ; ) {
+    const page =
+      readData(
+        await supabase
+          .from("enrollments")
+          .select("student_id, section_id, roll_no, students!inner(full_name, archived_at)")
+          .eq("school_id", schoolId)
+          .eq("session_id", sessionId)
+          .in("section_id", [...sectionIds])
+          .lte("valid_from", day)
+          .or(`valid_to.is.null,valid_to.gte.${day}`)
+          .is("students.archived_at", null)
+          .order("id", { ascending: true })
+          .range(from, from + PAGE_SIZE - 1),
+      ) ?? [];
+    if (page.length === 0) break;
+    for (const r of page) {
+      const stu = Array.isArray(r.students) ? r.students[0] : r.students;
+      rows.push({ student_id: r.student_id, section_id: r.section_id, roll_no: r.roll_no, full_name: stu?.full_name ?? "" });
+    }
+    from += page.length;
+  }
+  return rows;
+}
+
+export type GroupMemberRow = { teaching_group_id: string; student_id: string };
+
+/** Who belongs to each of the given groups on `day` or after: their open memberships. */
+export async function readGroupMembers(supabase: ServerSupabase, schoolId: string, groupIds: readonly string[], day: string): Promise<GroupMemberRow[]> {
+  if (groupIds.length === 0) return [];
+  const rows: GroupMemberRow[] = [];
+  for (let from = 0; ; ) {
+    const page =
+      readData(
+        await supabase
+          .from("subject_enrollments")
+          .select("teaching_group_id, student_id")
+          .eq("school_id", schoolId)
+          .eq("status", "active")
+          .in("teaching_group_id", [...groupIds])
+          .or(`valid_to.is.null,valid_to.gte.${day}`)
+          .order("id", { ascending: true })
+          .range(from, from + PAGE_SIZE - 1),
+      ) ?? [];
+    if (page.length === 0) break;
+    for (const r of page) if (r.teaching_group_id) rows.push({ teaching_group_id: r.teaching_group_id, student_id: r.student_id });
+    from += page.length;
+  }
+  return rows;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupSession } from "./setup";
-import { personNamed, setupTeachingTools, type SetupTeachingReads, type TeachAssignment, type TeachGroup, type TeachPerson, type TeachSection, type TeachSubject } from "./setup-teaching";
+import { personNamed, setupTeachingTools, type SetupTeachingReads, type TeachAssignment, type TeachChild, type TeachGroup, type TeachPerson, type TeachSection, type TeachSubject } from "./setup-teaching";
 import type { AnyRahatTool } from "./shape";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -42,6 +42,14 @@ const ASSIGNMENTS: TeachAssignment[] = [
   { id: uid(84), staffId: uid(61), groupId: uid(55), from: "2026-04-01", to: "2026-08-31" },
 ];
 
+// Placed in 4-A today, the Hindi reading club's one Section; Diya is in the club, with a child who has since moved out of 4-A.
+const PLACED: TeachChild[] = [
+  { id: uid(91), name: "Aarav Sharma", sectionId: uid(41) },
+  { id: uid(92), name: "Aarav Gupta", sectionId: uid(41) },
+  { id: uid(93), name: "Diya Test", sectionId: uid(41) },
+];
+const IN_CLUB = [uid(93), uid(95)];
+
 function reads(over: Partial<SetupTeachingReads> = {}): SetupTeachingReads {
   return {
     sessions: vi.fn(async () => [NOW]),
@@ -50,6 +58,7 @@ function reads(over: Partial<SetupTeachingReads> = {}): SetupTeachingReads {
     assignments: vi.fn(async () => ASSIGNMENTS),
     subjects: vi.fn(async () => SUBJECTS),
     staff: vi.fn(async () => STAFF),
+    children: vi.fn(async () => ({ placed: PLACED, members: IN_CLUB })),
     ...over,
   };
 }
@@ -58,8 +67,9 @@ const named = (tools: AnyRahatTool[], name: string) => tools.find((t) => t.name 
 const run = (tools: AnyRahatTool[], name: string, input: unknown) => named(tools, name).run(named(tools, name).input.parse(input), undefined);
 const asAdmin = (r: SetupTeachingReads = reads()) => setupTeachingTools(ctxFor(ADMIN), r);
 
-const READ = { session: null, section: null, teacher: null };
-const GROUP = { do: "make", session: null, group: null, subject: null, name: null, sections: null, section: null };
+const READ = { session: null, section: null, teacher: null, group: null };
+const GROUP = { do: "make", session: null, group: null, subject: null, name: null, sections: null, section: null, add: null, remove: null };
+const CHILDREN = { ...GROUP, do: "children", group: "Hindi reading club" };
 const TEACHER = { do: "assign", session: null, teacher: null, group: null, subject: null, section: null, on: null };
 
 describe("Rahat's School set-up, who teaches what", () => {
@@ -184,5 +194,77 @@ describe("Rahat's School set-up, who teaches what", () => {
     });
     // Rahat's own groups for whole-Section subjects are not closed here.
     expect((await run(asAdmin(), "change_teaching_group", { ...GROUP, do: "close", group: "Mathematics for 4-A" })).card).toBeUndefined();
+  });
+
+  it("reads one group the admin made, with the children in it and how many could be ticked", async () => {
+    const r = reads();
+    const out = await run(asAdmin(r), "who_teaches_what", { ...READ, group: "hindi reading club" });
+    expect(out.output).toEqual({
+      group: "Hindi reading club",
+      subject: "Hindi",
+      from: ["4-A"],
+      teachers: ["Sunita Sharma (from 1 Jun 2026)"],
+      children: ["Diya Test (4-A)"],
+      noLongerInItsSections: 1,
+      couldBeTicked: 3,
+    });
+    expect(r.children).toHaveBeenCalledWith(expect.anything(), uid(26), GROUPS[3], "2026-11-05");
+    expect((await run(asAdmin(reads({ children: vi.fn(async () => ({ placed: PLACED, members: [] })) })), "who_teaches_what", { ...READ, group: "Hindi reading club" })).output).toMatchObject({
+      children: expect.stringContaining("reach no family"),
+    });
+    expect((await run(asAdmin(), "who_teaches_what", { ...READ, group: "Old batch" })).output).toMatchObject({ closed: "31 Aug 2026" });
+    expect((await run(asAdmin(), "who_teaches_what", { ...READ, group: "Chess" })).output).toMatchObject({ groups: ["Hindi reading club"] });
+  });
+
+  it("proposes the children who join and leave the admin's own group, by name or a whole Section, as the whole list", async () => {
+    const out = await run(asAdmin(), "change_teaching_group", { ...CHILDREN, add: ["Aarav Sharma"], remove: ["Diya"] });
+    expect(out.card).toMatchObject({
+      tool: "set_group_children",
+      title: "Choose the children of Hindi reading club",
+      cannotUndo: true,
+      proposal: {
+        groupId: uid(54),
+        group: "Hindi reading club",
+        subject: "Hindi",
+        from: "2026-11-05",
+        join: [{ id: uid(91), name: "Aarav Sharma", label: "4-A" }],
+        leave: [{ id: uid(93), name: "Diya Test", label: "4-A" }],
+        stay: [],
+        gone: 1,
+        before: IN_CLUB,
+      },
+    });
+    // All of 4-A: those not in it yet join, Diya stays.
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, add: ["4a"] })).card?.proposal).toMatchObject({
+      join: [
+        { id: uid(92), name: "Aarav Gupta" },
+        { id: uid(91), name: "Aarav Sharma" },
+      ],
+      leave: [],
+      stay: [uid(93)],
+    });
+    // Two Aaravs: which one, unless the Section or the full name says.
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, add: ["Aarav"] })).output).toMatchObject({ children: ["Aarav Gupta (4-A)", "Aarav Sharma (4-A)"] });
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, add: ["Aarav Gupta (4-A)"] })).card?.proposal).toMatchObject({ join: [{ id: uid(92) }] });
+  });
+
+  it("gives no card for a child not placed in the group's Sections, both joining and leaving, nothing named or nothing to change", async () => {
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, add: ["Kabir Test"] })).output).toMatchObject({ notFound: 'No child called "Kabir Test" is placed in 4-A today.' });
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, add: ["Aarav Sharma"], remove: ["Aarav Sharma"] })).output).toMatchObject({ notProposed: expect.stringContaining("cannot both join") });
+    expect((await run(asAdmin(), "change_teaching_group", CHILDREN)).output).toMatchObject({ notProposed: expect.stringContaining("which children") });
+    const settled = reads({ children: vi.fn(async () => ({ placed: PLACED, members: [uid(93)] })) });
+    expect((await run(asAdmin(settled), "change_teaching_group", { ...CHILDREN, add: ["Diya Test"], remove: ["Aarav Gupta"] })).output).toMatchObject({ notProposed: expect.stringContaining("nothing to change") });
+    // A closed group, and Rahat's own whole-Section groups, take no ticks.
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, group: "Old batch", add: ["Diya Test"] })).output).toMatchObject({ notProposed: expect.stringContaining("closed on 31 Aug 2026") });
+    expect((await run(asAdmin(), "change_teaching_group", { ...CHILDREN, group: "Mathematics for 4-A", add: ["Diya Test"] })).card).toBeUndefined();
+  });
+
+  it("ticks children from the session's first day while it is to come, and not at all once it is over", async () => {
+    const next = reads({ sessions: vi.fn(async () => [{ ...NOW, startsOn: "2027-04-01", endsOn: "2028-03-31" }]) });
+    expect((await run(asAdmin(next), "change_teaching_group", { ...CHILDREN, add: ["Aarav Sharma"] })).card?.proposal).toMatchObject({ from: "2027-04-01" });
+    expect(next.children).toHaveBeenCalledWith(expect.anything(), uid(26), GROUPS[3], "2027-04-01");
+    const over = reads({ sessions: vi.fn(async () => [{ ...NOW, endsOn: "2026-10-31" }]) });
+    expect((await run(asAdmin(over), "change_teaching_group", { ...CHILDREN, add: ["Aarav Sharma"] })).output).toMatchObject({ notProposed: expect.stringContaining("is over") });
+    expect(over.children).not.toHaveBeenCalled();
   });
 });

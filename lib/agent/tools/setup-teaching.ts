@@ -2,9 +2,11 @@
  * The admin's School set-up for who teaches what (the Rahat bar, pull request
  * 14, School set-up part 2; docs/school-architecture.md, parts 6 and 7): a
  * read of who teaches each subject to each whole Section and each group the
- * admin made, and cards for the "Who teaches what" page's own steps: a group
- * made, given another Section or closed; a teacher given a group from a day,
- * or their teaching of it ended on their last day.
+ * admin made (with, for one such group, the children in it), and cards for
+ * the "Who teaches what" page's own steps: a group made, given another
+ * Section, given its children (ticked in or out, the My calendar plan, pull
+ * request 7) or closed; a teacher given a group from a day, or their teaching
+ * of it ended on their last day.
  *
  * "Give Sunita Mathematics for 8-A from Monday" proposes the card "Sunita
  * Teacher Test teaches Mathematics for 8-A", which changes nothing until the
@@ -19,19 +21,23 @@
 
 import { z } from "zod";
 import { readSectionsWithLabels } from "@/app/[school]/admin/structure-reads";
-import { readAssignments, readGroupSections, readGroups } from "@/app/[school]/admin/teaching/read";
+import { readAssignments, readGroupMembers, readGroupSections, readGroups, readPlacedChildren } from "@/app/[school]/admin/teaching/read";
 import { formatDate } from "@/lib/dates";
 import { endsAfter, firstToStart } from "@/lib/school/still-running";
 import { readData } from "@/lib/supabase/read-guard";
 import {
   ADD_GROUP_SECTION_TOOL,
+  andWords,
   ASSIGN_TEACHER_TOOL,
   CLOSE_GROUP_TOOL,
   END_TEACHING_TOOL,
+  GROUP_CHILDREN_TOOL,
+  GroupChildren,
   GroupClose,
   GroupMake,
   GroupSectionAdd,
   MAKE_GROUP_TOOL,
+  MOST_GROUP_CHILDREN,
   SETUP_TEACHING_TITLES,
   TeacherAssign,
   TeachingEnd,
@@ -44,6 +50,8 @@ export type TeachSection = { id: string; label: string; classId: string; classNa
 export type TeachGroup = { id: string; kind: "whole_section" | "custom"; name: string | null; subjectId: string; closedOn: string | null; sectionIds: string[] };
 export type TeachAssignment = { id: string; staffId: string; groupId: string; from: string; to: string | null };
 export type TeachSubject = { id: string; name: string; shortName: string | null; archived: boolean };
+/** A child placed in one of a group's Sections on a day. */
+export type TeachChild = { id: string; name: string; sectionId: string };
 /** A member of staff; teachable when they can sign in and have not left, as the page's choice of teacher holds. */
 export type TeachPerson = { id: string; name: string; teachable: boolean };
 
@@ -55,6 +63,8 @@ export type SetupTeachingReads = Pick<SetupReads, "sessions"> & {
   assignments(ctx: StaffToolContext): Promise<TeachAssignment[]>;
   subjects(ctx: StaffToolContext): Promise<TeachSubject[]>;
   staff(ctx: StaffToolContext): Promise<TeachPerson[]>;
+  /** The children placed on a day in a group's Sections, and the ones in the group then or from a later day. */
+  children(ctx: StaffToolContext, sessionId: string, group: TeachGroup, day: string): Promise<{ placed: TeachChild[]; members: string[] }>;
 };
 
 export const REAL_SETUP_TEACHING_READS: SetupTeachingReads = {
@@ -90,6 +100,11 @@ export const REAL_SETUP_TEACHING_READS: SetupTeachingReads = {
     return (readData(staff) ?? [])
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", teachable: s.left_on === null && s.kind_id !== null && signsIn.has(s.kind_id) }))
       .sort((a, b) => a.name.localeCompare(b.name));
+  },
+  async children(ctx, sessionId, group, day) {
+    // As the page reads them for its ticks.
+    const [placed, members] = await Promise.all([readPlacedChildren(ctx.db, ctx.schoolId, sessionId, group.sectionIds, day), readGroupMembers(ctx.db, ctx.schoolId, [group.id], day)]);
+    return { placed: placed.map((c) => ({ id: c.student_id, name: c.full_name, sectionId: c.section_id })), members: [...new Set(members.map((m) => m.student_id))] };
   },
 };
 
@@ -183,15 +198,61 @@ export function setupTeachingTools(ctx: StaffToolContext, reads: SetupTeachingRe
     return found;
   }
 
-  const read: RahatTool<{ session: string | null; section: string | null; teacher: string | null }> = {
+  /** The day a group's children are ticked for: today, or the session's first day while it is to come; null once it is over. */
+  const tickDay = (r: Read) => (ctx.today > r.s.endsOn ? null : ctx.today < r.s.startsOn ? r.s.startsOn : ctx.today);
+
+  /** The children placed in a group's Sections on that day, as "Name (4-A)", and those in it. */
+  async function childrenOf(r: Read, g: TeachGroup, day: string) {
+    const got = await reads.children(ctx, r.s.id, g, day);
+    const order = new Map(r.sections.map((x, i) => [x.id, i] as const));
+    const placed = [...got.placed].sort((a, b) => (order.get(a.sectionId) ?? 0) - (order.get(b.sectionId) ?? 0) || a.name.localeCompare(b.name));
+    const shown = (c: TeachChild) => `${c.name} (${r.label.get(c.sectionId) ?? ""})`;
+    return { placed, members: new Set(got.members), shown };
+  }
+
+  /**
+   * The children the admin names among those placed in a group's Sections: a
+   * child's name ("Aarav Sharma", or "Aarav Sharma (4-A)" when two share it),
+   * or one of the group's Sections for every child placed in it.
+   */
+  function childrenNamed(r: Read, g: TeachGroup, placed: readonly TeachChild[], asked: readonly string[], shown: (c: TeachChild) => string): TeachChild[] | ToolOutcome {
+    const picked: TeachChild[] = [];
+    const take = (c: TeachChild) => {
+      if (!picked.includes(c)) picked.push(c);
+    };
+    const ownSections = r.sections.filter((x) => g.sectionIds.includes(x.id));
+    for (const words of asked) {
+      const whole = findSection(ownSections, words);
+      if (whole) {
+        placed.filter((c) => c.sectionId === whole.id).forEach(take);
+        continue;
+      }
+      // "Aarav Sharma (4-A)" names the one in 4-A.
+      const m = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(words);
+      const inSection = m ? findSection(ownSections, m[2]!) : null;
+      const among = inSection ? placed.filter((c) => c.sectionId === inSection.id) : placed;
+      const found = personNamed(among, inSection ? m![1]! : words);
+      if (!Array.isArray(found)) {
+        take(found);
+        continue;
+      }
+      return found.length > 1
+        ? { output: { several: `More than one child in ${g.name}'s Sections fits "${words}": ask the admin which.`, children: found.slice(0, 10).map(shown) }, line: "Which child?" }
+        : { output: { notFound: `No child called "${words}" is placed in ${andWords(ownSections.map((x) => x.label))} today.` }, line: "Which child?" };
+    }
+    return picked;
+  }
+
+  const read: RahatTool<{ session: string | null; section: string | null; teacher: string | null; group: string | null }> = {
     name: "who_teaches_what",
     does: "read",
     description:
-      "Who teaches what, as School set-up holds it, for a session (the current one by default): each Section's subjects taught to the whole Section with their teachers now, the groups the admin made (for a chosen subject, a practical batch or extra lessons) with the Sections their children come from and their teachers, and the groups with no teacher. With section, only that Section's; with teacher, what that person teaches now and taught earlier. Only for the school's admin.",
+      "Who teaches what, as School set-up holds it, for a session (the current one by default): each Section's subjects taught to the whole Section with their teachers now, the groups the admin made (for a chosen subject, a practical batch or extra lessons) with the Sections their children come from and their teachers, and the groups with no teacher. With section, only that Section's; with teacher, what that person teaches now and taught earlier; with group, one group the admin made, with the children in it. Only for the school's admin.",
     input: z.object({
       session: SESSION.nullable().describe('The session as the school names it ("2026-27"), or null for the current one'),
       section: z.string().trim().min(1).max(40).nullable().describe('A Section\'s label ("4-A"), or null'),
       teacher: PERSON.nullable().describe("A teacher's name, or null"),
+      group: z.string().trim().min(1).max(60).nullable().describe("The name of a group the admin made, for its children; or null"),
     }),
     async run(a) {
       const no = notTheAdmin(ctx);
@@ -200,6 +261,31 @@ export function setupTeachingTools(ctx: StaffToolContext, reads: SetupTeachingRe
       if ("output" in r) return r;
       const byId = new Map(r.groups.map((g) => [g.id, g] as const));
       const names = (g: TeachGroup) => r.teachersOf(g).map((t) => `${r.person.get(t.staffId) ?? ""} (${since(t)})`);
+
+      if (a.group) {
+        const own = r.groups.filter((g) => g.kind === "custom");
+        const g = own.find((x) => x.closedOn === null && squash(x.name ?? "") === squash(a.group!)) ?? own.find((x) => squash(x.name ?? "") === squash(a.group!));
+        if (!g) return { output: { notFound: `No group the admin made is called "${a.group}" in ${r.s.name}.`, groups: own.filter((x) => x.closedOn === null).map((x) => x.name) }, line: "Which group?" };
+        const about = { group: g.name, subject: r.subject.get(g.subjectId) ?? "", from: g.sectionIds.map((id) => r.label.get(id) ?? "").filter(Boolean) };
+        if (g.closedOn) return { output: { ...about, closed: formatDate(g.closedOn) }, line: `${g.name}: closed` };
+        const day = tickDay(r);
+        if (!day) return { output: { ...about, teachers: names(g), children: `${r.s.name} is over: its groups' children are not chosen any more.` }, line: `${g.name}: session over` };
+        const c = await childrenOf(r, g, day);
+        const inIt = c.placed.filter((x) => c.members.has(x.id));
+        const gone = [...c.members].filter((id) => !c.placed.some((x) => x.id === id)).length;
+        return {
+          output: {
+            ...about,
+            teachers: names(g),
+            ...(day > ctx.today ? { childrenFrom: formatDate(day) } : {}),
+            children: inIt.length === 0 ? "None ticked yet: its notices and meetings reach no family until the admin ticks its children." : inIt.slice(0, MOST_ROWS).map(c.shown),
+            ...(inIt.length > MOST_ROWS ? { more: `and ${inIt.length - MOST_ROWS} more` } : {}),
+            ...(gone > 0 ? { noLongerInItsSections: gone } : {}),
+            couldBeTicked: c.placed.length,
+          },
+          line: `${g.name}: ${inIt.length} children`,
+        };
+      }
 
       if (a.teacher) {
         const t = teacherNamed(r, a.teacher);
@@ -260,23 +346,35 @@ export function setupTeachingTools(ctx: StaffToolContext, reads: SetupTeachingRe
     },
   };
 
-  type GroupAsk = { do: "make" | "add_section" | "close"; session: string | null; group: string | null; subject: string | null; name: string | null; sections: string[] | null; section: string | null };
+  type GroupAsk = {
+    do: "make" | "add_section" | "children" | "close";
+    session: string | null;
+    group: string | null;
+    subject: string | null;
+    name: string | null;
+    sections: string[] | null;
+    section: string | null;
+    add: string[] | null;
+    remove: string[] | null;
+  };
 
   const changeGroup: RahatTool<GroupAsk> = {
     name: "change_teaching_group",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the \"Who teaches what\" page's steps on the teaching groups the admin makes for a chosen subject, a practical taught in batches or extra lessons: make one (its subject, its name, such as \"Sanskrit for Class IX\" or \"Physics practical, batch 2\", and the Sections its children come from, all of one Class), add a Section of the same Class to one, or close one (its teachers' teaching of it ends today; it is kept under Earlier).",
-      "Rahat makes the groups for subjects taught to the whole Section by itself: those are not made or closed here. session is the session's name, or null for the current one; group is the existing group's name, for add_section and close; section is the Section to add. A group made can be undone; adding a Section and closing a group cannot. It changes nothing until the admin presses Approve. Only for the school's admin.",
+      "Proposes, as a card, one of the \"Who teaches what\" page's steps on the teaching groups the admin makes for a chosen subject, a practical taught in batches or extra lessons (an Olympiad batch, a remedial class): make one (its subject, its name, such as \"Sanskrit for Class IX\" or \"Physics practical, batch 2\", and the Sections its children come from, all of one Class), add a Section of the same Class to one, choose its children (children: add and remove are the children who join and leave it from today, by name, or a Section of the group for all its children), or close one (its teachers' teaching of it ends today; it is kept under Earlier).",
+      "A group's notices and meetings reach only the children ticked in it. Rahat makes the groups for subjects taught to the whole Section by itself, with every child of the Section: those are not made, given children or closed here. session is the session's name, or null for the current one; group is the existing group's name, for add_section, children and close; section is the Section to add. A group made can be undone; adding a Section, choosing children and closing a group cannot. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
-      do: z.enum(["make", "add_section", "close"]),
+      do: z.enum(["make", "add_section", "children", "close"]),
       session: SESSION.nullable(),
       group: z.string().trim().min(1).max(60).nullable(),
       subject: z.string().trim().min(1).max(60).nullable(),
       name: z.string().trim().min(1).max(60).nullable(),
       sections: z.array(z.string().trim().min(1).max(40)).max(40).nullable().describe('Section labels ("9-A"), for make'),
       section: z.string().trim().min(1).max(40).nullable().describe("A Section's label, for add_section"),
+      add: z.array(z.string().trim().min(1).max(120)).max(200).nullable().describe('Children who join, for children: "Aarav Sharma", "Aarav Sharma (8-A)", or a Section of the group ("8-A") for all of its children'),
+      remove: z.array(z.string().trim().min(1).max(120)).max(200).nullable().describe("Children who leave, for children, named the same way"),
     }),
     async run(a) {
       const no = notTheAdmin(ctx);
@@ -313,6 +411,32 @@ export function setupTeachingTools(ctx: StaffToolContext, reads: SetupTeachingRe
         return { output: { notFound: `No open group called "${a.group}" in ${r.s.name}. Rahat's own groups for whole-Section subjects are not changed here.`, groups: open.map((x) => x.name) }, line: "Which group?" };
       }
       const subject = r.subject.get(g.subjectId) ?? "";
+
+      if (a.do === "children") {
+        const day = tickDay(r);
+        if (!day) return not(`${r.s.name} is over: its groups' children are not chosen any more.`, "Session over");
+        if ((a.add ?? []).length + (a.remove ?? []).length === 0) return not(`Ask the admin which children join ${g.name}, or leave it.`, "Which children?");
+        const c = await childrenOf(r, g, day);
+        const add = childrenNamed(r, g, c.placed, a.add ?? [], c.shown);
+        if ("output" in add) return add;
+        const remove = childrenNamed(r, g, c.placed, a.remove ?? [], c.shown);
+        if ("output" in remove) return remove;
+        const both = add.filter((x) => remove.includes(x));
+        if (both.length > 0) return not(`${andWords(both.map(c.shown))} cannot both join ${g.name} and leave it: ask the admin which.`, "Join or leave?");
+        const placedIds = new Set(c.placed.map((x) => x.id));
+        const join = add.filter((x) => !c.members.has(x.id));
+        const leave = remove.filter((x) => c.members.has(x.id));
+        const gone = [...c.members].filter((id) => !placedIds.has(id));
+        const stay = [...c.members].filter((id) => placedIds.has(id) && !leave.some((x) => x.id === id));
+        if (join.length === 0 && leave.length === 0 && gone.length === 0) {
+          return not(`${g.name} already has those children${remove.length > 0 ? ", and not the ones to leave" : ""}: nothing to change.`, "Nothing to change");
+        }
+        if (stay.length + join.length > MOST_GROUP_CHILDREN) return not(`A group takes at most ${MOST_GROUP_CHILDREN} children at a time.`, "Too many children");
+        const ref = (x: TeachChild) => ({ id: x.id, name: x.name, label: r.label.get(x.sectionId) ?? "" });
+        const p = GroupChildren.safeParse({ groupId: g.id, group: g.name, subject, from: day, join: join.map(ref), leave: leave.map(ref), stay, gone: gone.length, before: [...c.members] });
+        if (!p.success) return not("This could not be put on a card.", "Nothing to propose");
+        return card(GROUP_CHILDREN_TOOL, SETUP_TEACHING_TITLES.children(g.name ?? ""), p.data, true, `choose the children of ${g.name}`);
+      }
 
       if (a.do === "add_section") {
         if (!a.section) return not(`Ask the admin which Section to add to ${g.name}.`, "Which Section?");
