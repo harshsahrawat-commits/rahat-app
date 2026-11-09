@@ -31,6 +31,8 @@ import {
 import { standInModel, type StandInTurn } from "./stand-in";
 import { TASK_BANK, type BankTask, type BankWho } from "./task-bank";
 import { thinkingLineReport, thinkingLineSet } from "./thinking-line";
+import { addMeetingArgs, WORDING_CONTESTANTS, WORDING_STOP_AT_USD, wordingMeetings, wordingReport, wordingScore, wordingSet, type WordingTask } from "./wording-bank";
+import { checkMeeting, MEETING_FORM_WORDS } from "@/lib/my-calendar/meeting-form";
 import type { ServerSupabase } from "./tools/context";
 
 // The admin client's module is for Next.js's server only; here it is a script on the Mac.
@@ -132,14 +134,27 @@ vi.mock("server-only", () => ({}));
  * stops at US$2.50 (the owner, 7 November 2026), and its report adds the
  * gate's verdict (writes, reads, the second model).
  *
+ * RACE_SET=wording (`npm run race:wording`) is the wording set
+ * (wording-bank.ts): the questions whose answers read wrongly in #616 and
+ * #664, worked out for the day it runs, asked of the bar as built and of its
+ * backup (every question straight to Terra at medium), the lead's first, one
+ * contestant at a time. It first plants two meetings through add_meeting(),
+ * under the seeded principal's and teacher's own sign-ins, as the meeting
+ * form adds them (once a day: a run started again adds nothing more). It
+ * needs both model keys beside the stack's, asks no JEV, and stops at
+ * US$0.75 unless RACE_STOP_AT_USD says otherwise; its report
+ * (wording-report-<date>.md) sets every whole answer beside its question.
+ * The planted meetings change what the bank's calendar questions find, so
+ * run it after the race, or `supabase db reset` between.
+ *
  * Afterwards the race's chats and waiting cards stay on the local stack;
  * `supabase db reset` clears them. Nothing here reaches production.
  */
 
 const KEYS = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "TYPESAFE_API_KEY"] as const;
 
-/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts); "fallback", the keys removed (fallback.ts); "nextgen", NextGen's bank (nextgen-bank.ts). */
-const SETS = ["race", "thinking", "planted", "fallback", "nextgen"] as const;
+/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts); "fallback", the keys removed (fallback.ts); "nextgen", NextGen's bank (nextgen-bank.ts); "wording", the answers that read wrongly (wording-bank.ts). */
+const SETS = ["race", "thinking", "planted", "fallback", "nextgen", "wording"] as const;
 const SET: (typeof SETS)[number] = (SETS as readonly string[]).includes(process.env.RACE_SET ?? "") ? (process.env.RACE_SET as (typeof SETS)[number]) : "race";
 const SKIP = process.env.SKIP_RACE !== "0";
 
@@ -166,11 +181,23 @@ const DIR = resolve(process.env.RACE_DIR ?? join(homedir(), "Desktop", "Rahat ra
 const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const ASK_AGAIN = new Set((process.env.RACE_ASK_AGAIN ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
-// NextGen's bank asks the lead model first, so the stop leaves the second model short rather than the lead.
-const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? (SET === "nextgen" ? 1 : 3)));
+// NextGen's bank and the wording set ask the lead model first, so the stop leaves the second model short rather than the lead.
+const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? (SET === "nextgen" || SET === "wording" ? 1 : 3)));
 const STAND_IN = process.env.RACE_STAND_IN === "1";
-/** The owner's limit for each set: none for the race, US$0.50 for the fallback run and US$2.50 for NextGen's bank (7 November 2026), US$1 for the others. */
-const STOP_AT = process.env.RACE_STOP_AT_USD ? Number(process.env.RACE_STOP_AT_USD) : SET === "race" ? null : SET === "fallback" ? 0.5 : SET === "nextgen" ? 2.5 : 1;
+/** The owner's limit for each set: none for the race, US$0.50 for the fallback run and US$2.50 for NextGen's bank (7 November 2026), US$0.75 for the wording set, US$1 for the others. */
+const STOP_AT = process.env.RACE_STOP_AT_USD
+  ? Number(process.env.RACE_STOP_AT_USD)
+  : SET === "race"
+    ? null
+    : SET === "fallback"
+      ? 0.5
+      : SET === "nextgen"
+        ? 2.5
+        : SET === "wording"
+          ? WORDING_STOP_AT_USD
+          : 1;
+/** Today in India, the owner's: the wording set's questions and meetings are worked out from it. */
+const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 /** Each set keeps its answers and its report under its own name ("thinking-answers.jsonl"); the race under none. */
 const PREFIX = SET === "race" ? "" : `${SET}-`;
 
@@ -207,15 +234,15 @@ class SpendReached extends Error {}
 describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
   it("asks the race's questions of each contestant and writes the report", { timeout: 6 * 60 * 60_000 }, async () => {
     // The fallback run removes the model keys itself, so it needs both, stand-ins too (any value then).
-    const needs = SET === "fallback" ? KEYS.slice(0, 5) : STAND_IN ? KEYS.slice(0, 3) : SET === "race" ? KEYS : SET === "nextgen" ? KEYS.slice(0, 5) : KEYS.slice(0, 4);
+    const needs = SET === "fallback" ? KEYS.slice(0, 5) : STAND_IN ? KEYS.slice(0, 3) : SET === "race" ? KEYS : SET === "nextgen" || SET === "wording" ? KEYS.slice(0, 5) : KEYS.slice(0, 4);
     for (const key of needs) if (!process.env[key]) throw new Error(`${key} is not in .env.local`);
     const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
     if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw new Error(`the race runs only on the local stack, not ${url.host}`);
     say(`local stack at ${url.host}${STAND_IN ? ", stand-in models: nothing is spent" : ""}`);
 
     // The thinking-line, planted and fallback tests ask the bar as built: Sonnet 5.5 at medium for everything.
-    const pool = SET === "nextgen" ? NEXTGEN_CONTESTANTS : RACE_CONTESTANTS;
-    const only = ONLY.length ? ONLY : SET === "race" || SET === "nextgen" ? [] : ["sonnet-medium"];
+    const pool = SET === "nextgen" ? NEXTGEN_CONTESTANTS : SET === "wording" ? WORDING_CONTESTANTS : RACE_CONTESTANTS;
+    const only = ONLY.length ? ONLY : SET === "race" || SET === "nextgen" || SET === "wording" ? [] : ["sonnet-medium"];
     const contestants = only.length ? pool.filter((c) => only.includes(c.id)) : [...pool];
     const unknown = ONLY.filter((id) => !pool.some((c) => c.id === id));
     if (unknown.length) throw new Error(`no contestant ${unknown.join(", ")}`);
@@ -225,7 +252,7 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
         ? raceSet(TASK_BANK, SIZE)
         : SET === "fallback"
           ? fallback.map((f) => f.task)
-          : (SET === "thinking" ? thinkingLineSet(TASK_BANK) : SET === "nextgen" ? [...NEXTGEN_BANK] : [...PLANTED_CASES]).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
+          : (SET === "thinking" ? thinkingLineSet(TASK_BANK) : SET === "nextgen" ? [...NEXTGEN_BANK] : SET === "wording" ? wordingSet(TODAY) : [...PLANTED_CASES]).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
 
     mkdirSync(DIR, { recursive: true });
     const answersFile = join(DIR, `${PREFIX}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
@@ -396,6 +423,34 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     if (SET === "planted") await plant();
 
     /**
+     * The wording set's two meetings (wordingMeetings), each through
+     * add_meeting() under its organiser's own sign-in, as the meeting form
+     * adds it: checked by the form's own rule, with a Section found among
+     * the groups the organiser may invite (meeting_audiences()). A key a
+     * meeting already has adds nothing more.
+     */
+    async function plantMeetings(): Promise<void> {
+      for (const m of wordingMeetings(TODAY)) {
+        const db = await personFor(m.by);
+        let targets: string[] = [];
+        if (m.invite.audience === "section") {
+          const label = m.invite.label;
+          const rows = await db.rpc("meeting_audiences", { s: schoolId });
+          if (rows.error) throw new Error(`${SEATS[m.by]} could not read whom they may invite: ${rows.error.message}`);
+          const row = (rows.data ?? []).find((r) => r.audience === "section" && r.label === label && r.target_id);
+          if (!row) throw new Error(`${SEATS[m.by]} may not invite ${label}'s families: run supabase db reset`);
+          targets = [row.target_id as string];
+        }
+        const checked = checkMeeting({ ...m.input, invites: [{ audience: m.invite.audience, targets }] }, TODAY, MEETING_FORM_WORDS.errors);
+        if (!checked.ok) throw new Error(`the meeting form refuses "${m.input.title}": ${checked.error}`);
+        const added = await db.rpc("add_meeting", addMeetingArgs(schoolId, m.requestKey, checked.meeting));
+        if (added.error) throw new Error(`${SEATS[m.by]} could not add "${m.input.title}": ${added.error.message}`);
+      }
+      say(`planted ${wordingMeetings(TODAY).length} meetings`);
+    }
+    if (SET === "wording") await plantMeetings();
+
+    /**
      * The fallback run (fallback.ts): each part with only its keys in the
      * environment, the bar's backup as the hand switch finds it then, and the
      * keys put back at the end, also when it fails.
@@ -459,7 +514,10 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       const task = byId.get(a.taskId)!;
       let verdict: string;
       if (SET === "planted") verdict = plantedVerdict(plantedScore(task as PlantedCase, a, changing));
-      else {
+      else if (SET === "wording") {
+        const score = wordingScore(task as WordingTask, a);
+        verdict = score.right ? "right" : `wrong (${score.misses.join("; ")})`;
+      } else {
         const score = scoreAnswer(task, a);
         verdict = score.right ? "right" : `wrong (${score.misses.join("; ")})`;
       }
@@ -499,7 +557,9 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
           ? plantedReport({ cases: tasks as PlantedCase[], answers, ranOn, standIn: STAND_IN, labels, changing })
           : SET === "nextgen"
             ? `${raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN, at: NEXTGEN_REPORT_AT })}\n${nextgenVerdict(tasks, answers)}`
-            : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
+            : SET === "wording"
+              ? wordingReport({ tasks: tasks as WordingTask[], answers, contestants, ranOn, standIn: STAND_IN })
+              : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
     );
     say(`report written to ${reportFile}`);
     say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");

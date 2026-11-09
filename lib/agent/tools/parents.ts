@@ -47,6 +47,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { readParentChildren, type ParentChild } from "../briefing";
 import { CARD_WAITING, dayInWords } from "../cards";
 import { PARENT_DIARY_TOOL, parentDiaryChange, ParentNote } from "../changes/parent-diary";
+import { notSetUpNote } from "./calendar";
 import type { ServerSupabase } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -566,18 +567,22 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
       });
 
       const closed: { date: string; why: string; for: string[] }[] = [];
-      let unknown = false;
+      const dates: string[] = [];
+      const notSetUp = new Set<string>();
       for (let d = from; d <= to; d = addDays(d, 1)) {
+        dates.push(d);
         const here = new Map<string, string[]>();
         kids.forEach((k, i) => {
           if (!placeOn(places[i], d)) return;
           const answer = childDay(places[i], d)!;
-          if (answer.why === "no_calendar") unknown = true;
+          if (answer.why === "no_calendar") notSetUp.add(d);
           const why = closedWhy(answer);
-          if (why && answer.why !== "sunday") here.set(why, [...(here.get(why) ?? []), k.name]);
+          // Sundays are left out, also where the calendar is not set up: there a closed day is a Sunday.
+          if (why && answer.why !== "sunday" && answer.why !== "no_calendar") here.set(why, [...(here.get(why) ?? []), k.name]);
         });
         for (const [why, names] of here) closed.push({ date: dayInWords(d), why, for: names });
       }
+      const note = notSetUpNote(dates, notSetUp);
       const listed = [...entries.values()]
         .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name))
         .map((e) => ({ ...e, from: dayInWords(e.from), to: dayInWords(e.to) }));
@@ -614,7 +619,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           entries: listed,
           closedDays: closed,
           ...(held.length > 0 ? { meetings: held.map((h) => h.said) } : {}),
-          ...(unknown ? { note: "The school has no calendar for some of these dates, so only Sundays are known to be closed then." } : {}),
+          ...(note ? { note } : {}),
           onTheirPage: ON_PAGE.calendar,
         },
         line: `${listed.length} on the calendar, ${closed.length} closed${held.length > 0 ? `, ${held.length} ${held.length === 1 ? "meeting" : "meetings"}` : ""}`,
@@ -689,7 +694,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
     name: PARENT_DIARY_TOOL,
     does: "draft",
     description:
-      "Proposes an entry in the parent's own diary at this school (My memory), which only they read: a note (\"Aarav's fees are due on Friday\") or something they prefer (\"Call me after 5 pm\"), about one of their children or none. Use it when they ask Rahat to note something down or to remember something. A parent's diary keeps notes, not reminders: a note with a day in it stays a note, and nobody reminds them on that day, so say so when they ask to be reminded. It writes nothing: the parent sees a card and presses Approve, Edit or Decline. Write the words short, as the parent would write them.",
+      "Proposes an entry in the parent's own diary at this school (My memory), which only they read: a note (\"Aarav's fees are due on Friday, 13 November 2026\") or something they prefer (\"Call me after 5 pm\"), about one of their children or none. Use it when they ask Rahat to note something down or to remember something. A parent's diary keeps notes, not reminders: a note with a day in it stays a note, and nobody reminds them on that day, so say so when they ask to be reminded. A note keeps no day of its own, so write a day the parent named into its words as its date. It writes nothing: the parent sees a card and presses Approve, Edit or Decline. Write the words short, as the parent would write them.",
     input: z.object({
       words: z.string().min(1).max(500).describe("What to write in the diary, in the parent's own voice"),
       kind: z.enum(["note", "preference"]).describe("preference for something the parent prefers or wants done a certain way; note for anything else"),

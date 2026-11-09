@@ -25,6 +25,7 @@ import { z } from "zod";
 import { MARKS_COPY } from "@/app/[school]/marks/copy";
 import { readGroupTests, readMarkGroups, readTestPage, type MarkGroup, type TestPage, type TestRow } from "@/app/[school]/marks/read";
 import { formatMarks, parseMark, testState, type MarkValue } from "@/lib/marks/sheet";
+import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import { CARD_WAITING } from "../cards";
 import { MARKS_MAX, MARKS_TOOL, SheetMarks, marksTitle } from "../changes/marks";
 import type { StaffToolContext } from "./context";
@@ -69,10 +70,16 @@ export function pickGroups(groups: readonly MarkGroup[], asked: string): MarkGro
   });
 }
 
-/** A test's state in Marks' own words: "Marks being entered: 12 of 40", "Published". */
+/**
+ * A test's state in Marks' own words: "Marks being entered: 12 of 40",
+ * "Published"; and once every child has a mark, the words of its item on the
+ * home page, "Every child has a mark: ready to publish", so Rahat never calls
+ * one test two things (#616: "still being entered, and all 3 are in").
+ */
 function stands(t: TestRow): string {
   const state = testState(t);
-  return state === "working" ? MARKS_COPY.state.working(t.counts) : MARKS_COPY.state[state];
+  if (state !== "working") return MARKS_COPY.state[state];
+  return t.counts.total > 0 && t.counts.missing === 0 ? MARKS_ITEM_COPY.ready : MARKS_COPY.state.working(t.counts);
 }
 
 const markShown = (v: MarkValue) => (v.kind === "marks" ? formatMarks(v.value) : v.kind === "absent" ? MARKS_COPY.sheet.absent : "No mark yet");

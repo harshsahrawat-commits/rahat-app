@@ -32,6 +32,14 @@ import type { AnyRahatTool, RahatTool } from "./shape";
 /** The longest stretch one read covers: a whole session. */
 export const REGISTER_SPAN = 366;
 
+/**
+ * Over a stretch this long or shorter, the read names each day the register
+ * was taken, so Rahat can say which (its rules ask it to, #616): "taken on 3
+ * days, from Monday 2 to Friday 6 November" read as if all five had one.
+ * Longer stretches give the count alone, to keep the read short.
+ */
+export const TAKEN_ON_SPAN = 31;
+
 const PAGE_SIZE = 1000;
 
 /** Every row of an ordered read, a page at a time (a stretch of days passes PostgREST's 1,000 rows). */
@@ -233,7 +241,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
     name: "section_attendance",
     does: "read",
     description:
-      "One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: whether each child is present, absent or on leave, or not marked yet, with the day's totals. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken. Give a child (name, roll number or admission number) to read that child only.",
+      `One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: whether each child is present, absent or on leave, or not marked yet, with the day's totals. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken (over ${TAKEN_ON_SPAN} days or fewer, also which days). Give a child (name, roll number or admission number) to read that child only.`,
     input: z.object({
       section: z.string().trim().min(1).max(40).describe('The Section\'s label as the school writes it, such as "4-A"'),
       from: z.iso.date().describe("The first day, YYYY-MM-DD"),
@@ -275,7 +283,8 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
 
       const byChild = new Map<string, DayMark[]>();
       for (const m of marks) if (mine.has(m.studentId)) byChild.set(m.studentId, [...(byChild.get(m.studentId) ?? []), m]);
-      const daysTaken = new Set(marks.map((m) => m.day)).size;
+      const taken = [...new Set(marks.map((m) => m.day))].sort();
+      const daysTaken = taken.length;
       const sorted = (list: DayMark[]) => list.map((m) => m.day).sort();
       return {
         output: {
@@ -283,6 +292,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
           from,
           to: upTo,
           daysTaken,
+          ...(daysIn(from, upTo) <= TAKEN_ON_SPAN ? { takenOn: taken } : {}),
           children: roster.map((c) => {
             const list = byChild.get(c.id) ?? [];
             const absent = list.filter((m) => m.status === "absent");

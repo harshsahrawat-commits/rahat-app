@@ -101,6 +101,13 @@ describe("what Rahat is told at the start of a question", () => {
     expect(RAHAT_RULES).toMatch(/name the days it was taken/);
     expect(RAHAT_RULES).toMatch(/each thing said once and only for the days and people asked about/);
   });
+
+  // #664: "Thursday next is 12 November 2026." opened an answer, and the button was not named.
+  it("tells Rahat to put a date it worked out into its sentence, and to name a button only to say what to press", () => {
+    expect(RAHAT_RULES).toMatch(/Put a date you worked out into the sentence that needs it/);
+    expect(RAHAT_RULES).toMatch(/never on a line of its own before the answer/);
+    expect(RAHAT_RULES).toMatch(/Name a button only to tell the person what to press, as it reads on the screen: "press I can't come on it in My calendar"/);
+  });
 });
 
 describe("what Rahat is told when a parent asks", () => {
