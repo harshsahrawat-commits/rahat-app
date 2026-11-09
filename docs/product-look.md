@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-11-09 at 388ae68
+verified: 2026-11-09 at 7ad1478
 ---
 # How Rahat's screens look
 
@@ -44,6 +44,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 | `muted` | `#5C4347` | Grey text (8.1 : 1 on the page, 7.3 : 1 on a sheet) |
 | `text` | `#2A1518` | Ink (15.6 : 1) |
 | `chart-average` | `#968A8C` | The class average's line on a parent's results chart, a grey beside the child's wine line (18.2 apart in full colour vision, 10.9 in red-green colour blindness, 3 : 1 on the page) |
+| A sheet's charts | `#B33A5A`, `#968A8C`, `#2A78D6`, `#EDA100`, `#008300`, `#E87BA4`, `#6250D6`, `#1BAF7A` | The series and slices of a chart on a sheet, in that order, and nowhere else (`CHART_COLOURS` in `lib/sheets/chart.ts`; the owner, 9 November 2026): wine, grey, blue, yellow, green, pink, violet, aqua; side by side at least 10.9 apart in red-green colour blindness and 18.2 in full colour vision, the last beside the first too. Yellow, pink and aqua are under 3 : 1 on white, so every bar and slice also carries its value in ink |
 | `primary` | `#B33A5A` | Wine: the main button, links, focus, the Absent mark (5.2 : 1 as text; white on it 5.7 : 1) |
 | `primary-hover` | `#9B304D` | Hover and press of the main button; error text until the solid error labels arrive |
 | `on-primary` | `#FFFFFF` | Text on wine |

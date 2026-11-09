@@ -45,9 +45,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
-import { ArrowDownAZ, ArrowDownZA, Bold, Funnel, ListFilter, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowDownZA, Bold, ChartColumn, Funnel, ListFilter, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
 import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellArea, type CellPlace } from "@/lib/sheets/address";
 import { calculate } from "@/lib/sheets/calc";
+import { addChart, anchorAt, blockAround, changeChart, chartData, CHART_MAX_H, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, MAX_CHARTS, newChart, removeChart } from "@/lib/sheets/chart";
 import { areaText, blockFromText } from "@/lib/sheets/clipboard";
 import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setFreeze, setWidth, styleArea, typedCell, widthOf, type Block, type StyleChange } from "@/lib/sheets/edit";
 import { conditionsOn, filterChoices, hiddenRows, hidesPartOf, layoutRows, moveInView, nextShown, setColumnFilter, shiftFilter, shiftHidden, shownRuns, unshiftFilter, type Filter } from "@/lib/sheets/filter";
@@ -61,6 +62,7 @@ import { isError, type Value } from "@/lib/sheets/values";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 import FilterMenu from "./FilterMenu";
 import LinesMenu, { type LinesAction } from "./LinesMenu";
+import SheetCharts, { type ChartChange, type PlacedChart } from "./SheetCharts";
 import SheetTabs from "./SheetTabs";
 
 /** What the document page asks of the sheet, as of the document's editor (EditorHandle). */
@@ -171,7 +173,7 @@ export default function SheetGrid({
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [liveWidth, setLiveWidth] = useState<{ col: number; width: number } | null>(null);
   const liveWidthNow = useRef<{ col: number; width: number } | null>(null);
-  const [view, setView] = useState({ top: 0, left: 0, height: 640 });
+  const [view, setView] = useState({ top: 0, left: 0, height: 640, width: 960 });
   // The filter, on this screen only and never saved: each tab's by its id ({} while it is on and
   // nothing is filtered yet), the rows it hides on the tab worked out last, and its menu when open.
   const [filters, setFilters] = useState<Record<string, Filter>>({});
@@ -179,6 +181,8 @@ export default function SheetGrid({
   filtersNow.current = filters;
   const [hidden, setHidden] = useState<{ tabId: string; rows: ReadonlySet<number> }>({ tabId: "", rows: NONE });
   const [filterMenu, setFilterMenu] = useState<{ col: number; x: number; y: number } | null>(null);
+  // The chart selected, by its id: moved, resized and changed from its own bar.
+  const [chartId, setChartId] = useState<string | null>(null);
   const filter = filters[tab.id];
   const filtering = filter !== undefined;
   const filtered = filtering && Object.keys(filter).length > 0;
@@ -394,7 +398,7 @@ export default function SheetGrid({
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const read = () => setView({ top: el.scrollTop, left: el.scrollLeft, height: el.clientHeight });
+    const read = () => setView({ top: el.scrollTop, left: el.scrollLeft, height: el.clientHeight, width: el.clientWidth });
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
@@ -515,6 +519,7 @@ export default function SheetGrid({
     if (e.target === cellBox.current && editing) return;
     e.preventDefault();
     if (editing && !finish(true, undefined, false)) return;
+    setChartId(null);
     const h = hit(e.clientX, e.clientY);
     if (h.kind === "none") return;
     // Only a cell clicked is brought into view: a heading, left- or right-clicked, never scrolls the grid to its far end (#683).
@@ -831,7 +836,69 @@ export default function SheetGrid({
     setSel({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } });
     setMenu(null);
     setFilterMenu(null);
+    setChartId(null);
   }
+
+  /**
+   * The toolbar's Add chart: a column chart of the cells selected, or of the
+   * block of filled cells around the one selected, sitting beside them.
+   */
+  function onAddChart() {
+    if (!canEdit) return;
+    if (editing && !finish(true, undefined, false)) return;
+    const cells = area.top === area.bottom && area.left === area.right ? blockAround(tab, active) : area;
+    if ((tab.charts?.length ?? 0) >= MAX_CHARTS) return setNotice(sw.problems.chartsFull);
+    if (chartData(tab, values, cells).problem === "no_numbers") return setNotice(sw.problems.chartNoNumbers);
+    const chart = newChart(tab, cells);
+    apply(addChart(current.current, tab.id, chart));
+    setNotice(null);
+    setChartId(chart.id);
+    // The new chart's corner is brought into view when it is out of sight, the cells beside it kept in view where they fit.
+    const el = scroller.current;
+    if (el) {
+      const x = ROW_HEAD_W + (lefts[chart.col] ?? 0);
+      const y = topOf(chart.row);
+      if (x > el.scrollLeft + el.clientWidth - 120 || x < el.scrollLeft + ROW_HEAD_W) el.scrollLeft = Math.max(0, x - ROW_HEAD_W - 24);
+      if (y > el.scrollTop + el.clientHeight - 80 || y < el.scrollTop + HEAD_H) el.scrollTop = Math.max(0, y - HEAD_H - 24);
+    }
+  }
+
+  /** A chart moved: its corner's new cell, and how far into it, from where it was dropped. */
+  function onMoveChart(id: string, x: number, y: number) {
+    if (!canEdit) return;
+    const corner = anchorAt(x - ROW_HEAD_W, y - HEAD_H, lefts, layout.shown, ROW_H);
+    apply(changeChart(current.current, tab.id, id, corner));
+  }
+
+  function onResizeChart(id: string, w: number, h: number) {
+    if (!canEdit) return;
+    const size = { w: Math.round(Math.min(CHART_MAX_W, Math.max(CHART_MIN_W, w))), h: Math.round(Math.min(CHART_MAX_H, Math.max(CHART_MIN_H, h))) };
+    apply(changeChart(current.current, tab.id, id, size));
+  }
+
+  /** A change from a chart's bar: its kind, its title, or its cells, which must lie inside the tab. */
+  function onChangeChart(id: string, change: ChartChange): string | null {
+    if (!canEdit) return null;
+    if (change.range !== undefined) {
+      const cells = /^[A-Z]{1,2}\d{1,4}:[A-Z]{1,2}\d{1,4}$/.test(change.range) ? parseAreaName(change.range) : null;
+      if (!cells || cells.bottom >= tab.rows || cells.right >= tab.cols) return sw.problems.chartCells;
+      change = { ...change, range: `${cellName({ row: cells.top, col: cells.left })}:${cellName({ row: cells.bottom, col: cells.right })}` };
+    }
+    apply(changeChart(current.current, tab.id, id, change));
+    return null;
+  }
+
+  function onRemoveChart(id: string) {
+    if (!canEdit) return;
+    apply(removeChart(current.current, tab.id, id));
+    setChartId(null);
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
+  const doneWithChart = useCallback(() => {
+    setChartId(null);
+    cellBox.current?.focus({ preventScroll: true });
+  }, []);
 
   /** The toolbar's Filter: on puts a filter button on each column heading; off shows every row again. */
   function toggleFilter() {
@@ -897,6 +964,23 @@ export default function SheetGrid({
   // The box the keyboard types into sits on a kept row 1 when its cell is there.
   const boxOnFrozen = frozen && active.row === 0;
   const shownValue = activeCell ? formatValue(shown?.get(activeAddress) ?? null, activeCell.s?.nf) : "";
+
+  // The tab's charts, each where its corner cell puts it, drawn from what its cells show now and
+  // leaving out the rows the filter hides on this screen, as Excel does.
+  const placedCharts = useMemo<PlacedChart[]>(
+    () =>
+      (tab.charts ?? []).flatMap((chart) => {
+        const cells = parseAreaName(chart.range);
+        if (!cells) return [];
+        return [{ chart, data: chartData(tab, values, cells, rowsHidden), x: ROW_HEAD_W + (lefts[chart.col] ?? 0) + chart.dx, y: HEAD_H + (layout.before[Math.min(chart.row, tab.rows)] ?? 0) * ROW_H + chart.dy }];
+      }),
+    [tab, values, lefts, layout, rowsHidden],
+  );
+  const chartOn = placedCharts.find((p) => p.chart.id === chartId) ?? null;
+  const chartCells = chartOn && canEdit ? parseAreaName(chartOn.chart.range) : null;
+  // The grid reaches far enough for every chart, with a little room past the last.
+  const gridW = Math.max(ROW_HEAD_W + totalWidth, ...placedCharts.map((p) => p.x + p.chart.w + 24));
+  const gridH = Math.max(HEAD_H + layout.shown.length * ROW_H, ...placedCharts.map((p) => p.y + p.chart.h + 24));
 
   /** One row of cells with its number: among the rows that scroll, or a kept row 1. */
   function drawRow(r: number, place: string, top?: number) {
@@ -1035,6 +1119,10 @@ export default function SheetGrid({
           <Funnel aria-hidden="true" className="size-5" />
           {sw.filter}
         </button>
+        <button type="button" className={TOOL} disabled={!canEdit} title={sw.addChartHint} onClick={onAddChart}>
+          <ChartColumn aria-hidden="true" className="size-5" />
+          {sw.addChart}
+        </button>
       </div>
 
       <div className="flex items-stretch gap-2">
@@ -1114,10 +1202,10 @@ export default function SheetGrid({
           e.preventDefault();
           if (canEdit) setMenu({ x: e.clientX, y: e.clientY });
         }}
-        onScroll={(e) => setView({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft, height: e.currentTarget.clientHeight })}
+        onScroll={(e) => setView({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft, height: e.currentTarget.clientHeight, width: e.currentTarget.clientWidth })}
         className="relative h-[calc(100vh-24rem)] min-h-[26rem] select-none overflow-auto rounded-md border border-edge bg-sheet"
       >
-        <div className="relative" style={{ width: ROW_HEAD_W + totalWidth, height: HEAD_H + layout.shown.length * ROW_H }}>
+        <div className="relative" style={{ width: gridW, height: gridH }}>
           {/* The column headings stay at the top while the rows scroll, and a kept row 1 with them. */}
           <div className="sticky top-0 z-20" style={{ height: HEAD_H + frozenH, width: ROW_HEAD_W + totalWidth }}>
           <div role="row" aria-rowindex={1} className="flex" style={{ height: HEAD_H, width: ROW_HEAD_W + totalWidth }}>
@@ -1185,6 +1273,33 @@ export default function SheetGrid({
               style={{ top: view.top + HEAD_H - 1, left: areaLeft - 1, width: areaWidth, height: ROW_H + 1 }}
             />
           ) : null}
+
+          {/* The cells the selected chart draws, outlined as Excel outlines them. */}
+          {chartCells ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-[6] border-2 border-dashed border-primary"
+              style={{
+                top: topOf(chartCells.top) - 1,
+                left: ROW_HEAD_W + (lefts[chartCells.left] ?? 0) - 1,
+                width: (lefts[chartCells.right + 1] ?? totalWidth) - (lefts[chartCells.left] ?? 0) + 1,
+                height: ((layout.before[chartCells.bottom + 1] ?? 0) - (layout.before[chartCells.top] ?? 0)) * ROW_H + 1,
+              }}
+            />
+          ) : null}
+
+          <SheetCharts
+            charts={placedCharts}
+            selected={chartId}
+            editable={canEdit}
+            seen={{ top: view.top + HEAD_H + frozenH, left: view.left + ROW_HEAD_W, right: view.left + view.width }}
+            onSelect={setChartId}
+            onMove={onMoveChart}
+            onResize={onResizeChart}
+            onChange={onChangeChart}
+            onRemove={onRemoveChart}
+            onDone={doneWithChart}
+          />
 
           {/* The box the keyboard types into: invisible over the cell selected until the person types. */}
           <input
