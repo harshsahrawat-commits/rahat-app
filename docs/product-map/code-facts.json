@@ -43354,7 +43354,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:549",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:551",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -43364,7 +43364,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:857",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:861",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -43374,7 +43374,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:889",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:893",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43384,7 +43384,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:901",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:905",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43915,62 +43915,62 @@
     },
     {
      "action": "documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.unlockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:62",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:63",
      "from": "screen"
     },
     {
      "action": "issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:73",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:74",
      "from": "screen"
     },
     {
      "action": "issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:74",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:75",
      "from": "screen"
     },
     {
      "action": "issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:74",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:75",
      "from": "screen"
     },
     {
@@ -44067,7 +44067,7 @@
    "api": [
     {
      "route": "/api/documents/*/download",
-     "at": "app/[school]/workspace/[documentId]/DownloadMenu.tsx:70",
+     "at": "app/[school]/workspace/[documentId]/DownloadMenu.tsx:76",
      "from": "screen"
     },
     {

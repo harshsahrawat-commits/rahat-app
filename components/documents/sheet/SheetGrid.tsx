@@ -77,6 +77,8 @@ export type SheetHandle = {
   hold: (on: boolean) => void;
   /** The cells selected, for a comment: the tab and cells as the anchor, and their name to show. */
   selection: () => { block?: string; quote: string } | null;
+  /** The id of the tab in view, whose cells a CSV download holds. */
+  tabInView: () => string;
   focus: () => void;
 };
 
@@ -357,6 +359,7 @@ export default function SheetGrid({
         const { tab: t, area: a } = latest.current;
         return { block: `${t.id}!${areaName(a)}`, quote: `${t.name}, ${areaName(a)}` };
       },
+      tabInView: () => latest.current.tab.id,
       focus: () => cellBox.current?.focus(),
     });
   }, [apply, finish, refilter]);
