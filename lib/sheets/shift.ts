@@ -8,7 +8,8 @@
  *   (translateFormula: pasting, filling down);
  * - adding or removing rows or columns moves every reference to the cells
  *   that moved, a range grows or shrinks, and a reference to a removed cell
- *   becomes #REF! (insertLines, removeLines);
+ *   becomes #REF! (insertLines, removeLines); a chart's cells move the same
+ *   way, and a chart whose cells are all removed goes with them;
  * - sorting moves whole rows, each formula moving with its row as if copied
  *   (sortRows), while formulas elsewhere keep pointing where they pointed;
  * - renaming a tab rewrites the formulas that name it, and removing one turns
@@ -20,6 +21,7 @@
 
 import { cellName, columnName, MAX_COLS, MAX_ROWS, parseCellName } from "./address";
 import type { SheetValues } from "./calc";
+import { shiftCharts } from "./chart";
 import { mapRefs, parseFormula, writeFormula, type Node, type RefCorner } from "./formula";
 import type { Cell, Sheet, Tab } from "./model";
 import { compareValues, isError, type Value } from "./values";
@@ -104,6 +106,14 @@ function movedWidths(tab: Tab, place: (col: number) => number | null): Tab["widt
   return widths;
 }
 
+/** A tab with its charts moved with its rows or columns; a tab left with none drops the key, as the saved shape asks. */
+function withCharts(tab: Tab, charts: Tab["charts"]): Tab {
+  if (charts?.length) return { ...tab, charts };
+  const { charts: _gone, ...rest } = tab;
+  void _gone;
+  return rest;
+}
+
 export type ShiftResult = { ok: true; sheet: Sheet } | { ok: false; problem: "full" | "last" | "no_tab" };
 
 /**
@@ -130,7 +140,7 @@ export function insertLines(sheet: Sheet, tabId: string, axis: Axis, at: number,
     );
     const next: Tab = { ...tab, cells, [axis]: size + count };
     if (axis === "cols") next.widths = movedWidths(tab, (col) => (col >= at ? col + count : col));
-    return next;
+    return withCharts(next, shiftCharts(tab.charts, axis, at, count, size + count));
   });
   return { ok: true, sheet: { ...sheet, tabs } };
 }
@@ -175,7 +185,7 @@ export function removeLines(sheet: Sheet, tabId: string, axis: Axis, at: number,
     });
     const next: Tab = { ...tab, cells, [axis]: size - gone };
     if (axis === "cols") next.widths = movedWidths(tab, keep);
-    return next;
+    return withCharts(next, shiftCharts(tab.charts, axis, at, -gone, size - gone));
   });
   return { ok: true, sheet: { ...sheet, tabs } };
 }

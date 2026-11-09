@@ -19,8 +19,11 @@ describe("checkSheet", () => {
     ],
   });
 
+  const chart = { id: "c1", type: "column" as const, range: "A1:C7", title: "Unit Test 2", row: 0, col: 4, dx: 0, dy: 0, w: 480, h: 300 };
+
   it("accepts a sheet in Rahat's shape", () => {
     expect(checkSheet(good()).ok).toBe(true);
+    expect(checkSheet({ ...good(), tabs: [{ ...good().tabs[0]!, charts: [chart, { ...chart, id: "c2", type: "pie", title: undefined }] }] }).ok).toBe(true);
     expect(checkSheet(emptySheet("abc")).ok).toBe(true);
   });
 
@@ -41,6 +44,16 @@ describe("checkSheet", () => {
       ["an address in small letters", (s) => ((s.tabs[0]!.cells.a1 = { v: 1 }), s), "outside"],
       ["something that is not an address", (s) => ((s.tabs[0]!.cells.Total = { v: 1 }), s), "outside"],
       ["a width for no column", (s) => ((s.tabs[0]!.widths = { "1": 80 }), s), "widths"],
+      ["a chart of an unknown kind", (s) => ((s.tabs[0]!.charts = [{ ...chart, type: "radar" as never }]), s), "shape"],
+      ["a chart too small", (s) => ((s.tabs[0]!.charts = [{ ...chart, w: 100 }]), s), "shape"],
+      ["an empty chart title", (s) => ((s.tabs[0]!.charts = [{ ...chart, title: "" }]), s), "shape"],
+      ["an empty list of charts", (s) => ((s.tabs[0]!.charts = []), s), "shape"],
+      ["eleven charts", (s) => ((s.tabs[0]!.charts = Array.from({ length: 11 }, (_, i) => ({ ...chart, id: `c${i}` }))), s), "shape"],
+      ["a chart of cells outside its tab", (s) => ((s.tabs[0]!.charts = [{ ...chart, range: "A1:Z3" }]), s), "charts"],
+      ["a chart's cells in small letters", (s) => ((s.tabs[0]!.charts = [{ ...chart, range: "a1:c7" }]), s), "charts"],
+      ["a chart's cells that are not cells", (s) => ((s.tabs[0]!.charts = [{ ...chart, range: "Marks" }]), s), "charts"],
+      ["a chart sitting past the tab's last row", (s) => ((s.tabs[0]!.charts = [{ ...chart, row: 41 }]), s), "charts"],
+      ["two charts with one id", (s) => ((s.tabs[0]!.charts = [chart, { ...chart }]), s), "charts"],
     ];
     for (const [what, change, problem] of cases) {
       expect(checkSheet(change(good())), what).toEqual({ ok: false, problem });

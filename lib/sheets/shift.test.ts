@@ -99,6 +99,33 @@ describe("adding and removing rows and columns", () => {
   });
 });
 
+describe("charts as rows and columns are added and removed", () => {
+  const chart = { id: "c1", type: "column" as const, range: "A1:C7", row: 2, col: 5, dx: 10, dy: 4, w: 480, h: 300 };
+  const charted = () => sheet(tab("t1", "Marks", { A1: "Name", B1: "Marks", A2: "Aarav", B2: 82 }, { charts: [chart] }));
+  const chartOf = (r: ReturnType<typeof insertLines>) => (r.ok ? r.sheet.tabs[0]!.charts : "refused");
+
+  it("grows a chart's cells with rows added inside them and moves its corner with its cell", () => {
+    expect(chartOf(insertLines(charted(), "t1", "rows", 3, 2))).toEqual([{ ...chart, range: "A1:C9", row: 2 }]);
+    expect(chartOf(insertLines(charted(), "t1", "rows", 0, 1))).toEqual([{ ...chart, range: "A2:C8", row: 3 }]);
+    expect(chartOf(insertLines(charted(), "t1", "cols", 1, 1))).toEqual([{ ...chart, range: "A1:D7", col: 6 }]);
+  });
+
+  it("shrinks a chart's cells with rows removed, and takes the chart away with all of them", () => {
+    expect(chartOf(removeLines(charted(), "t1", "rows", 1, 2))).toEqual([{ ...chart, range: "A1:C5", row: 1 }]);
+    expect(chartOf(removeLines(charted(), "t1", "cols", 0, 1))).toEqual([{ ...chart, range: "A1:B7", col: 4 }]);
+    // The chart's corner row removed: it sits on the row after.
+    expect(chartOf(removeLines(charted(), "t1", "rows", 2, 1))).toEqual([{ ...chart, range: "A1:C6", row: 2 }]);
+    // Every one of its columns removed: the chart goes, and the tab keeps no empty list.
+    const r = removeLines(charted(), "t1", "cols", 0, 3);
+    expect(r.ok && "charts" in r.sheet.tabs[0]!).toBe(false);
+  });
+
+  it("keeps a chart's corner on the tab when the rows under it are removed", () => {
+    const r = removeLines(sheet(tab("t1", "Marks", {}, { rows: 10, charts: [{ ...chart, range: "A1:A2", row: 9 }] })), "t1", "rows", 5, 5);
+    expect(r.ok && r.sheet.tabs[0]!.charts).toEqual([{ ...chart, range: "A1:A2", row: 4 }]);
+  });
+});
+
 describe("sortRows", () => {
   const s = () =>
     sheet(
