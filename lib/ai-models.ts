@@ -249,12 +249,16 @@ export const RAHAT_BAR_BACKUP_CANDIDATES = [RAHAT_BAR_BACKUP_MODEL, "gpt-6.1-sol
 export const RAHAT_BAR_RACE_OPUS = "claude-opus-5-5";
 
 /**
- * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
- * system-one.ts). "jev-latest" is TypeSafe's own alias for its newest model
- * (API reference, read through Context7 on 29 October 2026). A confidence
- * floor tuned on one version does not carry to the next, so before JEV is
- * switched on for notices this is pinned to the versioned name that
- * answered the labelled bank (`npm run test:jev` prints it), and the bank is
- * run again before any later bump.
+ * The JEV model every caller asks (lib/jev/system-one.ts): a notice's urgency
+ * (decision 6a, lib/notices/level.ts) and a saved note's promise
+ * (lib/memory/promise-reader.ts). Pinned to the versioned name that answered
+ * the labelled notices on 9 November 2026 (`npm run test:jev`: 84 of 84
+ * answers from jev-1.14.0; the promise runs of 1 November were answered by
+ * the same version), because thresholds set on one version do not
+ * carry to the next. "jev-latest" is TypeSafe's moving alias, and versioned
+ * names are accepted whether or not the models list shows them (TypeSafe's
+ * "Models" and API reference, read through Context7 on 9 November 2026).
+ * Before a later bump, both banks run again (`npm run test:jev`,
+ * `npm run test:jev:promises`).
  */
-export const JEV_MODEL = "jev-latest";
+export const JEV_MODEL = "jev-1.14.0";

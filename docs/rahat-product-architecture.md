@@ -264,7 +264,12 @@ recorded once, while the sender waits on Send (`lib/notices/settle.ts`,
 through `set_notice_level()`). The bank of thirty notices, each labelled with
 its reason, and twelve more held out, is `lib/notices/level-bank.ts`, and
 `npm run test:jev` reports, for each bank, every question's answers, the
-level, the misses and the sender's own choices beside them. The second caller, Rahat picking up a promise from a saved note, asks
+level, the misses and the sender's own choices beside them. Its run of 9
+November 2026, answered by `jev-1.14.0` (now pinned in `lib/ai-models.ts`) for
+about a quarter of a US cent: 40 of the 42 notices right (29 of 30 and 11 of
+the 12 held out), every urgent one among them, against 24 by the sender's own
+choices alone; both misses made Urgent a notice about health that could wait.
+The second caller, Rahat picking up a promise from a saved note, asks
 several Nouls about one note in one request (`jevAsker`), while code reads
 the dates: its questions and truth table are `lib/memory/promise-reader.ts`,
 its labelled notes `lib/memory/promise-bank.ts` (forty-two, then twice
