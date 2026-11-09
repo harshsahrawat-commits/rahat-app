@@ -64,6 +64,12 @@ export const BAR_WORDS = {
   notYourSchool: "Rahat answers only about your own children's school.",
   tooMany: "That's a lot of questions at once. Wait a moment and ask again.",
   unreachable: "Couldn't reach Rahat. Check the connection and try again.",
+  /**
+   * The document or layout open on the page could not save what was typed
+   * just before the question, so the bar did not ask: Rahat's change to the
+   * older words would have replaced it (lib/documents/rahat-writes.ts).
+   */
+  pageNotSaved: "Your page hasn't saved what you typed yet, so Rahat hasn't asked. Try again once it says Saved.",
 } as const;
 
 /** The Your chats page and its side-menu row (pull request 7; the owner's answer 8, 4 November 2026). */

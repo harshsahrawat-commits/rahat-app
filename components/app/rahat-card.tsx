@@ -140,6 +140,13 @@ export function CardView({ card: given }: { card: ShownCard }) {
     refresh();
   }
 
+  // The page could not save what was typed first: the card does not go ahead, so it is not lost under the change.
+  function notSavedFirst() {
+    releasePageAfterRahat(false);
+    setBusy(null);
+    setSaid(CARD_WORDS.refused.pageNotSaved);
+  }
+
   async function decide(decision: "approve" | "decline") {
     if (!at || busy) return;
     if (decision === "approve" && editing && !version) {
@@ -150,7 +157,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
     setSaid(null);
     // A change to the document on this page: it saves first and holds still until the tap's answer (rahat-writes.ts).
     const onPage = decision === "approve" && PAGE_CHANGING_TOOLS.has(card.tool);
-    if (onPage) await holdPageForRahat();
+    if (onPage && !(await holdPageForRahat())) return notSavedFirst();
     const { status, said: answer } = await tap(at, "card", { cardId: card.id, decision, ...(decision === "approve" && editing ? { final: version } : {}) });
     if (onPage) releasePageAfterRahat(status === 200 && answer?.ok === true && (answer.card as ShownCard | undefined)?.state === "done");
     setBusy(null);
@@ -172,7 +179,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
     setBusy("undo");
     setSaid(null);
     const onPage = PAGE_CHANGING_TOOLS.has(card.tool);
-    if (onPage) await holdPageForRahat();
+    if (onPage && !(await holdPageForRahat())) return notSavedFirst();
     const { status, said: answer } = await tap(at, "undo", { stepId: card.change.stepId });
     if (onPage) releasePageAfterRahat(status === 200 && answer?.ok === true && answer.undo === "undone");
     setBusy(null);
