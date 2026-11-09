@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-08 at 48fdb57
+verified: 2026-11-09 at 04d53cb
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -20,7 +20,7 @@ time of writing; check the code before relying on it later.
 Rahat serves many schools. Each school keeps its own records and runs in its own way, and
 the founder's aim is that Rahat fits itself to the school rather than the other way round.
 The admin overview already promises this on screen
-([copy](../app/[school]/admin/copy.ts#L82)). The founder also has in mind onboarding weeks
+([copy](../app/[school]/admin/copy.ts#L103)). The founder also has in mind onboarding weeks
 in which the Rahat team learns everything about a school, from its records to the reasons
 behind its routines, and sets Rahat up for it. That raised the question: is Rahat a
 software product, or a customisation service delivered school by school?
@@ -51,12 +51,12 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Varies per school | Where it is defined | Today |
 | --- | --- | --- |
 | Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text that controls nothing ([details](../app/[school]/admin/settings/details.ts#L8)) |
-| Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; School set-up, Admissions, the calendar and Classes say the school's words, and a Section's "How it is doing" pages in Classes draw its pass mark, none while it is unset ([section analytics](../lib/marks/section-analytics.ts#L1)). The year is hard-coded April–March ([dates](../lib/dates.ts#L20)) |
-| Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); nothing a teacher uses reads them yet |
+| Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; School set-up, Admissions, the calendar and Classes say the school's words, and a Section's "How it is doing" pages in Classes draw its pass mark, none while it is unset ([section analytics](../lib/marks/section-analytics.ts#L1)). The year is the school's own: each session runs between the dates the admin gives it |
+| Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
-| Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Planned |
-| Procedures, reasons and reference material | section 3, "School knowledge" | Planned |
-| Each person's memory and approved skills | section 3, "Personal" | Planned |
+| Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned |
+| Procedures, reasons and reference material | section 3, "School knowledge" | Partly built: the school's skills ([the Rahat bar](rahat-bar.md), section 7), notes for the record on a child or an application ([memory](memory.md)) and the school's documents; the reasons and the informal who-does-what are not |
+| Each person's memory and approved skills | section 3, "Personal" | Built: the diary ([memory](memory.md)) and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
 
 | Never per school | Why |
 | --- | --- |
@@ -80,12 +80,12 @@ renumbered; the additions sit beside the four.
 | Layer | What it holds | Where it lives | Who owns it | Varies by | Today |
 | --- | --- | --- | --- | --- | --- |
 | **Applicable requirement** | Board, government and school-system rules, each with its authority, version and effective period | Recorded with the feature that enforces it; no central register is decided ([model](school-configuration-model.md#the-minimum-record-for-a-requirement)) | The Rahat team reviews; only the authority issues or exempts | Board, jurisdiction, Class, subject, session | Nothing enforced ([model §4](school-configuration-model.md#4-source-backed-foundations-and-research-limits)) |
-| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, one bounded model call (section 13); documents and Tasks were parked with the paperwork pipeline (#210); documents worked on inside Rahat (each person's Workspace, the school's templates, issuing and signing) are planned in the [documents plan](documents-plan.md), not built |
+| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent uses as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, notices, marks, remarks, the school calendar and each person's own, memory, habits, documents' core (each person's Workspace, the school's templates and issuing: [documents](documents.md); signing is still in the [documents plan](documents-plan.md)), and the Rahat bar, whose tools are these operations; the model calls are in section 13. The paperwork pipeline and its Tasks queue stay parked (#210) |
 | **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes; it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
-| **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, documents; the ledger is written but never read back ([events](../lib/events.ts#L35)) |
-| **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope, proposed by an agent or a person and approved by the admin ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026); shared notes on a child as Rahat records with a copy in product Supermemory, school scope ([memory document](memory.md)); the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 10) |
+| **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, remarks, notices, documents; the ledger ([events](../lib/events.ts#L36)) is read back in one place, where Rahat's Undo checks that a register mark it made was not changed since ([migration](../supabase/migrations/20261104210000_take_back_a_fresh_mark.sql)) |
+| **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope, proposed by an agent or a person and approved by the admin ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026); shared notes on a child as Rahat records with a copy in product Supermemory, school scope ([memory document](memory.md)); the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Partly built: the school's skills, kept by a member of staff and approved by the admin ([the Rahat bar](rahat-bar.md), section 7); the notes for the record, with their copy in Supermemory ([memory document](memory.md), section 10); the documents store. School memory of the reasons and the informal who-does-what is not built |
 | **Personal** (added) | One person's memory, preferences and approved personal skills; the record of how they use Rahat and the arrangement of their own screens ([habits](habits.md), agreed 20 October 2026, built 1 November 2026), which live in Rahat's database only, with no copy in Supermemory (the owner, 20 October 2026) | Rahat's database as the record, one scope per school–person. Only the person's diary (`personal_memory`) has a full copy in product Supermemory ([memory document](memory.md), decided 15 October 2026); the record of how they use Rahat and the arrangement of their screens are never copied there ([habits](habits.md)); the person's agent writes marked entries into the same diary and has no memory of its own; personal skills versioned in Rahat, proposed by the agent and approved by the person ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026) | The person | Person | Built: the diary ([memory document](memory.md)), the record of how each person uses Rahat and the arrangement of their screens ([habits](habits.md)), and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
-| **Execution** (added) | Direct model calls, and Rahat's own agent loop, whose working state is the agent log and the saved tasks; a hosted provider runs a job only when it needs a hosted sandbox Rahat cannot supply (the owner, 16 October 2026, [rules](ai-execution-rules.md#decisions-and-implementation-status)) | Rahat's loop, behind its own socket; the model vendors supply only the model, and nothing durable lives with a vendor ([rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime)) | Rahat chooses the vendor, model, tools and instructions | Not per school | Direct calls only; no agent runtime (section 13) |
+| **Execution** (added) | Direct model calls, and Rahat's own agent loop, whose working state is the agent log and the saved tasks; a hosted provider runs a job only when it needs a hosted sandbox Rahat cannot supply (the owner, 16 October 2026, [rules](ai-execution-rules.md#decisions-and-implementation-status)) | Rahat's loop, behind its own socket; the model vendors supply only the model, and nothing durable lives with a vendor ([rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime)) | Rahat chooses the vendor, model, tools and instructions | Not per school | Both: the direct calls in section 13, and Rahat's own loop (`lib/agent/loop.ts`) behind its socket (`lib/agent/socket.ts`), which runs the Rahat bar with Claude leading and OpenAI's model as the backup ([the Rahat bar](rahat-bar.md)) |
 | **Experience** (added) | The web app: what each person sees and does | One codebase; views follow the permissions of each person's kind, their abilities and their responsibilities, as the database answers them ([#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), [staff kinds](staff-kinds.md#6-enforcement)) | The founder | Not per school; personalised by the layers above (section 8) | The staff, admin and parent screens; web first |
 
 Two rules hold the layers together:
@@ -93,9 +93,10 @@ Two rules hold the layers together:
 - **One operation, several doors.** The admin's screen, the onboarding importer and a
   person's agent all reach a school through the same checked, school-scoped operation. None
   of them gets raw database authority ([plan item 9](school-onboarding-plan.md#9-review-reconcile-and-apply-the-onboarding-proposal)).
-  Today there is one door, the admin screen, and its actions are fused to it
-  ([setup action](../app/actions/setup-sessions.ts#L1)); the shared operation is extracted
-  when the second door is built.
+  Today there are two doors, and they share the operation: the screens, and a person's
+  agent, the Rahat bar, which carries out an approved card by calling the same server
+  action the screen calls, under the person's own sign-in
+  ([carry-out](../lib/agent/changes/carry-out.ts#L1)). The onboarding importer is not built.
 - **Memory never replaces a record.** Current marks, assignments and authority come from
   the school record and configuration; a remembered statement does not decide them
   ([rules](ai-execution-rules.md#memory-and-improvement)).
@@ -130,10 +131,10 @@ called Coordinator or a test called PT-3 are configuration
 | Who | Today | Planned |
 | --- | --- | --- |
 | The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `AGENTS.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
-| The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins | Activates onboarding proposals; manages every configuration row in the catalogue; promotes a skill school-wide |
-| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility (#64); each person approves their own personal skills |
-| Parents | Read their child's details and attendance, and confirm pending details | Confirm and correct details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)); later a personal agent for the child's matters |
-| A person's agent | The Rahat bar: reads what the person can read and proposes every change on a card the person taps, through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | The owner's pick of the bar's models from the race of 7 November 2026, and the gate's results ([the Rahat bar](rahat-bar.md), section 9) |
+| The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7) | Activates onboarding proposals; manages every configuration row in the catalogue |
+| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | Asking a colleague through Rahat ([communication plan](communication-plan.md)) |
+| Parents | Read what the school has shared about their child (details, attendance, results, remarks and documents), the notices sent to them and the school's and their family's calendars; keep their own diary; confirm pending details; ask Rahat about their own children ([the Rahat bar](rahat-bar.md)) | Correct their child's details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)) |
+| A person's agent | The Rahat bar: reads what the person can read and proposes every change to a record on a card the person taps; what changes no record (a one-off reminder, a document in the person's own Workspace, a layout's draft) it does at once, with Undo for 30 minutes. All of it through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | Voice, and carrying a request to a colleague ([the Rahat bar](rahat-bar.md), section 10; [communication plan](communication-plan.md)) |
 
 None of this adds a permission to the app. Access decisions stay with #64 and the
 architecture document.
@@ -191,12 +192,15 @@ school already uses, such as an existing fee or attendance system: connecting to
 configured connection, which may well be that vendor's own MCP server. It is still not
 generated code.
 
-Still to decide before the first agent work: how fine the tools are (fine operations plus
-skills is the default; a composite tool only where a procedure proves stable across
-schools); how a skill is drafted from the onboarding interview, reviewed and activated by
-the admin, and versioned; how the agent finds the skill that applies (a small index per
-school of skill, when it applies and who may use it); and a test of one tool set with two
-PTM skills against the contrasting schools in section 12.
+The first agent work, the Rahat bar, settled part of what this section left open
+([the Rahat bar](rahat-bar.md), sections 4 and 7): its tools are fine operations, one for
+each read or change a screen makes (`lib/agent/tools/`), with no composite tool; a skill
+is a set of versioned rows, and a school's skill, kept by a member of staff, is in use only
+once the admin approves it; and a run finds a skill by its whole name in the question.
+Still open: how a skill is drafted from the onboarding interview; how the agent finds the
+skill that applies beyond its name (a small index per school of skill, when it applies and
+who may use it); and a test of one tool set with two PTM skills against the contrasting
+schools in section 12.
 
 ### Where JEV fits
 
@@ -273,7 +277,8 @@ note alone, and with the writer's post beside it).
   work due the same day), every change explained in one line and undone in one tap, decided
   by counting rules and no model ([habits](habits.md), agreed 20 October 2026, built
   1 November 2026);
-- later, a personal agent that knows this person's work and remembers their corrections.
+- a personal agent, [the Rahat bar](rahat-bar.md), that works with this person's own access,
+  writes to their diary on a card they approve and follows the skills they keep.
 
 It does not mean per-school screens, code paths or workflows. If two schools look
 different in Rahat, it is because their data differs.
@@ -299,8 +304,11 @@ decision 7).
 
 ## 10. Memory tenancy: what must always hold
 
-Product memory is not built. When it is (plan item 10), these hold regardless of provider
-or container naming:
+Product memory is built ([memory document](memory.md)): each person's diary and the notes
+for the record are rows in Rahat's database, copied to product Supermemory after each save
+(Rahat's clock sends any copy still owed), one namespace for each school–person diary and
+one for each school's shared notes, both named on the server from the row
+([copy](../lib/memory/copy.mjs#L96)). These hold, whatever the provider:
 
 - Every memory item carries a school scope or a school–person scope. There is no
   Rahat-wide personal memory.
@@ -350,36 +358,55 @@ written only by the admin. A school's own rows in the `vocab` table have held it
 responsibilities since step 4b; nothing else uses them
 ([migration](../supabase/migrations/20260627120001_school_tenant_tables.sql#L54)). Feature
 flags are one environment variable for every school at once ([flags](../lib/feature-flags.ts#L18)).
-Designations are stored and read only in School set-up; responsibilities and teaching groups
-are read outside it since step 5a and the access rule, by the staff home page
-([home](../app/[school]/page.tsx#L57)), by admissions telling a Section's Class teacher and by the
-database's reach functions (section 2); no school type or assessment scheme is stored.
+Designations are kept in School set-up and decide nothing elsewhere: they are only shown, on
+the staff home page, in the list of staff joining and leaving, and to Rahat. Responsibilities
+and teaching groups are read outside it since step 5a and the access rule, by the staff home
+page ([home](../app/[school]/page.tsx#L121)), by admissions telling a Section's Class teacher
+and by the database's reach functions (section 2); no school type or assessment scheme is
+stored.
 
-The AI in the product today is two bounded calls, each checked against a schema and started
-from a screen: the permissions Rahat proposes for a school's new kind of staff account
-([action](../app/actions/setup-kinds.ts#L145)), and the days Rahat reads from a school's
-uploaded year planner on School set-up's Calendar page, which code checks and the admin reviews
-before any is saved ([action](../app/actions/setup-calendar.ts#L273)). Roster parsing and the parent-remark draft
+The AI in the product today is a few bounded calls and one agent. Each bounded call's answer
+is checked against a schema and is a proposal a person reviews: the permissions
+Rahat proposes for a school's new kind of staff account
+([action](../app/actions/setup-kinds.ts#L145)); the days Rahat reads from a school's uploaded
+year planner on School set-up's Calendar page, which code checks and the admin reviews before
+any is saved ([action](../app/actions/setup-calendar.ts#L295)); and, on School set-up's
+Documents pages, the school's own report card or another of its documents rebuilt as a draft
+layout, and its letterhead read, each checked by the admin before use
+([actions](../app/actions/setup-examples.ts#L186); [documents](documents.md)). After a member
+of staff saves a note, TypeSafe's JEV is asked once whether it holds a dated promise of the
+writer's, while code reads the dates ([memory](memory.md), section 4); notices do not ask JEV
+yet (section 7). The agent is [the Rahat bar](rahat-bar.md), for staff and parents, on Rahat's
+own loop and tools (`lib/agent/`): every question goes to Claude Sonnet 5.5, with OpenAI's
+model as the backup. Roster parsing and the parent-remark draft
 left with the old class pages in step 5a, and the drafter's code was retired on 30 October
 2026, when the owner decided that no AI writes a remark. Reading identity forms (with Google Document AI for
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
 Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
-at the git tag `ingestion-pipeline-parked`. The agent for every user is built as
-[the Rahat bar](rahat-bar.md) (planned 16 October 2026), people reaching each other
-through Rahat with their helpers carrying the request in the
-[communication plan](communication-plan.md) (19 October 2026), and an interface that
-learns each person's habits is built as [habits](habits.md) (planned 20 October 2026).
-Documents worked on inside Rahat (each person's Workspace, the school's templates, issuing
-and signing) are in the [documents plan](documents-plan.md) (21 October 2026), and their core,
-without signing, is built ([documents](documents.md)). There is no agent runtime, no tool definitions,
-no product memory, no background jobs and no voice input. Every "planned" item in this
-document is design, not delivery; the inventory of the wider vision is
+at the git tag `ingestion-pipeline-parked`.
+
+Built since this document was written: the agent for every user, as
+[the Rahat bar](rahat-bar.md) (planned 16 October 2026), with its tools; product memory, as
+[memory](memory.md) (section 10); an interface that learns each person's habits, as
+[habits](habits.md) (planned 20 October 2026); the core of documents worked on inside Rahat
+(each person's Workspace, the school's templates and issuing: [documents](documents.md)), whose
+signing is still in the [documents plan](documents-plan.md) (21 October 2026); and Rahat's
+clock, a background job that runs every hour for memory's copies, habits' nightly summary,
+the Workspace's 30 days and Rahat's own records, and every five minutes for the scheduled
+tasks of a person who has let Rahat work while they are away
+([operations](operations.md#rahats-clock)). Not built: people reaching each other through
+Rahat with their helpers carrying the request, in the
+[communication plan](communication-plan.md) (19 October 2026), and voice input
+([the Rahat bar](rahat-bar.md), section 10). Every "planned" item in this document is design,
+not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 
-This document does not decide: who may see what about a student (#64); the order of the
-remaining architecture steps ([architecture §13](school-architecture.md#13-built-now-and-later));
-the managed-agent provider, models or specialist roster ([rules](ai-execution-rules.md#decisions-and-implementation-status));
-memory container naming; or any production operation. The applicable-requirement layer is
+This document does not decide: who may see what about a student (#64, now
+[staff kinds](staff-kinds.md#6-enforcement)); the order of the remaining architecture steps
+([architecture §13](school-architecture.md#13-built-now-and-later)); the bar's models
+([the Rahat bar](rahat-bar.md), decision 14), a managed provider for a later background job
+or the specialist roster ([rules](ai-execution-rules.md#decisions-and-implementation-status));
+how memory's copies are named ([memory](memory.md)); or any production operation. The applicable-requirement layer is
 not a compliance service and passing a check is never a claim of compliance
 ([model](school-configuration-model.md#school-choices-and-rahats-response)).
 
@@ -405,7 +432,7 @@ not a compliance service and passing a check is never a claim of compliance
 
 School-architecture step 4 (staff, designations, dated responsibilities and teaching groups)
 was finished on 30 September 2026, in steps 4a and 4b, and step 5a, the records schema, on
-1 October 2026 (PR #195). The next build step is step 5b, the rebuilt screens. It is
-phase 6 of the
+1 October 2026 (PR #195). Step 5b, the rebuilt screens, phase 6 of the
 [pre-load sequence](school-onboarding-plan.md#the-sequence-before-loading-agreed-29-september-2026),
-whose phases 1 to 5 are done.
+has been built page by page since ([architecture §13](school-architecture.md#13-built-now-and-later)),
+and what comes next is in the [build plan](build-plan.md).
