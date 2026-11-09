@@ -13,7 +13,8 @@
  *
  *   node scripts/product-map/page/build.mjs --capture ~/rahat-map-screenshots/<date> --out ~/rahat-map-page
  *
- * The pictures are made with sips, which comes with macOS.
+ * The pictures are made with sips, which comes with macOS, or with
+ * ImageMagick where there is no sips (a cloud machine).
  */
 
 import { createHash } from "node:crypto";
@@ -178,6 +179,9 @@ const VARIANT = {
   "no-such-section": "A Section that isn't there",
   "no-such-child": "A child who isn't there",
   "not-their-child": "Another family's child",
+  "no-such-application": "An application that isn't there",
+  "no-such-draw": "A draw that isn't there",
+  "no-such-stage": "A stage that isn't there",
 };
 
 // The open gaps of issue #202 (1 and 2 went with the parked paperwork pipeline,
@@ -227,7 +231,20 @@ const screens = Object.keys(SHORT).map((route) => {
   };
 });
 
-// One small JPEG per distinct screenshot: many screens look the same for several people.
+// One small JPEG per distinct screenshot: many screens look the same for several people. sips comes with macOS;
+// elsewhere ImageMagick does the same: 720 wide, quality 72.
+const hasSips = (() => {
+  try {
+    execFileSync("which", ["sips"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const toJpeg = (file, jpeg) =>
+  hasSips
+    ? execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "72", "--resampleWidth", "720", file, "--out", jpeg], { stdio: "ignore" })
+    : execFileSync("convert", [file, "-resize", "720x", "-quality", "72", jpeg], { stdio: "ignore" });
 mkdirSync(path.join(args.out, "img"), { recursive: true });
 const imageOf = new Map();
 for (const r of run.results) {
@@ -235,7 +252,7 @@ for (const r of run.results) {
   const hash = createHash("md5").update(readFileSync(file)).digest("hex").slice(0, 10);
   const jpeg = path.join(args.out, "img", `${hash}.jpg`);
   if (!existsSync(jpeg)) {
-    execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "72", "--resampleWidth", "720", file, "--out", jpeg], { stdio: "ignore" });
+    toJpeg(file, jpeg);
   }
   imageOf.set(r.screenshot, hash);
 }

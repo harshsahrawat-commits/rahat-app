@@ -1596,12 +1596,11 @@
    "route": "/[school]/me",
    "name": "My details",
    "area": "Staff",
-   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), light or dark on this device, \"Let Rahat work while I'm gone\", and the way to how Rahat arranges their screens.",
+   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), \"Let Rahat work while I'm gone\", and the way to how Rahat arranges their screens.",
    "shows": [
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
     "'Your sign-in email': 'You sign in with <email>.' and 'Change your email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
-    "'How Rahat looks': Light or dark, Follow this device / Light / Dark, remembered on this device",
     "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open…'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember this device' (elsewhere 'To turn this on, sign in on this device with \"Remember this device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
     "'How Rahat arranges your screens': one line on what that page holds, and 'See how Rahat arranges your screens'"
    ],
@@ -12586,12 +12585,11 @@
    "route": "/parent/me",
    "name": "My details (parent side)",
    "area": "Parents",
-   "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address) and light or dark on this device. A parent's name and phone are the school's record.",
+   "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address). A parent's name and phone are the school's record.",
    "shows": [
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'Your school keeps your name and phone number. To change them, ask the school.'",
-    "'Your sign-in email', as on the staff side",
-    "'How Rahat looks', as on the staff side"
+    "'Your sign-in email', as on the staff side"
    ],
    "actions": [
     {
