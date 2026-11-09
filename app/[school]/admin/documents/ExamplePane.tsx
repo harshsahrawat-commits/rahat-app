@@ -64,7 +64,7 @@ export default function ExamplePane({ school, layoutId, font, words = documentsC
   const view = shown?.layoutId === layoutId ? shown.view : null;
 
   return (
-    <div className="flex flex-col gap-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pr-1">
+    <div className="flex flex-col gap-3 @min-[60rem]:sticky @min-[60rem]:top-6 @min-[60rem]:max-h-[calc(100dvh-3rem)] @min-[60rem]:overflow-y-auto @min-[60rem]:pr-1">
       <p className="text-[15px] font-medium text-text">{words.heading}</p>
       {view === null ? (
         <Note>{words.opening}</Note>

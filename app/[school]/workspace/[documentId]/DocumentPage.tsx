@@ -511,7 +511,8 @@ export default function DocumentPage({
   const reqWhen = (iso: string) => inSentence(whenInWords(iso));
 
   return (
-    <div className="flex flex-col gap-5">
+    // A container, so the page and its Comments column below split by the room they have (#674).
+    <div className="@container flex flex-col gap-5">
       <Link
         href={`/${school}/workspace`}
         className="inline-flex w-fit min-h-[44px] items-center gap-2 text-[15px] font-medium text-primary hover:text-primary-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
@@ -890,7 +891,9 @@ export default function DocumentPage({
         </p>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+      {/* Split by the room the page has, not by the window's width: with Rahat's panel open on a laptop
+          the Comments move below the A4 page, which keeps a readable width (#674). */}
+      <div className="grid gap-6 @min-[60rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[70rem]:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0">
           {isDocument ? (
             <>

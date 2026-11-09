@@ -210,14 +210,14 @@
      "label": "Your chats (at the panel's foot)",
      "to": "/[school]/chats",
      "when": "The panel is open; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:159",
+     "at": "components/app/AskRahat.tsx:160",
      "toNote": "Opens the panel's chat on the Your chats page (?chat=)"
     },
     {
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:246",
+     "at": "components/app/AskRahat.tsx:247",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
@@ -3811,21 +3811,21 @@
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
      "toNote": "the stage's own page, which opens the draft"
     },
     {
      "label": "After Rahat changed the draft from the bar, on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:327",
      "toNote": "the stage's own page, which opens the draft Rahat made"
     },
     {
@@ -4057,21 +4057,21 @@
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
      "toNote": "/[school]/admin/documents/school-documents/<id>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
      "toNote": "the document's own page, which opens the draft"
     },
     {
      "label": "After Rahat changed the draft from the bar, on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:327",
      "toNote": "the document's own page, which opens the draft Rahat made"
     },
     {
@@ -15217,20 +15217,20 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:516"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:517"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy, or Save a copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:868",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:869",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:856",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:857",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -15262,7 +15262,7 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:824",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:825",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     }
    ],
