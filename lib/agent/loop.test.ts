@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { runLoop, type LoopEvent, type LoopInput, type LoopStep } from "./loop";
+import { OPENING_HOLD, runLoop, type LoopEvent, type LoopInput, type LoopStep } from "./loop";
 import { standInModel, type StandInTurn } from "./stand-in";
 import type { AnyRahatTool } from "./tools";
 
@@ -92,13 +92,46 @@ describe("Rahat's loop", () => {
     expect(turns).toEqual([{ heard: "Mark Riya absent" }, undefined]);
   });
 
-  it("keeps the words written before a tool call and after it as two paragraphs", async () => {
+  it("keeps the words written between two reads and after them as two paragraphs", async () => {
     const { end, text } = await play([
-      { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }], text: "Let me look at 4-A." },
-      { text: "Aarav Sharma is absent today." },
+      { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }] },
+      { calls: [{ name: "read_absences", input: { section: "4-B", day: "2026-11-04" } }], text: "Aarav Sharma is absent in 4-A today." },
+      { text: "Nobody is absent in 4-B." },
     ]);
-    expect(text).toBe("Let me look at 4-A.\n\nAarav Sharma is absent today.");
+    expect(text).toBe("Aarav Sharma is absent in 4-A today.\n\nNobody is absent in 4-B.");
     expect(end.text).toBe(text);
+  });
+
+  it("drops the words written before the first tool call, since nothing had been read (#664)", async () => {
+    const { end, text, events } = await play([
+      { calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-12" } }], text: "Thursday is 12 November 2026. I'll propose cancelling that day." },
+      { text: "Aarav Sharma is absent on Thursday, 12 November 2026." },
+    ]);
+    expect(text).toBe("Aarav Sharma is absent on Thursday, 12 November 2026.");
+    expect(end.text).toBe(text);
+    // Rahat's line for the read still comes first.
+    expect(events[0]).toEqual({ type: "call", tool: "read_absences", input: { section: "4-A", day: "2026-11-12" } });
+  });
+
+  it("lets an answer that needs no tool through whole, and opening words past the hold through as they come", async () => {
+    const short = await play([{ text: "Which Section do you mean?" }]);
+    expect(short.events.filter((e) => e.type === "text")).toEqual([{ type: "text", text: "Which Section do you mean?" }]);
+    const long = "I can draft it, but I need a few details first, because I don't want to invent any. ".repeat(4).trim();
+    expect(long.length).toBeGreaterThan(OPENING_HOLD);
+    const { end, text, events } = await play([{ text: long }]);
+    expect(text).toBe(long);
+    expect(end.text).toBe(long);
+    // Once past the hold the words stream again, in more than one piece.
+    expect(events.filter((e) => e.type === "text").length).toBeGreaterThan(1);
+    // Past the hold, the words were an answer even if a read follows.
+    const leaked = await play([{ calls: [{ name: "read_absences", input: { section: "4-A", day: "2026-11-04" } }], text: long }, { text: "Aarav Sharma is absent today." }]);
+    expect(leaked.text).toBe(`${long}\n\nAarav Sharma is absent today.`);
+  });
+
+  it("shows nothing of an answer that breaks off before any tool call", async () => {
+    const { end, text } = await play([{ breaksOff: "Aarav Sharma is abs" }]);
+    expect(text).toBe("");
+    expect(end.outcome).not.toBe("done");
   });
 
   it("says which tool is called, with its input, before its step is recorded, and hands on Claude's notes whole", async () => {
