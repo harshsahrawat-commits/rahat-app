@@ -1,5 +1,5 @@
 /**
- * "How Rahat arranges your screens" (habits, capability 4; docs/habits-plan.md,
+ * "How Rahat arranges your screens" (habits, capability 4; docs/habits.md,
  * decisions 10, 14 and 16; reached from My details): everything Rahat changed
  * on the person's screens, each with "Put it back"; every habit it noticed, in
  * words, each with "Forget this"; and the two exits kept apart, "Stop

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A "Recent" block (habits, capability 4, docs/habits-plan.md, "Recent"): the
+ * A "Recent" block (habits, capability 4, docs/habits.md, "Recent"): the
  * records of one kind the person opened last, newest first, above the long
  * list they came from, which keeps the school's order. Plain recency; it
  * guesses nothing, so it shows from the first day. The heading "Recent" is the

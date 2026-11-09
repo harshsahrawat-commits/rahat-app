@@ -1,5 +1,5 @@
 /**
- * Remembered choices (habits, capability 4; docs/habits-plan.md, "Remembered
+ * Remembered choices (habits, capability 4; docs/habits.md, "Remembered
  * choices"): a picker or filter opens on the person's last choice, shown as
  * the chosen value and reset in one step. It guesses nothing, so it works from
  * the first day (decision 7). A pre-fill by habit ("7-C on Tuesdays") is a

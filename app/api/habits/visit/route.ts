@@ -12,7 +12,7 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
 /**
  * POST /api/habits/visit — a member of staff has opened a screen (habits,
- * capability 4, docs/habits-plan.md). Called by the recorder
+ * capability 4, docs/habits.md). Called by the recorder
  * (components/app/VisitRecorder.tsx) once the page is on screen, so a page
  * Next.js only prefetched records nothing.
  *

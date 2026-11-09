@@ -1,5 +1,5 @@
 /**
- * Habits' words on the screens (capability 4, docs/habits-plan.md): the same
+ * Habits' words on the screens (capability 4, docs/habits.md): the same
  * on every page that shows a Recent list or marks the card opened last. Plain
  * words, English only, and never a word about how Rahat knows: for a plain
  * Recent block the heading "Recent" is explanation enough (the plan).

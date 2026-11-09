@@ -3,7 +3,7 @@
 // is checked against on the simulated school year, night for night
 // (lib/habits/nightly.integration.test.ts).
 //
-// The rule is docs/habits-plan.md's, section 2, "The rules, and the nightly
+// The rule is docs/habits.md's, section 3, "The record and the nightly
 // summary", as agreed with the owner on 20 October 2026:
 //   - the window is the person's last 20 school days, a school day being a
 //     day on which they opened Rahat (holidays and leave do not count; the

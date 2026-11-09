@@ -1,6 +1,6 @@
 /**
  * The applications list's filters, remembered (habits' remembered choices,
- * lib/habits/choices.ts; docs/habits-plan.md, "Remembered choices"). The
+ * lib/habits/choices.ts; docs/habits.md, "Remembered choices"). The
  * filters live in the address (?session=, ?class=, ?status=). Opening the list
  * with none of them, from the side menu or a link, shows the person's last
  * filters; "?all=1" is the address of the whole list, so that clearing the
