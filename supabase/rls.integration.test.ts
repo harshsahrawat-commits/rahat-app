@@ -2217,6 +2217,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         { from: 21, to: 6 },
         ["21:00", "06:00"],
         "21:00-06:00",
+        "all_staff",
+        "child_staff",
+        "All staff",
+        "everyone",
+        36,
+        168,
+        169,
+        36.5,
+        "36",
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -7019,7 +7028,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record, issued documents and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record, issued documents, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7037,6 +7046,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "notices",
           "record_notes",
           "remarks",
+          // A request a family sent or one about the child, and the family it reached (20261110150000).
+          "request_recipients",
+          "requests",
+          "requests",
           "student_admissions",
           "student_guardians",
           "subject_enrollments",
@@ -19458,6 +19471,559 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const can = async (role: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'documents_is_sheet_body(jsonb)', 'execute') as ok", [role])).ok;
       for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role), role).toBe(false);
+    });
+  });
+
+  describe("requests between people (20261110150000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const RCT = "00000000-7171-7171-7171-000000000001"; // Teacher, Class teacher of 3-A
+    const RCT2 = "00000000-7171-7171-7171-000000000002"; // Teacher, Class teacher of 3-A after a handover
+    const GPAR5 = "00000000-7171-7171-7171-000000000003"; // a second confirmed parent of stuPriA
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    type Sent = { request_id: string; recipient_name: string; recipient_label: string | null };
+    type Options = {
+      key?: string;
+      kind?: string;
+      title?: string;
+      body?: string;
+      student?: string | null;
+      section?: string | null;
+      on?: string | null;
+      needed?: string | null;
+      closes?: string | null;
+      school?: string;
+    };
+    const SEND = "select * from send_request($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, $12::date, $13, false)";
+    const sendParams = (side: string, toKind: string, toStaff: string | null, o: Options = {}) => [
+      o.school ?? S1,
+      o.key ?? randomUUID(),
+      side,
+      toKind,
+      toStaff,
+      o.kind ?? "question",
+      o.title ?? "Hindi test chapters",
+      o.body ?? "Which chapters are in next week's Hindi test?",
+      o.student === undefined ? null : o.student,
+      o.section ?? null,
+      o.on ?? null,
+      o.needed ?? null,
+      o.closes ?? null,
+    ];
+    /** Inside inTx, signed in: send a request. */
+    const send = async (side: string, toKind: string, toStaff: string | null, o: Options = {}) =>
+      one(await client.query<Sent>(SEND, sendParams(side, toKind, toStaff, o)));
+    /** Inside inTx, signed in: the hint a send is refused with. */
+    const sendHint = (side: string, toKind: string, toStaff: string | null, o: Options = {}) =>
+      hintFrom(SEND, sendParams(side, toKind, toStaff, o));
+    /** Inside inTx, signed in: who the address book offers, as "kind:staff-or-child:via". */
+    const offered = async (side: string, student: string | null) =>
+      (
+        await client.query<{ kind: string; staff_id: string | null; student_id: string | null; via: string; label: string | null }>(
+          "select kind, staff_id, student_id, via, label from request_people($1, $2, $3)",
+          [S1, side, student],
+        )
+      ).rows.map((r) => `${r.kind}:${r.staff_id ?? r.student_id ?? "-"}:${r.via}`);
+    /** Inside inTx, signed in: the requests the person sees, and their messages and recipients. */
+    const seen = async () => ({
+      requests: (await client.query<{ id: string }>("select id from requests order by id")).rows.map((r) => r.id),
+      recipients: (await client.query<{ id: string }>("select id from request_recipients")).rowCount,
+      messages: (await client.query<{ id: string }>("select id from request_messages")).rowCount,
+    });
+    const reply = (request: string, body: string, key = randomUUID(), choice: string | null = null) =>
+      hintFrom("select reply_to_request($1, $2, $3, $4, false)", [request, key, body, choice]);
+    /** Inside inTx, as the owner: the request's state and its current recipient. */
+    const state = async (request: string) =>
+      one(
+        await client.query<{ state: string; closed_side: string | null; kind: string; staff_id: string | null; via: string; name: string }>(
+          `select r.state, r.closed_side, rr.kind, rr.staff_id, rr.via, rr.name
+             from requests r join request_recipients rr on rr.request_id = r.id and rr.current
+            where r.id = $1`,
+          [request],
+        ),
+      );
+    /** Inside inTx: run as Rahat's server (the service role), then back to the owner connection. */
+    const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
+      await client.query("reset role");
+      await client.query("set local role service_role");
+      try {
+        return await fn();
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    const upkeep = () => asRahat(async () => one(await client.query<{ r: Record<string, number> }>("select requests_upkeep() as r")).r);
+    /** On the owner connection inside inTx: a Class teacher for 3-A, and a second parent for stuPriA. */
+    async function people(): Promise<void> {
+      await addStaff(RCT, S1, "teacher", "rct");
+      await addStaff(RCT2, S1, "teacher", "rct2");
+      // Whoever an earlier block left as 3-A's Class teacher steps aside, for this test only.
+      await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [
+        s.secPriA,
+      ]);
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, $2, 'class_teacher', $3, '2026-04-01')`,
+        [S1, await staffOf(RCT), s.secPriA],
+      );
+      await addParentUser(GPAR5, "gpar5");
+      const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Second Parent', $2) returning id", [
+        S1,
+        GPAR5,
+      ]);
+      await client.query(
+        `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+         values ($1, $2, $3, 'mother', now(), $4)`,
+        [S1, s.stuPriA, guardian, GPAR5],
+      );
+    }
+
+    it("the address book: a parent is offered the child's teachers, the office and the Principal kind first, and the rest only while the admin allows", async () => {
+      await inTx(async (as) => {
+        await people();
+        const rct = await staffOf(RCT);
+        const tpri = await staffOf(TPRI);
+        const p1 = await staffOf(P1);
+        const tsec = await staffOf(TSEC);
+        const off = await staffOf(OFF);
+        await as(GPAR);
+        const all = await offered("parent", s.stuPriA);
+        expect(all.slice(0, 4)).toEqual([`staff:${rct}:class_teacher`, `staff:${tpri}:subject_teacher`, "office:-:office", `staff:${p1}:person`]);
+        expect(all).toEqual(expect.arrayContaining([`staff:${tsec}:person`, `staff:${off}:person`]));
+        const labels = (await client.query<{ label: string | null }>("select label from request_people($1, 'parent', $2) order by sort_order, name", [S1, s.stuPriA])).rows.map((r) => r.label);
+        expect(labels[0]).toMatch(/^Class teacher of /);
+        expect(labels[1]).toBe("English teacher");
+        // A child who is not theirs, a child at another school, an unconfirmed link: nobody.
+        expect(await offered("parent", s.stuPriB)).toEqual([]);
+        expect(await offered("parent", s.stuS2)).toEqual([]);
+        expect(await offered("staff", s.stuPriA)).toEqual([]);
+        await as(GPAR3);
+        expect(await offered("parent", s.stuSec)).toEqual([]);
+
+        // The admin narrows parents to the child's own staff; the office stays.
+        await as(null);
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'parents_may_message', '\"child_staff\"')", [S1]);
+        const principals = (
+          await client.query<{ id: string }>(
+            `select id from staff where school_id = $1 and role = 'principal' and user_id is not null and (left_on is null or left_on >= ${TODAY})`,
+            [S1],
+          )
+        ).rows.map((r) => `staff:${r.id}:person`);
+        expect(principals).toContain(`staff:${p1}:person`);
+        await as(GPAR);
+        const narrowed = await offered("parent", s.stuPriA);
+        expect(narrowed.slice(0, 3)).toEqual([`staff:${rct}:class_teacher`, `staff:${tpri}:subject_teacher`, "office:-:office"]);
+        expect(narrowed.slice(3).sort()).toEqual([...principals].sort());
+
+        // A leaver is offered to nobody.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [RCT, S1]);
+        await as(GPAR);
+        expect(await offered("parent", s.stuPriA)).not.toContain(`staff:${rct}:class_teacher`);
+      });
+    });
+
+    it("the address book: staff are offered the office and every colleague, and a family only within their reach for notices", async () => {
+      await inTx(async (as) => {
+        await people();
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const p2 = await staffOf(P2, S2);
+        await as(TPRI);
+        const teacher = await offered("staff", s.stuPriA);
+        expect(teacher[0]).toBe(`family:${s.stuPriA}:family`);
+        expect(teacher).toContain("office:-:office");
+        expect(teacher).toContain(`staff:${tsec}:person`);
+        expect(teacher.some((x) => x.startsWith(`staff:${tpri}:`))).toBe(false);
+        expect(teacher.some((x) => x.includes(p2))).toBe(false);
+        // A child they do not teach: colleagues and the office, no family.
+        const other = await offered("staff", s.stuSec);
+        expect(other.some((x) => x.startsWith("family:"))).toBe(false);
+        expect(other).toContain("office:-:office");
+        // A child with no parent on Rahat: no family, even for the principal.
+        await as(P1);
+        expect((await offered("staff", s.stuSec)).some((x) => x.startsWith("family:"))).toBe(false);
+        expect(await offered("staff", s.stuPriB)).toContain(`family:${s.stuPriB}:family`);
+        // Someone of another school, or a parent asking on the staff side: nothing.
+        await as(P2);
+        expect(await offered("staff", null)).toEqual([]);
+        await as(GPAR);
+        expect(await offered("staff", null)).toEqual([]);
+      });
+    });
+
+    it("send_request: what is asked, about whom and of whom is checked, and the same key sends once", async () => {
+      await inTx(async (as) => {
+        await people();
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const p2 = await staffOf(P2, S2);
+        await as(GPAR);
+        const key = randomUUID();
+        const sent = await send("parent", "staff", tpri, { key, student: s.stuPriA });
+        expect(sent.recipient_name).toBe("tpri");
+        expect(sent.recipient_label).toBe("English teacher");
+        expect((await send("parent", "staff", tpri, { key, student: s.stuPriA })).request_id).toBe(sent.request_id);
+        expect(await sendHint("parent", "staff", tpri, { student: s.stuPriB })).toBe("request_not_parent");
+        expect(await sendHint("parent", "staff", tpri, { student: null })).toBe("request_not_parent");
+        expect(await sendHint("parent", "family", null, { student: s.stuPriA })).toBe("request_out_of_reach");
+        expect(await sendHint("parent", "staff", tpri, { student: s.stuPriA, kind: "task" })).toBe("request_kind");
+        expect(await sendHint("parent", "staff", tpri, { student: s.stuPriA, section: s.secPriA })).toBe("request_about");
+        expect(await sendHint("parent", "staff", p2, { student: s.stuPriA })).toBe("request_out_of_reach");
+        expect(await sendHint("parent", "office", null, { student: s.stuPriA, title: " " })).toBe("request_title");
+        expect(await sendHint("parent", "office", null, { student: s.stuPriA, body: "x".repeat(2001) })).toBe("request_body");
+        expect(await sendHint("parent", "office", null, { student: s.stuPriA, needed: "2026-01-01" })).toBe("request_needed_by");
+        expect(await sendHint("parents", "office", null, { student: s.stuPriA })).toBe("request_side");
+        expect(await sendHint("parent", "office", tpri, { student: s.stuPriA })).toBe("request_to");
+        // Another person's key.
+        await as(GPAR2);
+        expect(await sendHint("parent", "office", null, { key, student: s.stuPriB })).toBe("request_key_taken");
+
+        await as(TPRI);
+        expect((await send("staff", "family", null, { student: s.stuPriA })).recipient_name).toMatch(/'s parents$/);
+        expect(await sendHint("staff", "family", null, { student: s.stuSec })).toBe("request_out_of_reach");
+        expect(await sendHint("staff", "staff", tpri)).toBe("request_to_self");
+        expect(await sendHint("staff", "staff", p2)).toBe("request_out_of_reach");
+        expect(await sendHint("staff", "staff", tsec, { student: s.stuSec })).toBe("request_out_of_reach");
+        expect(await sendHint("staff", "staff", tsec, { kind: "task", closes: "register" })).toBe("request_closes_by");
+        expect(await sendHint("staff", "staff", tsec, { kind: "question", section: s.secPriA, on: "2026-11-10", closes: "register" })).toBe(
+          "request_closes_by",
+        );
+        expect(await sendHint("staff", "staff", tsec, { section: s.secS2 })).toBe("request_out_of_reach");
+        expect(await sendHint("parent", "staff", tsec, { student: s.stuPriA })).toBe("request_not_parent");
+        // Nobody in the office today, or no parent on Rahat: nobody to answer.
+        await as(P1);
+        expect(await sendHint("staff", "family", null, { student: s.stuSec })).toBe("request_nobody");
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [OFF, S1]);
+        await as(TPRI);
+        expect(await sendHint("staff", "office", null)).toBe("request_nobody");
+        // A leaver sends nothing.
+        await as(OFF);
+        expect(await sendHint("staff", "staff", tpri)).toBe("request_not_staff");
+
+        // What it recorded: the family side, the first message, the ledger line.
+        await as(null);
+        expect(
+          one(
+            await client.query(
+              `select r.asker_kind, r.asker_student_id, r.about_student_id, r.kind, r.state, r.expires_on = ${TODAY} + 7 as week,
+                      (select count(*)::int from request_messages m where m.request_id = r.id and m.side = 'asker') as messages,
+                      (select count(*)::int from events e where e.entity_id = r.id and e.action = 'request.sent') as sent
+                 from requests r where r.id = $1`,
+              [sent.request_id],
+            ),
+          ),
+        ).toEqual({ asker_kind: "family", asker_student_id: s.stuPriA, about_student_id: s.stuPriA, kind: "question", state: "open", week: true, messages: 1, sent: 1 });
+      });
+    });
+
+    it("a request is read by its two sides only: the family as one, the office shared, never the admin or the principal", async () => {
+      await inTx(async (as) => {
+        await people();
+        const tpri = await staffOf(TPRI);
+        await as(GPAR);
+        const toTeacher = (await send("parent", "staff", tpri, { student: s.stuPriA })).request_id;
+        const toOffice = (await send("parent", "office", null, { student: s.stuPriA })).request_id;
+        for (const uid of [GPAR, GPAR5]) {
+          await as(uid);
+          expect((await seen()).requests, uid).toEqual([toTeacher, toOffice].sort());
+        }
+        await as(TPRI);
+        expect(await seen()).toEqual({ requests: [toTeacher], recipients: 1, messages: 1 });
+        await as(OFF);
+        expect((await seen()).requests).toEqual([toOffice]);
+        for (const uid of [P1, ADM, CNS, TSEC, RCT, GPAR2, GPAR3, P2]) {
+          await as(uid);
+          expect(await seen(), uid).toEqual({ requests: [], recipients: 0, messages: 0 });
+        }
+        // Anyone the office has today reads the office's.
+        await as(null);
+        await giveAbility(CNS, "pupils.admit");
+        await as(CNS);
+        expect((await seen()).requests).toEqual([toOffice]);
+        // Nobody writes the tables directly.
+        for (const sql of [
+          "update requests set title = 'Changed'",
+          "delete from request_messages",
+          `insert into request_messages (request_id, school_id, side, author_name, body, message_key) values ('${toOffice}', '${S1}', 'asker', 'x', 'x', gen_random_uuid())`,
+        ]) {
+          expect((await attempt(sql))?.message, sql).toMatch(/permission denied/i);
+        }
+        // A leaver reads nothing they asked.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect((await seen()).requests).toEqual([]);
+      });
+    });
+
+    it("back and forth: either side writes until it is done, declined or withdrawn; the same key writes once", async () => {
+      await inTx(async (as) => {
+        await people();
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        await as(GPAR);
+        const request = (await send("parent", "staff", tpri, { student: s.stuPriA })).request_id;
+        await as(TPRI);
+        const key = randomUUID();
+        expect(await reply(request, "Chapters 4 to 7.", key)).toBe("no error");
+        expect(await reply(request, "Chapters 4 to 7.", key)).toBe("no error");
+        expect(await reply(request, "Bad", randomUUID(), "Not A Choice")).toBe("request_choice");
+        expect(await reply(request, " ")).toBe("request_body");
+        await as(GPAR5);
+        expect(await reply(request, "Thank you.", randomUUID(), "thanks")).toBe("no error");
+        for (const uid of [TSEC, OFF, P1, GPAR2]) {
+          await as(uid);
+          expect(await reply(request, "Hello"), uid).toBe("request_not_yours");
+        }
+        await as(null);
+        expect(
+          (await client.query<{ side: string; author_name: string; choice: string | null }>("select side, author_name, choice from request_messages where request_id = $1 order by sent_at", [request])).rows,
+        ).toEqual([
+          { side: "asker", author_name: "Parent", choice: null },
+          { side: "recipient", author_name: "tpri", choice: null },
+          { side: "asker", author_name: "Second Parent", choice: "thanks" },
+        ]);
+        expect(one(await client.query("select first_reply_at is not null as answered from request_recipients where request_id = $1", [request]))).toEqual({ answered: true });
+        // Only the asker withdraws; only the recipient declines; either marks it done.
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_request($1)", [request])).toBe("request_not_yours");
+        await as(GPAR);
+        expect(await hintFrom("select decline_request($1, 'not_mine', null)", [request])).toBe("request_not_yours");
+        expect(await hintFrom("select accept_request($1)", [request])).toBe("request_not_yours");
+        expect(await hintFrom("select mark_request_done($1)", [request])).toBe("no error");
+        expect(await reply(request, "One more thing")).toBe("request_closed");
+        expect(await hintFrom("select mark_request_done($1)", [request])).toBe("request_closed");
+        await as(null);
+        expect(await state(request)).toMatchObject({ state: "done", closed_side: "asker" });
+
+        await as(GPAR);
+        const second = (await send("parent", "staff", tpri, { student: s.stuPriA })).request_id;
+        await as(TPRI);
+        expect(await hintFrom("select decline_request($1, 'other', null)", [second])).toBe("request_decline_reason");
+        expect(await hintFrom("select decline_request($1, 'busy', null)", [second])).toBe("request_decline_reason");
+        expect(await hintFrom("select accept_request($1)", [second])).toBe("request_not_task");
+        expect(await hintFrom("select decline_request($1, 'ask_office', 'Please write to the office.')", [second])).toBe("no error");
+        await as(null);
+        expect(one(await client.query("select state, decline_reason, decline_words from requests where id = $1", [second]))).toEqual({
+          state: "declined",
+          decline_reason: "ask_office",
+          decline_words: "Please write to the office.",
+        });
+
+        // Something to do: taken on once; the asker withdraws it.
+        await as(TPRI);
+        const task = (await send("staff", "staff", tsec, { kind: "task", title: "Take 3-A's attendance", section: s.secPriA, on: "2026-11-10" })).request_id;
+        await as(TSEC);
+        expect(await hintFrom("select accept_request($1)", [task])).toBe("no error");
+        expect(await hintFrom("select accept_request($1)", [task])).toBe("request_accepted");
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_request($1)", [task])).toBe("no error");
+        await as(null);
+        expect(await state(task)).toMatchObject({ state: "withdrawn", closed_side: "asker" });
+        // Kept as written, even on the owner connection.
+        expect(await hintFrom("update request_messages set body = 'Changed' where request_id = $1", [task])).toBe("request_as_sent");
+        expect(await hintFrom("update requests set title = 'Changed' where id = $1", [task])).toBe("request_as_sent");
+        expect(await hintFrom("update requests set state = 'open', closed_at = null, closed_side = null where id = $1", [task])).toBe("request_as_sent");
+        expect(await hintFrom("update request_recipients set name = 'Changed' where request_id = $1", [task])).toBe("request_as_sent");
+      });
+    });
+
+    it("the office: the first clerk to open a request takes it, a second is told who has it, and a first answer takes it too", async () => {
+      await inTx(async (as) => {
+        await people();
+        const tsec = await staffOf(TSEC);
+        await giveAbility(CNS, "pupils.admit");
+        await as(TPRI);
+        const request = (await send("staff", "office", null, { title: "Aarav's mother never got her sign-in" })).request_id;
+        const toStaff = (await send("staff", "staff", tsec)).request_id;
+        const CLAIM = "select claimed_by_name, mine from claim_request($1)";
+        expect(await hintFrom(CLAIM, [request])).toBe("request_not_yours");
+        await as(OFF);
+        expect(one(await client.query(CLAIM, [request]))).toEqual({ claimed_by_name: "off", mine: true });
+        expect(await hintFrom(CLAIM, [toStaff])).toBe("request_not_office");
+        await as(CNS);
+        expect(one(await client.query(CLAIM, [request]))).toEqual({ claimed_by_name: "off", mine: false });
+        // A second clerk may still answer: warned, not locked.
+        expect(await reply(request, "The welcome email failed on 5 July. I sent it again.")).toBe("no error");
+
+        // Unclaimed, a first answer takes it for the clerk who wrote.
+        await as(TPRI);
+        const other = (await send("staff", "office", null)).request_id;
+        await as(CNS);
+        expect(await reply(other, "Done.")).toBe("no error");
+        await as(OFF);
+        expect(one(await client.query(CLAIM, [other]))).toEqual({ claimed_by_name: "cns", mine: false });
+
+        // A clerk who has left frees what they took.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [OFF, S1]);
+        expect((await upkeep()).freed).toBe(1);
+        expect(one(await client.query("select claimed_by, claimed_at from request_recipients where request_id = $1", [request]))).toEqual({
+          claimed_by: null,
+          claimed_at: null,
+        });
+      });
+    });
+
+    it("requests_upkeep: a register taken closes a cover request, silence expires a request, and a request moves on from a handover or a leaver", async () => {
+      await inTx(async (as) => {
+        await people();
+        const rct = await staffOf(RCT);
+        const rct2 = await staffOf(RCT2);
+        const tsec = await staffOf(TSEC);
+        const lines = async (request: string) =>
+          (await client.query<{ line: string }>("select line from request_messages where request_id = $1 and side = 'rahat' order by sent_at", [request])).rows.map(
+            (r) => r.line,
+          );
+
+        // A cover request for 3-A today closes once every child placed there is marked.
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        await as(TPRI);
+        const todays = (await send("staff", "staff", tsec, { kind: "task", title: "Take 3-A's attendance", section: s.secPriA, on: today, closes: "register" }))
+          .request_id;
+        await as(null);
+        expect((await upkeep()).closed_by_record).toBe(0);
+        await client.query("insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, $4::date, 'present')", [
+          S1,
+          s.secPriA,
+          s.stuPriA,
+          today,
+        ]);
+        expect((await upkeep()).closed_by_record).toBe(1);
+        expect(await state(todays)).toMatchObject({ state: "done", closed_side: "rahat" });
+        expect(await lines(todays)).toEqual(["closed_by_record"]);
+
+        // Nothing written for seven days, past its needed-by day: expired.
+        const old = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id,
+                                 sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Old', $2,
+                   now() - interval '10 days', ${TODAY} - 10, now() - interval '10 days', ${TODAY} - 3) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name) values ($1, $2, 'staff', $3, 'person', 'tsec')`,
+          [old, S1, tsec],
+        );
+        expect((await upkeep()).expired).toBe(1);
+        expect(await state(old)).toMatchObject({ state: "expired", closed_side: "rahat" });
+        expect(await lines(old)).toEqual(["expired"]);
+
+        // A handover: the request to 3-A's Class teacher moves to the new one.
+        await as(GPAR);
+        const toClassTeacher = (await send("parent", "staff", rct, { student: s.stuPriA })).request_id;
+        await as(null);
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where staff_id = $1 and code = 'class_teacher'`,
+          [rct],
+        );
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, $2, 'class_teacher', $3, ${TODAY})`,
+          [S1, rct2, s.secPriA],
+        );
+        expect((await upkeep()).moved).toBe(1);
+        expect(await state(toClassTeacher)).toMatchObject({ state: "open", kind: "staff", staff_id: rct2, via: "class_teacher", name: "rct2" });
+        expect(one(await client.query("select moved_reason from request_recipients where request_id = $1 and not current", [toClassTeacher]))).toEqual({
+          moved_reason: "handover",
+        });
+        expect(await lines(toClassTeacher)).toEqual(["moved"]);
+        await as(RCT);
+        expect((await seen()).requests).toEqual([]);
+        await as(RCT2);
+        expect((await seen()).requests).toEqual([toClassTeacher]);
+        await as(GPAR);
+        expect((await seen()).requests).toContain(toClassTeacher);
+
+        // A leaver whose post nobody took: the request moves to the office.
+        const toTeacher = (await send("parent", "staff", tsec, { student: s.stuPriA })).request_id;
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+        expect((await upkeep()).moved).toBe(1);
+        expect(await state(toTeacher)).toMatchObject({ state: "open", kind: "office", staff_id: null, via: "office" });
+        expect(one(await client.query("select moved_reason from request_recipients where request_id = $1 and not current", [toTeacher]))).toEqual({
+          moved_reason: "left",
+        });
+        await as(OFF);
+        expect((await seen()).requests).toContain(toTeacher);
+
+        // A second tick finds nothing more to do.
+        await as(null);
+        expect(Object.values(await upkeep()).every((n) => n === 0)).toBe(true);
+      });
+    });
+
+    it("standing answers: written and counted by Rahat's server, read by their author alone", async () => {
+      await inTx(async (as) => {
+        await people();
+        const tpri = await staffOf(TPRI);
+        await as(GPAR);
+        const request = (await send("parent", "staff", tpri, { student: s.stuPriA })).request_id;
+        await as(TPRI);
+        const key = randomUUID();
+        await client.query("select reply_to_request($1, $2, 'Chapters 4 to 7.', null, false)", [request, key]);
+        await as(null);
+        const message = await insId("select id from request_messages where message_key = $1", [key]);
+        const answer = await asRahat(() =>
+          insId(
+            `insert into request_standing_answers (school_id, request_id, message_id, author_staff_id, author_name, audience, section_id,
+                                                   question, answer, answered_at, until_at)
+             values ($1, $2, $3, $4, 'tpri', 'section', $5, 'Which chapters?', 'Chapters 4 to 7.', now(), now() + interval '36 hours') returning id`,
+            [S1, request, message, tpri, s.secPriA],
+          ),
+        );
+        await asRahat(() => client.query("update request_standing_answers set reuse_count = reuse_count + 1 where id = $1", [answer]));
+        expect(await asRahat(async () => (await attempt("update request_standing_answers set answer = 'Changed' where id = $1", [answer]))?.message)).toMatch(
+          /permission denied/i,
+        );
+        await as(TPRI);
+        expect((await client.query("select id, reuse_count from request_standing_answers")).rows).toEqual([{ id: answer, reuse_count: 1 }]);
+        for (const uid of [GPAR, TSEC, P1, ADM, OFF, P2]) {
+          await as(uid);
+          expect((await client.query("select id from request_standing_answers")).rowCount, uid).toBe(0);
+        }
+        await as(TPRI);
+        expect((await attempt("insert into request_standing_answers (school_id) values ($1)", [S1]))?.message).toMatch(/permission denied/i);
+      });
+    });
+
+    it("the functions: the taps for signed-in people, the upkeep for Rahat's server, the helpers and guards for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "request_people(uuid,text,uuid)",
+        "requests_i_see()",
+        "send_request(uuid,uuid,text,text,uuid,text,text,text,uuid,uuid,date,date,text,boolean)",
+        "reply_to_request(uuid,uuid,text,text,boolean)",
+        "accept_request(uuid)",
+        "decline_request(uuid,text,text)",
+        "mark_request_done(uuid)",
+        "withdraw_request(uuid)",
+        "claim_request(uuid)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      expect(await can("service_role", "requests_upkeep()")).toBe(true);
+      expect(await can("authenticated", "requests_upkeep()")).toBe(false);
+      expect(await can("anon", "requests_upkeep()")).toBe(false);
+      for (const fn of [
+        "request_via_label(uuid,text,uuid,uuid)",
+        "request_staff_today(uuid)",
+        "request_office_today(uuid)",
+        "request_child_staff(uuid,uuid)",
+        "request_family_on_rahat(uuid,uuid)",
+        "request_side_of_me(uuid)",
+        "request_writer_name(uuid,text,uuid)",
+        "requests_guard()",
+        "request_recipients_guard()",
+        "request_messages_guard()",
+      ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
     });
   });
 

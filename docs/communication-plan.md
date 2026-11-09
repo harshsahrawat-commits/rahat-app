@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-09 at 5c2902e
+verified: 2026-11-09 at ece2ef8
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -400,6 +400,43 @@ to a leaver to whoever takes their responsibility, else to the office, the
 asker told each time; the parent's end runs no model unless they ask Rahat in
 words; attachments on a request wait for parents' uploads (documents); and the
 counters run from day one, read on the Rahat team's side only.
+
+### Requests' records as built (R2, 9 November 2026)
+
+Migration `20261110150000_requests.sql` holds the four tables of section 2 and
+the functions every screen calls; R16's living document will describe them in
+full. Where the build settled something section 2 left open:
+
+- **States.** A request is open, done, declined (with one of five reasons, and
+  words for "Other"), expired or withdrawn. "Answered" is the recipient's
+  first reply, recorded on their row; a re-route is a new recipient row with a
+  line from Rahat. There is no draft state: what Rahat prepares for a person
+  goes in that person's own cards (R11 and R12), because the other side reads
+  the request's rows.
+- **Back and forth.** Section 2's "one reply per recipient" gave way to
+  decision 21: either side writes again while the request is open, and each
+  message moves its expiry to seven days on.
+- **The sides.** A family is one side: any confirmed parent of the child asks,
+  reads and answers. A request reaches one recipient at a time, and only the
+  current one reads it: after a handover, the old Class teacher no longer sees
+  it. The office is whoever admits children today (`pupils.admit`); the first
+  clerk to answer or open a request takes it, and a second is warned.
+- **Who may write to whom.** A parent writes, about their own child, to the
+  child's Class teachers and subject teachers, the office and the principal,
+  and to every other member of staff unless the admin chose "child_staff".
+  Staff write to the office and any colleague on Rahat, and to a child's
+  family when the child is within their reach for notices and a parent is on
+  Rahat. Nobody is offered a leaver, a child or themselves.
+- **The two settings.** `parents_may_message` (`all_staff` by default, or
+  `child_staff`) and `standing_answer_hours` (36 by default, 0 to 168).
+- **The recipient's reach.** The database cannot ask, at sending, what another
+  person may read, since every access function answers for the person signed
+  in. So a request names the child, Section or day it is about, and each
+  reader's own access rules decide what that name opens for them.
+- **The clock's upkeep** (`requests_upkeep()`, wired to the clock in R3)
+  closes a cover request once that day's register is taken, expires the quiet
+  ones, moves a request whose Class teacher or subject teacher changed or
+  left, and frees an office request a leaver had taken.
 
 ## 5. What the research found
 
