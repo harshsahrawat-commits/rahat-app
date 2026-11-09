@@ -15,8 +15,37 @@ import { addDays, daysBetween, schoolDayIn, type DatedCalendar } from "@/lib/cal
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { closedWhy, KIND_LABEL } from "@/lib/calendar/words";
 import { readData } from "@/lib/supabase/read-guard";
+import { dayInWords } from "../cards";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
+
+/**
+ * What the model is told about dates whose session has no calendar yet, in
+ * the School calendar page's own words ("isn't set up yet. Until it is,
+ * every day but Sunday counts as a school day", app/[school]/calendar/copy.ts).
+ * A day can be added only once the session's Saturdays are set, so such
+ * dates hold nothing. The earlier note, "the school has no calendar for some
+ * of these dates, so only Sundays are known to be closed then", read as a gap
+ * rather than as nothing on: a parent's answer opened with it (#664), and a
+ * teacher's ended "I can only tell you that Sunday is closed" (#616). Null
+ * when every date has a calendar.
+ */
+export function notSetUpNote(dates: readonly string[], notSetUp: ReadonlySet<string>): string | null {
+  const runs: [string, string][] = [];
+  for (const d of dates) {
+    if (!notSetUp.has(d)) continue;
+    const last = runs.at(-1);
+    if (last && addDays(last[1], 1) === d) last[1] = d;
+    else runs.push([d, d]);
+  }
+  if (runs.length === 0) return null;
+  if (runs.length === 1 && runs[0]![0] === dates[0] && runs[0]![1] === dates.at(-1)) {
+    return "The school hasn't set up its calendar for these dates yet, so nothing is on the school calendar then, and every day but Sunday counts as a school day.";
+  }
+  const said = runs.map(([a, b]) => (a === b ? dayInWords(a) : `${dayInWords(a)} to ${dayInWords(b)}`));
+  const when = said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said.at(-1)!}`;
+  return `The school hasn't set up its calendar yet for ${when}, so nothing is on the school calendar on those days, and every day but Sunday counts as a school day then.`;
+}
 
 /** The longest stretch one call reads: about two months. */
 export const CALENDAR_SPAN = 62;
@@ -64,20 +93,24 @@ export function calendarTools(ctx: StaffToolContext, reads: CalendarReads = REAL
       entries.sort((a, b) => a.from.localeCompare(b.from));
 
       const closed: { date: string; why: string }[] = [];
-      let unknown = false;
+      const dates: string[] = [];
+      const notSetUp = new Set<string>();
       for (let d = from; d <= to; d = addDays(d, 1)) {
+        dates.push(d);
         const answer = schoolDayIn(calendars, d, null);
-        if (answer.why === "no_calendar") unknown = true;
+        if (answer.why === "no_calendar") notSetUp.add(d);
         const why = closedWhy(answer);
-        if (why && answer.why !== "sunday") closed.push({ date: d, why });
+        // Sundays are left out, also where the calendar is not set up: there a closed day is a Sunday.
+        if (why && answer.why !== "sunday" && answer.why !== "no_calendar") closed.push({ date: d, why });
       }
+      const note = notSetUpNote(dates, notSetUp);
       return {
         output: {
           from,
           to,
           entries,
           closedDays: closed,
-          ...(unknown ? { note: "The school has no calendar for some of these dates, so only Sundays are known to be closed then." } : {}),
+          ...(note ? { note } : {}),
         },
         line: `${entries.length} on the calendar, ${closed.length} closed ${closed.length === 1 ? "day" : "days"}`,
       };
