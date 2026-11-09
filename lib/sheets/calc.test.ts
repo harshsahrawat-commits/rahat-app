@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { columnName } from "./address";
 import { calculate, workingOrder } from "./calc";
 import { criteriaTest } from "./functions";
 import type { Cell, Sheet } from "./model";
@@ -184,6 +185,21 @@ describe("calculate", () => {
     expect(average.get("C1")).toBe(15);
     const loop = calculate(sheetOf({ B2: "=SUMIF(A1:A2,1,B1)", A1: 1, A2: 1, B1: 10 })).get("t1")!;
     expect(displayText(loop.get("B2")!)).toBe("#LOOP!");
+  });
+
+  it("finds the smallest and largest of three full tabs' worth of numbers without running out of stack", () => {
+    const cells: Record<string, number | string> = {};
+    // Every cell of A1:AY1000 holds a number: 153,000 numbers in all, more than a function call takes.
+    for (let r = 1; r <= 1000; r += 1) for (let c = 0; c < 51; c += 1) cells[`${columnName(c)}${r}`] = r;
+    cells.A500 = -7;
+    cells.AZ1 = "=MAX(A1:AY1000,A1:AY1000,A1:AY1000)";
+    cells.AZ2 = "=MIN(A1:AY1000,A1:AY1000,A1:AY1000)";
+    const s = sheetOf(cells);
+    s.tabs[0]!.rows = 1000;
+    s.tabs[0]!.cols = 52;
+    const values = calculate(s).get("t1")!;
+    expect(values.get("AZ1")).toBe(1000);
+    expect(values.get("AZ2")).toBe(-7);
   });
 
   it("works a chain of a thousand rows without running out of stack", () => {

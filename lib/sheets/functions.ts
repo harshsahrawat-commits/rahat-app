@@ -78,6 +78,23 @@ function rangeOf(c: FunctionContext, i: number): RangeArg | CellError {
   return a.kind === "range" ? a : err("#VALUE!");
 }
 
+/**
+ * The smallest and largest of many numbers, found one by one: spreading them
+ * into Math.min would overflow the stack for a formula that reads a few full
+ * tabs (three ranges of 52,000 cells).
+ */
+function smallest(ns: number[]): number {
+  let m = ns[0]!;
+  for (const n of ns) if (n < m) m = n;
+  return m;
+}
+
+function largest(ns: number[]): number {
+  let m = ns[0]!;
+  for (const n of ns) if (n > m) m = n;
+  return m;
+}
+
 /** Excel's rounding: halves away from zero, to `digits` places (negative rounds to tens, hundreds). */
 function roundTo(n: number, digits: number, mode: "half" | "up" | "down"): number {
   const d = Math.trunc(digits);
@@ -279,7 +296,7 @@ export const FUNCTIONS: Record<string, Fn> = {
     max: 255,
     run: (c) => {
       const ns = numbers(c);
-      return isError(ns) ? ns : ns.length === 0 ? 0 : Math.min(...ns);
+      return isError(ns) ? ns : ns.length === 0 ? 0 : smallest(ns);
     },
   },
   MAX: {
@@ -287,7 +304,7 @@ export const FUNCTIONS: Record<string, Fn> = {
     max: 255,
     run: (c) => {
       const ns = numbers(c);
-      return isError(ns) ? ns : ns.length === 0 ? 0 : Math.max(...ns);
+      return isError(ns) ? ns : ns.length === 0 ? 0 : largest(ns);
     },
   },
   MEDIAN: {
