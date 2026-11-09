@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculate } from "./calc";
 import type { Cell, Sheet, Tab } from "./model";
-import { insertLines, removeLines, removeTab, renameTab, sortRows, translateFormula } from "./shift";
+import { insertLines, linesOffered, removeLines, removeTab, renameTab, sortRows, translateFormula } from "./shift";
 
 function tab(id: string, name: string, cells: Record<string, string | number>, extra: Partial<Tab> = {}): Tab {
   const c: Record<string, Cell> = {};
@@ -191,5 +191,22 @@ describe("renaming and removing tabs", () => {
     if (!r.ok) throw new Error(r.problem);
     expect(typed(r.sheet, "t2")).toEqual({ A1: "=#REF!", A2: "=#REF!*2", A3: "=A1" });
     expect(removeTab(sheet(tab("t1", "Only", {})), "t1")).toEqual({ ok: false, problem: "last" });
+  });
+});
+
+describe("linesOffered: what the rows and columns menu offers (#688)", () => {
+  const size = { rows: 100, cols: 26 };
+
+  it("offers only the row actions for whole rows chosen by their numbers", () => {
+    expect(linesOffered(size, { top: 2, bottom: 4, left: 0, right: 25 })).toEqual(["rows"]);
+  });
+
+  it("offers only the column actions for whole columns chosen by their letters", () => {
+    expect(linesOffered(size, { top: 0, bottom: 99, left: 1, right: 2 })).toEqual(["cols"]);
+  });
+
+  it("offers both for a block of cells and for the whole tab", () => {
+    expect(linesOffered(size, { top: 2, bottom: 4, left: 1, right: 3 })).toEqual(["rows", "cols"]);
+    expect(linesOffered(size, { top: 0, bottom: 99, left: 0, right: 25 })).toEqual(["rows", "cols"]);
   });
 });

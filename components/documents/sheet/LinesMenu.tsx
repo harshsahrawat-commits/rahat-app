@@ -8,17 +8,20 @@
  * added and deleted are those in view only. It opens where the person
  * right-clicks the grid or its headings, or
  * under the toolbar's Rows and columns button, and works with the keyboard:
- * the arrows move through it, Escape closes it.
+ * the arrows move through it, Escape closes it. Whole rows selected offer
+ * only the row actions, and whole columns only the column actions (#688).
  */
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { columnName, type CellArea } from "@/lib/sheets/address";
+import type { Axis } from "@/lib/sheets/shift";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 
 export type LinesAction = "rowsAbove" | "rowsBelow" | "deleteRows" | "colsLeft" | "colsRight" | "deleteCols" | "clear";
 
 export default function LinesMenu({
   area,
+  lines,
   shownRows,
   at,
   onAction,
@@ -26,6 +29,8 @@ export default function LinesMenu({
 }: {
   /** The cells selected: the menu names their rows and columns. */
   area: CellArea;
+  /** Whether it offers the row actions, the column actions or both (`linesOffered` in lib/sheets/shift.ts). */
+  lines: Axis[];
   /** How many of the rows selected are in view, when the filter hides some of them. */
   shownRows?: number;
   /** Where it opens, in the window's own pixels. */
@@ -37,15 +42,28 @@ export default function LinesMenu({
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const rows = shownRows ?? area.bottom - area.top + 1;
   const cols = area.right - area.left + 1;
-  const entries: { action: LinesAction; label: string }[] = [
-    { action: "rowsAbove", label: sw.insertRowsAbove(rows) },
-    { action: "rowsBelow", label: sw.insertRowsBelow(rows) },
-    { action: "deleteRows", label: shownRows === undefined ? sw.deleteRows(area.top + 1, area.bottom + 1) : sw.deleteShownRows(rows) },
-    { action: "colsLeft", label: sw.insertColsLeft(cols) },
-    { action: "colsRight", label: sw.insertColsRight(cols) },
-    { action: "deleteCols", label: sw.deleteCols(columnName(area.left), columnName(area.right)) },
-    { action: "clear", label: sw.clearCells },
+  type Entry = { action: LinesAction; label: string };
+  // Each group after the first is set off by a line above it.
+  const offered: Entry[][] = [
+    lines.includes("rows")
+      ? [
+          { action: "rowsAbove", label: sw.insertRowsAbove(rows) },
+          { action: "rowsBelow", label: sw.insertRowsBelow(rows) },
+          { action: "deleteRows", label: shownRows === undefined ? sw.deleteRows(area.top + 1, area.bottom + 1) : sw.deleteShownRows(rows) },
+        ]
+      : [],
+    lines.includes("cols")
+      ? [
+          { action: "colsLeft", label: sw.insertColsLeft(cols) },
+          { action: "colsRight", label: sw.insertColsRight(cols) },
+          { action: "deleteCols", label: sw.deleteCols(columnName(area.left), columnName(area.right)) },
+        ]
+      : [],
+    [{ action: "clear", label: sw.clearCells }],
   ];
+  const groups = offered.filter((group) => group.length > 0);
+  const entries = groups.flat();
+  const groupStarts = new Set(groups.slice(1).map((group) => group[0].action));
 
   useEffect(() => {
     const away = (e: PointerEvent) => {
@@ -90,7 +108,7 @@ export default function LinesMenu({
           type="button"
           role="menuitem"
           className={`flex min-h-[40px] cursor-pointer items-center px-4 text-left text-[15px] text-text hover:bg-text/[0.06] focus:outline-none focus-visible:bg-text/[0.06] ${
-            i === 3 || i === 6 ? "border-t border-border" : ""
+            groupStarts.has(entry.action) ? "border-t border-border" : ""
           }`}
           onClick={() => onAction(entry.action)}
         >

@@ -13,6 +13,7 @@ import {
   newChart,
   pieSlices,
   removeChart,
+  scrollToShow,
   shiftCharts,
   type Chart,
 } from "./chart";
@@ -183,5 +184,32 @@ describe("where a dragged chart lands", () => {
   it("stays on the grid past its edges", () => {
     expect(anchorAt(-20, -5, lefts, shown, 32)).toEqual({ row: 0, col: 0, dx: 0, dy: 0 });
     expect(anchorAt(1000, 1000, lefts, shown, 32)).toEqual({ row: 4, col: 2, dx: 600, dy: 600 });
+  });
+});
+
+describe("bringing a new chart into sight (#695)", () => {
+  // A grid 690 px wide beside the Comments panel, with 46 px of row numbers and 32 px of headings over it.
+  const view = { left: 0, top: 0, width: 690, height: 600 };
+  const cover = { left: 46, top: 32 };
+
+  it("leaves the grid where it is when the whole chart is already in sight", () => {
+    expect(scrollToShow(view, { x: 100, y: 64, w: 480, h: 300 }, cover)).toEqual({ left: 0, top: 0 });
+  });
+
+  it("scrolls right only as far as the chart's right edge needs, keeping the cells beside it in view", () => {
+    // Column E starts at 446 px: the chart reaches 926 px, past the 690 px in sight.
+    expect(scrollToShow(view, { x: 446, y: 32, w: 480, h: 300 }, cover)).toEqual({ left: 926 + 16 - 690, top: 0 });
+  });
+
+  it("puts a chart wider than the room at the left edge of what is in sight", () => {
+    expect(scrollToShow({ ...view, width: 400 }, { x: 446, y: 32, w: 480, h: 300 }, cover)).toEqual({ left: 446 - 16 - 46, top: 0 });
+  });
+
+  it("scrolls back left or up to a chart that lies behind what is in sight", () => {
+    expect(scrollToShow({ ...view, left: 900, top: 800 }, { x: 446, y: 200, w: 300, h: 200 }, cover)).toEqual({ left: 446 - 16 - 46, top: 200 - 16 - 32 });
+  });
+
+  it("scrolls down only as far as the chart's bottom edge needs", () => {
+    expect(scrollToShow(view, { x: 100, y: 500, w: 300, h: 300 }, cover)).toEqual({ left: 0, top: 800 + 16 - 600 });
   });
 });

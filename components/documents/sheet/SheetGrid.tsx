@@ -48,7 +48,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent,
 import { ArrowDownAZ, ArrowDownZA, Bold, ChartColumn, Funnel, ListFilter, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
 import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellArea, type CellPlace } from "@/lib/sheets/address";
 import { calculate } from "@/lib/sheets/calc";
-import { addChart, anchorAt, blockAround, changeChart, chartData, CHART_MAX_H, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, MAX_CHARTS, newChart, removeChart } from "@/lib/sheets/chart";
+import { addChart, anchorAt, blockAround, changeChart, chartData, CHART_MAX_H, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, MAX_CHARTS, newChart, removeChart, scrollToShow } from "@/lib/sheets/chart";
 import { areaText, blockFromText } from "@/lib/sheets/clipboard";
 import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setFreeze, setWidth, styleArea, typedCell, widthOf, type Block, type StyleChange } from "@/lib/sheets/edit";
 import { conditionsOn, filterChoices, hiddenRows, hidesPartOf, layoutRows, moveInView, nextShown, setColumnFilter, shiftFilter, shiftHidden, shownRuns, unshiftFilter, type Filter } from "@/lib/sheets/filter";
@@ -57,7 +57,7 @@ import { MAX_FORMULA_CHARS } from "@/lib/sheets/formula";
 import { entryFromInput, inputFromCell } from "@/lib/sheets/input";
 import { checkSheet, emptySheet, MAX_CELL_CHARS, MAX_WIDTH, MIN_WIDTH, tabNameProblem, type Sheet, type Tab } from "@/lib/sheets/model";
 import { clampPlace, filledPlaces, lastUsed, type Direction } from "@/lib/sheets/navigate";
-import { insertLines, removeLines, removeTab, renameTab, sortRows, type ShiftResult } from "@/lib/sheets/shift";
+import { insertLines, linesOffered, removeLines, removeTab, renameTab, sortRows, type ShiftResult } from "@/lib/sheets/shift";
 import { isError, type Value } from "@/lib/sheets/values";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 import FilterMenu from "./FilterMenu";
@@ -185,6 +185,8 @@ export default function SheetGrid({
   const [filterMenu, setFilterMenu] = useState<{ col: number; x: number; y: number } | null>(null);
   // The chart selected, by its id: moved, resized and changed from its own bar.
   const [chartId, setChartId] = useState<string | null>(null);
+  /** A chart just added, to bring into sight once it is drawn. */
+  const chartToShow = useRef<string | null>(null);
   const filter = filters[tab.id];
   const filtering = filter !== undefined;
   const filtered = filtering && Object.keys(filter).length > 0;
@@ -856,14 +858,8 @@ export default function SheetGrid({
     apply(addChart(current.current, tab.id, chart));
     setNotice(null);
     setChartId(chart.id);
-    // The new chart's corner is brought into view when it is out of sight, the cells beside it kept in view where they fit.
-    const el = scroller.current;
-    if (el) {
-      const x = ROW_HEAD_W + (lefts[chart.col] ?? 0);
-      const y = topOf(chart.row);
-      if (x > el.scrollLeft + el.clientWidth - 120 || x < el.scrollLeft + ROW_HEAD_W) el.scrollLeft = Math.max(0, x - ROW_HEAD_W - 24);
-      if (y > el.scrollTop + el.clientHeight - 80 || y < el.scrollTop + HEAD_H) el.scrollTop = Math.max(0, y - HEAD_H - 24);
-    }
+    // Brought wholly into sight once it is drawn, when the grid has grown to hold it (#695).
+    chartToShow.current = chart.id;
   }
 
   /** A chart moved: its corner's new cell, and how far into it, from where it was dropped. */
@@ -980,6 +976,26 @@ export default function SheetGrid({
     [tab, values, lefts, layout, rowsHidden],
   );
   const chartOn = placedCharts.find((p) => p.chart.id === chartId) ?? null;
+  // A selected chart that Undo or Redo took away, or another tab hides: back to the cells, so the keys go on working there.
+  const chartGone = chartId !== null && chartOn === null;
+  useEffect(() => {
+    if (!chartGone) return;
+    setChartId(null);
+    cellBox.current?.focus({ preventScroll: true });
+  }, [chartGone]);
+  useEffect(() => {
+    const el = scroller.current;
+    const placed = placedCharts.find((p) => p.chart.id === chartToShow.current);
+    if (!el || !placed) return;
+    chartToShow.current = null;
+    const to = scrollToShow(
+      { left: el.scrollLeft, top: el.scrollTop, width: el.clientWidth, height: el.clientHeight },
+      { x: placed.x, y: placed.y, w: placed.chart.w, h: placed.chart.h },
+      { left: ROW_HEAD_W, top: HEAD_H + frozenH },
+    );
+    el.scrollLeft = to.left;
+    el.scrollTop = to.top;
+  }, [placedCharts, frozenH]);
   const chartCells = chartOn && canEdit ? parseAreaName(chartOn.chart.range) : null;
   // The grid reaches far enough for every chart, with a little room past the last.
   const gridW = Math.max(ROW_HEAD_W + totalWidth, ...placedCharts.map((p) => p.x + p.chart.w + 24));
@@ -1302,6 +1318,8 @@ export default function SheetGrid({
             onChange={onChangeChart}
             onRemove={onRemoveChart}
             onDone={doneWithChart}
+            onUndo={undo}
+            onRedo={redo}
           />
 
           {/* The box the keyboard types into: invisible over the cell selected until the person types. */}
@@ -1352,7 +1370,7 @@ export default function SheetGrid({
         </div>
       </div>
 
-      {menu && canEdit ? <LinesMenu area={area} shownRows={partHidden ? rowsInView : undefined} at={menu} onAction={onLines} onClose={closeMenu} /> : null}
+      {menu && canEdit ? <LinesMenu area={area} lines={linesOffered(tab, area)} shownRows={partHidden ? rowsInView : undefined} at={menu} onAction={onLines} onClose={closeMenu} /> : null}
       {filterMenu && filtering ? (
         <FilterMenu
           key={`${tab.id}:${filterMenu.col}`}
