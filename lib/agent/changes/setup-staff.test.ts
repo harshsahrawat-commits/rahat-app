@@ -4,7 +4,17 @@ import { changeRuntime } from "./carry-out";
 import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
 import { REMOVAL_LINE } from "./setup";
 import { SETUP_WORDS } from "./setup-run";
-import { addStaffChange, editStaffChange, removeStaffChange, SETUP_STAFF_CHANGES, signOutChange, WELCOME_LINE, type StaffEdit } from "./setup-staff";
+import {
+  addStaffChange,
+  editStaffChange,
+  LEAVING_ENDS_LINE,
+  LEAVING_KEPT_LINE,
+  removeStaffChange,
+  SETUP_STAFF_CHANGES,
+  signOutChange,
+  WELCOME_LINE,
+  type StaffEdit,
+} from "./setup-staff";
 import { setupStaffRuntimes, SETUP_STAFF_WORDS, type SetupStaffActions, type SetupStaffNow } from "./setup-staff-run";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -17,6 +27,8 @@ const ADD = { name: "Ravi Kumar", email: "ravi@school.test", kindId: TEACHER_KIN
 const DRIVER = { name: "Mohan Lal", email: null, kindId: DRIVER_KIND, kind: "Driver", noSignIn: true, designationId: null, designation: null, joinedOn: null };
 const BEFORE = { name: "Tarun Teacher Test", kindId: TEACHER_KIND, kind: "Teacher", designationId: PGT, designation: "PGT", joinedOn: "2023-04-01", leftOn: null };
 const EDIT: StaffEdit = { staffId: uid(51), before: BEFORE, ...BEFORE, leftOn: "2027-03-31" };
+// A last day moved later: it gives nothing back, so it can be undone (#323).
+const LATER: StaffEdit = { staffId: uid(51), before: { ...BEFORE, leftOn: "2026-12-20" }, ...BEFORE, leftOn: "2027-03-31" };
 const AS_NOW = { name: "Tarun Teacher Test", kindId: TEACHER_KIND, designationId: PGT, joinedOn: "2023-04-01", leftOn: "2027-03-31" };
 
 function actions(over: Partial<SetupStaffActions> = {}): SetupStaffActions {
@@ -54,7 +66,10 @@ describe("School set-up's cards for staff and post titles", () => {
   it("say before the tap what can't come back", () => {
     expect(addStaffChange.lines(ADD)).toEqual(["Ravi Kumar, ravi@school.test", "Kind of account: Teacher. Post title: PGT.", "Joined on 1 Nov 2026", WELCOME_LINE]);
     expect(addStaffChange.lines(DRIVER)).toEqual(["Mohan Lal", "Kind of account: Driver. Post title: none.", "Driver has no sign-in, so nothing is emailed: they are on record only."]);
-    expect(editStaffChange.lines(EDIT)).toEqual(["Tarun Teacher Test", "Left on: 31 Mar 2027 (it was none). After that day they can no longer sign in."]);
+    expect(editStaffChange.lines(EDIT)).toEqual(["Tarun Teacher Test", "Left on: 31 Mar 2027 (it was none). After that day they can no longer sign in.", LEAVING_ENDS_LINE]);
+    expect(editStaffChange.lines(LATER)).toEqual(["Tarun Teacher Test", "Left on: 31 Mar 2027 (it was 20 Dec 2026). After that day they can no longer sign in.", LEAVING_KEPT_LINE]);
+    expect(editStaffChange.lines({ ...LATER, leftOn: null })).toEqual(["Tarun Teacher Test", "Left on: none (it was 20 Dec 2026)", LEAVING_KEPT_LINE]);
+    expect(editStaffChange.lines({ ...LATER, leftOn: "2026-12-01" }).at(-1)).toBe(LEAVING_ENDS_LINE);
     // The card's own last words say these can't be undone (CARD_WORDS.cannotUndo), so no line says it again.
     expect(signOutChange.lines({ staffId: uid(51), name: "Tarun Teacher Test" })).toEqual([
       "Tarun Teacher Test is signed out of Rahat on every device, at once.",
@@ -106,20 +121,33 @@ describe("School set-up's cards for staff and post titles", () => {
 
   it("changes a person only as the card showed them, and back unless changed again", async () => {
     const a = actions();
-    const asBefore = now({ person: vi.fn(async () => ({ ...AS_NOW, leftOn: null })) });
-    const done = await setupStaffRuntimes(a, asBefore).edit_staff_member!.carryOut(EDIT, CTX);
+    const asBefore = now({ person: vi.fn(async () => ({ ...AS_NOW, leftOn: "2026-12-20" })) });
+    const done = await setupStaffRuntimes(a, asBefore).edit_staff_member!.carryOut(LATER, CTX);
     expect(a.updateStaffMember).toHaveBeenCalledWith("dev-school", uid(51), { name: "Tarun Teacher Test", kindId: TEACHER_KIND, designationId: PGT, joinedOn: "2023-04-01", leftOn: "2027-03-31" });
     const undoWith = done.ok ? done.undoWith : null;
     expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
-    expect(a.updateStaffMember).toHaveBeenLastCalledWith("dev-school", uid(51), { ...AS_NOW, leftOn: null });
+    expect(a.updateStaffMember).toHaveBeenLastCalledWith("dev-school", uid(51), { ...AS_NOW, leftOn: "2026-12-20" });
     expect(await setupStaffRuntimes(a, asBefore).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     // Changed by someone else since the card: refused, nothing written.
     const b = actions();
-    expect(await setupStaffRuntimes(b, now()).edit_staff_member!.carryOut(EDIT, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
+    expect(await setupStaffRuntimes(b, now()).edit_staff_member!.carryOut(LATER, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
     expect(b.updateStaffMember).not.toHaveBeenCalled();
     // The last admin, refused by the database on the way back: said so.
     const last = actions({ updateStaffMember: vi.fn(async () => ({ ok: false as const, error: ADMIN_COPY.refusals.notAdmin })) });
     expect(await setupStaffRuntimes(last, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.notAdmin });
+  });
+
+  it("keeps Undo away from a leaving day that ended their teaching and responsibilities (#323)", async () => {
+    const a = actions();
+    const asBefore = now({ person: vi.fn(async () => ({ ...AS_NOW, leftOn: null })) });
+    const done = await setupStaffRuntimes(a, asBefore).edit_staff_member!.carryOut(EDIT, CTX);
+    const undoWith = done.ok ? done.undoWith : null;
+    expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: SETUP_STAFF_WORDS.leavingEnded });
+    expect(a.updateStaffMember).toHaveBeenCalledTimes(1);
+    // Brought forward ends them sooner: the same.
+    const sooner = await setupStaffRuntimes(a, now()).edit_staff_member!.carryOut({ ...EDIT, before: { ...BEFORE, leftOn: "2027-03-31" }, leftOn: "2026-12-20" }, CTX);
+    const soonerWith = sooner.ok ? sooner.undoWith : null;
+    expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: soonerWith, undoWith: soonerWith }, CTX)).toEqual({ ok: false, words: SETUP_STAFF_WORDS.leavingEnded });
   });
 
   it("signs out and removes a person with no Undo", async () => {

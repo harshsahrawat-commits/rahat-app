@@ -10,8 +10,10 @@
  * WHO HOLDS SOMETHING ON A DAY: an assignment holds from its first day to its
  * last, both included, so one with an end date still ahead holds until then
  * (#400). Its last day is the earlier of its end date and the person's own
- * last day at the school (staff.left_on): leaving the school does not end a
- * person's assignments by itself (#323), but nobody who has left teaches.
+ * last day at the school (staff.left_on). Since #323 a last day set or moved
+ * earlier ends the person's assignments in the database, so the two agree;
+ * the earlier of them still counts an assignment written for someone who had
+ * already left (an import's first load), because nobody who has left teaches.
  *
  * A failed read throws (readData), as every page read does: a safeguard that
  * silently came back empty would tell the admin nothing is missing.

@@ -12073,6 +12073,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a last day ends that person's Class teacher post and teaching, and moving it later reopens nothing (#323)", async () => {
+      await inTx(async (as) => {
+        const ct = one(
+          await client.query<{ staff_id: string }>(
+            "select staff_id from responsibility_assignments where school_id = $1 and code = 'class_teacher' and valid_to is null order by valid_from limit 1",
+            [S1],
+          ),
+        ).staff_id;
+        // Two groups of theirs: one they teach today, one due to start after they leave.
+        const [today, later] = (
+          await client.query<{ id: string }>(
+            `select g.id from teaching_groups g where g.school_id = $1 and g.closed_on is null
+               and not exists (select 1 from teaching_assignments ta where ta.teaching_group_id = g.id and ta.staff_id = $2 and ta.valid_to is null)
+             order by g.created_at limit 2`,
+            [S1, ct],
+          )
+        ).rows.map((r) => r.id);
+        expect(later).toBeDefined();
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-06-01'), ($1, $2, $4, '2027-01-10')",
+          [S1, ct, today, later],
+        );
+        const othersOpen = async () =>
+          one(
+            await client.query<{ n: number }>(
+              `select ((select count(*) from responsibility_assignments where staff_id <> $1 and valid_to is null)
+                     + (select count(*) from teaching_assignments where staff_id <> $1 and valid_to is null))::int as n`,
+              [ct],
+            ),
+          ).n;
+        const before = await othersOpen();
+        const theirs = async () =>
+          (
+            await client.query<{ valid_from: string; valid_to: string | null }>(
+              `select valid_from::text, valid_to::text from responsibility_assignments where staff_id = $1
+               union all select valid_from::text, valid_to::text from teaching_assignments where staff_id = $1
+               order by 1, 2`,
+              [ct],
+            )
+          ).rows;
+        expect((await theirs()).filter((r) => r.valid_to === null).length).toBeGreaterThan(1);
+
+        await as(ADM);
+        expect((await client.query("update staff set left_on = '2026-12-20' where id = $1", [ct])).rowCount).toBe(1);
+        await as(null);
+        const ended = await theirs();
+        expect(ended.filter((r) => r.valid_to === null)).toEqual([]);
+        expect(ended.filter((r) => r.valid_to! > (r.valid_from > "2026-12-20" ? r.valid_from : "2026-12-20"))).toEqual([]);
+        expect(ended).toContainEqual({ valid_from: "2027-01-10", valid_to: "2027-01-10" });
+        expect(ended.filter((r) => r.valid_to === "2026-12-20").length).toBeGreaterThan(1);
+        expect(await othersOpen()).toBe(before);
+
+        // Moving the last day later reopens nothing; moving it earlier ends them sooner.
+        await as(ADM);
+        await client.query("update staff set left_on = '2027-03-31' where id = $1", [ct]);
+        await as(null);
+        expect(await theirs()).toEqual(ended);
+        await as(ADM);
+        await client.query("update staff set left_on = '2026-12-01' where id = $1", [ct]);
+        await as(null);
+        const sooner = await theirs();
+        expect(sooner.filter((r) => r.valid_to === "2026-12-20")).toEqual([]);
+        expect(sooner.filter((r) => r.valid_to === "2026-12-01").length).toBe(ended.filter((r) => r.valid_to === "2026-12-20").length);
+        expect(sooner).toContainEqual({ valid_from: "2027-01-10", valid_to: "2027-01-10" });
+      });
+    });
+
     it("school_exists says whether a school address exists, and nothing else", async () => {
       const answer = await asUser(TPRI, (c) =>
         c.query<{ other: boolean; nowhere: boolean }>("select public.school_exists('s2') as other, public.school_exists('no-such-school') as nowhere"),

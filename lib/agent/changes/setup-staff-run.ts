@@ -31,6 +31,7 @@ import type {
   signOutEverywhere,
   updateStaffMember,
 } from "@/app/actions/setup-staff";
+import { leavingEnds } from "@/lib/school/still-running";
 import { cleanName } from "@/lib/school/validate";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
@@ -87,6 +88,8 @@ export const REAL_STAFF_NOW: SetupStaffNow = {
 export const SETUP_STAFF_WORDS = {
   welcomeSent: "Their welcome email has gone, so this can't be undone from here: remove them in School set-up if it was a mistake.",
   signedOut: "Signing out can't be undone: they sign in again with a new six-digit code.",
+  leavingEnded:
+    "Their last day ended their teaching and responsibilities, so this can't be undone from here. Change the day on their page in School set-up, and give back what continues.",
 } as const;
 
 /** A person's details as the page saves them, for comparing with how they are now. */
@@ -131,10 +134,12 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
       async (s, ctx) => ({
         done: await actions.updateStaffMember(ctx.slug, s.staffId, { name: s.name, kindId: s.kindId, designationId: s.designationId, joinedOn: s.joinedOn, leftOn: s.leftOn }),
         before: saved(s.before),
-        after: () => ({ staffId: s.staffId, now: saved(s), before: saved(s.before) }),
+        // A last day set or moved earlier ended their teaching in the database (#323): nothing here gives it back.
+        after: () => ({ staffId: s.staffId, now: saved(s), before: saved(s.before), leavingEnded: leavingEnds(s.before.leftOn, s.leftOn) }),
       }),
       SETUP_STAFF_SUMMARIES.editStaff,
       async (c, ctx) => {
+        if (c.undoWith?.leavingEnded === true) return { ok: false, words: SETUP_STAFF_WORDS.leavingEnded };
         const id = str(c.undoWith?.staffId);
         const before = c.undoWith?.before as (StaffNow & { kindId: string }) | undefined;
         if (!id || !before) return { ok: false, words: SETUP_WORDS.lost };
