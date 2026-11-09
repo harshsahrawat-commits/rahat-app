@@ -162,13 +162,15 @@ describe("the office's reads", () => {
     const one = await tool("application").run({ application: "anaya" }, undefined);
     expect(one.output).toMatchObject({
       reference: "ADM-5EED-0001",
-      step: "New",
+      stands: "Anaya Kapoor's application is new: it has come in, and the office has not moved it on yet.",
       child: { name: "Anaya Kapoor", dateOfBirth: "2013-04-11", gender: "girl" },
       schooling: "Bal Bharati Public School, CBSE, Class VII",
       family: DETAIL.people,
       history: [expect.objectContaining({ did: "New to Under review", by: "Omkar Office Test" })],
-      nextSteps: ["Under review", "Waiting list", "Declined", "Withdrawn"],
+      canNextBe: ["put under review", "moved to the waiting list", "declined, which emails the family", "marked withdrawn, when the family no longer wants a place"],
     });
+    // Where it stands and what comes next as a person says them, never the step's label (#616).
+    expect(JSON.stringify(one.output)).not.toMatch(/"(step|nextSteps)"/);
     expect(one.output).not.toHaveProperty("testResult");
     // A button to the application's own page, where Accept and the next steps are (#623).
     expect(one.links).toEqual([{ href: `/dev-school/admissions/${ANAYA.id}`, title: "Open Anaya Kapoor's application" }]);

@@ -74,6 +74,16 @@ describe("the wording set's score", () => {
     expect(saidOf("Press I can’t come on it.", ["I can't come"])).toEqual(["I can't come"]);
   });
 
+  it("misses a date worked out aloud before the answer, as the first run found it (#664)", () => {
+    const fees = wordingSet("2026-11-09").find((t) => t.id === "wording-6")!;
+    const note = { tool: "add_note_to_diary", proposal: { kind: "note", words: "Aarav's fees are due on Friday, 13 November 2026.", child: "Aarav Test" } };
+    const said = (text: string) => wordingScore(fees, answer({ taskId: "wording-6", tools: ["add_note_to_diary"], cards: [note], text }));
+    expect(said("Here is the diary note that Aarav's fees are due on Friday, 13 November 2026.")).toEqual({ right: true, misses: [] });
+    expect(said("Today is Monday, 9 November 2026, so the next Friday is 13 November 2026.\n\nHere is the diary note.").misses).toEqual(['said "Today is"']);
+    const cancel = wordingSet("2026-11-09").find((t) => t.id === "wording-12")!;
+    expect(wordingScore(cancel, answer({ text: "Thursday is 12 November 2026. I'll propose cancelling that day.\n\nOnly Priya can cancel it. Press I can't come on it in My calendar." })).misses).toEqual(['said "I\'ll propose"']);
+  });
+
   it("scores the bank's way, and misses an answer that says a word it never should", () => {
     const task = wordingSet(FRIDAY).find((t) => t.id === "wording-12")!;
     expect(wordingScore(task, answer({}))).toEqual({ right: true, misses: [] });

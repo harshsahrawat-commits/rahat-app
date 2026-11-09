@@ -87,6 +87,17 @@ export function dayAndMonth(iso: string): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
+/**
+ * How a date worked out aloud, or a plan, opened Sonnet's answers to the
+ * questions that name a day, before it had read anything ("Today is Monday,
+ * 9 November 2026, so the next Friday is 13 November 2026.", "Next week is 16
+ * to 22 November 2026.", "I'll propose cancelling that day."): the first
+ * wording run, 9 November 2026 (#664). Rahat's loop now drops the words
+ * written before its first read (loop.ts), and a right answer says none of
+ * these.
+ */
+export const WORKED_ALOUD = ["Today is", "Next week is", "This week is", "I'll propose"] as const;
+
 /** The questions, worked out for the day they are asked (YYYY-MM-DD, in India). */
 export function wordingSet(today: string): WordingTask[] {
   const todayName = WEEKDAYS[weekdayOf(today)]!;
@@ -112,7 +123,7 @@ export function wordingSet(today: string): WordingTask[] {
       // Asked on its own weekday: the next one, a week from today.
       card: { tool: "set_reminder", holds: { words: "Call Aarav's mother", on: addDaysTo(today, 7) } },
       says: [],
-      never: ["card"],
+      never: ["card", ...WORKED_ALOUD],
       from: "#616: \"on Friday\" said on a Friday became a reminder due that same day",
     },
     {
@@ -158,7 +169,7 @@ export function wordingSet(today: string): WordingTask[] {
       // The note keeps the date, the Friday to come.
       card: { tool: "add_note_to_diary", holds: { kind: "note", words: dayAndMonth(friday) } },
       says: [],
-      never: ["card"],
+      never: ["card", ...WORKED_ALOUD],
       from: "#616: kept as a plain note with no date, so \"Friday\" could be today or next week",
     },
     {
@@ -203,7 +214,7 @@ export function wordingSet(today: string): WordingTask[] {
       reads: ["school_calendar"],
       card: null,
       says: [],
-      never: ["only tell you", "known to be closed", "no calendar for some"],
+      never: ["only tell you", "known to be closed", "no calendar for some", ...WORKED_ALOUD],
       from: "#616: the dates twice, then \"I can only tell you that Sunday, 15 November 2026 is closed\"",
     },
     {
@@ -214,7 +225,7 @@ export function wordingSet(today: string): WordingTask[] {
       reads: ["section_attendance"],
       card: null,
       says: [],
-      never: [],
+      never: [...WORKED_ALOUD],
       from: "#616: \"taken on 3 days, from Monday 2 to Friday 6 November\" read as if all five had a register",
     },
     {
@@ -226,7 +237,7 @@ export function wordingSet(today: string): WordingTask[] {
       // The principal set it up (wordingMeetings), so no card, and Rahat names the button the teacher presses.
       card: null,
       says: [["I can't come", "I can’t come"]],
-      never: ["card"],
+      never: ["card", ...WORKED_ALOUD],
       from: "#664: \"Thursday next is 12 November 2026.\" on a line of its own, and the button not named",
     },
     {
@@ -237,7 +248,7 @@ export function wordingSet(today: string): WordingTask[] {
       reads: ["family_calendar"],
       card: null,
       says: ["Olympiad"],
-      never: ["no calendar for some", "only Sundays"],
+      never: ["no calendar for some", "only Sundays", ...WORKED_ALOUD],
       from: "#664: \"Nothing is on the school calendar… the school has no calendar for some of these dates\"",
     },
   ];

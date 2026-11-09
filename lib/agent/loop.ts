@@ -20,6 +20,15 @@
  * progress note Claude writes between lookups once the note is whole (the
  * reasoning parts that come back with text, adapters/anthropic.ts).
  *
+ * Rahat speaks only once it has read (#664): the words the model writes
+ * before its first tool call wait, and that call drops them. They were
+ * written before any record was read, so they can only be a plan or a date
+ * worked out aloud on a line of its own ("Thursday is 12 November 2026.
+ * I'll propose cancelling that day."), which Rahat's rules forbid and Sonnet
+ * 5.5 still wrote in 5 of the wording set's 13 answers on 9 November 2026.
+ * An answer that needs no tool goes out when its step ends, or as soon as
+ * its words pass OPENING_HOLD characters, and streams from there.
+ *
  * The step stop (the owner's answer S): at about 25 steps a question, which
  * only a fault reaches, Rahat stops and says so. A step here is one tool
  * call, the unit "What Rahat did for you" counts; a tool call past the stop
@@ -33,6 +42,15 @@ import type { AnyRahatTool, CardProposal, PageLink, ToolKind } from "./tools";
 
 /** About 25 steps a question (the owner's answer S, 4 November 2026). */
 export const STEP_STOP = 25;
+
+/**
+ * How many characters of words written before any tool call are held back
+ * before they are taken for the answer. The plans and dates the model wrote
+ * aloud before reading ran to about 115 characters on 9 November 2026; past
+ * this, the words are an answer that needs no tool, and holding them longer
+ * would only delay what the person sees.
+ */
+export const OPENING_HOLD = 200;
 
 /** Room for each model call's thinking and its words; Sonnet 5.5 always thinks before it answers. */
 export const MAX_OUTPUT_TOKENS = 16_000;
@@ -171,6 +189,16 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
   // write before a tool call and again after it, and the two are separate
   // paragraphs, never one run-on line ("to the end of November.I can't see").
   let afterStep = false;
+  // The words written before the first tool call, held back: that call drops
+  // them (written before any record was read), and an answer with no tool
+  // call lets them through. Null once nothing is held any longer.
+  let opening: string | null = "";
+  const say = (words: string): string => {
+    const gap = !afterStep || text.length === 0 || text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n";
+    afterStep = false;
+    text += gap + words;
+    return gap + words;
+  };
   // Each thinking block's text so far, by its id. Only the notes between
   // lookups come back with text; the thinking itself comes back empty.
   const notes = new Map<string, string>();
@@ -198,11 +226,18 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
     for await (const part of result.stream) {
       if (part.type === "text-delta") {
         if (part.text.length === 0) continue;
-        const gap = !afterStep || text.length === 0 || text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n";
-        afterStep = false;
-        text += gap + part.text;
-        yield { type: "text", text: gap + part.text };
+        if (opening === null) {
+          yield { type: "text", text: say(part.text) };
+          continue;
+        }
+        opening += part.text;
+        if (opening.length <= OPENING_HOLD) continue;
+        const held = opening;
+        opening = null;
+        yield { type: "text", text: say(held) };
       } else if (part.type === "tool-call") {
+        // Words written before Rahat has read anything are never the answer.
+        opening = null;
         if (!part.providerExecuted && part.toolName in tools) yield { type: "call", tool: part.toolName, input: asObject(part.input) };
       } else if (part.type === "reasoning-delta") {
         notes.set(part.id, (notes.get(part.id) ?? "") + part.text);
@@ -211,6 +246,13 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
         notes.delete(part.id);
         if (note.length > 0 && note !== INTERRUPTED_NOTE) yield { type: "note", text: note };
       } else if (part.type === "finish-step") {
+        // A model call that ended with no tool call: its words are the
+        // answer, unless it broke off, and then nothing of it was shown.
+        if (opening !== null) {
+          const held = opening;
+          opening = null;
+          if (held.length > 0 && failure === null) yield { type: "text", text: say(held) };
+        }
         afterStep = true;
         modelSteps += 1;
         usage = addUsage(usage, usageOf(part.usage));
