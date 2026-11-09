@@ -4,22 +4,24 @@
  * asks it the same way and a test can put a stand-in in its place.
  *
  * JEV does not write text. It reads a "state" (the text, or an object of named
- * fields) and answers a typed question; Rahat asks only Choice questions: a
- * fixed list of options, each with a description, and the answer is the most
- * likely option, every option's probability and a confidence between 0 and 1
- * that says how concentrated the probabilities are, not whether the answer is
- * right (TypeSafe's API reference and "Confidence", read through Context7 on
- * 29 October 2026). Each caller sets its own confidence floor from its own
- * labelled examples, and keeps its permission checks in code.
+ * fields) and answers typed questions: a Choice, a fixed list of options each
+ * with a description, answered with the most likely option, every option's
+ * probability and a confidence between 0 and 1 that says how concentrated the
+ * probabilities are, not whether the answer is right; and a Noul, the
+ * probability from 0 to 1 that a statement is true (TypeSafe's API reference
+ * and "Confidence", read through Context7 on 29 October and 9 November 2026).
+ * Each caller sets its own thresholds from its own labelled examples, and
+ * keeps its decisions and permission checks in code.
  *
- * The first caller is a notice's urgency, decided once when it is sent
- * (decision 6a, lib/notices/level.ts), through `jevJudge`: one Choice
- * question. Rahat picking up a promise from a saved note (the memory plan,
- * pull request 9; lib/memory/promise-reader.ts) asks several questions about
- * one note in one request, through `jevAsker`: Nouls (the probability, from 0
- * to 1, that a statement is true) beside Choices, all read against the same
- * state, which TypeSafe reads and charges for once ("Ask multiple questions
- * together", read through Context7 on 1 November 2026).
+ * Every caller asks several questions about one state in one request,
+ * through `jevAsker`, which TypeSafe reads and charges for once ("Ask
+ * multiple questions together", read through Context7 on 1 November 2026): a
+ * notice's urgency, decided once when it is sent (decision 6a,
+ * lib/notices/level.ts, four Nouls); Rahat picking up a promise from a saved
+ * note (the memory plan, pull request 9; lib/memory/promise-reader.ts); and
+ * the Rahat bar's router, switched off (lib/agent/router.ts). `jevJudge`, one
+ * Choice question in a request, is what the notice's urgency asked first; no
+ * screen asks it now.
  *
  * Plain fetch, no SDK: one endpoint and no new package to keep up to date.
  * The key is read on the server only; without one there is no judge and the

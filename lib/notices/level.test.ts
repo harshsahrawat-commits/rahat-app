@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
-import { JevError, type ChoiceAnswer, type Judge } from "@/lib/jev/system-one";
-import { decideLevel, JEV_MIN_CONFIDENCE, LEVEL_QUESTION, levelFromSender, levelState, NOTICE_LEVELS, type NoticeForLevel, type NoticeLevel } from "./level";
-import { LEVEL_BANK } from "./level-bank";
+import { JevError, type Asker, type AskResult } from "@/lib/jev/system-one";
+import {
+  decide,
+  decideLevel,
+  LEVEL_NO,
+  LEVEL_QUESTIONS,
+  LEVEL_YES,
+  levelFromSender,
+  levelState,
+  nextSchoolDay,
+  NOTICE_LEVELS,
+  type LevelAnswers,
+  type NoticeForLevel,
+} from "./level";
+import { HELD_OUT_LEVEL_BANK, LEVEL_BANK } from "./level-bank";
 
 const NOTICE: NoticeForLevel = {
   title: "School closed tomorrow",
   text: "Because of the heavy rain warning, the school will stay closed tomorrow.",
-  sender: "Meera Iyer, Principal",
+  sender: "Meera Iyer",
   audience: "Parents of the whole school",
   sentOn: "2026-11-03",
   dueOn: null,
@@ -14,11 +26,23 @@ const NOTICE: NoticeForLevel = {
   asksReply: false,
 };
 
-/** A stand-in for JEV that always gives this answer. */
-function judgeSaying(choice: NoticeLevel, confidence: number): Judge & { choose: ReturnType<typeof vi.fn> } {
+const NO = 0.05;
+const YES = 0.95;
+const UNSURE = 0.5;
+/** Every answer no: a notice that asks nothing and changes nothing. */
+const ALL_NO: LevelAnswers = { asks_action: NO, act_soon: NO, day_changes: NO, health_or_safety: NO };
+
+/** A stand-in for JEV that answers the four questions with these probabilities. */
+function askerSaying(answers: LevelAnswers): Asker & { ask: ReturnType<typeof vi.fn> } {
   return {
-    choose: vi.fn(async () => ({ choice, probabilities: { urgent: 0, waiting: 0, information: 0, [choice]: 1 }, confidence, model: "jev-1.14.0" }) as ChoiceAnswer<string>),
-  } as unknown as Judge & { choose: ReturnType<typeof vi.fn> };
+    ask: vi.fn(
+      async (): Promise<AskResult> => ({
+        model: "jev-1.14.0",
+        requestId: null,
+        answers: Object.fromEntries(Object.entries(answers).map(([id, noul]) => [id, { type: "noul", noul }])),
+      }),
+    ),
+  };
 }
 
 describe("levelFromSender", () => {
@@ -31,6 +55,76 @@ describe("levelFromSender", () => {
   });
 });
 
+describe("nextSchoolDay", () => {
+  it("is the next day, stepping over a Sunday", () => {
+    expect(nextSchoolDay("2026-11-03")).toBe("2026-11-04"); // Tuesday to Wednesday
+    expect(nextSchoolDay("2026-11-07")).toBe("2026-11-09"); // Saturday to Monday
+    expect(nextSchoolDay("2026-11-08")).toBe("2026-11-09"); // Sunday to Monday
+    expect(nextSchoolDay("2026-12-31")).toBe("2027-01-01");
+  });
+});
+
+describe("decide", () => {
+  it("is For information when every answer is no and the sender chose nothing", () => {
+    expect(decide(NOTICE, ALL_NO)).toEqual({ level: "information", fellBack: false, confidence: 0.95 });
+  });
+
+  it("is urgent on a yes to any of the three signs of urgency", () => {
+    for (const id of ["act_soon", "day_changes", "health_or_safety"] as const) {
+      expect(decide(NOTICE, { ...ALL_NO, [id]: YES }).level, id).toBe("urgent");
+    }
+  });
+
+  it("is urgent on a deadline by the next school day, worked out in code, whatever JEV said", () => {
+    expect(decide({ ...NOTICE, dueOn: "2026-11-03" }, ALL_NO).level).toBe("urgent");
+    expect(decide({ ...NOTICE, dueOn: "2026-11-04" }, ALL_NO).level).toBe("urgent");
+    expect(decide({ ...NOTICE, dueOn: "2026-11-05" }, ALL_NO).level).toBe("waiting");
+    // Sent on a Saturday, a Monday deadline is the next school day.
+    expect(decide({ ...NOTICE, sentOn: "2026-11-07", dueOn: "2026-11-09" }, ALL_NO).level).toBe("urgent");
+  });
+
+  it("needs them (waiting) on a later deadline, a reply asked for, or a yes to asking them to act", () => {
+    expect(decide({ ...NOTICE, dueOn: "2026-11-14" }, ALL_NO).level).toBe("waiting");
+    expect(decide({ ...NOTICE, asksReply: true }, ALL_NO).level).toBe("waiting");
+    expect(decide(NOTICE, { ...ALL_NO, asks_action: YES }).level).toBe("waiting");
+  });
+
+  it("weighs the words over the tick: a ticked notice whose words are settled as calm is not urgent", () => {
+    expect(decide({ ...NOTICE, senderUrgent: true }, ALL_NO).level).toBe("information");
+    expect(decide({ ...NOTICE, senderUrgent: true, dueOn: "2026-11-14" }, ALL_NO).level).toBe("waiting");
+  });
+
+  it("lets the sender's tick settle a sign of urgency the words leave open", () => {
+    const unsure = { ...ALL_NO, health_or_safety: UNSURE };
+    expect(decide({ ...NOTICE, senderUrgent: true }, unsure)).toMatchObject({ level: "urgent", fellBack: false });
+  });
+
+  it("drops to the quieter level on an unsettled answer nothing of the sender's settles, and says it fell back (decision 6a)", () => {
+    expect(decide(NOTICE, { ...ALL_NO, day_changes: UNSURE })).toMatchObject({ level: "information", fellBack: true });
+    expect(decide(NOTICE, { ...ALL_NO, asks_action: UNSURE })).toMatchObject({ level: "information", fellBack: true });
+    // A later deadline holds it at waiting; only the urgency was open.
+    expect(decide({ ...NOTICE, dueOn: "2026-11-14" }, { ...ALL_NO, act_soon: UNSURE })).toMatchObject({ level: "waiting", fellBack: true });
+  });
+
+  it("does not call it a fall-back when the unsettled answer could not change the level", () => {
+    // Already urgent from a clear yes: an open question about asking them to act changes nothing.
+    expect(decide(NOTICE, { ...ALL_NO, day_changes: YES, asks_action: UNSURE })).toMatchObject({ level: "urgent", fellBack: false });
+    // A later deadline already makes it wait.
+    expect(decide({ ...NOTICE, dueOn: "2026-11-14" }, { ...ALL_NO, asks_action: UNSURE })).toMatchObject({ level: "waiting", fellBack: false });
+  });
+
+  it("reads the thresholds strictly: exactly at either one is unsettled", () => {
+    expect(decide(NOTICE, { ...ALL_NO, day_changes: LEVEL_YES }).level).toBe("information");
+    expect(decide(NOTICE, { ...ALL_NO, day_changes: LEVEL_YES + 0.01 }).level).toBe("urgent");
+    expect(decide(NOTICE, { ...ALL_NO, asks_action: LEVEL_NO })).toMatchObject({ fellBack: true });
+    expect(decide(NOTICE, { ...ALL_NO, asks_action: LEVEL_NO - 0.01 })).toMatchObject({ fellBack: false });
+  });
+
+  it("keeps how certain the least certain answer was", () => {
+    expect(decide(NOTICE, { ...ALL_NO, asks_action: 0.2, day_changes: 0.9 }).confidence).toBeCloseTo(0.8);
+  });
+});
+
 describe("decideLevel", () => {
   it("uses the sender's choices while there is no JEV key", async () => {
     expect(await decideLevel({ ...NOTICE, senderUrgent: true }, null)).toEqual({
@@ -39,30 +133,22 @@ describe("decideLevel", () => {
       confidence: null,
       model: null,
       fellBack: false,
+      answers: null,
     });
   });
 
-  it("asks JEV the one question, with the notice's fields, and takes a confident answer", async () => {
-    const judge = judgeSaying("urgent", 0.9);
-    expect(await decideLevel(NOTICE, judge)).toEqual({ level: "urgent", by: "jev", confidence: 0.9, model: "jev-1.14.0", fellBack: false });
-    expect(judge.choose).toHaveBeenCalledWith(levelState(NOTICE), LEVEL_QUESTION);
-  });
-
-  it("weighs the words over the tick: a confident JEV can move a ticked notice to information", async () => {
-    const decision = await decideLevel({ ...NOTICE, title: "Our school turns 50", senderUrgent: true }, judgeSaying("information", 0.85));
-    expect(decision.level).toBe("information");
-  });
-
-  it("falls back to information below the confidence floor (decision 6a)", async () => {
-    const decision = await decideLevel(NOTICE, judgeSaying("urgent", JEV_MIN_CONFIDENCE - 0.01));
-    expect(decision).toMatchObject({ level: "information", by: "jev", fellBack: true });
-    expect((await decideLevel(NOTICE, judgeSaying("urgent", JEV_MIN_CONFIDENCE))).level).toBe("urgent");
+  it("asks JEV the four questions in one request, about the words alone, and decides in code", async () => {
+    const answers = { ...ALL_NO, day_changes: YES };
+    const asker = askerSaying(answers);
+    expect(await decideLevel(NOTICE, asker)).toEqual({ level: "urgent", by: "jev", confidence: 0.95, model: "jev-1.14.0", fellBack: false, answers });
+    expect(asker.ask).toHaveBeenCalledTimes(1);
+    expect(asker.ask).toHaveBeenCalledWith(levelState(NOTICE), LEVEL_QUESTIONS);
   });
 
   it("lets the sender's choices decide when JEV cannot answer: a failure is not a judgement", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const down: Judge = {
-      choose: async () => {
+    const down: Asker = {
+      ask: async () => {
         throw new JevError("JEV answered 529", 529, null);
       },
     };
@@ -71,44 +157,76 @@ describe("decideLevel", () => {
     error.mockRestore();
   });
 
+  it("lets the sender's choices decide when an answer is missing, rather than read it as a no", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const partial: Asker = {
+      ask: async () => ({ model: "jev-1.14.0", requestId: null, answers: { asks_action: { type: "noul", noul: 0.9 } } }),
+    };
+    expect(await decideLevel({ ...NOTICE, dueOn: "2026-11-14" }, partial)).toMatchObject({ level: "waiting", by: "sender" });
+    error.mockRestore();
+  });
+
   it("never leaves a notice that asks for a reply as only information", async () => {
     const asks = { ...NOTICE, asksReply: true };
-    expect((await decideLevel(asks, judgeSaying("information", 0.95))).level).toBe("waiting");
-    expect((await decideLevel(asks, judgeSaying("urgent", 0.1))).level).toBe("waiting");
-    expect((await decideLevel(asks, judgeSaying("urgent", 0.95))).level).toBe("urgent");
+    expect((await decideLevel(asks, askerSaying(ALL_NO))).level).toBe("waiting");
+    expect((await decideLevel(asks, askerSaying({ ...ALL_NO, asks_action: UNSURE }))).level).toBe("waiting");
+    expect((await decideLevel(asks, askerSaying({ ...ALL_NO, health_or_safety: YES }))).level).toBe("urgent");
   });
 });
 
-describe("LEVEL_QUESTION", () => {
-  it("offers exactly the three levels, and names only fields the state carries", () => {
-    expect(Object.keys(LEVEL_QUESTION.criteria)).toEqual([...NOTICE_LEVELS]);
-    const fields = Object.keys(levelState(NOTICE));
-    for (const named of LEVEL_QUESTION.instructions.match(/`([^`]+)`/g) ?? []) {
-      expect(fields).toContain(named.slice(1, -1));
+describe("LEVEL_QUESTIONS", () => {
+  it("asks four yes-or-no questions, each with what yes and no look like", () => {
+    expect(Object.keys(LEVEL_QUESTIONS)).toEqual(["asks_action", "act_soon", "day_changes", "health_or_safety"]);
+    for (const q of Object.values(LEVEL_QUESTIONS)) {
+      expect(q.type).toBe("noul");
+      expect(q.criteria?.true.length).toBeGreaterThan(20);
+      expect(q.criteria?.false.length).toBeGreaterThan(20);
     }
   });
-});
 
-describe("LEVEL_BANK", () => {
-  it("holds thirty notices, each id once", () => {
-    expect(LEVEL_BANK).toHaveLength(30);
-    expect(new Set(LEVEL_BANK.map((b) => b.id)).size).toBe(LEVEL_BANK.length);
+  it("names only fields the state carries, and the state carries none of the sender's choices or dates", () => {
+    const fields = Object.keys(levelState(NOTICE));
+    expect(fields).toEqual(["notice", "sender", "audience"]);
+    for (const q of Object.values(LEVEL_QUESTIONS)) {
+      for (const named of q.instructions.match(/`([^`]+)`/g) ?? []) expect(fields).toContain(named.slice(1, -1));
+    }
   });
 
-  it("has ten notices at each level", () => {
+  it("takes none of its examples from the labelled banks' titles", () => {
+    const words = Object.values(LEVEL_QUESTIONS)
+      .flatMap((q) => [q.instructions, q.criteria?.true ?? "", q.criteria?.false ?? ""])
+      .join(" ")
+      .toLowerCase();
+    for (const b of [...LEVEL_BANK, ...HELD_OUT_LEVEL_BANK]) expect(words, b.id).not.toContain(b.notice.title.toLowerCase());
+  });
+});
+
+describe("the labelled banks", () => {
+  it("hold thirty notices and twelve held out, each id once", () => {
+    expect(LEVEL_BANK).toHaveLength(30);
+    expect(HELD_OUT_LEVEL_BANK).toHaveLength(12);
+    const ids = [...LEVEL_BANK, ...HELD_OUT_LEVEL_BANK].map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("have the same number of notices at each level", () => {
     for (const level of NOTICE_LEVELS) {
       expect(LEVEL_BANK.filter((b) => b.expected === level).length, level).toBe(10);
+      expect(HELD_OUT_LEVEL_BANK.filter((b) => b.expected === level).length, level).toBe(4);
     }
   });
 
-  it("includes notices whose Urgent tick is wrong, so JEV is measured on the words and not the tick", () => {
-    const tickedNotUrgent = LEVEL_BANK.filter((b) => b.notice.senderUrgent && b.expected !== "urgent");
-    const urgentUnticked = LEVEL_BANK.filter((b) => !b.notice.senderUrgent && b.expected === "urgent");
-    expect(tickedNotUrgent.length).toBeGreaterThanOrEqual(3);
-    expect(urgentUnticked.length).toBeGreaterThanOrEqual(3);
+  it("include notices whose Urgent tick is wrong, so JEV is measured on the words and not the tick", () => {
+    for (const bank of [LEVEL_BANK, HELD_OUT_LEVEL_BANK]) {
+      expect(bank.filter((b) => b.notice.senderUrgent && b.expected !== "urgent").length).toBeGreaterThanOrEqual(2);
+      expect(bank.filter((b) => !b.notice.senderUrgent && b.expected === "urgent").length).toBeGreaterThanOrEqual(2);
+    }
   });
 
-  it("dates every deadline on or after the day it is sent", () => {
-    for (const b of LEVEL_BANK) if (b.notice.dueOn) expect(b.notice.dueOn >= b.notice.sentOn, b.id).toBe(true);
+  it("date every deadline on or after the day it is sent, and ask a reply only of one child's family", () => {
+    for (const b of [...LEVEL_BANK, ...HELD_OUT_LEVEL_BANK]) {
+      if (b.notice.dueOn) expect(b.notice.dueOn >= b.notice.sentOn, b.id).toBe(true);
+      if (b.notice.asksReply) expect(b.notice.audience, b.id).toMatch(/'s parents$/);
+    }
   });
 });
