@@ -281,5 +281,7 @@ export const CARD_WORDS = {
     notValid: "Check what you changed, then press Approve again.",
     undoClosed: "Undo was open for 30 minutes, and that time has passed.",
     undoDone: "This was already undone.",
+    /** The page open on the document could not save what was typed first, so the card did not go ahead (lib/documents/rahat-writes.ts). */
+    pageNotSaved: "Your page hasn't saved what you typed yet, so nothing was changed. Try again once it says Saved.",
   },
 } as const;

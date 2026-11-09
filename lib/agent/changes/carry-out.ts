@@ -53,6 +53,8 @@ import { reminderRuntime } from "./reminders-run";
 import { meetingRuntimes } from "./meetings-run";
 import { CREATE_FILE_TOOL, EDIT_TEXT_TOOL } from "./documents";
 import { createFileRuntime, editTextRuntime } from "./documents-run";
+import { CHANGE_LAYOUT_TOOL } from "./layouts";
+import { changeLayoutRuntime } from "./layouts-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -182,5 +184,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === SET_REMINDER_TOOL) return reminderRuntime();
   if (tool === CREATE_FILE_TOOL) return createFileRuntime();
   if (tool === EDIT_TEXT_TOOL) return editTextRuntime();
+  if (tool === CHANGE_LAYOUT_TOOL) return changeLayoutRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }

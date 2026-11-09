@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockFingerprint, blockMarkdown, blockRef, documentBlocks, topBlocks } from "./blocks";
+import { blockFingerprint, blockMarkdown, blockRef, bodyFingerprint, documentBlocks, topBlocks } from "./blocks";
 
 const text = (t: string, marks: string[] = []) => ({ type: "text", text: t, ...(marks.length ? { marks: marks.map((type) => ({ type })) } : {}) });
 const para = (id: string | null, ...content: unknown[]) => ({ type: "paragraph", attrs: { id, textAlign: null }, content });
@@ -104,5 +104,31 @@ describe("a block's fingerprint", () => {
     const prints = documentBlocks(CIRCULAR).map((b) => b.fingerprint);
     expect(new Set(prints).size).toBe(prints.length);
     for (const f of prints) expect(f).toMatch(/^[0-9a-z]{1,12}$/);
+  });
+});
+
+describe("a layout's records and the whole page's fingerprint", () => {
+  const chip = (key: string, label: string) => ({ type: "field", attrs: { key, label } });
+  const body = { type: "doc", content: [para("p1", text("Name: "), chip("child.name", "Name")), para("p2", text("Signed."))] };
+
+  it("reads a record's place as its label, or as its key for a layout", () => {
+    expect(documentBlocks(body)[0]!.text).toBe("Name: [Name]");
+    expect(documentBlocks(body, { recordKeys: true })[0]!.text).toBe("Name: {{child.name}}");
+  });
+
+  it("changes when a block is changed, moved, added or taken out, and not for the order of keys", () => {
+    const print = bodyFingerprint(body);
+    expect(bodyFingerprint(JSON.parse(JSON.stringify(body)))).toBe(print);
+    expect(bodyFingerprint({ type: "doc", content: [body.content[1], body.content[0]] })).not.toBe(print);
+    expect(bodyFingerprint({ type: "doc", content: [body.content[0]] })).not.toBe(print);
+    expect(bodyFingerprint({ type: "doc", content: [body.content[0], para("p2", text("Signed!"))] })).not.toBe(print);
+    expect(bodyFingerprint({ type: "doc", content: [{ content: [text("Signed.")], attrs: { textAlign: null, id: "p1" }, type: "paragraph" }, body.content[1]] })).not.toBe(print);
+  });
+
+  it("stays the same for what the page adds by itself as it shows a draft: ids for blocks with none, an empty last line", () => {
+    const bare = { type: "doc", content: [para(null, text("Name: "), chip("child.name", "Name")), para(null, text("Signed."))] };
+    expect(bodyFingerprint(bare)).toBe(bodyFingerprint(body));
+    expect(bodyFingerprint({ type: "doc", content: [...body.content, { type: "paragraph", attrs: { id: "trail", textAlign: null } }] })).toBe(bodyFingerprint(body));
+    expect(bodyFingerprint({ type: "doc", content: [body.content[0], { type: "paragraph", attrs: { id: "gap", textAlign: null } }, body.content[1]] })).not.toBe(bodyFingerprint(body));
   });
 });

@@ -101,7 +101,11 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
     // A document being edited on this page saves first and holds still while Rahat answers (rahat-writes.ts).
     let changedPage = false;
     try {
-      await holdPageForRahat();
+      // A page that could not save what was typed: not asked, so it is not lost under Rahat's change.
+      if (!(await holdPageForRahat())) {
+        update({ error: BAR_WORDS.pageNotSaved });
+        return true;
+      }
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

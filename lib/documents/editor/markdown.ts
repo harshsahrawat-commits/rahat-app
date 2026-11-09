@@ -15,6 +15,9 @@
  * (./blocks.ts writes them so). Anything else is kept as plain words: no
  * links, pictures, code or HTML ever come in this way.
  *
+ * In the admin's layouts a record's place is written as its key in double
+ * braces, "{{child.name}}", and made into the place by withRecordPlaces().
+ *
  * Every block it makes gets a new lasting id, as the editor gives a block
  * typed by hand, so a later edit can name it. The result is checked against
  * the editor's own schema before anyone saves it.
@@ -269,4 +272,47 @@ export function blocksFromMarkdown(markdown: string, id: MakeId = newId): Json[]
 /** Rahat's Markdown as a whole document, checked by the editor's own schema. */
 export function documentFromMarkdown(markdown: string, id: MakeId = newId): { ok: true; body: Json } | { ok: false; problem: BodyProblem } {
   return checkDocumentBody({ type: "doc", content: blocksFromMarkdown(markdown, id) });
+}
+
+// ─── Records' places, for the admin's layouts ───────────────────────────────
+
+/** A record's place as Rahat writes it in a layout: its key in double braces, "{{child.name}}" (./blocks.ts reads one back so). */
+const RECORD = /\{\{\s*([^{}\s][^{}]{0,79}?)\s*\}\}/g;
+
+/** The place of the record a key names, as the layout keeps it, or null for a key Rahat does not know. */
+export type RecordPlace = (key: string) => Json | null;
+
+/**
+ * These blocks with every {{key}} in their words made into that record's
+ * place, where `place` knows the key; any other is left as words. Bold,
+ * italic and underline around it stay on the words beside it.
+ */
+export function withRecordPlaces(blocks: Json[], place: RecordPlace): Json[] {
+  const walk = (node: Json): Json => {
+    if (!Array.isArray(node.content)) return node;
+    const content: Json[] = [];
+    for (const child of node.content as Json[]) {
+      const text = child.type === "text" && typeof child.text === "string" ? child.text : null;
+      if (text === null || !text.includes("{{")) {
+        content.push(walk(child));
+        continue;
+      }
+      let last = 0;
+      for (const m of text.matchAll(RECORD)) {
+        const chip = place(m[1]!);
+        if (!chip) continue;
+        if (m.index > last) content.push({ ...child, text: text.slice(last, m.index) });
+        content.push(chip);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) content.push(last === 0 ? child : { ...child, text: text.slice(last) });
+    }
+    return { ...node, content };
+  };
+  return blocks.map(walk);
+}
+
+/** The {{key}} names in some words that `place` does not know, once each. */
+export function unknownRecordNames(markdown: string, place: RecordPlace): string[] {
+  return [...new Set([...markdown.matchAll(RECORD)].map((m) => m[1]!.trim()).filter((k) => !place(k)))];
 }

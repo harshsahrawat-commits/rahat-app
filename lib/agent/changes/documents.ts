@@ -121,7 +121,7 @@ export const editTextChange: ChangeSpec<EditText> = {
       p.title,
       whereLine(p),
       p.words.trim() && firstWords(p.words) ? `New words: ${firstWords(p.words)}` : null,
-      "Saved as a new version, on your page at once; Ctrl+Z there takes it back too",
+      "Saved as a new version, on your page at once; the page's Undo takes it back too",
     ].filter((l): l is string => l !== null),
   fields: [],
 };

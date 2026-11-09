@@ -230,14 +230,14 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
      "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
-     "at": "components/app/rahat-chat.tsx:119",
+     "at": "components/app/rahat-chat.tsx:123",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     },
     {
      "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
-     "at": "components/app/rahat-chat.tsx:206",
+     "at": "components/app/rahat-chat.tsx:210",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
@@ -3749,19 +3749,19 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
     },
     {
      "label": "Use this card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:409"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:482"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:224"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:232"
     },
     {
      "label": "Put a record here, then a record",
@@ -3773,19 +3773,19 @@
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:457"
     },
     {
      "label": "Start again from Rahat's card, then Yes, start again",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:395"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:468"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:400"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
     },
     {
      "label": "Show Rahat your card, then a file and Read my card",
@@ -3797,7 +3797,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft straight away without it; the draft can be put in use once no place is left",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:436"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:509"
     }
    ],
    "leadsTo": [
@@ -3805,21 +3805,28 @@
      "label": "School set-up › Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "toNote": "the stage's own page, which opens the draft"
+    },
+    {
+     "label": "After Rahat changed the draft from the bar, on an earlier version",
+     "to": "/[school]/admin/documents/report-cards/[stage]",
+     "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "toNote": "the stage's own page, which opens the draft Rahat made"
     },
     {
      "label": "Overview (side menu)",
@@ -3994,13 +4001,13 @@
      "label": "Make changes",
      "does": "Opens the document's draft, or makes one from the version in use; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-school-documents.startSchoolDocumentChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:224"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:232"
     },
     {
      "label": "Put a record here, then a record",
@@ -4012,13 +4019,13 @@
      "label": "Put these changes in use, then Yes, put them in use",
      "does": "Saves what is left, then makes the draft the version in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:457"
     },
     {
      "label": "Use this version again",
      "does": "On an earlier version, makes it the version in use again",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:400"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
     },
     {
      "label": "Filled for a child, then a child",
@@ -4036,7 +4043,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft without it",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:436"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:509"
     }
    ],
    "leadsTo": [
@@ -4044,21 +4051,28 @@
      "label": "School set-up › Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:554"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
     },
     {
      "label": "Look at it (a version)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:472",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:545",
      "toNote": "/[school]/admin/documents/school-documents/<id>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:336",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "toNote": "the document's own page, which opens the draft"
+    },
+    {
+     "label": "After Rahat changed the draft from the bar, on an earlier version",
+     "to": "/[school]/admin/documents/school-documents/[layoutId]",
+     "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:320",
+     "toNote": "the document's own page, which opens the draft Rahat made"
     },
     {
      "label": "Overview (side menu)",
@@ -15558,31 +15572,31 @@
      "label": "Reply to Rahat (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/rahat",
-     "at": "components/app/rahat-chat.tsx:105"
+     "at": "components/app/rahat-chat.tsx:109"
     },
     {
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
      "does": "Carries out exactly the change the card shows, or the person's edit of it, under their own sign-in (the diary's own save, for 'Add to your diary'), then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided anywhere says 'This card was already decided.' and nothing happens twice; the card leaves Waiting for you and the bell at once",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:327"
+     "at": "components/app/rahat-card.tsx:334"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the change's fields in place ('What to write', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:346"
+     "at": "components/app/rahat-card.tsx:353"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is changed, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:357"
+     "at": "components/app/rahat-card.tsx:364"
     },
     {
      "label": "Undo (on a card carried out, for 30 minutes)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-card.tsx:366"
+     "at": "components/app/rahat-card.tsx:373"
     },
     {
      "label": "Undo (a change in What Rahat did for you, for 30 minutes after it was made)",
@@ -15626,14 +15640,14 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Every member of staff, a question Rahat matches to one page",
-     "at": "components/app/rahat-chat.tsx:119",
+     "at": "components/app/rahat-chat.tsx:123",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "Never on the staff side yet: only a parent's reads hand on a button",
-     "at": "components/app/rahat-chat.tsx:206",
+     "at": "components/app/rahat-chat.tsx:210",
      "toNote": "The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
@@ -15682,14 +15696,14 @@
      "label": "See your scheduled tasks (on a Schedule it card once done)",
      "to": "/[school]/chats",
      "when": "A Schedule it card the person approved and has not undone; also in the panel and the bar",
-     "at": "components/app/rahat-card.tsx:298",
+     "at": "components/app/rahat-card.tsx:305",
      "toNote": "?view=scheduled"
     },
     {
      "label": "See your reminders (on a Set a reminder card once done)",
      "to": "/[school]/chats",
      "when": "A reminder Rahat set, at once or once approved, and not undone; also in the panel and the bar",
-     "at": "components/app/rahat-card.tsx:308",
+     "at": "components/app/rahat-card.tsx:315",
      "toNote": "?view=reminders"
     }
    ],
@@ -15763,31 +15777,31 @@
      "label": "Reply to Rahat (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/parent/rahat",
-     "at": "components/app/rahat-chat.tsx:105"
+     "at": "components/app/rahat-chat.tsx:109"
     },
     {
      "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
      "does": "Saves exactly the note the card shows, or the parent's edit of it, in their own diary at the chat's school, as their own Save on My memory does, then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided says 'This card was already decided.' and nothing is saved twice",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:327"
+     "at": "components/app/rahat-card.tsx:334"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the card's fields in place ('What to write', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:346"
+     "at": "components/app/rahat-card.tsx:353"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is saved, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:357"
+     "at": "components/app/rahat-card.tsx:364"
     },
     {
      "label": "Undo (on a note Rahat saved, for 30 minutes)",
      "does": "Deletes the note as Delete on My memory does, or leaves it as it is when the parent changed it since, and says which; once only",
      "calls": "POST /api/parent/rahat/undo",
-     "at": "components/app/rahat-card.tsx:366"
+     "at": "components/app/rahat-card.tsx:373"
     }
    ],
    "leadsTo": [
@@ -15813,14 +15827,14 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Never on the parent side yet: no parent page is matched",
-     "at": "components/app/rahat-chat.tsx:119",
+     "at": "components/app/rahat-chat.tsx:123",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
-     "at": "components/app/rahat-chat.tsx:206",
+     "at": "components/app/rahat-chat.tsx:210",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {

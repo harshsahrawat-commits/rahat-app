@@ -121,11 +121,17 @@ export function blockFingerprint(block: Json): string {
 
 type Mark = { type?: unknown };
 
-/** One piece of text with its bold, italic and underline written as Markdown (underline as <u>…</u>). */
-function inlineText(node: Json): string {
+/**
+ * One piece of text with its bold, italic and underline written as Markdown
+ * (underline as <u>…</u>). A record's place reads as its label ("[Name]"),
+ * or, for the admin's layouts, as its key in double braces ("{{child.name}}"),
+ * which ./markdown.ts makes into the record's place again.
+ */
+function inlineText(node: Json, keys = false): string {
   if (node.type === "hardBreak") return "\n";
   if (node.type === "field") {
     const attrs = isObject(node.attrs) ? node.attrs : {};
+    if (keys && typeof attrs.key === "string" && attrs.key) return `{{${attrs.key}}}`;
     const label = typeof attrs.label === "string" && attrs.label ? attrs.label : typeof attrs.key === "string" ? attrs.key : "";
     return `[${label}]`;
   }
@@ -142,12 +148,12 @@ function inlineText(node: Json): string {
 }
 
 /** A paragraph's or heading's words. */
-function lineOf(node: Json): string {
-  return (Array.isArray(node.content) ? node.content.filter(isObject) : []).map(inlineText).join("");
+function lineOf(node: Json, keys = false): string {
+  return (Array.isArray(node.content) ? node.content.filter(isObject) : []).map((n) => inlineText(n, keys)).join("");
 }
 
 /** A list's items, one a line, nested items indented by two spaces. */
-function listLines(list: Json, depth: number): string[] {
+function listLines(list: Json, depth: number, keys = false): string[] {
   const ordered = list.type === "orderedList";
   const start = isObject(list.attrs) && Number.isInteger(list.attrs.start) ? (list.attrs.start as number) : 1;
   const out: string[] = [];
@@ -158,10 +164,10 @@ function listLines(list: Json, depth: number): string[] {
     let first = true;
     for (const child of Array.isArray(item.content) ? item.content.filter(isObject) : []) {
       if (child.type === "bulletList" || child.type === "orderedList") {
-        out.push(...listLines(child, depth + 1));
+        out.push(...listLines(child, depth + 1, keys));
         continue;
       }
-      const words = lineOf(child).replace(/\n/g, " ");
+      const words = lineOf(child, keys).replace(/\n/g, " ");
       out.push(first ? `${pad}${marker} ${words}` : `${pad}  ${words}`);
       first = false;
     }
@@ -171,11 +177,11 @@ function listLines(list: Json, depth: number): string[] {
 }
 
 /** A table as Markdown's rows, the first row as its heading row. */
-function tableLines(table: Json): string[] {
+function tableLines(table: Json, keys = false): string[] {
   const rows = (Array.isArray(table.content) ? table.content.filter(isObject) : []).map((row) =>
     (Array.isArray(row.content) ? row.content.filter(isObject) : []).map((cell) =>
       (Array.isArray(cell.content) ? cell.content.filter(isObject) : [])
-        .map((p) => (p.type === "bulletList" || p.type === "orderedList" ? listLines(p, 0).join(" ") : lineOf(p)))
+        .map((p) => (p.type === "bulletList" || p.type === "orderedList" ? listLines(p, 0, keys).join(" ") : lineOf(p, keys)))
         .join(" ")
         .replace(/\n/g, " ")
         .replace(/\|/g, "\\|")
@@ -188,20 +194,20 @@ function tableLines(table: Json): string[] {
   return [line(rows[0]!), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)];
 }
 
-/** A block's words as Markdown, or what it is when it has no words of its own. */
-export function blockMarkdown(block: Json): string {
+/** A block's words as Markdown, or what it is when it has no words of its own; `keys` writes records' places as {{key}}. */
+export function blockMarkdown(block: Json, keys = false): string {
   switch (block.type) {
     case "paragraph":
-      return lineOf(block);
+      return lineOf(block, keys);
     case "heading": {
       const level = isObject(block.attrs) && Number.isInteger(block.attrs.level) ? Math.min(3, Math.max(1, block.attrs.level as number)) : 1;
-      return `${"#".repeat(level)} ${lineOf(block)}`;
+      return `${"#".repeat(level)} ${lineOf(block, keys)}`;
     }
     case "bulletList":
     case "orderedList":
-      return listLines(block, 0).join("\n");
+      return listLines(block, 0, keys).join("\n");
     case "table":
-      return tableLines(block).join("\n");
+      return tableLines(block, keys).join("\n");
     case "image": {
       const alt = isObject(block.attrs) && typeof block.attrs.alt === "string" ? block.attrs.alt.trim() : "";
       return alt ? `[Picture: ${alt}]` : "[Picture]";
@@ -226,7 +232,31 @@ export function blockKind(block: Json): string {
   return kind;
 }
 
-/** A document's blocks, top to bottom, as the Rahat bar reads them. */
-export function documentBlocks(body: unknown): DocumentBlock[] {
-  return topBlocks(body).map((block, i) => ({ ref: blockRef(block, i), kind: blockKind(block), text: blockMarkdown(block), fingerprint: blockFingerprint(block) }));
+/** A document's blocks, top to bottom, as the Rahat bar reads them; a layout's with its records' places as {{key}}. */
+export function documentBlocks(body: unknown, read: { recordKeys?: boolean } = {}): DocumentBlock[] {
+  const keys = read.recordKeys === true;
+  return topBlocks(body).map((block, i) => ({ ref: blockRef(block, i), kind: blockKind(block), text: blockMarkdown(block, keys), fingerprint: blockFingerprint(block) }));
+}
+
+/**
+ * What a whole page holds, as one short fingerprint: each block's fingerprint
+ * in order, so it changes when any block is changed, moved, added or taken
+ * out. Undo of a change to a layout's draft, which keeps no versions of its
+ * own, checks it to know nobody changed the draft since. What the page adds
+ * by itself as soon as it shows a draft, and saves, is left out, since it
+ * changes nothing the admin would see: ids for blocks that have none (Rahat's
+ * own card, and the blocks Rahat writes; left out of each block's fingerprint
+ * too), and an empty line after a page that ends with a table. The Mac
+ * browser check of #675 found Undo refused after that save.
+ */
+export function bodyFingerprint(body: unknown): string {
+  const blocks = documentBlocks(body);
+  let end = blocks.length;
+  while (end > 0 && blocks[end - 1]!.kind === "paragraph" && blocks[end - 1]!.text === "") end--;
+  return hash(
+    blocks
+      .slice(0, end)
+      .map((b) => b.fingerprint)
+      .join("\n"),
+  );
 }

@@ -15,6 +15,10 @@
  * database does not look into: that a page is Rahat's own JSON by the
  * editor's schema, and that every record it names is one Rahat knows
  * (lib/documents/fields.ts).
+ *
+ * Rahat's change to a draft from the bar (lib/agent/changes/layouts-run.ts)
+ * goes through these same actions, under the admin's own sign-in, and the
+ * page reads the draft again after it with readLayoutDraft().
  */
 
 import { revalidatePath } from "next/cache";
@@ -22,7 +26,7 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
-import { readUnplaced } from "@/lib/documents/example-layout";
+import { readUnplaced, type Unplaced } from "@/lib/documents/example-layout";
 import { unknownFields } from "@/lib/documents/fields";
 import { HPC_STAGE_INFO, hpcLayoutBody, isHpcStage, type HpcStage } from "@/lib/documents/hpc";
 import { readLayout, readReportCardLayouts, REPORT_CARD_KIND } from "@/lib/documents/layouts";
@@ -235,4 +239,28 @@ export async function activateReportCard(slug: string, input: { layoutId: string
   await ledger(a.actor, opened.id, "document_layout.activated", { stage: opened.stage, again: opened.status === "retired" });
   refresh(slug);
   return { ok: true, layoutId: opened.id };
+}
+
+export type DraftNow = { ok: true; body: Json; unplaced: Unplaced[] } | Refusal;
+
+/**
+ * A draft's page as it is saved now, for the admin's page to show after
+ * Rahat changed it from the bar (lib/agent/changes/layouts-run.ts): a stage's
+ * report card, or one of the school's other documents. Only a draft; the
+ * database shows every version to the school's admin alone.
+ */
+export async function readLayoutDraft(slug: string, input: { layoutId: string }): Promise<DraftNow> {
+  if (!UUID.test(String(input?.layoutId ?? ""))) return { ok: false, error: words.errors.gone };
+  const a = await admin(slug);
+  if (!a.ok) return a;
+  const row = await a.actor.supabase
+    .from("document_layouts")
+    .select("status, body, unplaced")
+    .eq("id", input.layoutId)
+    .eq("school_id", a.actor.schoolId)
+    .maybeSingle();
+  if (row.error) return failed("reading the draft", row.error);
+  if (!row.data) return { ok: false, error: words.errors.gone };
+  if (row.data.status !== "draft") return { ok: false, error: words.errors.notDraft };
+  return { ok: true, body: row.data.body, unplaced: readUnplaced(row.data.unplaced) };
 }

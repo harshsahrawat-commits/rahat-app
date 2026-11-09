@@ -27,6 +27,7 @@ import { SCHEDULED_CHANGES } from "./scheduled";
 import { reminderChange } from "./reminders";
 import { MEETING_CHANGES } from "./meetings";
 import { createFileChange, editTextChange } from "./documents";
+import { changeLayoutChange } from "./layouts";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -64,6 +65,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   ...MEETING_CHANGES,
   createFileChange,
   editTextChange,
+  changeLayoutChange,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));

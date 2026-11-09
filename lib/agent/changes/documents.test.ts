@@ -153,7 +153,7 @@ describe("a change to the document on screen, on its card", () => {
       "PTM circular",
       'In place of "The meeting is on 14 November at 10 am."',
       "New words: The meeting is on 14 November at 11 am.",
-      "Saved as a new version, on your page at once; Ctrl+Z there takes it back too",
+      "Saved as a new version, on your page at once; the page's Undo takes it back too",
     ]);
     expect(editTextChange.lines({ ...CHANGE, words: "" })[1]).toBe('Takes out "The meeting is on 14 November at 10 am."');
     expect(editTextChange.lines({ ...CHANGE, operation: "insert_after", target: "p1", targetWords: "Dear parents," })[1]).toBe('After "Dear parents,"');
