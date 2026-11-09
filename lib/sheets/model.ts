@@ -5,7 +5,7 @@
  * sheet is one `document_versions.body`, like a Rahat document's, and every
  * save is checked here first (checkSheet) before the database keeps it.
  *
- *   { type: "sheet", version: 1, tabs: [{ id, name, rows, cols, cells: { B4: { v | f, s? } }, widths, freeze }] }
+ *   { type: "sheet", version: 1, tabs: [{ id, name, rows, cols, cells: { B4: { v | f, s? } }, widths, freeze, charts }] }
  *
  * A tab's cells are kept by address ("B4"), only the ones that hold
  * something. A cell holds a value (a number, words, TRUE or FALSE) or a
@@ -13,15 +13,17 @@
  * alignment, a number format: ./format.ts), which an empty cell can have
  * too, as in Excel; a formula's result is worked
  * out each time the sheet opens (./calc.ts), never saved, so it can never be
- * out of date. Limits: 10 tabs, 1,000 rows and 52 columns (A to AZ) a tab,
- * 5,000 characters a cell, 2,000 a formula; the database refuses a version
+ * out of date. A tab may hold charts drawn from its cells (./chart.ts): their
+ * kind, cells, title and place, never what they show. Limits: 10 tabs, 1,000 rows and 52 columns (A to AZ) a tab,
+ * 5,000 characters a cell, 2,000 a formula, 10 charts a tab; the database refuses a version
  * larger than 2 MB.
  *
  * Pure: the sheet page and Rahat's server check a sheet the same way.
  */
 
 import { z } from "zod";
-import { MAX_COLS, MAX_ROWS, parseCellName } from "./address";
+import { MAX_COLS, MAX_ROWS, parseAreaName, parseCellName } from "./address";
+import { CHART_MAX_H, CHART_MAX_OFFSET, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, CHART_TYPES, MAX_CHART_TITLE, MAX_CHARTS } from "./chart";
 import { ALIGNMENTS, NUMBER_FORMATS } from "./format";
 import { MAX_FORMULA_CHARS } from "./formula";
 
@@ -70,6 +72,23 @@ const cellSchema = z
 
 export type Cell = z.infer<typeof cellSchema>;
 
+/** A chart on a tab (./chart.ts): its kind, its cells on this tab, a title, and its top-left cell, offset and size in pixels. */
+const chartSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+    type: z.enum(CHART_TYPES),
+    // Two cell names, up to "AZ1000:AZ1000".
+    range: z.string().max(13),
+    title: z.string().min(1).max(MAX_CHART_TITLE).optional(),
+    row: z.number().int().min(0),
+    col: z.number().int().min(0),
+    dx: z.number().int().min(0).max(CHART_MAX_OFFSET),
+    dy: z.number().int().min(0).max(CHART_MAX_OFFSET),
+    w: z.number().int().min(CHART_MIN_W).max(CHART_MAX_W),
+    h: z.number().int().min(CHART_MIN_H).max(CHART_MAX_H),
+  })
+  .strict();
+
 const tabSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]{1,40}$/),
@@ -85,6 +104,8 @@ const tabSchema = z
     widths: z.record(z.string(), z.number().int().min(MIN_WIDTH).max(MAX_WIDTH)).optional(),
     /** How many rows stay in view at the top while the rest scroll: 0, or 1 to keep the heading row in view. */
     freeze: z.number().int().min(0).max(1).optional(),
+    /** Charts drawn from the tab's cells, sitting on its grid. */
+    charts: z.array(chartSchema).min(1).max(MAX_CHARTS).optional(),
   })
   .strict();
 
@@ -100,7 +121,7 @@ const sheetSchema = z
 
 export type Sheet = z.infer<typeof sheetSchema>;
 
-export type SheetProblem = "shape" | "tab_names" | "outside" | "widths";
+export type SheetProblem = "shape" | "tab_names" | "outside" | "widths" | "charts";
 
 /** A saved or about-to-be-saved sheet, checked; what is wrong with it otherwise. */
 export function checkSheet(body: unknown): { ok: true; sheet: Sheet } | { ok: false; problem: SheetProblem } {
@@ -123,6 +144,23 @@ export function checkSheet(body: unknown): { ok: true; sheet: Sheet } | { ok: fa
     }
     for (const letter of Object.keys(tab.widths ?? {})) {
       if (!/^[A-Z]{1,2}$/.test(letter) || !parseCellName(`${letter}1`)) return { ok: false, problem: "widths" };
+    }
+    // A chart draws from cells of its own tab, written in capitals, and sits on its grid; each has its own id.
+    const chartIds = new Set<string>();
+    for (const chart of tab.charts ?? []) {
+      const area = parseAreaName(chart.range);
+      if (
+        !area ||
+        chart.range !== chart.range.toUpperCase() ||
+        area.bottom >= tab.rows ||
+        area.right >= tab.cols ||
+        chart.row >= tab.rows ||
+        chart.col >= tab.cols ||
+        chartIds.has(chart.id)
+      ) {
+        return { ok: false, problem: "charts" };
+      }
+      chartIds.add(chart.id);
     }
   }
   return { ok: true, sheet };

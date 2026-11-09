@@ -1,11 +1,16 @@
 /**
  * The words of a Rahat sheet's page (components/documents/sheet): the
  * formula bar, the tabs, the rows and columns menu, the cells' look, sorting,
- * the filter and what the page says when something cannot be done. Settled here so every part says the same.
+ * the filter, charts and what the page says when something cannot be done.
+ * Settled here so every part says the same.
  */
 
 import { MAX_COLS, MAX_ROWS } from "./address";
+import { MAX_CATEGORIES, MAX_CHART_TITLE, MAX_CHARTS, MAX_SERIES, type ChartType } from "./chart";
 import { MAX_TAB_NAME, MAX_TABS } from "./model";
+
+/** The kinds of chart, also named inside a chart's own label. */
+const chartTypeWords: Record<ChartType, string> = { column: "Column", bar: "Bar", line: "Line", pie: "Pie" };
 
 export const SHEET_WORDS = {
   gridLabel: (title: string) => `${title}, a sheet`,
@@ -75,6 +80,25 @@ export const SHEET_WORDS = {
   filterShowing: (shown: number, total: number) =>
     `The filter shows ${shown.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} rows, on your screen only. Anyone else opening the sheet sees every row.`,
   filterOff: "Turn off the filter",
+  // Charts, drawn on the grid beside their cells.
+  addChart: "Add chart",
+  addChartHint: "Draw a chart from the cells selected, or from the block of cells around the one selected",
+  chartLabel: (title: string, type: ChartType, cells: string) => `${title || "Chart"}: ${chartTypeWords[type].toLowerCase()} chart of ${cells}`,
+  chartTypes: chartTypeWords,
+  chartType: "Kind of chart",
+  chartTitle: "Title",
+  chartTitlePlaceholder: "Add a title",
+  chartCells: "Cells",
+  chartCellsHint: "The cells the chart draws, written like A1:C7",
+  chartDelete: "Delete the chart",
+  chartDone: "Done",
+  chartMove: "Drag to move the chart. Delete takes it away.",
+  chartResize: "Drag to change the chart's size",
+  chartOther: "Other",
+  chartTable: (title: string) => `The values the chart ${title ? `"${title}" ` : ""}draws`,
+  chartNoNumbers: "These cells hold no numbers to draw. Choose cells with numbers in the chart's Cells.",
+  chartTooManySeries: `Only the first ${MAX_SERIES} columns of numbers are drawn.`,
+  chartTooManyRows: `Only the first ${MAX_CATEGORIES} rows are drawn.`,
   // What cannot be done, in words.
   problems: {
     rowsFull: `A tab holds up to ${MAX_ROWS.toLocaleString("en-IN")} rows.`,
@@ -86,6 +110,10 @@ export const SHEET_WORDS = {
     pasteCut: `Some cells didn't fit: a tab holds ${MAX_ROWS.toLocaleString("en-IN")} rows and ${MAX_COLS} columns.`,
     formulaLong: "A formula is up to 2,000 characters.",
     sortNothing: "There is nothing to sort yet: fill in two or more rows, or select the rows to sort.",
+    chartNoNumbers: "Select cells with numbers first, such as the names and marks of a test, then press Add chart.",
+    chartsFull: `A tab holds up to ${MAX_CHARTS} charts.`,
+    chartCells: "Write the cells as two cell names inside this tab, like A1:C7.",
+    chartTitleLong: `A chart's title is up to ${MAX_CHART_TITLE} characters.`,
     pasteHidden: "Nothing was pasted: the filter hides some of the rows it would go into. Paste where every row shows, or turn off the filter first.",
     tabName: {
       empty: "Give the tab a name.",
