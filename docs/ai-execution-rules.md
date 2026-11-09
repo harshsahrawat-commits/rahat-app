@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-07 at d5a9799
+verified: 2026-11-09 at 04d53cb
 ---
 # Choosing how Rahat uses AI
 
@@ -30,8 +30,10 @@ This document does not replace either.
   Rahat defines the capabilities and school behaviour; building an
   orchestration platform is still not the goal.
 - **The working agent design is one personal agent experience per user,
-  shared skills and selective specialists.** This is the recommended design
-  discussed in the session, not a claim that it is implemented.
+  shared skills and selective specialists.** The personal agent is built as
+  the Rahat bar, and shared skills as the school's skills, which a member of
+  staff keeps and the admin approves ([the Rahat bar](rahat-bar.md), section
+  7); no specialist exists yet.
 - **The models are rented directly from Anthropic and OpenAI, and the bank
   of real tasks picks which one leads** (16 October 2026). Switching between
   them is automatic per request, with hand switches that need no release; a
@@ -46,11 +48,15 @@ This document does not replace either.
   leading and OpenAI's model as the backup. What it does, its tools and
   cards, scheduled tasks, away mode and skills are described in
   [the Rahat bar](rahat-bar.md); its memory, learning and proactive
-  behaviour were decided in the agents plan. A tool for a change only
-  proposes a card, and Rahat's server carries out the version the person
+  behaviour were decided in the agents plan. A tool for a change to a record
+  only proposes a card, and Rahat's server carries out the version the person
   approved, under their own sign-in, with a 30-minute Undo where the change
-  can come back. The race that picks the bar's models ran on 7 November
-  2026 ([the Rahat bar](rahat-bar.md), section 9).
+  can come back. What changes no record (a one-off reminder, a document in
+  the person's own Workspace, a layout's draft) is carried out as soon as
+  Rahat proposes it, its card showing it done, with the same Undo. After the
+  race of 7 November 2026 the owner sent every question to Sonnet 5.5 at
+  medium, with OpenAI's GPT-6.1 Terra as the backup
+  ([the Rahat bar](rahat-bar.md), section 9 and decision 14).
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,
@@ -65,11 +71,14 @@ This document does not replace either.
   borderline patterns is to be measured against them, as section 7 of the
   product architecture requires, and has not run; if it is measurably better
   it is used from a later version, never in version 1.
-- **Documents inside Rahat: the core is built, signing and the helper's tools
-  are not** (capability 5, agreed on 21 October 2026; the core built 1 to 3
-  November 2026). Each person's Workspace, the school's templates and issuing
-  are described in [documents](documents.md); Rahat's own signing, the helper's
-  document tools and the rest of the gate are in the
+- **Documents inside Rahat: the core and the helper's tools are built,
+  signing is not** (capability 5, agreed on 21 October 2026; the core built 1
+  to 3 November 2026, the helper's four document tools on 9 November 2026).
+  Each person's Workspace, the school's templates and issuing are described
+  in [documents](documents.md), and the tools (find and read a file, make a
+  new document, change the one open on screen, and the admin's change to a
+  layout's draft) in [the Rahat bar](rahat-bar.md), section 4; Rahat's own
+  signing and the rest of the gate are in the
   [documents plan](documents-plan.md). Documents read a school's own paper in
   three bounded calls (the letterhead, a report card, another document), each
   checked by the admin before use. The owner's decisions that
@@ -95,20 +104,26 @@ This document does not replace either.
 - **The NextGen School dataset is separate work.** This guide neither
   specifies that dataset nor authorizes a database operation.
 
-The product today makes two bounded Claude calls, each checked against a
-schema: the permissions Rahat proposes for a school's new kind of staff account
-([action](../app/actions/setup-kinds.ts)), and the days Rahat reads from a
-school's uploaded year planner, which code checks and the admin reviews
-before anything is saved ([reader](../lib/calendar/planner-reader.ts)). Both
-are listed in
+The product today makes these model calls, all listed in
 [what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide).
-The parent-remark draft and roster parsing left with the old class pages in
-step 5a, and the form reader with the paperwork pipeline (#210). The
-drafter's code was retired on 30 October 2026: no AI writes a remark, which
-stays in the teacher's own words (the owner). Rahat's own loop is built
-(`lib/agent/`, above) but no screen reaches it yet, so nothing a person
-does is agentic yet. Personal agents, their persistent memory and
-communication are not implemented. The feature inventory and existing
+Bounded Claude calls, each checked against a schema and reviewed by the admin
+before anything is used: the permissions Rahat proposes for a school's new
+kind of staff account ([action](../app/actions/setup-kinds.ts)), the days
+Rahat reads from a school's uploaded year planner, which code also checks
+([reader](../lib/calendar/planner-reader.ts)), and the school's own report
+card or another of its documents rebuilt as a draft layout
+([reader](../lib/documents/example-reader.ts)) and its letterhead read
+([reader](../lib/documents/letterhead-reader.ts)). One JEV judgement: whether
+a note a member of staff saved holds a dated promise of the writer's
+([reader](../lib/memory/promise-reader.ts)). And the agent loop: the Rahat
+bar, for staff and parents (above), which Rahat's clock also runs for a
+scheduled task while its owner is away. The parent-remark draft and roster
+parsing left with the old class pages in step 5a, and the form reader with
+the paperwork pipeline (#210). The drafter's code was retired on 30 October
+2026: no AI writes a remark, which stays in the teacher's own words (the
+owner). Persistent memory is built as rows in Rahat with a copy in
+Supermemory ([memory](memory.md)); communication between people is not
+implemented. The feature inventory and existing
 dependencies are in
 [issue #157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 Do not confuse a dependency, provider capability or design note with a shipped
