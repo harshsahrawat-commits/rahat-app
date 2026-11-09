@@ -88,6 +88,7 @@ import { scheduledTools } from "./scheduled";
 import { reminderTools } from "./reminders";
 import { myCalendarTools } from "./my-calendar";
 import { documentTools } from "./documents";
+import { sheetTools } from "./sheets";
 import { layoutTools } from "./layouts";
 import type { StaffToolContext } from "./context";
 import { TOOL_NAME, type AnyRahatTool } from "./shape";
@@ -97,7 +98,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...layoutTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...layoutTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

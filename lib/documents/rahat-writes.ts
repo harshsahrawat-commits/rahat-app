@@ -5,6 +5,10 @@
  * helper writes; each edit is one transaction, saved as a version first, so
  * plain undo and capability 2's 30-minute rewind both work").
  *
+ * The same holds for a sheet the person is editing, while Rahat types into
+ * its cells or adds a chart (lib/agent/tools/sheets.ts, edit_cells and
+ * add_chart; components/documents/sheet/SheetGrid.tsx holds its cells still).
+ *
  * Rahat's change is made on the server, to the newest saved version, and
  * saved as the next one under the person's own lock. So before a question
  * goes from the bar (or a card's Approve or Undo that changes the page), the
@@ -30,8 +34,8 @@ export const RAHAT_WROTE = "rahat:wrote";
 /** How long the bar waits for the page to save before it gives up asking. */
 export const SAVE_WAIT_MS = 8_000;
 
-/** The changes whose card, once done or undone, changed the document on the page: a Workspace document, or a layout's draft in School set-up. */
-export const PAGE_CHANGING_TOOLS: ReadonlySet<string> = new Set(["edit_text", "change_layout"]);
+/** The changes whose card, once done or undone, changed the document on the page: a Workspace document or sheet, or a layout's draft in School set-up. */
+export const PAGE_CHANGING_TOOLS: ReadonlySet<string> = new Set(["edit_text", "edit_cells", "add_chart", "change_layout"]);
 
 /** What the page adds to the event: its save, for the bar to wait on; it answers false when it could not save. */
 export type WritingDetail = { waits: Promise<unknown>[] };

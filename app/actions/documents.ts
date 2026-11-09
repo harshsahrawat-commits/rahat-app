@@ -195,6 +195,29 @@ export async function createWorkspaceSheet(slug: string, input: { title: string 
 }
 
 /**
+ * A new Rahat sheet with the tabs, cells and charts Rahat wrote, in the
+ * person's own Workspace, shared with nobody: what Rahat makes when asked to
+ * (the sheet plan, pull request 6; lib/agent/changes/documents-run.ts). The
+ * sheet is checked by its own shape and size, as a save is. Writing in the
+ * person's own Workspace changes no record, so Rahat makes it without a tap,
+ * with Undo on its card for 30 minutes. Answers the new sheet's id.
+ */
+export async function makeWorkspaceSheet(slug: string, input: { title: string; body: unknown }): Promise<{ ok: true; value: string } | Failure> {
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const checked = bodyToSave(input?.body);
+  if (!checked.ok) return checked;
+  if (checked.kind !== "sheet") return { ok: false, error: words.sheetBody };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, kind: "sheet", title, body: checked.body }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { sheet: true, by_rahat: true });
+  refreshWorkspace();
+  return made;
+}
+
+/**
  * Save as a template: the document as last saved, kept as a working template
  * in the person's own Workspace, marked Template there, for New document to
  * offer (the owner's answer 3a, 2 November 2026). Anyone who may open a
