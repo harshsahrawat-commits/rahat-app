@@ -34,7 +34,7 @@ Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 45
 | --- | --- | --- | --- |
 | The work under the five: steps 0 to 2, My calendar, and changes to the rules and documents | 56 | 1 | JEV deciding a notice's urgency (decision 6a) |
 | 1. Memory | 16 | About 4 | Rahat deciding who should know about a note, and telling the parent, with requests |
-| 2. The Rahat bar | 76 | About 7 | The bar's wording fixes (#664, #616); then voice, about 6, its own step |
+| 2. The Rahat bar | 76 | About 7 | Its wording fixes (#664, #616), merged in #668 just after this count, and their paid check; then voice, about 6, its own step |
 | 3. Requests | 0 | About 19 | All of it, with leavers' assignments (#323) first, after its planning session |
 | 4. Habits | 11 | 1 | Its document as built, in place of its plan |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
