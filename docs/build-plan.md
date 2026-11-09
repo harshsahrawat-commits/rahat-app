@@ -28,13 +28,13 @@ a capability's decision, that plan file changed in the same pull request
 
 **Where the build stands on 9 November 2026** (checked against `main` at `e369486`). Step 0 is done, and so is step 1, group 1's flows, apart from switching JEV on for notices (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader's first half, is done, and its second half is step 6 (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)); in step 4, habits are built and documents' core is built (3 November 2026, [its document](documents.md)), and what the core left moved to step 5 and after (section 4.3). In step 5, the typed Rahat bar is built (4 to 8 November 2026) and passed its gate on 7 and 8 November ([the Rahat bar](rahat-bar.md), section 9), with reminders and My calendar beside it (section 4.1). Requests have not started: their planning session waits for the owner.
 
-Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 45 pull requests and about 4 database changes are left for the five and the work under them, counted from each plan and estimated where marked "about":
+Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 44 pull requests and about 4 database changes are left for the five and the work under them, counted from each plan and estimated where marked "about":
 
 | Part | Merged since 26 October | Left | What is left |
 | --- | --- | --- | --- |
 | The work under the five: steps 0 to 2, My calendar, and changes to the rules and documents | 56 | 1 | JEV deciding a notice's urgency (decision 6a) |
 | 1. Memory | 16 | About 4 | Rahat deciding who should know about a note, and telling the parent, with requests |
-| 2. The Rahat bar | 76 | About 7 | Its wording fixes (#664, #616), merged in #668 just after this count, and their paid check; then voice, about 6, its own step |
+| 2. The Rahat bar | 76 | About 6 | Voice, about 6, its own step. Its wording fixes (#664, #616) merged after this count, in #668 and #673, and passed their paid check on 9 November 2026 |
 | 3. Requests | 0 | About 19 | All of it, with leavers' assignments (#323) first, after its planning session |
 | 4. Habits | 11 | 1 | Its document as built, in place of its plan |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
