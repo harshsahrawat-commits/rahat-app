@@ -7,7 +7,7 @@
  */
 
 import { parseCellName, type CellPlace } from "./address";
-import type { Tab } from "./model";
+import { holdsContent, type Tab } from "./model";
 
 export type Direction = "up" | "down" | "left" | "right";
 
@@ -23,10 +23,11 @@ export function clampPlace(tab: Pick<Tab, "rows" | "cols">, place: CellPlace): C
   return { row: Math.min(Math.max(0, place.row), tab.rows - 1), col: Math.min(Math.max(0, place.col), tab.cols - 1) };
 }
 
-/** The filled cells of a tab, as "row:col", for jumping. */
+/** The filled cells of a tab, as "row:col", for jumping. A cell with only a look is empty. */
 export function filledPlaces(tab: Tab): Set<string> {
   const filled = new Set<string>();
-  for (const address of Object.keys(tab.cells)) {
+  for (const [address, cell] of Object.entries(tab.cells)) {
+    if (!holdsContent(cell)) continue;
     const p = parseCellName(address);
     if (p) filled.add(`${p.row}:${p.col}`);
   }
@@ -65,7 +66,8 @@ export function moveFrom(tab: Tab, from: CellPlace, direction: Direction, jump =
 export function lastUsed(tab: Tab): CellPlace {
   let row = 0;
   let col = 0;
-  for (const address of Object.keys(tab.cells)) {
+  for (const [address, cell] of Object.entries(tab.cells)) {
+    if (!holdsContent(cell)) continue;
     const p = parseCellName(address);
     if (!p) continue;
     row = Math.max(row, p.row);

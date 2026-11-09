@@ -1,7 +1,7 @@
 /**
  * The words of a Rahat sheet's page (components/documents/sheet): the
- * formula bar, the tabs, the rows and columns menu and what the page says
- * when something cannot be done. Settled here so every part says the same.
+ * formula bar, the tabs, the rows and columns menu, the cells' look, sorting
+ * and what the page says when something cannot be done. Settled here so every part says the same.
  */
 
 import { MAX_COLS, MAX_ROWS } from "./address";
@@ -35,6 +35,29 @@ export const SHEET_WORDS = {
   deleteTabYes: "Yes, delete the tab",
   cancel: "Cancel",
   save: "Save",
+  // A cell's look, the heading row and sorting.
+  formatting: "The look of the cells selected",
+  bold: "Bold",
+  alignLeft: "Words to the left",
+  alignCenter: "Words in the middle",
+  alignRight: "Words to the right",
+  numberFormat: "Number format",
+  numberFormats: {
+    automatic: "As typed",
+    whole: "Whole number: 82",
+    decimal1: "One decimal: 82.5",
+    decimal2: "Two decimals: 82.50",
+    grouped: "Grouped: 1,23,456",
+    percent: "Per cent: 85%",
+    percent1: "Per cent, one decimal: 85.5%",
+    date: "Date: 15/11/2026",
+  },
+  freeze: "Keep row 1 in view",
+  freezeHint: "Row 1 stays at the top while you scroll, and sorting leaves it in place.",
+  sortAsc: "A to Z",
+  sortDesc: "Z to A",
+  sortAscLabel: (letter: string) => `Sort the rows by column ${letter}, A to Z, smallest number first`,
+  sortDescLabel: (letter: string) => `Sort the rows by column ${letter}, Z to A, largest number first`,
   // What cannot be done, in words.
   problems: {
     rowsFull: `A tab holds up to ${MAX_ROWS.toLocaleString("en-IN")} rows.`,
@@ -45,6 +68,7 @@ export const SHEET_WORDS = {
     tabsFull: `A sheet holds up to ${MAX_TABS} tabs.`,
     pasteCut: `Some cells didn't fit: a tab holds ${MAX_ROWS.toLocaleString("en-IN")} rows and ${MAX_COLS} columns.`,
     formulaLong: "A formula is up to 2,000 characters.",
+    sortNothing: "There is nothing to sort yet: fill in two or more rows, or select the rows to sort.",
     tabName: {
       empty: "Give the tab a name.",
       long: `A tab's name is up to ${MAX_TAB_NAME} characters.`,
