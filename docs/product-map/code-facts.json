@@ -11930,7 +11930,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/teaching/page.tsx:193",
+     "at": "app/[school]/admin/teaching/page.tsx:225",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -11940,7 +11940,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/teaching/page.tsx:207",
+     "at": "app/[school]/admin/teaching/page.tsx:239",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -11950,7 +11950,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/subjects?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/subjects",
-     "at": "app/[school]/admin/teaching/page.tsx:219",
+     "at": "app/[school]/admin/teaching/page.tsx:251",
      "from": "screen",
      "targets": [
       "/[school]/admin/subjects"
@@ -12533,6 +12533,11 @@
     },
     {
      "action": "setup-teaching.createGroup",
+     "at": "app/[school]/admin/teaching/GroupsManager.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "setup-teaching.setGroupChildren",
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:13",
      "from": "screen"
     },

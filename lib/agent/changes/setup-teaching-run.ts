@@ -8,6 +8,8 @@
  *   Earlier as the page keeps every group; one given a teacher or another
  *   Section since is left as it is.
  * - The other cards cannot be undone (./setup-teaching.ts says why).
+ * - A card that ticks a group's children is carried out only while the group
+ *   holds the children it read, so it never takes back a tick made since.
  * - A card is carried out only on what it showed: a group to close whose
  *   teachers changed since the card was made is refused, so its card never
  *   ends the teaching of someone it did not name. The page's own actions
@@ -17,18 +19,19 @@
  * The actions and the reads are handed in, so the tests run without a database.
  */
 
-import type { addGroupSection, assignTeacher, closeGroup, createGroup, endAssignment } from "@/app/actions/setup-teaching";
+import type { addGroupSection, assignTeacher, closeGroup, createGroup, endAssignment, setGroupChildren } from "@/app/actions/setup-teaching";
 import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
 import { runtime, same, SETUP_WORDS, str } from "./setup-run";
-import { GroupClose, GroupMake, GroupSectionAdd, SETUP_TEACHING_SUMMARIES, TeacherAssign, TeachingEnd } from "./setup-teaching";
+import { MOST_GROUP_CHILDREN, GroupChildren, groupChildrenAfter, GroupClose, GroupMake, GroupSectionAdd, SETUP_TEACHING_SUMMARIES, TeacherAssign, TeachingEnd } from "./setup-teaching";
 
 export type SetupTeachingActions = {
   createGroup: typeof createGroup;
   addGroupSection: typeof addGroupSection;
   closeGroup: typeof closeGroup;
+  setGroupChildren: typeof setGroupChildren;
   assignTeacher: typeof assignTeacher;
   endAssignment: typeof endAssignment;
 };
@@ -43,6 +46,8 @@ export type GroupNow = {
 
 export type SetupTeachingNow = {
   group(db: ServerSupabase, id: string): Promise<GroupNow | null>;
+  /** The children in a group today or from a later day: its open memberships. */
+  children(db: ServerSupabase, id: string, today: string): Promise<string[]>;
   today(): string;
 };
 
@@ -52,6 +57,7 @@ const REAL: SetupTeachingActions = {
   createGroup: async (...a) => (await teaching()).createGroup(...a),
   addGroupSection: async (...a) => (await teaching()).addGroupSection(...a),
   closeGroup: async (...a) => (await teaching()).closeGroup(...a),
+  setGroupChildren: async (...a) => (await teaching()).setGroupChildren(...a),
   assignTeacher: async (...a) => (await teaching()).assignTeacher(...a),
   endAssignment: async (...a) => (await teaching()).endAssignment(...a),
 };
@@ -70,6 +76,12 @@ export const REAL_TEACHING_NOW: SetupTeachingNow = {
       sectionIds: (readData(sections) ?? []).map((s) => s.section_id),
       assignments: (readData(assignments) ?? []).map((a) => ({ staffId: a.staff_id, validTo: a.valid_to })),
     };
+  },
+  async children(db, id, today) {
+    const rows = readData(
+      await db.from("subject_enrollments").select("student_id").eq("teaching_group_id", id).eq("status", "active").or(`valid_to.is.null,valid_to.gte.${today}`).limit(MOST_GROUP_CHILDREN + 1),
+    );
+    return [...new Set((rows ?? []).map((r) => r.student_id))];
   },
   today: () => todayInIndia(),
 };
@@ -110,6 +122,19 @@ export function setupTeachingRuntimes(actions: SetupTeachingActions = REAL, now:
       async (g, ctx) => ({ done: await actions.addGroupSection(ctx.slug, g.groupId, g.sectionId), before: null, after: () => ({ groupId: g.groupId, sectionId: g.sectionId }) }),
       SETUP_TEACHING_SUMMARIES.addSection,
       noUndo,
+    ),
+
+    set_group_children: runtime(
+      GroupChildren,
+      "That group or those children are not right.",
+      async (g, ctx) => {
+        const done = await actions.setGroupChildren(ctx.slug, g.groupId, groupChildrenAfter(g));
+        return { done, before: { children: g.before.length }, after: () => ({ groupId: g.groupId, joined: done.ok ? done.added : 0, left: done.ok ? done.left : 0 }) };
+      },
+      SETUP_TEACHING_SUMMARIES.children,
+      noUndo,
+      // The group holds exactly the children the card read.
+      async (g, ctx) => same([...(await now.children(ctx.db, g.groupId, now.today()))].sort(), [...g.before].sort()),
     ),
 
     close_teaching_group: runtime(

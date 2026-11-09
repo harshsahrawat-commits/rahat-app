@@ -238,6 +238,68 @@ export async function closeGroup(slug: string, groupId: string): Promise<SetupRe
   return { ok: true, id: groupId };
 }
 
+// ─── a group's children ──────────────────────────────────────────────────────
+
+export type ChildrenResult = { ok: true; added: number; left: number } | Refusal;
+
+/**
+ * The children the admin ticked for a group they made (the My calendar plan,
+ * pull request 7), as the whole list: set_group_children() makes the group's
+ * memberships match it from today, so a second press changes nothing more.
+ * Its refusals come back in words.
+ */
+export async function setGroupChildren(slug: string, groupId: string, childIds: string[]): Promise<ChildrenResult> {
+  if (!isUuid(groupId)) return { ok: false, error: copy.errors.groupGone };
+  const children = [...new Set(Array.isArray(childIds) ? childIds : [])];
+  if (!children.every(isUuid)) return { ok: false, error: copy.errors.childNotPlaced };
+  if (children.length > 1000) return { ok: false, error: copy.errors.childrenTooMany };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase.rpc("set_group_children", { p_group_id: groupId, p_children: children });
+  if (error) {
+    switch (setupErrorKind(error)) {
+      case "group_moves":
+        return { ok: false, error: copy.errors.groupGone };
+      case "group_closed":
+        return { ok: false, error: copy.errors.childrenClosed };
+      case "group_fills_itself":
+        return { ok: false, error: copy.errors.fillsItself };
+      case "group_session_over":
+        return { ok: false, error: copy.errors.sessionOver };
+      case "group_children_too_many":
+        return { ok: false, error: copy.errors.childrenTooMany };
+      case "group_child_not_placed":
+        return { ok: false, error: copy.errors.childNotPlaced };
+      case "group_child_exempt":
+        return { ok: false, error: copy.errors.childExempt };
+      case "group_child_has_marks":
+        return { ok: false, error: copy.errors.childHasMarks };
+      case "not_admin":
+        return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+      default:
+        return failed("set group children", error);
+    }
+  }
+  const said = (data ?? {}) as { added?: number; ended?: number; from?: string };
+  const added = Number(said.added ?? 0);
+  const left = Number(said.ended ?? 0);
+  if (added > 0 || left > 0) {
+    await recordEvent(actor.supabase, {
+      schoolId: actor.schoolId,
+      actorId: actor.staffId,
+      entityType: "teaching_group",
+      entityId: groupId,
+      action: "teaching_group.children_set",
+      payload: { children: children.length, added, left, from: said.from ?? null },
+    });
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true, added, left };
+}
+
 // ─── teachers ────────────────────────────────────────────────────────────────
 
 function teacherRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {

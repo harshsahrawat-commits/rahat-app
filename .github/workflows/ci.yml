@@ -96,6 +96,11 @@ jobs:
         run: npm ci
 
       - name: Typecheck
+        # A whole check without the incremental cache needs about 2.3 to 2.7 GB
+        # (tsc --extendedDiagnostics, 9 November 2026), past Node's default heap
+        # on the runner: #665 ran out of memory here. 4 GB, as for the build.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run typecheck
 
       - name: Lint

@@ -6,13 +6,16 @@ import {
   addGroupSectionChange,
   ASSIGN_STAYS_LINE,
   assignTeacherChange,
+  CHILDREN_STAY_LINE,
   CLOSE_LINE,
   closeGroupChange,
   END_STAYS_LINE,
   endTeachingChange,
+  groupChildrenChange,
   makeGroupChange,
   SECTION_STAYS_LINE,
   SETUP_TEACHING_CHANGES,
+  type GroupChildren,
   type GroupClose,
   type GroupMake,
   type TeacherAssign,
@@ -38,6 +41,18 @@ const MAKE: GroupMake = {
 };
 const ADD = { groupId: uid(51), group: "Sanskrit for Class IX", subject: "Sanskrit", sectionId: uid(43), label: "9-C" };
 const CLOSE: GroupClose = { groupId: uid(51), group: "Sanskrit for Class IX", subject: "Sanskrit", sections: ["9-A", "9-B"], teacherIds: [uid(61)], teachers: ["Sunita Teacher Test"] };
+// The Olympiad batch: Aarav joins, Kabir leaves, Diya stays, and one child who moved out of its Sections leaves too.
+const CHILDREN: GroupChildren = {
+  groupId: uid(51),
+  group: "Maths Olympiad",
+  subject: "Mathematics",
+  from: "2026-11-09",
+  join: [{ id: uid(91), name: "Aarav Sharma", label: "9-A" }],
+  leave: [{ id: uid(93), name: "Kabir Test", label: "9-B" }],
+  stay: [uid(92)],
+  gone: 1,
+  before: [uid(92), uid(93), uid(94)],
+};
 const ASSIGN: TeacherAssign = { groupId: uid(52), what: "Mathematics for 8-A", staffId: uid(62), teacher: "Tarun Teacher Test", from: "2026-11-09", others: ["Sunita Teacher Test"] };
 const END: TeachingEnd = { assignmentId: uid(81), what: "Mathematics for 4-A", teacher: "Tarun Teacher Test", from: "2026-04-01", on: "2026-11-05" };
 
@@ -46,6 +61,7 @@ function actions(over: Partial<SetupTeachingActions> = {}): SetupTeachingActions
     createGroup: vi.fn(async () => ({ ok: true as const, id: uid(51) })),
     addGroupSection: vi.fn(async () => ({ ok: true as const, id: uid(51) })),
     closeGroup: vi.fn(async () => ({ ok: true as const, id: uid(51) })),
+    setGroupChildren: vi.fn(async () => ({ ok: true as const, added: 1, left: 2 })),
     assignTeacher: vi.fn(async () => ({ ok: true as const, id: uid(82) })),
     endAssignment: vi.fn(async () => ({ ok: true as const, id: uid(81) })),
     ...over,
@@ -53,7 +69,7 @@ function actions(over: Partial<SetupTeachingActions> = {}): SetupTeachingActions
 }
 
 const MADE: GroupNow = { closedOn: null, sectionIds: [uid(42), uid(41)], assignments: [] };
-const now = (group: GroupNow | null, today = "2026-11-05"): SetupTeachingNow => ({ group: vi.fn(async () => group), today: () => today });
+const now = (group: GroupNow | null, today = "2026-11-05", children: string[] = []): SetupTeachingNow => ({ group: vi.fn(async () => group), children: vi.fn(async () => children), today: () => today });
 
 describe("School set-up's cards for who teaches what", () => {
   it("are the changes Rahat knows, each with its own server half", () => {
@@ -61,7 +77,7 @@ describe("School set-up's cards for who teaches what", () => {
       expect(changeSpec(spec.tool), spec.tool).toBe(spec);
       expect(changeRuntime(spec.tool), spec.tool).not.toBeNull();
     }
-    expect(SETUP_TEACHING_CHANGES).toHaveLength(5);
+    expect(SETUP_TEACHING_CHANGES).toHaveLength(6);
   });
 
   it("read what each one does, and say before the tap what can't come back", () => {
@@ -157,6 +173,44 @@ describe("School set-up's cards for who teaches what", () => {
       expect(await setupTeachingRuntimes(b, now(since)).close_teaching_group!.carryOut(CLOSE, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
       expect(b.closeGroup).not.toHaveBeenCalled();
     }
+  });
+
+  it("names who joins and who leaves a group, counts them past a handful, and says the ticks can't be taken back", () => {
+    expect(groupChildrenChange.lines(CHILDREN)).toEqual([
+      "Maths Olympiad (Mathematics): 2 children from 9 Nov 2026",
+      "Aarav Sharma (9-A) joins it.",
+      "Kabir Test (9-B) leaves it.",
+      "1 child no longer in its Sections leaves it too.",
+      "Its notices and meetings reach the families of the children in it.",
+      CHILDREN_STAY_LINE,
+    ]);
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: uid(100 + i), name: `Child ${i}`, label: i < 5 ? "9-A" : "9-B" }));
+    expect(groupChildrenChange.lines({ ...CHILDREN, join: many, leave: [], gone: 0 }).slice(0, 2)).toEqual([
+      "Maths Olympiad (Mathematics): 10 children from 9 Nov 2026",
+      "9 children of 9-A and 9-B join it.",
+    ]);
+    expect(groupChildrenChange.fields).toEqual([]);
+  });
+
+  it("ticks a group's children through the page's own action, with the whole list, only while it holds the children the card read", async () => {
+    const a = actions();
+    const done = await setupTeachingRuntimes(a, now(MADE, "2026-11-09", [uid(94), uid(93), uid(92)])).set_group_children!.carryOut(CHILDREN, CTX);
+    expect(a.setGroupChildren).toHaveBeenCalledWith("dev-school", uid(51), [uid(92), uid(91)]);
+    expect(done).toMatchObject({ ok: true, summary: "Chose the children of Maths Olympiad: 1 joined, 2 left, 2 in it from 9 Nov 2026", after: { groupId: uid(51), joined: 1, left: 2 } });
+
+    // Someone ticked another child in since, or took one out: refused, nothing changed.
+    for (const since of [[uid(92), uid(93), uid(94), uid(95)], [uid(92)]]) {
+      const b = actions();
+      expect(await setupTeachingRuntimes(b, now(MADE, "2026-11-09", since)).set_group_children!.carryOut(CHILDREN, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
+      expect(b.setGroupChildren).not.toHaveBeenCalled();
+    }
+    // The database's refusal, in words.
+    const refused = actions({ setGroupChildren: vi.fn(async () => ({ ok: false as const, error: "A child ticked is excused from that subject." })) });
+    expect(await setupTeachingRuntimes(refused, now(MADE, "2026-11-09", CHILDREN.before)).set_group_children!.carryOut(CHILDREN, CTX)).toEqual({
+      ok: false,
+      reason: "refused",
+      words: SETUP_WORDS.refused("A child ticked is excused from that subject."),
+    });
   });
 
   it("counts a teacher as teaching a group through their last day", () => {
