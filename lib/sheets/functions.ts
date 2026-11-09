@@ -250,7 +250,11 @@ function rank(c: FunctionContext): Value {
     if (isError(o)) return o;
     ascending = o !== 0;
   }
-  const list = flat(range).filter((v): v is number => typeof v === "number");
+  const cells = flat(range);
+  // A broken mark in the list breaks the rank, as in Excel, rather than ranking without it.
+  const broken = cells.find(isError);
+  if (broken) return broken;
+  const list = cells.filter((v): v is number => typeof v === "number");
   if (!list.includes(n)) return err("#N/A");
   return 1 + list.filter((v) => (ascending ? v < n : v > n)).length;
 }

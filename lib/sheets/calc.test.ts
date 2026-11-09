@@ -156,6 +156,7 @@ describe("the school's functions", () => {
     expect(value("=RANK.EQ(G4,G2:G5)", cells)).toBe(1);
     expect(value("=RANK(G5,G2:G5,1)", cells)).toBe(1);
     expect(shown("=RANK(1,G2:G5)", cells)).toBe("#N/A");
+    expect(shown("=RANK(80,A1:A3)", { A1: 80, A2: "=1/0", A3: 90 })).toBe("#DIV/0!");
   });
 
   it("works with words", () => {
@@ -185,6 +186,9 @@ describe("calculate", () => {
     expect(average.get("C1")).toBe(15);
     const loop = calculate(sheetOf({ B2: "=SUMIF(A1:A2,1,B1)", A1: 1, A2: 1, B1: 10 })).get("t1")!;
     expect(displayText(loop.get("B2")!)).toBe("#LOOP!");
+    // A sum range written larger than the test area adds only the test area's size of it.
+    const below = calculate(sheetOf({ A1: 1, A2: 1, B1: 10, B2: 20, B3: "=SUMIF(A1:A2,1,B1:B3)" })).get("t1")!;
+    expect(below.get("B3")).toBe(30);
   });
 
   it("finds the smallest and largest of three full tabs' worth of numbers without running out of stack", () => {

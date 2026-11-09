@@ -70,12 +70,19 @@ export function calculate(sheet: Sheet): SheetValues {
       }
     };
     if (fc.node) {
+      // A SUMIF's sum range as written, counted by its area instead (below).
+      const asWritten = new Set<Node>();
       for (const n of walk(fc.node)) {
+        if (asWritten.has(n)) continue;
         if (n.type === "call") {
           // SUMIF and AVERAGEIF read a sum area as large as their test area, from the sum range's
-          // top-left cell (=SUMIF(A1:A40,">=33",B1) adds B1:B40), so the whole of it comes first.
+          // top-left cell, whatever size the sum range is written (=SUMIF(A1:A40,">=33",B1) adds
+          // B1:B40, and =SUMIF(A1:A2,1,B1:B3) only B1:B2), so that area comes first, and only it.
           const sum = sumArea(n, fc.tab, tabOf);
-          if (sum) addArea(sum.tab, sum.top, sum.left, sum.bottom, sum.right);
+          if (sum) {
+            addArea(sum.tab, sum.top, sum.left, sum.bottom, sum.right);
+            for (const inner of walk(n.args[2]!)) asWritten.add(inner);
+          }
           continue;
         }
         if (n.type !== "ref" && n.type !== "range") continue;
