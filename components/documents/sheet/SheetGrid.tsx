@@ -1,0 +1,882 @@
+"use client";
+
+/**
+ * A Rahat sheet on its page (the sheet plan,
+ * /mnt/project-files/step-4/sheet-plan.md, pull request 2): a grid like
+ * Excel's or Google Sheets', columns A to AZ and rows 1 to 1,000, with the
+ * formula bar above it and the tabs under it.
+ *
+ * It behaves as Excel does wherever it can, because that is what teachers
+ * know: click or drag to select, Shift to extend, Ctrl (Cmd on a Mac) with
+ * an arrow to jump to the edge of the filled cells; type to replace a cell,
+ * F2 or a double-click to change it, Enter or Tab to keep it and move on,
+ * Escape to leave it as it was; Delete empties the cells selected; Ctrl+Z
+ * and Ctrl+Y undo and redo. Copy and paste carry tab-separated text to and
+ * from Excel and Google Sheets (lib/sheets/clipboard.ts), and keep formulas
+ * as formulas within Rahat. Right-clicking the grid or its headings, or the
+ * toolbar's Rows and columns, adds and deletes rows and columns with every
+ * formula following (lib/sheets/shift.ts); a heading's edge is dragged to
+ * set a column's width.
+ *
+ * Formulas are worked out in the browser after every change
+ * (lib/sheets/calc.ts) and never saved. Only the rows in view are drawn, so
+ * a tab of 1,000 rows scrolls as smoothly as one of ten.
+ *
+ * The keyboard's focus lives in one box that sits over the cell selected:
+ * invisible until the person types, so typing (Hindi input included) starts
+ * editing the cell as it does in Excel, and copy and paste reach the page.
+ *
+ * The document page (app/[school]/workspace/[documentId]/DocumentPage.tsx)
+ * drives it through SheetHandle, as it drives the document's editor: it
+ * reads the sheet to save it, shows a colleague's or an older version, and
+ * holds it still while Rahat answers. Each change the person makes is one
+ * step of Undo, and calls onChange, which the saving line counts as typing.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { Redo2, Rows3, Undo2 } from "lucide-react";
+import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellPlace } from "@/lib/sheets/address";
+import { calculate } from "@/lib/sheets/calc";
+import { areaText, blockFromText } from "@/lib/sheets/clipboard";
+import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setWidth, widthOf, type Block } from "@/lib/sheets/edit";
+import { MAX_FORMULA_CHARS } from "@/lib/sheets/formula";
+import { cellFromInput, inputFromCell } from "@/lib/sheets/input";
+import { checkSheet, emptySheet, MAX_CELL_CHARS, MAX_WIDTH, MIN_WIDTH, tabNameProblem, type Sheet, type Tab } from "@/lib/sheets/model";
+import { clampPlace, filledPlaces, lastUsed, moveFrom, type Direction } from "@/lib/sheets/navigate";
+import { insertLines, removeLines, removeTab, renameTab, type ShiftResult } from "@/lib/sheets/shift";
+import { displayText, isError, type Value } from "@/lib/sheets/values";
+import { SHEET_WORDS as sw } from "@/lib/sheets/words";
+import LinesMenu, { type LinesAction } from "./LinesMenu";
+import SheetTabs from "./SheetTabs";
+
+/** What the document page asks of the sheet, as of the document's editor (EditorHandle). */
+export type SheetHandle = {
+  /** The sheet as it stands, to save it. */
+  getBody: () => Sheet;
+  /** Shows another version (an older one, or a colleague's newest), leaving Undo empty. */
+  setBody: (body: unknown) => void;
+  /** Takes in a version saved already, as one step Undo takes back; false when it is not a sheet. */
+  takeBody: (body: unknown) => boolean;
+  /** Holds the cells still while Rahat answers, keeping a cell being typed first; or lets go. */
+  hold: (on: boolean) => void;
+  /** The cells selected, for a comment: the tab and cells as the anchor, and their name to show. */
+  selection: () => { block?: string; quote: string } | null;
+  focus: () => void;
+};
+
+const ROW_H = 32;
+const HEAD_H = 32;
+const ROW_HEAD_W = 56;
+/** Rows drawn beyond those in view, so a quick scroll shows no gap. */
+const OVERSCAN = 8;
+const HISTORY = 100;
+const ADD_ROWS = 100;
+
+const ARROWS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+
+/** The last cells copied on a sheet page, so pasting them on a sheet keeps their formulas. */
+let lastCopy: { text: string; block: Block } | null = null;
+const sameText = (a: string, b: string) => a.replace(/\r\n?/g, "\n").replace(/\n$/, "") === b.replace(/\r\n?/g, "\n").replace(/\n$/, "");
+
+type Editing = { text: string; mode: "enter" | "edit"; from: "cell" | "bar" };
+type Selection = { anchor: CellPlace; focus: CellPlace };
+type Drag = { kind: "cells" | "cols" | "rows" } | { kind: "width"; col: number; startX: number; startWidth: number };
+
+const TOOL =
+  "inline-flex min-h-[40px] items-center gap-2 rounded-md px-3 text-[15px] font-medium text-text hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
+
+/** How a value sits in its cell, as in Excel: numbers right, TRUE, FALSE and errors centred, words left. */
+function alignOf(v: Value): string {
+  if (typeof v === "number") return "text-right";
+  if (typeof v === "boolean" || isError(v)) return "text-center";
+  return "text-left";
+}
+
+/** The top-left cells of the open comments on one tab, by address ("tabId!B2:C4" anchors). */
+function commentedOn(anchors: string[], tabId: string): Set<string> {
+  const marked = new Set<string>();
+  for (const anchor of anchors) {
+    const cut = anchor.lastIndexOf("!");
+    if (cut < 0 || anchor.slice(0, cut) !== tabId) continue;
+    const area = parseAreaName(anchor.slice(cut + 1));
+    if (area) marked.add(cellName({ row: area.top, col: area.left }));
+  }
+  return marked;
+}
+
+export default function SheetGrid({
+  body,
+  editable,
+  label,
+  onChange,
+  onReady,
+  commented = [],
+}: {
+  /** The sheet it opens with. Later changes come through setBody. */
+  body: unknown;
+  editable: boolean;
+  /** The sheet's title, so a screen reader names the grid. */
+  label: string;
+  onChange?: () => void;
+  onReady?: (handle: SheetHandle) => void;
+  /** The anchors of open comments ("tabId!B2"), marked on their cells. */
+  commented?: string[];
+}) {
+  const [first] = useState<Sheet>(() => {
+    const checked = checkSheet(body);
+    return checked.ok ? checked.sheet : emptySheet("sheet-1");
+  });
+  const [sheet, setSheet] = useState<Sheet>(first);
+  const current = useRef(sheet);
+  const past = useRef<Sheet[]>([]);
+  const future = useRef<Sheet[]>([]);
+  const [, setSteps] = useState(0);
+  const [tabId, setTabId] = useState(first.tabs[0]!.id);
+  const tab: Tab = sheet.tabs.find((t) => t.id === tabId) ?? sheet.tabs[0]!;
+  const [sel, setSel] = useState<Selection>({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } });
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [held, setHeld] = useState(false);
+  const canEdit = editable && !held;
+  const [notice, setNotice] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [liveWidth, setLiveWidth] = useState<{ col: number; width: number } | null>(null);
+  const liveWidthNow = useRef<{ col: number; width: number } | null>(null);
+  const [view, setView] = useState({ top: 0, left: 0, height: 640 });
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const cellBox = useRef<HTMLInputElement>(null);
+  const barBox = useRef<HTMLInputElement>(null);
+  const drag = useRef<Drag | null>(null);
+  // Set by a move of the keyboard, a click on a cell or a paste: the cell moved to is brought into view.
+  const reveal = useRef(false);
+  const changed = useRef(onChange);
+  changed.current = onChange;
+
+  const values = useMemo(() => calculate(sheet), [sheet]);
+  const shown = values.get(tab.id);
+  const filled = useMemo(() => filledPlaces(tab), [tab]);
+  const marked = useMemo(() => commentedOn(commented, tab.id), [commented, tab.id]);
+
+  // The columns' widths and where each starts, the one being dragged at its new width.
+  const widths = useMemo(() => {
+    const w: number[] = [];
+    for (let c = 0; c < tab.cols; c += 1) w.push(liveWidth?.col === c ? liveWidth.width : widthOf(tab, c));
+    return w;
+  }, [tab, liveWidth]);
+  const lefts = useMemo(() => {
+    const l = [0];
+    for (const w of widths) l.push(l[l.length - 1]! + w);
+    return l;
+  }, [widths]);
+  const totalWidth = lefts[lefts.length - 1]!;
+
+  const active = clampPlace(tab, sel.anchor);
+  const area = areaBetween(active, clampPlace(tab, sel.focus));
+  const activeAddress = cellName(active);
+  const activeCell = tab.cells[activeAddress];
+
+  // The latest of everything, for the handle and the window's listeners, which outlive a render.
+  const latest = useRef({ tab, sel, area, editing, canEdit });
+  latest.current = { tab, sel, area, editing, canEdit };
+
+  /** A change of the person's: one step of Undo, and counted as typing. */
+  const apply = useCallback((next: Sheet, typing = true) => {
+    past.current.push(current.current);
+    if (past.current.length > HISTORY) past.current.shift();
+    future.current = [];
+    current.current = next;
+    setSheet(next);
+    setSteps((n) => n + 1);
+    if (typing) changed.current?.();
+  }, []);
+
+  const undo = useCallback(() => {
+    const before = past.current.pop();
+    if (!before) return;
+    future.current.push(current.current);
+    current.current = before;
+    setSheet(before);
+    setSteps((n) => n + 1);
+    changed.current?.();
+  }, []);
+
+  const redo = useCallback(() => {
+    const after = future.current.pop();
+    if (!after) return;
+    past.current.push(current.current);
+    current.current = after;
+    setSheet(after);
+    setSteps((n) => n + 1);
+    changed.current?.();
+  }, []);
+
+  /**
+   * Ends editing the cell: keeps what was typed (unless `keep` is false),
+   * then moves on. Answers false when what was typed cannot be kept, and
+   * editing carries on.
+   */
+  const finish = useCallback(
+    (keep: boolean, move?: Direction, refocus = true): boolean => {
+      const { editing: e, tab: t, sel: s } = latest.current;
+      if (!e) return true;
+      if (keep) {
+        const cell = cellFromInput(e.text);
+        if (cell?.f !== undefined && cell.f.length > MAX_FORMULA_CHARS) {
+          setNotice(sw.problems.formulaLong);
+          return false;
+        }
+        const address = cellName(clampPlace(t, s.anchor));
+        const before = current.current.tabs.find((x) => x.id === t.id)?.cells[address] ?? null;
+        if (JSON.stringify(before) !== JSON.stringify(cell)) apply(setCells(current.current, t.id, { [address]: cell }));
+      }
+      setEditing(null);
+      setNotice(null);
+      if (move) {
+        const to = clampPlace(t, moveFrom(t, s.anchor, move));
+        reveal.current = true;
+        setSel({ anchor: to, focus: to });
+      }
+      if (refocus) cellBox.current?.focus({ preventScroll: true });
+      return true;
+    },
+    [apply],
+  );
+
+  // The handle the document page drives the sheet with.
+  const ready = useRef(onReady);
+  useEffect(() => {
+    ready.current?.({
+      getBody: () => current.current,
+      setBody: (next) => {
+        const checked = checkSheet(next);
+        if (!checked.ok) return;
+        current.current = checked.sheet;
+        past.current = [];
+        future.current = [];
+        setSheet(checked.sheet);
+        setSteps((n) => n + 1);
+        setEditing(null);
+      },
+      takeBody: (next) => {
+        const checked = checkSheet(next);
+        if (!checked.ok) return false;
+        apply(checked.sheet, false);
+        return true;
+      },
+      hold: (on) => {
+        if (on) finish(true, undefined, false);
+        setHeld(on);
+      },
+      selection: () => {
+        const { tab: t, area: a } = latest.current;
+        return { block: `${t.id}!${areaName(a)}`, quote: `${t.name}, ${areaName(a)}` };
+      },
+      focus: () => cellBox.current?.focus(),
+    });
+  }, [apply, finish]);
+
+  // A tab that went (Undo, a colleague's version) leaves the first tab shown.
+  useEffect(() => {
+    if (!sheet.tabs.some((t) => t.id === tabId)) setTabId(sheet.tabs[0]!.id);
+  }, [sheet, tabId]);
+
+  // Editing ended (Done editing, a colleague took over): a cell half typed is left as it was.
+  useEffect(() => {
+    if (!canEdit && editing) setEditing(null);
+  }, [canEdit, editing]);
+
+  // The box follows what is typed into the cell from the formula bar, and the caret goes to its end.
+  useEffect(() => {
+    if (editing?.mode !== "edit" || editing.from !== "cell") return;
+    const box = cellBox.current;
+    if (box && document.activeElement === box) box.setSelectionRange(box.value.length, box.value.length);
+  }, [editing?.mode, editing?.from]);
+
+  // The rows in view, read as the person scrolls and as the box changes size.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const read = () => setView({ top: el.scrollTop, left: el.scrollLeft, height: el.clientHeight });
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  // The cell the keyboard moved to is brought into view (not a whole column chosen by its heading).
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !reveal.current) return;
+    reveal.current = false;
+    const place = clampPlace(tab, sel.focus);
+    const top = HEAD_H + place.row * ROW_H;
+    const left = ROW_HEAD_W + (lefts[place.col] ?? 0);
+    const width = widths[place.col] ?? 0;
+    if (top < el.scrollTop + HEAD_H) el.scrollTop = top - HEAD_H;
+    else if (top + ROW_H > el.scrollTop + el.clientHeight) el.scrollTop = top + ROW_H - el.clientHeight;
+    if (left < el.scrollLeft + ROW_HEAD_W) el.scrollLeft = left - ROW_HEAD_W;
+    else if (left + width > el.scrollLeft + el.clientWidth) el.scrollLeft = Math.min(left - ROW_HEAD_W, left + width - el.clientWidth);
+    // Only a move of the selection scrolls; a change of widths does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel.focus.row, sel.focus.col, tabId]);
+
+  /** The cell, heading or corner under the mouse, in the grid's own rows and columns. */
+  const hit = useCallback(
+    (clientX: number, clientY: number): { kind: "cell" | "col" | "row" | "corner" | "none"; row: number; col: number } => {
+      const el = scroller.current;
+      const t = latest.current.tab;
+      if (!el) return { kind: "none", row: 0, col: 0 };
+      const rect = el.getBoundingClientRect();
+      const vx = clientX - rect.left;
+      const vy = clientY - rect.top;
+      const x = vx + el.scrollLeft - ROW_HEAD_W;
+      const y = vy + el.scrollTop - HEAD_H;
+      let col = 0;
+      // The last column starting at or before x.
+      let lo = 0;
+      let hi = t.cols - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if ((lefts[mid] ?? 0) <= x) {
+          col = mid;
+          lo = mid + 1;
+        } else hi = mid - 1;
+      }
+      const row = Math.min(t.rows - 1, Math.max(0, Math.floor(y / ROW_H)));
+      if (vy < HEAD_H && vx < ROW_HEAD_W) return { kind: "corner", row: 0, col: 0 };
+      if (vy < HEAD_H) return { kind: "col", row: 0, col };
+      if (vx < ROW_HEAD_W) return { kind: "row", row, col: 0 };
+      if (x > totalWidth || y > t.rows * ROW_H) return { kind: "none", row, col };
+      return { kind: "cell", row, col };
+    },
+    [lefts, totalWidth],
+  );
+
+  /** The selection a heading or cell under the mouse makes, extended from the anchor with Shift. */
+  const selectAt = useCallback((h: ReturnType<typeof hit>, extend: boolean) => {
+    const t = latest.current.tab;
+    const s = latest.current.sel;
+    const lastRow = t.rows - 1;
+    const lastCol = t.cols - 1;
+    if (h.kind === "corner") setSel({ anchor: { row: 0, col: 0 }, focus: { row: lastRow, col: lastCol } });
+    else if (h.kind === "col") setSel(extend ? { anchor: { row: 0, col: s.anchor.col }, focus: { row: lastRow, col: h.col } } : { anchor: { row: 0, col: h.col }, focus: { row: lastRow, col: h.col } });
+    else if (h.kind === "row") setSel(extend ? { anchor: { row: s.anchor.row, col: 0 }, focus: { row: h.row, col: lastCol } } : { anchor: { row: h.row, col: 0 }, focus: { row: h.row, col: lastCol } });
+    else if (h.kind === "cell") setSel(extend ? { anchor: s.anchor, focus: { row: h.row, col: h.col } } : { anchor: { row: h.row, col: h.col }, focus: { row: h.row, col: h.col } });
+  }, []);
+
+  // Dragging: extending the selection, or a column's width.
+  useEffect(() => {
+    const move = (e: MouseEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      if (d.kind === "width") {
+        const w = { col: d.col, width: Math.round(Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, d.startWidth + e.clientX - d.startX))) };
+        liveWidthNow.current = w;
+        setLiveWidth(w);
+        return;
+      }
+      const h = hit(e.clientX, e.clientY);
+      const t = latest.current.tab;
+      const s = latest.current.sel;
+      if (d.kind === "cells" && (h.kind === "cell" || h.kind === "row" || h.kind === "col")) setSel({ anchor: s.anchor, focus: { row: h.row, col: h.col } });
+      if (d.kind === "cols") setSel({ anchor: s.anchor, focus: { row: t.rows - 1, col: h.col } });
+      if (d.kind === "rows") setSel({ anchor: s.anchor, focus: { row: h.row, col: t.cols - 1 } });
+    };
+    const up = () => {
+      const d = drag.current;
+      drag.current = null;
+      if (d?.kind === "width") {
+        const w = liveWidthNow.current;
+        liveWidthNow.current = null;
+        setLiveWidth(null);
+        if (w && w.width !== d.startWidth) apply(setWidth(current.current, latest.current.tab.id, w.col, w.width));
+      }
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+  }, [hit, apply]);
+
+  function onGridMouseDown(e: ReactMouseEvent<HTMLDivElement>) {
+    const el = scroller.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    // A press on the scroll bars scrolls, and nothing more.
+    if (e.clientX - rect.left > el.clientWidth || e.clientY - rect.top > el.clientHeight) return;
+    if (e.target instanceof HTMLElement && e.target.dataset.widthOf !== undefined) return;
+    // The box with the cell being typed into keeps its own clicks.
+    if (e.target === cellBox.current && editing) return;
+    e.preventDefault();
+    if (editing && !finish(true, undefined, false)) return;
+    const h = hit(e.clientX, e.clientY);
+    if (h.kind === "none") return;
+    // A right-click inside the cells selected keeps them, for the menu; on a heading, inside whole columns or rows selected.
+    if (e.button === 2) {
+      const wholeCols = area.top === 0 && area.bottom === tab.rows - 1;
+      const wholeRows = area.left === 0 && area.right === tab.cols - 1;
+      const inside =
+        h.kind === "cell"
+          ? inArea(area, h.row, h.col)
+          : h.kind === "col"
+            ? wholeCols && h.col >= area.left && h.col <= area.right
+            : h.kind === "row"
+              ? wholeRows && h.row >= area.top && h.row <= area.bottom
+              : false;
+      if (!inside) selectAt(h, false);
+    } else if (e.button === 0) {
+      reveal.current = h.kind === "cell";
+      selectAt(h, e.shiftKey);
+      drag.current = { kind: h.kind === "col" ? "cols" : h.kind === "row" ? "rows" : "cells" };
+    }
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
+  /** Starts changing the cell selected, with what it holds and the caret at the end (F2, a double-click). */
+  function editHere() {
+    if (!canEdit) return;
+    setEditing({ text: inputFromCell(activeCell), mode: "edit", from: "cell" });
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
+  function moveBy(direction: Direction, extend: boolean, jump: boolean) {
+    reveal.current = true;
+    if (extend) {
+      const to = moveFrom(tab, clampPlace(tab, sel.focus), direction, jump, filled);
+      setSel({ anchor: sel.anchor, focus: to });
+    } else {
+      const to = moveFrom(tab, active, direction, jump, filled);
+      setSel({ anchor: to, focus: to });
+    }
+  }
+
+  const goTo = (place: CellPlace) => {
+    reveal.current = true;
+    const to = clampPlace(tab, place);
+    setSel({ anchor: to, focus: to });
+  };
+
+  /** What a change that moves rows or columns answered: kept, or why not in words. */
+  function shifted(r: ShiftResult, rows: boolean) {
+    if (r.ok) {
+      apply(r.sheet);
+      setNotice(null);
+      return;
+    }
+    setNotice(r.problem === "full" ? (rows ? sw.problems.rowsFull : sw.problems.colsFull) : r.problem === "last" ? (rows ? sw.problems.lastRow : sw.problems.lastCol) : null);
+  }
+
+  function onLines(action: LinesAction) {
+    setMenu(null);
+    cellBox.current?.focus({ preventScroll: true });
+    if (!canEdit) return;
+    const rows = area.bottom - area.top + 1;
+    const cols = area.right - area.left + 1;
+    const now = current.current;
+    switch (action) {
+      case "rowsAbove":
+        return shifted(insertLines(now, tab.id, "rows", area.top, rows), true);
+      case "rowsBelow":
+        return shifted(insertLines(now, tab.id, "rows", area.bottom + 1, rows), true);
+      case "deleteRows":
+        return shifted(removeLines(now, tab.id, "rows", area.top, rows), true);
+      case "colsLeft":
+        return shifted(insertLines(now, tab.id, "cols", area.left, cols), false);
+      case "colsRight":
+        return shifted(insertLines(now, tab.id, "cols", area.right + 1, cols), false);
+      case "deleteCols":
+        return shifted(removeLines(now, tab.id, "cols", area.left, cols), false);
+      case "clear":
+        apply(clearArea(now, tab.id, area));
+    }
+  }
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  function onCellKey(e: KeyboardEvent<HTMLInputElement>) {
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (editing) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finish(true, e.shiftKey ? "up" : "down");
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        finish(true, e.shiftKey ? "left" : "right");
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        finish(false);
+      } else if (editing.mode === "enter" && ARROWS[e.key] && !e.shiftKey && !ctrl) {
+        // Typed over the cell: an arrow keeps it and moves on, as in Excel.
+        e.preventDefault();
+        finish(true, ARROWS[e.key]);
+      }
+      return;
+    }
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (ctrl && key === "z") {
+      e.preventDefault();
+      if (canEdit) (e.shiftKey ? redo : undo)();
+      return;
+    }
+    if (ctrl && key === "y") {
+      e.preventDefault();
+      if (canEdit) redo();
+      return;
+    }
+    if (ctrl && key === "a") {
+      e.preventDefault();
+      setSel({ anchor: { row: 0, col: 0 }, focus: { row: tab.rows - 1, col: tab.cols - 1 } });
+      return;
+    }
+    const arrow = ARROWS[e.key];
+    if (arrow) {
+      e.preventDefault();
+      moveBy(arrow, e.shiftKey, ctrl);
+      return;
+    }
+    const page = Math.max(1, Math.floor((view.height - HEAD_H) / ROW_H) - 1);
+    switch (e.key) {
+      case "Enter":
+        e.preventDefault();
+        moveBy(e.shiftKey ? "up" : "down", false, false);
+        return;
+      case "Tab":
+        e.preventDefault();
+        moveBy(e.shiftKey ? "left" : "right", false, false);
+        return;
+      case "F2":
+        e.preventDefault();
+        editHere();
+        return;
+      case "Delete":
+      case "Backspace":
+        e.preventDefault();
+        if (canEdit) apply(clearArea(current.current, tab.id, area));
+        return;
+      case "Home":
+        e.preventDefault();
+        goTo(ctrl ? { row: 0, col: 0 } : { row: active.row, col: 0 });
+        return;
+      case "End":
+        if (ctrl) {
+          e.preventDefault();
+          goTo(lastUsed(tab));
+        }
+        return;
+      case "PageDown":
+      case "PageUp":
+        e.preventDefault();
+        goTo({ row: active.row + (e.key === "PageDown" ? page : -page), col: active.col });
+        return;
+      case "Escape":
+        setNotice(null);
+        return;
+      case "ContextMenu": {
+        e.preventDefault();
+        const r = cellBox.current?.getBoundingClientRect();
+        if (canEdit && r) setMenu({ x: r.left, y: r.bottom });
+        return;
+      }
+    }
+    // Anything else typed goes into the box, and starts editing the cell (onChange).
+  }
+
+  function onCopy(e: ClipboardEvent<HTMLInputElement>, cut: boolean) {
+    if (editing) return;
+    e.preventDefault();
+    const text = areaText(tab, values, area);
+    const block = blockOf(tab, area);
+    e.clipboardData.setData("text/plain", text);
+    // Cut cells move: their formulas paste as they were, and the cells empty now.
+    lastCopy = { text, block: cut ? { cells: block.cells } : block };
+    if (cut && canEdit) apply(clearArea(current.current, tab.id, area));
+  }
+
+  function onPaste(e: ClipboardEvent<HTMLInputElement>) {
+    if (editing) return;
+    e.preventDefault();
+    if (!canEdit) return;
+    const text = e.clipboardData.getData("text/plain");
+    if (text === "") return;
+    const block = lastCopy && sameText(lastCopy.text, text) ? lastCopy.block : blockFromText(text);
+    const pasted = pasteBlock(current.current, tab.id, { row: area.top, col: area.left }, block, area);
+    apply(pasted.sheet);
+    reveal.current = true;
+    setSel({ anchor: { row: pasted.area.top, col: pasted.area.left }, focus: { row: pasted.area.bottom, col: pasted.area.right } });
+    setNotice(pasted.cut ? sw.problems.pasteCut : null);
+  }
+
+  function onRenameTab(id: string, name: string): string | null {
+    const problem = tabNameProblem(current.current, name, id);
+    if (problem) return sw.problems.tabName[problem];
+    const trimmed = name.trim();
+    if (current.current.tabs.find((t) => t.id === id)?.name !== trimmed) apply(renameTab(current.current, id, trimmed));
+    return null;
+  }
+
+  function onDeleteTab(id: string) {
+    const r = removeTab(current.current, id);
+    if (!r.ok) {
+      setNotice(sw.problems.lastTab);
+      return;
+    }
+    apply(r.sheet);
+    if (id === tabId) setTabId(r.sheet.tabs[0]!.id);
+  }
+
+  function onAddTab() {
+    const r = addTab(current.current);
+    if (!r) {
+      setNotice(sw.problems.tabsFull);
+      return;
+    }
+    apply(r.sheet);
+    showTab(r.tabId);
+  }
+
+  function showTab(id: string) {
+    if (editing) finish(true, undefined, false);
+    setTabId(id);
+    setSel({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } });
+    setMenu(null);
+  }
+
+  // What is drawn: the rows in view, and every column of them.
+  const firstRow = Math.max(0, Math.floor((view.top - HEAD_H) / ROW_H) - OVERSCAN);
+  const lastRow = Math.min(tab.rows - 1, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
+  const rowsDrawn: number[] = [];
+  for (let r = firstRow; r <= lastRow; r += 1) rowsDrawn.push(r);
+  const columns = widths.map((w, c) => ({ c, w, letter: columnName(c) }));
+
+  const boxText = editing ? editing.text : "";
+  const barText = editing ? editing.text : inputFromCell(activeCell);
+  const boxWidth = Math.max(widths[active.col] ?? 100, Math.min(600, boxText.length * 9 + 24));
+  const areaLeft = ROW_HEAD_W + (lefts[area.left] ?? 0);
+  const areaTop = HEAD_H + area.top * ROW_H;
+  const shownValue = activeCell ? displayText(shown?.get(activeAddress) ?? null) : "";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label={sw.gridLabel(label)}>
+        <button type="button" className={TOOL} disabled={!canEdit || past.current.length === 0} onClick={undo}>
+          <Undo2 aria-hidden="true" className="size-5" />
+          {sw.undo}
+        </button>
+        <button type="button" className={TOOL} disabled={!canEdit || future.current.length === 0} onClick={redo}>
+          <Redo2 aria-hidden="true" className="size-5" />
+          {sw.redo}
+        </button>
+        <button
+          type="button"
+          className={TOOL}
+          disabled={!canEdit}
+          aria-haspopup="menu"
+          aria-expanded={menu !== null}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu(menu ? null : { x: r.left, y: r.bottom + 4 });
+          }}
+        >
+          <Rows3 aria-hidden="true" className="size-5" />
+          {sw.linesMenu}
+        </button>
+      </div>
+
+      <div className="flex items-stretch gap-2">
+        <div
+          aria-label={sw.cellBox}
+          className="flex min-h-[44px] min-w-[7rem] items-center rounded-md border border-edge bg-surface px-3 text-[15px] font-medium text-text"
+        >
+          {areaName(area)}
+        </div>
+        <label htmlFor="sheet-formula-bar" className="sr-only">
+          {sw.formulaBar}
+        </label>
+        <input
+          ref={barBox}
+          id="sheet-formula-bar"
+          value={barText}
+          readOnly={!canEdit}
+          maxLength={MAX_CELL_CHARS}
+          spellCheck={false}
+          autoComplete="off"
+          onFocus={() => {
+            if (!canEdit) return;
+            setEditing((e) => (e ? { ...e, mode: "edit", from: "bar" } : { text: inputFromCell(activeCell), mode: "edit", from: "bar" }));
+          }}
+          onChange={(e) => setEditing({ text: e.target.value, mode: "edit", from: "bar" })}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              finish(true, e.shiftKey ? "up" : "down");
+            } else if (e.key === "Tab") {
+              e.preventDefault();
+              finish(true, e.shiftKey ? "left" : "right");
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              finish(false);
+            }
+          }}
+          onBlur={(e) => {
+            if (e.relatedTarget === cellBox.current) {
+              setEditing((was) => (was ? { ...was, from: "cell" } : was));
+              return;
+            }
+            finish(true, undefined, false);
+          }}
+          className="min-h-[44px] min-w-0 flex-1 rounded-md border border-edge bg-bg px-3 font-mono text-[15px] text-text read-only:bg-surface focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+        />
+      </div>
+
+      {notice ? (
+        <p role="status" className="rounded-md bg-surface px-4 py-2 text-[15px] text-text">
+          {notice}
+        </p>
+      ) : null}
+
+      <div
+        ref={scroller}
+        role="grid"
+        aria-label={sw.gridLabel(label)}
+        aria-rowcount={tab.rows + 1}
+        aria-colcount={tab.cols + 1}
+        aria-readonly={!canEdit}
+        onMouseDown={onGridMouseDown}
+        onDoubleClick={(e) => {
+          if (hit(e.clientX, e.clientY).kind === "cell") editHere();
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (canEdit) setMenu({ x: e.clientX, y: e.clientY });
+        }}
+        onScroll={(e) => setView({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft, height: e.currentTarget.clientHeight })}
+        className="relative h-[calc(100vh-24rem)] min-h-[26rem] select-none overflow-auto rounded-md border border-edge bg-sheet"
+      >
+        <div className="relative" style={{ width: ROW_HEAD_W + totalWidth, height: HEAD_H + tab.rows * ROW_H }}>
+          {/* The column headings stay at the top while the rows scroll. */}
+          <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex" style={{ height: HEAD_H, width: ROW_HEAD_W + totalWidth }}>
+            <div className="sticky left-0 z-30 shrink-0 border-b border-r border-edge bg-surface" style={{ width: ROW_HEAD_W }} />
+            {columns.map(({ c, w, letter }) => {
+              const on = c >= area.left && c <= area.right;
+              return (
+                <div
+                  key={c}
+                  role="columnheader"
+                  aria-colindex={c + 2}
+                  className={`relative flex shrink-0 items-center justify-center border-b border-r border-border text-[14px] font-medium ${on ? "bg-primary-tint text-text" : "bg-surface text-muted"}`}
+                  style={{ width: w }}
+                >
+                  {letter}
+                  {canEdit ? (
+                    <span
+                      data-width-of={c}
+                      aria-hidden="true"
+                      className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize hover:bg-primary/40"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        drag.current = { kind: "width", col: c, startX: e.clientX, startWidth: w };
+                      }}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          {rowsDrawn.map((r) => {
+            const rowOn = r >= area.top && r <= area.bottom;
+            return (
+              <div key={r} role="row" aria-rowindex={r + 2} className="absolute left-0 flex" style={{ top: HEAD_H + r * ROW_H, height: ROW_H, width: ROW_HEAD_W + totalWidth }}>
+                <div
+                  role="rowheader"
+                  className={`sticky left-0 z-10 flex shrink-0 items-center justify-center border-b border-r border-border text-[14px] font-medium ${rowOn ? "bg-primary-tint text-text" : "bg-surface text-muted"}`}
+                  style={{ width: ROW_HEAD_W }}
+                >
+                  {r + 1}
+                </div>
+                {columns.map(({ c, w, letter }) => {
+                  const address = `${letter}${r + 1}`;
+                  const has = tab.cells[address] !== undefined;
+                  const v = has ? (shown?.get(address) ?? null) : null;
+                  return (
+                    <div
+                      key={c}
+                      role="gridcell"
+                      aria-colindex={c + 2}
+                      aria-selected={inArea(area, r, c)}
+                      className={`relative shrink-0 overflow-hidden whitespace-nowrap border-b border-r border-border px-1.5 text-[15px] leading-[31px] text-text ${has ? alignOf(v) : ""}`}
+                      style={{ width: w }}
+                    >
+                      {has ? displayText(v) : null}
+                      {marked.has(address) ? (
+                        <span aria-hidden="true" className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-primary" />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+
+          {/* The cells selected, and the one the keyboard is on. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute z-[5] border-2 border-primary bg-primary/[0.08]"
+            style={{ top: areaTop - 1, left: areaLeft - 1, width: (lefts[area.right + 1] ?? totalWidth) - (lefts[area.left] ?? 0) + 1, height: (area.bottom - area.top + 1) * ROW_H + 1 }}
+          />
+
+          {/* The box the keyboard types into: invisible over the cell selected until the person types. */}
+          <input
+            ref={cellBox}
+            aria-label={`${activeAddress}${shownValue ? `, ${shownValue}` : ""}`}
+            value={boxText}
+            readOnly={!canEdit}
+            maxLength={MAX_CELL_CHARS}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(e) => {
+              if (!canEdit) return;
+              const text = e.target.value;
+              setEditing((was) => (was ? { ...was, text } : { text, mode: "enter", from: "cell" }));
+            }}
+            onKeyDown={onCellKey}
+            onCopy={(e) => onCopy(e, false)}
+            onCut={(e) => onCopy(e, true)}
+            onPaste={onPaste}
+            onBlur={(e) => {
+              if (e.relatedTarget === barBox.current) return;
+              if (editing) finish(true, undefined, false);
+            }}
+            className={`absolute z-[15] border-2 border-primary bg-sheet px-1.5 text-[15px] text-text outline-none ${editing ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            style={{ top: HEAD_H + active.row * ROW_H, left: ROW_HEAD_W + (lefts[active.col] ?? 0), width: boxWidth, height: ROW_H }}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <SheetTabs
+          tabs={sheet.tabs}
+          activeId={tab.id}
+          canEdit={canEdit}
+          onSelect={showTab}
+          onAdd={onAddTab}
+          onRename={onRenameTab}
+          onDelete={onDeleteTab}
+        />
+        <div className="flex items-center gap-3 text-[15px] text-muted">
+          <span>{sw.rowCount(tab.rows)}</span>
+          {canEdit && tab.rows < MAX_ROWS ? (
+            <button type="button" className={TOOL} onClick={() => apply(addRows(current.current, tab.id, ADD_ROWS))}>
+              {sw.addRows(Math.min(ADD_ROWS, MAX_ROWS - tab.rows))}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {menu && canEdit ? <LinesMenu area={area} at={menu} onAction={onLines} onClose={closeMenu} /> : null}
+    </div>
+  );
+}

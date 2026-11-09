@@ -33,6 +33,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClien
 import {
   commentOnWorkspaceDocument,
   createWorkspaceDocument,
+  createWorkspaceSheet,
   deleteWorkspaceDocument,
   handOverWorkspaceDocuments,
   lockWorkspaceDocument,
@@ -167,6 +168,41 @@ describe("the lock and saving", () => {
     const supabase = setup({ "workspace_documents.select": { data: null }, "rpc.create_document": { data: id(8) } });
     expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: BODY, title: " PTM letter " })).toEqual({ ok: true, value: id(8) });
     expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_title: "PTM letter (copy)", p_body: SAVED });
+  });
+});
+
+describe("a Rahat sheet", () => {
+  const SHEET = { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Marks", rows: 41, cols: 8, cells: { A1: { v: "Name" }, B2: { f: "=SUM(C2:F2)" } } }] };
+
+  it("makes a new sheet, one empty tab called Sheet 1, with its title trimmed", async () => {
+    expect(await createWorkspaceSheet("sunrise", { title: " " })).toEqual({ ok: false, error: words.title });
+    const supabase = setup({ "rpc.create_document": { data: DOC } });
+    expect(await createWorkspaceSheet("sunrise", { title: " Unit test 2 " })).toEqual({ ok: true, value: DOC });
+    const args = supabase.callsFor("rpc.create_document")[0]!.args[0] as { p_kind: string; p_title: string; p_body: { type: string; tabs: { name: string; cells: object }[] } };
+    expect([args.p_kind, args.p_title, args.p_body.type]).toEqual(["sheet", "Unit test 2", "sheet"]);
+    expect(args.p_body.tabs.map((t) => [t.name, t.cells])).toEqual([["Sheet 1", {}]]);
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ action: "document.created", payload: { sheet: true } });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]/workspace", "layout");
+  });
+
+  it("saves a sheet's cells as they are, and refuses cells that aren't in a sheet's shape before asking anyone", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 3 } });
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: SHEET })).toEqual({ ok: true, value: 3 });
+    expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toEqual({ p_document: DOC, p_seen_version: 2, p_body: SHEET });
+    vi.clearAllMocks();
+    const bad = [
+      { ...SHEET, tabs: [] },
+      { ...SHEET, tabs: [{ ...SHEET.tabs[0]!, cells: { Z99: { v: 1 } } }] },
+      { ...SHEET, tabs: [{ ...SHEET.tabs[0]!, cells: { A1: { v: 1, onclick: "x" } } }] },
+    ];
+    for (const body of bad) expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body })).toEqual({ ok: false, error: words.sheetBody });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps a sheet's cells as a copy that is a sheet", async () => {
+    const supabase = setup({ "workspace_documents.select": { data: { title: "Marks" } }, "rpc.create_document": { data: id(8) } });
+    expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: SHEET })).toEqual({ ok: true, value: id(8) });
+    expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_kind: "sheet", p_title: "Marks (copy)", p_body: SHEET });
   });
 });
 

@@ -2,7 +2,7 @@
  * The Workspace's operations (docs/documents-plan.md, section 3, step 2; the
  * documents' core brief, pull request 2): what the screens, and later the
  * Rahat bar, call to make, save, lock, share, comment on, delete and restore
- * a working document, and to record an upload.
+ * a working document or sheet, and to record an upload.
  *
  * The database holds every rule (migration 20261101200000_documents_core.sql):
  * who may open, edit or own a document, the lock, the version check, current
@@ -79,6 +79,8 @@ function refused<T>(error: DbError, where: string): DocumentsResult<T> {
 export type NewDocument = {
   schoolId: string;
   title: string;
+  /** A Rahat sheet (migration 20261110090000), which always comes with its body; a document when left out. */
+  kind?: "document" | "sheet";
   /** Rahat's own JSON; an empty document when left out. */
   body?: Json;
   /** A working template ("Save as template"). */
@@ -87,11 +89,11 @@ export type NewDocument = {
   fileId?: string;
 };
 
-/** A new Rahat document, with its first version, in the person's own Workspace. Answers its id. */
+/** A new Rahat document or sheet, with its first version, in the person's own Workspace. Answers its id. */
 export async function createDocument(db: Db, d: NewDocument): Promise<DocumentsResult<string>> {
   const { data, error } = await db.rpc("create_document", {
     p_school_id: d.schoolId,
-    p_kind: "document",
+    p_kind: d.kind ?? "document",
     p_title: d.title,
     ...(d.body !== undefined ? { p_body: d.body } : {}),
     ...(d.fileId ? { p_file_id: d.fileId } : {}),
@@ -173,12 +175,15 @@ export async function saveDocument(
 }
 
 /**
- * The person's words, kept as a new document in their own Workspace, when
- * their save was refused because someone saved first, or when they may only
- * view. Answers the copy's id.
+ * The person's words, kept as a new document (or their cells as a new
+ * sheet) in their own Workspace, when their save was refused because
+ * someone saved first, or when they may only view. Answers the copy's id.
  */
-export async function saveAsCopy(db: Db, c: { schoolId: string; title: string; body: Json }): Promise<DocumentsResult<string>> {
-  return createDocument(db, { schoolId: c.schoolId, title: copyTitle(c.title), body: c.body });
+export async function saveAsCopy(
+  db: Db,
+  c: { schoolId: string; title: string; body: Json; kind?: "document" | "sheet" },
+): Promise<DocumentsResult<string>> {
+  return createDocument(db, { schoolId: c.schoolId, kind: c.kind ?? "document", title: copyTitle(c.title), body: c.body });
 }
 
 export async function renameDocument(db: Db, documentId: string, title: string): Promise<DocumentsResult<null>> {

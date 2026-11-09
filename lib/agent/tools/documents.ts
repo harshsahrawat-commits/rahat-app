@@ -50,7 +50,7 @@ import { applyEdit, EDIT_OPERATIONS, type EditOperation, type EditRefusal } from
 import { blocksFromMarkdown, documentFromMarkdown, MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
 import { readOnServer, viewKindOf, type FilePreview } from "@/lib/documents/reading/kinds";
 import { TITLE_MAX, WORKSPACE_BUCKET } from "@/lib/documents/rules";
-import { listWorkspace, readDocument, type DocumentFile, type DocumentView, type Workspace, type WorkspaceItem } from "@/lib/documents/reads";
+import { listWorkspace, readDocument, type DocumentFile, type DocumentView, type Workspace, type WorkspaceItem, type WorkspaceKind } from "@/lib/documents/reads";
 import { savedByWords, fileKindWords } from "@/lib/documents/workspace-view";
 import { isUuid } from "@/lib/school/sessions";
 import { readData } from "@/lib/supabase/read-guard";
@@ -117,9 +117,10 @@ export function documentLink(ctx: Pick<StaffToolContext, "slug">, d: { id: strin
   return { href: `/${ctx.slug}/workspace/${d.id}`, title: `Open ${d.title}`.slice(0, 80) };
 }
 
-/** What a document is, as Rahat names it: a Rahat document, or an upload's kind ("Excel file"). */
-function kindWords(item: { kind: "document" | "upload"; fileType?: string | null }, file?: DocumentFile | null): string {
+/** What a document is, as Rahat names it: a Rahat document or sheet, or an upload's kind ("Excel file"). */
+function kindWords(item: { kind: WorkspaceKind; fileType?: string | null }, file?: DocumentFile | null): string {
   if (item.kind === "document") return "Rahat document";
+  if (item.kind === "sheet") return "Rahat sheet";
   const type = file?.contentType ?? item.fileType ?? null;
   return type ? fileKindWords(type) : "Uploaded file";
 }
@@ -382,6 +383,15 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
         };
       }
 
+      // A Rahat sheet: its tools come with the sheet plan's pull request 6.
+      if (doc.kind === "sheet") {
+        return {
+          output: { document: about, notRead: "Rahat cannot read a sheet's cells yet. The person can open it from its page." },
+          line: "Not read: a sheet",
+          links: [link],
+        };
+      }
+
       // An uploaded file.
       const kind = doc.file ? viewKindOf(doc.file.contentType) : "old";
       if (!doc.file || !readOnServer(kind)) {
@@ -454,6 +464,7 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
       }
       const view = await reads.document(ctx, id);
       if (!view || view.deletedAt) return { output: { notProposed: "The person cannot open the document on their screen any more." }, line: "Can't open it" };
+      if (view.kind === "sheet") return { output: { notProposed: "A sheet's cells are not changed with edit_text. The person changes them on the sheet's page." }, line: "A sheet" };
       if (view.kind !== "document") return { output: { notProposed: "An uploaded file is not changed in Rahat. Offer to make a Rahat document from its words with create_file." }, line: "An uploaded file" };
       if (view.access === "view") return { output: { notProposed: "The person may only read this document, so it is not changed." }, line: "Only for reading" };
       if (!view.lock?.byMe) {
