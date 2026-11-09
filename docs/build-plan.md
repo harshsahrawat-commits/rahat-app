@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-09 at 12e2726
+verified: 2026-11-09 at 4873328
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -26,16 +26,16 @@ what they share, what the everyday school work under them is, what changed on
 a capability's decision, that plan file changed in the same pull request
 (section 9).
 
-**Where the build stands on 9 November 2026** (checked against `main` at `e369486`). Step 0 is done, and so is step 1, group 1's flows, JEV deciding a notice's urgency included (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader's first half, is done, and its second half is step 6 (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)); in step 4, habits are built ([their document](habits.md)) and documents' core is built (3 November 2026, [its document](documents.md)), and what the core left moved to step 5 and after (section 4.3). In step 5, the typed Rahat bar is built (4 to 8 November 2026) and passed its gate on 7 and 8 November ([the Rahat bar](rahat-bar.md), section 9), with reminders and My calendar beside it (section 4.1). Requests have not started: their planning session waits for the owner.
+**Where the build stands on 9 November 2026** (checked against `main` at `e369486`). Step 0 is done, and so is step 1, group 1's flows, JEV deciding a notice's urgency included (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader's first half, is done, and its second half is step 6 (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)); in step 4, habits are built ([their document](habits.md)) and documents' core is built (3 November 2026, [its document](documents.md)), and what the core left moved to step 5 and after (section 4.3). In step 5, the typed Rahat bar is built (4 to 8 November 2026) and passed its gate on 7 and 8 November ([the Rahat bar](rahat-bar.md), section 9), with reminders and My calendar beside it (section 4.1). Requests were planned on 9 November 2026, the owner taking every recommendation (the [communication plan](communication-plan.md), decisions 17 to 23), and are built in the order of section 4.3, R0 to R16.
 
-Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 43 pull requests and about 4 database changes are left for the five and the work under them, counted from each plan and estimated where marked "about":
+Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 42 pull requests and about 4 database changes are left for the five and the work under them, counted from each plan and estimated where marked "about":
 
 | Part | Merged since 26 October | Left | What is left |
 | --- | --- | --- | --- |
 | The work under the five: steps 0 to 2, My calendar, and changes to the rules and documents | 56 | None | Nothing: JEV deciding a notice's urgency (decision 6a), the last of it, merged after this count |
 | 1. Memory | 16 | About 4 | Rahat deciding who should know about a note, and telling the parent, with requests |
 | 2. The Rahat bar | 76 | About 6 | Voice, about 6, its own step. Its wording fixes (#664, #616) merged after this count, in #668 and #673, and passed their paid check on 9 November 2026 |
-| 3. Requests | 0 | About 19 | All of it, with leavers' assignments (#323) first, after its planning session |
+| 3. Requests | 0 | About 18 | All of it, R0 to R16 (section 4.3, planned on 9 November 2026): leavers' assignments (#323) and requests' records, the two database changes, first |
 | 4. Habits | 11 | None | Nothing: its document as built, [habits.md](habits.md), replaced its plan after this count (9 November 2026) |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
 
@@ -283,7 +283,7 @@ builds, with what changed on 25 October.
   memory, and the helper adds away mode to it; the card and the waiting list
   come from group 1; the leaver additions of decision 8.
 
-**3. Requests** ([plan](communication-plan.md); about seventeen pull requests, one migration)
+**3. Requests** ([plan](communication-plan.md); planned again on 9 November 2026 as about eighteen pull requests and two database changes)
 
 - Back end: the request, its recipients (one row each), its messages and
   standing answers; the person's space; delivery, expiry and re-routing on the
@@ -295,6 +295,48 @@ builds, with what changed on 25 October.
   back once and show Overdue); the "who is responsible" lookup and the JEV
   connection arrive from group 1's notices; the thread shows in the Rahat bar,
   not a bubble's chat.
+- Changed on 9 November 2026 (the communication plan, decisions 17 to 23,
+  every one the recommendation): a parent gives an absence reason on the
+  absence item they already get; Rahat prepares a reply draft for every
+  request, the office's admissions answers two school days before a question
+  window closes, and a note for the Class teacher the day before a new child
+  joins, never sent without a tap; instructions to staff stay notices, with a
+  private reply and counts, never names; a Messages row in the side menu for
+  staff and parents; back and forth on one request, closed when either side
+  marks it done or seven days after the last message; telling the parent by
+  written criteria tested on about 60 notes; Sonnet 5.5 for words, JEV against
+  Sonnet 5.5 at low for the yes-or-no checks, the paid bank run on its own
+  budget line.
+
+The build order (one database change in flight at a time; each pull request on
+a fresh branch, Codex's review, both checks green, merged by its thread):
+
+| # | Pull request | Database |
+| --- | --- | --- |
+| R0 | The owner's answers in the communication plan and this plan | No |
+| R1 | Leavers' Class-teacher and teaching assignments end on their last day, so "the Class teacher of 3-A" never finds a leaver (#323) | Change 1 |
+| R2 | Requests' records: the request, one row per person reached, the messages, standing answers, their states; read by the two sides only, the office's shared; the address book (a child's Class teacher and subject teachers, the office, the principal, the admin, one named colleague, a child's confirmed parents, dated, skipping leavers); who may write to whom; send, reply, done, decline, withdraw, claim; the clock's upkeep; the two settings; tenant-isolation tests and the reverse | Change 2 |
+| R3 | Operations with no screen: server actions and parent routes, quiet-hours arithmetic and the sender's warning, both sides' items in "Waiting for you" and the bell, the clock calling the upkeep, closing by the record, the ledger lines and the counters | No |
+| R4 | Messages for staff: the list, a conversation, New message with the picker, the buttons, the office's shared list with claim and warn | No |
+| R5 | Messages for parents, with "Ask Mrs Sharma" and "Ask the office" on each child's page, button replies first | No |
+| R6 | Conversations on the record's page: the child's page for staff, the register day, an application | No |
+| R7 | Absence reasons (decision 17) and the "he was present on the 3rd" correction | No |
+| R8 | Cover: "Ask a colleague to take 3-A's attendance", closed by the register | No |
+| R9 | The office and the admin: "This isn't my child" reaches the office (#3), the sign-in fix, "Ask the admin" ending in the set-up card | No |
+| R10 | Instructions through notices (decision 19): the private reply, the done report, the one nudge; "Ask for a reply" becomes a request conversation | No |
+| R11 | The Rahat bar: look first, a "Send this?" card, the parent's send card, reading one's messages, the recipient's "Reply" card, the audience suggested from the words | No |
+| R12 | Acting ahead of time (decision 18) | No |
+| R13 | Standing answers, with JEV and the baseline (decision 23) | No |
+| R14 | The admin's two settings in School set-up › Settings | No |
+| R15 | The gate on the seeded school, with the standing-answers bank run on the owner's budget line | No |
+| R16 | The finish: `docs/communication.md` as built, this plan's requests lines and the product map updated, the walkthrough as a teacher, a colleague, the office, the principal, a parent and the admin | No |
+
+R0 to R3 run in one lane, in order. Once R3 merges, R4 to R14 split across two
+lanes: one keeps R4, R6, R8, R9 and R10, the other takes R5, R7, R11, R12 and
+R13, agreeing merges on the files both touch (the bar's tool and change lists,
+`lib/agent/task-bank.ts`, `app/[school]/waiting.ts`, the two side menus). R15
+and R16 follow in order. After requests' two database changes come memory's
+and signing's.
 
 **4. Habits** ([its document](habits.md); built 1 November 2026, seven pull requests and two migrations)
 
