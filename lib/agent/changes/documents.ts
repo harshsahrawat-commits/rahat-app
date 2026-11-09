@@ -11,16 +11,25 @@
  * a run Rahat's clock started while the person was away it waits for
  * Approve, like any card.
  *
+ * A change to the document the person is editing on screen (edit_text):
+ * "Change the meeting time to 11 am" replaces the block that says it, puts
+ * new blocks after one, or adds them at the end (lib/documents/editor/
+ * edits.ts), saved at once as a new version under the person's own lock, so
+ * it shows on their page at once and Ctrl+Z there takes it back, with Undo
+ * on the card for 30 minutes too.
+ *
  * Pure: the card in the browser draws from this, and ./documents-run.ts
  * carries it out.
  */
 
 import { z } from "zod";
+import { EDIT_OPERATIONS } from "@/lib/documents/editor/edits";
 import { MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
 import { TITLE_MAX } from "@/lib/documents/rules";
 import type { ChangeSpec } from "./spec";
 
 export const CREATE_FILE_TOOL = "create_file";
+export const EDIT_TEXT_TOOL = "edit_text";
 
 export const CreateFile = z.object({
   title: z.string().trim().min(1).max(TITLE_MAX),
@@ -69,4 +78,50 @@ export const createFileChange: ChangeSpec<CreateFile> = {
       "In My documents, where only you can open it until you share it",
     ].filter((l): l is string => l !== null),
   fields: [{ key: "title", label: "Name", kind: "text" }],
+};
+
+export const EditText = z.object({
+  /** The document open on the person's screen. */
+  documentId: z.uuid(),
+  /** Its name, for the card. */
+  title: z.string().trim().min(1).max(TITLE_MAX),
+  operation: z.enum(EDIT_OPERATIONS),
+  /** The block's reference as the tool found it; null to add at the end. */
+  target: z.string().trim().min(1).max(200).nullable(),
+  /** The block's first words, for the card. */
+  targetWords: z.string().max(200).nullable(),
+  /** Rahat's new words, as Markdown; empty to take the block out. */
+  words: z.string().max(MARKDOWN_MAX),
+  /** The block's fingerprint as Rahat read it, checked again when it is carried out. */
+  fingerprint: z.string().trim().min(1).max(40).nullable(),
+});
+export type EditText = z.infer<typeof EditText>;
+
+/** What "What Rahat did for you" and the card say once it is changed. */
+export function editSummary(p: Pick<EditText, "title">): string {
+  const title = p.title.replace(/\s+/g, " ").trim();
+  const room = 300 - "Changed the words of ".length;
+  return `Changed the words of ${title.length <= room ? title : `${title.slice(0, room - 1).trimEnd()}…`}`;
+}
+
+/** What the card says is done where: "Replaces: …", "After: …", "At the end". */
+function whereLine(p: EditText): string {
+  const at = p.targetWords ? `"${p.targetWords}"` : "a block";
+  if (p.operation === "append") return "At the end of the document";
+  if (p.operation === "insert_after") return `After ${at}`;
+  return p.words.trim() ? `In place of ${at}` : `Takes out ${at}`;
+}
+
+export const editTextChange: ChangeSpec<EditText> = {
+  tool: EDIT_TEXT_TOOL,
+  title: "Change the document",
+  schema: EditText,
+  lines: (p) =>
+    [
+      p.title,
+      whereLine(p),
+      p.words.trim() && firstWords(p.words) ? `New words: ${firstWords(p.words)}` : null,
+      "Saved as a new version, on your page at once; Ctrl+Z there takes it back too",
+    ].filter((l): l is string => l !== null),
+  fields: [],
 };

@@ -124,6 +124,8 @@ export const WORKSPACE_WORDS = {
   doneEditing: "Done editing",
   edit: "Edit",
   youEdit: "You are editing. Colleagues can read and comment.",
+  /** While Rahat answers a question asked on this page, the words are held still (lib/documents/rahat-writes.ts). */
+  rahatAnswering: "Rahat is answering. You can type again as soon as it finishes.",
   viewOnly: "You can read and comment. Ask the owner if you need to edit.",
   saveAsCopy: "Save as a copy",
   copySaved: "Saved as a copy in your Workspace.",

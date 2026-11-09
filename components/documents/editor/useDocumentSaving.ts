@@ -88,6 +88,9 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
     changed: () => saver.current?.changed(),
     /** "Save now", or a named version. Answers whether it is saved. */
     saveNow: (name: string | null = null) => saver.current?.saveNow(name) ?? Promise.resolve(false),
+    /** Rahat saved the next version (lib/documents/rahat-writes.ts): the next save builds on it. False when this turn moved on. */
+    // Its "saved" state tells onSaved the new version, as a save of the person's does.
+    adopt: (from: number, to: number, at: Date) => saver.current?.adopt(from, to, at) ?? false,
     /** The version the next save builds on, for "Save as a copy" and the versions list. */
     seenVersion: () => saver.current?.seenVersion ?? versionNo,
     /** Settles once the last turn of editing has saved what was left and let go of the lock. */

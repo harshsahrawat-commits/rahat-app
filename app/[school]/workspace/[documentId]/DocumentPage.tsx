@@ -24,6 +24,12 @@
  * version as a PDF, a Word file or plain text, saving the editor's last
  * words first.
  *
+ * When the person asks the Rahat bar on this page while editing, the page
+ * saves first and holds its words still until the answer ends; a change
+ * Rahat made (edit_text, saved as the next version under the person's lock)
+ * then comes in as one step Ctrl+Z takes back, and saving carries on from
+ * Rahat's version (lib/documents/rahat-writes.ts).
+ *
  * Every rule (who may edit, the lock, the version check) is the database's;
  * the page only asks and says what came back, through
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
@@ -67,6 +73,7 @@ import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
+import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from "@/lib/documents/rahat-writes";
 import { replaceableOf, type Replaceable } from "@/lib/documents/corrections";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
@@ -215,6 +222,55 @@ export default function DocumentPage({
     },
   });
   const stopReason = saving.state.kind === "stopped" ? saving.state.reason : null;
+  // The newest saving line, for the bar's events, which outlive a render.
+  const savingNow = useRef(saving);
+  savingNow.current = saving;
+  // While Rahat answers a question asked on this page, the words are held still.
+  const [rahatAnswering, setRahatAnswering] = useState(false);
+
+  // The Rahat bar on this page (rahat-writes.ts): before it asks, save and
+  // hold the words still; once it answered, take in Rahat's version if it
+  // changed the document, then let go.
+  useEffect(() => {
+    if (mode !== "editing") return;
+    let holding = false;
+    let alive = true;
+    const takeRahatsVersion = async () => {
+      const from = savingNow.current.seenVersion();
+      const newest = await workspaceNewest(school, { documentId });
+      if (!alive || !newest.ok || newest.value.versionNo <= from || !newest.value.body) return;
+      const body = newest.value.body as Body;
+      if (!handle.current?.takeBody(body)) handle.current?.setBody(body);
+      savingNow.current.adopt(from, newest.value.versionNo, newest.value.savedAt ? new Date(newest.value.savedAt) : new Date());
+    };
+    const onWriting = (event: Event) => {
+      holding = true;
+      handle.current?.hold(true);
+      setRahatAnswering(true);
+      (event as CustomEvent<WritingDetail>).detail?.waits.push(savingNow.current.saveNow());
+    };
+    const onWrote = (event: Event) => {
+      if (!holding) return;
+      holding = false;
+      const changed = (event as CustomEvent<WroteDetail>).detail?.changed === true;
+      void (changed ? takeRahatsVersion() : Promise.resolve())
+        .catch(() => undefined)
+        .finally(() => {
+          if (holding || !alive) return;
+          handle.current?.hold(false);
+          setRahatAnswering(false);
+        });
+    };
+    window.addEventListener(RAHAT_WRITING, onWriting);
+    window.addEventListener(RAHAT_WROTE, onWrote);
+    return () => {
+      alive = false;
+      window.removeEventListener(RAHAT_WRITING, onWriting);
+      window.removeEventListener(RAHAT_WROTE, onWrote);
+      handle.current?.hold(false);
+      setRahatAnswering(false);
+    };
+  }, [mode, school, documentId]);
 
   /** Takes the lock (taking over after the question), shows the newest version, and starts saving as they type. */
   async function startEditing(takeOver: boolean) {
@@ -512,7 +568,7 @@ export default function DocumentPage({
             {mode === "editing" ? (
               <>
                 {savingNeedsYou(saving.state) ? null : <SavingStatus state={saving.state} />}
-                <p>{w.youEdit}</p>
+                <p>{rahatAnswering ? w.rahatAnswering : w.youEdit}</p>
               </>
             ) : null}
             {mode === "reading" && edited && !savingNeedsYou(saving.state) ? <SavingStatus state={saving.state} /> : null}

@@ -21,7 +21,10 @@
  * While Rahat reads, the line under its words says what it is doing
  * ("Reading 4-A's register for today…"), until its next words come: Rahat's
  * own line for each lookup (lib/agent/doing.ts), the owner's pick of 7
- * November 2026, in English whatever the question's language.
+ * November 2026, in English whatever the question's language. On a
+ * document's page while the person edits it, the page saves first and holds
+ * its words still until the answer ends, and shows Rahat's change when it
+ * made one (lib/documents/rahat-writes.ts).
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -31,6 +34,7 @@ import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS, ROADBLOCK } from "@/lib/agent/bar-words";
 import { newTurn, staysOnPage, type Turn } from "@/lib/agent/chat-turns";
 import { readEvents } from "@/lib/agent/wire";
+import { holdPageForRahat, PAGE_CHANGING_TOOLS, releasePageAfterRahat } from "@/lib/documents/rahat-writes";
 import { CardView } from "./rahat-card";
 import { useRefreshPage } from "./use-refresh-page";
 
@@ -94,7 +98,10 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
     setSlow(false);
     const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
     let proposed = false;
+    // A document being edited on this page saves first and holds still while Rahat answers (rahat-writes.ts).
+    let changedPage = false;
     try {
+      await holdPageForRahat();
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -120,6 +127,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         else if (event.type === "doing") update({ doing: event.line });
         else if (event.type === "card") {
           proposed = true;
+          if (event.card.state === "done" && PAGE_CHANGING_TOOLS.has(event.card.tool)) changedPage = true;
           update((t) => ({ cards: [...t.cards, event.card], doing: null }));
         } else if (event.type === "link") update((t) => ({ links: [...t.links, event.link] }));
         else if (event.type === "end") update({ notice: event.notice, doing: null });
@@ -134,6 +142,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
       return !controller.signal.aborted;
     } finally {
       window.clearTimeout(timer);
+      releasePageAfterRahat(changedPage);
       if (running.current === controller) {
         // An answer that broke off leaves no line saying Rahat is still reading.
         update({ doing: null });
