@@ -869,9 +869,13 @@ begin
   end if;
 
   -- A second press of the same Send finds the request the first one made.
+  -- Two presses at once wait their turn on the key, so the second looks only
+  -- once the first has finished, and finds its request rather than failing
+  -- on the unique key.
   if p_request_key is null then
     raise exception 'a request needs the form''s key' using errcode = 'check_violation', hint = 'request_key_taken';
   end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('request:' || p_school_id::text || ':' || p_request_key::text, 0));
   select r.* into v_existing from public.requests r
    where r.school_id = p_school_id and r.request_key = p_request_key;
   if found then
@@ -1012,6 +1016,8 @@ begin
   if p_message_key is null then
     raise exception 'a message needs the screen''s key' using errcode = 'check_violation', hint = 'request_key_taken';
   end if;
+  -- Two presses at once wait their turn on the key, as send_request()'s do.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('request_message:' || p_request_id::text || ':' || p_message_key::text, 0));
   select m.id, m.author_user_id into v_id, v_author from public.request_messages m
    where m.request_id = p_request_id and m.message_key = p_message_key;
   if found then

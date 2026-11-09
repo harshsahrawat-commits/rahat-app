@@ -19990,6 +19990,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("two presses at once: a second Send or message with the same key waits for the first and answers what it wrote", async () => {
+      // Committed for real, on two connections, then removed: the owner
+      // connection's transaction (inTx) cannot show one call waiting for another.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const signIn = async (c: Client, uid: string) => {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+      };
+      const p1 = await staffOf(P1);
+      const key = randomUUID();
+      const params = sendParams("staff", "staff", p1, { key });
+      let requestId = "";
+      try {
+        await signIn(client, TPRI);
+        const first = one(await client.query<Sent>(SEND, params)).request_id;
+        await signIn(other, TPRI);
+        let settled = false;
+        const second = other.query<Sent>(SEND, params).then((r) => {
+          settled = true;
+          return r;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(settled).toBe(false);
+        await client.query("commit");
+        expect(one(await second).request_id).toBe(first);
+        await other.query("commit");
+        requestId = first;
+
+        // The same for a message on it.
+        const messageKey = randomUUID();
+        const REPLY = "select reply_to_request($1, $2, 'Chapters 3 to 5', null, false) as id";
+        await signIn(client, P1);
+        const written = one(await client.query<{ id: string }>(REPLY, [requestId, messageKey])).id;
+        await signIn(other, P1);
+        settled = false;
+        const again = other.query<{ id: string }>(REPLY, [requestId, messageKey]).then((r) => {
+          settled = true;
+          return r;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(settled).toBe(false);
+        await client.query("commit");
+        expect(one(await again).id).toBe(written);
+        await other.query("commit");
+        const kept = await client.query("select count(*)::int as n from request_messages where request_id = $1", [requestId]);
+        expect(kept.rows[0]?.n).toBe(2);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        await client.query("reset role");
+        if (requestId) {
+          // Past the ledger's guard, as the Rahat team would, so the next test starts clean.
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("delete from request_messages where request_id = $1", [requestId]);
+          await client.query("delete from request_recipients where request_id = $1", [requestId]);
+          await client.query("delete from requests where id = $1", [requestId]);
+          await client.query("delete from events where entity_type = 'request' and entity_id = $1", [requestId]);
+          await client.query("commit");
+        }
+      }
+    });
+
     it("the functions: the taps for signed-in people, the upkeep for Rahat's server, the helpers and guards for nobody", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
