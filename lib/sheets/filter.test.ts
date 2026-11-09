@@ -3,6 +3,7 @@ import { calculate } from "./calc";
 import { areaText } from "./clipboard";
 import { blockOf, pasteBlock } from "./edit";
 import {
+  conditionsOn,
   filterChoices,
   hiddenRows,
   hidesPartOf,
@@ -14,6 +15,7 @@ import {
   shiftHidden,
   shownRuns,
   shownText,
+  unshiftFilter,
 } from "./filter";
 import type { Sheet } from "./model";
 import { filledPlaces } from "./navigate";
@@ -109,12 +111,26 @@ describe("the filter as rows and columns are added and deleted", () => {
     expect(shiftFilter(f, 1, -2)).toEqual({ 0: ["a"], 2: ["c"] });
   });
 
+  it("puts each condition back on its column when the columns added or deleted are undone", () => {
+    const f = { 0: ["a"], 2: ["b"], 4: ["c"] };
+    // Undo of two columns added before B: the conditions go back where they were.
+    expect(unshiftFilter(shiftFilter(f, 1, 2), 1, 2, {})).toEqual(f);
+    // Undo of columns B and C deleted brings back the condition C had.
+    const taken = conditionsOn(f, 1, 2);
+    expect(taken).toEqual({ 2: ["b"] });
+    expect(unshiftFilter(shiftFilter(f, 1, -2), 1, -2, taken)).toEqual(f);
+    // A condition set after the step moves back with its column too.
+    expect(unshiftFilter({ ...shiftFilter(f, 1, 2), 7: ["d"] }, 1, 2, {})).toEqual({ ...f, 5: ["d"] });
+  });
+
   it("moves the hidden rows with rows added, which show, and with rows deleted", () => {
     const hidden = new Set([2, 5, 7]);
     expect([...shiftHidden(hidden, 5, 2)].sort((a, b) => a - b)).toEqual([2, 7, 9]);
     expect([...shiftHidden(hidden, 3, -2)].sort((a, b) => a - b)).toEqual([2, 3, 5]);
     // A hidden row inside the rows deleted goes with them.
     expect([...shiftHidden(hidden, 5, -1)].sort((a, b) => a - b)).toEqual([2, 6]);
+    // Row 1 deleted: the hidden row that becomes row 1 shows, as row 1 always does.
+    expect([...shiftHidden(new Set([1, 4]), 0, -1)].sort((a, b) => a - b)).toEqual([3]);
   });
 });
 

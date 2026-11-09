@@ -102,13 +102,37 @@ export function shiftFilter(filter: Filter, at: number, count: number): Filter {
   return next;
 }
 
-/** The hidden rows after rows are added at `at` (count above 0) or deleted from `at` (count below 0): the rows added show, the rows deleted go. */
+/** The conditions on `count` columns from `at`, which deleting those columns takes away: kept so Undo can put them back. */
+export function conditionsOn(filter: Filter, at: number, count: number): Filter {
+  const taken: Filter = {};
+  for (const [key, allowed] of Object.entries(filter)) {
+    const col = Number(key);
+    if (col >= at && col < at + count) taken[col] = allowed;
+  }
+  return taken;
+}
+
+/**
+ * The filter after Undo of a step that added columns at `at` (count above 0) or
+ * deleted them from `at` (count below 0, `taken` holding the conditions those
+ * columns had), so it is back on the same columns as before the step.
+ */
+export function unshiftFilter(filter: Filter, at: number, count: number, taken: Filter): Filter {
+  const back = shiftFilter(filter, at, -count);
+  return count < 0 ? { ...back, ...taken } : back;
+}
+
+/**
+ * The hidden rows after rows are added at `at` (count above 0) or deleted from
+ * `at` (count below 0): the rows added show, the rows deleted go. Row 1 always
+ * shows, so a hidden row that becomes row 1, when row 1 is deleted, shows too.
+ */
 export function shiftHidden(hidden: ReadonlySet<number>, at: number, count: number): Set<number> {
   const next = new Set<number>();
   for (const r of hidden) {
     if (r < at) next.add(r);
     else if (count > 0) next.add(r + count);
-    else if (r >= at - count) next.add(r + count);
+    else if (r >= at - count && r + count > 0) next.add(r + count);
   }
   return next;
 }

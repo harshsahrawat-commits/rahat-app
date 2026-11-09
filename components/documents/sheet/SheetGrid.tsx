@@ -50,7 +50,7 @@ import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellArea,
 import { calculate } from "@/lib/sheets/calc";
 import { areaText, blockFromText } from "@/lib/sheets/clipboard";
 import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setFreeze, setWidth, styleArea, typedCell, widthOf, type Block, type StyleChange } from "@/lib/sheets/edit";
-import { filterChoices, hiddenRows, hidesPartOf, layoutRows, moveInView, nextShown, setColumnFilter, shiftFilter, shiftHidden, shownRuns, type Filter } from "@/lib/sheets/filter";
+import { conditionsOn, filterChoices, hiddenRows, hidesPartOf, layoutRows, moveInView, nextShown, setColumnFilter, shiftFilter, shiftHidden, shownRuns, unshiftFilter, type Filter } from "@/lib/sheets/filter";
 import { formatValue, NUMBER_FORMATS, type Alignment, type NumberFormat } from "@/lib/sheets/format";
 import { MAX_FORMULA_CHARS } from "@/lib/sheets/formula";
 import { entryFromInput, inputFromCell } from "@/lib/sheets/input";
@@ -154,6 +154,9 @@ export default function SheetGrid({
   const current = useRef(sheet);
   const past = useRef<Sheet[]>([]);
   const future = useRef<Sheet[]>([]);
+  // The steps that added or deleted columns, by the sheet each made, so Undo and Redo move the
+  // filter's conditions with the columns ("taken" holds the conditions a deletion took).
+  const colSteps = useRef(new WeakMap<Sheet, { tabId: string; at: number; count: number; taken: Filter }>());
   const [, setSteps] = useState(0);
   const [tabId, setTabId] = useState(first.tabs[0]!.id);
   const tab: Tab = sheet.tabs.find((t) => t.id === tabId) ?? sheet.tabs[0]!;
@@ -226,6 +229,30 @@ export default function SheetGrid({
     setHidden({ tabId: id, rows: t && f && Object.keys(f).length > 0 ? hiddenRows(t, calculate(next), f) : NONE });
   }, []);
 
+  /** Sets a tab's filter, or turns it off (undefined), at once, so an Undo before the screen redraws reads it. */
+  const putFilter = useCallback((id: string, f: Filter | undefined) => {
+    const next = { ...filtersNow.current };
+    if (f) next[id] = f;
+    else delete next[id];
+    filtersNow.current = next;
+    setFilters(next);
+  }, []);
+
+  /** Moves the filter's conditions back (Undo) or forward again (Redo) with a step that added or deleted columns. */
+  const filterThrough = useCallback(
+    (made: Sheet, back: boolean) => {
+      const step = colSteps.current.get(made);
+      const f = step && filtersNow.current[step.tabId];
+      if (!step || !f) return;
+      if (back) putFilter(step.tabId, unshiftFilter(f, step.at, step.count, step.taken));
+      else {
+        if (step.count < 0) step.taken = conditionsOn(f, step.at, -step.count);
+        putFilter(step.tabId, shiftFilter(f, step.at, step.count));
+      }
+    },
+    [putFilter],
+  );
+
   /** A change of the person's: one step of Undo, and counted as typing. */
   const apply = useCallback((next: Sheet, typing = true) => {
     past.current.push(current.current);
@@ -240,24 +267,26 @@ export default function SheetGrid({
   const undo = useCallback(() => {
     const before = past.current.pop();
     if (!before) return;
+    filterThrough(current.current, true);
     future.current.push(current.current);
     current.current = before;
     setSheet(before);
     setSteps((n) => n + 1);
     refilter(before, latest.current.tab.id);
     changed.current?.();
-  }, [refilter]);
+  }, [refilter, filterThrough]);
 
   const redo = useCallback(() => {
     const after = future.current.pop();
     if (!after) return;
+    filterThrough(after, false);
     past.current.push(current.current);
     current.current = after;
     setSheet(after);
     setSteps((n) => n + 1);
     refilter(after, latest.current.tab.id);
     changed.current?.();
-  }, [refilter]);
+  }, [refilter, filterThrough]);
 
   /**
    * Ends editing the cell: keeps what was typed (unless `keep` is false),
@@ -563,11 +592,13 @@ export default function SheetGrid({
     const now = current.current;
     const id = tab.id;
     const rowsAdded = (at: number) => () => setHidden({ tabId: id, rows: shiftHidden(rowsHidden, at, rows) });
-    // The filter's conditions move with their columns; a filtered column deleted takes its condition with it.
+    // The filter's conditions move with their columns; a filtered column deleted takes its condition
+    // with it, kept with the step so Undo puts it back.
     const colsMoved = (at: number, count: number) => (next: Sheet) => {
+      colSteps.current.set(next, { tabId: id, at, count, taken: filter && count < 0 ? conditionsOn(filter, at, -count) : {} });
       if (!filter) return;
       const moved = shiftFilter(filter, at, count);
-      setFilters((all) => ({ ...all, [id]: moved }));
+      putFilter(id, moved);
       if (Object.keys(moved).length !== Object.keys(filter).length) refilter(next, id, moved);
     };
     switch (action) {
@@ -807,14 +838,10 @@ export default function SheetGrid({
     if (editing && !finish(true, undefined, false)) return;
     const id = tab.id;
     if (filtering) {
-      setFilters((all) => {
-        const next = { ...all };
-        delete next[id];
-        return next;
-      });
+      putFilter(id, undefined);
       setHidden({ tabId: id, rows: NONE });
       setFilterMenu(null);
-    } else setFilters((all) => ({ ...all, [id]: {} }));
+    } else putFilter(id, {});
     cellBox.current?.focus({ preventScroll: true });
   }
 
@@ -832,7 +859,7 @@ export default function SheetGrid({
   /** What a column's menu set: the values to show, or null for every value. */
   function applyFilter(col: number, allowed: string[] | null) {
     const next = setColumnFilter(filter ?? {}, col, allowed);
-    setFilters((all) => ({ ...all, [tab.id]: next }));
+    putFilter(tab.id, next);
     refilter(current.current, tab.id, next);
     setFilterMenu(null);
     cellBox.current?.focus({ preventScroll: true });
