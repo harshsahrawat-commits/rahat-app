@@ -3,18 +3,19 @@
  * (the sheet plan, /mnt/project-files/step-4/sheet-plan.md): what crosses is
  * tab-separated text, rows on lines, as Excel and Google Sheets put it on the
  * clipboard, with a value that holds a tab, a line break or a quote marked
- * off in double quotes. Copying gives each cell as it shows; pasting reads
- * each piece as if typed (./input.ts), so "82" lands as a number. Within
+ * off in double quotes. Copying gives each cell as it shows (a date as
+ * 15/11/2026, a per cent as 85%); pasting reads each piece as if typed
+ * (./input.ts), so "82" lands as a number and 15/11/2026 as a date. Within
  * Rahat, the page keeps the copied cells too, so formulas paste as formulas
  * (./edit.ts). Pure.
  */
 
 import { cellName, type CellArea } from "./address";
 import type { SheetValues } from "./calc";
-import { cellFromInput } from "./input";
 import type { Block } from "./edit";
-import type { Tab } from "./model";
-import { displayText } from "./values";
+import { formatValue } from "./format";
+import { entryFromInput } from "./input";
+import type { Cell, Tab } from "./model";
 
 /** Rows of values as tab-separated text, quoted where a value needs it. */
 export function writeTsv(rows: string[][]): string {
@@ -101,7 +102,8 @@ export function areaText(tab: Tab, values: SheetValues, area: CellArea): string 
     const row: string[] = [];
     for (let c = area.left; c <= area.right; c += 1) {
       const address = cellName({ row: r, col: c });
-      row.push(tab.cells[address] ? displayText(shown?.get(address) ?? null) : "");
+      const cell = tab.cells[address];
+      row.push(cell ? formatValue(shown?.get(address) ?? null, cell.s?.nf) : "");
     }
     rows.push(row);
   }
@@ -110,5 +112,9 @@ export function areaText(tab: Tab, values: SheetValues, area: CellArea): string 
 
 /** Pasted text as a block of cells, each piece read as if typed. */
 export function blockFromText(text: string): Block {
-  return { cells: readTsv(text).map((row) => row.map((piece) => cellFromInput(piece))) };
+  const cellOf = (piece: string): Cell | null => {
+    const entry = entryFromInput(piece);
+    return entry.cell && entry.nf ? { ...entry.cell, s: { nf: entry.nf } } : entry.cell;
+  };
+  return { cells: readTsv(text).map((row) => row.map(cellOf)) };
 }

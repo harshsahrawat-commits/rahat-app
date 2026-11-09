@@ -16,7 +16,10 @@
  * as formulas within Rahat. Right-clicking the grid or its headings, or the
  * toolbar's Rows and columns, adds and deletes rows and columns with every
  * formula following (lib/sheets/shift.ts); a heading's edge is dragged to
- * set a column's width.
+ * set a column's width. The toolbar sets the cells' look (bold, alignment,
+ * a number format: per cent, decimals, dates written day first), keeps row
+ * 1 in view while the rest scroll, and sorts the rows by a column, as
+ * Google Sheets does: the rows selected, or every row below a kept row 1.
  *
  * Formulas are worked out in the browser after every change
  * (lib/sheets/calc.ts) and never saved. Only the rows in view are drawn, so
@@ -34,17 +37,18 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
-import { Redo2, Rows3, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowDownZA, Bold, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
 import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellPlace } from "@/lib/sheets/address";
 import { calculate } from "@/lib/sheets/calc";
 import { areaText, blockFromText } from "@/lib/sheets/clipboard";
-import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setWidth, widthOf, type Block } from "@/lib/sheets/edit";
+import { addRows, addTab, areaBetween, blockOf, clearArea, inArea, pasteBlock, setCells, setFreeze, setWidth, styleArea, typedCell, widthOf, type Block, type StyleChange } from "@/lib/sheets/edit";
+import { formatValue, NUMBER_FORMATS, type Alignment, type NumberFormat } from "@/lib/sheets/format";
 import { MAX_FORMULA_CHARS } from "@/lib/sheets/formula";
-import { cellFromInput, inputFromCell } from "@/lib/sheets/input";
+import { entryFromInput, inputFromCell } from "@/lib/sheets/input";
 import { checkSheet, emptySheet, MAX_CELL_CHARS, MAX_WIDTH, MIN_WIDTH, tabNameProblem, type Sheet, type Tab } from "@/lib/sheets/model";
 import { clampPlace, filledPlaces, lastUsed, moveFrom, type Direction } from "@/lib/sheets/navigate";
-import { insertLines, removeLines, removeTab, renameTab, type ShiftResult } from "@/lib/sheets/shift";
-import { displayText, isError, type Value } from "@/lib/sheets/values";
+import { insertLines, removeLines, removeTab, renameTab, sortRows, type ShiftResult } from "@/lib/sheets/shift";
+import { isError, type Value } from "@/lib/sheets/values";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 import LinesMenu, { type LinesAction } from "./LinesMenu";
 import SheetTabs from "./SheetTabs";
@@ -85,12 +89,19 @@ type Drag = { kind: "cells" | "cols" | "rows" } | { kind: "width"; col: number; 
 const TOOL =
   "inline-flex min-h-[40px] items-center gap-2 rounded-md px-3 text-[15px] font-medium text-text hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
 
-/** How a value sits in its cell, as in Excel: numbers right, TRUE, FALSE and errors centred, words left. */
-function alignOf(v: Value): string {
+/** How a value sits in its cell, as in Excel: numbers right, TRUE, FALSE and errors centred, words left; or as the person set it. */
+function alignOf(v: Value, set?: Alignment): string {
+  if (set) return set === "left" ? "text-left" : set === "center" ? "text-center" : "text-right";
   if (typeof v === "number") return "text-right";
   if (typeof v === "boolean" || isError(v)) return "text-center";
   return "text-left";
 }
+
+const ALIGN_TOOLS: { al: Alignment; Icon: typeof TextAlignStart; label: string }[] = [
+  { al: "left", Icon: TextAlignStart, label: sw.alignLeft },
+  { al: "center", Icon: TextAlignCenter, label: sw.alignCenter },
+  { al: "right", Icon: TextAlignEnd, label: sw.alignRight },
+];
 
 /** The top-left cells of the open comments on one tab, by address ("tabId!B2:C4" anchors). */
 function commentedOn(anchors: string[], tabId: string): Set<string> {
@@ -133,6 +144,9 @@ export default function SheetGrid({
   const [, setSteps] = useState(0);
   const [tabId, setTabId] = useState(first.tabs[0]!.id);
   const tab: Tab = sheet.tabs.find((t) => t.id === tabId) ?? sheet.tabs[0]!;
+  // Row 1 kept in view: drawn with the column headings, which stay at the top.
+  const frozen = tab.freeze === 1;
+  const frozenH = frozen ? ROW_H : 0;
   const [sel, setSel] = useState<Selection>({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [held, setHeld] = useState(false);
@@ -220,14 +234,16 @@ export default function SheetGrid({
       const { editing: e, tab: t, sel: s } = latest.current;
       if (!e) return true;
       if (keep) {
-        const cell = cellFromInput(e.text);
-        if (cell?.f !== undefined && cell.f.length > MAX_FORMULA_CHARS) {
+        const entry = entryFromInput(e.text);
+        if (entry.cell?.f !== undefined && entry.cell.f.length > MAX_FORMULA_CHARS) {
           setNotice(sw.problems.formulaLong);
           return false;
         }
         const address = cellName(clampPlace(t, s.anchor));
-        const before = current.current.tabs.find((x) => x.id === t.id)?.cells[address] ?? null;
-        if (JSON.stringify(before) !== JSON.stringify(cell)) apply(setCells(current.current, t.id, { [address]: cell }));
+        const before = current.current.tabs.find((x) => x.id === t.id)?.cells[address];
+        // What is typed replaces what the cell held; its look stays, as in Excel.
+        const cell = typedCell(before, entry.cell, entry.nf);
+        if (JSON.stringify(before ?? null) !== JSON.stringify(cell)) apply(setCells(current.current, t.id, { [address]: cell }));
       }
       setEditing(null);
       setNotice(null);
@@ -312,7 +328,10 @@ export default function SheetGrid({
     const top = HEAD_H + place.row * ROW_H;
     const left = ROW_HEAD_W + (lefts[place.col] ?? 0);
     const width = widths[place.col] ?? 0;
-    if (top < el.scrollTop + HEAD_H) el.scrollTop = top - HEAD_H;
+    // A kept row 1 is always in view; the rest scroll under it.
+    if (frozen && place.row === 0) {
+      // Nothing to do up or down.
+    } else if (top < el.scrollTop + HEAD_H + frozenH) el.scrollTop = top - HEAD_H - frozenH;
     else if (top + ROW_H > el.scrollTop + el.clientHeight) el.scrollTop = top + ROW_H - el.clientHeight;
     if (left < el.scrollLeft + ROW_HEAD_W) el.scrollLeft = left - ROW_HEAD_W;
     else if (left + width > el.scrollLeft + el.clientWidth) el.scrollLeft = Math.min(left - ROW_HEAD_W, left + width - el.clientWidth);
@@ -342,11 +361,13 @@ export default function SheetGrid({
           lo = mid + 1;
         } else hi = mid - 1;
       }
-      const row = Math.min(t.rows - 1, Math.max(0, Math.floor(y / ROW_H)));
+      // Under a kept row 1, the rows scrolled behind it cannot be reached.
+      const onFrozen = t.freeze === 1 && vy >= HEAD_H && vy < HEAD_H + ROW_H;
+      const row = onFrozen ? 0 : Math.min(t.rows - 1, Math.max(0, Math.floor(y / ROW_H)));
       if (vy < HEAD_H && vx < ROW_HEAD_W) return { kind: "corner", row: 0, col: 0 };
       if (vy < HEAD_H) return { kind: "col", row: 0, col };
       if (vx < ROW_HEAD_W) return { kind: "row", row, col: 0 };
-      if (x > totalWidth || y > t.rows * ROW_H) return { kind: "none", row, col };
+      if (x > totalWidth || (!onFrozen && y > t.rows * ROW_H)) return { kind: "none", row, col };
       return { kind: "cell", row, col };
     },
     [lefts, totalWidth],
@@ -413,6 +434,8 @@ export default function SheetGrid({
     if (editing && !finish(true, undefined, false)) return;
     const h = hit(e.clientX, e.clientY);
     if (h.kind === "none") return;
+    // Only a cell clicked is brought into view: a heading, left- or right-clicked, never scrolls the grid to its far end (#683).
+    reveal.current = h.kind === "cell";
     // A right-click inside the cells selected keeps them, for the menu; on a heading, inside whole columns or rows selected.
     if (e.button === 2) {
       const wholeCols = area.top === 0 && area.bottom === tab.rows - 1;
@@ -427,7 +450,6 @@ export default function SheetGrid({
               : false;
       if (!inside) selectAt(h, false);
     } else if (e.button === 0) {
-      reveal.current = h.kind === "cell";
       selectAt(h, e.shiftKey);
       drag.current = { kind: h.kind === "col" ? "cols" : h.kind === "row" ? "rows" : "cells" };
     }
@@ -495,6 +517,37 @@ export default function SheetGrid({
 
   const closeMenu = useCallback(() => setMenu(null), []);
 
+  /** The cells selected given a look (the toolbar, Ctrl+B). */
+  function restyle(change: StyleChange) {
+    if (!canEdit) return;
+    if (editing && !finish(true, undefined, false)) return;
+    const next = styleArea(current.current, tab.id, area, change);
+    if (next !== current.current) apply(next);
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Sorts the rows by the column of the cell selected, as Google Sheets does:
+   * the rows selected when they are more than one, otherwise every row in
+   * use, below row 1 when row 1 is kept in view. Whole rows move together, so
+   * a child's marks stay with their name; Undo puts them back.
+   */
+  function sortBy(descending: boolean) {
+    if (!canEdit) return;
+    if (editing && !finish(true, undefined, false)) return;
+    const used = lastUsed(tab).row;
+    let fromRow = area.bottom > area.top ? area.top : 0;
+    if (frozen && fromRow === 0) fromRow = 1;
+    const toRow = area.bottom > area.top ? Math.min(area.bottom, used) : used;
+    if (toRow <= fromRow) {
+      setNotice(sw.problems.sortNothing);
+      return;
+    }
+    apply(sortRows(current.current, values, { tabId: tab.id, fromRow, toRow, byCol: active.col, descending }));
+    setNotice(null);
+    cellBox.current?.focus({ preventScroll: true });
+  }
+
   function onCellKey(e: KeyboardEvent<HTMLInputElement>) {
     const ctrl = e.ctrlKey || e.metaKey;
     if (editing) {
@@ -523,6 +576,11 @@ export default function SheetGrid({
     if (ctrl && key === "y") {
       e.preventDefault();
       if (canEdit) redo();
+      return;
+    }
+    if (ctrl && key === "b") {
+      e.preventDefault();
+      if (canEdit) restyle({ b: !activeCell?.s?.b });
       return;
     }
     if (ctrl && key === "a") {
@@ -647,15 +705,57 @@ export default function SheetGrid({
   const firstRow = Math.max(0, Math.floor((view.top - HEAD_H) / ROW_H) - OVERSCAN);
   const lastRow = Math.min(tab.rows - 1, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
   const rowsDrawn: number[] = [];
-  for (let r = firstRow; r <= lastRow; r += 1) rowsDrawn.push(r);
+  for (let r = frozen ? Math.max(1, firstRow) : firstRow; r <= lastRow; r += 1) rowsDrawn.push(r);
   const columns = widths.map((w, c) => ({ c, w, letter: columnName(c) }));
 
   const boxText = editing ? editing.text : "";
   const barText = editing ? editing.text : inputFromCell(activeCell);
   const boxWidth = Math.max(widths[active.col] ?? 100, Math.min(600, boxText.length * 9 + 24));
   const areaLeft = ROW_HEAD_W + (lefts[area.left] ?? 0);
-  const areaTop = HEAD_H + area.top * ROW_H;
-  const shownValue = activeCell ? displayText(shown?.get(activeAddress) ?? null) : "";
+  const areaWidth = (lefts[area.right + 1] ?? totalWidth) - (lefts[area.left] ?? 0) + 1;
+  // The selection's box: the part on a kept row 1 sits with it, the rest scrolls.
+  const frozenPick = frozen && area.top === 0;
+  const scrolledTop = frozen ? Math.max(1, area.top) : area.top;
+  const scrolledPick = scrolledTop <= area.bottom;
+  // The box the keyboard types into sits on a kept row 1 when its cell is there.
+  const boxOnFrozen = frozen && active.row === 0;
+  const shownValue = activeCell ? formatValue(shown?.get(activeAddress) ?? null, activeCell.s?.nf) : "";
+
+  /** One row of cells with its number: among the rows that scroll, or a kept row 1. */
+  function drawRow(r: number, place: string, top?: number) {
+    const rowOn = r >= area.top && r <= area.bottom;
+    return (
+      <div key={r} role="row" aria-rowindex={r + 2} className={`${place} flex`} style={{ top, height: ROW_H, width: ROW_HEAD_W + totalWidth }}>
+        <div
+          role="rowheader"
+          className={`sticky left-0 z-10 flex shrink-0 items-center justify-center border-b border-r border-border text-[14px] font-medium ${rowOn ? "bg-primary-tint text-text" : "bg-surface text-muted"} ${frozen && r === 0 ? "border-b-2 border-b-edge" : ""}`}
+          style={{ width: ROW_HEAD_W }}
+        >
+          {r + 1}
+        </div>
+        {columns.map(({ c, w, letter }) => {
+          const address = `${letter}${r + 1}`;
+          const cell = tab.cells[address];
+          const v = cell ? (shown?.get(address) ?? null) : null;
+          return (
+            <div
+              key={c}
+              role="gridcell"
+              aria-colindex={c + 2}
+              aria-selected={inArea(area, r, c)}
+              className={`relative shrink-0 overflow-hidden whitespace-nowrap border-b border-r border-border px-1.5 text-[15px] leading-[31px] text-text ${cell ? alignOf(v, cell.s?.al) : ""} ${cell?.s?.b ? "font-semibold" : ""} ${frozen && r === 0 ? "border-b-2 border-b-edge" : ""}`}
+              style={{ width: w }}
+            >
+              {cell ? formatValue(v, cell.s?.nf) : null}
+              {marked.has(address) ? (
+                <span aria-hidden="true" className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-primary" />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -681,6 +781,77 @@ export default function SheetGrid({
         >
           <Rows3 aria-hidden="true" className="size-5" />
           {sw.linesMenu}
+        </button>
+        <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />
+        <div role="group" aria-label={sw.formatting} className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            className={`${TOOL} ${activeCell?.s?.b ? "bg-text/[0.08]" : ""}`}
+            disabled={!canEdit}
+            aria-pressed={activeCell?.s?.b === true}
+            title="Ctrl+B"
+            onClick={() => restyle({ b: !activeCell?.s?.b })}
+          >
+            <Bold aria-hidden="true" className="size-5" />
+            {sw.bold}
+          </button>
+          {ALIGN_TOOLS.map(({ al, Icon, label: name }) => {
+            const on = activeCell?.s?.al === al;
+            return (
+              <button
+                key={al}
+                type="button"
+                className={`${TOOL} px-2.5 ${on ? "bg-text/[0.08]" : ""}`}
+                disabled={!canEdit}
+                aria-pressed={on}
+                aria-label={name}
+                title={name}
+                onClick={() => restyle({ al: on ? null : al })}
+              >
+                <Icon aria-hidden="true" className="size-5" />
+              </button>
+            );
+          })}
+          <label htmlFor="sheet-number-format" className="sr-only">
+            {sw.numberFormat}
+          </label>
+          <select
+            id="sheet-number-format"
+            value={activeCell?.s?.nf ?? ""}
+            disabled={!canEdit}
+            onChange={(e) => restyle({ nf: e.target.value === "" ? null : (e.target.value as NumberFormat) })}
+            className="min-h-[40px] max-w-[15rem] cursor-pointer rounded-md border border-edge bg-bg px-2 text-[15px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-40"
+          >
+            <option value="">{sw.numberFormats.automatic}</option>
+            {NUMBER_FORMATS.map((nf) => (
+              <option key={nf} value={nf}>
+                {sw.numberFormats[nf]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />
+        <button
+          type="button"
+          className={`${TOOL} ${frozen ? "bg-text/[0.08]" : ""}`}
+          disabled={!canEdit}
+          aria-pressed={frozen}
+          title={sw.freezeHint}
+          onClick={() => {
+            apply(setFreeze(current.current, tab.id, !frozen));
+            cellBox.current?.focus({ preventScroll: true });
+          }}
+        >
+          <PanelTop aria-hidden="true" className="size-5" />
+          {sw.freeze}
+        </button>
+        <button type="button" className={TOOL} disabled={!canEdit} aria-label={sw.sortAscLabel(columnName(active.col))} title={sw.sortAscLabel(columnName(active.col))} onClick={() => sortBy(false)}>
+          <ArrowDownAZ aria-hidden="true" className="size-5" />
+          {sw.sortAsc}
+        </button>
+        <button type="button" className={TOOL} disabled={!canEdit} aria-label={sw.sortDescLabel(columnName(active.col))} title={sw.sortDescLabel(columnName(active.col))} onClick={() => sortBy(true)}>
+          <ArrowDownZA aria-hidden="true" className="size-5" />
+          {sw.sortDesc}
         </button>
       </div>
 
@@ -755,8 +926,9 @@ export default function SheetGrid({
         className="relative h-[calc(100vh-24rem)] min-h-[26rem] select-none overflow-auto rounded-md border border-edge bg-sheet"
       >
         <div className="relative" style={{ width: ROW_HEAD_W + totalWidth, height: HEAD_H + tab.rows * ROW_H }}>
-          {/* The column headings stay at the top while the rows scroll. */}
-          <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex" style={{ height: HEAD_H, width: ROW_HEAD_W + totalWidth }}>
+          {/* The column headings stay at the top while the rows scroll, and a kept row 1 with them. */}
+          <div className="sticky top-0 z-20" style={{ height: HEAD_H + frozenH, width: ROW_HEAD_W + totalWidth }}>
+          <div role="row" aria-rowindex={1} className="flex" style={{ height: HEAD_H, width: ROW_HEAD_W + totalWidth }}>
             <div className="sticky left-0 z-30 shrink-0 border-b border-r border-edge bg-surface" style={{ width: ROW_HEAD_W }} />
             {columns.map(({ c, w, letter }) => {
               const on = c >= area.left && c <= area.right;
@@ -785,48 +957,26 @@ export default function SheetGrid({
               );
             })}
           </div>
+          {frozen ? drawRow(0, "relative bg-sheet") : null}
+          </div>
 
-          {rowsDrawn.map((r) => {
-            const rowOn = r >= area.top && r <= area.bottom;
-            return (
-              <div key={r} role="row" aria-rowindex={r + 2} className="absolute left-0 flex" style={{ top: HEAD_H + r * ROW_H, height: ROW_H, width: ROW_HEAD_W + totalWidth }}>
-                <div
-                  role="rowheader"
-                  className={`sticky left-0 z-10 flex shrink-0 items-center justify-center border-b border-r border-border text-[14px] font-medium ${rowOn ? "bg-primary-tint text-text" : "bg-surface text-muted"}`}
-                  style={{ width: ROW_HEAD_W }}
-                >
-                  {r + 1}
-                </div>
-                {columns.map(({ c, w, letter }) => {
-                  const address = `${letter}${r + 1}`;
-                  const has = tab.cells[address] !== undefined;
-                  const v = has ? (shown?.get(address) ?? null) : null;
-                  return (
-                    <div
-                      key={c}
-                      role="gridcell"
-                      aria-colindex={c + 2}
-                      aria-selected={inArea(area, r, c)}
-                      className={`relative shrink-0 overflow-hidden whitespace-nowrap border-b border-r border-border px-1.5 text-[15px] leading-[31px] text-text ${has ? alignOf(v) : ""}`}
-                      style={{ width: w }}
-                    >
-                      {has ? displayText(v) : null}
-                      {marked.has(address) ? (
-                        <span aria-hidden="true" className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-primary" />
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+          {rowsDrawn.map((r) => drawRow(r, "absolute left-0", HEAD_H + r * ROW_H))}
 
-          {/* The cells selected, and the one the keyboard is on. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute z-[5] border-2 border-primary bg-primary/[0.08]"
-            style={{ top: areaTop - 1, left: areaLeft - 1, width: (lefts[area.right + 1] ?? totalWidth) - (lefts[area.left] ?? 0) + 1, height: (area.bottom - area.top + 1) * ROW_H + 1 }}
-          />
+          {/* The cells selected, and the one the keyboard is on: on a kept row 1, and among the rows that scroll. */}
+          {scrolledPick ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-[5] border-2 border-primary bg-primary/[0.08]"
+              style={{ top: HEAD_H + scrolledTop * ROW_H - 1, left: areaLeft - 1, width: areaWidth, height: (area.bottom - scrolledTop + 1) * ROW_H + 1 }}
+            />
+          ) : null}
+          {frozenPick ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-[21] border-2 border-primary bg-primary/[0.08]"
+              style={{ top: view.top + HEAD_H - 1, left: areaLeft - 1, width: areaWidth, height: ROW_H + 1 }}
+            />
+          ) : null}
 
           {/* The box the keyboard types into: invisible over the cell selected until the person types. */}
           <input
@@ -850,8 +1000,8 @@ export default function SheetGrid({
               if (e.relatedTarget === barBox.current) return;
               if (editing) finish(true, undefined, false);
             }}
-            className={`absolute z-[15] border-2 border-primary bg-sheet px-1.5 text-[15px] text-text outline-none ${editing ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={{ top: HEAD_H + active.row * ROW_H, left: ROW_HEAD_W + (lefts[active.col] ?? 0), width: boxWidth, height: ROW_H }}
+            className={`absolute ${boxOnFrozen ? "z-[22]" : "z-[15]"} border-2 border-primary bg-sheet px-1.5 text-[15px] text-text outline-none ${editing ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            style={{ top: boxOnFrozen ? view.top + HEAD_H : HEAD_H + active.row * ROW_H, left: ROW_HEAD_W + (lefts[active.col] ?? 0), width: boxWidth, height: ROW_H }}
           />
         </div>
       </div>

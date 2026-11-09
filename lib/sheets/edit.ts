@@ -1,8 +1,9 @@
 /**
  * The small changes a person makes on a Rahat sheet's page (the sheet plan,
- * /mnt/project-files/step-4/sheet-plan.md, pull request 2): typing into
- * cells and emptying them, pasting a block of cells, adding a tab, adding
- * rows at the bottom, and a column's width. The changes that move cells
+ * /mnt/project-files/step-4/sheet-plan.md, pull requests 2 and 3): typing
+ * into cells and emptying them, pasting a block of cells, a cell's look
+ * (bold, alignment, number format), adding a tab, adding rows at the bottom,
+ * a column's width, and keeping the heading row in view. The changes that move cells
  * (rows and columns added or removed, sorting, a tab renamed or removed)
  * are in ./shift.ts.
  *
@@ -12,6 +13,7 @@
  */
 
 import { cellName, columnName, MAX_COLS, MAX_ROWS, parseCellName, type CellArea, type CellPlace } from "./address";
+import { tidyStyle, type CellStyle, type NumberFormat } from "./format";
 import { DEFAULT_WIDTH, MAX_TABS, MAX_WIDTH, MIN_WIDTH, NEW_TAB_COLS, NEW_TAB_ROWS, newTabId, nextTabName, type Cell, type Sheet, type Tab } from "./model";
 import { translateFormula } from "./shift";
 
@@ -58,13 +60,28 @@ export function setCells(sheet: Sheet, tabId: string, changes: Record<string, Ce
   });
 }
 
-/** Every cell of an area emptied (Delete). */
+/**
+ * What a cell becomes when something is typed into it: the new content with
+ * the cell's look kept, as in Excel; a date or a per cent typed into a cell
+ * with no number format gets the one that writes it back the same way. An
+ * empty entry leaves only the look, or nothing.
+ */
+export function typedCell(before: Cell | undefined, content: Cell | null, nf?: NumberFormat): Cell | null {
+  const style = tidyStyle({ ...(before?.s ?? {}), ...(nf && !before?.s?.nf ? { nf } : {}) });
+  if (!content) return style ? { s: style } : null;
+  return style ? { ...content, s: style } : content;
+}
+
+/** Every cell of an area emptied (Delete): what they held goes, their look stays, as in Excel. */
 export function clearArea(sheet: Sheet, tabId: string, area: CellArea): Sheet {
   return withTab(sheet, tabId, (tab) => {
     const cells: Record<string, Cell> = {};
     for (const [address, cell] of Object.entries(tab.cells)) {
       const place = parseCellName(address);
-      if (place && inArea(area, place.row, place.col)) continue;
+      if (place && inArea(area, place.row, place.col)) {
+        if (cell.s) cells[address] = { s: cell.s };
+        continue;
+      }
       cells[address] = cell;
     }
     return { ...tab, cells };
@@ -76,6 +93,65 @@ export function areaHasCells(tab: Tab, area: CellArea): boolean {
   return Object.keys(tab.cells).some((address) => {
     const place = parseCellName(address);
     return place !== null && inArea(area, place.row, place.col);
+  });
+}
+
+/**
+ * The most cells a change of look gives a look to while they are empty. A
+ * larger area (whole columns, the whole tab) changes only the cells that
+ * hold something, so formatting a whole tab cannot fill its 2 MB with empty
+ * cells.
+ */
+export const STYLE_EMPTY_CELLS = 5000;
+
+/** A change of look: bold on or off, an alignment, a number format; null takes that part back to the usual. */
+export type StyleChange = { b?: boolean; al?: CellStyle["al"] | null; nf?: NumberFormat | null };
+
+/** The cells of an area given a look. */
+export function styleArea(sheet: Sheet, tabId: string, area: CellArea, change: StyleChange): Sheet {
+  return withTab(sheet, tabId, (tab) => {
+    const cells = { ...tab.cells };
+    const restyle = (address: string) => {
+      const cell = cells[address];
+      const next: CellStyle = { ...(cell?.s ?? {}) };
+      if (change.b !== undefined) {
+        if (change.b) next.b = true;
+        else delete next.b;
+      }
+      if (change.al !== undefined) {
+        if (change.al) next.al = change.al;
+        else delete next.al;
+      }
+      if (change.nf !== undefined) {
+        if (change.nf) next.nf = change.nf;
+        else delete next.nf;
+      }
+      const style = tidyStyle(next);
+      const { s: _old, ...content } = cell ?? {};
+      void _old;
+      const kept: Cell | null = content.v !== undefined || content.f !== undefined ? (style ? { ...content, s: style } : content) : style ? { s: style } : null;
+      if (kept) cells[address] = kept;
+      else delete cells[address];
+    };
+    const size = areaSize(area);
+    if (size.rows * size.cols <= STYLE_EMPTY_CELLS) {
+      for (let r = area.top; r <= area.bottom; r += 1) for (let c = area.left; c <= area.right; c += 1) restyle(cellName({ row: r, col: c }));
+    } else {
+      for (const address of Object.keys(tab.cells)) {
+        const place = parseCellName(address);
+        if (place && inArea(area, place.row, place.col)) restyle(address);
+      }
+    }
+    return { ...tab, cells };
+  });
+}
+
+/** The heading row kept in view while the rest scroll, or not. */
+export function setFreeze(sheet: Sheet, tabId: string, on: boolean): Sheet {
+  return withTab(sheet, tabId, (tab) => {
+    const next: Tab = { ...tab, freeze: 1 };
+    if (!on) delete next.freeze;
+    return next;
   });
 }
 
@@ -131,7 +207,7 @@ export function pasteBlock(sheet: Sheet, tabId: string, at: CellPlace, block: Bl
       const j = (c - target.left) % width;
       const cell = block.cells[i]?.[j] ?? null;
       if (cell && cell.f !== undefined && block.from) {
-        changes[cellName({ row: r, col: c })] = { f: translateFormula(cell.f, r - (block.from.row + i), c - (block.from.col + j)) };
+        changes[cellName({ row: r, col: c })] = { ...cell, f: translateFormula(cell.f, r - (block.from.row + i), c - (block.from.col + j)) };
       } else {
         changes[cellName({ row: r, col: c })] = cell;
       }
