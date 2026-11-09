@@ -303,7 +303,9 @@ export const FILE_WORDS = {
       : `${n} formulas Rahat doesn't work out the same way kept their last results as plain values.`,
   cellsCut: (n: number) => (n === 1 ? "1 cell longer than 5,000 characters was cut there." : `${n} cells longer than 5,000 characters were cut there.`),
   openSheet: "Open the sheet",
-  madeFrom: (name: string, kind: "Word" | "Excel" | "CSV" = "Word") => `Made from the ${kind} file "${name}", kept beside it.`,
+  // The original a Rahat document (a Word file) or sheet (an Excel or CSV file) was made from.
+  madeFrom: (name: string, contentType: string) =>
+    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : "Word"} file "${name}", kept beside it.`,
   openOriginal: "Open the original",
   // The preview route's refusals.
   signIn: "Your sign-in has ended. Sign in again, then try once more.",

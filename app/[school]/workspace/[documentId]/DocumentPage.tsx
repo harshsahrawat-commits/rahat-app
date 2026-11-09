@@ -86,7 +86,6 @@ import { replaceableOf, type Replaceable } from "@/lib/documents/corrections";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import type { RequestState } from "@/lib/documents/requests";
-import { CSV_TYPE } from "@/lib/documents/reading/kinds";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
 import { DOCUMENT_DOWNLOADS, SHEET_DOWNLOADS } from "@/lib/documents/print/downloads";
 import {
@@ -611,7 +610,7 @@ export default function DocumentPage({
             {mode === "reading" && isRahatFile && !mayEdit && !deleted && !waiting ? <p>{w.viewOnly}</p> : null}
             {isRahatFile && view.file ? (
               <p className="flex flex-wrap items-center gap-x-2">
-                <span>{FILE_WORDS.madeFrom(view.file.name, isDocument ? "Word" : view.file.contentType === CSV_TYPE ? "CSV" : "Excel")}</span>
+                <span>{FILE_WORDS.madeFrom(view.file.name, view.file.contentType)}</span>
                 <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={openFile}>
                   {FILE_WORDS.openOriginal}
                 </button>

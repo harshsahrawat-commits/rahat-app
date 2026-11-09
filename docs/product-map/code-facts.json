@@ -43354,7 +43354,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:552",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:551",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -43364,7 +43364,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:862",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:861",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -43374,7 +43374,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:894",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:893",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -43384,7 +43384,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:906",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:905",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
