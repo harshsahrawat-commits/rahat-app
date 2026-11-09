@@ -70,7 +70,7 @@ const CLAUDE_HEALTH = claudeHealth();
 /** What a member of staff's question is asked with: who asks, the socket's reads and vendors, their tools and their client. */
 type StaffAsking = { ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; db: ServerSupabase };
 
-export async function staffAsker(slug: string): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
+export async function staffAsker(slug: string, place: string | null = null): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
   const found = await staffForAction(slug);
   if (!found.ok) return found;
   const { actor } = found;
@@ -78,7 +78,7 @@ export async function staffAsker(slug: string): Promise<StaffAsking | { ok: fals
     data: { user },
   } = await actor.supabase.auth.getUser();
   if (!user) return { ok: false, refusal: "sign_in" };
-  return staffAsking(actor, user.id, { present: true });
+  return staffAsking(actor, user.id, { present: true, place });
 }
 
 /**
@@ -101,10 +101,12 @@ export async function awayAsker(
  * `present`: the person is asking themselves, so a question may name a page,
  * and a change their own words already decided (a reminder that goes off
  * once) is carried out at once (socket.ts). Neither while they are away.
+ * `place`: the page they asked on, so "this document" is the one open there
+ * (tools/documents.ts); none for a run Rahat's clock starts.
  */
-function staffAsking(actor: StaffActor, userId: string, o: { present: boolean }): StaffAsking {
+function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; place?: string | null }): StaffAsking {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
-  const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId);
+  const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId, o.place ?? null);
   const pages: SocketDeps["pages"] = async (question) => {
     // Every question is tried, so one too long to name a page reads nothing.
     if (!mayNamePage(question)) return null;

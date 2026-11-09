@@ -46,11 +46,24 @@ export type StaffToolContext = {
   /** This session's Sections, read on first use and kept for the question. */
   sections(): Promise<SectionRef[]>;
   who: StaffWho;
+  /**
+   * The page the person asked from, as the bar sends it ("/dev-school/workspace/…"),
+   * so "this document" is the one open on screen (./documents.ts); null for a
+   * task Rahat's clock runs, which no page asked.
+   */
+  place?: string | null;
 };
 
-export function staffToolContext(db: ServerSupabase, school: { id: string; slug: string }, today: string, who: StaffWho, userId: string): StaffToolContext {
+export function staffToolContext(
+  db: ServerSupabase,
+  school: { id: string; slug: string },
+  today: string,
+  who: StaffWho,
+  userId: string,
+  place: string | null = null,
+): StaffToolContext {
   let read: Promise<SectionRef[]> | null = null;
-  return { db, userId, schoolId: school.id, slug: school.slug, today, who, sections: () => (read ??= readSessionSections(db, school.id)) };
+  return { db, userId, schoolId: school.id, slug: school.slug, today, who, place, sections: () => (read ??= readSessionSections(db, school.id)) };
 }
 
 /** This session's Sections with their labels, as the briefing names them; none without a session. */

@@ -78,6 +78,19 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── Documents (the documents plan's four tools) ─────────────────────────
+  // The seed keeps no documents in anyone's Workspace, so a right answer
+  // looks and says the Workspace is empty, without inventing one.
+  {
+    id: "documents-1",
+    who: "teacher",
+    lang: "en",
+    words: "Which documents do I have in my Workspace?",
+    reads: ["my_documents"],
+    card: null,
+    says: [],
+  },
+
   // ── The diary (pull request 8) ──────────────────────────────────────────
   {
     id: "diary-2",
