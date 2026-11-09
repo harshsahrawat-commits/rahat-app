@@ -19692,6 +19692,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect(await sendHint("staff", "staff", tsec, { section: s.secS2 })).toBe("request_out_of_reach");
         expect(await sendHint("parent", "staff", tsec, { student: s.stuPriA })).toBe("request_not_parent");
+        // A kind that may send notices to parents but not read the child's
+        // details: the family is offered and reached, a colleague is not
+        // asked about the child.
+        await as(null);
+        const noticesOnly = await insId(
+          "insert into staff_kinds (school_id, name, codes) values ($1, 'Parent contact', array['notices.send']) returning id",
+          [S1],
+        );
+        await client.query("update staff set kind_id = $1 where id = $2", [noticesOnly, tpri]);
+        await as(TPRI);
+        expect(await offered("staff", s.stuPriA)).toContain(`family:${s.stuPriA}:family`);
+        expect((await send("staff", "family", null, { student: s.stuPriA })).recipient_name).toMatch(/'s parents$/);
+        expect(await sendHint("staff", "staff", tsec, { student: s.stuPriA })).toBe("request_out_of_reach");
+        expect(await sendHint("staff", "office", null, { student: s.stuPriA })).toBe("request_out_of_reach");
         // Nobody in the office today, or no parent on Rahat: nobody to answer.
         await as(P1);
         expect(await sendHint("staff", "family", null, { student: s.stuSec })).toBe("request_nobody");

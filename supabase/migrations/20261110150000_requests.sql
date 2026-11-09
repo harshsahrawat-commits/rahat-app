@@ -906,12 +906,16 @@ begin
   end if;
 
   -- What it is about, within the asker's reach. A parent writes about their
-  -- own child, nothing else.
+  -- own child, nothing else. A member of staff writes to a child's family
+  -- within their reach for notices, as request_people() offers it, and to a
+  -- colleague or the office about a child within their reach for the details.
   if p_side = 'parent' and p_about_section_id is not null then
     raise exception 'a parent writes about their own child' using errcode = 'check_violation', hint = 'request_about';
   end if;
   if p_side = 'staff' and p_about_student_id is not null
-     and not (p_about_student_id in (select public.children_in_scope('pupils.details'))) then
+     and not (p_about_student_id in (
+       select public.children_in_scope(case when p_to_kind = 'family' then 'notices.send' else 'pupils.details' end)
+     )) then
     raise exception 'that child is not within your reach' using errcode = 'insufficient_privilege', hint = 'request_out_of_reach';
   end if;
   if p_about_section_id is not null
