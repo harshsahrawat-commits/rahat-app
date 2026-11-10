@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, the Rahat bar's backup)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-11 at 5782a35
+verified: 2026-11-11 at 700da8d
 ---
 
 # Operations
@@ -671,19 +671,13 @@ The run is `failed` only when every part failed, and `ok` only when every part w
 
 **Before promoting migration `20261031200000`**, check over the read-only connection that production has neither extension yet: `select extname from pg_extension where extname in ('pg_cron', 'pg_net');` should answer nothing. Its reverse drops both, which is right only while this migration is what enabled them; if either is already there, change the reverse to leave it before the push.
 
-## The Rahat bar's backup
+## When Claude does not answer
 
-When Claude's service fails on a question (down, overloaded, unreachable, or an answer breaking off), OpenAI's model, GPT-6.1 Terra (`RAHAT_BAR_BACKUP_MODEL` in `lib/ai-models.ts`), carries the same question on (`lib/agent/backup.ts`, `lib/agent/socket.ts`; the agent plan, step 24). It needs `OPENAI_API_KEY` in Vercel; without it Claude answers alone. In `rahat_runs` such a question has two runs: Claude's, ended with reason `backup`, and the backup's with `provider = 'openai'`, which holds the answer and its own cost. Every screen reads the answer from the backup's run, so nothing shows twice.
+Rahat uses Anthropic's models alone, with no backup (the owner, 10 November 2026). When Claude's service fails on a question (down, overloaded, unreachable, or an answer breaking off), the AI SDK tries it three times in all, and then the person reads "Rahat is taking longer than usual. Please ask again in a minute." Every other screen keeps working, since only the bar and the readers that call Claude need it. There is no switch to turn: check status.claude.com, and the bar answers again once Claude does.
 
-The hand switch is `RAHAT_BAR_BACKUP` in Vercel (Production), read when a question comes, so a change takes effect on the next deployment (Vercel → Deployments → Redeploy):
+To see how often Claude failed, over the read-only connection: `select outcome, reason, count(*) from rahat_runs where started_at > now() - interval '7 days' group by 1, 2;` (`unavailable`, or `failed` with reason `model_error`, are Claude's own failures).
 
-- **Unset or `on`**: Claude answers, and the backup takes a question over when Claude's service fails.
-- **`only`**: every question goes straight to the backup. Use it during a long Claude outage (status.claude.com), so nobody waits for Claude's retries first, and unset it when Claude is back.
-- **`off`**: Claude alone, as before step 24, for example if OpenAI's answers turn out wrong.
-
-Between the two, Rahat watches Claude by itself (`lib/agent/claude-health.ts`): when Claude's service fails twice in a row, every question goes straight to the backup for five minutes, then one question tries Claude again. Each running copy of the server learns this from its own questions and forgets it when it restarts, so `only` is still the switch for an outage that lasts hours.
-
-To see how often the backup answered, over the read-only connection: `select provider, model, count(*), sum(cost_usd) from rahat_runs where started_at > now() - interval '7 days' group by 1, 2;`, and `reason = 'backup'` counts the questions Claude handed over.
+From 5 to 10 November 2026 OpenAI's GPT-6.1 Terra stood behind Claude, behind a hand switch `RAHAT_BAR_BACKUP` and `OPENAI_API_KEY`. The key was planned for Vercel on promotion day, so the backup never answered on production, and the code no longer reads either name: a value left in Vercel does nothing and can be deleted. Runs kept before then, on a local stack, may show `reason = 'backup'` or `provider = 'openai'`.
 
 ## Agent tools: Supermemory and Codex
 

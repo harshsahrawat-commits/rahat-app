@@ -29,8 +29,6 @@ export type Turn = {
   cards: ShownCard[];
   /** Buttons to the person's own pages a read made, under the answer (socket.ts). */
   links: PageLink[];
-  /** Claude broke off and the backup carries on: ROADBLOCK shows until its words come (socket.ts). */
-  roadblock: boolean;
   /** What Rahat is doing while it reads, shown until its next words come ("Reading 4-A's register for today…"); null when it is not reading. */
   doing: string | null;
 };
@@ -71,7 +69,7 @@ export function staysOnPage(href: string, here: string): boolean {
 }
 
 export function newTurn(words: string): Turn {
-  return { words, text: "", notice: null, error: null, opening: null, stopped: false, cards: [], links: [], roadblock: false, doing: null };
+  return { words, text: "", notice: null, error: null, opening: null, stopped: false, cards: [], links: [], doing: null };
 }
 
 /**

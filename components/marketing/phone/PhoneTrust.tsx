@@ -4,7 +4,7 @@
 import Link from "next/link";
 import Icon from "./Icon";
 
-const PROVIDERS = [["Supabase ", "https://supabase.com/security"], ["Anthropic ", "https://trust.anthropic.com/"], ["OpenAI ", "https://trust.openai.com/"], ["Vercel ", "https://vercel.com/security"], ["Supermemory ", "https://supermemory.ai/privacy"], ["Resend ", "https://resend.com/security"]] as const;
+const PROVIDERS = [["Supabase ", "https://supabase.com/security"], ["Anthropic ", "https://trust.anthropic.com/"], ["Vercel ", "https://vercel.com/security"], ["Supermemory ", "https://supermemory.ai/privacy"], ["Resend ", "https://resend.com/security"]] as const;
 
 export default function PhoneTrust() {
   return <main id="main" className="phone-page">

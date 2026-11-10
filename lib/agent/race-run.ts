@@ -10,8 +10,7 @@
  * (`seatFor`): stand-in models and records in memory in race-run.test.ts,
  * which costs nothing; the seeded dev school's people for the paid run. The
  * contestant is put on top of the seat: its model and effort (deps.pick),
- * the backup it sends every question to, and a router that asks JEV only
- * when the contestant needs JEV's reading. Questions are asked one at a
+ * and a router that asks JEV only when the contestant needs JEV's reading. Questions are asked one at a
  * time, so one answer's wait is not another's.
  */
 
@@ -95,7 +94,6 @@ export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: C
     records,
     router,
     adapterFor,
-    backup: contestant.backup,
     // The race measures the models, so no question is sent to a page instead (pages.ts).
     pages: undefined,
     ...(contestant.pick ? { pick: contestant.pick } : { pick: undefined }),
@@ -125,9 +123,6 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
         timeline.push({ ms: firstWordsMs, kind: "words", text: e.text });
       }
       text += e.text;
-    } else if (e.type === "roadblock") {
-      // The words so far give way to the backup's, as the person sees it.
-      text = "";
     } else if (e.type === "card") {
       cards.push({ tool: e.card.tool, proposal: e.card.proposal });
     } else if (e.type === "refused") {

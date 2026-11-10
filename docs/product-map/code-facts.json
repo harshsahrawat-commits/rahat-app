@@ -400,37 +400,30 @@
     },
     {
      "kind": "link",
-     "to": "https://trust.openai.com/",
+     "to": "https://vercel.com/security",
      "external": true,
      "at": "components/marketing/TrustContent.tsx:102",
      "from": "screen"
     },
     {
      "kind": "link",
-     "to": "https://vercel.com/security",
+     "to": "https://supermemory.ai/privacy",
      "external": true,
      "at": "components/marketing/TrustContent.tsx:108",
      "from": "screen"
     },
     {
      "kind": "link",
-     "to": "https://supermemory.ai/privacy",
+     "to": "https://resend.com/security",
      "external": true,
      "at": "components/marketing/TrustContent.tsx:114",
      "from": "screen"
     },
     {
      "kind": "link",
-     "to": "https://resend.com/security",
-     "external": true,
-     "at": "components/marketing/TrustContent.tsx:120",
-     "from": "screen"
-    },
-    {
-     "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/TrustContent.tsx:138",
+     "at": "components/marketing/TrustContent.tsx:132",
      "from": "screen",
      "targets": [
       "/privacy"
@@ -440,7 +433,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/TrustContent.tsx:149",
+     "at": "components/marketing/TrustContent.tsx:143",
      "from": "screen",
      "targets": [
       "/terms"
@@ -1308,7 +1301,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -1886,7 +1879,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -2551,7 +2544,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -3261,7 +3254,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -3973,7 +3966,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -4676,7 +4669,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -5382,7 +5375,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -6148,7 +6141,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -6902,7 +6895,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -7584,7 +7577,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -8232,7 +8225,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -8910,7 +8903,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -9603,7 +9596,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -10358,7 +10351,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -11164,7 +11157,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -11863,7 +11856,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -12577,7 +12570,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -13299,7 +13292,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -13972,7 +13965,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -14678,7 +14671,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -15292,7 +15285,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -15889,7 +15882,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -16485,7 +16478,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -17109,7 +17102,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -17760,7 +17753,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -18389,7 +18382,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -19022,7 +19015,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -19613,7 +19606,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -20229,7 +20222,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -20874,7 +20867,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -21503,7 +21496,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -22177,7 +22170,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -22470,7 +22463,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "screen"
     },
     {
@@ -23375,7 +23368,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -23966,7 +23959,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -24559,7 +24552,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -25167,7 +25160,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -25780,7 +25773,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -26383,7 +26376,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -26981,7 +26974,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -27579,7 +27572,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -28178,7 +28171,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -28861,7 +28854,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -29465,7 +29458,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -30062,7 +30055,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -30671,7 +30664,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -31282,7 +31275,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -31903,7 +31896,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -32500,7 +32493,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -33076,7 +33069,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -33688,7 +33681,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -34295,7 +34288,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -34920,7 +34913,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -35572,7 +35565,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -36301,7 +36294,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -37073,7 +37066,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -37673,7 +37666,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -38277,7 +38270,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -38903,7 +38896,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -39501,7 +39494,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -40114,7 +40107,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -40728,7 +40721,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -41331,7 +41324,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -41937,7 +41930,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -42540,7 +42533,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -43117,7 +43110,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -43733,7 +43726,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -44332,7 +44325,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -45004,7 +44997,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -45681,7 +45674,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -46289,7 +46282,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -46930,7 +46923,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -47711,7 +47704,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -48415,7 +48408,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -49002,7 +48995,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -49696,7 +49689,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -49805,7 +49798,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "screen"
     },
     {
@@ -50223,7 +50216,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -50470,7 +50463,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -50717,7 +50710,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -50964,7 +50957,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -51223,7 +51216,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -51464,7 +51457,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -51715,7 +51708,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -51962,7 +51955,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -52206,7 +52199,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {
@@ -52482,7 +52475,7 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "from": "layout"
     },
     {

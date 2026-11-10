@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-11 at 4b5fb74
+verified: 2026-11-11 at 5782a35
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -426,7 +426,7 @@ a conversation or written to a file in the repository.
 | A Supermemory product key | Memory's gate | In the existing account (decision 9), and not the coding agents' key; the coding agents never hold it |
 | A JEV key from TypeSafe | In place on production since 2 November 2026: notices' urgency and memory's promises; both work without it, on the sender's own choices and with no promise picked up | `TYPESAFE_API_KEY` in `.env.example` |
 | A speech service's key | The voice step | After the spoken trial picks the service |
-| An OpenAI key for the helper's second model | The Rahat bar's gate | Not in `.env.example` yet |
+| An OpenAI key for the helper's second model | No longer needed | Anthropic's models alone, with no backup, since the owner's decision of 10 November 2026; the backup and the key's place in `.env.example` were removed |
 | The away mode's signing key | The Rahat bar's away step | Set up on the hosted project with the owner |
 | GitHub Pro | Before two lanes merge in parallel | Turned back on by the owner on 26 October 2026 (#319) |
 | An email plan sized for signing codes | Documents' signing, before parents sign | #4 on #135 |

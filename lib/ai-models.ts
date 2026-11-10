@@ -1,7 +1,7 @@
 /**
  * The Claude model id and the efforts sent with it, in a single place to change
- * them, with TypeSafe's JEV model and the Rahat bar's OpenAI backup beside
- * them. Imported by every Claude call Rahat makes (among them the staff-kind
+ * them, with TypeSafe's JEV model beside them. Rahat uses Anthropic's models
+ * alone, with no backup from another vendor (the owner, 10 November 2026). Imported by every Claude call Rahat makes (among them the staff-kind
  * proposal, `app/actions/setup-kinds.ts`, the reading of a school's year
  * planner, `lib/calendar/planner-reader.ts`, and the rebuilding of a school's
  * own report card, `lib/documents/example-reader.ts`, and the reading of its
@@ -9,7 +9,7 @@
  * leave a caller silently on the old id.
  *
  * Never invent a model id here — verify against the claude-api skill /
- * Anthropic docs (OpenAI's model pages for the backup) before changing a value.
+ * Anthropic docs before changing a value.
  */
 
 /**
@@ -160,11 +160,6 @@ export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
   "claude-sonnet-5-5": { in: 2, out: 10 },
   "claude-opus-5-5": { in: 4, out: 20 },
   "claude-fable-5-1": { in: 10, out: 50 },
-  // OpenAI's model pages for GPT-6.1 Terra and Sol, read through Context7 on
-  // 5 November 2026, for prompts of up to 272,000 tokens (every Rahat bar
-  // question; above that both cost twice as much in).
-  "gpt-6.1-terra": { in: 1, out: 5 },
-  "gpt-6.1-sol": { in: 2, out: 10 },
 };
 
 /**
@@ -172,18 +167,13 @@ export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
  * a write to the five-minute cache (Rahat's default) and a read from it.
  * Anthropic's pricing page, read through Context7 on 4 November 2026: a
  * Sonnet 5.5 or Opus 5.5 cache read costs a twentieth of its input price,
- * a Haiku 5.5 one a tenth. OpenAI's GPT-6.1 models, from their model pages
- * and the prompt caching guide, read on 5 November 2026: a read costs a
- * twentieth of the input price and a write to the 30-minute cache (its
- * default, and the only one Rahat uses) 1.25 times it. Only the models the
- * Rahat bar can run are listed, and its tests check each has an entry.
+ * a Haiku 5.5 one a tenth. Only the models the Rahat bar can run are listed,
+ * and its tests check each has an entry.
  */
 export const CACHE_PRICES: Record<string, { write: number; read: number }> = {
   "claude-haiku-5-5": { write: 0.125, read: 0.01 },
   "claude-sonnet-5-5": { write: 2.5, read: 0.1 },
   "claude-opus-5-5": { write: 5, read: 0.2 },
-  "gpt-6.1-terra": { write: 1.25, read: 0.05 },
-  "gpt-6.1-sol": { write: 2.5, read: 0.1 },
 };
 
 /**
@@ -215,29 +205,6 @@ export const RAHAT_BAR_EFFORT = "medium";
  * Sonnet for the rest of the chat (#620).
  */
 export const RAHAT_BAR_LIGHT_MODEL = "claude-haiku-5-5";
-
-/**
- * The Rahat bar's backup, which answers a question when Claude cannot
- * (docs/rahat-bar.md, section 3): OpenAI's GPT-6.1 Terra, the owner's first
- * candidate, with Sol second (4 November 2026), so the model menu stays at
- * five (Sonnet 5.5, Opus 5.5, Haiku 5.5, JEV and this one). OpenAI's model
- * page, read through Context7 on 5 November 2026: "a fast, efficient model
- * for ... clear, natural writing", at half Sol's price, with tool calling
- * on the Responses API and reasoning effort from none to max. The race of
- * 7 November 2026 ran Terra and Sol on the same 60 questions: Terra was right
- * more often (58 to Sol's 57) at half Sol's cost (docs/rahat-bar.md, section
- * 9), so it stays first.
- */
-export const RAHAT_BAR_BACKUP_MODEL = "gpt-6.1-terra";
-
-/**
- * The two OpenAI models the race compares for the backup (the Rahat bar
- * plan, contestants 8 and 9): Terra, then GPT-6.1 Sol, "near-Astra
- * performance at a lower cost" (OpenAI's GPT-6 guide, 5 November 2026), at
- * Sonnet 5.5's price. GPT-6 Luna stays out (the recommendation of
- * 4 November 2026). Each has a price above.
- */
-export const RAHAT_BAR_BACKUP_CANDIDATES = [RAHAT_BAR_BACKUP_MODEL, "gpt-6.1-sol"] as const;
 
 /**
  * Opus 5.5, raced at "low" as contestant 4 (the Rahat bar plan, "The race";
