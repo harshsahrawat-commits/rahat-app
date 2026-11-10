@@ -21,7 +21,7 @@ const ROWS: AudienceRow[] = [
   { audience: "staff_classes", target_id: CLASS_6, label: "Class 6", sort_order: 6 },
 ];
 
-const DRAFT = { audience: "section" as const, to: ["3 a"], title: "PTM on Saturday", body: "Dear parents,\nThe PTM is on Saturday at 10 am.", deadline: null, urgent: false, asksReply: false };
+const DRAFT = { audience: "section" as const, to: ["3 a"], title: "PTM on Saturday", body: "Dear parents,\nThe PTM is on Saturday at 10 am.", deadline: null, urgent: false };
 
 function noticeReads(over: Partial<NoticeReads> = {}) {
   return {
@@ -78,9 +78,9 @@ describe("draft_notice", () => {
     expect((staff.output as { reaches: string }).reaches).toBe("Reaches 32 members of staff today.");
   });
 
-  it("finds one child's parents by name, asks which when several fit, and asks a reply only of one child's parents", async () => {
-    const one = await noticeTool("draft_notice").run({ ...DRAFT, audience: "child", to: ["Aarav"], asksReply: true }, undefined);
-    expect(one.card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: true });
+  it("finds one child's parents by name and asks which when several fit, never asking them for a reply", async () => {
+    const one = await noticeTool("draft_notice").run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
+    expect(one.card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: false });
     const twins = noticeReads({
       children: vi.fn(async () => [
         { id: uid(1), name: "Aarav Mehta", admissionNo: "A-101", place: "3-A" },
@@ -92,8 +92,12 @@ describe("draft_notice", () => {
     expect(several.output).toEqual({ notProposed: expect.stringContaining("Ask the person"), children: ["Aarav Mehta, 3-A, admission no. A-101", "Aarav Singh, 5-B"] });
     const exact = await noticeTool("draft_notice", twins).run({ ...DRAFT, audience: "child", to: ["Aarav Singh"] }, undefined);
     expect(exact.card?.proposal).toMatchObject({ targets: [uid(2)] });
-    const reply = await noticeTool("draft_notice").run({ ...DRAFT, asksReply: true }, undefined);
-    expect(reply.card).toBeUndefined();
+  });
+
+  it("sends Rahat to a message when the family should answer: a notice can't be answered (R10's second part)", () => {
+    const tool = noticeTool("draft_notice");
+    expect(tool.description).toContain("use draft_message");
+    expect(Object.keys((tool.input as unknown as { shape: Record<string, unknown> }).shape)).not.toContain("asksReply");
   });
 
   it("says who the person may write to when they ask for a group not theirs, and proposes nothing", async () => {

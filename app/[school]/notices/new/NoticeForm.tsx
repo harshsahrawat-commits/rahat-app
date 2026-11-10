@@ -13,6 +13,12 @@
  * by name or admission number (GET /api/notices/children), among the children
  * within the person's reach only.
  *
+ * ONE CHILD'S PARENTS, ONCE CHOSEN, are offered "Ask in Messages" (requests,
+ * R10's second part; lib/requests/notice-ask.ts): a notice is one-way, so
+ * when the family should answer, the person writes to them in Messages
+ * instead, with the words typed here carried over. It replaces "Ask for a
+ * reply"; notices that asked for one keep their reply box until replies close.
+ *
  * THEN THE WORDS: a title, the text, an optional deadline with "About how many
  * days does this take?" once there is one (Q3), and Urgent. Beside the form,
  * where it will land, by the sender's own choices (lib/notices/level.ts,
@@ -47,6 +53,7 @@ import {
   type NoticeField,
 } from "@/lib/notices/compose";
 import { levelFromSender } from "@/lib/notices/level";
+import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, noticeAskHref, packNoticeAsk } from "@/lib/requests/notice-ask";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
@@ -62,6 +69,7 @@ export type NoticeDraft = {
   dueOn: string;
   leadDays: string;
   urgent: boolean;
+  /** The withdrawn notice asked the family for a reply, which a notice no longer does: the form points to Messages. */
   asksReply: boolean;
 };
 
@@ -109,7 +117,6 @@ export default function NoticeForm({
   const [dueOn, setDueOn] = useState(draft?.dueOn ?? "");
   const [leadDays, setLeadDays] = useState(draft?.leadDays ?? "");
   const [urgent, setUrgent] = useState(draft?.urgent ?? false);
-  const [asksReply, setAsksReply] = useState(draft?.asksReply ?? false);
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<NoticeField | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -178,7 +185,7 @@ export default function NoticeForm({
   }
 
   function input() {
-    return { audience, targets: chosen, title, body, dueOn, leadDays: dueOn ? leadDays : "", urgent, asksReply: audience === "child" && asksReply };
+    return { audience, targets: chosen, title, body, dueOn, leadDays: dueOn ? leadDays : "", urgent };
   }
 
   function askToSend() {
@@ -215,7 +222,7 @@ export default function NoticeForm({
     });
   }
 
-  const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: audience === "child" && asksReply });
+  const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: false });
   const errorFor = (f: NoticeField) => (field === f ? error : null);
   // A refusal is said beside its field when the field is on the page, and
   // under the buttons otherwise (the whole school has no "which" to mark).
@@ -300,6 +307,16 @@ export default function NoticeForm({
               }}
               error={errorFor("targets")}
               readOnly={pending}
+            />
+          ) : null}
+          {kind?.audience === "child" && child ? (
+            <AskInMessages
+              school={school}
+              child={child}
+              corrected={draft?.asksReply === true}
+              noParent={reach.state === "counted" && reach.count > 0 && reach.noSignIn >= reach.count}
+              words={{ title, body, dueOn }}
+              busy={pending}
             />
           ) : null}
         </fieldset>
@@ -388,25 +405,6 @@ export default function NoticeForm({
               </span>
             </span>
           </label>
-          {audience === "child" ? (
-            <label className="flex max-w-[44rem] cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                checked={asksReply}
-                onChange={(e) => {
-                  if (!pending) setAsksReply(e.target.checked);
-                }}
-                aria-describedby="notice-reply-hint"
-                className="mt-1 h-5 w-5 shrink-0 accent-primary"
-              />
-              <span>
-                <span className="block text-[18px] font-medium text-text">{copy.form.replyLabel}</span>
-                <span id="notice-reply-hint" className="mt-0.5 block text-[15px] leading-[1.5] text-muted">
-                  {copy.form.replyHint}
-                </span>
-              </span>
-            </label>
-          ) : null}
         </div>
 
         <div className="space-y-4">
@@ -472,11 +470,65 @@ export default function NoticeForm({
                 copy.levels[level]
               )}
             </p>
-            <p className="mt-1 text-[15px] leading-[1.5] text-muted">{level === "waiting" && !dueOn ? copy.landsNoDeadline : copy.lands[level]}</p>
+            <p className="mt-1 text-[15px] leading-[1.5] text-muted">{copy.lands[level]}</p>
             {rahatReads ? <p className="mt-2 text-[15px] leading-[1.5] text-muted">{copy.rahatReads[level]}</p> : null}
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * "Ask in Messages" for one child's parents: a notice can't be answered, so
+ * when the family should answer, New message opens about the child with the
+ * family chosen, and the words typed so far go with the person (session
+ * storage, never the address). Not offered when no parent of the child is on
+ * Rahat, since nobody could answer.
+ */
+function AskInMessages({
+  school,
+  child,
+  corrected,
+  noParent,
+  words,
+  busy,
+}: {
+  school: string;
+  child: Child;
+  corrected: boolean;
+  noParent: boolean;
+  words: { title: string; body: string; dueOn: string };
+  busy: boolean;
+}) {
+  const ask = NOTICE_ASK_WORDS.form;
+  const typed = words.title.trim() !== "" || words.body.trim() !== "";
+
+  function open() {
+    try {
+      window.sessionStorage.setItem(NOTICE_ASK_KEY, packNoticeAsk({ childId: child.id, ...words }, Date.now()));
+    } catch {
+      // A browser that refuses storage still opens New message, with empty words.
+    }
+    window.location.assign(noticeAskHref(school, child.id));
+  }
+
+  return (
+    <div className="max-w-[44rem] rounded-md border border-border bg-surface p-5">
+      <p className="text-[18px] font-medium text-text">{ask.heading}</p>
+      {noParent ? (
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{ask.noParent(child.name)}</p>
+      ) : (
+        <>
+          <p className="mt-1 text-[15px] leading-[1.5] text-muted">{corrected ? ask.corrected : ask.hint(child.name)}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <SecondaryButton type="button" busy={busy} onClick={open}>
+              {ask.button}
+            </SecondaryButton>
+            {typed ? <span className="text-[15px] text-muted">{ask.carried}</span> : null}
+          </div>
+        </>
+      )}
     </div>
   );
 }

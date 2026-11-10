@@ -191,7 +191,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     },
   };
 
-  type DraftAsk = { audience: NoticeAudience; to: string[]; title: string; body: string; deadline: string | null; urgent: boolean; asksReply: boolean };
+  type DraftAsk = { audience: NoticeAudience; to: string[]; title: string; body: string; deadline: string | null; urgent: boolean };
 
   const draftNotice: RahatTool<DraftAsk> = {
     name: NOTICE_TOOL,
@@ -200,7 +200,8 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
       "Proposes a notice as a card, with the words written for the person: write a short, plain notice in a school's voice from what they said, a one-line title and the text: a whole notice parents can act on, saying what it is about, when it is, and what they must do and by when, as far as the person said, with a day they named written as its date (\"Friday, 13 November 2026\"). Add no fact they did not give (no time, place or date of your own). It sends nothing: the person reads it on the card, edits it if they like, and presses Approve, Edit or Decline, and Approve sends it.",
       "audience is who it goes to: school (parents of the whole school), classes (parents of one or more Classes), section (parents of one Section), group (parents of one teaching group), child (one child's parents), staff (all staff), staff_classes (teachers of one or more Classes), staff_subject (teachers of one subject).",
       "to names them as the school does: the Classes, the Section (\"3-A\"), the teaching group, the child (name or admission number), or the subject; empty for school and staff.",
-      "deadline is a day they must act by, only when the person gave one. urgent only when they must know or act today or tomorrow. asksReply only for one child's parents, when the person wants the family to write back.",
+      "deadline is a day they must act by, only when the person gave one. urgent only when they must know or act today or tomorrow.",
+      "A notice is one-way: nobody can answer it. When the person wants one child's parents to answer or write back, use draft_message to them instead, which starts a conversation the family can answer.",
       "When it answers with the groups the person may write to, or the children a name fits, ask the person which they mean. A remark about a child is the teacher's own words: never write one as a notice.",
     ].join(" "),
     input: z.object({
@@ -210,11 +211,9 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
       body: z.string().trim().max(NOTICE_LIMITS.body).describe("The notice's words"),
       deadline: z.iso.date().nullable().describe("YYYY-MM-DD, or null"),
       urgent: z.boolean(),
-      asksReply: z.boolean(),
     }),
-    async run({ audience, to, title, body, deadline, urgent, asksReply }) {
+    async run({ audience, to, title, body, deadline, urgent }) {
       if (deadline !== null && deadline < ctx.today) return { output: { notProposed: `The deadline ${deadline} has passed (today is ${ctx.today}).` }, line: "A deadline that has passed" };
-      if (asksReply && audience !== "child") return { output: { notProposed: copy.errors.replyOnlyChild }, line: "A reply only from one child's parents" };
       const oneLine = title.replace(/\s+/g, " ").trim();
 
       const rows = await reads.audiences(ctx);
@@ -276,7 +275,6 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
         body,
         dueOn: deadline,
         urgent,
-        asksReply,
       };
       const checked = NoticeDraft.safeParse(proposal);
       if (!checked.success) return { output: { notProposed: "This notice could not be put on a card." }, line: "Nothing to propose" };

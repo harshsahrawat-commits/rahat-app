@@ -6,7 +6,10 @@
  * child's parent's sign-in, and the step that puts it right. "Send it again"
  * emails the welcome once more, only on the clerk's tap
  * (app/actions/parent-sign-in.ts, sendWelcomeAgain); the other cases open the
- * child's record, where the office gives or corrects the sign-in.
+ * child's record, where the office gives or corrects the sign-in. Once
+ * "Send it again" is answered, its outcome takes the question's place (#721),
+ * so the clerk never reads a question beside its answer; a refusal keeps the
+ * question and the button, to try again.
  */
 
 import { useState, useTransition } from "react";
@@ -22,6 +25,7 @@ export default function SignInFix({ school, studentId, first, fix }: { school: s
   const [done, setDone] = useState<{ ok: true; email: string; emailed: boolean } | { ok: false; error: string } | null>(null);
   const record = `/${school}/students/${studentId}#parent-sign-in`;
 
+  const answered = fix.kind === "resend" && done?.ok === true ? (done.emailed ? words.sent(done.email) : words.notSent) : null;
   const line =
     fix.kind === "resend"
       ? words.resend(fix.parent, fix.email, fix.madeOn)
@@ -34,7 +38,13 @@ export default function SignInFix({ school, studentId, first, fix }: { school: s
   return (
     <aside aria-label={words.heading(first)} className="mt-6 max-w-[860px] rounded-md border border-border bg-surface px-5 py-4">
       <p className="text-[15px] font-medium text-muted">{words.heading(first)}</p>
-      <p className="mt-1 text-[18px] leading-[1.5] text-text">{line}</p>
+      {answered ? (
+        <p role="status" className="mt-1 text-[18px] leading-[1.5] text-text">
+          {answered}
+        </p>
+      ) : (
+        <p className="mt-1 text-[18px] leading-[1.5] text-text">{line}</p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {fix.kind === "resend" && !done?.ok ? (
           <SecondaryButton
@@ -55,9 +65,9 @@ export default function SignInFix({ school, studentId, first, fix }: { school: s
           </a>
         ) : null}
       </div>
-      {done ? (
+      {done && !done.ok ? (
         <p role="status" className="mt-3 text-[15px] leading-[1.5] text-text">
-          {done.ok ? (done.emailed ? words.sent(done.email) : words.notSent) : done.error}
+          {done.error}
         </p>
       ) : null}
     </aside>

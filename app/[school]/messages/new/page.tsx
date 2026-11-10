@@ -50,6 +50,11 @@ const words = MESSAGES_WORDS.compose;
  * to that sender only, a question titled "Re: <the notice's title>", nothing
  * about a child (lib/requests/notice-reply.ts). A sender no longer on Rahat
  * is said so; a notice that did not reach the person opens the ordinary form.
+ *
+ * ASK IN MESSAGES (R10's second part): from "Ask in Messages" on a notice to
+ * one child's parents (?child=<id>&from=notice), the ordinary form about that
+ * child, with the family chosen and the words typed on the notice carried
+ * over by the browser (lib/requests/notice-ask.ts), never through the address.
  */
 export default async function NewMessagePage({
   params,
@@ -62,10 +67,11 @@ export default async function NewMessagePage({
     day?: string | string[];
     setup?: string | string[];
     notice?: string | string[];
+    from?: string | string[];
   }>;
 }) {
   const { school } = await params;
-  const { child, register, day, setup, notice } = await searchParams;
+  const { child, register, day, setup, notice, from } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
@@ -206,6 +212,7 @@ export default async function NewMessagePage({
         people={people}
         about={about ? { id: about.id, name: about.full_name } : null}
         today={today}
+        fromNotice={from === "notice" && about !== null}
       />
     </section>
   );

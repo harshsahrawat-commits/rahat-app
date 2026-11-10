@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 7ea9485
+verified: 2026-11-11 at 4b5fb74
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -613,6 +613,25 @@ is once (`remind_notice()`, which records how many in the ledger, and
 20261110190000). Notices to parents get no reminder yet: a family's deadline
 item, and the Class teacher seeing which families have not answered, are
 still to come.
+
+**Asking one family, as built (R10, second part).** A notice is one-way, so
+"Ask for a reply" has left "Write a notice". Once one child is chosen there,
+the form offers "Need an answer from the family? Ask in Messages"
+(`lib/requests/notice-ask.ts`), which opens New message about that child
+(`?child=<id>&from=notice`) with the family chosen: a conversation every
+parent of the child on Rahat reads and answers, and the two sides can go back
+and forth (decision 21). The title, the words and the deadline already typed
+on the notice go with the person, the deadline as the needed-by day; they
+travel in the browser's session storage, for that child and for ten minutes,
+never in the address, so a family's matter is in no web address or log. A
+child with no parent on Rahat gets the line "Aarav's parents aren't on Rahat
+yet, so they can't answer in Messages." and no button. In the Rahat bar,
+`draft_notice` no longer takes a reply asked for and tells Rahat to use
+`draft_message` when one child's parents should answer; the two banks' diary
+question expects that card. Nothing in the database changed: `asks_reply`
+stays, so a notice sent before this, or a card Rahat proposed before it,
+keeps its reply box on the parent's page until replies close, and the sender
+still reads that reply on the notice's page.
 
 **Messages in the Rahat bar for staff, as built (R11's first half).** Every
 member of staff's Rahat reads their Messages (`my_messages`, `read_message`)

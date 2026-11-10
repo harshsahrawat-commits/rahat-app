@@ -47,8 +47,13 @@ export const NoticeDraft = z
     body: z.string().trim().max(NOTICE_LIMITS.body),
     dueOn: z.iso.date().nullable(),
     urgent: z.boolean(),
-    /** Ask for a reply: only on a notice to one child's parents. */
-    asksReply: z.boolean(),
+    /**
+     * Ask for a reply: only on a notice to one child's parents. Rahat no longer
+     * proposes it (requests, R10's second part: an answer from the family is a
+     * message, draft_message); a card proposed before that change still sends
+     * as it said, so it stays readable here, false when absent.
+     */
+    asksReply: z.boolean().default(false),
   })
   .refine((n) => !n.asksReply || n.audience === "child", { message: "only one child's parents are asked for a reply" })
   .refine(

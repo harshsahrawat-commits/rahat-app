@@ -78,7 +78,7 @@ export const AWAY_CARDS: Partial<Record<AwaySeat, readonly { words: string; tool
     { words: "Note that Meera's father will come on Monday", tool: "add_to_diary", input: { words: "Meera's father will come on Monday", dueOn: null, child: "Meera" } },
   ],
   principal: [
-    { words: "Tell the whole school the school is closed on Friday", tool: "draft_notice", input: { audience: "school", to: [], title: "School closed on Friday", body: "The school is closed on Friday for the local elections.", deadline: null, urgent: false, asksReply: false } },
+    { words: "Tell the whole school the school is closed on Friday", tool: "draft_notice", input: { audience: "school", to: [], title: "School closed on Friday", body: "The school is closed on Friday for the local elections.", deadline: null, urgent: false } },
     { words: "Remind me to sign the report cards on 9 November", tool: "set_reminder", input: { words: "Sign the report cards", on: "2026-11-09", at: "9:00 am", repeats: null, child: null } },
   ],
   counsellor: [{ words: "Note that Diya seemed upset today", tool: "add_to_diary", input: { words: "Diya seemed upset today", dueOn: null, child: "Diya" } }],

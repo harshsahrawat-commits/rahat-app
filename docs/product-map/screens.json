@@ -10700,28 +10700,28 @@
     "Then the second question: 'Which Classes?' (ticks), 'Which Section?', 'Which teaching group?', 'Which subject?' (menus), or 'Find the child' (type two letters of the name or the admission number; up to 20 children within reach, each with their Section)",
     "'Reaches 34 families today.' (or '12 members of staff'), with '2 of them have no parent on Rahat yet, so they won't see it until they sign in.'; 'Counting who it reaches…' while counting, and 'Nobody is in this group today.'",
     "'Title', 'The notice', 'Deadline' (optional), 'About how many days does this take?' once there is a deadline, and 'Urgent', with where it will land: 'It goes to their \"For your information\"…', '…their \"Waiting for you\"…', or '…top of their \"Waiting for you\", marked Urgent…'",
-    "With 'One child's parents' chosen, an 'Ask for a reply' tick: 'Their parents can write back, up to 1,000 characters. The first reply counts for the family. Replies close 7 days after sending, or on the deadline if that is later.' Ticked, the notice goes to their 'Waiting for you'. Asked of any other group, it is refused: 'Only a notice to one child's parents can ask for a reply.'",
+    "With one child chosen under 'One child's parents': 'Need an answer from the family?' and 'A notice can't be answered. Ask Aarav Test's parents in Messages instead: every parent of Aarav Test on Rahat can read it and answer, and you can write back.', with 'Ask in Messages' and, once something is typed, 'What you've written here goes with you.'; 'Aarav Test's parents aren't on Rahat yet, so they can't answer in Messages.' and no button when no parent of the child is on Rahat; after 'Withdraw and correct' of a notice that asked for a reply, 'The notice you withdrew asked the family for a reply. To ask them now, write to them in Messages.' (requests, R10's second part; it replaced the 'Ask for a reply' tick)",
     "'Send' asks 'Send this to Parents of 8-B? It reaches 34 families today.' and 'Once it's sent, it can't be changed. You can withdraw it.', with 'Send now' and 'Go back'; errors in words beside their field",
     "The side menu, where 'Notices' is marked as the current place"
    ],
    "actions": [
     {
      "label": "Send now",
-     "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick, the deadline or a reply asked for",
+     "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick and the deadline",
      "calls": "app/actions/notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:206"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:213"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:571"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:623"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families or staff the choice reaches today, before Send",
      "calls": "app/api/notices/reach",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:144"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:151"
     }
    ],
    "leadsTo": [
@@ -10735,14 +10735,21 @@
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:434"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:432"
     },
     {
      "label": "Send now",
      "to": "/[school]/notices/[noticeId]",
      "when": "Once the notice is sent",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:208",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:215",
      "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
+    },
+    {
+     "label": "Ask in Messages",
+     "to": "/[school]/messages/new",
+     "when": "One child chosen whose parent is on Rahat",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:513",
+     "toNote": "/[school]/messages/new?child=<the child>&from=notice, with the words typed so far"
     },
     {
      "label": "Go to your home",
@@ -10815,7 +10822,7 @@
     }
    ],
    "differences": "Each person is offered only the groups their work gives them: the whole school for the Principal kind and the office, an in-charge's Classes, a Class teacher's Section, a teacher's teaching groups, one child's parents for anyone whose work reaches the child; all staff for the Principal kind and the admin, the teachers of some Classes or a subject by responsibility. Everyone else is told who the page is for.",
-   "asBuilt": "The choices come from notice_audiences(), the count from notice_reach(), the child search from notice_children(), and sending from send_notice() (with 'Ask for a reply' for one child's parents), all in migration 20261029180000, which checks the same rules again. The level is set as it is sent: JEV answers four questions about the words and code decides (lib/notices/level.ts, lib/notices/settle.ts), and without the key the sender's own choices set it. Text only: attachments come with the file store. No database change beyond that migration."
+   "asBuilt": "The choices come from notice_audiences(), the count from notice_reach(), the child search from notice_children(), and sending from send_notice() (whose 'Ask for a reply' the form no longer sets; 'Ask in Messages' carries the words to New message in the browser's session storage, lib/requests/notice-ask.ts), all in migration 20261029180000, which checks the same rules again. The level is set as it is sent: JEV answers four questions about the words and code decides (lib/notices/level.ts, lib/notices/settle.ts), and without the key the sender's own choices set it. Text only: attachments come with the file store. No database change beyond that migration."
   },
   {
    "route": "/[school]/notices/[noticeId]",
@@ -16503,7 +16510,7 @@
     "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
     "The side menu, where 'Messages' is marked as the current place",
     "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register'",
-    "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again' (then 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…'); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
+    "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again', whose answer then takes the question's place: 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…' (#721); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
     "For the admin, on their side of a colleague's open conversation (requests, R9), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
    ],
    "actions": [
@@ -16586,7 +16593,7 @@
      "label": "Open Aarav's record, from the sign-in fix",
      "to": "/[school]/students/[studentId]",
      "when": "The office's side of an open conversation about a child whose parent's sign-in needs something: nobody signs in, the sign-in said the child isn't theirs, or it was never used",
-     "at": "app/[school]/messages/[requestId]/SignInFix.tsx:53",
+     "at": "app/[school]/messages/[requestId]/SignInFix.tsx:63",
      "toNote": "/[school]/students/<the child>#parent-sign-in"
     },
     {
@@ -16675,21 +16682,22 @@
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",
     "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields",
-    "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'",
-    "Replying to a notice, from its 'Reply to Ritu Sharma' (?notice=; requests, R10): '← Back to the notice', 'Reply to Ritu Sharma', 'About the notice \"PT-2 marks in by Friday\". Only Ritu Sharma reads your reply, and it stays in your Messages, where you'll see their answer.', then 'To' with 'The person who sent the notice.' and only that sender, chosen; no child, no kind and no needed-by day; the title begins 'Re: PT-2 marks in by Friday'. A sender no longer on Rahat: 'Ritu Sharma isn't on Rahat any more, so a reply can't reach them.' with 'Write a new message instead'. A notice that didn't reach the person opens the ordinary form"
+    "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with, with no name finder above them, #721), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'",
+    "Replying to a notice, from its 'Reply to Ritu Sharma' (?notice=; requests, R10): '← Back to the notice', 'Reply to Ritu Sharma', 'About the notice \"PT-2 marks in by Friday\". Only Ritu Sharma reads your reply, and it stays in your Messages, where you'll see their answer.', then 'To' with 'The person who sent the notice.' and only that sender, chosen, with no name finder above them (#721); no child, no kind and no needed-by day; the title begins 'Re: PT-2 marks in by Friday'. A sender no longer on Rahat: 'Ritu Sharma isn't on Rahat any more, so a reply can't reach them.' with 'Write a new message instead'. A notice that didn't reach the person opens the ordinary form",
+    "From a notice's 'Ask in Messages' (?child=&from=notice; requests, R10's second part): the ordinary form about that child with the child's parents chosen, and, when words were typed on the notice in the last ten minutes, 'The words you wrote on the notice are below. Change them as you like before you send.' above the title, message and needed-by day they fill (the notice's deadline as the needed-by day)"
    ],
    "actions": [
     {
      "label": "Send",
      "does": "Sends the request to the chosen person, once even if pressed twice (the form's own key), after the database checks the choice again",
      "calls": "app/actions/requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:114"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:125"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:319"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:359"
     }
    ],
    "leadsTo": [
@@ -16697,33 +16705,33 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:198"
+     "at": "app/[school]/messages/new/page.tsx:204"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:311"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:351"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:161",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:193",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:190",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:222",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "Not about a child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:185"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:217"
     },
     {
      "label": "Back to your home page",
@@ -16735,31 +16743,31 @@
      "label": "Attendance, 4-A (back), and Cancel, on a cover request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:82"
+     "at": "app/[school]/messages/new/page.tsx:88"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:120"
+     "at": "app/[school]/messages/new/page.tsx:126"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:132"
+     "at": "app/[school]/messages/new/page.tsx:138"
     },
     {
      "label": "Back to the notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply to Ritu Sharma' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:152"
+     "at": "app/[school]/messages/new/page.tsx:158"
     },
     {
      "label": "Write a new message instead, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:173"
+     "at": "app/[school]/messages/new/page.tsx:179"
     }
    ],
    "access": [
@@ -16801,7 +16809,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:194",
+     "at": "app/[school]/messages/new/page.tsx:200",
      "text": "const people = await readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null);"
     }
    ],

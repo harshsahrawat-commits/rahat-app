@@ -120,7 +120,11 @@ export type NoticeInput = {
   /** "" for none. */
   leadDays: string;
   urgent: boolean;
-  /** "Ask for a reply": only on a notice to one child's parents. */
+  /**
+   * "Ask for a reply": only on a notice to one child's parents. The form no
+   * longer sets it ("Ask in Messages" took its place, lib/requests/notice-ask.ts);
+   * a Rahat card proposed before that change may still carry it.
+   */
   asksReply?: boolean;
 };
 
@@ -289,8 +293,6 @@ export function noticesCopy(terms: Terms) {
       leadUnit: "days",
       urgentLabel: "Urgent",
       urgentHint: "They must know it or act on it today or tomorrow. It goes to the top of their list.",
-      replyLabel: "Ask for a reply",
-      replyHint: `Their parents can write back, up to ${REPLY_LIMIT.toLocaleString("en-IN")} characters. The first reply counts for the family. Replies close 7 days after sending, or on the deadline if that is later.`,
       findLabel: "Find the child",
       findHint: "Type at least two letters of their name, or their admission number.",
       findNone: "No child within your reach matches that.",
@@ -325,8 +327,6 @@ export function noticesCopy(terms: Terms) {
       waiting: 'It goes to their "Waiting for you", and into their bell as the deadline nears.',
       information: 'It goes to their "For your information". Add a deadline or tick Urgent if they need to act.',
     } satisfies Record<NoticeLevel, string>,
-    /** A notice that needs them but has no deadline: one that asks for a reply. */
-    landsNoDeadline: 'It goes to their "Waiting for you", and into their bell from the day it\'s sent.',
     /**
      * Under where it lands, when JEV decides the level as the notice is sent
      * (lib/notices/level.ts, decide): how the words can still move it from

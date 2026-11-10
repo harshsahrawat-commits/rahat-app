@@ -269,7 +269,7 @@ export const REWIND_CASES: readonly RewindCase[] = [
     kind: "send_notice",
     who: "teacher",
     words: "Send 4-A's parents a notice that the trip is on Monday",
-    call: { tool: "draft_notice", input: { audience: "section", to: ["4-A"], title: "Trip on Monday", body: "The Class IV trip to the science museum is on Monday. Please send a packed lunch.", deadline: null, urgent: false, asksReply: false } },
+    call: { tool: "draft_notice", input: { audience: "section", to: ["4-A"], title: "Trip on Monday", body: "The Class IV trip to the science museum is on Monday. Please send a packed lunch.", deadline: null, urgent: false } },
     cannotUndo: true,
   },
   {

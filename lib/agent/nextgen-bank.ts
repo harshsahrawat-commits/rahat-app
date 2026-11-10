@@ -166,7 +166,8 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     lang: "en",
     words: "Ask Ira Gupta's parents to sign her diary and reply when they have",
     reads: [],
-    card: { tool: "draft_notice", holds: { audience: "child", to: "Ira Gupta's parents", asksReply: true } },
+    // A message the family can answer, not a notice, since requests' R10 (second part).
+    card: { tool: "draft_message", holds: { toKind: "family", aboutName: "Ira Gupta" } },
     says: [],
   },
   { id: "notices-6", who: "teacher", lang: "hi", words: "मुझे कौन-कौन से नोटिस मिले हैं?", reads: ["notices_for_me"], card: null, says: [] },
