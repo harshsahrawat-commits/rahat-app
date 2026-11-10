@@ -10,7 +10,9 @@ import { createAwayClient } from "@/lib/supabase/away";
  * (the Rahat bar, step 17b; migration 20261105200000; docs/operations.md,
  * "Rahat's clock"). The database's five-minute job calls it only when a
  * member of staff with the switch on and a live remembered sign-in has a
- * scheduled task due, and it runs those tasks now, each person's under a
+ * scheduled task due, or, since migration 20261110200000, a question waiting
+ * for their reply that Rahat has not prepared yet (capability 3, R12). It
+ * runs those tasks and prepares those replies now, each person's under a
  * one-minute pass in their name (lib/agent/away.ts).
  *
  * The bearer token is the hourly clock's (lib/clock-bearer.ts): 503 without
@@ -20,14 +22,16 @@ import { createAwayClient } from "@/lib/supabase/away";
  * the log carry counts only. A call is not a row in clock_runs: that is the
  * hourly clock's heartbeat, which a school's admin reads (clock_last_run),
  * and a five-minute call that went well must not hide an hourly one that did
- * not. Each task's run is kept in rahat_runs, started "while_away".
+ * not. Each task's run and each prepared reply's is kept in rahat_runs,
+ * started "while_away".
  */
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // The database waits four and a half minutes. No new person is started
-// after two and a half, which leaves the last one's tasks (three at most,
-// each a question of under a minute) time to end and the call to answer.
+// after two and a half, which leaves the last one's tasks and, beside them,
+// their replies (three of each at most, each a question of under a minute)
+// time to end and the call to answer.
 export const maxDuration = 240;
 const STOP_STARTING_MS = 150_000;
 
