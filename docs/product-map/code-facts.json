@@ -8956,12 +8956,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/settings/page.tsx:32",
+     "at": "app/[school]/admin/settings/page.tsx:34",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/settings/page.tsx:24",
+     "at": "app/[school]/admin/settings/page.tsx:26",
      "from": "screen"
     },
     {
@@ -9143,27 +9143,37 @@
    "actions": [
     {
      "action": "setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:26",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:26",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-settings.saveParentsMayMessage",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:26",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:26",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:26",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
+     "from": "screen"
+    },
+    {
+     "action": "setup-settings.saveStandingAnswerHours",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:30",
      "from": "screen"
     },
     {

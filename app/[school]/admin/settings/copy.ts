@@ -1,7 +1,7 @@
 /**
  * The words of the Settings page (docs/school-architecture.md, part 10,
- * "Settings"): the school's word for Class, its word for Section, and its
- * pass mark. The actions in app/actions/setup-settings.ts return these too, so
+ * "Settings"): the school's word for Class, its word for Section, its pass
+ * mark, and Messages' two settings (capability 3, R14). The actions in app/actions/setup-settings.ts return these too, so
  * a refusal reads the same wherever it is shown.
  *
  * HONEST ABOUT WHAT A SETTING DOES TODAY. The words for Class and Section
@@ -9,8 +9,12 @@
  * the line on a Section's "How it is doing" pages in Classes, for the
  * principal and the admin (3 November 2026), and no line while none is set.
  * Nothing reads the board or the UDISE code; the school's name is shown to
- * parents. The notes below say exactly that, and must change when it stops
- * being true.
+ * parents. Whom parents may write to is the address book their New message
+ * offers (request_people()). The standing-answer hours set how long a
+ * teacher's typed answer is kept; Rahat gives one again only once a checker
+ * is switched on (STANDING_CHECKER, lib/requests/standing-checks.ts), so that
+ * note takes whether it is. The notes below say exactly that, and must change
+ * when it stops being true.
  */
 
 import type { Terms } from "@/lib/terms";
@@ -104,6 +108,38 @@ export function settingsCopy(t: Terms) {
       remove: "Remove the pass mark",
       removing: "Removing…",
       removed: "Pass mark removed.",
+    },
+    parentsMayMessage: {
+      heading: "Who parents can write to",
+      legend: "In Messages, a parent can write to someone at your school about their child. Whom can they choose?",
+      options: {
+        all_staff: {
+          label: "Anyone on your staff",
+          description: "Their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat.",
+        },
+        child_staff: {
+          label: "Their child's teachers and the principal",
+          description: "Their child's Class teacher and subject teachers, the office and the principal, and nobody else.",
+        },
+      },
+      note: "Parents can always write to the office.",
+    },
+    standingAnswers: {
+      heading: "Teachers' answers given again",
+      current: (hours: number) => (hours === 0 ? "Never given again" : `Given again for ${hours} hours`),
+      label: "Hours",
+      hint: "A whole number from 0 to 168, which is a week. 0 means never. Leave it empty for Rahat's 36 hours.",
+      /** Beside the box; hidden from screen readers, as the hint says it. */
+      suffix: "hours",
+      /** `givenAgain`: whether Rahat gives kept answers again yet. */
+      note: (givenAgain: boolean) =>
+        `When a Class teacher or a subject teacher types an answer to a parent's question, Rahat can give the same answer, with the teacher's name, to the other parents of that ${t.Section} or subject who ask the same thing, for this many hours. It checks first that the question is the same and that the answer is true for every parent.` +
+        (givenAgain ? "" : " Rahat isn't giving answers again yet: it starts once those checks have passed their test."),
+      reset: "Saved. Back to Rahat's 36 hours.",
+      errors: {
+        notWholeNumber: "Write the hours as a whole number, such as 36.",
+        outOfRange: "The hours must be from 0 to 168.",
+      },
     },
     errors: {
       notAnOption: "Choose one of the words offered.",

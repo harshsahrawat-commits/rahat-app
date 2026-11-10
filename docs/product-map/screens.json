@@ -3328,7 +3328,7 @@
    "route": "/[school]/admin/settings",
    "name": "Settings",
    "area": "School set-up",
-   "purpose": "The school's details and choices for the whole school: its name, board and UDISE code, its words for Class and Section, and its pass mark.",
+   "purpose": "The school's details and choices for the whole school: its name, board and UDISE code, its words for Class and Section, its pass mark, whom parents may write to in Messages, and how long a teacher's answer may be given again (requests, R14).",
    "shows": [
     "Heading 'Settings' and an intro",
     "'School details': School name ('Parents see it beside their child's details'), Board with one-tap suggestions (CBSE, CISCE, State board, IB, Cambridge, NIOS), UDISE code (11 digits), and a note that board and UDISE code are kept but not used yet",
@@ -3336,6 +3336,8 @@
     "'Section or Division': a choice of the word, with a preview; labels such as IV-A stay as they are",
     "Both word cards: 'These words show in School set-up and on your staff's home page.'",
     "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that the principal and the admin see it as the pass line on each Section's 'How it is doing' page in Classes, with no pass line while none is set",
+    "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
+    "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -3343,43 +3345,55 @@
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:205"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:229"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:139"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:163"
     },
     {
      "label": "Also rename … (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:332"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:356"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:284"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:308"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:383"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:407"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:449"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:473"
     },
     {
      "label": "Remove the pass mark",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:470"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:494"
+    },
+    {
+     "label": "Save (Who parents can write to)",
+     "does": "Saves whom parents may start a message to, which their New message's address book follows",
+     "calls": "app/actions/setup-settings.saveParentsMayMessage",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:560"
+    },
+    {
+     "label": "Save (Teachers' answers given again)",
+     "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
+     "calls": "app/actions/setup-settings.saveStandingAnswerHours",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:627"
     }
    ],
    "leadsTo": [
@@ -3478,7 +3492,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/settings/page.tsx:32",
+     "at": "app/[school]/admin/settings/page.tsx:34",
      "text": "const found = await requireAdminSchool(school);"
     },
     {

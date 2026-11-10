@@ -3,14 +3,18 @@
 /**
  * School set-up: the school's settings (docs/school-architecture.md, part 10,
  * "Settings"). The admin chooses the school's word for Class (Class, Grade or
- * Standard), its word for Section (Section or Division), and its pass mark.
+ * Standard), its word for Section (Section or Division), its pass mark, and
+ * Messages' two settings (capability 3, R14): whom parents may start a message
+ * to, and how many hours a teacher's typed answer may be given again to the
+ * other parents of that Section or subject.
  *
  * Every value is checked against lib/settings/registry.ts first, then written
  * as one row of school_settings per setting (upserted on school and key), as
  * the admin: row-level security admits only the admin, and the table's CHECK
  * refuses a value outside the registry's (migration 20260922180000). A
  * setting with no row reads as its default; the pass mark has none, so
- * removing it removes the row.
+ * removing it removes the row, and an empty box for the standing-answer hours
+ * removes its row too, so the school is back on Rahat's 36.
  *
  * Changing the word for Class can also rename the Classes named with the old
  * word ("Class IV" to "Grade IV"). Clashes are found before anything is
@@ -61,13 +65,18 @@ function failed(where: string, error: unknown): Refusal {
 const notAdmin: Refusal = { ok: false, error: ADMIN_COPY.refusals.notAdmin };
 
 /** The registry's reason for refusing a value, in words, against the field. */
-function inputRefusal(reason: Extract<SettingInput, { ok: false }>["reason"]): Refusal {
+function inputRefusal(reason: Extract<SettingInput, { ok: false }>["reason"], key?: SettingKey): Refusal {
+  const hours = key === "standing_answer_hours";
   const error =
     reason === "not_an_option"
       ? copy.errors.notAnOption
       : reason === "not_a_whole_number"
-        ? copy.errors.notWholeNumber
-        : copy.errors.outOfRange;
+        ? hours
+          ? copy.standingAnswers.errors.notWholeNumber
+          : copy.errors.notWholeNumber
+        : hours
+          ? copy.standingAnswers.errors.outOfRange
+          : copy.errors.outOfRange;
   return { ok: false, error, field: "value" };
 }
 
@@ -77,7 +86,12 @@ function settingRefusal(error: DbError, key: SettingKey): Refusal {
     case "invalid":
       return {
         ok: false,
-        error: key === "pass_mark_percent" ? copy.errors.outOfRange : copy.errors.notAnOption,
+        error:
+          key === "pass_mark_percent"
+            ? copy.errors.outOfRange
+            : key === "standing_answer_hours"
+              ? copy.standingAnswers.errors.outOfRange
+              : copy.errors.notAnOption,
         field: "value",
       };
     case "not_admin":
@@ -275,20 +289,21 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
 // ─── the pass mark ────────────────────────────────────────────────────────────
 
 /**
- * Removes the pass mark (its row). Already having none is not a refusal: the
- * school ends up as the admin asked, and the page redraws to show it.
+ * Removes a setting's row: no pass mark, or the standing-answer hours back to
+ * Rahat's default. Already having none is not a refusal: the school ends up as
+ * the admin asked, and the page redraws to show it.
  */
-async function clearPassMark(actor: AdminActor): Promise<SetupResult> {
+async function clearSetting(actor: AdminActor, key: "pass_mark_percent" | "standing_answer_hours"): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
     .delete()
     .eq("school_id", actor.schoolId)
-    .eq("key", "pass_mark_percent")
+    .eq("key", key)
     .select("id");
-  if (error) return setupErrorKind(error) === "not_admin" ? notAdmin : failed("pass mark delete", error);
+  if (error) return setupErrorKind(error) === "not_admin" ? notAdmin : failed(`${key} delete`, error);
 
   const id = data?.[0]?.id ?? null;
-  if (id) await recordSetting(actor, id, "school_setting.removed", "pass_mark_percent", null);
+  if (id) await recordSetting(actor, id, "school_setting.removed", key, null);
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }
@@ -304,7 +319,7 @@ export async function savePassMark(slug: string, raw: string): Promise<SetupResu
   if (!gate.ok) return gate;
   const { actor } = gate;
 
-  if (parsed.value === null) return clearPassMark(actor);
+  if (parsed.value === null) return clearSetting(actor, "pass_mark_percent");
   const value = parsed.value as number;
 
   const saved = await writeSetting(actor, "pass_mark_percent", value);
@@ -319,7 +334,56 @@ export async function savePassMark(slug: string, raw: string): Promise<SetupResu
 export async function removePassMark(slug: string): Promise<SetupResult> {
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
-  return clearPassMark(gate.actor);
+  return clearSetting(gate.actor, "pass_mark_percent");
+}
+
+// ─── Messages: whom parents may write to, and answers given again ─────────────
+
+/**
+ * Saves whom parents may start a message to: "all_staff" (any member of staff
+ * on Rahat) or "child_staff" (the child's Class teacher and subject teachers
+ * and the principal). The office is open to parents either way; the database's
+ * address book reads the setting (request_people(), migration 20261110150000).
+ */
+export async function saveParentsMayMessage(slug: string, choice: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("parents_may_message", String(choice ?? ""));
+  if (!parsed.ok) return inputRefusal(parsed.reason, "parents_may_message");
+  const value = parsed.value as string;
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const saved = await writeSetting(actor, "parents_may_message", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "parents_may_message", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
+}
+
+/**
+ * Saves how many hours a teacher's typed answer may be given again to the
+ * other parents of that Section or subject, as typed: a whole number from 0
+ * (never) to 168. An empty box removes the row, so the school is back on
+ * Rahat's 36. Answers already kept keep the window they were kept with
+ * (lib/requests/standing-keep.ts reads the setting as each answer is kept).
+ */
+export async function saveStandingAnswerHours(slug: string, raw: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("standing_answer_hours", String(raw ?? ""));
+  if (!parsed.ok) return inputRefusal(parsed.reason, "standing_answer_hours");
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "standing_answer_hours");
+  const value = parsed.value as number;
+
+  const saved = await writeSetting(actor, "standing_answer_hours", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "standing_answer_hours", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
 }
 
 // ─── the school's details ─────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at f0c47a6
+verified: 2026-11-11 at f311838
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -296,6 +296,17 @@ A teacher who is both the child's Class teacher and a subject teacher
 appears once in the address book, as Class teacher, so their group answers
 are not looked at for that child: Rahat can only miss giving one, never
 give a wrong one.
+
+**The admin's two settings, as built (R14).** School set-up › Settings has
+two Messages cards ([SettingsManager.tsx](../app/[school]/admin/settings/SettingsManager.tsx),
+[setup-settings.ts](../app/actions/setup-settings.ts)). "Who parents can
+write to" chooses between anyone on the staff and the child's own teachers
+and the principal (`parents_may_message`); the office is open to parents
+either way, and a parent's New message offers only the people the choice
+allows. "Teachers' answers given again" sets `standing_answer_hours`, a
+whole number from 0 (never) to 168, where an empty box goes back to 36; an
+answer already kept keeps the window it was kept with. While no checker is
+switched on, the card says Rahat isn't giving answers again yet.
 
 **The flows that must exist for the full picture.** Rahat can answer alone,
 or prepare a reply, only about what it records: today attendance, admissions,
