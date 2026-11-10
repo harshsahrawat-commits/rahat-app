@@ -186,7 +186,7 @@ describe("the parent's yes", () => {
 
 describe("the parent's no", () => {
   it("posts the school — a no kills the whole invitation there, not one child", async () => {
-    const MESSAGE = "Done. Nothing about this family is visible to you. Please let the school's office know.";
+    const MESSAGE = "Done. Nothing about this family is visible to you. The school's office will see your answer and check the email they hold.";
     respond({ ok: true, message: MESSAGE });
 
     expect(await denyInvitation("s1")).toEqual({ ok: true, value: MESSAGE });

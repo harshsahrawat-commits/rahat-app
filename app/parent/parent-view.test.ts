@@ -387,7 +387,7 @@ describe("the identity card", () => {
 
 describe("the screen a denial ends on", () => {
   it("shows the endpoint's own message, unchanged", () => {
-    const message = "Done. Nothing about this family is visible to you. Please let the school's office know.";
+    const message = "Done. Nothing about this family is visible to you. The school's office will see your answer and check the email they hold.";
     expect(deniedScreen(message).message).toBe(message);
   });
 

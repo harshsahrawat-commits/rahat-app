@@ -26,7 +26,13 @@ const answers = (over: MockResponses = {}): MockResponses => ({
   "staff.select": { data: { full_name: "Tarun Teacher Test", email: "tarun.record@dev-school.test", user_id: "user-tarun", left_on: null } },
   ...over,
 });
-const actor = (over: MockResponses = {}) => ({ supabase: createMockSupabase({ user: { id: "office" }, responses: answers(over) }) as never, schoolId: SCHOOL });
+const actor = (over: MockResponses = {}) => ({
+  supabase: createMockSupabase({ user: { id: "office" }, responses: answers(over) }) as never,
+  schoolId: SCHOOL,
+  staffId: "staff-office",
+});
+const ledger = (office: ReturnType<typeof actor>) =>
+  (office.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("events").filter((c) => c.method === "insert");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -80,6 +86,24 @@ describe("telling the Class teacher", () => {
       await tellClassTeacher(actor({ "staff.select": { data: { full_name: "Gone", email: "gone@x.test", user_id: null, left_on: "2026-09-30" } } }), CHILD),
     ).toBe("no_class_teacher");
     expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("writes how it went in the ledger, with ids and the outcome and never an address (#324)", async () => {
+    const office = actor();
+    expect(await tellClassTeacher(office, CHILD)).toBe("sent");
+    const noTeacher = actor({ "responsibility_assignments.select": { data: null } });
+    expect(await tellClassTeacher(noTeacher, CHILD)).toBe("no_class_teacher");
+    const line = (told: string) => ({
+      school_id: SCHOOL,
+      actor_id: "staff-office",
+      entity_type: "student",
+      entity_id: "stu-1",
+      action: "student.class_teacher_told",
+      payload: { section_id: "sec-4a", told },
+      source_document_id: null,
+    });
+    expect(ledger(office)).toEqual([expect.objectContaining({ args: [line("sent")] })]);
+    expect(ledger(noTeacher)).toEqual([expect.objectContaining({ args: [line("no_class_teacher")] })]);
   });
 
   it("never throws: a failed read or send is only 'not sent'", async () => {

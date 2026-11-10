@@ -15,20 +15,44 @@
  *
  * Every read is the office's own: the school's staff read places, Sections,
  * sessions, responsibilities and the staff list.
+ *
+ * How it went is answered to the office, not thrown away (#324; requests,
+ * R9): the ledger gets it (student.class_teacher_told, ids and the outcome,
+ * never an address), and the page the office lands on after admitting says it
+ * (./teacher-told.ts), so a failed email is told another way.
  */
 
 import { todayInIndia } from "@/lib/attendance/register";
 import { formatDate } from "@/lib/dates";
 import { sendNewChildEmail } from "@/lib/email/new-child";
+import { recordEvent } from "@/lib/events";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { signInAddress } from "./parent-sign-in-state";
 
-export type TeacherTold = "sent" | "no_class_teacher" | "not_sent";
+import type { TeacherTold } from "./teacher-told";
 
-export async function tellClassTeacher(
+export type { TeacherTold } from "./teacher-told";
+
+type Child = { studentId: string; sectionId: string; childName: string };
+
+/** Tells the Class teacher, and writes how it went in the ledger. */
+export async function tellClassTeacher(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, child: Child): Promise<TeacherTold> {
+  const told = await emailClassTeacher(actor, child);
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "student",
+    entityId: child.studentId,
+    action: "student.class_teacher_told",
+    payload: { section_id: child.sectionId, told },
+  });
+  return told;
+}
+
+async function emailClassTeacher(
   actor: Pick<StaffActor, "supabase" | "schoolId">,
-  { studentId, sectionId, childName }: { studentId: string; sectionId: string; childName: string },
+  { studentId, sectionId, childName }: Child,
 ): Promise<TeacherTold> {
   const { supabase, schoolId } = actor;
   try {

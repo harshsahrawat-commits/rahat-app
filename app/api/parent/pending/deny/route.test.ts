@@ -15,7 +15,7 @@ const SCHOOL = "11111111-1111-1111-1111-111111111111";
 /** The single answer a denial ever gives. Identical whether links were stamped
  *  or there were none — the endpoint never reveals whether this family exists
  *  at that school. */
-const MESSAGE = "Done. Nothing about this family is visible to you. Please let the school's office know.";
+const MESSAGE = "Done. Nothing about this family is visible to you. The school's office will see your answer and check the email they hold.";
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
   const supabase = createMockSupabase({ user: { id: userId }, responses });

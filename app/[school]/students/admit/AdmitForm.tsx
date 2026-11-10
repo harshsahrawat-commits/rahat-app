@@ -153,7 +153,11 @@ export default function AdmitForm({
         // A full page load, not router.push: in Next.js 15.5 a move made right
         // after a save can stall on the old page (#252), and this happens once
         // per child.
-        window.location.assign(`/${school}/students/${result.id}${result.signIn ? `?signIn=${signInArrival(result.signIn)}` : ""}`);
+        // What admitting did to the sign-in and the Class teacher's email rides in the address.
+        const told = new URLSearchParams();
+        if (result.signIn) told.set("signIn", signInArrival(result.signIn));
+        if (result.teacher) told.set("teacher", result.teacher);
+        window.location.assign(`/${school}/students/${result.id}${told.size > 0 ? `?${told}` : ""}`);
         return;
       }
       if (result.sameChildren) {
