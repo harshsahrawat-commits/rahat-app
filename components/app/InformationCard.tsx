@@ -50,8 +50,18 @@ function FromRahatTag() {
   );
 }
 
-/** The card on the home page: what, the second line, its link and Clear. */
-export default function InformationCard({ item, isNew, clear }: { item: InfoItem; isNew: boolean; clear: React.ReactNode }) {
+/** The card on the home page: what, the second line, its link and Clear, and `below` across the card when the side hands one in. */
+export default function InformationCard({
+  item,
+  isNew,
+  clear,
+  below,
+}: {
+  item: InfoItem;
+  isNew: boolean;
+  clear: React.ReactNode;
+  below?: React.ReactNode;
+}) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="min-w-0">
@@ -78,6 +88,7 @@ export default function InformationCard({ item, isNew, clear }: { item: InfoItem
         </Link>
         {clear}
       </div>
+      {below ? <div className="basis-full min-w-0">{below}</div> : null}
     </li>
   );
 }

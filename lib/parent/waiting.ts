@@ -32,17 +32,25 @@
  * Each child's line for today reads the school calendar too: on a day the
  * school is closed for the child's Class it says so (lib/calendar/parent.ts).
  *
+ * An absence the family may still explain carries its day (`absence`), so
+ * the page draws "Tell Ritu Sharma why" under it; once the family has told
+ * the school about the day, today's absence leaves "Waiting for you"
+ * (capability 3, R7; lib/requests/absence.ts).
+ *
  * Pure: no Supabase, no React.
  */
 
 import { parentNoticeInformation, parentNoticeWaiting, type FamilyNotice } from "@/lib/notices/parent-items";
 import {
+  absenceDayOf,
   absenceInformation,
   absenceWaiting,
   childToday,
   type ChildMark,
   type ChildToday,
 } from "@/lib/waiting/child-attendance";
+import { isChangeable } from "@/lib/attendance/register";
+import { isAbsenceNote } from "@/lib/requests/absence";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { documentItems } from "@/lib/waiting/document-items";
@@ -68,6 +76,14 @@ export type FamilyChild = { id: string; fullName: string; schoolId: string };
  */
 export type Whose = { studentId: string; schoolId: string; studentIds?: string[] };
 
+/**
+ * An absence the parent may still tell the school about (R7,
+ * lib/requests/absence.ts): today's, and each earlier one while its register
+ * can change, until the family has sent a note about that day. The page
+ * draws the reasons under the item (app/parent/AbsenceAnswer.tsx).
+ */
+export type AbsenceTag = { absence?: { day: string; childName: string } };
+
 /** Whether an item belongs on this child's page. */
 export const isAbout = (item: Whose, studentId: string) => (item.studentIds ?? [item.studentId]).includes(studentId);
 
@@ -77,9 +93,9 @@ export type FamilyLists = {
   /** Each child's mark today, or that the school is closed, for the quiet line on their page; null on a Sunday. */
   children: { studentId: string; schoolId: string; today: ChildToday | null }[];
   /** In their order: Urgent, Due soon, then the rest. */
-  waiting: (WaitingItem & Whose)[];
+  waiting: (WaitingItem & Whose & AbsenceTag)[];
   /** Newest first. */
-  information: (InfoItem & Whose)[];
+  information: (InfoItem & Whose & AbsenceTag)[];
   /** Today's meetings and classes still to end, for the bar ten minutes before (lib/my-calendar/soon.ts), counted from `readAt`. */
   meetingsToday: { readAt: string; slots: FamilySlot[] };
 };
@@ -120,16 +136,26 @@ export function familyLists(
   requests: readonly RequestSummary[] = [],
   now: Date = new Date(),
 ): FamilyLists {
-  const waiting: (WaitingItem & Whose)[] = [];
-  const information: (InfoItem & Whose)[] = [];
+  const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
+  const information: (InfoItem & Whose & AbsenceTag)[] = [];
+  // The days the family has already told the school about, by child: today's
+  // absence, once told, asks nothing more, and no day takes a second note.
+  const told = new Set(requests.filter((r) => isAbsenceNote(r) && r.state !== "withdrawn").map((r) => `${r.aboutStudentId}:${r.aboutOn}`));
   for (const child of children) {
     const own = marks.get(child.id) ?? [];
     const whose = { studentId: child.id, schoolId: child.schoolId };
     for (const item of absenceWaiting(child, own, today)) {
-      if (!cleared.has(clearedName(child.schoolId, item.key))) waiting.push({ ...item, ...whose });
+      if (told.has(`${child.id}:${today}`)) continue;
+      if (!cleared.has(clearedName(child.schoolId, item.key))) waiting.push({ ...item, ...whose, absence: { day: today, childName: child.fullName } });
+    }
+    for (const item of absenceInformation(child, own, today)) {
+      const day = absenceDayOf(item.key);
+      const open = day !== null && isChangeable(day, today) && !told.has(`${child.id}:${day}`);
+      if (!cleared.has(clearedName(child.schoolId, item.key))) {
+        information.push({ ...item, ...whose, ...(open ? { absence: { day, childName: child.fullName } } : {}) });
+      }
     }
     for (const item of [
-      ...absenceInformation(child, own, today),
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
       ...childChangeItems(child, changes.get(child.id) ?? [], today),

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { todayInIndia } from "@/lib/attendance/register";
+import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
 import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
@@ -18,9 +18,12 @@ import { readConversation, type RequestMessage, type RequestSummary } from "@/li
 import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
+import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
+import { readData } from "@/lib/supabase/read-guard";
 import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
 import ConversationControls from "./ConversationControls";
+import RegisterNoteControls from "./RegisterNoteControls";
 
 export const metadata = { title: "Conversation — Rahat" };
 
@@ -48,6 +51,11 @@ const QUIET_LINE_MINUTES = 15;
  * A cover request (R8: "Could you take 4-A's attendance today?") says that
  * Rahat closes it once that register is taken, and offers its recipient the
  * register; their "I'll do it" opens it.
+ *
+ * A family's absence note (R7, lib/requests/absence.ts) offers its recipient
+ * the day's register under the messages, while it can still change: "Add to
+ * today's register note" for a reason, "Mark Aarav present" for "was at
+ * school" (RegisterNoteControls); after that it says so and proposes nothing.
  *
  * Anyone else, a conversation of another school, or an address that is not a
  * conversation's id gets "This page doesn't exist": row-level security hides
@@ -86,6 +94,8 @@ export default async function ConversationPage({
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
+  // A family's absence note: what it offers about the day's register.
+  const registerNote = await registerFor(actor, r, child, conversation.messages);
 
   const details = [
     words.kinds[r.kind],
@@ -140,6 +150,17 @@ export default async function ConversationPage({
         ))}
       </ol>
 
+      {registerNote ? (
+        <RegisterNoteControls
+          school={school}
+          offer={registerNote.offer}
+          where={registerNote.where}
+          dayLabel={registerNote.dayLabel}
+          childName={childName ? firstNameOf(childName) : ABSENCE_WORDS.staff.theChild}
+          askerName={r.askerName}
+        />
+      ) : null}
+
       {accepted && r.state === "open" ? <p className="mt-4 max-w-[860px] text-[15px] font-medium text-text">{accepted}</p> : null}
       {r.state !== "open" ? (
         <div className="mt-6 max-w-[860px] border-t border-border pt-4 text-[18px] leading-[1.5] text-text">
@@ -180,6 +201,37 @@ function Message({ m, r, userId }: { m: RequestMessage; r: RequestSummary; userI
       </p>
     </li>
   );
+}
+
+/**
+ * What a family's absence note offers its recipient about the day's register,
+ * from the mark as it stands; null for any other conversation, for its asker,
+ * and for someone who doesn't take attendance. A failed read throws, as every
+ * page read does.
+ */
+async function registerFor(
+  actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
+  r: RequestSummary,
+  child: string | null,
+  messages: readonly RequestMessage[],
+): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
+  if (!isAbsenceNote(r) || r.side !== "recipient" || !child || !takesAttendance(actor)) return null;
+  const today = todayInIndia();
+  const mark = readData(
+    await actor.supabase
+      .from("attendance")
+      .select("section_id, status, notes")
+      .eq("school_id", actor.schoolId)
+      .eq("student_id", child)
+      .eq("day", r.aboutOn)
+      .maybeSingle(),
+  );
+  const reason = messages.find((m) => m.side === "asker")?.body ?? null;
+  return {
+    offer: registerOffer(r, mark, reason, today),
+    where: mark ? { sectionId: mark.section_id, studentId: child, day: r.aboutOn } : null,
+    dayLabel: dayName(r.aboutOn, today),
+  };
 }
 
 /** Whom it went to, as "Sent to …" says it: "Ritu Sharma, Class teacher of 3-A", "the office". */

@@ -29,6 +29,12 @@ export function dayInWords(iso: string): string | null {
   return d ? DAY.format(d) : null;
 }
 
+/** "1 April", for a day close enough that its year goes without saying; null for anything that is not a real calendar day. */
+export function dayNoYearInWords(iso: string): string | null {
+  const d = parse(iso);
+  return d ? DAY_NO_YEAR.format(d) : null;
+}
+
 /** "Wednesday, 1 April 2026": shown under a date box as the admin types. */
 export function dayWithWeekday(iso: string): string | null {
   const d = parse(iso);

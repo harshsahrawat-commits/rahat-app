@@ -1028,13 +1028,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -1296,13 +1296,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -1606,13 +1606,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -1874,13 +1874,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -2271,13 +2271,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -2539,13 +2539,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -2981,13 +2981,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -3249,13 +3249,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -3693,13 +3693,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -3961,13 +3961,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -4396,13 +4396,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -4664,13 +4664,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -5102,13 +5102,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -5370,13 +5370,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -5868,13 +5868,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -6136,13 +6136,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -6622,13 +6622,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -6890,13 +6890,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -7250,13 +7250,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "screen"
     },
     {
@@ -7316,13 +7316,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -7952,13 +7952,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -8220,13 +8220,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -8630,13 +8630,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -8898,13 +8898,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -9323,13 +9323,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -9591,13 +9591,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -10078,13 +10078,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -10346,13 +10346,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -10884,13 +10884,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -11152,13 +11152,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -11583,13 +11583,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -11851,13 +11851,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -12297,13 +12297,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -12565,13 +12565,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -13029,13 +13029,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -13287,13 +13287,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -13702,13 +13702,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -13960,13 +13960,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -14408,13 +14408,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -14666,13 +14666,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -15022,13 +15022,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -15280,13 +15280,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -15619,13 +15619,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -15877,13 +15877,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -16215,13 +16215,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -16473,13 +16473,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -16839,13 +16839,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -17097,13 +17097,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -17490,13 +17490,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -17748,13 +17748,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -18119,13 +18119,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -18377,13 +18377,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -18752,13 +18752,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -19010,13 +19010,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -19343,13 +19343,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -19601,13 +19601,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -19959,13 +19959,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -20217,13 +20217,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -20594,13 +20594,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -20862,13 +20862,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -21223,13 +21223,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -21491,13 +21491,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -21849,13 +21849,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "screen"
     },
     {
@@ -21909,13 +21909,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -22530,13 +22530,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -22798,13 +22798,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     }
    ],
@@ -23095,13 +23095,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -23363,13 +23363,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -23686,13 +23686,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -23954,13 +23954,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -24279,13 +24279,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -24547,13 +24547,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -24887,13 +24887,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -25155,13 +25155,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -25500,13 +25500,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -25768,13 +25768,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -26103,13 +26103,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -26371,13 +26371,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -26701,13 +26701,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -26969,13 +26969,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -27299,13 +27299,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -27567,13 +27567,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -27898,13 +27898,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -28166,13 +28166,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -28581,13 +28581,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -28849,13 +28849,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -29185,13 +29185,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -29453,13 +29453,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -29782,13 +29782,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -30050,13 +30050,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -30391,13 +30391,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -30659,13 +30659,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -31002,13 +31002,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -31270,13 +31270,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -31623,13 +31623,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -31891,13 +31891,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -32220,13 +32220,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -32488,13 +32488,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -32796,13 +32796,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -33064,13 +33064,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -33408,13 +33408,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -33676,13 +33676,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -34015,13 +34015,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -34283,13 +34283,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -34640,13 +34640,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -34908,13 +34908,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -35292,13 +35292,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -35560,13 +35560,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -35915,7 +35915,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/[requestId]/page.tsx:99",
+     "at": "app/[school]/messages/[requestId]/page.tsx:109",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -35925,7 +35925,7 @@
     {
      "kind": "link",
      "computed": "register",
-     "at": "app/[school]/messages/[requestId]/page.tsx:119",
+     "at": "app/[school]/messages/[requestId]/page.tsx:129",
      "from": "screen"
     },
     {
@@ -35979,13 +35979,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -36247,13 +36247,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -36272,22 +36272,37 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:67",
+     "at": "app/[school]/messages/[requestId]/page.tsx:75",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:71",
+     "at": "app/[school]/messages/[requestId]/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:73",
+     "at": "app/[school]/messages/[requestId]/page.tsx:81",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/[requestId]/page.tsx:66",
+     "at": "app/[school]/messages/[requestId]/page.tsx:74",
+     "from": "screen"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/[school]/messages/[requestId]/page.tsx:218",
+     "from": "screen"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/actions/attendance.ts:55",
+     "from": "screen"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/actions/attendance.ts:194",
      "from": "screen"
     },
     {
@@ -36473,6 +36488,16 @@
      "from": "screen"
     },
     {
+     "action": "attendance.markAttendance",
+     "at": "app/[school]/messages/[requestId]/RegisterNoteControls.tsx:6",
+     "from": "screen"
+    },
+    {
+     "action": "attendance.saveAttendanceNote",
+     "at": "app/[school]/messages/[requestId]/RegisterNoteControls.tsx:6",
+     "from": "screen"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -36637,13 +36662,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -36905,13 +36930,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -37237,13 +37262,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -37505,13 +37530,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -37829,13 +37854,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -38097,13 +38122,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -38454,13 +38479,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -38712,13 +38737,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -39052,13 +39077,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -39310,13 +39335,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -39607,25 +39632,25 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "screen"
     },
     {
@@ -40269,13 +40294,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -40537,13 +40562,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -40872,13 +40897,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -41140,13 +41165,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -41478,13 +41503,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -41746,13 +41771,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -42081,13 +42106,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -42349,13 +42374,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -42658,13 +42683,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -42926,13 +42951,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -43274,13 +43299,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -43542,13 +43567,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -43883,13 +43908,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -44141,13 +44166,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -44545,13 +44570,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -44813,13 +44838,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -45232,13 +45257,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -45490,13 +45515,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -45830,13 +45855,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -46098,13 +46123,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -46471,13 +46496,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -46739,13 +46764,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -47252,13 +47277,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -47520,13 +47545,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -47956,13 +47981,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -48224,13 +48249,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -48543,13 +48568,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -48811,13 +48836,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -49355,13 +49380,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "screen"
     },
     {
@@ -49487,13 +49512,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -49758,13 +49783,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -49788,13 +49813,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     }
    ],
@@ -49888,25 +49913,25 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "screen"
     },
     {
@@ -50249,13 +50274,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -50279,13 +50304,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -50496,13 +50521,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -50526,13 +50551,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -50623,7 +50648,7 @@
     {
      "kind": "link",
      "computed": "FAMILY_MESSAGES_PATH",
-     "at": "app/parent/ParentConversation.tsx:88",
+     "at": "app/parent/ParentConversation.tsx:89",
      "from": "screen"
     },
     {
@@ -50743,13 +50768,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -50773,13 +50798,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -51002,13 +51027,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -51032,13 +51057,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -51243,13 +51268,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -51273,13 +51298,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -51494,13 +51519,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -51524,13 +51549,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -51741,13 +51766,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -51771,13 +51796,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -51985,13 +52010,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "layout"
     },
     {
@@ -52015,13 +52040,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "layout"
     },
     {
@@ -52167,25 +52192,25 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:73",
+     "at": "components/app/InformationCard.tsx:83",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:100",
+     "at": "components/app/InformationCard.tsx:111",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:84",
+     "at": "components/app/WaitingCard.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:107",
+     "at": "components/app/WaitingCard.tsx:122",
      "from": "screen"
     },
     {

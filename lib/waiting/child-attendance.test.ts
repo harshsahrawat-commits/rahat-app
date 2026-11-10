@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  absenceDayOf,
   absenceInformation,
   absenceWaiting,
   childToday,
@@ -165,5 +166,14 @@ describe("today's line on the child's page", () => {
 describe("where an item opens", () => {
   it("is the child's page, at the register, with the id encoded", () => {
     expect(registerHref("a/b")).toBe("/parent/children/a%2Fb#register");
+  });
+});
+
+describe("the day an absence item is about", () => {
+  it("reads it from either absence item's key, and nothing from any other", () => {
+    expect(absenceDayOf(absenceWaiting(RIYA, [mark(TODAY, "absent")], TODAY)[0]!.key)).toBe(TODAY);
+    expect(absenceDayOf(absenceInformation(RIYA, [mark("2026-10-28", "absent")], TODAY)[0]!.key)).toBe("2026-10-28");
+    expect(absenceDayOf("request:r1:done")).toBeNull();
+    expect(absenceDayOf("absent:child")).toBeNull();
   });
 });
