@@ -134,17 +134,25 @@ describe("the parent's note", () => {
 
 describe("the Class teacher's register note", () => {
   it("adds the reason and who said it after whatever the note says", () => {
-    expect(noteWith(null, "Unwell.", "Sunita Mehta")).toBe("Unwell (Sunita Mehta)");
-    expect(noteWith("Came late.", "Unwell.", "Sunita Mehta")).toBe("Came late. Unwell (Sunita Mehta)");
-    expect(noteWith("Mother called: unwell", "Unwell.", "Sunita Mehta")).toBeNull();
-    expect(noteWith("x".repeat(490), "A long trip to Jaipur", "Sunita Mehta")).toBeNull();
-    expect(noteWith(null, "  ", "Sunita Mehta")).toBeNull();
+    expect(noteWith(null, "Unwell.", "Sunita Mehta")).toEqual({ kind: "note", note: "Unwell (Sunita Mehta)" });
+    expect(noteWith("Came late.", "Unwell.", "Sunita Mehta")).toEqual({ kind: "note", note: "Came late. Unwell (Sunita Mehta)" });
+    expect(noteWith("Mother called: unwell", "Unwell.", "Sunita Mehta")).toEqual({ kind: "said" });
+    expect(noteWith("x".repeat(490), "A long trip to Jaipur", "Sunita Mehta")).toEqual({ kind: "no_room" });
+    // A parent's own 500 characters for Other fill a note by themselves, with the name beside them.
+    expect(noteWith(null, "y".repeat(500), "Sunita Mehta")).toEqual({ kind: "no_room" });
+    expect(noteWith(null, "  ", "Sunita Mehta")).toEqual({ kind: "empty" });
   });
 
   it("offers the note for a reason while the register can change, and says so once it's there", () => {
     expect(registerOffer(note(), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "add_note", note: "Unwell (Sunita Mehta)" });
     expect(registerOffer(note(), { status: "absent", notes: "Unwell (Sunita Mehta)" }, "Unwell.", TODAY)).toEqual({ kind: "in_note" });
     expect(registerOffer(note(), null, "Unwell.", TODAY)).toEqual({ kind: "not_marked" });
+  });
+
+  it("says when the note has no room for the reason, rather than that it's there", () => {
+    expect(registerOffer(note(), { status: "absent", notes: "x".repeat(490) }, "A long trip to Jaipur", TODAY)).toEqual({ kind: "no_room" });
+    expect(registerOffer(note(), { status: "absent", notes: null }, "y".repeat(500), TODAY)).toEqual({ kind: "no_room" });
+    expect(registerOffer(note(), { status: "absent", notes: null }, " ", TODAY)).toEqual({ kind: "none" });
   });
 
   it("offers Mark present for an open correction while the mark is absent", () => {

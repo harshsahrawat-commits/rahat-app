@@ -27,6 +27,7 @@
  */
 
 import { addDays, CHANGEABLE_DAYS, isChangeable } from "@/lib/attendance/register";
+import { FIELD_LIMITS } from "@/lib/text-input";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import { dayNoYearInWords } from "@/lib/school/dates";
 import type { RequestPerson, RequestSummary } from "./read";
@@ -96,6 +97,7 @@ export const ABSENCE_WORDS = {
     noteWillRead: (note: string) => `The note will read: ${note}`,
     added: "Added to the register note.",
     inNote: (day: string) => `It's in ${day}'s register note.`,
+    noRoom: (day: string) => `There's no room for this in the register note for ${day}: a note keeps up to ${FIELD_LIMITS.notes} characters. You can shorten the note on the register.`,
     markPresent: (child: string, day: string) => `Mark ${child} present on ${day}`,
     marked: (child: string, who: string) => `Marked ${child} present. Write to ${who} below to say so.`,
     isPresent: (child: string, day: string) => `${child} is marked present on ${day}.`,
@@ -189,25 +191,31 @@ export function alreadyTold<T extends { askerKind: string; aboutOn: string | nul
   );
 }
 
+/** What the parent's reason does to the register note. */
+export type NoteWith = { kind: "note"; note: string } | { kind: "said" } | { kind: "no_room" } | { kind: "empty" };
+
 /**
  * The register note with the parent's reason added: "Unwell (Sunita
  * Mehta)" after whatever the note already says, within the note's 500
- * characters. Null when the note already says it, or there is no room.
+ * characters (FIELD_LIMITS.notes, the register's own limit). "said" when
+ * the note already says it; "no_room" when the reason and the name don't
+ * fit beside it, so the teacher is told that rather than that it's there.
  */
-export function noteWith(existing: string | null, reason: string, askerName: string, max = ABSENCE_WORDS_MAX): string | null {
+export function noteWith(existing: string | null, reason: string, askerName: string, max: number = FIELD_LIMITS.notes): NoteWith {
   const said = reason.trim().replace(/\s+/g, " ").replace(/\.$/, "");
-  if (!said) return null;
+  if (!said) return { kind: "empty" };
   const line = `${said} (${askerName})`;
   const before = (existing ?? "").trim();
-  if (before.toLowerCase().includes(said.toLowerCase())) return null;
+  if (before.toLowerCase().includes(said.toLowerCase())) return { kind: "said" };
   const note = before ? `${before.replace(/[.;,\s]+$/, "")}. ${line}` : line;
-  return note.length <= max ? note : null;
+  return note.length <= max ? { kind: "note", note } : { kind: "no_room" };
 }
 
 /** What the conversation offers the Class teacher about the day's register, from the mark as it stands. */
 export type RegisterOffer =
   | { kind: "add_note"; note: string }
   | { kind: "in_note" }
+  | { kind: "no_room" }
   | { kind: "mark_present" }
   | { kind: "is_present" }
   | { kind: "locked" }
@@ -235,5 +243,7 @@ export function registerOffer(
   if (correction) return mark.status === "absent" ? { kind: "mark_present" } : { kind: "is_present" };
   if (!reason) return { kind: "none" };
   const note = noteWith(mark.notes, reason, r.askerName);
-  return note ? { kind: "add_note", note } : { kind: "in_note" };
+  if (note.kind === "note") return { kind: "add_note", note: note.note };
+  if (note.kind === "said") return { kind: "in_note" };
+  return note.kind === "no_room" ? { kind: "no_room" } : { kind: "none" };
 }

@@ -16,7 +16,7 @@ const words = ABSENCE_WORDS.staff;
  *
  *   - a reason: "Add to today's register note", showing the note it will
  *     write ("Unwell (Sunita Mehta)" after whatever the note says), or that
- *     the note says it already;
+ *     the note says it already, or that it has no room for it;
  *   - "was at school": "Mark Aarav present on 3 November", or that the mark
  *     is present already;
  *   - once the register for that day can't change: says so, proposes nothing.
@@ -51,6 +51,7 @@ export default function RegisterNoteControls({
   if (offer.kind === "locked") return line(words.locked(dayLabel));
   if (offer.kind === "not_marked") return line(words.notMarked(childName, dayLabel));
   if (offer.kind === "in_note") return line(words.inNote(dayLabel));
+  if (offer.kind === "no_room") return line(words.noRoom(dayLabel));
   if (offer.kind === "is_present") return line(words.isPresent(childName, dayLabel));
   if (!where) return null;
 
