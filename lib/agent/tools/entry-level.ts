@@ -758,7 +758,7 @@ export function entryLevelTools(ctx: StaffToolContext, reads: EntryReads = REAL_
     name: ANSWER_TOOL,
     does: "draft",
     description: [
-      "Proposes, as a card, the office's answer to a family's question about their entry-level points, as the Questions page takes it. The answer is the person's own words, or Rahat's draft of what they asked it to say. It shows on the family's page and is emailed to them once the person presses Approve, and a question is answered once, so it cannot be undone.",
+      "Proposes, as a card, the office's answer to a family's question about their entry-level points, as the Questions page takes it. The answer is the person's own words, or Rahat's draft of what they asked it to say. When Rahat prepares the office's answers by itself (a note says so), the answer comes only from what your reads found. It shows on the family's page and is emailed to them once the person presses Approve, and a question is answered once, so it cannot be undone.",
       "A mistake the question finds is put right with decide_entry_claim, and counts from the next list. question is a few words of the question when the family asked more than one, else null. When it answers with several applications or questions, ask the person which.",
     ].join(" "),
     input: z.object({

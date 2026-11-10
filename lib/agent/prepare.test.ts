@@ -97,6 +97,11 @@ describe("the tools a preparation runs with", () => {
     const tools = [tool("read_message", "read"), tool("read_register", "read"), tool("draft_reply", "draft"), tool("draft_message", "draft"), tool("mark_register", "draft"), tool("open_page", "go")];
     expect(preparingTools(tools).map((t) => t.name)).toEqual(["read_message", "read_register", "draft_reply"]);
   });
+
+  it("for the office's answers, every read and the answer card alone", () => {
+    const tools = [tool("admission_questions", "read"), tool("entry_claims", "read"), tool("answer_admission_question", "draft"), tool("decide_entry_claim", "draft"), tool("draft_reply", "draft")];
+    expect(preparingTools(tools, "answer_admission_question").map((t) => t.name)).toEqual(["admission_questions", "entry_claims", "answer_admission_question"]);
+  });
 });
 
 describe("the key of a prepared reply", () => {

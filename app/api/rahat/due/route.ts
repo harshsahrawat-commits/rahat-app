@@ -7,14 +7,15 @@ import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { runDue } from "@/lib/agent/due";
 import { realDueDeps } from "@/lib/agent/due-deps";
 import { prepareReplies } from "@/lib/agent/prepare";
-import { realPrepareDeps } from "@/lib/agent/prepare-deps";
+import { prepareAnswers } from "@/lib/agent/prepare-answers";
+import { realPrepareAnswersDeps, realPrepareDeps } from "@/lib/agent/prepare-deps";
 import { MARKER_COOKIE } from "@/lib/supabase/session-cookies";
 
 export const runtime = "nodejs";
 
-// Up to three due tasks and, beside them, up to three prepared replies, each
-// a question of under a minute; a Vercel Function may run 300 seconds
-// without the Pro plan.
+// Up to three due tasks and, beside them, up to three prepared replies and
+// three families' answers, each a question of under a minute; a Vercel
+// Function may run 300 seconds without the Pro plan.
 export const maxDuration = 300;
 
 /**
@@ -33,8 +34,11 @@ export const maxDuration = 300;
  *
  * Beside the tasks, it prepares the person's replies to the questions that
  * wait for them (capability 3, R12; lib/agent/prepare.ts), so a reply is
- * ready on the conversation; a failure there is logged and never stops the
- * tasks. Answers `{ ok: true, ran, skipped, prepared }` once the runs end,
+ * ready on the conversation, and, for whoever admits children, the office's
+ * answers to families' questions whose window closes within two school days
+ * (lib/agent/prepare-answers.ts), ready on the Questions page; a failure
+ * there is logged and never stops the tasks. `prepared` counts the replies
+ * and the families. Answers `{ ok: true, ran, skipped, prepared }` once the runs end,
  * so the page can show what they made; refused with words: no school (400),
  * a signed-out person (401), someone not on this school's staff (403), and
  * the school not answering (502).
@@ -61,14 +65,18 @@ export async function POST(req: Request) {
     console.error("[rahat] replies could not be prepared:", error instanceof Error ? error.message : "error");
     return { prepared: 0 };
   });
-  const work = Promise.all([runDue(realDueDeps(found)), replies]);
+  const answers = prepareAnswers(realPrepareAnswersDeps(found)).catch((error: unknown) => {
+    console.error("[rahat] answers could not be prepared:", error instanceof Error ? error.message : "error");
+    return { prepared: 0 };
+  });
+  const work = Promise.all([runDue(realDueDeps(found)), replies, answers]);
   after(work.then(
     () => undefined,
     () => undefined,
   ));
   try {
-    const [{ ran, skipped }, { prepared }] = await work;
-    return barJson({ ok: true, ran, skipped, prepared }, 200);
+    const [{ ran, skipped }, r, a] = await work;
+    return barJson({ ok: true, ran, skipped, prepared: r.prepared + a.prepared }, 200);
   } catch (error) {
     console.error("[rahat] scheduled tasks could not be run:", error instanceof Error ? error.message : "error");
     return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);

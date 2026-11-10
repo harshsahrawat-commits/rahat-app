@@ -41,6 +41,7 @@
 import { readMenuReach } from "@/app/[school]/menu-reach";
 import { opensPage } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
+import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
 import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
@@ -68,7 +69,15 @@ import { parentToolContext, parentTools } from "./tools/parents";
 const CLAUDE_HEALTH = claudeHealth();
 
 /** What a member of staff's question is asked with: who asks, the socket's reads and vendors, their tools and their client. */
-type StaffAsking = { ok: true; asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; db: ServerSupabase };
+type StaffAsking = {
+  ok: true;
+  asker: Asker;
+  deps: SocketDeps;
+  tools: AnyRahatTool[];
+  db: ServerSupabase;
+  /** Whether the person admits children (pupils.admit), for the answers Rahat drafts for the office (prepare-answers.ts). */
+  admits: boolean;
+};
 
 export async function staffAsker(slug: string, place: string | null = null): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
   const found = await staffForAction(slug);
@@ -144,6 +153,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; p
     tools: staffTools(ctx),
     // The person's own client, for what a caller reads beside the question (a scheduled task's run, due.ts).
     db: actor.supabase,
+    admits: can(actor, "pupils.admit"),
   };
 }
 
