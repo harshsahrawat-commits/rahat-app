@@ -146,6 +146,13 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   sent_notices: () => "Reading the notices you sent…",
   draft_notice: () => "Writing the notice…",
 
+  // ── Messages ─────────────────────────────────────────────────────────────
+  my_messages: () => "Reading your messages…",
+  read_message: () => "Reading the conversation…",
+  // "to" is the person's own words for whom ("the office", "Mr Verma"), not yet matched to anyone.
+  draft_message: (i) => (value(i, "to") ? `Writing the message to ${value(i, "to")}…` : "Writing the message…"),
+  draft_reply: () => "Writing the reply…",
+
   // ── The office ───────────────────────────────────────────────────────────
   applications: (i) => {
     const search = value(i, "search");

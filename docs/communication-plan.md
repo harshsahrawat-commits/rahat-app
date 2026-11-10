@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 3b695ce
+verified: 2026-11-10 at 1527b4d
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -565,6 +565,25 @@ still press Done. On the conversation, its recipient gets "Open 4-A's
 register", and "I'll do it" opens the register. The database cannot say
 whether another person takes a Section's register, so the picker offers every
 colleague and the register answers whoever opens it.
+
+**Messages in the Rahat bar for staff, as built (R11's first half).** Every
+member of staff's Rahat reads their Messages (`my_messages`, `read_message`)
+and proposes two cards (`lib/agent/tools/requests.ts`). "Ask the office
+whether Aarav's TC form came in" first sends Rahat to its other reads (look
+first); only for what the records don't hold, or for something to be done or
+told, does `draft_message` propose "Send this to the office?" with the words
+Rahat wrote in the person's voice, a title, a question or something to do, and
+any needed-by day. Whom it goes to is suggested from the person's words ("the
+office", "Mr Verma", "Aarav's Hindi teacher", "Aarav's parents") and matched
+only against the address book the database answers for them
+(`request_people()`), the Class teacher before a co-Class teacher; a name it
+doesn't hold is answered with the people who fit, and Rahat asks which.
+`draft_reply` proposes "Reply to Ritu Sharma" on an open conversation. Approve
+sends through Messages' own `sendRequest()` and `replyToRequest()`, keyed by the
+card so a second press sends nothing, and marked as Rahat's words the person
+approved (`drafted`). A message once sent can't be called back, so the card
+says so before the tap and has no Undo; a request the person started can
+still be taken back in Messages while it is open.
 
 ## 5. What the research found
 

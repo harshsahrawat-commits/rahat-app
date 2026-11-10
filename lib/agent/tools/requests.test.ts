@@ -1,0 +1,229 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Conversation, RequestPerson, RequestSummary } from "@/lib/requests/read";
+import { CARD_WAITING } from "../cards";
+import type { ServerSupabase, StaffToolContext } from "./context";
+import { pickPerson, requestTools, type RequestReads } from "./requests";
+import type { AnyRahatTool } from "./shape";
+
+/** Messages in the Rahat bar (capability 3, R11): the reads, the "Send this?" card, the reply card, and whom the words name. */
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const TODAY = "2026-11-10";
+const ctx: StaffToolContext = { db: {} as ServerSupabase, userId: "user-tarun", schoolId: "school-dev", slug: "dev-school", today: TODAY, sections: async () => [], who: { admin: false, codes: [] } };
+
+const ME = uid(1);
+const RITU = uid(2);
+const ANIL = uid(3);
+const MEERA = uid(4);
+const AARAV = uid(10);
+const REQ = uid(20);
+
+const person = (over: Partial<RequestPerson>): RequestPerson => ({ kind: "staff", staffId: null, studentId: null, name: "", label: null, via: "person", sortOrder: 4, ...over });
+
+const OFFICE = person({ kind: "office", name: "The office", via: "office", sortOrder: 3 });
+const RITU_P = person({ staffId: RITU, name: "Ritu Sharma", label: "Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
+const ANIL_P = person({ staffId: ANIL, name: "Anil Verma", label: "Co-Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
+const MEERA_P = person({ staffId: MEERA, name: "Meera Iyer", label: "Hindi teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
+const FAMILY_P = person({ kind: "family", studentId: AARAV, name: "Aarav Mehta's parents", via: "family", sortOrder: 0 });
+const PRINCIPAL_P = person({ staffId: uid(5), name: "Priya Iyer", label: "Principal" });
+
+const summary = (over: Partial<RequestSummary> = {}): RequestSummary =>
+  ({
+    id: REQ,
+    schoolId: "school-dev",
+    kind: "question",
+    title: "Take 4-A's register today?",
+    state: "open",
+    side: "recipient",
+    askerKind: "staff",
+    askerName: "Ritu Sharma",
+    askerStaffId: RITU,
+    askerStudentId: null,
+    recipient: { kind: "staff", staffId: ME, studentId: null, name: "Tarun Rao", label: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" },
+    aboutStudentId: null,
+    aboutSectionId: null,
+    aboutOn: null,
+    neededBy: null,
+    sentAt: "2026-11-10T02:20:00Z",
+    sentOn: TODAY,
+    lastMessageAt: "2026-11-10T02:20:00Z",
+    lastMessageSide: "asker",
+    expiresOn: "2026-11-17",
+    closedAt: null,
+    closedSide: null,
+    declineReason: null,
+    declineWords: null,
+    ...over,
+  }) as RequestSummary;
+
+const conversation = (over: Partial<RequestSummary> = {}): Conversation => ({
+  request: summary(over),
+  messages: [
+    { id: uid(30), side: "asker", authorName: "Ritu Sharma", authorUserId: "user-ritu", body: "I'm unwell. Could you take 4-A's register today?", choice: null, drafted: false, line: null, sentAt: "2026-11-10T02:20:00Z" },
+  ],
+});
+
+function reads(over: Partial<RequestReads> = {}) {
+  return {
+    me: vi.fn(async () => ME),
+    list: vi.fn(async () => [summary()]),
+    conversation: vi.fn(async () => conversation()),
+    people: vi.fn(async (_ctx: StaffToolContext, studentId: string | null) => (studentId ? [FAMILY_P, RITU_P, ANIL_P, MEERA_P, OFFICE, PRINCIPAL_P] : [OFFICE, RITU_P, ANIL_P, MEERA_P, PRINCIPAL_P])),
+    children: vi.fn(async () => [{ id: AARAV, name: "Aarav Mehta" }]),
+    names: vi.fn(async () => new Map([[AARAV, "Aarav Mehta"]])),
+    ...over,
+  } satisfies RequestReads;
+}
+
+const tool = (name: string, r: RequestReads = reads()): AnyRahatTool => requestTools(ctx, r).find((t) => t.name === name)!;
+
+const ASK = { to: "the office", about: null, kind: "question" as const, title: "Aarav's TC form", body: "Has Aarav Mehta's TC form come in?", neededBy: null };
+
+describe("whom the words name", () => {
+  const all = [FAMILY_P, RITU_P, ANIL_P, MEERA_P, OFFICE, PRINCIPAL_P];
+
+  it("finds the office and a child's parents by their words, in English and Hindi", () => {
+    expect(pickPerson(all, "the office", null)).toEqual({ kind: "one", person: OFFICE });
+    expect(pickPerson(all, "ऑफिस", null)).toEqual({ kind: "one", person: OFFICE });
+    expect(pickPerson(all, "Aarav's mother", "Aarav Mehta")).toEqual({ kind: "one", person: FAMILY_P });
+    expect(pickPerson([OFFICE, RITU_P], "Aarav's parents", null)).toEqual({ kind: "none" });
+  });
+
+  it("finds a colleague by any of their names, with or without Mr or Ms", () => {
+    expect(pickPerson(all, "Mr Verma", null)).toEqual({ kind: "one", person: ANIL_P });
+    expect(pickPerson(all, "meera", null)).toEqual({ kind: "one", person: MEERA_P });
+    expect(pickPerson(all, "Ritu Sharma, Class teacher of 4-A", null)).toEqual({ kind: "one", person: RITU_P });
+  });
+
+  it("finds a child's teacher by their role, leaving the child's name out, and the Class teacher before a co-Class teacher", () => {
+    expect(pickPerson(all, "Aarav's Hindi teacher", "Aarav Mehta")).toEqual({ kind: "one", person: MEERA_P });
+    expect(pickPerson(all, "class teacher", "Aarav Mehta")).toEqual({ kind: "one", person: RITU_P });
+    expect(pickPerson(all, "the principal", null)).toEqual({ kind: "one", person: PRINCIPAL_P });
+  });
+
+  it("answers several or none rather than guess", () => {
+    expect(pickPerson(all, "Iyer", null)).toEqual({ kind: "several", people: [MEERA_P, PRINCIPAL_P] });
+    expect(pickPerson(all, "Mr Kapoor", null)).toEqual({ kind: "none" });
+    expect(pickPerson(all, "Mr", null)).toEqual({ kind: "none" });
+  });
+});
+
+describe("draft_message", () => {
+  it("proposes the message Rahat wrote as a card that cannot be undone, to the person the address book names, and sends nothing", async () => {
+    const r = reads();
+    const done = await tool("draft_message", r).run(ASK, undefined);
+    expect(done.card).toEqual({
+      tool: "draft_message",
+      title: "Send this to the office?",
+      cannotUndo: true,
+      proposal: { toKind: "office", toStaffId: null, to: "The office", toLabel: null, kind: "question", title: "Aarav's TC form", body: "Has Aarav Mehta's TC form come in?", aboutStudentId: null, aboutName: null, neededBy: null },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, to: "The office" });
+    expect(r.people).toHaveBeenCalledWith(ctx, null);
+    expect(r.children).not.toHaveBeenCalled();
+  });
+
+  it("writes about a child to their parents or their teacher by role, with the child's id and name", async () => {
+    const r = reads();
+    const parents = await tool("draft_message", r).run({ ...ASK, to: "Aarav's parents", about: "Aarav's", kind: "task", neededBy: "2026-11-13" }, undefined);
+    expect(r.children).toHaveBeenCalledWith(ctx, "Aarav");
+    expect(r.people).toHaveBeenCalledWith(ctx, AARAV);
+    expect(parents.card?.proposal).toMatchObject({ toKind: "family", toStaffId: null, to: "Aarav Mehta's parents", kind: "task", aboutStudentId: AARAV, aboutName: "Aarav Mehta", neededBy: "2026-11-13" });
+    expect(parents.card?.title).toBe("Send this to Aarav Mehta's parents?");
+    const teacher = await tool("draft_message").run({ ...ASK, to: "Hindi teacher", about: "Aarav Mehta" }, undefined);
+    expect(teacher.card?.proposal).toMatchObject({ toKind: "staff", toStaffId: MEERA, to: "Meera Iyer", toLabel: "Hindi teacher of 4-A" });
+  });
+
+  it("answers with the people who fit, or all it may write to, for Rahat to ask which", async () => {
+    const several = await tool("draft_message").run({ ...ASK, to: "Iyer" }, undefined);
+    expect(several.card).toBeUndefined();
+    expect(several.output).toEqual({ notProposed: 'More than one person fits "Iyer". Ask the person which.', people: ["Meera Iyer, Hindi teacher of 4-A", "Priya Iyer, Principal"] });
+    const none = await tool("draft_message").run({ ...ASK, to: "Aarav's parents" }, undefined);
+    expect((none.output as { notProposed: string }).notProposed).toContain("name the child in about");
+    expect((none.output as { people: string[] }).people).toContain("The office");
+  });
+
+  it("asks which child when a name fits several, and says when it fits none", async () => {
+    const two = reads({ children: vi.fn(async () => [{ id: AARAV, name: "Aarav Mehta" }, { id: uid(11), name: "Aarav Singh" }]) });
+    const which = await tool("draft_message", two).run({ ...ASK, to: "parents", about: "Aarav" }, undefined);
+    expect(which.output).toEqual({ notProposed: 'More than one child matches "Aarav". Ask the person which.', children: ["Aarav Mehta", "Aarav Singh"] });
+    expect(two.people).not.toHaveBeenCalled();
+    // The whole name picks one of them.
+    const named = await tool("draft_message", two).run({ ...ASK, to: "parents", about: "Aarav Singh" }, undefined);
+    expect(named.card?.proposal).toMatchObject({ aboutStudentId: uid(11) });
+    const nobody = await tool("draft_message", reads({ children: vi.fn(async () => []) })).run({ ...ASK, about: "Zoya" }, undefined);
+    expect(nobody.output).toEqual({ notProposed: `No child within this person's reach matches "Zoya".` });
+  });
+
+  it("refuses a day that has passed, and says when there's nobody to write to", async () => {
+    expect((await tool("draft_message").run({ ...ASK, neededBy: "2026-11-09" }, undefined)).card).toBeUndefined();
+    const empty = await tool("draft_message", reads({ people: vi.fn(async () => []) })).run(ASK, undefined);
+    expect(empty.output).toEqual({ notProposed: "There's nobody this person can write to at the school on Rahat yet." });
+  });
+});
+
+describe("draft_reply", () => {
+  it("proposes a reply to the other side of an open conversation, and sends nothing", async () => {
+    const r = reads();
+    const done = await tool("draft_reply", r).run({ id: REQ, body: "Yes, I'll take it." }, undefined);
+    expect(r.conversation).toHaveBeenCalledWith(ctx, REQ, ME);
+    expect(done.card).toEqual({
+      tool: "draft_reply",
+      title: "Reply to Ritu Sharma",
+      cannotUndo: true,
+      proposal: { requestId: REQ, to: "Ritu Sharma", title: "Take 4-A's register today?", body: "Yes, I'll take it." },
+    });
+  });
+
+  it("replies to the office on a request the person sent it, and to nobody on a closed one", async () => {
+    const toOffice = reads({
+      conversation: vi.fn(async () => conversation({ side: "asker", askerStaffId: ME, askerName: "Tarun Rao", recipient: { kind: "office", staffId: null, studentId: null, name: "The office", label: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" } })),
+    });
+    expect((await tool("draft_reply", toOffice).run({ id: REQ, body: "Thanks." }, undefined)).card?.title).toBe("Reply to the office");
+    const closed = reads({ conversation: vi.fn(async () => conversation({ state: "done" })) });
+    const refused = await tool("draft_reply", closed).run({ id: REQ, body: "Thanks." }, undefined);
+    expect(refused.card).toBeUndefined();
+    expect(refused.output).toEqual({ notProposed: "That conversation is closed (done), so nobody can write on it again." });
+    const gone = await tool("draft_reply", reads({ conversation: vi.fn(async () => null) })).run({ id: REQ, body: "Thanks." }, undefined);
+    expect(gone.output).toEqual({ notProposed: "No conversation of this person's has that id." });
+  });
+});
+
+describe("my_messages and read_message", () => {
+  it("lists the person's conversations with whom, the child, whose turn it is, and buttons to open them", async () => {
+    const r = reads({ list: vi.fn(async () => [summary({ aboutStudentId: AARAV }), summary({ id: uid(21), state: "done", title: "Old one" })]) });
+    const done = await tool("my_messages", r).run({ open: false }, undefined);
+    expect(done.output).toEqual({
+      conversations: [
+        { id: REQ, title: "Take 4-A's register today?", kind: "a question", withWhom: "From Ritu Sharma", about: "Aarav Mehta", state: "Open", yourTurn: true, lastMessageAt: "2026-11-10T02:20:00Z" },
+        { id: uid(21), title: "Old one", kind: "a question", withWhom: "From Ritu Sharma", state: "Done", lastMessageAt: "2026-11-10T02:20:00Z" },
+      ],
+    });
+    expect(done.links).toEqual([
+      { href: `/dev-school/messages/${REQ}`, title: "Open the conversation: Take 4-A's register today?" },
+      { href: `/dev-school/messages/${uid(21)}`, title: "Open the conversation: Old one" },
+    ]);
+    expect(r.names).toHaveBeenCalledWith(ctx, [AARAV]);
+    const open = await tool("my_messages", r).run({ open: true }, undefined);
+    expect((open.output as { conversations: unknown[] }).conversations).toHaveLength(1);
+  });
+
+  it("reads one conversation through, with what the person may still do", async () => {
+    const done = await tool("read_message").run({ id: REQ }, undefined);
+    expect(done.output).toEqual({
+      title: "Take 4-A's register today?",
+      kind: "a question",
+      withWhom: "From Ritu Sharma",
+      state: "Open",
+      yourTurn: true,
+      messages: [{ from: "Ritu Sharma", words: "I'm unwell. Could you take 4-A's register today?", at: "2026-11-10T02:20:00Z" }],
+      mayStill: ["write again", "mark it done", "decline"],
+    });
+  });
+
+  it("says so when the person has no staff record at the school", async () => {
+    const none = reads({ me: vi.fn(async () => null) });
+    expect((await tool("my_messages", none).run({ open: false }, undefined)).line).toBe("No staff record");
+    expect(none.list).not.toHaveBeenCalled();
+  });
+});
