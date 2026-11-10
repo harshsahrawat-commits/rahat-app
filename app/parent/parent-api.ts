@@ -333,6 +333,26 @@ export function stepOnRequest(requestId: string, step: FamilyStep): Promise<Load
   return request(`/api/parent/requests/${encodeURIComponent(requestId)}`, () => null, post(step));
 }
 
+/**
+ * A parent tells the school about a day their child was marked absent (R7):
+ * a reason, which tells and closes, or "present", which asks the Class
+ * teacher to check the register. The key is the press's own, so a retry
+ * sends once.
+ */
+export function tellAbsence(note: {
+  requestKey: string;
+  childId: string;
+  day: string;
+  answer: "unwell" | "family" | "travelling" | "other" | "present";
+  words?: string;
+}): Promise<Loaded<{ id: string; recipientName: string; quiet: string | null }>> {
+  return request(
+    "/api/parent/requests/absence",
+    (b) => ({ id: String(b.id), recipientName: String(b.recipientName ?? ""), quiet: typeof b.quiet === "string" ? b.quiet : null }),
+    post(note),
+  );
+}
+
 // ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──
 
 /** The parent's diary at one school, newest first: the current version of each entry. */

@@ -111,6 +111,12 @@ export function todayWords(today: ChildToday): string {
 
 type Child = { id: string; fullName: string };
 
+/** The day an absence item is about, from its key ("absent:<child>:<day>", "absent-on:<child>:<day>"); null for any other item. */
+export function absenceDayOf(key: string): string | null {
+  const match = /^absent(?:-on)?:[^:]+:(\d{4}-\d{2}-\d{2})$/.exec(key);
+  return match ? match[1]! : null;
+}
+
 /** Today's absence as an Urgent waiting item, cleared with "I know"; none when the child is not marked absent today. */
 export function absenceWaiting(child: Child, marks: readonly ChildMark[], today: string): WaitingItem[] {
   const mark = marks.find((m) => m.day === today && m.status === "absent");

@@ -20,6 +20,7 @@ import {
   type FamilyMessage,
   type QuickReply,
 } from "@/lib/requests/family-messages";
+import { toldLine } from "@/lib/requests/absence";
 import { acceptedLine, closingLine, MESSAGES_WORDS } from "@/lib/requests/messages";
 import type { RequestSummary } from "@/lib/requests/read";
 import { dayInWords } from "@/lib/school/dates";
@@ -123,7 +124,8 @@ function Conversation({
   onStep: (r: RequestSummary) => Promise<void>;
 }) {
   const r = conversation.request;
-  const closing = closingLine(r);
+  // A reason for an absence closes as it is sent (R7): the family told, nothing waits.
+  const closing = toldLine(r) ?? closingLine(r);
   const accepted = acceptedLine(r);
   const details = [
     MESSAGES_WORDS.kinds[r.kind],

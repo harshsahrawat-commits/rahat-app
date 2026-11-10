@@ -18,16 +18,20 @@
  * quiet days or because the record answered it (the register was taken),
  * the recipient's Done, and every move to someone else (the asker is told
  * each time); for its recipient, the asker's Done and the asker taking it
- * back. Each stays 30 days or until cleared, under a key that names the
- * event.
+ * back. A family's reason for an absence (R7, lib/requests/absence.ts) is
+ * closed by the family as it is sent, so its recipient reads what they said,
+ * "Sunita Mehta says: Aarav was unwell on 10 November", with "Add to the
+ * register note" while that day's register can change. Each stays 30 days
+ * or until cleared, under a key that names the event.
  *
  * Pure: no Supabase, no React.
  */
 
-import { addDays } from "@/lib/attendance/register";
+import { addDays, isChangeable } from "@/lib/attendance/register";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
+import { ABSENCE_WORDS, isAbsenceReason } from "./absence";
 import { DECLINE_WORDS } from "./compose";
 import type { RequestSummary } from "./read";
 
@@ -125,6 +129,11 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
     }
   } else if (r.state === "withdrawn") {
     items.push({ ...base, key, what: words.withdrawn(r.askerName, r.title), detail: null, arrivedAt: closedAt });
+  } else if (r.state === "done" && r.closedSide === "asker" && isAbsenceReason(r)) {
+    // A family's reason for an absence tells and closes at once (R7): what
+    // they said, with the register note to add while the day can change.
+    const action = isChangeable(r.aboutOn!, opts.today) ? ABSENCE_WORDS.staff.addToNote : words.open;
+    items.push({ ...base, key, what: ABSENCE_WORDS.staff.says(r.askerName, r.title), detail: null, arrivedAt: closedAt, action });
   } else if (r.state === "done" && r.closedSide === "asker") {
     items.push({ ...base, key, what: words.doneBy(r.askerName, r.title), detail: null, arrivedAt: closedAt });
   }

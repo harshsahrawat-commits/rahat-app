@@ -62,8 +62,22 @@ function FromRahat() {
   );
 }
 
-/** The card on the home page: what, when, and its button. */
-export default function WaitingCard({ item, today, clear }: { item: WaitingItem; today: string; clear?: React.ReactNode }) {
+/**
+ * The card on the home page: what, when, and its button; `below`, when the
+ * side drawing it hands one in, sits under them across the card, as the
+ * reasons a parent gives for an absence do (app/parent/AbsenceAnswer.tsx).
+ */
+export default function WaitingCard({
+  item,
+  today,
+  clear,
+  below,
+}: {
+  item: WaitingItem;
+  today: string;
+  clear?: React.ReactNode;
+  below?: React.ReactNode;
+}) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="min-w-0">
@@ -85,6 +99,7 @@ export default function WaitingCard({ item, today, clear }: { item: WaitingItem;
           {item.action}
         </Link>
       )}
+      {below ? <div className="basis-full min-w-0">{below}</div> : null}
     </li>
   );
 }

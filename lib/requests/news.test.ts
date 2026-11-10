@@ -114,6 +114,35 @@ describe("for your information", () => {
     expect(info(request({ state: "done", closedSide: "recipient", closedAt: "2026-11-09T06:00:00Z" }))).toEqual([]);
   });
 
+  it("tells the Class teacher a family's reason for an absence as what they said, with the register note while the day can change (R7)", () => {
+    const reason = (aboutOn: string) =>
+      request({
+        askerKind: "family",
+        askerName: "Sunita Mehta",
+        askerStaffId: null,
+        askerStudentId: "child-aarav",
+        aboutStudentId: "child-aarav",
+        aboutOn,
+        title: `Aarav was unwell on ${aboutOn === TODAY ? "9" : "1"} November`,
+        state: "done",
+        closedSide: "asker",
+        closedAt: "2026-11-09T06:00:00Z",
+      });
+    expect(info(reason(TODAY))).toEqual([
+      expect.objectContaining({
+        key: "request:r1:done",
+        what: "Sunita Mehta says: Aarav was unwell on 9 November",
+        action: "Add to the register note",
+        studentId: "child-aarav",
+      }),
+    ]);
+    // The register for 1 November locked on 8 November: shown, nothing proposed.
+    expect(info(reason("2026-11-01"))[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 1 November", action: "Open" });
+    // A correction the family closed is any other Done; a family's question with no day too.
+    expect(info({ ...reason(TODAY), neededBy: "2026-11-15" })[0]).toMatchObject({ what: "Sunita Mehta marked it done: Aarav was unwell on 9 November" });
+    expect(info({ ...reason(TODAY), aboutOn: null })[0]).toMatchObject({ what: "Sunita Mehta marked it done: Aarav was unwell on 9 November" });
+  });
+
   it("tells the asker each move, by the moment it reached the new person", () => {
     const movedOn = request({ side: "asker", recipient: { ...request().recipient!, name: "Anil Rao", label: "Class teacher of 3-A", reachedAt: "2026-11-09T00:31:00Z" } });
     expect(info(movedOn)).toEqual([

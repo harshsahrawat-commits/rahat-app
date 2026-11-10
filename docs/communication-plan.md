@@ -527,6 +527,31 @@ whoever admits children answers there as on Questions from parents. A
 request has no column for an application, so a request between staff about
 an applicant waits for the child's record.
 
+**Absence notes, as built (R7).** Under "Aarav Mehta was marked absent today"
+in the parent's "Waiting for you", "Tell Ritu Sharma why" offers "Unwell",
+"Family matter", "Travelling" and "Other" (the parent's own words), and
+"Aarav was at school"; an earlier absence under "For your information" offers
+one quiet "Tell Ritu Sharma why" that opens the same while its register can
+still change (`app/parent/AbsenceAnswer.tsx`; words and rules in
+`lib/requests/absence.ts`). Each goes through `POST
+/api/parent/requests/absence` to the child's Class teacher (not a co-Class
+teacher while there is one), else the office. A reason is titled "Aarav was
+unwell on 10 November", tells and closes at once, so the Class teacher finds
+"Sunita Mehta says: Aarav was unwell on 10 November" under "For your
+information" with "Add to the register note"; on the conversation, "Add to
+today's register note" writes "Unwell (Sunita Mehta)" after whatever the note
+says, through the register's own action. "Aarav was at school" is a question
+titled "Aarav was present on 3 November", needed by the last day the register
+can change, and the conversation offers "Mark Aarav present on 3 November".
+Once that day's register has locked the conversation says so and proposes
+nothing. Once the family has told the school about a day, today's absence
+leaves "Waiting for you" and the day takes no second note of the same kind. An
+absence note needs no new column: it is a family's request about one day
+(`about_on`), which only the absence route writes, and a correction is the one
+with a needed-by day. The parent route accepts a reason for any absence of
+the last 30 days, but the page offers it only while the register can change,
+so a note that arrives after the lock is the rare one the decision foresaw.
+
 **Cover, as built (R8).** Today's register, while a child is not marked yet,
 offers "Ask a colleague to take it", which opens New message as a cover
 request (`?register=<Section>&day=<day>`, today or within two weeks;

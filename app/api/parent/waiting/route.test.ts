@@ -121,6 +121,50 @@ describe("GET /api/parent/waiting", () => {
     expect(body.newSince).toEqual({ [SCHOOL_A]: "2026-10-28T10:00:00Z", [SCHOOL_B]: null });
   });
 
+  it("marks each absence the family may still explain with its day, and drops today's once the family told the school (R7)", async () => {
+    const register = registers({ [RIYA]: [mark(TODAY, "absent"), mark("2026-10-27", "absent"), mark("2026-10-20", "absent")] });
+    signedIn({ ...family, "rpc.parent_child_attendance": register });
+    const body = await (await GET(req())).json();
+    expect(body.waiting.map((i: { key: string; absence?: unknown }) => [i.key, i.absence])).toEqual([[`absent:${RIYA}:${TODAY}`, { day: TODAY, childName: "Riya Sharma" }]]);
+    // 20 October's register locked on 26 October: still news, nothing to explain.
+    expect(body.information.map((i: { key: string; absence?: unknown }) => [i.key, i.absence])).toEqual([
+      [`absent-on:${RIYA}:2026-10-27`, { day: "2026-10-27", childName: "Riya Sharma" }],
+      [`absent-on:${RIYA}:2026-10-20`, undefined],
+    ]);
+
+    const told = (aboutOn: string, neededBy: string | null) => ({
+      id: `r-${aboutOn}`,
+      school_id: SCHOOL_A,
+      kind: "question",
+      title: "Riya was unwell",
+      state: neededBy ? "open" : "done",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: RIYA,
+      about_student_id: RIYA,
+      about_section_id: null,
+      about_on: aboutOn,
+      needed_by: neededBy,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T05:00:00Z`,
+      last_message_side: "asker",
+      expires_on: "2026-11-05",
+      closed_at: neededBy ? null : `${TODAY}T05:00:00Z`,
+      closed_side: neededBy ? null : "asker",
+      decline_reason: null,
+      decline_words: null,
+    });
+    signedIn({ ...family, "rpc.parent_child_attendance": register, "requests.select": { data: [told(TODAY, null), told("2026-10-27", "2026-11-02")] } });
+    const after = await (await GET(req())).json();
+    expect(after.waiting.filter((i: { key: string }) => i.key.startsWith("absent"))).toEqual([]);
+    expect(after.information.filter((i: { key: string }) => i.key.startsWith("absent")).map((i: { key: string; absence?: unknown }) => [i.key, i.absence])).toEqual([
+      [`absent-on:${RIYA}:2026-10-27`, undefined],
+      [`absent-on:${RIYA}:2026-10-20`, undefined],
+    ]);
+  });
+
   it("records a visit at each school, and reads each child's register through the gated function", async () => {
     const supabase = signedIn({ ...family, "rpc.parent_child_attendance": registers({}) });
     await GET(req());

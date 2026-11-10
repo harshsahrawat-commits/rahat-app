@@ -7,6 +7,8 @@
  * read says so, never "All clear" (the owner, 29 October 2026). A child's
  * page shows that child's items, and a notice that reached them and a brother
  * or sister too; the family page shows every child's (`studentId` left out).
+ * An absence the family may still explain carries "Tell Ritu Sharma why"
+ * under it (./AbsenceAnswer.tsx; capability 3, R7).
  */
 
 import WaitingCard from "@/components/app/WaitingCard";
@@ -16,6 +18,7 @@ import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { isAbout, type Whose } from "@/lib/parent/waiting";
 import { PARENT_COPY } from "./copy";
+import AbsenceAnswer from "./AbsenceAnswer";
 import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
 
@@ -50,6 +53,7 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
                 item={item}
                 today={lists.value.today}
                 clear={<ListClearButton item={item} words={item.action} look="filled" />}
+                below={item.absence ? <AbsenceAnswer item={item} /> : undefined}
               />
             ))}
           </ul>
@@ -76,6 +80,7 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
                 item={item}
                 isNew={isNewTo(item, lists.value.newSince[item.schoolId] ?? null)}
                 clear={<ListClearButton item={item} words={INFO_COPY.clear} look="quiet" />}
+                below={item.absence ? <AbsenceAnswer item={item} compact /> : undefined}
               />
             ))}
           </ul>
