@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { listVersions, listWorkspace, readDocument, shareCandidates } from "./reads";
+import { listVersions, listWorkspace, readDocument, readDocumentOnScreen, shareCandidates } from "./reads";
 
 /**
  * The Workspace's reads with Supabase mocked. What each person may open is
@@ -188,6 +188,47 @@ describe("readDocument", () => {
     const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
     expect(view).toMatchObject({ kind: "upload", body: null, lock: null, file: { id: id(9), name: "old.docx", sizeBytes: 2048 } });
     expect(supabase.callsFor("document_versions")).toEqual([]);
+  });
+});
+
+describe("readDocumentOnScreen", () => {
+  const row = { title: "4-A marks, UT1 and UT2", kind: "sheet", locked_by: ME, locked_until: "2026-11-02T10:01:30Z", deleted_at: null, file_id: null };
+  const at = { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW };
+
+  it("answers the name, the kind and who is editing it, in two reads", async () => {
+    const supabase = db({ "workspace_documents.select": { data: row }, "rpc.document_access": { data: "own" } });
+    expect(await readDocumentOnScreen(supabase as never, at)).toEqual({ title: "4-A marks, UT1 and UT2", kind: "sheet", contentType: null, access: "own", editing: "you" });
+    expect(supabase.callsFor("workspace_documents")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(supabase.callsFor("document_versions")).toEqual([]);
+    expect(supabase.callsFor("document_comments")).toEqual([]);
+  });
+
+  it("says a colleague holds the lock without naming them, and nobody once it has run out", async () => {
+    const colleague = db({ "workspace_documents.select": { data: { ...row, locked_by: MEENA } }, "rpc.document_access": { data: "edit" } });
+    expect(await readDocumentOnScreen(colleague as never, at)).toMatchObject({ access: "edit", editing: "colleague" });
+    const ranOut = db({ "workspace_documents.select": { data: { ...row, locked_until: "2026-11-02T09:59:00Z" } }, "rpc.document_access": { data: "view" } });
+    expect(await readDocumentOnScreen(ranOut as never, at)).toMatchObject({ access: "view", editing: null });
+  });
+
+  it("carries an upload's kind of file", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: { ...row, kind: "upload", locked_by: null, locked_until: null, file_id: id(9) } },
+      "rpc.document_access": { data: "own" },
+      "files.select": { data: { content_type: "application/vnd.ms-excel" } },
+    });
+    expect(await readDocumentOnScreen(supabase as never, at)).toMatchObject({ kind: "upload", contentType: "application/vnd.ms-excel", editing: null });
+  });
+
+  it("answers nothing for a document the person cannot open, or one in the Deleted list", async () => {
+    expect(await readDocumentOnScreen(db({ "workspace_documents.select": { data: null }, "rpc.document_access": { data: null } }) as never, at)).toBeNull();
+    expect(await readDocumentOnScreen(db({ "workspace_documents.select": { data: row }, "rpc.document_access": { data: null } }) as never, at)).toBeNull();
+    const deleted = db({ "workspace_documents.select": { data: { ...row, deleted_at: "2026-11-01T08:00:00Z" } }, "rpc.document_access": { data: "own" } });
+    expect(await readDocumentOnScreen(deleted as never, at)).toBeNull();
+  });
+
+  it("throws a failed read rather than answering nothing", async () => {
+    const failed = db({ "workspace_documents.select": { data: null, error: { message: "boom" } }, "rpc.document_access": { data: "own" } });
+    await expect(readDocumentOnScreen(failed as never, at)).rejects.toThrow();
   });
 });
 
