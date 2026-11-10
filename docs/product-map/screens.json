@@ -94,91 +94,97 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:126"
+     "at": "components/app/SideMenu.tsx:127"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:131"
+     "at": "components/app/SideMenu.tsx:132"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:137"
+     "at": "components/app/SideMenu.tsx:138"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:145"
+     "at": "components/app/SideMenu.tsx:146"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:150"
+     "at": "components/app/SideMenu.tsx:151"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:155"
+     "at": "components/app/SideMenu.tsx:156"
+    },
+    {
+     "label": "Messages",
+     "to": "/[school]/messages",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:161"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:165"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:164"
+     "at": "components/app/SideMenu.tsx:169"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:168"
+     "at": "components/app/SideMenu.tsx:173"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:182"
+     "at": "components/app/SideMenu.tsx:187"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:185"
+     "at": "components/app/SideMenu.tsx:190"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:188"
+     "at": "components/app/SideMenu.tsx:193"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:193"
+     "at": "components/app/SideMenu.tsx:198"
     }
    ]
   },
@@ -1212,13 +1218,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "Sign out on this device",
@@ -1856,13 +1862,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -2115,13 +2121,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "See what changed (the one-time notice)",
@@ -2278,13 +2284,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -2523,13 +2529,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -2729,13 +2735,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -2953,13 +2959,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -3241,13 +3247,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -3433,13 +3439,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -3665,13 +3671,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -3898,13 +3904,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -4144,13 +4150,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -4342,13 +4348,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -4679,13 +4685,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -5062,13 +5068,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -5278,13 +5284,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -5512,13 +5518,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     }
    ],
    "access": [
@@ -5665,7 +5671,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "Back to your home page",
@@ -7648,7 +7654,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Go to your Rahat home",
@@ -7818,13 +7824,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "Go to your home",
@@ -8008,7 +8014,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
     },
     {
      "label": "Back to your home page",
@@ -15910,6 +15916,332 @@
    ],
    "differences": null,
    "asBuilt": "Everything comes through GET /api/parent/rahat/chats (every school of the family's) and /api/parent/rahat/chat, under the parent's own sign-in. A reply asks at the chat's own school; a new chat at the first child's school (schoolForBar). Rahat reads what the parent's own pages show about their children there, puts buttons under its answer to those pages, and proposes notes for their own diary as cards decided at POST /api/parent/rahat/card and /undo (pull request 15)."
+  },
+  {
+   "route": "/[school]/messages",
+   "name": "Messages",
+   "area": "Staff",
+   "purpose": "Shows a member of staff every conversation they sent or received, with colleagues, the office and families, open ones first, and lets them start a new one. A clerk of the office also sees the office's shared requests, with 'Not taken' and 'Mine'.",
+   "shows": [
+    "The heading 'Messages', the button 'New message', and 'Every conversation you sent or received, open ones first. Each one stays here.'",
+    "For a clerk of the office (whoever admits children today), three tabs: 'All', 'Not taken' with how many are waiting in a wine circle, and 'Mine'",
+    "Each conversation: its title (bold when it waits on the person), 'From Meera Iyer' or 'To Ritu Sharma, Class teacher of 3-A' ('To the office', 'From Anita Mehta, to the office', 'To Aarav Mehta's parents') · 'About Aarav Mehta' · 'Something to do' · 'Needed by 14 November 2026'; on the right 'Your turn' with a wine dot when it waits on them, or 'Done', 'Declined', 'Closed' or 'Taken back' once closed, 'Not taken yet', 'Taken by you' or 'Taken by Sunita Rao' on an office request, and when the last message came ('Today at 4:10 pm')",
+    "With none: 'No conversations yet. Press New message to write to a colleague, the office or a child's parents.'; under 'Not taken' with none, 'Every request to the office has been taken.'; under 'Mine', 'You haven't taken any of the office's requests.'",
+    "The side menu, where 'Messages' is marked as the current place"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "New message",
+     "to": "/[school]/messages/new",
+     "when": null,
+     "at": "app/[school]/messages/page.tsx:70"
+    },
+    {
+     "label": "A conversation's row",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Every conversation the person can read",
+     "at": "app/[school]/messages/page.tsx:148"
+    },
+    {
+     "label": "All, Not taken, Mine",
+     "to": "/[school]/messages",
+     "when": "A clerk of the office",
+     "at": "app/[school]/messages/page.tsx:103",
+     "toNote": "/[school]/messages?view=not-taken or ?view=mine"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page comes with R5",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff, each with their own conversations as asker or recipient (row-level security, requests_i_see(), migration 20261110150000); a clerk of the office also with the office's. The principal and the admin read no one else's",
+     "at": "app/[school]/messages/page.tsx:58",
+     "text": "const requests = await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() });"
+    }
+   ],
+   "differences": "Each person sees only the conversations they are a side of. A clerk of the office also sees the office's shared requests, with the 'Not taken' and 'Mine' tabs and who took each.",
+   "asBuilt": "The list is read through the person's own client (lib/requests/read.ts, readRequests), open ones first, at most the newest 200; 'Your turn' is the rule of Waiting for you (lib/requests/news.ts). The children's and clerks' names are read by id (app/[school]/messages/names.ts). The words and rules are lib/requests/messages.ts."
+  },
+  {
+   "route": "/[school]/messages/[requestId]",
+   "name": "A conversation",
+   "area": "Staff",
+   "purpose": "Shows one conversation to a member of staff who is one of its two sides, every message in order, and lets them write again, mark it done, take on something to do, decline with a reason or take it back, by their side, while it is open.",
+   "shows": [
+    "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the school's quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.'",
+    "The title, 'A question' or 'Something to do' · with whom · 'About Aarav Mehta' · 'Needed by …', and while it is open 'If nobody writes, Rahat closes it on 17 November 2026.'",
+    "On the office's request: 'You've taken this for the office.' (the first clerk to open it takes it), or 'Sunita Rao has taken this for the office. You can still write here, so check with them first.'",
+    "The messages: the person's own on the right in the wine tint under 'You', the other side's on the left under their name, each with when; Rahat's lines in grey between ('Rahat moved this to …', 'Nothing more was written in time, so Rahat closed this.', 'The register for that day was taken, so Rahat closed this.')",
+    "'You said you'll do it.' or 'Ritu Sharma said they'll do it.' on something to do",
+    "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
+    "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
+    "The side menu, where 'Messages' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Send (Write again)",
+     "does": "Adds the person's message to the open conversation, once even if pressed twice; the office's first answer takes it for the clerk who wrote",
+     "calls": "app/actions/requests.replyToRequest",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:44"
+    },
+    {
+     "label": "I'll do it",
+     "does": "The recipient takes on something to do; it stays in their Waiting for you until Done",
+     "calls": "app/actions/requests.acceptRequest",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:106"
+    },
+    {
+     "label": "Decline",
+     "does": "The recipient declines with a reason, and words for Other; the asker is told in For your information",
+     "calls": "app/actions/requests.declineRequest",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:135"
+    },
+    {
+     "label": "Mark it done / Take it back",
+     "does": "Closes the conversation for both sides, Done from either side, Take it back from the asker; the other side is told in For your information",
+     "calls": "app/actions/requests.markRequestDone",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:178"
+    },
+    {
+     "label": "Opening the office's request",
+     "does": "Takes it for the clerk who opened it, if nobody had; a second clerk is told who has it",
+     "calls": "app/actions/requests.claimRequest",
+     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:29"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Messages (back)",
+     "to": "/[school]/messages",
+     "when": null,
+     "at": "app/[school]/messages/[requestId]/page.tsx:89"
+    },
+    {
+     "label": "Send, I'll do it, Done, Decline, Take it back",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Once it is done: the same page, loaded afresh",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:38"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page comes with R5",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
+     "at": "app/[school]/messages/[requestId]/page.tsx:67",
+     "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
+     "at": "app/[school]/messages/[requestId]/page.tsx:67",
+     "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
+    }
+   ],
+   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it. A clerk of the office takes it by opening it, and a second clerk is warned, never locked out. Once closed, nobody has buttons.",
+   "asBuilt": "Read through the person's own client (lib/requests/read.ts, readConversation): the request, its current recipient and its messages. Each press is a server action of app/actions/requests.ts over one database function of migration 20261110150000, which checks every rule again. 'Not now' belongs to the card in Rahat's inbox (R11)."
+  },
+  {
+   "route": "/[school]/messages/new",
+   "name": "New message",
+   "area": "Staff",
+   "purpose": "Lets a member of staff write to a colleague, the office or, about a child within their reach, the child's parents, picked from the people the database lets them write to.",
+   "shows": [
+    "'Messages' (back), the heading 'New message', and 'Write to a colleague, the office or a child's parents. They see it in Messages and in their Waiting for you.'",
+    "'About a child' (optional): 'Find the child' (two letters of the name or the admission number; children within the person's reach), then 'About Aarav Mehta' with 'Not about a child'",
+    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Whoever admits children. The first of them to open it takes it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
+    "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
+    "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
+    "The side menu, where 'Messages' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Send",
+     "does": "Sends the request to the chosen person, once even if pressed twice (the form's own key), after the database checks the choice again",
+     "calls": "app/actions/requests.sendRequest",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:91"
+    },
+    {
+     "label": "Find the child (typing)",
+     "does": "Looks for children within the person's reach for notices by name or admission number",
+     "calls": "app/api/notices/children",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:269"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Messages (back)",
+     "to": "/[school]/messages",
+     "when": null,
+     "at": "app/[school]/messages/new/page.tsx:59"
+    },
+    {
+     "label": "Cancel",
+     "to": "/[school]/messages",
+     "when": null,
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:247"
+    },
+    {
+     "label": "Send",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Once it is sent",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:104",
+     "toNote": "/[school]/messages/<the new conversation>?sent=1"
+    },
+    {
+     "label": "A child found",
+     "to": "/[school]/messages/new",
+     "when": "A child chosen: the same page about that child",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:132",
+     "toNote": "/[school]/messages/new?child=<the child>"
+    },
+    {
+     "label": "Not about a child",
+     "to": "/[school]/messages/new",
+     "when": "About a child",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:127"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page comes with R5",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
+     "at": "app/[school]/messages/new/page.tsx:55",
+     "text": "const people = await readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null);"
+    }
+   ],
+   "differences": "Everyone writes to the office and any colleague; about a child, the child's parents are offered only to staff whose work reaches the child for notices, and the child's teachers come first for staff who may read the child's details.",
+   "asBuilt": "The address book is request_people() and sending send_request(), both in migration 20261110150000, through app/actions/requests.ts (lib/requests/compose.ts checks the words first). The child search is the notices' notice_children(). Text only: attachments wait for parents' uploads."
   }
  ]
 }

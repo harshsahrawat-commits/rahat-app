@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 85d4d89
+verified: 2026-11-10 at 610c63a
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -467,6 +467,24 @@ over the last 30 days, in the clock's own record, which only the Rahat team
 reads (`lib/requests/clock.ts`; `docs/operations.md`, "Rahat's clock"). The
 share of Rahat's prepared replies sent within two seconds joins them with
 those replies (R11, R12).
+
+**The Messages page for staff, as built (R4).** A Messages row in the side
+menu, after Notices, opens every conversation the person sent or received,
+open ones first, each marked "Your turn" by the rule of "Waiting for you"
+(`app/[school]/messages`; words and rules in `lib/requests/messages.ts`). A
+clerk of the office sees the office's requests there too, with the tabs "Not
+taken" and "Mine" and who took each; opening one takes it for them if nobody
+had, and a second clerk is told who has it and may still write. A
+conversation shows every message, Rahat's lines among them, and by side:
+"Write again" and Done for both, "I'll do it" and Decline with a reason for
+the recipient, "Take it back" for the asker; Done and Take it back ask once
+first. New message picks from the address book (`request_people()`): about a
+child found within the person's reach for notices, the child's parents and
+teachers come first; just after sending, the conversation says whom it went
+to and, inside quiet hours, when they are likely to see it. "Not now" stays
+with the card in Rahat's inbox (R11). The menu's places in
+`habits_suggest_links()` gain `/messages` (migration `20261110170000`), so
+Quick links never suggest it.
 
 ## 5. What the research found
 
