@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { checkBody, checkDecline, checkRequest, refusalFor, REQUEST_REFUSALS, sendArgs } from "./compose";
+
+/**
+ * The checks a request passes before the database is asked, and the
+ * database's refusals in words. Who may write to whom is the database's,
+ * proven in the tenant-isolation suite.
+ */
+
+const TODAY = "2026-11-09";
+const STAFF = "00000000-0000-4000-8000-0000000000aa";
+const CHILD = "00000000-0000-4000-8000-0000000000bb";
+const SECTION = "00000000-0000-4000-8000-0000000000cc";
+const base = { kind: "question", toKind: "staff", toStaffId: STAFF, title: "Hindi test", body: "Which chapters are in next week's test?" };
+
+describe("checking a request", () => {
+  it("trims the words and keeps what the database takes", () => {
+    const checked = checkRequest({ ...base, title: "  Hindi \n test  ", body: "  Which chapters?  ", aboutStudentId: CHILD, neededBy: "2026-11-12" }, "staff", TODAY);
+    expect(checked).toEqual({
+      ok: true,
+      request: {
+        kind: "question",
+        toKind: "staff",
+        toStaffId: STAFF,
+        title: "Hindi test",
+        body: "Which chapters?",
+        aboutStudentId: CHILD,
+        aboutSectionId: null,
+        aboutOn: null,
+        neededBy: "2026-11-12",
+      },
+    });
+  });
+
+  it("asks for a title of up to 120 characters and a message of up to 2,000", () => {
+    expect(checkRequest({ ...base, title: "   " }, "staff", TODAY)).toMatchObject({ ok: false, field: "title" });
+    expect(checkRequest({ ...base, title: "a".repeat(121) }, "staff", TODAY)).toMatchObject({ ok: false, field: "title" });
+    expect(checkRequest({ ...base, body: " " }, "staff", TODAY)).toEqual({ ok: false, error: "Write your message first.", field: "body" });
+    expect(checkRequest({ ...base, body: "a".repeat(2001) }, "staff", TODAY)).toEqual({ ok: false, error: "A message can be up to 2,000 characters.", field: "body" });
+    expect(checkRequest({ ...base, body: "a".repeat(2000) }, "staff", TODAY).ok).toBe(true);
+  });
+
+  it("needs a member of staff named only when it goes to a member of staff", () => {
+    expect(checkRequest({ ...base, toStaffId: null }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...base, toKind: "office" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...base, toKind: "office", toStaffId: null }, "staff", TODAY).ok).toBe(true);
+    expect(checkRequest({ ...base, toKind: "teacher" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+  });
+
+  it("writes to a family only about its child", () => {
+    expect(checkRequest({ ...base, toKind: "family", toStaffId: null }, "staff", TODAY)).toMatchObject({ ok: false, field: "about" });
+    expect(checkRequest({ ...base, toKind: "family", toStaffId: null, aboutStudentId: CHILD }, "staff", TODAY).ok).toBe(true);
+  });
+
+  it("lets a parent ask a question about their own child, never something to do, about a Section or of a family", () => {
+    expect(checkRequest({ ...base, aboutStudentId: CHILD }, "parent", TODAY).ok).toBe(true);
+    expect(checkRequest(base, "parent", TODAY)).toMatchObject({ ok: false, field: "about" });
+    expect(checkRequest({ ...base, aboutStudentId: CHILD, aboutSectionId: SECTION }, "parent", TODAY)).toMatchObject({ ok: false, field: "about" });
+    expect(checkRequest({ ...base, kind: "task", aboutStudentId: CHILD }, "parent", TODAY)).toMatchObject({ ok: false, field: "kind" });
+    expect(checkRequest({ ...base, toKind: "family", toStaffId: null, aboutStudentId: CHILD }, "parent", TODAY)).toMatchObject({ ok: false, field: "to" });
+  });
+
+  it("refuses a needed-by day before today, or one that is no date", () => {
+    expect(checkRequest({ ...base, neededBy: "2026-11-08" }, "staff", TODAY)).toMatchObject({ ok: false, field: "neededBy" });
+    expect(checkRequest({ ...base, neededBy: "next week" }, "staff", TODAY)).toMatchObject({ ok: false, field: "neededBy" });
+    expect(checkRequest({ ...base, neededBy: "" }, "staff", TODAY).ok).toBe(true);
+    expect(checkRequest({ ...base, neededBy: TODAY }, "staff", TODAY).ok).toBe(true);
+  });
+
+  it("puts a checked request into send_request()'s arguments, leaving out what is empty", () => {
+    const checked = checkRequest({ ...base, kind: "task", aboutSectionId: SECTION, aboutOn: "2026-11-10" }, "staff", TODAY);
+    if (!checked.ok) throw new Error("expected a request");
+    expect(sendArgs("school", "key", "staff", checked.request)).toEqual({
+      p_school_id: "school",
+      p_request_key: "key",
+      p_side: "staff",
+      p_to_kind: "staff",
+      p_to_staff_id: STAFF,
+      p_kind: "task",
+      p_title: "Hindi test",
+      p_body: "Which chapters are in next week's test?",
+      p_about_section_id: SECTION,
+      p_about_on: "2026-11-10",
+    });
+  });
+});
+
+describe("a message and a decline", () => {
+  it("trims a message and keeps its limit", () => {
+    expect(checkBody("  Yes, chapters 3 to 5.  ")).toEqual({ ok: true, body: "Yes, chapters 3 to 5." });
+    expect(checkBody(42)).toMatchObject({ ok: false });
+  });
+
+  it("takes one of the short reasons, and words for Other", () => {
+    expect(checkDecline("not_mine", null)).toEqual({ ok: true, reason: "not_mine", words: null });
+    expect(checkDecline("other", "  I'm on leave  ")).toEqual({ ok: true, reason: "other", words: "I'm on leave" });
+    expect(checkDecline("other", " ")).toEqual({ ok: false, error: "Say why, in up to 500 characters." });
+    expect(checkDecline("busy", null)).toEqual({ ok: false, error: "Choose a reason." });
+    expect(checkDecline("cant_today", "a".repeat(501))).toMatchObject({ ok: false });
+  });
+});
+
+describe("the database's refusals", () => {
+  it("says each hint in words, with its field where the form has one", () => {
+    expect(refusalFor("request_nobody")).toEqual({ error: "Nobody is there to answer it today. Try the office.", field: "to" });
+    expect(refusalFor("request_closed")).toEqual({ error: "This conversation has closed." });
+    expect(refusalFor("something_else")).toBeNull();
+    expect(refusalFor(null)).toBeNull();
+  });
+
+  it("has words for every hint the requests' functions raise", () => {
+    const hints = [
+      "request_not_staff",
+      "request_not_parent",
+      "request_side",
+      "request_key_taken",
+      "request_kind",
+      "request_title",
+      "request_body",
+      "request_needed_by",
+      "request_about",
+      "request_out_of_reach",
+      "request_closes_by",
+      "request_to",
+      "request_to_self",
+      "request_nobody",
+      "request_not_yours",
+      "request_closed",
+      "request_choice",
+      "request_not_task",
+      "request_accepted",
+      "request_decline_reason",
+      "request_not_office",
+    ];
+    for (const hint of hints) expect(REQUEST_REFUSALS[hint], hint).toBeTruthy();
+  });
+});
