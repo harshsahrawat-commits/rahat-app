@@ -933,6 +933,7 @@
     "Report cards (the documents' core, pull request 11, part b), in 'Waiting for you' and the bell: for whoever issues them, one card per class and term, 'Report cards for 4-A: 3 to issue', 'Term II · Sent by Meena Iyer · “All checked”', 'Sent today', with 'Open and issue', which opens the class's cards; it leaves once none is waiting. For the Class teacher, when cards came back, 'Sent back: 1 report card for 4-A', 'Term II · Anita Rao: “Add the child's words”', with 'Open', which opens the first of them in Your Class › Report cards; it leaves once she sends them again",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
     "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not a promise' beside Done, which takes it off for good. Nobody else's promises are ever listed",
+    "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day",
@@ -1337,7 +1338,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:138",
+     "at": "app/[school]/waiting.ts:140",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
     }
    ],
@@ -5957,6 +5958,7 @@
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
     "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
     "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
+    "Arriving from accepting into a Section (?teacher=), a line under the heading saying whether the Class teacher was emailed about the new child, or asking the office to tell them another way when the email failed (#324)",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide",
     "For an entry-level application, the child's latest list that is up (step 21b): 'Second list: offered a seat in the general seats. The family has until 4 Mar 2027 to complete the admission, with the originals of its claims.', 'Second list: waiting list 1 for the general seats. The next list may offer a seat.', 'Later list: …', 'Admitted from the second list.'; on the last list, '… It was the scheme's last list.'",
@@ -6029,13 +6031,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:201"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:206"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:224",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:230",
      "toNote": "that application's own page"
     },
     {
@@ -6048,26 +6050,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:362"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:368"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:443"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:449"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:619",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:625",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:466",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:472",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -6130,7 +6132,7 @@
      ],
      "result": "opens",
      "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:84",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -6140,7 +6142,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:91",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -6150,7 +6152,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:94",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:99",
      "text": "if (!app) notFound();"
     },
     {
@@ -6162,7 +6164,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', beside the side menu (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:84",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:89",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -6229,7 +6231,7 @@
     {
      "label": "Accepted: the application's page",
      "to": "/[school]/admissions/[applicationId]",
-     "when": "After accepting: a full page load (#252), with ?signIn= in the address saying what happened to the parent's sign-in",
+     "when": "After accepting: a full page load (#252), with ?signIn= in the address saying what happened to the parent's sign-in, and ?teacher= whether the Class teacher was emailed (#324)",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:148"
     },
     {
@@ -7766,49 +7768,49 @@
      "label": "Class",
      "does": "Chooses the Class; the Section is set to Rahat's suggestion and the roll number to the next one there",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:286"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:290"
     },
     {
      "label": "Section",
      "does": "Chooses the Section (or 'Not placed in a Section yet'); the roll number follows unless it was typed",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:305"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:309"
     },
     {
      "label": "Main contact",
      "does": "Chooses whom the school contacts first, among the family named",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:438"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:442"
     },
     {
      "label": "Rahat sign-in (choice)",
      "does": "Picks whose email gets the parent's Rahat sign-in: a parent with an email (the main contact's by default), or 'No sign-in for now'",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:454"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:458"
     },
     {
      "label": "Use the record the school already has, so this parent isn't recorded twice (tick box)",
      "does": "Shown under a parent with the same email or mobile as one the school already has, ticked: the child is linked to that parent's record instead of a new one, and joins their sign-in if they have one",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:420"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:424"
     },
     {
      "label": "Admit (Admitting… while saving)",
      "does": "Checks the form, looks for the child among the school's children, then saves the child, admission, place and family in one step and opens the child's record; then, when the family has a parent the school already has that the office hasn't been shown, shows them and asks again; once admitted, gives the parent picked under 'Rahat sign-in' their sign-in and welcome email, and opens the child's record saying what happened",
      "calls": "app/actions/admit.admitChild",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:515"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:519"
     },
     {
      "label": "This is a different child: admit",
      "does": "Admits after the office confirms the child shown is someone else",
      "calls": "app/actions/admit.admitChild",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:505"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:509"
     },
     {
      "label": "Go back",
      "does": "Closes the list of possible matches without saving",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:508"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:512"
     },
     {
      "label": "Sign out on this device",
@@ -7839,14 +7841,14 @@
     {
      "label": "Admitted: the child's record",
      "to": "/[school]/students/[studentId]",
-     "when": "After admitting: a full page load (#252), with ?signIn= saying what happened to the parent's sign-in",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:156"
+     "when": "After admitting: a full page load (#252), with ?signIn= saying what happened to the parent's sign-in, and ?teacher= whether the Class teacher was emailed (#324)",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:160"
     },
     {
      "label": "Open their record",
      "to": "/[school]/students/[studentId]",
      "when": "A possible match, in a new tab",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:495"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:499"
     },
     {
      "label": "Rahat (wordmark)",
@@ -7947,6 +7949,7 @@
    "shows": [
     "A '← Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
+    "Arriving from 'Admit a child' into a Section (?teacher=), for whoever admits children, a line under the heading: 'Their Class teacher was emailed about the new child.', 'Their Section has no Class teacher yet, so nobody was emailed about the new child.', or 'Couldn't email their Class teacher about the new child. Tell them another way.' (#324)",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
     "'Personal details': Date of birth, written as '21 Oct 2013', for those it reaches",
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone and email) or 'None recorded yet.', for those it reaches",
@@ -8019,7 +8022,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:254"
+     "at": "app/[school]/students/[studentId]/page.tsx:258"
     },
     {
      "label": "A test in 'Marks'",
@@ -8130,7 +8133,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:138",
+     "at": "app/[school]/students/[studentId]/page.tsx:142",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -8144,7 +8147,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:151",
+     "at": "app/[school]/students/[studentId]/page.tsx:155",
      "text": "if (!student) notFound();"
     },
     {
@@ -8158,7 +8161,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:137",
+     "at": "app/[school]/students/[studentId]/page.tsx:141",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

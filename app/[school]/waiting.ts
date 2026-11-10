@@ -10,10 +10,11 @@
  *     Class (lib/waiting/register-item.ts);
  *   - the admissions work, for whoever holds "admit children": new
  *     applications, parents' questions and claims to check
- *     (lib/waiting/admissions-items.ts). Answers Rahat drafted to a
- *     window's questions (R12) are counted on its "Questions from parents",
- *     and their cards are no item of their own
- *     (lib/admissions/prepared-answers.ts);
+ *     (lib/waiting/admissions-items.ts), and a parent's "This isn't my
+ *     child" until the email is put right (lib/waiting/not-their-child.ts;
+ *     requests, R9). Answers Rahat drafted to a window's questions (R12) are
+ *     counted on its "Questions from parents", and their cards are no item of
+ *     their own (lib/admissions/prepared-answers.ts);
  *   - the gaps in the school's set-up, for the admin: a safeguard, so nothing
  *     that leaves a Section or a subject uncovered is missed
  *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts);
@@ -94,6 +95,7 @@ import {
   type OpenQuestions,
   type QueryRound,
 } from "@/lib/waiting/admissions-items";
+import { notTheirChildItems, type RefusedLink } from "@/lib/waiting/not-their-child";
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
@@ -314,7 +316,7 @@ async function admissionsItems(actor: StaffActor, slug: string, today: string): 
   // Each table read by itself, by the school: the entry-level tables are
   // linked to each other more than one way, so a nested read could be
   // ambiguous.
-  const [fresh, schemeRows, stepRows, schemeClassRows, listRows, classRows, questionRows] = await Promise.all([
+  const [fresh, schemeRows, stepRows, schemeClassRows, listRows, classRows, questionRows, refused] = await Promise.all([
     // The applications still to look at, and the oldest of them; an
     // entry-level application waits for its lists instead.
     supabase
@@ -332,12 +334,15 @@ async function admissionsItems(actor: StaffActor, slug: string, today: string): 
     supabase.from("entry_lists").select("scheme_id, class_level_id, round").eq("school_id", schoolId).eq("status", "published"),
     supabase.from("class_levels").select("id, name").eq("school_id", schoolId),
     openQuestions(actor),
+    refusedLinks(actor),
   ]);
 
   const items: WaitingItem[] = [];
   const oldest = readData(fresh)?.[0]?.submitted_at;
   const applications = newApplicationsItem(slug, { count: readCount(fresh), oldestOn: oldest ? istDayOf(oldest) : null });
   if (applications) items.push(applications);
+  // A parent's "This isn't my child" (requests, R9; #3).
+  items.push(...notTheirChildItems(slug, refused));
 
   const steps = readData(stepRows) ?? [];
   const schemeClasses = readData(schemeClassRows) ?? [];
@@ -414,6 +419,44 @@ async function admissionsItems(actor: StaffActor, slug: string, today: string): 
   );
   items.push(...claims.filter((c): c is WaitingItem => c !== null));
   return { items, questions };
+}
+
+/**
+ * Every parent's "This isn't my child" at the school: the links a sign-in
+ * said no to, with the child and the parent the school recorded (requests,
+ * R9). Whether the no still counts, the sign-in that gave it being the
+ * guardian's own now, is lib/waiting/not-their-child.ts's to decide. A no
+ * stamps every link of that parent at the school, so a few rows at most.
+ */
+async function refusedLinks({ supabase, schoolId }: StaffActor): Promise<RefusedLink[]> {
+  const rows =
+    readData(
+      await supabase
+        .from("student_guardians")
+        .select(
+          "student_id, guardian_id, denied_at, denied_by, guardians!student_guardians_guardian_id_school_id_fkey(full_name, user_id), students!student_guardians_student_id_school_id_fkey(full_name, archived_at)",
+        )
+        .eq("school_id", schoolId)
+        .not("denied_at", "is", null)
+        .order("denied_at")
+        .limit(PAGE_SIZE),
+    ) ?? [];
+  return rows.flatMap((r) =>
+    r.denied_at && r.guardians && r.students
+      ? [
+          {
+            studentId: r.student_id,
+            childName: r.students.full_name,
+            childLeft: r.students.archived_at !== null,
+            guardianId: r.guardian_id,
+            guardianName: r.guardians.full_name,
+            signInId: r.guardians.user_id,
+            deniedBy: r.denied_by,
+            deniedOn: istDayOf(r.denied_at),
+          },
+        ]
+      : [],
+  );
 }
 
 /**

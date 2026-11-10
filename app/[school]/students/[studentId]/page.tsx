@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { receivedAt } from "@/lib/admissions/applications";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
+import { teacherToldFrom } from "@/lib/admissions/teacher-told";
 import { readOtherChildren, readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { can } from "@/lib/permissions/check";
 import { codesForChild, staffForPage } from "@/lib/school/staff-actor";
@@ -19,6 +20,7 @@ import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
 import ChildDocuments from "./ChildDocuments";
+import TeacherToldNote from "../TeacherToldNote";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
 import WhatChanged from "./WhatChanged";
 import NotesPanel from "@/components/memory/NotesPanel";
@@ -126,12 +128,14 @@ export default async function StudentRecordPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ signIn?: string | string[]; asOf?: string | string[] }>;
+  searchParams: Promise<{ signIn?: string | string[]; teacher?: string | string[]; asOf?: string | string[] }>;
 }) {
   const { school, studentId } = await params;
   const query = await searchParams;
   // What admitting just did to the parent's sign-in (?signIn=, step 9b).
   const arrived = arrivalFrom(query.signIn);
+  // And whether the Class teacher was emailed about the child (?teacher=, #324).
+  const teacherTold = teacherToldFrom(query.teacher);
   // A mistyped or cut-short address names no child: say so, rather than let
   // the look-up fail and offer a "Try again" that can never work (#202).
   if (!isUuid(studentId)) notFound();
@@ -265,6 +269,7 @@ export default async function StudentRecordPage({
             <span className="text-muted text-[15px]">archived</span>
           ) : null}
         </div>
+        {teacherTold && canChange ? <TeacherToldNote told={teacherTold} /> : null}
 
         <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           <div>

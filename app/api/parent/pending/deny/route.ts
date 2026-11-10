@@ -9,11 +9,15 @@ export const runtime = "nodejs";
 const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
 /**
- * The single answer a denial ever gives. It asks the parent to tell the office,
- * because nothing here does: the answer is recorded and shows on the child's
- * record and the application's page, but nobody is told of it (#3).
+ * The single answer a denial ever gives. The answer is recorded, shows on the
+ * child's record and the application's page, and reaches whoever admits
+ * children in "Waiting for you" until the email is put right
+ * (lib/waiting/not-their-child.ts; requests, R9; #3). It is the same answer
+ * when there was nothing to deny (below): only someone the school linked to a
+ * family reaches this screen in the parent app, and a different answer for
+ * anyone else would tell them whether a family exists there.
  */
-const MESSAGE = "Done. Nothing about this family is visible to you. Please let the school's office know.";
+const MESSAGE = "Done. Nothing about this family is visible to you. The school's office will see your answer and check the email they hold.";
 
 /**
  * POST /api/parent/pending/deny — the parent's no.

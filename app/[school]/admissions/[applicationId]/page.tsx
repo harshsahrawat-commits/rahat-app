@@ -8,6 +8,7 @@ import { checkedPoints } from "@/lib/admissions/entry-claim-checks";
 import { DETAILS, PROOF, type DetailKey, type EntryGroup } from "@/lib/admissions/entry-claims";
 import { readApplicationClaims, type ApplicationClaim } from "@/lib/admissions/entry-scheme";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
+import { teacherToldFrom } from "@/lib/admissions/teacher-told";
 import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
@@ -32,6 +33,7 @@ import Decisions from "./Decisions";
 import EntryOffer from "./EntryOffer";
 import FamilyQuestions from "./FamilyQuestions";
 import GiveSignIn from "./GiveSignIn";
+import TeacherToldNote from "../../students/TeacherToldNote";
 import NotesPanel from "@/components/memory/NotesPanel";
 import { NOTES_COPY } from "@/components/memory/copy";
 import { notesOnApplication } from "@/lib/memory/operations";
@@ -68,11 +70,14 @@ export default async function ApplicationPage({
   searchParams,
 }: {
   params: Promise<{ school: string; applicationId: string }>;
-  searchParams: Promise<{ signIn?: string | string[] }>;
+  searchParams: Promise<{ signIn?: string | string[]; teacher?: string | string[] }>;
 }) {
   const { school, applicationId } = await params;
   // What accepting just did to the parent's sign-in (?signIn=, step 9).
-  const arrived = arrivalFrom((await searchParams).signIn);
+  const query = await searchParams;
+  const arrived = arrivalFrom(query.signIn);
+  // And whether the Class teacher was emailed about the child (?teacher=, #324).
+  const teacherTold = teacherToldFrom(query.teacher);
   const actor = await staffForPage(school);
   if (!actor) notFound();
 
@@ -211,6 +216,7 @@ export default async function ApplicationPage({
         </p>
         {app.kind === "waiting_list" ? <p className="text-[15px] text-muted">{copy.waitingListEntry}</p> : null}
       </header>
+      {teacherTold && decides && app.status === "accepted" ? <TeacherToldNote told={teacherTold} /> : null}
 
       {twins.length > 0 || app.age_outside_rule ? (
         <div className="mt-6 flex flex-col gap-3">

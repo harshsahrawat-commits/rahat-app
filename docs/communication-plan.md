@@ -116,7 +116,7 @@ the last column is the flow the request rides on):
 | "He was present on the 3rd, why absent?" | Parent to Class teacher | Carries it, needed by the last day the register can still change; proposes the correction while the day is open; a reply that comes after the day has locked is shown to the teacher and nothing is proposed, because correcting a locked day has no flow | The same seven-day window, which locks marks and notes alike ([attendance.ts](../app/actions/attendance.ts), `check`) |
 | "Can you take 8-B's attendance today?" | Teacher to colleague | Carries it; opens the register on "I'll do it"; closes the request when the register is marked | Any teacher marks any Section; Rahat records who marked |
 | "Aarav's mother never got her sign-in" | Teacher to the office | Carries it to whoever admits children; prepares "the email failed on 5 July; send it again?" | Fixing or moving a parent's sign-in on the child's record ([parent-sign-in.ts](../app/actions/parent-sign-in.ts)) |
-| "This isn't my child" | Parent to the office | Carries it; today it reaches nobody and Rahat asks the parent to "let the school's office know" ([deny route](../app/api/parent/pending/deny/route.ts)) | The office's view of the child's record |
+| "This isn't my child" | Parent to the office | Carries it to whoever admits children as a card in "Waiting for you" until the email is put right (R9; not a conversation, so the stranger reads no replies about the child), and tells the parent the office will see it ([deny route](../app/api/parent/pending/deny/route.ts)) | The office's view of the child's record |
 | Questions about an application's points | Applicant family and the office | Drafts the office's answers ahead from the points and checks; the office taps; the existing email goes | Admissions step 18 ([admission-questions.ts](../app/actions/admission-questions.ts)) |
 | "I don't teach 7-C Maths any more"; "Mrs Kapoor is Class teacher of 8-B from 1 November"; "add Mr Y" | Teacher or principal to the admin | Carries it; the admin's helper proposes the set-up card | The School set-up operations ([setup-responsibilities.ts](../app/actions/setup-responsibilities.ts), [setup-teaching.ts](../app/actions/setup-teaching.ts), [setup-staff.ts](../app/actions/setup-staff.ts)) |
 | "Aarav joins 8-B on Monday" | Office to Class teacher | Nothing new: the teacher can read it | The new-child email ([tell-class-teacher.ts](../lib/admissions/tell-class-teacher.ts)) and "New in your classes" |
@@ -566,6 +566,20 @@ register", and "I'll do it" opens the register. The database cannot say
 whether another person takes a Section's register, so the picker offers every
 colleague and the register answers whoever opens it.
 
+**The office told, as built (R9, first part).** A parent's "This isn't my
+child" reaches the office as a card in "Waiting for you" and the bell for
+whoever admits children, one per parent's sign-in, naming the children it
+said no to and opening the child's record at "Parent's sign-in", where the
+email is put right; it goes once the email is corrected or the sign-in moved,
+since a no counts only for the sign-in that gave it
+(`lib/waiting/not-their-child.ts`), and the parent is told the office will
+see the answer. It is a card, not a conversation: a conversation would let
+the person who just said "this is not my family" read the office's replies
+about the child, and only a child's confirmed parents ask as the family. And
+the new-child email to the Class teacher is no longer silent (#324): the page
+the office lands on after admitting or accepting says whether it went, the
+bar's accepting says so when it didn't, and the ledger keeps the outcome.
+
 **Messages in the Rahat bar for staff, as built (R11's first half).** Every
 member of staff's Rahat reads their Messages (`my_messages`, `read_message`)
 and proposes two cards (`lib/agent/tools/requests.ts`). "Ask the office
@@ -778,12 +792,13 @@ with the owner's go-ahead; none is fixed here.
    began warning with #409; R1 (migration `20261110120000`) ends the
    assignments on the last day.
 2. The office is never told when the new-child email to the Class teacher
-   could not be sent; both callers ignore the helper's answer (#324).
+   could not be sent; both callers ignore the helper's answer (#324). R9
+   returns it to the page the office lands on and to the ledger.
 3. Four comments and one document line still describe the access rule as not
    yet rebuilt, or point at a place that has moved (#325).
 4. A teacher of a custom teaching group reaches the whole Section at Section
    level but only the group's children at child level (#326).
-5. A parent's "This isn't my child" still reaches nobody; noted on #3, which
-   this plan covers by routing it to the office.
+5. A parent's "This isn't my child" reached nobody; noted on #3. R9 routes
+   it to the office's "Waiting for you".
 6. The admin's Settings page still describes the analysis page and the remark
    drafter, both gone since step 5a; noted on #284.

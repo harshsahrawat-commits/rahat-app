@@ -32,7 +32,7 @@ import { revalidatePath } from "next/cache";
 import { admitCopy, type Relation } from "@/app/[school]/students/admit/copy";
 import { readKnownParents, type KnownParent } from "@/lib/admissions/known-parents";
 import { giveSignInOnAdmission, type SignInOutcome } from "@/lib/admissions/parent-sign-in";
-import { tellClassTeacher } from "@/lib/admissions/tell-class-teacher";
+import { tellClassTeacher, type TeacherTold } from "@/lib/admissions/tell-class-teacher";
 import { todayInIndia } from "@/lib/attendance/register";
 import { EMAIL_REGEX, PHONE_REGEX, canonicalizePhone } from "@/lib/contact";
 import { isValidISODate } from "@/lib/dates";
@@ -85,7 +85,7 @@ export type AdmitField =
 export type SameChild = { id: string; name: string; admissionNo: string | null; place: string | null; leftOn: string | null };
 
 export type AdmitResult =
-  | { ok: true; id: string; signIn: SignInOutcome | null }
+  | { ok: true; id: string; signIn: SignInOutcome | null; teacher: TeacherTold | null }
   | { ok: false; error: string; field?: AdmitField; sameChildren?: SameChild[]; knownParents?: KnownParent[] };
 
 type Family = { relation: Relation; full_name: string; phone: string | null; email: string | null; is_primary_contact: boolean }[];
@@ -244,8 +244,9 @@ export async function admitChild(slug: string, input: AdmitInput): Promise<Admit
   // written by the database step itself.
   revalidatePath("/[school]", "layout");
 
-  // The Section's Class teacher hears of the child (step 12): best effort.
-  if (input.sectionId) await tellClassTeacher(actor, { studentId, sectionId: input.sectionId, childName: checked.name });
+  // The Section's Class teacher hears of the child (step 12): best effort, and
+  // the page says how it went (#324).
+  const teacher = input.sectionId ? await tellClassTeacher(actor, { studentId, sectionId: input.sectionId, childName: checked.name }) : null;
 
   // The parent's sign-in: best effort, the child is admitted either way.
   const guardianId = signIn ? result?.family?.find((f) => f.relation === signIn.relation)?.guardian_id : undefined;
@@ -269,7 +270,7 @@ export async function admitChild(slug: string, input: AdmitInput): Promise<Admit
       }
     }
   }
-  return { ok: true, id: studentId, signIn: outcome };
+  return { ok: true, id: studentId, signIn: outcome, teacher };
 }
 
 /**
