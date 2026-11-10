@@ -22,6 +22,10 @@
  * register, which stays open in case the class came in (the school calendar
  * flow, step 4).
  *
+ * Below the register, the person's own conversations about this register on
+ * the day shown, or about one of its children that day (requests, R6), when
+ * there is one; each opens in Messages.
+ *
  * The school comes from the address (#34). Every read that fails reaches the
  * "couldn't load" screen, never an empty register (#75).
  */
@@ -46,7 +50,12 @@ import {
   isAttendanceStatus,
   todayInIndia,
 } from "@/lib/attendance/register";
+import { dayWithWeekday } from "@/lib/school/dates";
+import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
+import { readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
+import ConversationRow from "../../../messages/ConversationRow";
+import { readNames } from "../../../messages/names";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 
@@ -188,6 +197,19 @@ export default async function AttendancePage({
     })
     .sort(compareRoll);
 
+  // The person's own conversations about this register on this day, or about
+  // one of its children that day (requests, R6): a cover request, a parent's
+  // "he was present on the 3rd". Shown only when there is one.
+  const conversations = day
+    ? await readRequestsAbout(
+        supabase,
+        schoolId,
+        { staffId: actor.staffId, childIds: new Set() },
+        { sectionId, on: day, studentIds: rows.map((r) => r.studentId) },
+      )
+    : [];
+  const conversationNames = showsDayConversations(conversations.length) ? await readNames(actor, conversations) : null;
+
   const oldest = days[days.length - 1];
   // Why the school is closed on each day for this Section's Class, if it is.
   const closedOn = new Map(days.map((d) => [d, COPY.closedWhy(schoolDayIn(calendars, d, classLevelId))] as const));
@@ -250,6 +272,22 @@ export default async function AttendancePage({
             myName={actor.fullName ?? ""}
             rows={rows}
           />
+
+          {conversationNames ? (
+            <section aria-labelledby="day-conversations-heading" className="mt-12">
+              <h2 id="day-conversations-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
+                {ON_RECORD_WORDS.day.heading}
+              </h2>
+              <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>
+                {ON_RECORD_WORDS.day.intro(label, dayWithWeekday(day) ?? day)}
+              </p>
+              <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-surface">
+                {conversations.map((r) => (
+                  <ConversationRow key={r.id} r={r} school={school} staffId={actor.staffId} today={today} names={conversationNames} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </>
       )}
     </section>

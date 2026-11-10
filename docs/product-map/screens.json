@@ -5607,6 +5607,7 @@
     "'No children are placed in 8-B on this day.' when the class is empty",
     "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
     "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
+    "Below the register, only when there is one: 'Conversations about this day', 'Your conversations about 4-A's register on Monday, 9 November 2026, or about one of its children that day.', and each conversation as on Messages",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
@@ -5658,14 +5659,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:199"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:221"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:248",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
+    },
+    {
+     "label": "A conversation's row (in 'Conversations about this day')",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Only when the person has a conversation about this register on the day shown, or about one of its children that day",
+     "at": "app/[school]/messages/ConversationRow.tsx:48"
     },
     {
      "label": "Rahat (wordmark)",
@@ -5732,7 +5739,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:75",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:84",
      "text": "if (!(await takesHere(actor, sectionId))) return null;"
     },
     {
@@ -5741,7 +5748,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:74",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:83",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -5754,7 +5761,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:128",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:137",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -5767,7 +5774,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:95",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
      "text": "if (!section) return null;"
     }
    ],
@@ -5944,7 +5951,8 @@
     "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide",
-    "For an entry-level application, the child's latest list that is up (step 21b): 'Second list: offered a seat in the general seats. The family has until 4 Mar 2027 to complete the admission, with the originals of its claims.', 'Second list: waiting list 1 for the general seats. The next list may offer a seat.', 'Later list: …', 'Admitted from the second list.'; on the last list, '… It was the scheme's last list.'"
+    "For an entry-level application, the child's latest list that is up (step 21b): 'Second list: offered a seat in the general seats. The family has until 4 Mar 2027 to complete the admission, with the originals of its claims.', 'Second list: waiting list 1 for the general seats. The next list may offer a seat.', 'Later list: …', 'Admitted from the second list.'; on the last list, '… It was the scheme's last list.'",
+    "For an entry-level application, 'Questions from the family': 'Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.' with 'All questions from parents', then each question oldest first ('After the first list · Asked 12 Oct, 4:05 pm'), its answer with 'Answered 13 Oct, 9:30 am by Meera Iyer.' and 'Emailed to the family.' or that the email couldn't go, or, for whoever admits children, the answer box; or 'The family hasn't asked anything.'"
    ],
    "actions": [
     {
@@ -6000,6 +6008,12 @@
      "does": "After the family's last day (the day before the next list): asked once more, then withdraws the application and Rahat emails the family that the seat passed on",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
+    },
+    {
+     "label": "Your answer, then Send the answer… (then 'Send', in 'Questions from the family')",
+     "does": "Whoever admits children, on an entry-level application's open question: asked once more, then answers it once, emails the answer to the family's sign-in address and records whether the email went, as on Questions from parents",
+     "calls": "app/actions/admission-questions.answerQuestion",
+     "at": "app/[school]/admissions/entry-level/questions/AnswerForm.tsx:47"
     }
    ],
    "leadsTo": [
@@ -6007,13 +6021,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:180"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:201"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:203",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:224",
      "toNote": "that application's own page"
     },
     {
@@ -6026,26 +6040,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:335"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:362"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:416"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:443"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:592",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:619",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:439",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:466",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -6065,6 +6079,12 @@
      "to": "/sign-in",
      "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
      "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "All questions from parents (in 'Questions from the family')",
+     "to": "/[school]/admissions/entry-level/questions",
+     "when": "An entry-level application",
+     "at": "app/[school]/admissions/[applicationId]/FamilyQuestions.tsx:49"
     }
    ],
    "access": [
@@ -6102,7 +6122,7 @@
      ],
      "result": "opens",
      "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:74",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -6112,7 +6132,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:81",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -6122,7 +6142,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:89",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:94",
      "text": "if (!app) notFound();"
     },
     {
@@ -6134,7 +6154,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', beside the side menu (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:84",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -7933,7 +7953,8 @@
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 · Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download the issued PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show it to the family in a red line under the part",
     "'—' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
-    "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'"
    ],
    "actions": [
     {
@@ -7990,7 +8011,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:235"
+     "at": "app/[school]/students/[studentId]/page.tsx:254"
     },
     {
      "label": "A test in 'Marks'",
@@ -8047,6 +8068,19 @@
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:102",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
+    },
+    {
+     "label": "Write about [first name] (in 'Conversations')",
+     "to": "/[school]/messages/new",
+     "when": "Whoever the details rule reaches for the child (what sending about a child checks), on a child not archived",
+     "at": "app/[school]/students/[studentId]/ChildConversations.tsx:45",
+     "toNote": "/[school]/messages/new?child=<the child's id>: New message about the child, the child's family and teachers offered first"
+    },
+    {
+     "label": "A conversation's row (in 'Conversations')",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Each of the person's own conversations about the child, as asker or recipient, and the office's for its clerks",
+     "at": "app/[school]/messages/ConversationRow.tsx:48"
     }
    ],
    "access": [
@@ -8088,7 +8122,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:128",
+     "at": "app/[school]/students/[studentId]/page.tsx:138",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -8102,7 +8136,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:141",
+     "at": "app/[school]/students/[studentId]/page.tsx:151",
      "text": "if (!student) notFound();"
     },
     {
@@ -8116,7 +8150,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:127",
+     "at": "app/[school]/students/[studentId]/page.tsx:137",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -16314,19 +16348,19 @@
      "label": "New message",
      "to": "/[school]/messages/new",
      "when": null,
-     "at": "app/[school]/messages/page.tsx:70"
+     "at": "app/[school]/messages/page.tsx:58"
     },
     {
      "label": "A conversation's row",
      "to": "/[school]/messages/[requestId]",
      "when": "Every conversation the person can read",
-     "at": "app/[school]/messages/page.tsx:148"
+     "at": "app/[school]/messages/ConversationRow.tsx:48"
     },
     {
      "label": "All, Not taken, Mine",
      "to": "/[school]/messages",
      "when": "A clerk of the office",
-     "at": "app/[school]/messages/page.tsx:103",
+     "at": "app/[school]/messages/page.tsx:91",
      "toNote": "/[school]/messages?view=not-taken or ?view=mine"
     },
     {
@@ -16375,7 +16409,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, each with their own conversations as asker or recipient (row-level security, requests_i_see(), migration 20261110150000); a clerk of the office also with the office's. The principal and the admin read no one else's",
-     "at": "app/[school]/messages/page.tsx:58",
+     "at": "app/[school]/messages/page.tsx:46",
      "text": "const requests = await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() });"
     }
    ],

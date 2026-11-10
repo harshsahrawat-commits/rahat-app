@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at fcf806a
+verified: 2026-11-10 at a998623
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -508,6 +508,24 @@ Just after sending, the conversation says whom it went to and, inside the
 quiet hours, when they are likely to see it (Rahat's own hours until #707).
 Everything goes through `/api/parent/requests`, the endpoints the phone apps
 will share, and no model runs at the parent's end.
+
+**Conversations on a record's page, as built (R6).** Three pages show the
+conversation beside what it is about, each row opening in Messages and read
+through the person's own sign-in, so only the two sides see one
+(`readRequestsAbout()` in `lib/requests/read.ts`; words and rules in
+`lib/requests/on-record.ts`). The child's page for staff lists the person's
+conversations about the child under "Conversations", with "Write about
+Aarav" for whoever the details rule reaches for the child (what sending
+checks), which opens New message about the child; the part is left out for
+anyone with neither. The register lists, under the day shown, the person's
+conversations about that Section's register that day or about one of its
+children that day (a cover request, R8; a parent's "he was present on the
+3rd", R7), and only when there is one. An entry-level application's page
+shows its family's questions about their points with the office's answers
+(admissions step 18, the application's conversation with the school), and
+whoever admits children answers there as on Questions from parents. A
+request has no column for an application, so a request between staff about
+an applicant waits for the child's record.
 
 ## 5. What the research found
 

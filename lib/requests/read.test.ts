@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { readConversation, readRequestPeople, readRequests, sideOf } from "./read";
+import { readConversation, readRequestPeople, readRequests, readRequestsAbout, sideOf } from "./read";
 
 /**
  * Reading a person's conversations through their own client: which side they
@@ -101,6 +101,52 @@ describe("reading the list", () => {
   it("throws on a failed read, never an empty list", async () => {
     const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: null, error: { message: "boom" } } } });
     await expect(readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() })).rejects.toThrow(/boom/);
+  });
+});
+
+describe("reading the conversations about one record (R6)", () => {
+  const me = { staffId: ME, childIds: new Set<string>() };
+
+  it("finds a child's by the child the request is about, with the current recipient beside each, open ones first", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": { data: [row("r1", { state: "declined", about_student_id: CHILD }), row("r2", { about_student_id: CHILD })] },
+        "request_recipients.select": { data: [recipient("r1"), recipient("r2")] },
+      },
+    });
+    const list = await readRequestsAbout(db as never, SCHOOL, me, { studentId: CHILD });
+    expect(list.map((r) => [r.id, r.state])).toEqual([
+      ["r2", "open"],
+      ["r1", "declined"],
+    ]);
+    const requests = db.callsFor("requests");
+    expect(requests).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(requests).toContainEqual(expect.objectContaining({ method: "eq", args: ["about_student_id", CHILD] }));
+    expect(requests).toContainEqual(expect.objectContaining({ method: "order", args: ["last_message_at", { ascending: false }] }));
+  });
+
+  it("finds a register day's by the Section and the day, or by one of its children that day", async () => {
+    const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: [] } } });
+    expect(await readRequestsAbout(db as never, SCHOOL, me, { sectionId: "sec-1", on: "2026-11-09", studentIds: ["c1", "c2"] })).toEqual([]);
+    const requests = db.callsFor("requests");
+    expect(requests).toContainEqual(expect.objectContaining({ method: "eq", args: ["about_on", "2026-11-09"] }));
+    expect(requests).toContainEqual(expect.objectContaining({ method: "or", args: ["about_section_id.eq.sec-1,about_student_id.in.(c1,c2)"] }));
+    // Nothing found reads no recipients.
+    expect(db.callsFor("request_recipients")).toEqual([]);
+  });
+
+  it("asks only for the Section when nobody is on the register that day", async () => {
+    const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: [] } } });
+    await readRequestsAbout(db as never, SCHOOL, me, { sectionId: "sec-1", on: "2026-11-09", studentIds: [] });
+    const requests = db.callsFor("requests");
+    expect(requests).toContainEqual(expect.objectContaining({ method: "eq", args: ["about_section_id", "sec-1"] }));
+    expect(requests.some((c) => c.method === "or")).toBe(false);
+  });
+
+  it("throws on a failed read, never an empty list", async () => {
+    const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: null, error: { message: "boom" } } } });
+    await expect(readRequestsAbout(db as never, SCHOOL, me, { studentId: CHILD })).rejects.toThrow(/boom/);
   });
 });
 
