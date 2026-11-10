@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at f991001
+verified: 2026-11-10 at f4655f2
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -628,6 +628,28 @@ the conversation page shows it above its buttons under "Rahat prepared a
 reply", with Send, Edit and Decline, as Your chats draws every card. Nothing
 is sent until the person presses Send. Preparing earlier, while the person
 is away, needs the clock to find them, which is R12's second part.
+
+**The office's answers drafted before a question window closes, as built
+(R12).** The same call, for someone who admits children, drafts the office's
+answers to families' questions about their entry-level points from two
+school days before the last day of the window a question was asked in (the
+school's calendar counts the days, as the bell does), and after it while the
+question is still unanswered (`lib/agent/prepare-answers.ts`; which families,
+when and the words in `lib/admissions/prepared-answers.ts`). One run per
+family, the oldest window first, up to three families a visit, in a chat named
+"Answer Kabir Rao's family (NUR-0007)", handed only the tools that read and
+the bar's own answer card: it reads the family's questions, their claims and
+points, and the scheme when a question is about the lists or the dates, and
+proposes "Answer Kabir Rao's family" for each question from what it found, or
+proposes nothing and says what the office will need. Its key is the family
+and its newest question due, not the person, so the first member of the
+office to arrive prepares them and a second clerk's visit starts nothing; a
+new question makes a new key, and answering one does not. The answers are one item (decision 18): "Questions from parents"
+in "Waiting for you" adds "Rahat prepared 2 answers", the cards are no items
+of their own, and the Questions page shows each under its question as "Rahat
+prepared an answer", with Approve, Edit and Decline, above the answer box.
+Approve answers and emails the family as the page's own button does; nothing
+goes to a family until then.
 
 ## 5. What the research found
 

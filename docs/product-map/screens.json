@@ -1337,8 +1337,8 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:134",
-     "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
+     "at": "app/[school]/waiting.ts:138",
+     "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up, and each skill a member of staff proposed for the whole school ('Approve a skill for the school: PTM slips', 'Proposed by Mrs Sunita Sharma', with 'Answer', which opens Your skills). The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
@@ -7386,19 +7386,19 @@
      "label": "← Entry-level admissions",
      "to": "/[school]/admissions/entry-level",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/questions/page.tsx:106"
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:119"
     },
     {
      "label": "Checking claims →",
      "to": "/[school]/admissions/entry-level/claims",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/questions/page.tsx:113"
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:126"
     },
     {
      "label": "Open the application",
      "to": "/[school]/admissions/[applicationId]",
      "when": "On each question",
-     "at": "app/[school]/admissions/entry-level/questions/page.tsx:81"
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:91"
     },
     {
      "label": "Go to your home",
@@ -7454,7 +7454,7 @@
      ],
      "result": "opens",
      "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who answers",
-     "at": "app/[school]/admissions/entry-level/questions/page.tsx:36",
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:45",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -7466,12 +7466,12 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/admissions/entry-level/questions/page.tsx:41",
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:50",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "Whoever holds 'admit children' answers; the admin sees the same questions and answers with 'The office answers parents' questions; as the admin you can see them.' in place of the box.",
-   "asBuilt": "Everything is read through the person's own client (row-level security on admission_questions: the admin and pupils.admit). Answering is answer_admission_question, once; then the server emails the family and note_admission_answer_email records whether it went (migration 20261008140000). Questions come only through ask_admission_question (Rahat's server only), in the scheme's first or second query window, at most three waiting per application. The ledger records each question and answer. The owner decided (8 October 2026): the office answers; a mistake is fixed in the next list."
+   "asBuilt": "Everything is read through the person's own client (row-level security on admission_questions: the admin and pupils.admit). Answering is answer_admission_question, once; then the server emails the family and note_admission_answer_email records whether it went (migration 20261008140000). Questions come only through ask_admission_question (Rahat's server only), in the scheme's first or second query window, at most three waiting per application. The ledger records each question and answer. The owner decided (8 October 2026): the office answers; a mistake is fixed in the next list. From two school days before a window's last day, Rahat drafts the answers still owed for whoever admits children and arrives first (capability 3, R12; lib/admissions/prepared-answers.ts): each shows under its question as 'Rahat prepared an answer', the bar's answer card with Approve, Edit and Decline, above the answer box, and 'Questions from parents' on the home page adds 'Rahat prepared 2 answers'."
   },
   {
    "route": "/[school]/admissions/poster",

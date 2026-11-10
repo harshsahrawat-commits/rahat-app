@@ -10,7 +10,10 @@
  *     Class (lib/waiting/register-item.ts);
  *   - the admissions work, for whoever holds "admit children": new
  *     applications, parents' questions and claims to check
- *     (lib/waiting/admissions-items.ts);
+ *     (lib/waiting/admissions-items.ts). Answers Rahat drafted to a
+ *     window's questions (R12) are counted on its "Questions from parents",
+ *     and their cards are no item of their own
+ *     (lib/admissions/prepared-answers.ts);
  *   - the gaps in the school's set-up, for the admin: a safeguard, so nothing
  *     that leaves a Section or a subject uncovered is missed
  *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts);
@@ -98,6 +101,7 @@ import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
 import { cardsSentBackItem, cardsToIssueItem } from "@/lib/waiting/report-card-items";
 import { rahatCardItem } from "@/lib/waiting/rahat-card-items";
 import { withPreparedReplies } from "@/lib/requests/prepared";
+import { withPreparedAnswers } from "@/lib/admissions/prepared-answers";
 import { schoolSkillItem } from "@/lib/waiting/skill-items";
 import { readWaitingCards } from "@/lib/agent/chat-read";
 import { reminderItem } from "@/lib/reminders/view";
@@ -131,7 +135,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const calendars = await schoolCalendars(actor.schoolId);
   const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
-    can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
+    can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? skillsToAnswer(actor, slug) : [],
     staffNotices(slug),
@@ -158,14 +162,16 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     ...cardsWaiting.map((c) => cardsToIssueItem(slug, c)),
     ...cardsBack.map((c) => cardsSentBackItem(slug, c)),
   ];
-  // A reply Rahat prepared is one item with its conversation, never one of its own (R12).
+  // A reply Rahat prepared is one item with its conversation, and an answer it
+  // drafted is counted on its window's questions, never one of their own (R12).
   const prepared = withPreparedReplies(conversations?.waiting ?? [], rahatCards);
-  const fromRahat = prepared.cards.map((c) => rahatCardItem(slug, c));
+  const answers = withPreparedAnswers(admissions.items, admissions.questions, prepared.cards);
+  const fromRahat = answers.cards.map((c) => rahatCardItem(slug, c));
   const due = (reminders?.due ?? []).map((r) => reminderItem(slug, r, today));
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
   const fromConversations = prepared.conversations;
   const items = inSchoolDays(
-    [...registers, ...admissions, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
@@ -292,13 +298,18 @@ async function registerItems(actor: StaffActor, slug: string, today: string, cal
 /** Rows per read of the open questions: PostgREST stops an unpaged read silently at its cap. */
 const PAGE_SIZE = 1000;
 
+/** The admissions items, and each "Questions from parents" item's key with the questions it counts. */
+type AdmissionsWork = { items: WaitingItem[]; questions: Map<string, string[]> };
+
+const NO_ADMISSIONS: AdmissionsWork = { items: [], questions: new Map() };
+
 /**
  * The admissions work for whoever holds "admit children". Everything is read
  * through the person's own client, which row-level security lets read the
  * admissions tables (docs/admissions.md, "Who may do what"). The counts are
  * the ones the pages they open show.
  */
-async function admissionsItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+async function admissionsItems(actor: StaffActor, slug: string, today: string): Promise<AdmissionsWork> {
   const { supabase, schoolId } = actor;
   // Each table read by itself, by the school: the entry-level tables are
   // linked to each other more than one way, so a nested read could be
@@ -339,25 +350,30 @@ async function admissionsItems(actor: StaffActor, slug: string, today: string): 
       .map((d): StepDate => ({ step: d.step as StepCode, startsOn: d.starts_on, endsOn: d.ends_on })),
   }));
 
-  // Questions, a card for each window they were asked in.
+  // Questions, a card for each window they were asked in, with the questions it counts.
   const windows = new Map<string, OpenQuestions>();
+  const asked = new Map<string, string[]>();
   for (const q of questionRows) {
     const schemeId = q.admission_applications?.entry_scheme_id ?? "";
     const round = q.round as QueryRound;
     const key = `${schemeId}:${round}`;
-    const asked = istDayOf(q.asked_at);
+    const askedOn = istDayOf(q.asked_at);
     const known = windows.get(key);
     if (known) {
       known.count += 1;
-      if (asked < known.oldestOn) known.oldestOn = asked;
+      if (askedOn < known.oldestOn) known.oldestOn = askedOn;
     } else {
       const steps = schemes.find((s) => s.id === schemeId)?.steps ?? [];
-      windows.set(key, { schemeId, round, count: 1, oldestOn: asked, dueOn: queryWindowEnd(steps, round) });
+      windows.set(key, { schemeId, round, count: 1, oldestOn: askedOn, dueOn: queryWindowEnd(steps, round) });
     }
+    asked.set(key, [...(asked.get(key) ?? []), q.id]);
   }
-  for (const w of windows.values()) {
+  const questions = new Map<string, string[]>();
+  for (const [key, w] of windows) {
     const item = questionsItem(slug, w);
-    if (item) items.push(item);
+    if (!item) continue;
+    items.push(item);
+    questions.set(item.key, asked.get(key) ?? []);
   }
 
   // Claims, a card for each entry Class of a published scheme with a list still to put up.
@@ -397,7 +413,7 @@ async function admissionsItems(actor: StaffActor, slug: string, today: string): 
     }),
   );
   items.push(...claims.filter((c): c is WaitingItem => c !== null));
-  return items;
+  return { items, questions };
 }
 
 /**

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
+import type { ShownCard } from "@/lib/agent/cards";
 import { receivedAt } from "@/lib/admissions/applications";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
@@ -13,6 +14,8 @@ import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import AnswerForm from "./AnswerForm";
 import { questionsCopy } from "./copy";
+import PreparedAnswer from "./PreparedAnswer";
+import { readPreparedAnswers } from "./prepared";
 
 export const metadata = { title: "Questions from parents — Rahat" };
 
@@ -27,6 +30,12 @@ export const metadata = { title: "Questions from parents — Rahat" };
  * A mistake a question finds is put right in Checking claims and counts from
  * the second list; the first list stays as it went up (the owner, 8 October
  * 2026). Everything is read through the person's own client.
+ *
+ * Two school days before a window closes, Rahat drafts the answers still
+ * owed for whoever admits children and arrives first (capability 3, R12;
+ * lib/admissions/prepared-answers.ts): each shows under its question as
+ * "Rahat prepared an answer", the card with Approve, Edit and Decline, above
+ * the answer box, which stays for an answer of their own.
  */
 export default async function QuestionsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
@@ -65,6 +74,7 @@ export default async function QuestionsPage({ params }: { params: Promise<{ scho
   const apps = new Map((readData(appRows) ?? []).map((a) => [a.id, a]));
   const staffName = (id: string | null) => (id ? ((readData(staffRows) ?? []).find((s) => s.id === id)?.full_name ?? null) : null);
   const open = rows.filter((q) => q.answered_at === null);
+  const prepared = decides ? await readPreparedAnswers(supabase, schoolId, open.map((q) => q.id)) : new Map<string, ShownCard>();
   // The latest answers first: the register is long by the second window.
   const answered = rows.filter((q) => q.answered_at !== null).sort((a, b) => (b.answered_at ?? "").localeCompare(a.answered_at ?? ""));
 
@@ -95,7 +105,10 @@ export default async function QuestionsPage({ params }: { params: Promise<{ scho
             </p>
           </div>
         ) : decides ? (
-          <AnswerForm school={school} questionId={q.id} terms={terms} />
+          <>
+            {prepared.has(q.id) ? <PreparedAnswer school={school} questionId={q.id} card={prepared.get(q.id)!} /> : null}
+            <AnswerForm school={school} questionId={q.id} terms={terms} />
+          </>
         ) : null}
       </li>
     );

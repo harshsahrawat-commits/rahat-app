@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import type { DueDeps, DueTask } from "@/lib/agent/due";
 import type { PrepareDeps } from "@/lib/agent/prepare";
+import type { PrepareAnswersDeps } from "@/lib/agent/prepare-answers";
 import { inIndia } from "@/lib/agent/schedule";
 
-const { mockStaffAsker, mockRealDueDeps, mockRealPrepareDeps, mockAfter, mockNote, mockCookies } = vi.hoisted(() => ({
+const { mockStaffAsker, mockRealDueDeps, mockRealPrepareDeps, mockRealPrepareAnswersDeps, mockAfter, mockNote, mockCookies } = vi.hoisted(() => ({
   mockStaffAsker: vi.fn(),
   mockRealDueDeps: vi.fn(),
   mockRealPrepareDeps: vi.fn(),
+  mockRealPrepareAnswersDeps: vi.fn(),
   mockAfter: vi.fn(),
   mockNote: vi.fn(),
   mockCookies: vi.fn(),
@@ -16,7 +18,7 @@ vi.mock("@/lib/agent/ask", () => ({ staffAsker: mockStaffAsker }));
 vi.mock("@/lib/agent/away-sign-in", () => ({ noteRememberedDevice: mockNote }));
 vi.mock("next/headers", () => ({ cookies: mockCookies }));
 vi.mock("@/lib/agent/due-deps", () => ({ realDueDeps: mockRealDueDeps }));
-vi.mock("@/lib/agent/prepare-deps", () => ({ realPrepareDeps: mockRealPrepareDeps }));
+vi.mock("@/lib/agent/prepare-deps", () => ({ realPrepareDeps: mockRealPrepareDeps, realPrepareAnswersDeps: mockRealPrepareAnswersDeps }));
 vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: mockAfter,
@@ -62,7 +64,20 @@ function prepareDeps(over: Partial<PrepareDeps> = {}): PrepareDeps {
   };
 }
 
-const FOUND = { ok: true, asker: { userId: "user-sharma", schoolId: "school-dev", side: "staff", staffId: "staff-sharma" }, deps: {}, tools: [], db: {} };
+/** A visit by someone who admits children, with one family's question due, and nothing prepared yet. */
+function answersDeps(over: Partial<PrepareAnswersDeps> = {}): PrepareAnswersDeps {
+  return {
+    waiting: async () => [
+      { applicationId: "aaaaaaaa-0000-4000-8000-000000000001", reference: "NUR-0007", child: "Kabir Rao", questionIds: ["qqqqqqqq-0000-4000-8000-000000000001"], newestQuestionId: "qqqqqqqq-0000-4000-8000-000000000001", windowEnd: "2026-11-09", askedAt: "2026-11-04T05:00:00.000Z" },
+    ],
+    answerCards: async () => new Set(),
+    started: async () => new Set(),
+    run: async () => "run-3",
+    ...over,
+  };
+}
+
+const FOUND = { ok: true, asker: { userId: "user-sharma", schoolId: "school-dev", side: "staff", staffId: "staff-sharma" }, deps: {}, tools: [], db: {}, admits: false };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -70,6 +85,7 @@ beforeEach(() => {
   mockNote.mockResolvedValue("recorded");
   mockCookies.mockResolvedValue({ get: (name: string) => (name === "rahat-device" ? { value: "r.1762300000" } : undefined) });
   mockRealPrepareDeps.mockReturnValue(prepareDeps({ waiting: async () => [] }));
+  mockRealPrepareAnswersDeps.mockReturnValue(answersDeps({ waiting: async () => [] }));
 });
 
 describe("POST /api/rahat/due", () => {
@@ -146,5 +162,33 @@ describe("POST /api/rahat/due", () => {
     const res = await POST(post({ school: "dev-school" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, ran: 1, skipped: 0, prepared: 0 });
+  });
+
+  it("prepares the office's answers beside the replies, and counts both", async () => {
+    mockStaffAsker.mockResolvedValue({ ...FOUND, admits: true });
+    mockRealDueDeps.mockReturnValue(dueDeps({ due: async () => [] }));
+    mockRealPrepareDeps.mockReturnValue(prepareDeps());
+    const run = vi.fn(async () => "run-3");
+    mockRealPrepareAnswersDeps.mockReturnValue(answersDeps({ run }));
+    const res = await POST(post({ school: "dev-school" }));
+    expect(await res.json()).toEqual({ ok: true, ran: 0, skipped: 0, prepared: 2 });
+    expect(mockRealPrepareAnswersDeps).toHaveBeenCalledWith({ ...FOUND, admits: true });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("still runs the tasks and the replies when the answers can't be prepared", async () => {
+    mockStaffAsker.mockResolvedValue(FOUND);
+    mockRealDueDeps.mockReturnValue(dueDeps());
+    mockRealPrepareDeps.mockReturnValue(prepareDeps());
+    mockRealPrepareAnswersDeps.mockReturnValue(
+      answersDeps({
+        waiting: async () => {
+          throw new Error("read failed");
+        },
+      }),
+    );
+    const res = await POST(post({ school: "dev-school" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, ran: 1, skipped: 0, prepared: 1 });
   });
 });
