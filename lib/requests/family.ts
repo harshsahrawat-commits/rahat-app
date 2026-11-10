@@ -13,6 +13,8 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { quietWarning } from "./quiet";
 import type { Me } from "./read";
 
 type Db = SupabaseClient<Database>;
@@ -33,6 +35,31 @@ export async function readFamily(db: Db): Promise<{ ok: true; children: FamilyCh
 /** Who the parent is, for telling their side of a request: no staff id, their children. */
 export function familyMe(children: readonly FamilyChild[]): Me {
   return { staffId: null, childIds: new Set(children.map((c) => c.id)) };
+}
+
+/** How long after sending the quiet-hours line still shows: it speaks of now. */
+export const QUIET_LINE_MINUTES = 15;
+
+/**
+ * The quiet-hours line a parent sees just after sending (lib/requests/quiet.ts):
+ * "It's after 9 pm, so Ritu Sharma will most likely see this after 6 am
+ * tomorrow. It's sent." Null outside the hours, once the line is stale, and
+ * when the settings could not be read: the message went either way.
+ *
+ * The hours are read through the parent's own client. A parent reads no
+ * school's settings today (school_settings is the staff's), so the read
+ * finds no rows and the line uses Rahat's own hours, 9 pm to 6 am, until a
+ * later database change lets a parent read the school's (#707).
+ */
+export async function familyQuietLine(db: Db, schoolId: string, sentAt: Date, recipient: string): Promise<string | null> {
+  if (Date.now() - sentAt.getTime() > QUIET_LINE_MINUTES * 60_000) return null;
+  try {
+    const settings = await readSchoolSettings(db, schoolId);
+    return quietWarning(sentAt, settings.quietHours, recipient);
+  } catch (e) {
+    console.error("[parent/requests] couldn't read the quiet hours for the sender's line:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  }
 }
 
 /** Every parent response is private and uncacheable. */

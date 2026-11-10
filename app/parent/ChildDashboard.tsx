@@ -9,6 +9,7 @@ import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import ScrollToHash from "@/components/app/ScrollToHash";
 import { todayWords } from "@/lib/waiting/child-attendance";
+import AskTheSchool from "./AskTheSchool";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
 import DocumentsSection from "./DocumentsSection";
@@ -29,6 +30,9 @@ import { useParentLists } from "./ParentLists";
  *
  * Each section then loads on its own, so a slow or failed one never blanks its
  * neighbours.
+ *
+ * Under the child's name, "Ask Ritu Sharma" and "Ask the office", each
+ * opening New message about the child (AskTheSchool.tsx; requests, R5).
  *
  * ON TOP, what concerns the parent today (the owner, 29 October 2026): one
  * quiet line with today's mark ("Today: Present, marked at 9:10 am in 4-A's
@@ -106,6 +110,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
               </p>
             ) : null}
             {today ? <p className="mt-4 text-muted text-[18px] leading-[1.5]">{todayWords(today)}</p> : null}
+            <AskTheSchool studentId={studentId} childName={firstName(record.value.fullName)} />
 
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <div className="min-w-0 space-y-14">

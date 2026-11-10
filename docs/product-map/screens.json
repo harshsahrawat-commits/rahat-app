@@ -61,7 +61,7 @@
    "id": "other-school-staff",
    "name": "Staff of another school",
    "plain": "A member of staff typing the address of a school they do not work at.",
-   "at": "app/[school]/layout.tsx:119",
+   "at": "app/[school]/layout.tsx:121",
    "text": "const found = await schoolBySlug(school);"
   }
  ],
@@ -463,55 +463,61 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:88"
+     "at": "app/parent/ParentSideMenu.tsx:89"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:93"
+     "at": "app/parent/ParentSideMenu.tsx:94"
     },
     {
      "label": "Notices",
      "to": "/parent/notices",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:103"
+     "at": "app/parent/ParentSideMenu.tsx:104"
+    },
+    {
+     "label": "Messages",
+     "to": "/parent/messages",
+     "when": "A parent with at least one confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:109"
     },
     {
      "label": "Calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:108"
+     "at": "app/parent/ParentSideMenu.tsx:114"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:113"
+     "at": "app/parent/ParentSideMenu.tsx:119"
     },
     {
      "label": "Your chats",
      "to": "/parent/chats",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:123"
+     "at": "app/parent/ParentSideMenu.tsx:129"
     },
     {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:129"
+     "at": "app/parent/ParentSideMenu.tsx:135"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:133"
+     "at": "app/parent/ParentSideMenu.tsx:139"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:137"
+     "at": "app/parent/ParentSideMenu.tsx:143"
     }
    ]
   },
@@ -12672,6 +12678,7 @@
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
+    "Under the name (and today's line), 'Ask Ritu Sharma' (the child's Class teacher) and 'Ask the office', each opening New message about the child with that person chosen; when the school has neither, or who to write to can't be read, one 'Write to Aarav's school' (requests, R5)",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test · For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm · For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) · Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks · Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar · For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 · Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'See the document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo–Su",
@@ -12758,7 +12765,19 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:96"
+     "at": "app/parent/ChildDashboard.tsx:91"
+    },
+    {
+     "label": "Ask Ritu Sharma / Ask the office",
+     "to": "/parent/messages/new",
+     "when": "the child has a Class teacher, or someone admits children at the school (the child's address book)",
+     "at": "app/parent/AskTheSchool.tsx:42"
+    },
+    {
+     "label": "Write to Aarav's school",
+     "to": "/parent/messages/new",
+     "when": "the school has neither, or who to write to can't be read",
+     "at": "app/parent/AskTheSchool.tsx:47"
     },
     {
      "label": "automatic redirect",
@@ -12872,7 +12891,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Couldn't load' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -12981,7 +13000,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -13081,7 +13100,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -13201,7 +13220,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -13324,7 +13343,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Couldn't load' and 'That notice wasn't sent to your family.'",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -13362,6 +13381,366 @@
    ],
    "differences": "A parent sees only the notices sent to their own confirmed children. A notice that reached two of their children is one notice, naming both, and one press counts for both and for the other parent. A notice for information has nothing to press, and a withdrawn one shows only that it was withdrawn.",
    "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done and 'I know' go to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. A reply goes to POST /api/parent/notices/[noticeId]/reply, which runs reply_to_notice() for the child it reached; nothing goes to a parent's phone or email until the phone apps."
+  },
+  {
+   "route": "/parent/messages",
+   "name": "Messages (parent)",
+   "area": "Parents",
+   "purpose": "Every conversation between the family and their children's school, the ones a parent started and the ones the school sent the family, open ones first, then the newest, so last week's answer is found again (requests, R5; the owner's answer 20 of 9 November 2026). One page for the whole family, from the side menu.",
+   "shows": [
+    "The heading 'Messages', 'New message' beside it, and 'Every conversation with your children's school, open ones first. Each one stays here.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the conversations can't be read",
+    "Each conversation: its title (bold when it waits on the family), then with whom ('To Ritu Sharma, Class teacher of 3-A', 'To the office', 'From Ritu Sharma') · 'About Aarav Mehta' · 'Something to do' · 'Needed by …'; on the right 'Your turn' (wine, with a dot) on one waiting for the family, or 'Done', 'Declined', 'Closed' or 'Taken back' on a closed one, and when its last message was written. With none: 'No conversations yet. Press New message to write to your child's teachers or the school's office.'",
+    "The parent side menu, with 'Messages' marked"
+   ],
+   "actions": [
+    {
+     "label": "A conversation's title",
+     "does": "Opens that conversation",
+     "calls": null,
+     "at": "app/parent/FamilyMessages.tsx:103"
+    },
+    {
+     "label": "New message",
+     "does": "Opens New message, about the child already chosen when the family has one",
+     "calls": null,
+     "at": "app/parent/FamilyMessages.tsx:60"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A conversation's title",
+     "to": "/parent/messages/[requestId]",
+     "when": null,
+     "at": "app/parent/FamilyMessages.tsx:103"
+    },
+    {
+     "label": "New message",
+     "to": "/parent/messages/new",
+     "when": null,
+     "at": "app/parent/FamilyMessages.tsx:60"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, with the family's conversations at every school of their children.",
+     "at": "app/parent/parent-view.ts:246",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5). A member of staff who is also a parent sees only their family's conversations; their own as staff are on the staff side's Messages.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only their family's conversations: any confirmed parent of the child reads, writes and answers them as one side, so both parents see the same list. A conversation the school moved to a new Class teacher stays in the list.",
+   "asBuilt": "Everything comes from GET /api/parent/requests, which reads requests and their current recipients through the parent's own sign-in (requests_i_see(), migration 20261110150000; lib/requests/read.ts). 'Your turn' is the rule of the family's Waiting for you (lib/requests/news.ts). Words and rules in lib/requests/family-messages.ts."
+  },
+  {
+   "route": "/parent/messages/[requestId]",
+   "name": "A conversation, for a parent",
+   "area": "Parents",
+   "purpose": "Shows one of the family's conversations with the school, every message in order, and lets a parent answer with one tap or in words, take on something to do, mark it done, say they can't, or take back what they asked, while it is open (requests, R5; the owner's answers 20 and 21 of 9 November 2026, and the default 'parents reply with buttons first').",
+   "shows": [
+    "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.' (Rahat's own hours until a parent can read the school's, #707)",
+    "The title, 'A question' or 'Something to do' · with whom · 'About Aarav Mehta' · 'Needed by …', and while it is open 'If nobody writes, Rahat closes it on 17 November 2026.'",
+    "The messages: the family's on the right in the wine tint, this parent's under 'You' and the other parent's under their name; the school's on the left under its writer's name; Rahat's lines in grey between",
+    "On the school's question, while it is the family's turn: 'Answer with one tap', with 'Yes', 'No' and 'Thank you', and 'Write a reply', which opens 'Your reply' with 'The school sees it in their Messages.' and 'Send'. Once the school has answered the family's own question: 'Thank you, that's all', and 'Write again'. Otherwise the box itself",
+    "Then 'I'll do it' (on something to do), 'Done', 'Can't do it' (on something to do, with 'Why not?': 'Can't do it today', 'Later this week' or 'Other', and 'Say why') and 'Take it back' (on the family's own question). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.')",
+    "Once closed: 'Ritu Sharma marked this done.', 'You took this back.', and 'Closed today at 4:10 pm.'",
+    "'Couldn't load' and 'That conversation isn't yours.' for a conversation that isn't the family's, or an address that names none",
+    "The parent side menu, with 'Messages' marked"
+   ],
+   "actions": [
+    {
+     "label": "Yes / No / Thank you",
+     "does": "Writes the parent's answer ('Yes.') with the button's code beside it, once even if pressed twice",
+     "calls": "app/api/parent/requests/[requestId] (POST)",
+     "at": "app/parent/ParentConversation.tsx:275"
+    },
+    {
+     "label": "Thank you, that's all",
+     "does": "Writes 'Thank you.' and marks the conversation done; the school is told in For your information",
+     "calls": "app/api/parent/requests/[requestId] (POST)",
+     "at": "app/parent/ParentConversation.tsx:275"
+    },
+    {
+     "label": "Send (Your reply, Write again)",
+     "does": "Adds the parent's words to the open conversation, once even if pressed twice",
+     "calls": "app/api/parent/requests/[requestId] (POST)",
+     "at": "app/parent/ParentConversation.tsx:253"
+    },
+    {
+     "label": "I'll do it",
+     "does": "The family takes on something the school asked; it stays in their Waiting for you until Done",
+     "calls": "app/api/parent/requests/[requestId] (POST)",
+     "at": "app/parent/ParentConversation.tsx:322"
+    },
+    {
+     "label": "Can't do it",
+     "does": "Declines something the school asked, with a reason and words for Other; the school is told in For your information",
+     "calls": "app/api/parent/requests/[requestId] (POST)",
+     "at": "app/parent/ParentConversation.tsx:351"
+    },
+    {
+     "label": "Mark it done / Take it back",
+     "does": "Closes the conversation for both sides, Done from either side, Take it back from the family on its own question",
+     "calls": "app/api/parent/requests/[requestId] (POST)",
+     "at": "app/parent/ParentConversation.tsx:391"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Messages (back)",
+     "to": "/parent/messages",
+     "when": null,
+     "at": "app/parent/ParentConversation.tsx:88"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Couldn't load' and 'That conversation isn't yours.'",
+     "at": "app/parent/parent-view.ts:246",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5). Their conversations as staff open on the staff side's Messages.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "Only the family's side reads it, any confirmed parent of the child; the school's side is the one member of staff it reaches now (or whoever took it for the office). The one-tap answers show on the school's question while it waits on the family, and 'Thank you, that's all' once the school has answered the family's.",
+   "asBuilt": "Everything comes from GET /api/parent/requests/[requestId] (with ?sent=1 just after sending, for the quiet-hours line), and each press goes to POST /api/parent/requests/[requestId], which runs reply_to_request(), mark_request_done(), withdraw_request(), accept_request() or decline_request() (migration 20261110150000), each checking the family is that side and it is open. A button's code is kept beside its words. No model runs at the parent's end. Each press takes the conversation's item off the family's lists and the bell (app/parent/ParentLists.tsx)."
+  },
+  {
+   "route": "/parent/messages/new",
+   "name": "New message, for a parent",
+   "area": "Parents",
+   "purpose": "Lets a parent write to someone at the school about one of their children: the child's Class teacher or a subject teacher, the office, the principal, or other staff while the school allows it (requests, R5; the owner's answer 20 of 9 November 2026).",
+   "shows": [
+    "'Messages' (back), the heading 'New message' and 'Write to your child's teachers or the school's office. They see it in their Messages and answer you here.'",
+    "With more than one child, 'About which child', each child with their Class and school; with one, it is chosen already",
+    "'To', the child's address book: 'Find someone at the school', then the child's Class teacher ('Class teacher of 3-A'), subject teachers ('Hindi teacher'), 'The office' ('The school's office. Whoever opens it first answers you.'), the principal, and a few more with '12 more. Type a name to find them.'; the person 'Ask Ritu Sharma' or 'Ask the office' named is chosen already. With nobody: 'There's nobody to write to at this child's school on Rahat yet. Ask the office when you next visit.'",
+    "'Your message' with 'Its first line becomes its title in their list.', then 'Send' and 'Cancel'",
+    "A refusal in words beside the form ('That's not someone you can write to about this.', 'Nobody is there to answer it today. Try the office.')",
+    "The parent side menu, with 'Messages' marked"
+   ],
+   "actions": [
+    {
+     "label": "Send",
+     "does": "Sends the parent's question about the child to the chosen person, once even if pressed twice, and opens the conversation saying whom it went to",
+     "calls": "app/api/parent/requests (POST)",
+     "at": "app/parent/ParentNewMessage.tsx:91"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Send",
+     "to": "/parent/messages/[requestId]",
+     "when": "Once sent: the conversation, with 'Sent to …'",
+     "at": "app/parent/ParentNewMessage.tsx:104"
+    },
+    {
+     "label": "Messages (back)",
+     "to": "/parent/messages",
+     "when": null,
+     "at": "app/parent/ParentNewMessage.tsx:109"
+    },
+    {
+     "label": "Cancel",
+     "to": "/parent/messages",
+     "when": null,
+     "at": "app/parent/ParentNewMessage.tsx:238"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. Only the family's own children can be chosen, and only the people the child's address book offers (request_people()); sending checks both again.",
+     "at": "app/parent/parent-view.ts:246",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5). Staff write from the staff side's New message.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent writes only questions, only about their own children, and never to another family. Who appears under 'To' follows the school's choice of who parents may write to (all staff, or only the child's teachers, the office and the principal).",
+   "asBuilt": "Who the parent may write to comes from GET /api/parent/requests/people?child=, which runs request_people() (migration 20261110150000); Send goes to POST /api/parent/requests, which runs send_request() at the child's school with the form's key. The title is the message's first line (lib/requests/family-messages.ts, titleFrom)."
   },
   {
    "route": "/privacy",
@@ -15434,7 +15813,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -15878,7 +16257,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
-     "at": "app/parent/parent-view.ts:245",
+     "at": "app/parent/parent-view.ts:246",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {

@@ -21,8 +21,7 @@ const FAMILY: MockResponses = {
   "students.select": { data: [{ id: CHILD, school_id: SCHOOL }] },
 };
 
-function signedIn(responses: MockResponses = {}) {
-  const userId = `p-${Math.random()}`;
+function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
   const supabase = createMockSupabase({ user: { id: userId }, responses });
   mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
   return supabase;
@@ -75,6 +74,53 @@ describe("GET /api/parent/requests/[requestId]", () => {
     const body = await res.json();
     expect(body.request).toMatchObject({ id: REQUEST, side: "recipient", recipient: { kind: "family", name: "Aarav Mehta's parents" } });
     expect(body.messages).toHaveLength(1);
+    expect(body.messages[0].mine).toBe(false);
+    expect(body.quiet).toBeNull();
+  });
+
+  it("says which messages this parent wrote, and just after sending inside quiet hours, when the teacher will most likely see it", async () => {
+    // Sent at 22:30 in India, read a minute later.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T17:01:00Z") });
+    try {
+      signedIn({
+        ...FAMILY,
+        "requests.select": {
+          data: {
+            id: REQUEST,
+            school_id: SCHOOL,
+            kind: "question",
+            title: "Homework",
+            state: "open",
+            asker_kind: "family",
+            asker_name: "Sunita Mehta",
+            asker_staff_id: null,
+            asker_student_id: CHILD,
+            about_student_id: CHILD,
+            about_section_id: null,
+            about_on: null,
+            needed_by: null,
+            sent_at: "2026-11-10T17:00:00Z",
+            sent_on: "2026-11-10",
+            last_message_at: "2026-11-10T17:00:00Z",
+            last_message_side: "asker",
+            expires_on: "2026-11-17",
+            closed_at: null,
+            closed_side: null,
+            decline_reason: null,
+            decline_words: null,
+          },
+        },
+        "request_recipients.select": { data: { request_id: REQUEST, kind: "staff", staff_id: "t1", student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-10T17:00:00Z" } },
+        "request_messages.select": { data: [{ id: "m1", side: "asker", author_name: "Sunita Mehta", author_user_id: "u-sunita", body: "What was the homework?", choice: null, drafted: false, line: null, sent_at: "2026-11-10T17:00:00Z" }] },
+      }, "u-sunita");
+      const sent = await (await GET(new Request(`${url}?sent=1`), params(REQUEST))).json();
+      expect(sent.messages[0].mine).toBe(true);
+      expect(sent.quiet).toBe("It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.");
+      // Without ?sent=1 the page is not just after sending.
+      expect((await (await GET(new Request(url), params(REQUEST))).json()).quiet).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers a conversation that isn't the family's, and a malformed id, with the same 404", async () => {

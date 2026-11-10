@@ -481,6 +481,8 @@ function visitsFor(routes, ids) {
     // The seed holds no conversation: the page's "doesn't exist" for everyone.
     "/[school]/messages/[requestId]": `/${SCHOOL}/messages/${NOWHERE}`,
     "/parent/notices/[noticeId]": ids.parentNoticeAddress ?? `/parent/notices/${NOWHERE}`,
+    // The seed holds no conversation: the page opens and says the conversation isn't the family's.
+    "/parent/messages/[requestId]": `/parent/messages/${NOWHERE}`,
     "/[school]/marks/groups/[groupId]": `/${SCHOOL}/marks/groups/${ids.groupId}`,
     // The teacher's Marks group is one she teaches, so it is hers in Remarks too.
     "/[school]/remarks/groups/[groupId]": `/${SCHOOL}/remarks/groups/${ids.groupId}`,

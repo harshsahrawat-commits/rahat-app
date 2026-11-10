@@ -310,6 +310,13 @@ describe("the side menu", () => {
     expect(parentPlace("/parent/noticesx")).toBeNull();
   });
 
+  it("raises Messages on the family's list, a conversation and New message (requests, R5)", () => {
+    expect(parentPlace("/parent/messages")).toEqual({ kind: "messages" });
+    expect(parentPlace("/parent/messages/new")).toEqual({ kind: "messages" });
+    expect(parentPlace("/parent/messages/dddddddd-0000-4000-8000-000000000001")).toEqual({ kind: "messages" });
+    expect(parentPlace("/parent/messagesx")).toBeNull();
+  });
+
   it("raises a child on their own page, by the id in its address", () => {
     expect(parentPlace(childPath("c1"))).toEqual({ kind: "child", id: "c1" });
     expect(parentPlace(childPath("a b/c"))).toEqual({ kind: "child", id: "a b/c" });

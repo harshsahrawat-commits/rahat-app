@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 const { mockResolveApiSession } = vi.hoisted(() => ({ mockResolveApiSession: vi.fn() }));
@@ -100,11 +100,17 @@ describe("GET /api/parent/requests", () => {
 });
 
 describe("POST /api/parent/requests", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("sends a question about the child, at the child's school, with the form's key", async () => {
+    // 11:00 in India: outside the quiet hours, so no line.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T05:30:00Z") });
     const supabase = signedIn({ ...FAMILY, "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] } });
     const res = await POST(post(message));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, id: REQUEST, recipientName: "Ritu Sharma", recipientLabel: "Class teacher of 3-A" });
+    expect(await res.json()).toEqual({ ok: true, id: REQUEST, recipientName: "Ritu Sharma", recipientLabel: "Class teacher of 3-A", quiet: null });
     expect(supabase.callsFor("rpc.send_request")[0]?.args[0]).toEqual({
       p_school_id: SCHOOL,
       p_request_key: KEY,
@@ -116,6 +122,14 @@ describe("POST /api/parent/requests", () => {
       p_body: "Aarav missed the maths homework. What was it?",
       p_about_student_id: CHILD,
     });
+  });
+
+  it("tells a parent who sends inside quiet hours when the teacher will most likely see it, with Rahat's hours while the school's can't be read (#707)", async () => {
+    // 22:30 in India.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T17:00:00Z") });
+    signedIn({ ...FAMILY, "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] } });
+    const body = await (await POST(post(message))).json();
+    expect(body.quiet).toBe("It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.");
   });
 
   it("writes to the office with no member of staff named", async () => {
