@@ -5,10 +5,12 @@ import { isId } from "@/lib/requests/compose";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
+import { NOTICE_REPLY_WORDS, offersReply } from "@/lib/requests/notice-reply";
 import { readRequestPeople } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { readSectionLabel } from "../names";
+import { staffNotices } from "../../notices/received";
 import NewMessageForm from "./NewMessageForm";
 
 export const metadata = { title: "New message — Rahat" };
@@ -42,16 +44,28 @@ const words = MESSAGES_WORDS.compose;
  * (?setup=1), the same form writes to the school's admin only, as something
  * to do titled "My responsibilities", nothing about a child
  * (lib/requests/ask-admin.ts). A school with no admin on Rahat says so.
+ *
+ * REPLY TO A NOTICE (R10): from "Reply to <sender>" on a notice that reached
+ * the person from another member of staff (?notice=), the same form writes
+ * to that sender only, a question titled "Re: <the notice's title>", nothing
+ * about a child (lib/requests/notice-reply.ts). A sender no longer on Rahat
+ * is said so; a notice that did not reach the person opens the ordinary form.
  */
 export default async function NewMessagePage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ child?: string | string[]; register?: string | string[]; day?: string | string[]; setup?: string | string[] }>;
+  searchParams: Promise<{
+    child?: string | string[];
+    register?: string | string[];
+    day?: string | string[];
+    setup?: string | string[];
+    notice?: string | string[];
+  }>;
 }) {
   const { school } = await params;
-  const { child, register, day, setup } = await searchParams;
+  const { child, register, day, setup, notice } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
@@ -117,6 +131,47 @@ export default async function NewMessagePage({
             {ask.none}{" "}
             <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {words.title}
+            </a>
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  // "Reply to <sender>" from a notice that reached the person: its sender only.
+  const replyTo = typeof notice === "string" && isId(notice) ? notice.toLowerCase() : null;
+  const reached = replyTo ? ((await staffNotices(school)) ?? []).find((r) => r.notice_id === replyTo && offersReply(r)) : undefined;
+  if (reached) {
+    const reply = NOTICE_REPLY_WORDS.compose;
+    const back = `/${school}/notices/${reached.notice_id}`;
+    const people = (await readRequestPeople(actor.supabase, actor.schoolId, "staff", null)).filter(
+      (p) => p.kind === "staff" && p.staffId === reached.sender_staff_id,
+    );
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+          {reply.back}
+        </a>
+        <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
+          {reply.heading(reached.sender_name)}
+        </h1>
+        {people.length > 0 ? (
+          <>
+            <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{reply.intro(reached.title, reached.sender_name)}</p>
+            <NewMessageForm
+              school={school}
+              schoolId={actor.schoolId}
+              people={people}
+              about={null}
+              today={today}
+              reply={{ back, noticeTitle: reached.title }}
+            />
+          </>
+        ) : (
+          <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
+            {reply.gone(reached.sender_name)}{" "}
+            <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+              {reply.other}
             </a>
           </p>
         )}

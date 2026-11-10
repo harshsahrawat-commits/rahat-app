@@ -3903,6 +3903,7 @@ export type Database = {
           level_model: string | null
           no_sign_in_count: number
           recipient_count: number
+          reminded_at: string | null
           request_key: string
           school_id: string
           section_id: string | null
@@ -3935,6 +3936,7 @@ export type Database = {
           level_model?: string | null
           no_sign_in_count?: number
           recipient_count: number
+          reminded_at?: string | null
           request_key: string
           school_id: string
           section_id?: string | null
@@ -3967,6 +3969,7 @@ export type Database = {
           level_model?: string | null
           no_sign_in_count?: number
           recipient_count?: number
+          reminded_at?: string | null
           request_key?: string
           school_id?: string
           section_id?: string | null
@@ -8748,6 +8751,7 @@ export type Database = {
         Returns: string
       }
       remember_choice: { Args: { p_control: string; p_school_id: string; p_value: Json }; Returns: undefined }
+      remind_notice: { Args: { p_notice_id: string }; Returns: number }
       remove_calendar_day: { Args: { p_day: string }; Returns: undefined }
       remove_calendar_week: { Args: { p_week: string }; Returns: undefined }
       remove_from_recent: {
@@ -9064,7 +9068,9 @@ export type Database = {
           lead_days: number | null
           level: string
           notice_id: string
+          reminded_at: string | null
           sender_name: string
+          sender_staff_id: string | null
           sent_at: string
           sent_by_me: boolean
           title: string

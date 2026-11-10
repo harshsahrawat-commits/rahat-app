@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
+import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { NOTICE_REPLY_WORDS, noticeReplyHref, offersReply } from "@/lib/requests/notice-reply";
 import { dayInWords } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -15,6 +17,7 @@ import { readSectionLabel } from "../../marks/results";
 import { readNotice } from "../read";
 import { staffNotices } from "../received";
 import NoticeDone from "./NoticeDone";
+import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
 
 export const metadata = { title: "Notice — Rahat" };
@@ -42,6 +45,14 @@ export const metadata = { title: "Notice — Rahat" };
  * A notice to the parents of the whole school opens for every member of
  * staff, from "What's happening in school", with nothing to press. A
  * withdrawn notice says so, and its text is no longer shown to them.
+ *
+ * REPLY AND REMINDER (requests, R10; docs/communication-plan.md, decision
+ * 19): whoever a notice from another member of staff reached has "Reply to
+ * <sender>", a conversation in Messages that nobody else it reached reads
+ * (lib/requests/notice-reply.ts). The sender of a notice to staff with a
+ * deadline has one "Remind the 5 who haven't", never who
+ * (lib/notices/reminder.ts); once pressed, the sender's page says when, and
+ * so does the page of each person it reached who has not pressed Done.
  *
  * Anyone else is shown "This page doesn't exist": the notice's own rules hide
  * it from them, so Rahat cannot tell whether it exists (#228). The school is
@@ -73,6 +84,8 @@ export default async function NoticePage({
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
   const withdrawnDay = n.withdrawnAt ? sentInWords(n.withdrawnAt).replace(/ at .*$/, "") : null;
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
+  // The sender's one nudge, on a notice to staff with a deadline not yet done by everyone (R10).
+  const remindable = remindableCount(n);
   // Opened from a Section's notices in Classes: back to them, for the principal and the admin.
   const fromSection = typeof section === "string" && isUuid(section) && seesClasses(actor.role) ? section.toLowerCase() : null;
   const sectionLabel = fromSection ? await readSectionLabel(actor, fromSection) : null;
@@ -136,9 +149,12 @@ export default async function NoticePage({
             <p className="text-[18px] leading-[1.5] text-text">{copy.page.sentTo(n.recipients, n.toParents)}</p>
             {n.toParents && n.noSignIn > 0 ? <p className="text-[15px] leading-[1.5] text-muted">{copy.page.offRahat(n.noSignIn)}</p> : null}
             {n.dueOn ? <p className="text-[18px] leading-[1.5] text-text">{copy.page.done(n.done, n.recipients)}</p> : null}
+            {n.mine && n.remindedAt ? <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.sent(dayOf(n.remindedAt))}</p> : null}
             <p className="text-[15px] leading-[1.5] text-muted">{copy.page.noReadState}</p>
           </div>
+          {remindable > 0 ? <RemindNotice school={school} noticeId={n.id} left={remindable} /> : null}
           {reached?.for_me ? <DoneOrKnown school={school} row={reached} copy={copy} terms={terms} /> : null}
+          {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
           {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} /> : null}
         </aside>
       </div>
@@ -192,6 +208,28 @@ function DoneOrKnown({ school, row, copy, terms }: { school: string; row: StaffN
   return <NoticeDone school={school} noticeId={row.notice_id} hasDeadline={row.due_on !== null} terms={terms} />;
 }
 
+/**
+ * "Reply to <sender>" (requests, R10; lib/requests/notice-reply.ts): a new
+ * conversation to the notice's sender, which nobody else it reached reads.
+ */
+function ReplyToSender({ school, row }: { school: string; row: StaffNoticeRow }) {
+  const words = NOTICE_REPLY_WORDS.notice;
+  return (
+    <div className="space-y-1">
+      <a
+        href={noticeReplyHref(school, row.notice_id)}
+        aria-describedby="reply-to-sender-hint"
+        className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted"
+      >
+        {words.reply(row.sender_name)}
+      </a>
+      <p id="reply-to-sender-hint" className="text-[15px] leading-[1.5] text-muted">
+        {words.hint(row.sender_name)}
+      </p>
+    </div>
+  );
+}
+
 /** The notice as a member of staff it reached sees it, or one sent to the whole school's parents. */
 function ReceivedNotice({ school, row, copy, terms }: { school: string; row: StaffNoticeRow; copy: Copy; terms: Terms }) {
   const due = row.due_on ? (dayInWords(row.due_on) ?? row.due_on) : null;
@@ -241,11 +279,15 @@ function ReceivedNotice({ school, row, copy, terms }: { school: string; row: Sta
                   )}
                 </p>
               )}
+              {row.reminded_at && !row.done_at && !row.withdrawn_at ? (
+                <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.received(row.sender_name, dayOf(row.reminded_at))}</p>
+              ) : null}
               <DoneOrKnown school={school} row={row} copy={copy} terms={terms} />
             </div>
           ) : (
             <p className="text-[15px] leading-[1.5] text-muted">{copy.received.schoolWide}</p>
           )}
+          {offersReply(row) ? <ReplyToSender school={school} row={row} /> : null}
         </aside>
       </div>
     </section>

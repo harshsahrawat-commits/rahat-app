@@ -21,7 +21,7 @@ vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-10-29" }
 vi.mock("@/lib/jev/system-one", () => ({ jevAsker: mockJevAsker }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClient }));
 
-import { markNoticeDone, sendNotice, showSchoolNews, withdrawNotice } from "./notices";
+import { markNoticeDone, remindNotice, sendNotice, showSchoolNews, withdrawNotice } from "./notices";
 
 const SCHOOL = "00000000-0000-4000-8000-000000000001";
 const KEY = "00000000-0000-4000-8000-0000000000aa";
@@ -206,6 +206,34 @@ describe("withdrawing a notice", () => {
     asStaff({ "rpc.withdraw_notice": { error: { code: "08006", message: "x" } } });
     expect(await withdrawNotice("sunrise", NOTICE)).toEqual({ ok: false, error: "Couldn't withdraw it just now. Try again." });
     expect(await withdrawNotice("sunrise", "nope")).toEqual({ ok: false, error: "Only the person who sent a notice can withdraw it." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("reminding about a notice, once (R10)", () => {
+  it("asks remind_notice(), redraws the pages and says how many, never who", async () => {
+    const supabase = asStaff({ "rpc.remind_notice": { data: 5 } });
+    expect(await remindNotice("sunrise", NOTICE)).toEqual({ ok: true, reminded: 5 });
+    expect(supabase.callsFor("rpc.remind_notice")[0]?.args[0]).toEqual({ p_notice_id: NOTICE });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says why it can't, in the page's words, and changes nothing", async () => {
+    const refusals: [string, string][] = [
+      ["notice_not_yours", "Only the person who sent this notice can remind about it."],
+      ["notice_reminded", "You've already reminded them once."],
+      ["notice_all_done", "Everyone has done it, so there's nobody to remind."],
+      ["notice_withdrawn", "This notice was withdrawn, so there's nothing to remind about."],
+      ["notice_no_deadline", "Only a notice with a deadline can be reminded."],
+      ["notice_not_to_staff", "Only a notice to staff can be reminded."],
+    ];
+    for (const [hint, words] of refusals) {
+      asStaff({ "rpc.remind_notice": { error: { code: "23514", hint, message: "x" } } });
+      expect(await remindNotice("sunrise", NOTICE), hint).toEqual({ ok: false, error: words });
+    }
+    asStaff({ "rpc.remind_notice": { error: { code: "08006", message: "x" } } });
+    expect(await remindNotice("sunrise", NOTICE)).toEqual({ ok: false, error: "Rahat couldn't send the reminder. Please try again." });
+    expect(await remindNotice("sunrise", "nope")).toEqual({ ok: false, error: "Only the person who sent this notice can remind about it." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });
