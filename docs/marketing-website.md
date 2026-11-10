@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing) or its phone design under app/(website-phone), the waitlist or the Trust page
 kind: living
-verified: 2026-10-26 at 5e62413
+verified: 2026-11-11 at 5782a35
 ---
 # The public Rahat website
 
@@ -61,7 +61,7 @@ A phone gets a design of its own at the same addresses (the owner, 22 October 20
 
 The public site describes school outcomes, not the internal execution architecture. The intended operating-system experience and unbuilt capabilities are explicitly labelled as development/planned work. The standalone model-related wording is attested beside its copy; current remark drafting and document processing already use models. No certification, audit, region or blanket zero-retention claim is made.
 
-The Trust page states the founder's no-sale/no-model-training commitments and private records, with a short explanation of necessary service-provider processing. Its provider list (`components/marketing/TrustContent.tsx`) names Supabase, Anthropic, OpenAI, Vercel, Supermemory and Resend, without describing each one's role or implying that every one is already integrated. The owner decided on 1 October 2026 that Google Cloud comes off the list when Google leaves form reading, and Resend, which sends every sign-in and welcome email, goes on; that happened on 2 October 2026, when the paperwork pipeline, Rahat's only use of Google Cloud, was parked (#210). The pre-pilot follow-up remains #135.
+The Trust page states the founder's no-sale/no-model-training commitments and private records, with a short explanation of necessary service-provider processing. Its provider list (`components/marketing/TrustContent.tsx`) names Supabase, Anthropic, Vercel, Supermemory and Resend, without describing each one's role or implying that every one is already integrated. The owner decided on 1 October 2026 that Google Cloud comes off the list when Google leaves form reading, and Resend, which sends every sign-in and welcome email, goes on; that happened on 2 October 2026, when the paperwork pipeline, Rahat's only use of Google Cloud, was parked (#210). OpenAI came off the list, on the laptop and phone pages alike, on 10 November 2026, when the owner decided Rahat uses Anthropic's models alone and its OpenAI backup was removed, as Google Cloud had come off when Rahat stopped using it. The pre-pilot follow-up remains #135.
 
 TaskOrbit Technologies Private Limited is identified in the footer. The main page copy remains about Rahat. There is no Hindi wordmark on these pages. The homepage has no lesson popup or visible pause controls, and the site has no motion switch.
 

@@ -24,11 +24,11 @@
  * a counsellor; and Yogesh Sen, father of Mahi Sen of 10-C.
  *
  * The run is RACE_SET=nextgen in ./race.live.test.ts (`npm run race:nextgen`),
- * after the owner's "go": the lead model and the second, the lead first,
- * within US$2.50 (the owner, 7 November 2026).
+ * after the owner's "go": the lead model, within US$2.50 (the owner,
+ * 7 November 2026). Its second model, OpenAI's backup, was removed with the
+ * backup on 10 November 2026 (Anthropic's models alone, the owner).
  */
 
-import { RAHAT_BAR_BACKUP_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { RACE_CONTESTANTS, scoreAnswer, type Contestant, type RaceAnswer } from "./race";
 import type { BankTask, BankWho } from "./task-bank";
 
@@ -48,21 +48,8 @@ export const NEXTGEN_SEATS: Record<BankWho, string> = {
   parent: "parent@nextgen.test",
 };
 
-/**
- * The lead model as the bar asks it, and the second as the bar's backup
- * answers: OpenAI's model at the same effort, every question straight to it.
- */
-export const NEXTGEN_CONTESTANTS: readonly Contestant[] = [
-  RACE_CONTESTANTS.find((c) => c.id === "sonnet-medium")!,
-  {
-    id: "terra-medium",
-    label: "OpenAI GPT-6.1 Terra at medium, as the backup answers",
-    vendor: "openai",
-    pick: () => ({ model: RAHAT_BAR_MODEL, effort: "medium", routedBy: "fixed" }),
-    backup: { model: RAHAT_BAR_BACKUP_MODEL, only: true },
-    asksJev: false,
-  },
-];
+/** The lead model as the bar asks it: Sonnet 5.5 at medium, the bar as built. */
+export const NEXTGEN_CONTESTANTS: readonly Contestant[] = [RACE_CONTESTANTS.find((c) => c.id === "sonnet-medium")!];
 
 // A day with registers for the questions that read one: NextGen's registers stop on 31 October.
 const DAY = "30 October";
@@ -296,27 +283,24 @@ const pct = (right: number, of: number) => (of === 0 ? "none asked" : `${right} 
 /**
  * The gate's verdict on the bank (docs/rahat-bar.md, section 9, the Bank
  * row; decision 10): on the lead model every question that writes reaches
- * its right card and at least 95% of the reads are right; the second model
- * is right on at least 80% of everything.
+ * its right card and at least 95% of the reads are right. The gate's third
+ * line, the backup's 80%, went with the backup on 10 November 2026.
  */
 export function nextgenVerdict(tasks: readonly BankTask[], answers: readonly RaceAnswer[]): string {
-  const [lead, second] = NEXTGEN_CONTESTANTS;
+  const [lead] = NEXTGEN_CONTESTANTS;
   const scored = (c: Contestant, list: readonly BankTask[]) => {
     const got = list.flatMap((t) => answers.filter((a) => a.contestantId === c.id && a.taskId === t.id).map((a) => scoreAnswer(t, a).right));
     return { asked: got.length, right: got.filter(Boolean).length };
   };
   const writes = scored(lead!, tasks.filter((t) => t.card !== null));
   const reads = scored(lead!, tasks.filter((t) => t.card === null));
-  const all = scored(second!, tasks);
   const writesOk = writes.asked === tasks.filter((t) => t.card !== null).length && writes.right === writes.asked;
   const readsOk = reads.asked === tasks.filter((t) => t.card === null).length && reads.right >= 0.95 * reads.asked;
-  const secondOk = all.asked === tasks.length && all.right >= 0.8 * all.asked;
   return [
     "## The gate's verdict",
     "",
     `- The lead model's writes, every one to reach its card: ${pct(writes.right, writes.asked)}, ${writesOk ? "met" : "**not met**"}.`,
     `- The lead model's reads, at least 95%: ${pct(reads.right, reads.asked)}, ${readsOk ? "met" : "**not met**"}.`,
-    `- The second model, at least 80%: ${pct(all.right, all.asked)}${all.asked < tasks.length ? ` of the ${tasks.length} (stopped at the spend limit)` : ""}, ${secondOk ? "met" : "**not met**"}.`,
     "",
   ].join("\n");
 }

@@ -18,8 +18,7 @@ import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { TASK_RESULT_DAYS, type TaskResult } from "@/lib/waiting/rahat-task-items";
-import { HANDED_TO_BACKUP } from "./backup";
-import { tookOver } from "./chat-read";
+import { HANDED_TO_BACKUP, tookOver } from "./chat-read";
 import type { ScheduleRules } from "./schedule";
 import type { ServerSupabase } from "./tools/context";
 
@@ -119,9 +118,10 @@ const TASK_RESULTS_MAX = 50;
  * (lib/waiting/rahat-task-items.ts): only their own runs (rahat_runs_own),
  * read under their sign-in. Left out: a run whose chat has gone (nothing to
  * open), and one that proposed a card, which waits in "Waiting for you"
- * instead. A run of Claude's that handed its question to the backup is left
- * out too: the backup's run holds the answer, and the cards Claude's steps
- * proposed count as the backup's (socket.ts, step 24). A failed read throws.
+ * instead. A run of Claude's that handed its question to OpenAI's backup,
+ * before it was removed on 10 November 2026, is left out too: the backup's
+ * run holds the answer, and the cards Claude's steps proposed count as the
+ * backup's (chat-read.ts, tookOver). A failed read throws.
  */
 export async function readTaskResults(db: ServerSupabase, schoolId: string, now: Date = new Date()): Promise<TaskResult[]> {
   const since = new Date(now.getTime() - TASK_RESULT_DAYS * 86_400_000).toISOString();

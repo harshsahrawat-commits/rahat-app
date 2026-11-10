@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { RAHAT_BAR_BACKUP_CANDIDATES, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
+import { RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { anthropicAdapter } from "./adapters/anthropic";
-import { openaiAdapter } from "./adapters/openai";
 import type { Adapter, Provider } from "./adapters";
 import { RACE_CONTESTANTS, raceReport, type Contestant } from "./race";
+import { CANT_ANSWER } from "./socket";
 import { askOne, runRace, type RaceSeat } from "./race-run";
 import { memoryRecords } from "./records-in-memory";
 import type { RouteKind } from "./router";
@@ -46,11 +46,10 @@ const REMIND: BankTask = {
 };
 
 /** A seat for one question: fresh records, the stand-in models' scripts, and JEV's reading. */
-function seat(o: { claude?: StandInTurn[]; openai?: StandInTurn[]; read?: RouteKind | null } = {}) {
+function seat(o: { claude?: StandInTurn[]; read?: RouteKind | null } = {}) {
   const mem = memoryRecords();
   const claude = standInModel(o.claude ?? [{ text: "Nobody." }]);
-  const openai = standInModel(o.openai ?? [{ text: "Nobody." }], RAHAT_BAR_BACKUP_CANDIDATES[0]);
-  const adapters: Record<Provider, Adapter> = { anthropic: { ...anthropicAdapter, model: () => claude }, openai: { ...openaiAdapter, model: () => openai } };
+  const adapters: Record<Provider, Adapter> = { anthropic: { ...anthropicAdapter, model: () => claude } };
   const jev = standInRouter(o.read === undefined ? "job" : o.read);
   const s: RaceSeat = {
     asker: ASKER,
@@ -140,32 +139,13 @@ describe("the race's harness", () => {
     expect(effort.mem.runs[0]).toMatchObject({ model: RAHAT_BAR_MODEL, effort: "high", routedBy: "router" });
   });
 
-  it("sends an OpenAI contestant's every question to its model, with the card it proposed", async () => {
-    const { seat: s, mem } = seat({
-      claude: [{ text: "Claude should not answer." }],
-      openai: [{ calls: [{ name: "add_to_diary", input: { words: "Call Aarav's mother", dueOn: "2026-11-06" } }] }, { text: "Approve the card and it goes in your diary." }],
-    });
-    const a = await askOne(REMIND, contestant("sol"), s);
-    expect(mem.runs).toEqual([expect.objectContaining({ provider: "openai", model: RAHAT_BAR_BACKUP_CANDIDATES[1] })]);
-    expect(a).toMatchObject({
-      outcome: "done",
-      tools: ["add_to_diary"],
-      cards: [{ tool: "add_to_diary", proposal: { words: "Call Aarav's mother", dueOn: "2026-11-06" } }],
-      models: [RAHAT_BAR_BACKUP_CANDIDATES[1]],
-      modelCalls: 2,
-    });
-  });
-
-  it("keeps the words a person reads when the backup carries a question on", async () => {
-    const backed = seat({
-      claude: [{ breaksOff: "Claude was saying" }],
-      openai: [{ text: "Kabir Test is absent." }],
-    });
-    // Claude breaks off partway, with a backup standing by (not "only") on the table's contestant.
-    const table = { ...contestant("table"), backup: { model: RAHAT_BAR_BACKUP_CANDIDATES[0], only: false } };
-    const a = await askOne(ABSENT, table, backed.seat);
-    expect(a.models).toEqual([RAHAT_BAR_MODEL, RAHAT_BAR_BACKUP_CANDIDATES[0]]);
-    expect(a.text).toBe("Kabir Test is absent.");
+  it("asks no other model when Claude breaks off, and keeps the line the person reads", async () => {
+    // Anthropic's models alone, with no backup (the owner, 10 November 2026).
+    const broke = seat({ claude: [{ breaksOff: "Claude was saying" }] });
+    const a = await askOne(ABSENT, contestant("sonnet-medium"), broke.seat);
+    expect(a.models).toEqual([RAHAT_BAR_MODEL]);
+    expect(broke.mem.runs).toEqual([expect.objectContaining({ provider: "anthropic", model: RAHAT_BAR_MODEL })]);
+    expect(a.notice).toBe(CANT_ANSWER);
   });
 
   it("asks every question of every contestant in turn, and the report scores them", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { checkMeeting, MEETING_FORM_WORDS } from "@/lib/my-calendar/meeting-form";
-import type { RaceAnswer } from "./race";
+import { RACE_CONTESTANTS, type RaceAnswer } from "./race";
 import { addMeetingArgs, dayAndMonth, nextWeekday, saidOf, WORDING_CONTESTANTS, wordingMeetings, wordingReport, wordingScore, wordingSet } from "./wording-bank";
 
 const answer = (over: Partial<RaceAnswer>): RaceAnswer => ({
@@ -40,11 +40,12 @@ describe("the wording set's dates", () => {
     expect(wordingSet("2026-11-09").find((t) => t.id === "wording-2")!.words).toBe("Remind me to call Aarav's mother on Monday");
   });
 
-  it("names every question once, from an issue, for both the bar and its backup", () => {
+  it("names every question once, from an issue, for the bar as built alone", () => {
     const set = wordingSet(FRIDAY);
     expect(new Set(set.map((t) => t.id)).size).toBe(set.length);
     for (const t of set) expect(t.from, t.id).toMatch(/^#(616|664): /);
-    expect(WORDING_CONTESTANTS.map((c) => c.id)).toEqual(["sonnet-medium", "terra-medium"]);
+    // Anthropic's models alone, with no backup (the owner, 10 November 2026).
+    expect(WORDING_CONTESTANTS.map((c) => c.id)).toEqual(["sonnet-medium"]);
   });
 });
 
@@ -100,8 +101,9 @@ describe("the wording set's score", () => {
     const notice = { tool: "draft_notice", proposal: { audience: "section", targets: ["aaaaaaaa-0000-4000-8000-00000000004a"], to: "Parents of 4-A", title: "Trip forms", body: "Please send the signed trip form by Friday, 13 November 2026." } };
     const md = wordingReport({
       tasks,
-      answers: [answer({}), answer({ taskId: "wording-1", tools: [], cards: [notice], text: "Here is the notice to 4-A's parents." }), answer({ contestantId: "terra-medium", text: "Only Principal Test can cancel it." })],
-      contestants: WORDING_CONTESTANTS,
+      answers: [answer({}), answer({ taskId: "wording-1", tools: [], cards: [notice], text: "Here is the notice to 4-A's parents." }), answer({ contestantId: "haiku", text: "Only Principal Test can cancel it." })],
+      // A second contestant, for an answer scored wrong and a question it was not asked.
+      contestants: [...WORDING_CONTESTANTS, RACE_CONTESTANTS.find((c) => c.id === "haiku")!],
       ranOn: "6 November 2026",
     });
     expect(md).toContain("# The wording set: the answers that read wrongly, asked again");
@@ -111,6 +113,6 @@ describe("the wording set's score", () => {
     expect(md).toContain("- Card draft_notice: audience: section; to: Parents of 4-A; title: Trip forms; body: Please send the signed trip form by Friday, 13 November 2026.");
     expect(md).not.toContain("aaaaaaaa-0000");
     expect(md).toContain('wrong (did not say "I can\'t come" or "I can’t come")');
-    expect(md).toContain("**OpenAI GPT-6.1 Terra at medium, as the backup answers:** not asked.");
+    expect(md).toContain("**Haiku 5.5 for everything:** not asked.");
   });
 });

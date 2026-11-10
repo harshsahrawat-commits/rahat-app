@@ -23,12 +23,11 @@ const answer = (over: Partial<RaceAnswer> = {}): RaceAnswer => ({
 });
 
 describe("the race's contestants", () => {
-  it("are the plan's nine, seven of Claude's and two of OpenAI's, each on a model Rahat has a price for", () => {
-    expect(RACE_CONTESTANTS.map((c) => c.id)).toEqual(["sonnet-medium", "sonnet-low", "haiku", "opus-low", "jev-model", "jev-effort", "table", "sol", "terra"]);
-    expect(RACE_CONTESTANTS.filter((c) => c.vendor === "anthropic")).toHaveLength(7);
+  it("are the plan's seven of Claude's, with no OpenAI ones since 10 November 2026, each on a model Rahat has a price for", () => {
+    expect(RACE_CONTESTANTS.map((c) => c.id)).toEqual(["sonnet-medium", "sonnet-low", "haiku", "opus-low", "jev-model", "jev-effort", "table"]);
+    expect(RACE_CONTESTANTS.every((c) => c.vendor === "anthropic")).toBe(true);
     for (const c of RACE_CONTESTANTS) {
       if (c.pick) for (const kind of ["go", "fact", "count", "job", "long", null] as const) expect(isPriced(c.pick(kind).model), c.id).toBe(true);
-      if (c.backup) expect(isPriced(c.backup.model), c.id).toBe(true);
       // Only a contestant whose pick reads the question's kind asks JEV.
       expect(c.asksJev, c.id).toBe(c.pick === null || c.pick("fact").routedBy !== "fixed");
     }
@@ -184,13 +183,14 @@ describe("a contestant's result and the report", () => {
     expect(percentile([], 0.5)).toBeNull();
   });
 
-  it("reports each contestant that answered, the spend by vendor, JEV's verdict and the wrong answers", () => {
+  it("reports each contestant that answered, the Claude spend, JEV's verdict and the wrong answers", () => {
     const report = raceReport({ tasks, answers, ranOn: "6 November 2026" });
     expect(report).toContain("# The Rahat bar's race, 6 November 2026");
     expect(report).toContain("3 questions from the task bank, 1 of them in Hindi or Hinglish, asked of 2 contestants");
     expect(report).toContain("| Contestant | Right | Hindi and Hinglish | Teachers | Principal | Parents |");
     expect(report).toContain("| Sonnet 5.5 at medium for everything | 2/3 | 1/1 | 1/1 | 1/1 | 0/1 | 0.9 s, 1.5 s | 6 s, 9 s | US$0.0600 | US$20.00 | 6 | 0 |");
-    expect(report).toContain("Spent: US$0.0720 of Claude credits, US$0.0000 of OpenAI credits.");
+    expect(report).toContain("Spent: US$0.0720 of Claude credits.");
+    expect(report).not.toContain("OpenAI");
     expect(report).toContain("- The router table: 3 right against 2, US$0.0120 against US$0.0600. It keeps its place.");
     expect(report).toContain("- diary-1: ended failed");
     expect(report).not.toContain("Haiku");
@@ -200,7 +200,7 @@ describe("a contestant's result and the report", () => {
   it("says a stand-in run spent nothing, though its made-up tokens are priced", () => {
     const report = raceReport({ tasks, answers, ranOn: "6 November 2026", standIn: true });
     expect(report).toContain("Stand-in models answered: this checks the harness, not the models, and cost nothing.");
-    expect(report).toContain("Nothing was spent. At the stand-ins' made-up token counts this would have cost US$0.0720 of Claude credits, US$0.0000 of OpenAI credits.");
+    expect(report).toContain("Nothing was spent. At the stand-ins' made-up token counts this would have cost US$0.0720 of Claude credits.");
     expect(report).not.toContain("Spent:");
   });
 });

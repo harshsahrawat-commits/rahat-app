@@ -31,7 +31,6 @@
     "race": "SKIP_RACE=0 vitest run lib/agent/race.live.test.ts",
     "race:thinking": "SKIP_RACE=0 RACE_SET=thinking vitest run lib/agent/race.live.test.ts",
     "race:planted": "SKIP_RACE=0 RACE_SET=planted vitest run lib/agent/race.live.test.ts",
-    "race:fallback": "SKIP_RACE=0 RACE_SET=fallback vitest run lib/agent/race.live.test.ts",
     "race:nextgen": "SKIP_RACE=0 RACE_SET=nextgen vitest run lib/agent/race.live.test.ts",
     "race:wording": "SKIP_RACE=0 RACE_SET=wording vitest run lib/agent/race.live.test.ts",
     "gate:rewind": "SKIP_REWIND=0 vitest run lib/agent/rewind.live.test.ts",
@@ -43,7 +42,6 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.96",
-    "@ai-sdk/openai": "4.0.108",
     "@anthropic-ai/sdk": "^0.91.1",
     "@cantoo/pdf-lib": "2.11.1",
     "@sparticuz/chromium": "153.0.0",

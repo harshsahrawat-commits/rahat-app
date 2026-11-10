@@ -17,10 +17,8 @@
  * already decided (a reminder that goes off once) is approved for them at
  * once, under the same sign-in, through card-decide.ts. The
  * person's skills are read under the same sign-in (skills-read.ts), so a
- * skill they name is handed to the run (socket.ts). OpenAI's backup stands
- * by when its key is set and the hand switch leaves it on (backup.ts), for
- * staff and parents alike, with one watch on Claude's health for this server
- * (claude-health.ts), learned from every question it answers.
+ * skill they name is handed to the run (socket.ts). Claude answers alone,
+ * with no backup (the owner, 10 November 2026).
  *
  * awayAsker is the same for a member of staff who is away, for Rahat's clock
  * ("Let Rahat work while I'm gone", away-deps.ts): the reads go through a
@@ -46,11 +44,9 @@ import { isAdminRole } from "@/lib/roles";
 import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
-import { barBackup } from "./backup";
 import { decideCard } from "./card-decide";
 import { supabaseCardStore } from "./card-records";
 import { changeRuntime } from "./changes/carry-out";
-import { claudeHealth } from "./claude-health";
 import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
 import { matchPage, mayNamePage } from "./pages";
@@ -60,13 +56,6 @@ import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
-
-/**
- * Claude's health as this server's questions show it (claude-health.ts):
- * one watch for every question this running copy of Rahat answers, staff and
- * parents alike, kept in memory and fresh on each start.
- */
-const CLAUDE_HEALTH = claudeHealth();
 
 /** What a member of staff's question is asked with: who asks, the socket's reads and vendors, their tools and their client. */
 type StaffAsking = {
@@ -139,9 +128,6 @@ function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; p
       records: supabaseRecords(),
       briefing: (_who, today) => staffBriefing(actor.supabase, { schoolId: actor.schoolId, staffId: actor.staffId, today }),
       adapterFor,
-      // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
-      backup: barBackup(process.env),
-      health: CLAUDE_HEALTH,
       ...(o.present ? { pages, setAtOnce } : {}),
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
@@ -174,9 +160,6 @@ export async function parentAsker(
       records: supabaseRecords(),
       briefing: (_who, today) => parentBriefing(session.supabase, { schoolId, userId: session.user.id, today }),
       adapterFor,
-      // OpenAI's model, for when Claude cannot answer (backup.ts, the hand switch).
-      backup: barBackup(process.env),
-      health: CLAUDE_HEALTH,
     },
     tools: parentTools(parentToolContext(session.supabase, schoolId, todayInIndia())),
   };
