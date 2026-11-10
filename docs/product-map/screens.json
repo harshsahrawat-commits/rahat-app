@@ -5599,13 +5599,14 @@
    "route": "/[school]/sections/[sectionId]/attendance",
    "name": "Attendance, [class] (tab title: Attendance, [class] — Rahat)",
    "area": "Staff",
-   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note.",
+   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note; and whoever said \"I'll do it\" on a cover request for it, today's register only (#718).",
    "shows": [
     "A '← Home' link",
     "The heading 'Attendance, 8-B'",
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
     "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov · Second Saturday', 'Yesterday · Diwali break', 'Sun 8 Nov · Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
+    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line, and no 'Ask a colleague to take it'",
     "Today, while a child is not marked yet: 'Ask a colleague to take it', with 'If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.'",
     "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",
@@ -5668,20 +5669,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:238"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:253",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:265",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:272",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:286",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a cover request"
     },
     {
@@ -5755,8 +5756,8 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:89",
-     "text": "if (!(await takesHere(actor, sectionId))) return null;"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:99",
+     "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
      "people": [
@@ -5764,8 +5765,22 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:88",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:97",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "office",
+      "counselor",
+      "custom",
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "Whoever said \"I'll do it\" on a cover request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:100",
+     "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
      "people": [
@@ -5776,8 +5791,8 @@
       "custom"
      ],
      "result": "refused",
-     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:142",
+     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a cover request for this register opens it on that day only (#718)",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:153",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -5790,12 +5805,12 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:109",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:120",
      "text": "if (!section) return null;"
     }
    ],
    "differences": "Only those who take the class's attendance see the register: every teacher by default, and anyone the admin gives a class's register to (#64); the admin can also take one away. Every other member of staff, the admin included, is told 'This page is for the staff who take this class's attendance.' and who they are signed in as, beside the side menu. The side menu still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
-   "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
+   "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page. A colleague covering the register (#718) is read from the database's registers_i_cover(), whose rows the attendance rules also use, so the page and the database agree on who may mark which day."
   },
   {
    "route": "/[school]/admissions",
@@ -16533,7 +16548,7 @@
     "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
     "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
     "The side menu, where 'Messages' is marked as the current place",
-    "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register'",
+    "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register' when it would open: someone who takes it anyway, or on its day once they said I'll do it (#718). A cover for a later day, taken on by someone who doesn't normally take that register: '4-A's register opens to you on Thursday, 12 November 2026.'",
     "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again', whose answer then takes the question's place: 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…' (#721); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
     "For the admin, on their side of a colleague's open conversation (requests, R9), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
    ],
@@ -16586,7 +16601,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:142"
+     "at": "app/[school]/messages/[requestId]/page.tsx:155"
     },
     {
      "label": "Send, I'll do it, Done, Decline, Take it back",
@@ -16603,14 +16618,14 @@
     {
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
-     "when": "The recipient of an open cover request (R8)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:162",
+     "when": "The recipient of an open cover request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
+     "at": "app/[school]/messages/[requestId]/page.tsx:175",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
      "label": "I'll do it, on a cover request",
      "to": "/[school]/sections/[sectionId]/attendance",
-     "when": "The recipient of a cover request: the register opens once it is taken on",
+     "when": "The recipient of a cover request: the register opens once it is taken on, when it can open at once (they take it anyway, or the cover is for today; #718)",
      "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:73"
     },
     {
@@ -16624,13 +16639,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin's side of a colleague's open conversation",
-     "at": "app/[school]/messages/[requestId]/page.tsx:186"
+     "at": "app/[school]/messages/[requestId]/page.tsx:202"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin's side of a colleague's open conversation",
-     "at": "app/[school]/messages/[requestId]/page.tsx:189"
+     "at": "app/[school]/messages/[requestId]/page.tsx:205"
     }
    ],
    "access": [
@@ -16672,7 +16687,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:106",
+     "at": "app/[school]/messages/[requestId]/page.tsx:109",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -16686,7 +16701,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:106",
+     "at": "app/[school]/messages/[requestId]/page.tsx:109",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],

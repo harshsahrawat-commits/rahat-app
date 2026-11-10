@@ -8749,6 +8749,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      registers_i_cover: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          day: string
+          section_id: string
+        }[]
+      }
       release_issued_document: { Args: { p_issue: string }; Returns: undefined }
       // Kept by hand: a child marked absent has no mark, and a test may have
       // no date and no term; Postgres records no nullability for a RETURNS

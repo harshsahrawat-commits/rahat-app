@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at 54f3fbb
+verified: 2026-11-11 at 0920869
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -583,9 +583,23 @@ needed by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may
 still press Done. On the conversation, its recipient gets "Open 4-A's
-register", and "I'll do it" opens the register. The database cannot say
-whether another person takes a Section's register, so the picker offers every
-colleague and the register answers whoever opens it.
+register", and "I'll do it" opens the register. The picker offers every
+colleague, and whoever says "I'll do it" can take that register on that day
+only, even if they don't normally take it, such as the principal or the
+office (#718, the owner's decision of 10 November 2026; migration
+20261111020000). The request itself is the permission: the database's
+`registers_i_cover()` lists the Sections and days the signed-in person covers
+today, from a cover request about today that reached them and that they took
+on, still open or already done (so a mark can be put right that day once
+Rahat closed it). The attendance rules let that person read, record and
+change that register's marks for that day alone, held to the same checks as
+anyone who takes it. The register then offers them today's day only, and says
+"You said you'd take 4-A's attendance today, so this register is open to you
+until the end of the day." A declined, withdrawn or expired request gives
+nothing. On the conversation, "Open 4-A's register" shows only when it would
+open: for someone who takes it anyway, or on its day once they took it on. A
+cover for a later day, taken on, says "4-A's register opens to you on …",
+and "I'll do it" opens the register at once only when it can.
 
 **The office told, as built (R9, first part).** A parent's "This isn't my
 child" reaches the office as a card in "Waiting for you" and the bell for

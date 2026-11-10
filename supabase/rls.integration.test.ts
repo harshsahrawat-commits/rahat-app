@@ -20108,6 +20108,96 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a cover taken on (20261111020000): whoever said I'll do it takes that register, that day only, and nobody else gains it", async () => {
+      await inTx(async (as) => {
+        await people();
+        const p1 = await staffOf(P1);
+        const off = await staffOf(OFF);
+        const cns = await staffOf(CNS);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
+        const mark = (section: string, student: string, day = TODAY) =>
+          `insert into attendance (school_id, section_id, student_id, day, status) values ('${S1}', '${section}', '${student}', ${day}, 'present') returning id`;
+        const covers = async () =>
+          (await client.query<{ section_id: string; day: string }>("select section_id, day::text from registers_i_cover()")).rows;
+        const cover = { kind: "task", title: "Take 3-A's attendance today", section: s.secPriA, on: today, closes: "register" };
+
+        // 3-A's teacher asks the principal, who doesn't take registers.
+        await as(TPRI);
+        const asked = (await send("staff", "staff", p1, cover)).request_id;
+        await as(P1);
+        expect(await covers()).toEqual([]);
+        expect((await attempt(mark(s.secPriA, s.stuPriA)))?.code).toBe("42501");
+
+        // "I'll do it": today's 3-A register, and nothing more.
+        expect(await hintFrom("select accept_request($1)", [asked])).toBe("no error");
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
+        const made = one(
+          await client.query<{ id: string; marked_by: string; marked: boolean }>(
+            `${mark(s.secPriA, s.stuPriA)}, marked_by, marked_at is not null as marked`,
+          ),
+        );
+        expect(made).toMatchObject({ marked_by: p1, marked: true });
+        // Rahat's Undo of a mark she has just made works for her too.
+        expect(one(await client.query<{ r: { outcome: string } }>("select take_back_attendance_mark($1) as r", [made.id])).r.outcome).toBe("taken_back");
+        const again = await insId(mark(s.secPriA, s.stuPriA), []);
+        expect((await client.query("update attendance set status = 'absent' where id = $1", [again])).rowCount).toBe(1);
+        // Not yesterday's 3-A register, and not another Section's.
+        expect((await attempt(mark(s.secPriA, s.stuPriA, `${TODAY} - 1`)))?.code).toBe("42501");
+        expect((await attempt(mark(s.secSec, s.stuSec)))?.code).toBe("42501");
+        // The guard holds her to the register's own checks: a child not placed in 3-A is refused.
+        expect(await hintFrom(mark(s.secPriA, s.stuSec))).toBe("attendance_needs_place");
+
+        // Another colleague gains nothing from her cover.
+        await as(CNS);
+        expect(await covers()).toEqual([]);
+        expect((await attempt(mark(s.secPriA, s.stuPriA)))?.code).toBe("42501");
+
+        // Done (by her, or by Rahat once the register is taken), she can still put a mark right that day.
+        await as(P1);
+        expect(await hintFrom("select mark_request_done($1)", [asked])).toBe("no error");
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
+        expect((await client.query("update attendance set status = 'present' where id = $1", [again])).rowCount).toBe(1);
+
+        // A cover she took on yesterday has ended: yesterday's register stays closed to her today.
+        await as(null);
+        const yesterdays = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                 closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'task', 'Take 3-A''s attendance', $3, ${TODAY} - 1,
+                   'register', ${TODAY} - 1, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 6) returning id`,
+          [S1, await staffOf(TPRI), s.secPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, accepted_at, accepted_by)
+           values ($1, $2, 'staff', $3, 'person', 'p1', now() - interval '1 day', $4)`,
+          [yesterdays, S1, p1, P1],
+        );
+        await as(P1);
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
+        expect((await attempt(mark(s.secPriA, s.stuPriA, `${TODAY} - 1`)))?.code).toBe("42501");
+
+        // A cover for tomorrow gives nothing today.
+        await as(TPRI);
+        const later = (await send("staff", "staff", cns, { ...cover, title: "Take 3-A's attendance tomorrow", on: tomorrow, needed: tomorrow })).request_id;
+        await as(CNS);
+        expect(await hintFrom("select accept_request($1)", [later])).toBe("no error");
+        expect(await covers()).toEqual([]);
+
+        // Withdrawn by the asker after the office took it on: the cover ends.
+        await as(TPRI);
+        const toOffice = (await send("staff", "staff", off, cover)).request_id;
+        await as(OFF);
+        expect(await hintFrom("select accept_request($1)", [toOffice])).toBe("no error");
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_request($1)", [toOffice])).toBe("no error");
+        await as(OFF);
+        expect(await covers()).toEqual([]);
+        expect((await attempt(mark(s.secPriA, s.stuPriA)))?.code).toBe("42501");
+      });
+    });
+
     it("standing answers: written and counted by Rahat's server, read by their author alone", async () => {
       await inTx(async (as) => {
         await people();

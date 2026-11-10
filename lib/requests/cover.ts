@@ -15,9 +15,12 @@
  * do it" opens the register.
  *
  * Any teacher takes any Section's register by default (the owner, 1 October
- * 2026), and the admin can give or take it away (#64); the database can't
- * say what another person may open, so the picker offers every colleague
- * and the register itself answers the one who opens it.
+ * 2026), and the admin can give or take it away (#64). The picker offers
+ * every colleague: whoever says "I'll do it" can take that register on that
+ * day only, even if they don't normally take it, such as the principal or
+ * the office (#718, the owner's decision of 10 November 2026; the database's
+ * registers_i_cover(), migration 20261111020000). For a cover on a later
+ * day, the register opens to them on that day.
  *
  * Pure: no Supabase, no React.
  */
@@ -50,13 +53,19 @@ export const COVER_WORDS = {
       `They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once ${section}'s register for ${registerDay(day, today)} is taken.`,
     back: (section: string) => `Attendance, ${section}`,
     toLegend: "Who takes it?",
-    toHint: "Any teacher can take a register unless the admin has changed who does.",
+    toHint: "Whoever you ask can take this register on that day once they say I'll do it.",
   },
   conversation: {
     openRegister: (section: string) => `Open ${section}'s register`,
     closesByRegister: (section: string, day: string, today: string) =>
       `Rahat closes this by itself once ${section}'s register for ${registerDay(day, today)} is taken.`,
+    /** To whoever said "I'll do it" on a cover for a later day, who doesn't normally take that register. */
+    opensOnTheDay: (section: string, day: string, today: string) =>
+      `${section}'s register opens to you ${coverWhen(day, today)}.`,
   },
+  /** On the register, for someone covering it today who doesn't normally take it. */
+  covering: (section: string) =>
+    `You said you'd take ${section}'s attendance today, so this register is open to you until the end of the day.`,
 } as const;
 
 /** Whether a day can be asked for: today, or a day in the next two weeks (needed by it, so never before today). */
@@ -78,4 +87,28 @@ export function registerHref(school: string, sectionId: string, day: string, tod
 /** Whether the register offers "Ask a colleague to take it": today's register, with children on it and someone not marked yet. */
 export function offersCover(day: string | null, today: string, marks: readonly (string | null)[]): boolean {
   return day === today && marks.length > 0 && marks.some((m) => m === null);
+}
+
+/**
+ * Whether a cover request's recipient is offered its register: someone who
+ * takes that register anyway, or, on the day itself, whoever said "I'll do
+ * it" (they cover that register on that day only, #718).
+ */
+export function opensRegister(o: { takesIt: boolean; accepted: boolean; day: string; today: string }): boolean {
+  return o.takesIt || (o.accepted && o.day === o.today);
+}
+
+/**
+ * Whether "I'll do it" goes on to the register: when the person can open it
+ * at once (they take it anyway, or the cover is for today). A cover for a
+ * later day, taken on by someone who doesn't normally take that register,
+ * stays on the conversation until the day.
+ */
+export function goesToRegisterOnAccept(o: { takesIt: boolean; day: string; today: string }): boolean {
+  return o.takesIt || o.day === o.today;
+}
+
+/** Whether the person covers this Section's register today, from registers_i_cover()'s rows. */
+export function coversToday(rows: readonly { section_id: string; day: string }[], sectionId: string, today: string): boolean {
+  return rows.some((r) => r.section_id === sectionId && r.day === today);
 }

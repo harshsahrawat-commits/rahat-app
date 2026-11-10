@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-09 at ece2ef8
+verified: 2026-11-11 at 0920869
 ---
 
 # How Rahat understands a school
@@ -611,7 +611,11 @@ next Section. A year-end promotion screen is designed but not built yet
   has the Section in the first period takes it. **Rahat records who marked
   each child**, and when, and keeps every earlier mark with its marker in the
   ledger. The principal, the office, the counsellor and the admin do not mark
-  or change attendance; they, and every teacher, can see it.
+  or change attendance; they, and every teacher, can see it. **The one
+  exception is a cover**: whoever says "I'll do it" on a colleague's request
+  to take a Section's register can take that register on that day only, even
+  the principal or the office (#718, the owner's decision of 10 November
+  2026; `registers_i_cover()`, migration 20261111020000).
 - **Only the last seven days can be changed**: today and the six days before
   it, by the date in India. An older day is never changed through Rahat, and
   a day still to come is not marked. Only the Rahat team, working directly on

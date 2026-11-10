@@ -35598,12 +35598,12 @@
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:55",
+     "at": "app/actions/attendance.ts:58",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:194",
+     "at": "app/actions/attendance.ts:205",
      "from": "screen"
     },
     {
@@ -35930,7 +35930,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/[requestId]/page.tsx:142",
+     "at": "app/[school]/messages/[requestId]/page.tsx:155",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -35941,7 +35941,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/messages/[requestId]/page.tsx:186",
+     "at": "app/[school]/messages/[requestId]/page.tsx:202",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -35951,7 +35951,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/messages/[requestId]/page.tsx:189",
+     "at": "app/[school]/messages/[requestId]/page.tsx:205",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -35960,7 +35960,7 @@
     {
      "kind": "link",
      "computed": "register",
-     "at": "app/[school]/messages/[requestId]/page.tsx:162",
+     "at": "app/[school]/messages/[requestId]/page.tsx:175",
      "from": "screen"
     },
     {
@@ -36307,42 +36307,42 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:100",
+     "at": "app/[school]/messages/[requestId]/page.tsx:103",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:104",
+     "at": "app/[school]/messages/[requestId]/page.tsx:107",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:106",
+     "at": "app/[school]/messages/[requestId]/page.tsx:109",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/[requestId]/page.tsx:99",
+     "at": "app/[school]/messages/[requestId]/page.tsx:102",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/messages/[requestId]/page.tsx:271",
+     "at": "app/[school]/messages/[requestId]/page.tsx:292",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/messages/[requestId]/page.tsx:128",
+     "at": "app/[school]/messages/[requestId]/page.tsx:141",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:55",
+     "at": "app/actions/attendance.ts:58",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:194",
+     "at": "app/actions/attendance.ts:205",
      "from": "screen"
     },
     {
@@ -43989,7 +43989,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:238",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -44349,27 +44349,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:143",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:154",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:78",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:87",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:115",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:55",
+     "at": "app/actions/attendance.ts:58",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:194",
+     "at": "app/actions/attendance.ts:205",
      "from": "screen"
     },
     {
