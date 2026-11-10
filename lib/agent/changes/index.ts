@@ -13,6 +13,7 @@ import { marksChange } from "./marks";
 import { noticeChange } from "./notices";
 import { acceptChange, moveChange, signInChange, testResultChange } from "./office";
 import { parentDiaryChange } from "./parent-diary";
+import { parentMessageChange, parentReplyChange } from "./parent-messages";
 import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
 import { SETUP_LIST_CHANGES } from "./setup-lists";
@@ -72,6 +73,8 @@ const CHANGES: readonly AnyChangeSpec[] = [
   changeLayoutChange,
   messageChange,
   replyChange,
+  parentMessageChange,
+  parentReplyChange,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));

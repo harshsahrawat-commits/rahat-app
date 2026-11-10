@@ -151,6 +151,8 @@ describe("what Rahat is told when a parent asks", () => {
     expect(PARENT_RULES).toMatch(/never promise to remind them of anything/);
     // Once: the browser check of 4 November 2026 heard it twice in one answer.
     expect(PARENT_RULES).toMatch(/say once, in one sentence, that nobody will remind them on the day/);
+    // Messages (R11): the answer is looked for first, and a message is proposed only when it is not there.
+    expect(PARENT_RULES).toMatch(/Look first: .+ Propose a message only when the answer is not there/);
   });
 
   it("refuses a school where the parent has no child, rather than a briefing about nobody", async () => {

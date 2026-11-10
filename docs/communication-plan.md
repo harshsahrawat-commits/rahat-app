@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 1527b4d
+verified: 2026-11-10 at d9f1a7f
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -584,6 +584,29 @@ card so a second press sends nothing, and marked as Rahat's words the person
 approved (`drafted`). A message once sent can't be called back, so the card
 says so before the tap and has no Undo; a request the person started can
 still be taken back in Messages while it is open.
+
+**Messages in a parent's Rahat, as built (R11's second half).** A parent's
+Rahat reads the family's conversations at the chat's school
+(`family_messages`, `family_conversation`) and proposes two cards
+(`lib/agent/tools/parent-messages.ts`). It follows the owner's example: for
+"What chapters are in next week's Hindi test?" Rahat looks first in what the
+parent may read (the child's attendance, results and remarks, the notices,
+the calendar, the welcome guide), and gives the answer when it is there; the
+parent's rules and the tool both say so (`lib/agent/briefing.ts`,
+`PARENT_RULES`). Only when it isn't, or when the parent wants to tell the
+school something, does `message_school` propose "Send this to Meera Iyer?"
+with the words Rahat wrote in the parent's voice, about their child, to
+someone the address book offers them for that child (`request_people()`),
+matched from their words ("the Hindi teacher", "the office") and never another
+family. `reply_to_school` proposes "Reply to Meera Iyer" on an open
+conversation. Approve does what the parent's own Send does: a question only,
+its title made from the words as on New message, through `send_request()` or
+`reply_to_request()` under the parent's sign-in at the chat's school, keyed by
+the card and marked as Rahat's words the parent approved. The parent's card
+route knows only the parent's own changes (`parentChangeRuntime`), so a
+parent's card never carries out a staff change. A message once sent can't be
+called back, so the card says so and has no Undo. Nothing runs a model at the
+parent's end unless they ask Rahat in words, as decided.
 
 ## 5. What the research found
 

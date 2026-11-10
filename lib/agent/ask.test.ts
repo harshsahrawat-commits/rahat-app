@@ -15,15 +15,34 @@ function session(open: { data: unknown; error: unknown }) {
 }
 
 describe("a parent asking Rahat", () => {
-  it("asks on the parent side, as the parent, at a school where they have a confirmed child, with the parent's reads and diary card", async () => {
+  it("asks on the parent side, as the parent, at a school where they have a confirmed child, with the parent's reads, diary card and Messages cards", async () => {
     const s = session({ data: true, error: null });
     const found = await parentAsker(s, SCHOOL);
     expect(found.ok).toBe(true);
     if (!found.ok) return;
     expect(found.asker).toEqual({ userId: "u-neha", schoolId: SCHOOL, side: "parent", staffId: null });
-    expect(found.tools.map((t) => t.name)).toEqual(["add_note_to_diary", "child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
-    // Reads, and one card for the parent's own diary: no other change.
-    expect(found.tools.filter((t) => t.does !== "read").map((t) => [t.name, t.does])).toEqual([["add_note_to_diary", "draft"]]);
+    expect(found.tools.map((t) => t.name)).toEqual([
+      "add_note_to_diary",
+      "child_attendance",
+      "child_details",
+      "child_documents",
+      "child_remarks",
+      "child_results",
+      "family_calendar",
+      "family_conversation",
+      "family_messages",
+      "family_notices",
+      "message_school",
+      "my_notes",
+      "reply_to_school",
+      "welcome_guide",
+    ]);
+    // Reads, and cards for the parent's own diary and their Messages (R11): no other change.
+    expect(found.tools.filter((t) => t.does !== "read").map((t) => [t.name, t.does])).toEqual([
+      ["add_note_to_diary", "draft"],
+      ["message_school", "draft"],
+      ["reply_to_school", "draft"],
+    ]);
     expect(found.deps.pages).toBeUndefined();
     expect((s as { supabase: ReturnType<typeof createMockSupabase> }).supabase.callsFor("rpc.memory_side_open")[0].args).toEqual([
       { s: SCHOOL, p_side: "parent" },

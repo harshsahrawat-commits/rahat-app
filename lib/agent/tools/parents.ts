@@ -48,6 +48,8 @@ import { readParentChildren, type ParentChild } from "../briefing";
 import { CARD_WAITING, dayInWords } from "../cards";
 import { PARENT_DIARY_TOOL, parentDiaryChange, ParentNote } from "../changes/parent-diary";
 import { notSetUpNote } from "./calendar";
+import { findChild, type Found } from "./parent-child";
+import { parentMessageTools, REAL_FAMILY_REQUEST_READS, type FamilyRequestReads } from "./parent-messages";
 import type { ServerSupabase } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -179,44 +181,9 @@ export const REAL_PARENT_READS: ParentReads = {
 
 // ─── Which child ────────────────────────────────────────────────────────────
 
-/** A name without case, punctuation or a trailing "'s": "Aarav's" and "aarav" are one. */
-const words = (name: string) =>
-  name
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/['’]s\b/gu, "")
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
-    .trim()
-    .split(" ")
-    .filter((w) => w.length > 0);
-
-type Found = { child: ParentChild } | { output: unknown; line: string };
-
-/**
- * The child the model named among the parent's children here: by full name,
- * or by the words of it the parent used ("Aarav", "Aarav Mehta"). With no
- * name, the one child when they have one; otherwise Rahat is told to ask
- * which, as it is when two children fit.
- */
-export function findChild(children: readonly ParentChild[], asked: string | null): Found {
-  const names = children.map((c) => c.section ? `${c.name} (${c.section})` : c.name);
-  if (children.length === 0) return { output: { notFound: "This parent has no child at this school." }, line: "No child here" };
-  const said = asked === null ? [] : words(asked);
-  if (said.length === 0) {
-    if (children.length === 1) return { child: children[0] };
-    return { output: { whichChild: "Ask the parent which child they mean.", children: names }, line: "Which child?" };
-  }
-  const whole = said.join(" ");
-  const exact = children.filter((c) => words(c.name).join(" ") === whole);
-  if (exact.length === 1) return { child: exact[0] };
-  const fits = children.filter((c) => {
-    const own = words(c.name);
-    return said.every((w) => own.includes(w));
-  });
-  if (fits.length === 1) return { child: fits[0] };
-  if (fits.length > 1) return { output: { whichChild: `More than one of their children is called "${asked}". Ask which.`, children: names }, line: "Which child?" };
-  return { output: { notFound: `None of the parent's children at this school is called "${asked}".`, children: names }, line: "No such child" };
-}
+// findChild lives in ./parent-child.ts, so the parent's Messages tools
+// (./parent-messages.ts) use it without importing this file.
+export { findChild };
 
 const CHILD = z.string().max(120).nullable().describe("The child's name as the parent said it; null when they have one child here");
 const DATE = z.iso.date().describe("A date, YYYY-MM-DD");
@@ -299,7 +266,7 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
   return needsFamily(n, today) ? { state: `Waiting for your family's ${n.dueOn ? "Done" : "I know"}`, waitsFor: n.dueOn ? "Done" : "I know" } : { state: copy.levels[n.level], waitsFor: null };
 }
 
-export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PARENT_READS): AnyRahatTool[] {
+export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PARENT_READS, requestReads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS): AnyRahatTool[] {
   /** The child the model named, or the output that asks which. */
   async function child(asked: string | null): Promise<Found> {
     return findChild(await ctx.children(), asked);
@@ -717,5 +684,5 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
     },
   };
 
-  return [addNote, details, attendance, calendar, documents, notices, guide, notes, remarks, results].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [addNote, details, attendance, calendar, documents, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }

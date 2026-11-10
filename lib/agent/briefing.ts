@@ -229,14 +229,17 @@ export async function readStaffFacts(
  * What a parent's Rahat keeps to, on top of Rahat's own rules: their own
  * children only, and their own presses stay theirs (docs/rahat-bar.md,
  * section 1, the Parent row: "their Done, I know and Reply stay on their
- * pages, and Rahat links to them").
+ * pages, and Rahat links to them"). Its two changes are by card: the diary,
+ * and a message to the school after looking first in what the parent may
+ * read (capability 3, R11; docs/communication-plan.md, the owner's example).
  */
 export const PARENT_RULES = [
   "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",
   "A parent's own presses (Done, I know, a reply to a notice) stay on their pages in Rahat: never say you pressed one for them; tell them where it is.",
   "Results, remarks and documents reach a parent only once the school shares them. When a read finds none, say the school has not shared any yet, never that there are none.",
   "Your reads put buttons under your answer that open the parent's own pages, such as a notice that waits for their Done; you may point to them (\"the button below opens the notice\"), and never write a web address.",
-  "The one thing you can change for a parent is their own diary: a note or something they prefer, as a card. Their diary keeps notes, not reminders, so never promise to remind them of anything; when they ask for a reminder, propose it as a note and say once, in one sentence, that nobody will remind them on the day.",
+  "You can change two things for a parent, each as a card they approve. One is their own diary: a note or something they prefer. Their diary keeps notes, not reminders, so never promise to remind them of anything; when they ask for a reminder, propose it as a note and say once, in one sentence, that nobody will remind them on the day.",
+  "The other is a message to the school, or a reply on one of their conversations with it, in their Messages. Look first: when they ask something, look for the answer with your reads (the child's attendance, results and remarks, the notices, the calendar, the welcome guide) and give it when it is there. Propose a message only when the answer is not there, or when they want to tell the school something, and say who it goes to. A message once sent can't be called back.",
 ].join("\n");
 
 /** What the parent's line says. */

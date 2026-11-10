@@ -9,8 +9,9 @@
  *
  * The staff side's changes are in ./carry-out.ts. A parent's card is decided
  * only through the parent card route (lib/agent/parent-card-route.ts), whose
- * runtime knows this change alone, so a parent's card can never carry out a
- * staff change, nor a staff card this one.
+ * runtime knows the parent's own changes alone (this one, and a message to
+ * the school, ./parent-messages-run.ts), so a parent's card can never carry
+ * out a staff change, nor a staff card one of these.
  *
  * The actions are handed in, so the tests run without a database.
  */
@@ -22,6 +23,8 @@ import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
 import { PARENT_DIARY_TOOL, ParentNote, parentDiarySummary } from "./parent-diary";
+import { PARENT_MESSAGE_TOOL, PARENT_REPLY_TOOL } from "./parent-messages";
+import { parentMessageRuntime, parentReplyRuntime } from "./parent-messages-run";
 
 export type ParentDiaryActions = {
   remember: typeof remember;
@@ -100,7 +103,16 @@ export function parentDiaryRuntime(schoolId: string, actions: ParentDiaryActions
   };
 }
 
-/** The parent side's changes, by the name a card keeps, at the card's school. */
+/**
+ * The parent side's changes, by the name a card keeps, at the card's school:
+ * their diary, and a message to the school or a reply on a conversation
+ * (./parent-messages-run.ts, capability 3, R11).
+ */
 export function parentChangeRuntime(schoolId: string): (tool: string) => ChangeRuntime | null {
-  return (tool) => (tool === PARENT_DIARY_TOOL ? parentDiaryRuntime(schoolId) : null);
+  return (tool) => {
+    if (tool === PARENT_DIARY_TOOL) return parentDiaryRuntime(schoolId);
+    if (tool === PARENT_MESSAGE_TOOL) return parentMessageRuntime(schoolId);
+    if (tool === PARENT_REPLY_TOOL) return parentReplyRuntime();
+    return null;
+  };
 }
