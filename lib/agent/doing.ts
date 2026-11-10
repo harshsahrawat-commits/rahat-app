@@ -256,6 +256,12 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   welcome_guide: () => "Reading the school's welcome guide…",
   my_notes: () => "Reading your diary…",
   add_note_to_diary: () => "Preparing a note for your diary…",
+  // ── A parent's Messages (tools/parent-messages.ts) ──────────────────────
+  family_messages: () => "Reading your messages with the school…",
+  family_conversation: () => "Reading the conversation…",
+  // "to" is the parent's own words for whom ("the Hindi teacher"), not yet matched to anyone.
+  message_school: (i) => (value(i, "to") ? `Writing the message to ${value(i, "to")}…` : "Writing the message…"),
+  reply_to_school: () => "Writing the reply…",
 };
 
 /** Whether a tool has a line of its own (doing.test.ts holds every tool to it). */

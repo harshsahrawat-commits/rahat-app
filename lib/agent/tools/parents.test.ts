@@ -4,6 +4,7 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { ResultRow } from "@/lib/parent/results";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { PARENT_DIARY_TOOL, parentDiaryChange } from "../changes/parent-diary";
+import { PARENT_MESSAGE_TOOL, PARENT_REPLY_TOOL } from "../changes/parent-messages";
 import type { FamilyMeeting } from "@/lib/my-calendar/family";
 import type { ServerSupabase } from "./context";
 import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
@@ -81,13 +82,29 @@ const tool = (name: string, r: ParentReads = reads(), ctx: ParentToolContext = c
 const run = (t: AnyRahatTool, input: unknown) => t.run(t.input.parse(input), undefined);
 
 describe("the parent's tools", () => {
-  it("are named once each, in name order, and only read, but for the diary card", () => {
+  it("are named once each, in name order, and only read, but for the diary card and the Messages cards", () => {
     const tools = parentTools(context(), reads());
     const names = tools.map((t) => t.name);
-    expect(names).toEqual(["add_note_to_diary", "child_attendance", "child_details", "child_documents", "child_remarks", "child_results", "family_calendar", "family_notices", "my_notes", "welcome_guide"]);
+    expect(names).toEqual([
+      "add_note_to_diary",
+      "child_attendance",
+      "child_details",
+      "child_documents",
+      "child_remarks",
+      "child_results",
+      "family_calendar",
+      "family_conversation",
+      "family_messages",
+      "family_notices",
+      "message_school",
+      "my_notes",
+      "reply_to_school",
+      "welcome_guide",
+    ]);
+    const cards = new Set<string>([PARENT_DIARY_TOOL, PARENT_MESSAGE_TOOL, PARENT_REPLY_TOOL]);
     for (const t of tools) {
       expect(t.name).toMatch(TOOL_NAME);
-      expect(t.does).toBe(t.name === PARENT_DIARY_TOOL ? "draft" : "read");
+      expect(t.does).toBe(cards.has(t.name) ? "draft" : "read");
       expect(t.description).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     }
   });

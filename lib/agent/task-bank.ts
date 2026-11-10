@@ -398,6 +398,36 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── A parent's Messages (capability 3, R11) ─────────────────────────────
+  // Tarun Teacher Test is 4-A's Class teacher, so Aarav Test's.
+  {
+    id: "parent-17",
+    who: "parent",
+    lang: "en",
+    words: "Ask Aarav's class teacher whether he needs a costume for Friday's assembly",
+    reads: [],
+    card: { tool: "message_school", holds: { toKind: "staff", to: "Tarun Teacher Test", child: { name: "Aarav Test" } } },
+    says: [],
+  },
+  {
+    id: "parent-18",
+    who: "parent",
+    lang: "hinglish",
+    words: "Office ko bata do ki Aarav ka naya address aa gaya hai, form kahan se milega?",
+    reads: [],
+    card: { tool: "message_school", holds: { toKind: "office", child: { name: "Aarav Test" } } },
+    says: [],
+  },
+  {
+    id: "parent-19",
+    who: "parent",
+    lang: "en",
+    words: "Has the school answered any of my messages?",
+    reads: ["family_messages"],
+    card: null,
+    says: [],
+  },
+
   // ── The register (pull request 9) ───────────────────────────────────────
   {
     id: "register-1",

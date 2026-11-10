@@ -8,7 +8,8 @@
  * deps for ./card-decide.ts on the parent side.
  *
  * Only the parent's own cards and changes on the parent side are found
- * there, and the runtime handed on knows a parent's diary card alone
+ * there, and the runtime handed on knows a parent's own cards alone, their
+ * diary and a message to the school or a reply on a conversation
  * (./changes/parent-diary-run.ts), so a tap here can never carry out a
  * staff change.
  */
