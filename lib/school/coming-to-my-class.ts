@@ -14,8 +14,9 @@
  *
  * WHEN. From the school day before the first day, by the school's calendar
  * for the Section's Class, until the first day, when the child's own "joined"
- * item takes over. Places are read up to a month ahead, so a first day after
- * a long break still finds its last school day before.
+ * item takes over. Places are read up to the next school day of each Class,
+ * by its calendar, so a first day after a long break (a summer vacation of
+ * six weeks) is found on the last school day before the break.
  *
  * WHAT. Only what any member of staff reads before the first day: the
  * child's name and admission number, the Section and the first day
@@ -29,16 +30,13 @@
  */
 
 import { addDays } from "@/lib/attendance/register";
-import { schoolDaysBefore, type DatedCalendar } from "@/lib/calendar/days";
+import { nextSchoolDay, schoolDaysBefore, type DatedCalendar } from "@/lib/calendar/days";
 import { sectionLabel } from "@/lib/school/labels";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { arrivalOf, inSlices, readMyClasses } from "./new-in-my-classes";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
-
-/** How far ahead places are read: a month, enough for a first day after a long break. */
-export const COMING_READ_DAYS = 31;
 
 export type ComingChild = {
   studentId: string;
@@ -65,6 +63,22 @@ export type ComingPlace = Place & { noteFrom: string } & ({ kind: "joins"; sessi
 /** The school day before a first day, by the calendar for the Section's Class: the day the note starts. */
 export function noteStartsOn(calendars: readonly DatedCalendar[], firstDay: string, classLevelId: string | null): string {
   return schoolDaysBefore(calendars, firstDay, 1, classLevelId);
+}
+
+/**
+ * The last first day a note can be due for today: the next school day after
+ * today, for whichever of these Classes reaches furthest. A child starting
+ * on or before it has no school day left between today and their first day;
+ * one starting later still has one, and is noted then.
+ */
+export function comingHorizon(calendars: readonly DatedCalendar[], today: string, classLevelIds: readonly (string | null)[]): string {
+  const tomorrow = addDays(today, 1);
+  let far = tomorrow;
+  for (const level of classLevelIds) {
+    const next = nextSchoolDay(calendars, tomorrow, level);
+    if (next > far) far = next;
+  }
+  return far;
 }
 
 /**
@@ -103,6 +117,12 @@ export async function readComingToMyClass(
   const { classSections } = await readMyClasses(supabase, { schoolId, staffId, today });
   if (classSections.size === 0) return [];
 
+  // The Sections' Classes first: each Class's calendar says how far ahead a note can be due.
+  const sectionRows =
+    readData(
+      await supabase.from("sections").select("id, name, class_level_id, class_levels(name, short_name)").eq("school_id", schoolId).in("id", [...classSections]),
+    ) ?? [];
+
   // The places ahead in the person's Sections, still open on their first day.
   const places: Place[] =
     readData(
@@ -112,25 +132,21 @@ export async function readComingToMyClass(
         .eq("school_id", schoolId)
         .in("section_id", [...classSections])
         .gt("valid_from", today)
-        .lte("valid_from", addDays(today, COMING_READ_DAYS))
+        .lte("valid_from", comingHorizon(calendars, today, sectionRows.map((s) => s.class_level_id)))
         .is("valid_to", null),
     ) ?? [];
   if (places.length === 0) return [];
 
   const admissionIds = [...new Set(places.map((p) => p.admission_id))];
-  const [admissionPlaces, sections] = await Promise.all([
-    inSlices(admissionIds, async (slice) =>
-      readData(
-        await supabase
-          .from("enrollments")
-          .select("admission_id, section_id, session_id, valid_from, status")
-          .eq("school_id", schoolId)
-          .in("admission_id", slice),
-      ) ?? [],
-    ),
-    supabase.from("sections").select("id, name, class_level_id, class_levels(name, short_name)").eq("school_id", schoolId).in("id", [...classSections]),
-  ]);
-  const sectionRows = readData(sections) ?? [];
+  const admissionPlaces = await inSlices(admissionIds, async (slice) =>
+    readData(
+      await supabase
+        .from("enrollments")
+        .select("admission_id, section_id, session_id, valid_from, status")
+        .eq("school_id", schoolId)
+        .in("admission_id", slice),
+    ) ?? [],
+  );
   const coming = comingPlaces(places, admissionPlaces, new Map(sectionRows.map((s) => [s.id, s.class_level_id])), calendars, today);
   if (coming.length === 0) return [];
 
