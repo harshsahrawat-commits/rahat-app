@@ -4,15 +4,16 @@
  * contestant, every answer scored against what a right answer does, and one
  * report the owner picks the bar's models from.
  *
- * Here, pure: the nine contestants, the race's set of questions, the score
+ * Here, pure: the seven contestants, the race's set of questions, the score
  * of one answer and the report. ./race-run.ts asks the questions through the
  * socket. Nothing here calls a model; the paid run waits for the owner's
  * "go" and budget line (4 November 2026: about US$35 for the seven Claude
- * contestants on 60 questions, about US$9 for the two OpenAI ones).
+ * contestants on 60 questions). The race of 7 November 2026 also ran two of
+ * OpenAI's models for the bar's backup; Rahat uses Anthropic's models alone
+ * since the owner's decision of 10 November 2026, so they were removed.
  */
 
-import { RAHAT_BAR_BACKUP_CANDIDATES, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL, RAHAT_BAR_RACE_OPUS } from "@/lib/ai-models";
-import type { Backup } from "./backup";
+import { RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL, RAHAT_BAR_RACE_OPUS } from "@/lib/ai-models";
 import type { RunOutcome } from "./loop";
 import { firstPick, type ModelPick, type RouteKind } from "./router";
 import type { BankTask, BankWho } from "./task-bank";
@@ -25,12 +26,10 @@ export type Contestant = {
   id: string;
   /** As the plan names it. */
   label: string;
-  /** Whose credits it spends. */
-  vendor: "anthropic" | "openai";
+  /** Whose credits it spends: Anthropic's, the only vendor since 10 November 2026. */
+  vendor: "anthropic";
   /** In place of the router's table; null keeps the table (the bar as built). */
   pick: ((kind: RouteKind | null) => RacePick) | null;
-  /** Every question straight to an OpenAI model, as the backup's "only" switch sends it (backup.ts). */
-  backup: Backup | null;
   /**
    * Whether the router asks JEV what kind the question is. A contestant whose
    * model and effort are fixed does not, so it neither pays for JEV nor waits
@@ -41,20 +40,17 @@ export type Contestant = {
 
 const fixed = (model: string, effort: string) => (): RacePick => ({ model, effort, routedBy: "fixed" });
 
-const [TERRA, SOL] = RAHAT_BAR_BACKUP_CANDIDATES;
-
 /**
- * The plan's nine contestants, in its order. Five and six read the
+ * The plan's contestants, in its order, without its two OpenAI ones (8 and 9,
+ * removed with the backup on 10 November 2026). Five and six read the
  * question's kind as the bar does (JEV, router.ts) and take only half of the
- * table: the model at medium, or Sonnet at the table's effort. The OpenAI
- * models answer at the table's effort, as the backup does when it carries a
- * question on, so they are raced as Rahat would run them.
+ * table: the model at medium, or Sonnet at the table's effort.
  */
 export const RACE_CONTESTANTS: readonly Contestant[] = [
-  { id: "sonnet-medium", label: "Sonnet 5.5 at medium for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_MODEL, "medium"), backup: null, asksJev: false },
-  { id: "sonnet-low", label: "Sonnet 5.5 at low for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_MODEL, "low"), backup: null, asksJev: false },
-  { id: "haiku", label: "Haiku 5.5 for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_LIGHT_MODEL, "low"), backup: null, asksJev: false },
-  { id: "opus-low", label: "Opus 5.5 at low for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_RACE_OPUS, "low"), backup: null, asksJev: false },
+  { id: "sonnet-medium", label: "Sonnet 5.5 at medium for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_MODEL, "medium"), asksJev: false },
+  { id: "sonnet-low", label: "Sonnet 5.5 at low for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_MODEL, "low"), asksJev: false },
+  { id: "haiku", label: "Haiku 5.5 for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_LIGHT_MODEL, "low"), asksJev: false },
+  { id: "opus-low", label: "Opus 5.5 at low for everything", vendor: "anthropic", pick: fixed(RAHAT_BAR_RACE_OPUS, "low"), asksJev: false },
   {
     id: "jev-model",
     label: "JEV picks the model",
@@ -63,7 +59,6 @@ export const RACE_CONTESTANTS: readonly Contestant[] = [
       const p = firstPick(kind);
       return { model: p.model, effort: "medium", routedBy: p.routedBy };
     },
-    backup: null,
     asksJev: true,
   },
   {
@@ -74,12 +69,9 @@ export const RACE_CONTESTANTS: readonly Contestant[] = [
       const p = firstPick(kind);
       return { model: RAHAT_BAR_MODEL, effort: p.effort, routedBy: p.routedBy };
     },
-    backup: null,
     asksJev: true,
   },
-  { id: "table", label: "The router table", vendor: "anthropic", pick: null, backup: null, asksJev: true },
-  { id: "sol", label: "OpenAI GPT-6.1 Sol", vendor: "openai", pick: null, backup: { model: SOL, only: true }, asksJev: true },
-  { id: "terra", label: "OpenAI GPT-6.1 Terra", vendor: "openai", pick: null, backup: { model: TERRA, only: true }, asksJev: true },
+  { id: "table", label: "The router table", vendor: "anthropic", pick: null, asksJev: true },
 ];
 
 /** How many questions the race asks each contestant: the plan's "about 60", which the budget was set on. */
@@ -122,13 +114,13 @@ export type RaceAnswer = {
   contestantId: string;
   /** The question's last run's outcome; a refusal (too long, a duplicate) before any run. */
   outcome: RunOutcome | "refused";
-  /** The tools its runs called, in order, the backup's after Claude's. */
+  /** The tools its runs called, in order. */
   tools: string[];
   cards: { tool: string; proposal: Record<string, unknown> }[];
   text: string;
   /** The line Rahat showed in place of its words or after them ("Rahat is taking longer than usual…"); missing from answers kept before 7 November 2026. */
   notice?: string | null;
-  /** The models its runs were on: two when the backup carried the question on. */
+  /** The models its runs were on (two only in answers kept before the backup was removed on 10 November 2026). */
   models: string[];
   /** From the question to its first words; null when it said nothing. */
   firstWordsMs: number | null;
@@ -343,9 +335,9 @@ export function raceReport(o: {
       `| ${r.contestant.label} | ${r.right}/${r.asked} | ${r.otherLanguage.right}/${r.otherLanguage.asked} | ${cells.join(" | ")} | ${s(r.firstWords.median)}, ${s(r.firstWords.p90)} | ${s(r.total.median)}, ${s(r.total.p90)} | ${usd(r.costUsd)} | ${usd(r.per1000Usd)} | ${r.modelCalls} | ${r.jevCalls} |`,
     );
   }
-  const spent = (vendor: Contestant["vendor"]) => results.filter((r) => r.contestant.vendor === vendor).reduce((n, r) => n + r.costUsd, 0);
+  const spent = results.reduce((n, r) => n + r.costUsd, 0);
   // A stand-in invents its token counts, so its run is priced but nothing was paid.
-  const bill = `${usd(spent("anthropic"))} of Claude credits, ${usd(spent("openai"))} of OpenAI credits`;
+  const bill = `${usd(spent)} of Claude credits`;
   lines.push("", o.standIn ? `Nothing was spent. At the stand-ins' made-up token counts this would have cost ${bill}.` : `Spent: ${bill}.`, "");
   const sonnet = results.find((r) => r.contestant.id === "sonnet-medium");
   const jevs = results.filter((r) => ["jev-model", "jev-effort", "table"].includes(r.contestant.id));

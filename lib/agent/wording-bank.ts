@@ -1,17 +1,17 @@
 /**
  * The wording set: the questions whose answers read wrongly, asked again of
- * the bar as built and of its backup, so each fix to Rahat's rules and tools
+ * the bar as built, so each fix to Rahat's rules and tools
  * is scored on the very question that found it (#616, #664).
  *
  * Where they came from:
- *   - #616: the backup's check on the Mac on 5 November 2026 (a notice draft
- *     one bare line long, "Friday" said on a Friday read as today, a parent
- *     told about "your Done, I know or reply", a principal told "No children
- *     were recorded absent yesterday" when no register was taken); the
- *     walkthrough of 6 November 2026 (status labels and "the card" used as
- *     words, one test called two things, a calendar answer that strayed
- *     outside the week asked about); the #626 check (a week's register read
- *     as if every day had one).
+ *   - #616: the check of OpenAI's backup (removed on 10 November 2026) on the
+ *     Mac on 5 November 2026 (a notice draft one bare line long, "Friday" said
+ *     on a Friday read as today, a parent told about "your Done, I know or
+ *     reply", a principal told "No children were recorded absent yesterday"
+ *     when no register was taken); the walkthrough of 6 November 2026 (status
+ *     labels and "the card" used as words, one test called two things, a
+ *     calendar answer that strayed outside the week asked about); the #626
+ *     check (a week's register read as if every day had one).
  *   - #664: the browser check of My calendar's bar tools on 8 November 2026
  *     (a colleague's meeting refused without naming the "I can't come"
  *     button, and a parent's calendar answer opened with "the school has no
@@ -52,7 +52,7 @@ export type WordingTask = BankTask & {
   from: string;
 };
 
-/** The bar as built (Sonnet 5.5 at medium) and its backup (Terra at medium, every question straight to it), as NextGen's bank asks them. */
+/** The bar as built (Sonnet 5.5 at medium), as NextGen's bank asks it; its backup went on 10 November 2026. */
 export const WORDING_CONTESTANTS: readonly Contestant[] = NEXTGEN_CONTESTANTS;
 
 /** The owner's stop for the run, unless RACE_STOP_AT_USD says otherwise. */

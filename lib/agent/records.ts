@@ -29,9 +29,11 @@ export type StoredStep = { type: "step"; callId: string; tool: string; input: Re
 export type StoredLink = { type: "link"; href: string; title: string };
 
 /**
- * The run of Claude's whose question the backup carried on with (socket.ts,
- * step 24): the cards Claude's steps proposed show under this answer when
- * the chat is read back (chat-read.ts); never replayed to the model.
+ * The run of Claude's whose question OpenAI's backup carried on with (step 24,
+ * 5 to 10 November 2026): the cards Claude's steps proposed show under this
+ * answer when the chat is read back (chat-read.ts); never replayed to the
+ * model. The socket keeps none since the backup was removed (the owner,
+ * 10 November 2026), but answers kept before then are still read.
  */
 export type StoredTakeover = { type: "took_over"; runId: string };
 
@@ -53,7 +55,8 @@ export type RunStart = {
   routedBy: "router" | "fallback" | "chat" | "fixed";
   /** The router's reading of the question; null when JEV did not answer. */
   kind: RouteKind | null;
-  provider: "anthropic" | "openai";
+  /** Anthropic's alone since 10 November 2026; `rahat_runs.provider` still allows "openai" for the backup's runs kept before then. */
+  provider: "anthropic";
   model: string;
   effort: string;
   /** The skill version handed to the run (skills.ts), when one applied. */

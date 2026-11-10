@@ -99,12 +99,6 @@ export default function TrustContent() {
               {"↗"}
             </span>
           </a>
-          <a href="https://trust.openai.com/" target="_blank" rel="noopener noreferrer">
-            {"OpenAI "}
-            <span aria-hidden="true">
-              {"↗"}
-            </span>
-          </a>
           <a href="https://vercel.com/security" target="_blank" rel="noopener noreferrer">
             {"Vercel "}
             <span aria-hidden="true">

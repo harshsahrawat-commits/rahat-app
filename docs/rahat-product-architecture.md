@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-09 at 12e2726
+verified: 2026-11-11 at 5782a35
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -393,8 +393,8 @@ of staff saves a note, TypeSafe's JEV is asked once whether it holds a dated pro
 writer's, while code reads the dates ([memory](memory.md), section 4); and as a notice is
 sent, JEV answers four questions about its words, from which code sets how urgent it is
 (section 7). The agent is [the Rahat bar](rahat-bar.md), for staff and parents, on Rahat's
-own loop and tools (`lib/agent/`): every question goes to Claude Sonnet 5.5, with OpenAI's
-model as the backup. Roster parsing and the parent-remark draft
+own loop and tools (`lib/agent/`): every question goes to Claude Sonnet 5.5, with no backup
+from another vendor (Anthropic's models alone, the owner, 10 November 2026). Roster parsing and the parent-remark draft
 left with the old class pages in step 5a, and the drafter's code was retired on 30 October
 2026, when the owner decided that no AI writes a remark. Reading identity forms (with Google Document AI for
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the

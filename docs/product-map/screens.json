@@ -243,7 +243,7 @@
      "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
@@ -11787,7 +11787,7 @@
    "shows": [
     "Label 'Trust & data', heading 'Your school’s information deserves care.', the line 'We don’t sell school data or use it to train AI models. School records are kept private.' and an 'In development' tag",
     "'Our approach to your data.' as three cards: 'Not for sale.', 'Not used to train AI.' and 'Kept private.', plus the note that some information is processed by service providers",
-    "'The services behind Rahat.' as a list of outside links: Supabase, Anthropic, OpenAI, Vercel, Supermemory, Resend",
+    "'The services behind Rahat.' as a list of outside links: Supabase, Anthropic, Vercel, Supermemory, Resend",
     "'Read the details.' with two cards: Privacy and Terms",
     "'A question about your information?' with 'Write to Harsh ↗'",
     "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
@@ -11836,7 +11836,7 @@
      "at": "components/marketing/phone/PhoneTrust.tsx:39"
     },
     {
-     "label": "Supabase / Anthropic / OpenAI / Vercel / Supermemory / Resend ↗",
+     "label": "Supabase / Anthropic / Vercel / Supermemory / Resend ↗",
      "to": null,
      "when": "opens in a new tab",
      "at": "components/marketing/phone/PhoneTrust.tsx:31",
@@ -14358,7 +14358,7 @@
     "The shared site header, footer and Join Waitlist form (same as the home page)",
     "Label 'Trust & data', heading 'Your school’s information deserves care.', the line 'We don’t sell school data or use it to train AI models. School records are kept private.' and an 'In development' tag, over a drawing",
     "'Our approach to your data.' with 'Not for sale.', 'Not used to train AI.' and 'Kept private.', plus a note that some information is processed by service providers",
-    "'The services behind Rahat.' with outside links: Supabase, Anthropic, OpenAI, Vercel, Supermemory, Resend",
+    "'The services behind Rahat.' with outside links: Supabase, Anthropic, Vercel, Supermemory, Resend",
     "'Read the details.' with two cards: Privacy and Terms",
     "'A question about your information?' with 'Write to Harsh ↗'"
    ],
@@ -14381,23 +14381,23 @@
      "label": "Privacy (card)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/TrustContent.tsx:138"
+     "at": "components/marketing/TrustContent.tsx:132"
     },
     {
      "label": "Terms (card)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/TrustContent.tsx:149"
+     "at": "components/marketing/TrustContent.tsx:143"
     },
     {
      "label": "Write to Harsh ↗",
      "to": null,
      "when": null,
-     "at": "components/marketing/TrustContent.tsx:171",
+     "at": "components/marketing/TrustContent.tsx:165",
      "toNote": "mailto:harsh@userahat.com"
     },
     {
-     "label": "Supabase / Anthropic / OpenAI / Vercel / Supermemory / Resend ↗",
+     "label": "Supabase / Anthropic / Vercel / Supermemory / Resend ↗",
      "to": null,
      "when": "opens in a new tab",
      "at": "components/marketing/TrustContent.tsx:90",
@@ -16144,7 +16144,7 @@
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "Never on the staff side yet: only a parent's reads hand on a button",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "toNote": "The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
@@ -16331,7 +16331,7 @@
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
-     "at": "components/app/rahat-chat.tsx:210",
+     "at": "components/app/rahat-chat.tsx:208",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {

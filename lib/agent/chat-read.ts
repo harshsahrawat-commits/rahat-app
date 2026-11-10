@@ -48,9 +48,9 @@ export async function readChat(
   const messages = readData(messageRead) ?? [];
   const cards = await withChanges(db, (readData(cardRead) ?? []) as CardRow[], now);
   // Each card under the answer of the question it was proposed in; one
-  // whose question has gone, after the last answer. An answer the backup
-  // wrote after Claude broke off also carries the cards Claude's steps
-  // proposed (its took_over part, socket.ts).
+  // whose question has gone, after the last answer. An answer OpenAI's
+  // backup wrote after Claude broke off, before 10 November 2026, also
+  // carries the cards Claude's steps proposed (its took_over part, records.ts).
   const runsOf = (m: { run_id: string | null; parts: unknown }) => [...(m.run_id ? [m.run_id] : []), ...tookOver(m.parts)];
   const answered = new Set(messages.filter((m) => m.author !== "person").flatMap(runsOf));
   const cardsOf = (runs: string[], last: boolean) => cards.filter((c) => (c.runId !== null && answered.has(c.runId) ? runs.includes(c.runId) : last));
@@ -73,7 +73,10 @@ export async function readChat(
   };
 }
 
-/** The runs of Claude's an answer's backup took over, as the socket kept them in its parts. */
+/** The reason a Claude run that handed its question to OpenAI's backup ended with (`rahat_runs.reason`), before the backup was removed on 10 November 2026. */
+export const HANDED_TO_BACKUP = "backup";
+
+/** The runs of Claude's an answer's backup took over, as the socket kept them in its parts before 10 November 2026. */
 export function tookOver(parts: unknown): string[] {
   if (!Array.isArray(parts)) return [];
   return parts.flatMap((p: unknown) => {

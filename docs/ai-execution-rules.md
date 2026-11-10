@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-09 at 12e2726
+verified: 2026-11-11 at 5782a35
 ---
 # Choosing how Rahat uses AI
 
@@ -34,18 +34,25 @@ This document does not replace either.
   the Rahat bar, and shared skills as the school's skills, which a member of
   staff keeps and the admin approves ([the Rahat bar](rahat-bar.md), section
   7); no specialist exists yet.
-- **The models are rented directly from Anthropic and OpenAI, and the bank
-  of real tasks picks which one leads** (16 October 2026). Switching between
-  them is automatic per request, with hand switches that need no release; a
-  backup's answer is noted only in the agent log. Claude Managed Agents is
+- **The language models are rented directly from Anthropic, and only
+  Anthropic's are used** (the owner, 10 November 2026: "I only want us to use
+  Anthropic models even for Rahat"; "for now, let's not set any backup").
+  TypeSafe's JEV, which answers yes-or-no questions about a notice's or a
+  note's words, stays.
+  This replaces the decision of 16 October 2026 to rent from Anthropic and
+  OpenAI with automatic switching to a backup; OpenAI's backup was built
+  (5 November) and removed (10 November) before it ever answered on
+  production. When Claude does not answer, the bar says so calmly and the
+  person asks again ([the Rahat bar](rahat-bar.md), section 3); the owner
+  will come back to whether a backup is needed. Claude Managed Agents is
   kept only for a later background job that needs a hosted sandbox. The
   reason recorded with the decision: schools must never see the agent fail
   during school hours, and a hosted harness in beta, with no service-level
   agreement, no zero data retention and session state that no backup can
   continue, cannot promise that. The specialist roster is still open.
 - **The agent for every user is built** (the Rahat bar, 4 and 5 November
-  2026), on Rahat's own loop behind its socket (`lib/agent/`), with Claude
-  leading and OpenAI's model as the backup. What it does, its tools and
+  2026), on Rahat's own loop behind its socket (`lib/agent/`), on Claude
+  alone. What it does, its tools and
   cards, scheduled tasks, away mode and skills are described in
   [the Rahat bar](rahat-bar.md); its memory, learning and proactive
   behaviour were decided in the agents plan. A tool for a change to a record
@@ -55,8 +62,8 @@ This document does not replace either.
   the person's own Workspace, a layout's draft) is carried out as soon as
   Rahat proposes it, its card showing it done, with the same Undo. After the
   race of 7 November 2026 the owner sent every question to Sonnet 5.5 at
-  medium, with OpenAI's GPT-6.1 Terra as the backup
-  ([the Rahat bar](rahat-bar.md), section 9 and decision 14).
+  medium ([the Rahat bar](rahat-bar.md), section 9 and decision 14), with
+  no backup since 10 November 2026.
 - **People reaching each other through Rahat is planned, not built**
   (capability 3, agreed on 19 October 2026). The request record, the address
   book read from the school's assignments, groups derived from the structure,
@@ -142,7 +149,7 @@ them agent-accessible does not require adding a model call.
 
 **Use a direct model call when the input, output and completion condition are
 bounded.** The caller supplies the relevant input and asks for a specific
-result. Use the ordinary Anthropic or OpenAI API client. Validate the result
+result. Use the ordinary Anthropic API client. Validate the result
 and return it, or surface a failure.
 
 A direct operation may have a small, explicit sequence of calls or a bounded
