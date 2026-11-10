@@ -79,13 +79,14 @@ beforeEach(() => {
   mockToday.mockReturnValue(TODAY);
   mockReadKnownParents.mockResolvedValue([]);
   mockGiveSignIn.mockResolvedValue({ ok: true, kind: "created", email: "rakesh@example.com", emailed: true });
+  mockTellClassTeacher.mockResolvedValue("sent");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("admitChild", () => {
   it("admits the child with the family in one step, in the school from the address", async () => {
     const supabase = setup(admitted);
-    expect(await admitChild("sunrise", input())).toEqual({ ok: true, id: CHILD, signIn: null });
+    expect(await admitChild("sunrise", input())).toEqual({ ok: true, id: CHILD, signIn: null, teacher: "sent" });
     expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
     expect(sentArgs(supabase, "possible_same_child")).toEqual({
       p_school_id: SCHOOL,
@@ -114,9 +115,15 @@ describe("admitChild", () => {
     expect(mockTellClassTeacher).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), expect.objectContaining({ studentId: CHILD, sectionId: SECTION }));
   });
 
+  it("says how the Class teacher's email went, so the page can ask the office to tell them another way (#324)", async () => {
+    setup(admitted);
+    mockTellClassTeacher.mockResolvedValue("not_sent");
+    expect(await admitChild("sunrise", input())).toMatchObject({ ok: true, teacher: "not_sent" });
+  });
+
   it("admits into the Class only when no Section is chosen, and then sends no roll number", async () => {
     const supabase = setup(admitted);
-    expect(await admitChild("sunrise", input({ sectionId: null, rollNo: "12" }))).toEqual({ ok: true, id: CHILD, signIn: null });
+    expect(await admitChild("sunrise", input({ sectionId: null, rollNo: "12" }))).toEqual({ ok: true, id: CHILD, signIn: null, teacher: null });
     const args = sentArgs(supabase, "admit_child_with_family");
     expect(args).not.toHaveProperty("p_section_id");
     expect(args).not.toHaveProperty("p_roll_no");
@@ -184,7 +191,7 @@ describe("admitChild", () => {
     });
     expect(first.callsFor("rpc.admit_child_with_family")).toHaveLength(0);
     const second = setup({ ...admitted, ...same });
-    expect(await admitChild("sunrise", input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD, signIn: null });
+    expect(await admitChild("sunrise", input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD, signIn: null, teacher: "sent" });
     expect(second.callsFor("rpc.admit_child_with_family")).toHaveLength(1);
   });
 
@@ -221,7 +228,7 @@ describe("admitChild", () => {
       "academic_sessions.select": { data: { name: "2026-27" } },
     });
     const result = await admitChild("sunrise", input({ signIn: "father" }));
-    expect(result).toEqual({ ok: true, id: CHILD, signIn: { ok: true, kind: "created", email: "rakesh@example.com", emailed: true } });
+    expect(result).toEqual({ ok: true, id: CHILD, signIn: { ok: true, kind: "created", email: "rakesh@example.com", emailed: true }, teacher: "sent" });
     expect(mockGiveSignIn).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), {
       guardianId: id(7),
       email: "rakesh@example.com",
@@ -253,6 +260,7 @@ describe("admitChild", () => {
       ok: true,
       id: CHILD,
       signIn: { ok: false, error: "Couldn't give the sign-in. Give it from the child's record." },
+      teacher: "sent",
     });
     mockGiveSignIn.mockResolvedValue({ ok: false, error: "That email is a school admin's sign-in." });
     setup({ "rpc.admit_child_with_family": { data: { student_id: CHILD, family: [{ relation: "father", guardian_id: id(7) }] } } });

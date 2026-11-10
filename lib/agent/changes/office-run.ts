@@ -181,7 +181,7 @@ export function acceptRuntime(actions: OfficeActions = REAL): ChangeRuntime {
       }
       return {
         ok: true,
-        summary: acceptSummary(a, done.signIn),
+        summary: acceptSummary(a, done.signIn, done.teacher),
         before: { status: a.from },
         after: { applicationId: a.applicationId, studentId: done.id, sectionId: a.sectionId, admissionNo: a.admissionNo },
         undoWith: { studentId: done.id },

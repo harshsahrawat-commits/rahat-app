@@ -145,7 +145,7 @@ export default function AcceptForm({
         // A full page load, not router.push: in Next.js 15.5 a move made right
         // after a save can stall on the old page (#252), and this happens once
         // per child.
-        window.location.assign(`/${school}/admissions/${applicationId}?signIn=${signInArrival(result.signIn)}`);
+        window.location.assign(`/${school}/admissions/${applicationId}?signIn=${signInArrival(result.signIn)}${result.teacher ? `&teacher=${result.teacher}` : ""}`);
         return;
       }
       if (result.sameChildren) {

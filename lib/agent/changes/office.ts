@@ -19,6 +19,7 @@
 import { z } from "zod";
 import { NEXT_STEPS, STATUSES, type Status } from "@/lib/admissions/applications";
 import { EMAIL_REGEX } from "@/lib/contact";
+import type { TeacherTold } from "@/lib/admissions/teacher-told";
 import { formatDate } from "@/lib/dates";
 import { dayInWords } from "../cards";
 import type { ChangeSpec } from "./spec";
@@ -266,7 +267,11 @@ export const acceptChange: ChangeSpec<Acceptance> = {
 
 export const acceptTitle = (child: string) => `Accept ${child} and admit`;
 
-export function acceptSummary(a: Pick<Acceptance, "fullName" | "admissionNo" | "sectionId" | "sections" | "className">, signIn: { ok: true; email: string; emailed: boolean; kind: "created" | "existing" } | { ok: false; error: string }): string {
+export function acceptSummary(
+  a: Pick<Acceptance, "fullName" | "admissionNo" | "sectionId" | "sections" | "className">,
+  signIn: { ok: true; email: string; emailed: boolean; kind: "created" | "existing" } | { ok: false; error: string },
+  teacher: TeacherTold | null = null,
+): string {
   const section = sectionOf(a);
   const into = section ? section.label : `${a.className}, not placed yet`;
   const mail = !signIn.ok
@@ -274,6 +279,13 @@ export function acceptSummary(a: Pick<Acceptance, "fullName" | "admissionNo" | "
     : signIn.emailed
       ? `, and emailed ${signIn.email} the sign-in`
       : "; the welcome email couldn't be sent: tell the family how to sign in yourself";
-  const line = `Admitted ${a.fullName} into ${into}, admission number ${a.admissionNo}${mail}`;
+  // The Class teacher's new-child email, said only when it didn't go (#324).
+  const told =
+    teacher === "not_sent"
+      ? "; the Class teacher couldn't be emailed: tell them another way"
+      : teacher === "no_class_teacher"
+        ? "; the Section has no Class teacher yet, so nobody was emailed about the child"
+        : "";
+  const line = `Admitted ${a.fullName} into ${into}, admission number ${a.admissionNo}${mail}${told}`;
   return line.length <= 300 ? line : `${line.slice(0, 299)}…`;
 }

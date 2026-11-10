@@ -73,13 +73,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockToday.mockReturnValue(TODAY);
   mockGiveSignIn.mockResolvedValue(SIGNED_IN);
+  mockTellClassTeacher.mockResolvedValue("sent");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("acceptApplication", () => {
   it("accepts in one step, from the status the page showed, with the links the office kept", async () => {
     const supabase = setup(accepted);
-    expect(await acceptApplication("sunrise", APP, input())).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN });
+    expect(await acceptApplication("sunrise", APP, input())).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN, teacher: "sent" });
     expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
     // Then the parent the family chose gets their sign-in (step 9).
     expect(mockGiveSignIn).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), APP);
@@ -108,7 +109,7 @@ describe("acceptApplication", () => {
 
   it("admits into the Class only when no Section is chosen, and then sends no roll number", async () => {
     const supabase = setup(accepted);
-    expect(await acceptApplication("sunrise", APP, input({ sectionId: null, links: [] }))).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN });
+    expect(await acceptApplication("sunrise", APP, input({ sectionId: null, links: [] }))).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN, teacher: null });
     const args = sentArgs(supabase, "accept_admission_application");
     expect(args).not.toHaveProperty("p_section_id");
     expect(args).not.toHaveProperty("p_roll_no");
@@ -172,7 +173,7 @@ describe("acceptApplication", () => {
     });
     expect(first.callsFor("rpc.accept_admission_application")).toHaveLength(0);
     const second = setup({ ...accepted, ...same });
-    expect(await acceptApplication("sunrise", APP, input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN });
+    expect(await acceptApplication("sunrise", APP, input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN, teacher: "sent" });
     expect(second.callsFor("rpc.accept_admission_application")).toHaveLength(1);
   });
 
@@ -183,6 +184,7 @@ describe("acceptApplication", () => {
       ok: true,
       id: CHILD,
       signIn: { ok: false, error: "Sign-ins can't be given just now. Try again later." },
+      teacher: "sent",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });

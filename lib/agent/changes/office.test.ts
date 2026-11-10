@@ -3,6 +3,7 @@ import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy"
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { changeRuntime } from "./carry-out";
 import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
+import type { TeacherTold } from "@/lib/admissions/teacher-told";
 import { acceptChange, acceptSummary, moveChange, moveSummary, moveUndoes, signInChange, signInSummary, testResultChange } from "./office";
 import { acceptRuntime, moveRuntime, OFFICE_WORDS, signInRuntime, testResultRuntime, type OfficeActions } from "./office-run";
 
@@ -39,7 +40,12 @@ const SIGN_IN = { studentId: uid(1), child: "Aarav Test", guardianId: uid(201), 
 
 function actions(over: Partial<OfficeActions> = {}) {
   return {
-    accept: vi.fn(async () => ({ ok: true as const, id: uid(500), signIn: { ok: true as const, kind: "created" as const, email: "ritika.kapoor@example.test", emailed: true } })),
+    accept: vi.fn(async () => ({
+      ok: true as const,
+      id: uid(500),
+      signIn: { ok: true as const, kind: "created" as const, email: "ritika.kapoor@example.test", emailed: true },
+      teacher: "sent" as TeacherTold | null,
+    })),
     decide: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
     saveTestResult: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
     changeSignIn: vi.fn(async () => ({ ok: true as const, kind: "created" as const, email: "neha@example.test", emailed: true, movedFrom: ["Vikram Test"] })),
@@ -227,5 +233,13 @@ describe("the accept card", () => {
     expect(acceptSummary(ACCEPT, { ok: false, error: "Sign-ins can't be given just now. Try again later." })).toBe(
       "Admitted Anaya Kapoor into 8-A, admission number 2026/015; the parent's sign-in couldn't be given: Sign-ins can't be given just now. Try again later.",
     );
+  });
+
+  it("says when the Class teacher couldn't be emailed about the child, so the office tells them another way (#324)", () => {
+    const signedIn = { ok: true as const, kind: "created" as const, email: "ritika.kapoor@example.test", emailed: true };
+    expect(acceptSummary(ACCEPT, signedIn, "not_sent")).toBe(
+      "Admitted Anaya Kapoor into 8-A, admission number 2026/015, and emailed ritika.kapoor@example.test the sign-in; the Class teacher couldn't be emailed: tell them another way",
+    );
+    expect(acceptSummary(ACCEPT, signedIn, "sent")).toBe("Admitted Anaya Kapoor into 8-A, admission number 2026/015, and emailed ritika.kapoor@example.test the sign-in");
   });
 });

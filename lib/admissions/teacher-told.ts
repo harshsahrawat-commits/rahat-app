@@ -1,0 +1,21 @@
+/**
+ * How the new-child email to the Class teacher went (docs/admissions.md, step
+ * 12; #324; requests, R9), for the page the office lands on after admitting a
+ * child or accepting an application. It rides in the address as one word
+ * (?teacher=), as the parent's sign-in does (./parent-sign-in-arrival.ts),
+ * because nothing stored on the page can tell it. Pure, for the forms and the
+ * pages.
+ */
+
+export type TeacherTold = "sent" | "no_class_teacher" | "not_sent";
+
+export const TEACHER_TOLD_WORDS: Record<TeacherTold, string> = {
+  sent: "Their Class teacher was emailed about the new child.",
+  no_class_teacher: "Their Section has no Class teacher yet, so nobody was emailed about the new child.",
+  not_sent: "Couldn't email their Class teacher about the new child. Tell them another way.",
+};
+
+/** The word read back from the address, or null for anything that isn't one. */
+export function teacherToldFrom(value: string | string[] | undefined): TeacherTold | null {
+  return value === "sent" || value === "no_class_teacher" || value === "not_sent" ? value : null;
+}
