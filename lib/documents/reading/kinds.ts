@@ -46,6 +46,13 @@ export function readOnServer(kind: ViewKind): kind is "word" | "sheet" | "slides
 /** Only a Word file (.docx) becomes a Rahat document. */
 export const WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+/** An Excel (.xlsx) or CSV file becomes a Rahat sheet (lib/sheets/import.ts); the older .xls does not. */
+export const EXCEL_UPLOAD_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export const CSV_TYPE = "text/csv";
+export function isSheetUpload(contentType: string): boolean {
+  return contentType === EXCEL_UPLOAD_TYPE || contentType === CSV_TYPE;
+}
+
 // How much of a large file is shown. The whole file is always one click away ("Open the file").
 export const SHEETS_SHOWN = 10;
 export const ROWS_SHOWN = 500;

@@ -137,7 +137,7 @@ function excelResult(v: Value | undefined): number | string | boolean | { error:
 export function excelWidth(px: number): number {
   return Math.round((px / 7) * 256) / 256;
 }
-function excelPx(width: number): number {
+export function excelWidthPx(width: number): number {
   return Math.trunc(((256 * width + Math.trunc(128 / 7)) / 256) * 7);
 }
 
@@ -248,7 +248,7 @@ function relationships(rels: string[]): string {
  * (the tab's widths) and Excel's rows, which are shorter than the screen's.
  */
 export function chartAnchor(chart: Chart, tab: Tab): { from: { col: number; colOff: number; row: number; rowOff: number }; to: { col: number; colOff: number; row: number; rowOff: number } } {
-  const colPx = (c: number) => (c < tab.cols ? excelPx(excelWidth(tab.widths?.[columnName(c)] ?? DEFAULT_WIDTH)) : EXCEL_COLUMN_PX);
+  const colPx = (c: number) => (c < tab.cols ? excelWidthPx(excelWidth(tab.widths?.[columnName(c)] ?? DEFAULT_WIDTH)) : EXCEL_COLUMN_PX);
   const dx = Math.min(chart.dx, colPx(chart.col) - 1);
   const dy = Math.min(Math.round((chart.dy * EXCEL_ROW_PX) / SCREEN_ROW_PX), EXCEL_ROW_PX - 1);
   let col = chart.col;

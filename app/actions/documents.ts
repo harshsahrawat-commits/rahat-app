@@ -72,10 +72,11 @@ import {
   type UploadType,
 } from "@/lib/documents/rules";
 import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/words";
-import { listVersions, readDocument, readVersion, type VersionEntry } from "@/lib/documents/reads";
+import { listVersions, readDocument, readVersion, type DocumentFile, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
 import { topBlocks } from "@/lib/documents/editor/blocks";
-import { WORD_TYPE } from "@/lib/documents/reading/kinds";
+import { CSV_TYPE, isSheetUpload, WORD_TYPE } from "@/lib/documents/reading/kinds";
+import { sheetFromCsv, sheetFromExcel, type ImportReport } from "@/lib/sheets/import";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -832,16 +833,18 @@ export async function workspaceFileLink(
 export type MadeDocument = { documentId: string; picturesLeftOut: number };
 
 /**
- * "Make a Rahat document" from an uploaded Word file (the documents' core,
- * pull request 6): the file is read into Rahat's own blocks, as its page
- * shows it (lib/documents/reading/word.ts), and saved as a new document in
- * the person's own Workspace, with the original kept beside it
- * (workspace_documents.file_id). The upload stays where it was. Only the
- * person who uploaded the file may do this, as create_document() holds; a
- * colleague it was shared with saves the file and uploads their own copy.
+ * The bytes of an upload of the person's own, of a kind `wanted` takes, for
+ * making a Rahat document or sheet from it. Only the person who uploaded the
+ * file may do this, as create_document() holds; a colleague it was shared
+ * with saves the file and uploads their own copy.
  */
-export async function makeDocumentFromUpload(slug: string, input: { documentId: string }): Promise<{ ok: true; value: MadeDocument } | Failure> {
-  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+async function ownUploadBytes(
+  slug: string,
+  documentId: string,
+  wanted: (contentType: string) => boolean,
+  notWanted: string,
+): Promise<{ ok: true; actor: StaffActor; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> }; bytes: Uint8Array } | Failure> {
+  if (!isUuid(documentId)) return { ok: false, error: words.gone };
   const g = await gate(slug);
   if (!g.ok) return g;
   const userId = await userIdOf(g.actor);
@@ -850,33 +853,71 @@ export async function makeDocumentFromUpload(slug: string, input: { documentId: 
 
   let view: Awaited<ReturnType<typeof readDocument>>;
   try {
-    view = await readDocument(supabase, { schoolId, documentId: input.documentId, userId });
+    view = await readDocument(supabase, { schoolId, documentId, userId });
   } catch {
     return failed("try_again");
   }
   if (!view) return { ok: false, error: words.gone };
-  if (view.kind !== "upload" || !view.file || view.file.contentType !== WORD_TYPE) return { ok: false, error: FILE_WORDS.notWord };
+  const file = view.file;
+  if (view.kind !== "upload" || !file || !wanted(file.contentType)) return { ok: false, error: notWanted };
   if (view.deletedAt) return failed("deleted");
   if (view.access !== "own") return { ok: false, error: FILE_WORDS.notYourUpload };
 
-  const row = await supabase.from("files").select("storage_path").eq("id", view.file.id).eq("school_id", schoolId).maybeSingle();
+  const row = await supabase.from("files").select("storage_path").eq("id", file.id).eq("school_id", schoolId).maybeSingle();
   if (row.error) return failed("try_again");
   if (!row.data) return { ok: false, error: words.fileGone };
-  let bytes: Uint8Array;
   try {
     const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
     if (got.error || !got.data) throw got.error ?? new Error("no file");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
+    return { ok: true, actor: g.actor, view: { ...view, file }, bytes: new Uint8Array(await got.data.arrayBuffer()) };
   } catch (e) {
-    console.error("[documents] couldn't fetch the Word file:", e);
+    console.error("[documents] couldn't fetch the upload:", e);
     return failed("try_again");
   }
+}
+
+/**
+ * "Make a Rahat document" from an uploaded Word file (the documents' core,
+ * pull request 6): the file is read into Rahat's own blocks, as its page
+ * shows it (lib/documents/reading/word.ts), and saved as a new document in
+ * the person's own Workspace, with the original kept beside it
+ * (workspace_documents.file_id). The upload stays where it was.
+ */
+export async function makeDocumentFromUpload(slug: string, input: { documentId: string }): Promise<{ ok: true; value: MadeDocument } | Failure> {
+  const got = await ownUploadBytes(slug, input?.documentId, (type) => type === WORD_TYPE, FILE_WORDS.notWord);
+  if (!got.ok) return got;
+  const { actor, view, bytes } = got;
 
   const read = await readWord(bytes);
   if (!read.ok) return { ok: false, error: read.problem === "too_large" ? FILE_WORDS.wordTooLarge : FILE_WORDS.unreadable };
-  const made = await createDocument(supabase, { schoolId, title: view.title, body: read.body as Json, fileId: view.file.id });
+  const made = await createDocument(actor.supabase, { schoolId: actor.schoolId, title: view.title, body: read.body as Json, fileId: view.file.id });
   if (!made.ok) return failed(made.refusal);
-  await ledger(g.actor, made.value, "document.made_from_upload", { from: view.id });
+  await ledger(actor, made.value, "document.made_from_upload", { from: view.id });
   refreshWorkspace();
   return { ok: true, value: { documentId: made.value, picturesLeftOut: read.picturesLeftOut } };
+}
+
+export type MadeSheet = { documentId: string; report: ImportReport };
+
+/**
+ * "Make a Rahat sheet" from an uploaded Excel (.xlsx) or CSV file (the sheet
+ * plan, pull request 7; the owner's answer to Q4 of 9 November 2026), as a
+ * Word file becomes a Rahat document: its visible worksheets as tabs, with
+ * their values, the formulas Rahat knows, number formats and widths
+ * (lib/sheets/import.ts), saved as a new sheet in the person's own
+ * Workspace with the original kept beside it. Charts and colours stay in the
+ * file. The answer says what did not come across as it was, for the page.
+ */
+export async function makeSheetFromUpload(slug: string, input: { documentId: string }): Promise<{ ok: true; value: MadeSheet } | Failure> {
+  const got = await ownUploadBytes(slug, input?.documentId, isSheetUpload, FILE_WORDS.notSheet);
+  if (!got.ok) return got;
+  const { actor, view, bytes } = got;
+
+  const read = view.file.contentType === CSV_TYPE ? sheetFromCsv(bytes) : await sheetFromExcel(bytes);
+  if (!read.ok) return { ok: false, error: read.problem === "too_large" ? FILE_WORDS.sheetTooLarge : FILE_WORDS.unreadable };
+  const made = await createDocument(actor.supabase, { schoolId: actor.schoolId, kind: "sheet", title: view.title, body: read.sheet as Json, fileId: view.file.id });
+  if (!made.ok) return failed(made.refusal);
+  await ledger(actor, made.value, "document.made_from_upload", { from: view.id, sheet: true });
+  refreshWorkspace();
+  return { ok: true, value: { documentId: made.value, report: read.report } };
 }

@@ -608,9 +608,9 @@ export default function DocumentPage({
             ) : null}
             {mode === "reading" && edited && !savingNeedsYou(saving.state) ? <SavingStatus state={saving.state} /> : null}
             {mode === "reading" && isRahatFile && !mayEdit && !deleted && !waiting ? <p>{w.viewOnly}</p> : null}
-            {isDocument && view.file ? (
+            {isRahatFile && view.file ? (
               <p className="flex flex-wrap items-center gap-x-2">
-                <span>{FILE_WORDS.madeFrom(view.file.name)}</span>
+                <span>{FILE_WORDS.madeFrom(view.file.name, view.file.contentType)}</span>
                 <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={openFile}>
                   {FILE_WORDS.openOriginal}
                 </button>

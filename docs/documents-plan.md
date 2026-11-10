@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core is
 read_when: Building signing, requests, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, read docs/documents.md
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-11-09 at 723f1d3
+verified: 2026-11-09 at 4968a45
 ---
 # Capability 5: documents inside Rahat
 
@@ -636,6 +636,6 @@ database change, letting a Workspace file be a `sheet`
 built ([documents.md](documents.md), section 2, "The sheet"); (3) formatting and sort, built, and the filter, which hides rows only on the person's own screen, built as its own pull request since it changes which rows the grid draws; (4) charts, built ([documents.md](documents.md), section 2, "Charts"); (5) the Excel and
 CSV downloads, built, the charts written into the Excel file by Rahat
 ([documents.md](documents.md), section 2, "Downloads"); (6) Rahat's sheet tools, built: `read_file` reads a sheet, `create_file` makes one, and `edit_cells` and `add_chart` change the one open on screen ([documents.md](documents.md), section 2, "Rahat in a sheet"); (7) a Rahat
-sheet made from an uploaded Excel or CSV file. The gate's row is unchanged:
+sheet made from an uploaded Excel or CSV file, built ([documents.md](documents.md), section 2, "A sheet from an uploaded Excel or CSV file"). The gate's row is unchanged:
 the Excel file and its charts open in Excel, Google Sheets and LibreOffice,
 or the sheet is cut from the version with its download.

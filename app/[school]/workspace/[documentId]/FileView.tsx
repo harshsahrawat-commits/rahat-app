@@ -9,7 +9,10 @@
  * file as its words. The older Word, Excel and PowerPoint formats are opened
  * as they are. Open the file and Save a copy are always there, and the
  * person who uploaded a Word file can make a Rahat document from it, which
- * opens at once with the file kept beside it.
+ * opens at once with the file kept beside it. An Excel or CSV file becomes
+ * a Rahat sheet the same way (the sheet plan, pull request 7); when part of
+ * the file did not come across as it was, the page says what before the
+ * sheet opens.
  *
  * A PDF and a picture come from a ten-minute link the person's own read
  * allows (workspaceFileLink); the rest is read by Rahat's server
@@ -20,12 +23,12 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { File } from "lucide-react";
-import { makeDocumentFromUpload, workspaceFileLink } from "@/app/actions/documents";
+import { makeDocumentFromUpload, makeSheetFromUpload, workspaceFileLink, type MadeSheet } from "@/app/actions/documents";
 import RahatEditor from "@/components/documents/editor/RahatEditor";
 import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { DocumentFile } from "@/lib/documents/reads";
-import { COLUMNS_SHOWN, ROWS_SHOWN, WORD_TYPE, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
+import { COLUMNS_SHOWN, ROWS_SHOWN, WORD_TYPE, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
 import { FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { fileWords } from "@/lib/documents/workspace-view";
 
@@ -61,6 +64,8 @@ export default function FileView({
   const [shown, setShown] = useState<Shown>({ state: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** A sheet made from the file, when part of it did not come across as it was: what, before it opens. */
+  const [madeSheet, setMadeSheet] = useState<{ documentId: string; lines: string[] } | null>(null);
 
   useEffect(() => {
     if (deleted || kind === "old") return;
@@ -122,6 +127,24 @@ export default function FileView({
     onProblem(made.error);
   }, [school, documentId, router, onProblem]);
 
+  const makeSheet = useCallback(async () => {
+    setBusy("make");
+    onProblem(null);
+    const made = await makeSheetFromUpload(school, { documentId });
+    if (!made.ok) {
+      setBusy(null);
+      onProblem(made.error);
+      return;
+    }
+    const lines = leftOutLines(made.value.report);
+    if (lines.length === 0) {
+      router.push(`/${school}/workspace/${made.value.documentId}`);
+      return;
+    }
+    setBusy(null);
+    setMadeSheet({ documentId: made.value.documentId, lines });
+  }, [school, documentId, router, onProblem]);
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-5">
@@ -137,6 +160,11 @@ export default function FileView({
               {words.makeDocument}
             </Button>
           ) : null}
+          {mine && !deleted && !madeSheet && isSheetUpload(file.contentType) ? (
+            <Button type="button" busy={busy === "make"} onClick={makeSheet} title={words.makeSheetNote}>
+              {words.makeSheet}
+            </Button>
+          ) : null}
           <Button type="button" variant="secondary" busy={busy === "open"} onClick={openFile(false)}>
             {words.openFile}
           </Button>
@@ -145,6 +173,20 @@ export default function FileView({
           </Button>
         </div>
       </div>
+
+      {madeSheet ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">
+          <div className="flex min-w-0 flex-1 basis-96 flex-col gap-1">
+            <p className="font-medium">{words.sheetMade}</p>
+            {madeSheet.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+          <a href={`/${school}/workspace/${madeSheet.documentId}`} className="font-medium text-primary underline-offset-4 hover:underline">
+            {words.openSheet}
+          </a>
+        </div>
+      ) : null}
 
       {/* A deleted file's page says so above, with Put it back. */}
       {deleted ? null : kind === "old" ? (
@@ -190,7 +232,15 @@ function Preview({ preview, name, font, mine }: { preview: FilePreview; name: st
       </div>
     );
   }
-  if (preview.kind === "sheet") return <Sheets sheets={preview.sheets} more={preview.moreSheets} />;
+  if (preview.kind === "sheet") {
+    if (!mine) return <Sheets sheets={preview.sheets} more={preview.moreSheets} />;
+    return (
+      <div className="flex flex-col gap-4">
+        <Note>{words.makeSheetNote}</Note>
+        <Sheets sheets={preview.sheets} more={preview.moreSheets} />
+      </div>
+    );
+  }
   if (preview.kind === "slides") {
     return (
       <div className="flex flex-col gap-4">
@@ -300,4 +350,14 @@ function Sheets({ sheets, more }: { sheets: SheetView[]; more: number }) {
       {more > 0 ? <p className="text-[15px] text-muted">{words.moreSheets(more)}</p> : null}
     </div>
   );
+}
+
+/** What did not come across from the file as it was, one line each. */
+function leftOutLines(report: MadeSheet["report"]): string[] {
+  return [
+    report.tabsLeftOut > 0 ? words.tabsLeftOut(report.tabsLeftOut) : null,
+    report.linesLeftOut ? words.linesLeftOut : null,
+    report.formulasAsValues > 0 ? words.formulasAsValues(report.formulasAsValues) : null,
+    report.cellsCut > 0 ? words.cellsCut(report.cellsCut) : null,
+  ].filter((line): line is string => line !== null);
 }
