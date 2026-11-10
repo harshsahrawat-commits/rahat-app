@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at f4655f2
+verified: 2026-11-10 at 8fe1a70
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -115,10 +115,10 @@ the last column is the flow the request rides on):
 | "Aarav is absent, is he unwell?"; "Aarav won't come tomorrow" | Class teacher and parent | Carries the question with a tap; buttons for the parent's answer; proposes the register note while the day can still change | The register and its note per child, changeable for seven days ([attendance.ts](../app/actions/attendance.ts)); parents see attendance and Rahat by itself never sends them the note ([parent_child_attendance](../supabase/migrations/20261001120000_records_on_sections.sql)) |
 | "He was present on the 3rd, why absent?" | Parent to Class teacher | Carries it, needed by the last day the register can still change; proposes the correction while the day is open; a reply that comes after the day has locked is shown to the teacher and nothing is proposed, because correcting a locked day has no flow | The same seven-day window, which locks marks and notes alike ([attendance.ts](../app/actions/attendance.ts), `check`) |
 | "Can you take 8-B's attendance today?" | Teacher to colleague | Carries it; opens the register on "I'll do it"; closes the request when the register is marked | Any teacher marks any Section; Rahat records who marked |
-| "Aarav's mother never got her sign-in" | Teacher to the office | Carries it to whoever admits children; prepares "the email failed on 5 July; send it again?" | Fixing or moving a parent's sign-in on the child's record ([parent-sign-in.ts](../app/actions/parent-sign-in.ts)) |
+| "Aarav's mother never got her sign-in" | Teacher to the office | Carries it to whoever admits children; prepares "the sign-in made on 5 July has never been used; send the welcome email again?" (R9) | Fixing or moving a parent's sign-in on the child's record ([parent-sign-in.ts](../app/actions/parent-sign-in.ts)) |
 | "This isn't my child" | Parent to the office | Carries it to whoever admits children as a card in "Waiting for you" until the email is put right (R9; not a conversation, so the stranger reads no replies about the child), and tells the parent the office will see it ([deny route](../app/api/parent/pending/deny/route.ts)) | The office's view of the child's record |
 | Questions about an application's points | Applicant family and the office | Drafts the office's answers ahead from the points and checks; the office taps; the existing email goes | Admissions step 18 ([admission-questions.ts](../app/actions/admission-questions.ts)) |
-| "I don't teach 7-C Maths any more"; "Mrs Kapoor is Class teacher of 8-B from 1 November"; "add Mr Y" | Teacher or principal to the admin | Carries it; the admin's helper proposes the set-up card | The School set-up operations ([setup-responsibilities.ts](../app/actions/setup-responsibilities.ts), [setup-teaching.ts](../app/actions/setup-teaching.ts), [setup-staff.ts](../app/actions/setup-staff.ts)) |
+| "I don't teach 7-C Maths any more"; "Mrs Kapoor is Class teacher of 8-B from 1 November"; "add Mr Y" | Teacher or principal to the admin | Carries it from "Ask the admin" under "Your responsibilities" (R9); the admin's side offers School set-up and the bar, whose helper proposes the set-up card | The School set-up operations ([setup-responsibilities.ts](../app/actions/setup-responsibilities.ts), [setup-teaching.ts](../app/actions/setup-teaching.ts), [setup-staff.ts](../app/actions/setup-staff.ts)) |
 | "Aarav joins 8-B on Monday" | Office to Class teacher | Nothing new: the teacher can read it | The new-child email ([tell-class-teacher.ts](../lib/admissions/tell-class-teacher.ts)) and "New in your classes" |
 | "What is the syllabus for next week's Hindi exam?"; "what should he wear for the trip?" | Parent to a teacher | Looks first; carries it; the teacher's tapped answer; reused for the next parent who asks the same (standing answers, below) | Needs a tests screen, published notices or documents and trips, none of which exist (section 1, dependencies) |
 | "Primary teachers: PT-2 marks in by Friday" | Principal to the teachers of Classes 1 to 5 | An instruction to an audience derived from the structure; replies private to the principal; a done report | The assignments (below) |
@@ -579,6 +579,23 @@ about the child, and only a child's confirmed parents ask as the family. And
 the new-child email to the Class teacher is no longer silent (#324): the page
 the office lands on after admitting or accepting says whether it went, the
 bar's accepting says so when it didn't, and the ledger keeps the outcome.
+
+**The sign-in fix and asking the admin, as built (R9, second part).** On
+the office's side of an open conversation about a child, Rahat has already
+looked at the child's parent's sign-in and says what is wrong with it, with
+the step that puts it right (`lib/requests/sign-in-fix.ts`): a sign-in made
+and never used gets "Send the welcome email again?", sent only on the
+clerk's tap (`sendWelcomeAgain`, ids and whether it went in the ledger);
+nobody signing in, or a sign-in that said the child isn't theirs, opens the
+child's record; a sign-in used but not yet confirmed is said. Whether a
+sign-in was ever used is read from the sign-in itself with the secret key,
+as its address already was; no model is asked. "Your responsibilities" on
+the home page now links "Ask the admin" to New message for the school's
+admins only, as something to do titled "My responsibilities"
+(`lib/requests/ask-admin.ts`), and the admin's side of a colleague's open
+conversation offers Staff and Who teaches what in School set-up, and the
+Rahat bar, which shows the change as a card to approve. Turning the
+message itself into the card is the bar's reading of messages (R11).
 
 **Messages in the Rahat bar for staff, as built (R11's first half).** Every
 member of staff's Rahat reads their Messages (`my_messages`, `read_message`)

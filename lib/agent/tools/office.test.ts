@@ -70,6 +70,8 @@ const parent = (n: number, over: Partial<ParentOnRecord>): ParentOnRecord => ({
   isPrimary: true,
   signsIn: false,
   signInEmail: null,
+  signInMadeAt: null,
+  signInUsedAt: null,
   state: "none",
   at: null,
   ...over,

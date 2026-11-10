@@ -74,6 +74,7 @@ import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass"
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
 import { responsibilityLines, roleInSchool } from "./my-responsibilities";
+import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
 import { readCalendarNews } from "./calendar-news";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
@@ -354,7 +355,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               {words.responsibilities.checkAdmin.after}
             </p>
           ) : (
-            <p className="mt-4 text-muted text-[15px] leading-[1.55]">{words.responsibilities.check}</p>
+            <p className="mt-4 text-muted text-[15px] leading-[1.55]">
+              {ASK_ADMIN_WORDS.home.before}
+              <a
+                href={askAdminHref(school)}
+                className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted"
+              >
+                {ASK_ADMIN_WORDS.home.link}
+              </a>
+              {ASK_ADMIN_WORDS.home.after}
+            </p>
           )}
         </section>
       </div>

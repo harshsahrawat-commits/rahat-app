@@ -12,6 +12,7 @@ import type { DutyItem, StaffWork, TeachingItem } from "./admin/staff/work-read"
 import { homeCopy } from "./home-copy";
 import { responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { termsFor } from "@/lib/terms";
+import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TODAY = "2026-10-26";
@@ -192,8 +193,11 @@ describe("the home page", () => {
     expect(page).toMatch(/today, role\);/);
   });
 
-  it("always tells the person how to put right what is missing", () => {
-    expect(page).toMatch(/words\.responsibilities\.check/);
-    expect(words.check).toBe("Something missing or wrong? Ask the admin to update it in School set-up.");
+  it("always tells the person how to put right what is missing: asking the admin opens a message to them (requests, R9)", () => {
+    expect(page).toMatch(/href=\{askAdminHref\(school\)\}/);
+    expect(`${ASK_ADMIN_WORDS.home.before}${ASK_ADMIN_WORDS.home.link}${ASK_ADMIN_WORDS.home.after}`).toBe(
+      "Something missing or wrong? Ask the admin to update it in School set-up.",
+    );
+    expect(askAdminHref("dev-school")).toBe("/dev-school/messages/new?setup=1");
   });
 });

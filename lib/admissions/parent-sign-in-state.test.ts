@@ -19,7 +19,10 @@ const blank = { confirmed_at: null, confirmed_by: null, denied_at: null, denied_
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockGetUserById.mockImplementation(async (id: string) => ({ data: { user: { id, email: `${id}@sign-in.test` } }, error: null }));
+  mockGetUserById.mockImplementation(async (id: string) => ({
+    data: { user: { id, email: `${id}@sign-in.test`, created_at: "2026-07-05T04:00:00Z", last_sign_in_at: null } },
+    error: null,
+  }));
   mockCreateAdminClient.mockReturnValue({ auth: { admin: { getUserById: mockGetUserById } } });
 });
 
@@ -73,6 +76,8 @@ describe("the parents on a child's record", () => {
         isPrimary: true,
         signsIn: true,
         signInEmail: "u-mother@sign-in.test",
+        signInMadeAt: "2026-07-05T04:00:00Z",
+        signInUsedAt: null,
         state: "confirmed",
         at: NOW,
       },
@@ -84,6 +89,8 @@ describe("the parents on a child's record", () => {
         isPrimary: false,
         signsIn: false,
         signInEmail: null,
+        signInMadeAt: null,
+        signInUsedAt: null,
         state: "none",
         at: null,
       },

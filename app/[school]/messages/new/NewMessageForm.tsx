@@ -29,6 +29,11 @@
  * by that day, closed by the register), and starts the title and the message
  * in Rahat's words, which the person may change before Send.
  *
+ * ASK THE ADMIN (R9; lib/requests/ask-admin.ts): from "Your
+ * responsibilities", to the school's admin only, something to do titled "My
+ * responsibilities", with nothing about a child; one admin is chosen to begin
+ * with.
+ *
  * Keyboard and screen readers (../../admin/ui/fields.tsx): a refused field is
  * marked and receives the focus.
  */
@@ -36,6 +41,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { sendRequest } from "@/app/actions/requests";
 import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind } from "@/lib/requests/compose";
+import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
 import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
 import type { RequestPerson } from "@/lib/requests/read";
@@ -65,6 +71,7 @@ export default function NewMessageForm({
   about,
   today,
   cover = null,
+  setup = null,
 }: {
   school: string;
   schoolId: string;
@@ -72,14 +79,18 @@ export default function NewMessageForm({
   about: { id: string; name: string } | null;
   today: string;
   cover?: Cover | null;
+  setup?: { back: string } | null;
 }) {
   const [requestKey] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
   const [typed, setTyped] = useState("");
   // About a child, the child's parents come first in the address book: chosen to begin with.
-  const [to, setTo] = useState<string>(() => (about && people[0]?.kind === "family" ? personValue(people[0]) : ""));
-  const [kind, setKind] = useState<RequestKind>(cover ? "task" : "question");
-  const [title, setTitle] = useState(() => (cover ? COVER_WORDS.title(cover.label, cover.day, today) : ""));
+  // Asking the admin, a school's only admin is chosen to begin with.
+  const [to, setTo] = useState<string>(() =>
+    (about && people[0]?.kind === "family") || (setup && people.length === 1) ? personValue(people[0]!) : "",
+  );
+  const [kind, setKind] = useState<RequestKind>(cover || setup ? "task" : "question");
+  const [title, setTitle] = useState(() => (cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? ASK_ADMIN_WORDS.compose.title : ""));
   const [body, setBody] = useState(() => (cover ? COVER_WORDS.body(cover.label, cover.day, today) : ""));
   const [neededBy, setNeededBy] = useState("");
   const [error, setError] = useState<{ words: string; field?: RequestField } | null>(null);
@@ -143,7 +154,7 @@ export default function NewMessageForm({
         send();
       }}
     >
-      {cover ? null : (
+      {cover || setup ? null : (
         <fieldset className="min-w-0">
           <legend className="text-[15px] font-medium text-text">{words.aboutLegend}</legend>
           <p className="mt-1 text-[15px] leading-[1.5] text-muted">{words.aboutHint}</p>
@@ -166,8 +177,12 @@ export default function NewMessageForm({
       )}
 
       <fieldset className="min-w-0">
-        <legend className="text-[15px] font-medium text-text">{cover ? COVER_WORDS.compose.toLegend : words.toLegend}</legend>
-        {cover ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{COVER_WORDS.compose.toHint}</p> : null}
+        <legend className="text-[15px] font-medium text-text">
+          {cover ? COVER_WORDS.compose.toLegend : setup ? ASK_ADMIN_WORDS.compose.toLegend : words.toLegend}
+        </legend>
+        {cover || setup ? (
+          <p className="mt-1 text-[15px] leading-[1.5] text-muted">{cover ? COVER_WORDS.compose.toHint : ASK_ADMIN_WORDS.compose.toHint}</p>
+        ) : null}
         {people.length === 0 ? (
           <p className="mt-2 text-[18px] text-text">{words.toEmpty}</p>
         ) : (
@@ -279,7 +294,7 @@ export default function NewMessageForm({
             {pending ? words.sending : words.send}
           </PrimaryButton>
           <a
-            href={cover ? cover.back : `/${school}/messages`}
+            href={cover ? cover.back : setup ? setup.back : `/${school}/messages`}
             className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted"
           >
             {words.cancel}
