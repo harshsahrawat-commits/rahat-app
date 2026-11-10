@@ -216,6 +216,19 @@ export const RAHAT_BAR_LIGHT_MODEL = "claude-haiku-5-5";
 export const RAHAT_BAR_RACE_OPUS = "claude-opus-5-5";
 
 /**
+ * The baseline for the two yes-or-no checks before a teacher's kept answer
+ * is given to another parent (capability 3, R13; lib/requests/standing-checks.ts):
+ * Sonnet 5.5 at "low", run side by side with JEV on the labelled bank, which
+ * picks (the owner's answer 7a, 9 November 2026:
+ * "JEV against Sonnet 5.5 at low, the bank picks"). Two short yes-or-no
+ * answers need little thinking, which "low" keeps short.
+ */
+export const STANDING_CHECK_MODEL = DEFAULT_MODEL;
+
+/** Sent with STANDING_CHECK_MODEL, as above. */
+export const STANDING_CHECK_EFFORT = "low";
+
+/**
  * The JEV model every caller asks (lib/jev/system-one.ts): a notice's urgency
  * (decision 6a, lib/notices/level.ts) and a saved note's promise
  * (lib/memory/promise-reader.ts). Pinned to the versioned name that answered
