@@ -1,7 +1,8 @@
 /**
  * The names the Messages pages show beside a conversation (R4): the child it
  * is about (or whose family wrote or was written to), and the clerk of the
- * office who took it; and the Section a cover request is about (R8). A
+ * office who took it; the Section a cover request is about (R8); and the
+ * Section or teaching group a standing answer is kept for (R13). A
  * conversation keeps only ids for these, so they are
  * read here, through the person's own client: every member of staff reads
  * the school's children and staff by name (students_select_school_staff,
@@ -61,4 +62,12 @@ export async function readSectionLabel(actor: StaffActor, sectionId: string): Pr
   );
   if (!row?.class_levels) return null;
   return sectionLabel({ name: row.class_levels.name, shortName: row.class_levels.short_name }, row.name);
+}
+
+/** A teaching group's label, its own name or else its subject's: "Hindi 4-A", "Hindi". Null when it can't be read. */
+export async function readGroupLabel(actor: StaffActor, groupId: string): Promise<string | null> {
+  const row = readData(
+    await actor.supabase.from("teaching_groups").select("name, subjects(name)").eq("school_id", actor.schoolId).eq("id", groupId).maybeSingle(),
+  );
+  return row?.name ?? row?.subjects?.name ?? null;
 }
