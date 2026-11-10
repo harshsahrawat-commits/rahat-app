@@ -16528,7 +16528,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:99"
+     "at": "app/[school]/messages/[requestId]/page.tsx:109"
     },
     {
      "label": "Send, I'll do it, Done, Decline, Take it back",
@@ -16546,7 +16546,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open cover request (R8)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:119",
+     "at": "app/[school]/messages/[requestId]/page.tsx:129",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -16595,7 +16595,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:65",
+     "at": "app/[school]/messages/[requestId]/page.tsx:81",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -16609,7 +16609,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:65",
+     "at": "app/[school]/messages/[requestId]/page.tsx:81",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
