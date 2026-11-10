@@ -34,6 +34,7 @@ function setup(
     pages?: SocketDeps["pages"];
     skills?: SocketDeps["skills"];
     setAtOnce?: SocketDeps["setAtOnce"];
+    screen?: SocketDeps["screen"];
   } = {},
 ) {
   const mem = memoryRecords();
@@ -55,6 +56,7 @@ function setup(
         pages: over.pages,
         skills: over.skills,
         setAtOnce: over.setAtOnce,
+        screen: over.screen,
         now: () => AT,
       },
     )) {
@@ -352,6 +354,30 @@ describe("Rahat's socket", () => {
     const away = setup([{ text: "Here is a reply." }], { pages });
     await away.run({ words: "Prepare my reply.", ahead: { ...ahead, startedBy: "while_away" } });
     expect(away.mem.runs[0]).toMatchObject({ startedBy: "while_away" });
+  });
+
+  it("tells the model which document is open on the person's screen, after their line, and asks anyway when that read fails", async () => {
+    const note = 'On screen: the person asked this on the page of "4-A marks, UT1 and UT2" (Rahat sheet), which they are editing now.';
+    const screen = vi.fn(async () => note);
+    const { model, run } = setup([{ text: "Done." }], { screen });
+    await run({ words: "Put 18 in UT1 for the first child" });
+    expect(screen).toHaveBeenCalledTimes(1);
+    expect(model.doStreamCalls[0].prompt[0].content).toBe("RULES AND SCHOOL");
+    expect(String(model.doStreamCalls[0].prompt[1].content)).toBe(`You are answering Ritu Sharma, Teacher.\n\n${note}`);
+
+    // On any other page the note is left out.
+    const elsewhere = setup([{ text: "Done." }], { screen: async () => null });
+    await elsewhere.run();
+    expect(String(elsewhere.model.doStreamCalls[0].prompt[1].content)).toBe("You are answering Ritu Sharma, Teacher.");
+
+    // A failed read leaves only the note out, said in the log without the error's detail.
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = setup([{ text: "Done." }], { screen: async () => Promise.reject(new Error("boom")) });
+    const events = await failed.run();
+    expect(events.at(-1)).toMatchObject({ type: "end", outcome: "done" });
+    expect(String(failed.model.doStreamCalls[0].prompt[1].content)).toBe("You are answering Ritu Sharma, Teacher.");
+    expect(logged.mock.calls).toEqual([["[agent/socket] the document on screen could not be read:", "boom"]]);
+    logged.mockRestore();
   });
 
   describe("the person's skills", () => {

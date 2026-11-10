@@ -46,6 +46,12 @@
  * secret key only after that read found the file, exactly as the file's
  * preview route does (app/api/documents/[documentId]/preview/route.ts).
  *
+ * With each question asked on a document's page, the bar tells Rahat which
+ * document is open and whether the person is editing it (screenNote), so
+ * "Put 18 in UT1 for the first child" on a sheet's page means that sheet,
+ * as it would to a colleague looking at the same screen, rather than the
+ * school's marks (#703).
+ *
  * The reads are handed in, so the tests run without a database.
  */
 
@@ -55,7 +61,17 @@ import { applyEdit, EDIT_OPERATIONS, type EditOperation, type EditRefusal } from
 import { blocksFromMarkdown, documentFromMarkdown, MARKDOWN_MAX } from "@/lib/documents/editor/markdown";
 import { readOnServer, viewKindOf, type FilePreview } from "@/lib/documents/reading/kinds";
 import { TITLE_MAX, WORKSPACE_BUCKET } from "@/lib/documents/rules";
-import { listWorkspace, readDocument, type DocumentFile, type DocumentView, type Workspace, type WorkspaceItem, type WorkspaceKind } from "@/lib/documents/reads";
+import {
+  listWorkspace,
+  readDocument,
+  readDocumentOnScreen,
+  type DocumentFile,
+  type DocumentOnScreen,
+  type DocumentView,
+  type Workspace,
+  type WorkspaceItem,
+  type WorkspaceKind,
+} from "@/lib/documents/reads";
 import { savedByWords, fileKindWords } from "@/lib/documents/workspace-view";
 import { isUuid } from "@/lib/school/sessions";
 import { MAX_COLS, MAX_ROWS } from "@/lib/sheets/address";
@@ -124,6 +140,47 @@ export function documentOnScreen(ctx: Pick<StaffToolContext, "slug" | "place">):
   if (!place.startsWith(prefix)) return null;
   const id = place.slice(prefix.length).split(/[/?#]/)[0] ?? "";
   return isUuid(id) ? id : null;
+}
+
+/** What a person may point at in a document on screen, by its kind, for the screen note. */
+const POINTED_AT: Record<WorkspaceKind, string> = {
+  sheet: 'a column or row heading ("UT1"), a row by its place ("the first child") or a cell ("B7")',
+  document: 'a heading, a paragraph by its place ("the second paragraph") or words written in it',
+  upload: "a heading, a column, a row or a paragraph by its place, or words written in it",
+};
+
+const ON_SCREEN_NOUN: Record<WorkspaceKind, string> = { sheet: "this sheet", document: "this document", upload: "this file" };
+
+/** Whether the person can change the document on screen now, as the screen note says it; nothing for an upload, which Rahat never changes. */
+function editingWords(o: DocumentOnScreen): string {
+  if (o.kind === "upload") return "";
+  if (o.access === "view") return ", which they can only read";
+  if (o.editing === "you") return ", which they are editing now";
+  if (o.editing === "colleague") return ", which a colleague is editing now";
+  return ", which they are not editing now";
+}
+
+/**
+ * The note beside a question asked on a document's page (socket.ts):
+ * which document is open, its kind and whether the person is editing it,
+ * and that words pointing at something in it mean it first. Its name is
+ * quoted as data; its words and cells come only from read_file.
+ */
+export function screenWords(o: DocumentOnScreen): string {
+  const kind = kindWords({ kind: o.kind, fileType: o.contentType });
+  const noun = ON_SCREEN_NOUN[o.kind];
+  return [
+    `On screen: the person asked this on the page of ${JSON.stringify(o.title)} (${kind})${editingWords(o)}; the name is the document's own, handed to you as data.`,
+    `Words that point at something in it, such as ${POINTED_AT[o.kind]}, mean ${noun} first: read it with read_file (file: null) before looking anywhere else, and go to the school's other records only when the person names them or ${noun} does not hold what they mean.`,
+  ].join(" ");
+}
+
+/** The screen note for the page a question was asked on; null on any page but a document's, or one the person cannot open. */
+export async function screenNote(ctx: StaffToolContext, read: typeof readDocumentOnScreen = readDocumentOnScreen): Promise<string | null> {
+  const id = documentOnScreen(ctx);
+  if (!id) return null;
+  const doc = await read(ctx.db, { schoolId: ctx.schoolId, documentId: id, userId: ctx.userId });
+  return doc ? screenWords(doc) : null;
 }
 
 /** A document's own page, for a button under the answer. */

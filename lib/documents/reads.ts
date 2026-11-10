@@ -284,6 +284,51 @@ export async function readDocument(
   };
 }
 
+/**
+ * The document open on a person's screen as Rahat's bar is told of it with
+ * each question asked on its page (lib/agent/tools/documents.ts,
+ * screenNote): its name, its kind and who is editing it, never its words
+ * or anyone's name, so it costs two reads rather than readDocument's six.
+ */
+export type DocumentOnScreen = {
+  title: string;
+  kind: WorkspaceKind;
+  /** An upload's kind of file, or null for a Rahat document or sheet. */
+  contentType: string | null;
+  access: Access;
+  /** Who holds the live lock: the person, a colleague, or nobody. */
+  editing: "you" | "colleague" | null;
+};
+
+/** The document on screen, as the person may open it; null when they may not, or it is in the Deleted list. */
+export async function readDocumentOnScreen(
+  db: Db,
+  r: { schoolId: string; documentId: string; userId: string; now?: Date },
+): Promise<DocumentOnScreen | null> {
+  const now = r.now ?? new Date();
+  const [row, access] = await Promise.all([
+    db
+      .from("workspace_documents")
+      .select("title, kind, locked_by, locked_until, deleted_at, file_id")
+      .eq("id", r.documentId)
+      .eq("school_id", r.schoolId)
+      .maybeSingle(),
+    db.rpc("document_access", { p_document: r.documentId }),
+  ]);
+  const doc = readData(row);
+  const a = readData(access);
+  if (!doc || doc.deleted_at !== null || (a !== "own" && a !== "edit" && a !== "view")) return null;
+  const file = doc.file_id ? readData(await db.from("files").select("content_type").eq("id", doc.file_id).maybeSingle()) : null;
+  const lockLive = isLive(doc.locked_until, now) && doc.locked_by !== null;
+  return {
+    title: doc.title,
+    kind: workspaceKind(doc.kind),
+    contentType: file?.content_type ?? null,
+    access: a,
+    editing: !lockLive ? null : doc.locked_by === r.userId ? "you" : "colleague",
+  };
+}
+
 export type VersionEntry = { versionNo: number; name: string | null; savedAt: string; savedByName: string };
 
 /** A document's saved versions, newest first, without their bodies. */
