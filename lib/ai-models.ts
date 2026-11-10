@@ -229,6 +229,20 @@ export const STANDING_CHECK_MODEL = DEFAULT_MODEL;
 export const STANDING_CHECK_EFFORT = "low";
 
 /**
+ * The baseline for the seven yes-or-no questions about a note on a child's
+ * record, from which Rahat decides whether the child's parents hear of it:
+ * directly, through the writer, or never (memory's "tell the parent";
+ * lib/memory/tell-parent.ts): Sonnet 5.5 at "low", run side by side with JEV
+ * on the labelled bank of notes, which picks (the owner's answer 7a,
+ * 9 November 2026, which names "should this note reach the parent?" among
+ * the yes-or-no checks). Short yes-or-no answers need little thinking.
+ */
+export const TELL_PARENT_CHECK_MODEL = DEFAULT_MODEL;
+
+/** Sent with TELL_PARENT_CHECK_MODEL, as above. */
+export const TELL_PARENT_CHECK_EFFORT = "low";
+
+/**
  * The JEV model every caller asks (lib/jev/system-one.ts): a notice's urgency
  * (decision 6a, lib/notices/level.ts) and a saved note's promise
  * (lib/memory/promise-reader.ts). Pinned to the versioned name that answered
