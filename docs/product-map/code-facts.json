@@ -36615,7 +36615,7 @@
      "kind": "assign",
      "written": "/${school}/messages/${encodeURIComponent(result.id)}?sent=1",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:143",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:161",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
@@ -36628,7 +36628,7 @@
      "kind": "assign",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:167",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:185",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -36639,7 +36639,7 @@
      "kind": "assign",
      "written": "/${school}/messages/new?child=${encodeURIComponent(c.id)}",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:172",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:190",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -36650,7 +36650,18 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:118",
+     "at": "app/[school]/messages/new/page.tsx:132",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/new",
+      "/parent/messages/new"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/messages/new",
+     "pattern": "/*/messages/new",
+     "at": "app/[school]/messages/new/page.tsx:173",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -36661,7 +36672,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:143",
+     "at": "app/[school]/messages/new/page.tsx:198",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -36673,7 +36684,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:68",
+     "at": "app/[school]/messages/new/page.tsx:82",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -36694,7 +36705,28 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:106",
+     "at": "app/[school]/messages/new/page.tsx:120",
+     "from": "screen",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/check",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "via": "back",
+     "pattern": "/*",
+     "at": "app/[school]/messages/new/page.tsx:152",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -37054,12 +37086,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/new/page.tsx:56",
+     "at": "app/[school]/messages/new/page.tsx:70",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/new/page.tsx:55",
+     "at": "app/[school]/messages/new/page.tsx:69",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/notices/received.ts:23",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/notices/received.ts:80",
      "from": "screen"
     },
     {
@@ -37115,16 +37157,6 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/menu-reach.ts:32",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/notices/received.ts:23",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/notices/received.ts:80",
      "from": "layout"
     },
     {
@@ -37216,7 +37248,7 @@
    "actions": [
     {
      "action": "requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:42",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:47",
      "from": "screen"
     },
     {
@@ -37253,7 +37285,7 @@
    "api": [
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:319",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:333",
      "from": "screen"
     },
     {
@@ -37877,10 +37909,22 @@
    ],
    "links": [
     {
+     "kind": "assign",
+     "written": "/${school}/notices/${encodeURIComponent(noticeId)}",
+     "pattern": "/*/notices/*",
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:30",
+     "from": "screen",
+     "targets": [
+      "/[school]/notices/[noticeId]",
+      "/[school]/notices/new",
+      "/parent/notices/[noticeId]"
+     ]
+    },
+    {
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:202",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:240",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -37899,7 +37943,7 @@
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:99",
      "from": "screen"
     },
     {
@@ -38251,17 +38295,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:60",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:71",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:67",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:59",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:70",
      "from": "screen"
     },
     {
@@ -38414,6 +38458,11 @@
     {
      "action": "notices.markNoticeDone",
      "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "notices.remindNotice",
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:11",
      "from": "screen"
     },
     {

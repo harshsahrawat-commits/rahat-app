@@ -1,9 +1,10 @@
 "use server";
 
 /**
- * Sending and withdrawing a notice, and, for a member of staff it reached,
- * Done or "I know" on it and the Hide switch of "What's happening in school"
- * (docs/build-plan.md, decision 6; the owner's answers of 29 October 2026).
+ * Sending, withdrawing and (once) reminding about a notice, and, for a member
+ * of staff it reached, Done or "I know" on it and the Hide switch of "What's
+ * happening in school" (docs/build-plan.md, decision 6; the owner's answers of
+ * 29 October 2026; the reminder, requests R10).
  * Each notice step is one database step (send_notice, withdraw_notice and
  * mark_notice_done, migration 20261029180000), which holds the rules: who may
  * write to whom, who the notice reaches today, that only its sender withdraws
@@ -25,6 +26,7 @@ import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
+import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
@@ -168,6 +170,31 @@ export async function withdrawNotice(slug: string, noticeId: string): Promise<Wi
   }
   revalidatePath("/[school]", "layout");
   return { ok: true };
+}
+
+export type RemindNoticeResult = { ok: true; reminded: number } | { ok: false; error: string };
+
+/**
+ * The sender's one nudge (requests, R10; lib/notices/reminder.ts): the staff
+ * it reached who have not pressed Done find it in their bell again. The
+ * database holds who may, and that it is once (remind_notice(), migration
+ * 20261110190000); it answers how many, never who.
+ */
+export async function remindNotice(slug: string, noticeId: string): Promise<RemindNoticeResult> {
+  if (!isUuid(noticeId)) return { ok: false, error: REMINDER_WORDS.errors.notYours };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "not_staff" ? words.notStaff : words.tryAgain };
+  }
+  const { data, error } = await gate.actor.supabase.rpc("remind_notice", { p_notice_id: noticeId });
+  if (error) {
+    const refusal = (error.hint && REMINDER_REFUSALS[error.hint]) || (error.code === "42501" ? REMINDER_WORDS.errors.notYours : null);
+    if (refusal) return { ok: false, error: refusal };
+    console.error("[notices] remind_notice failed:", error);
+    return { ok: false, error: REMINDER_WORDS.errors.couldnt };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true, reminded: typeof data === "number" ? data : 0 };
 }
 
 export type NoticeStepResult = { ok: true } | { ok: false; error: string };

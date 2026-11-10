@@ -76,6 +76,8 @@ export type OneNotice = SentNotice & {
   targets: string[];
   /** The family's reply to a notice that asked for one, or null. */
   reply: { text: string; at: string } | null;
+  /** When its sender reminded those not done, once (lib/notices/reminder.ts), or null. */
+  remindedAt: string | null;
 };
 
 /**
@@ -88,7 +90,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, asks_reply",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, asks_reply, reminded_at",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -153,5 +155,6 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     asksReply: n.asks_reply,
     replies: replied ? 1 : 0,
     reply: replied?.reply_text && replied.replied_at ? { text: replied.reply_text, at: replied.replied_at } : null,
+    remindedAt: n.reminded_at,
   };
 }

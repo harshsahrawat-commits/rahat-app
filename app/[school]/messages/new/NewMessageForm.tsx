@@ -34,6 +34,11 @@
  * responsibilities", with nothing about a child; one admin is chosen to begin
  * with.
  *
+ * REPLY TO A NOTICE (R10; lib/requests/notice-reply.ts): from "Reply to
+ * <sender>" on a notice, to its sender only, chosen to begin with: a question
+ * titled "Re: <the notice's title>", with nothing about a child, no kind to
+ * choose and no needed-by day.
+ *
  * Keyboard and screen readers (../../admin/ui/fields.tsx): a refused field is
  * marked and receives the focus.
  */
@@ -44,6 +49,7 @@ import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type R
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
 import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
+import { NOTICE_REPLY_WORDS, replyTitle } from "@/lib/requests/notice-reply";
 import type { RequestPerson } from "@/lib/requests/read";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
@@ -72,6 +78,7 @@ export default function NewMessageForm({
   today,
   cover = null,
   setup = null,
+  reply = null,
 }: {
   school: string;
   schoolId: string;
@@ -80,17 +87,28 @@ export default function NewMessageForm({
   today: string;
   cover?: Cover | null;
   setup?: { back: string } | null;
+  reply?: { back: string; noticeTitle: string } | null;
 }) {
   const [requestKey] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
   const [typed, setTyped] = useState("");
   // About a child, the child's parents come first in the address book: chosen to begin with.
-  // Asking the admin, a school's only admin is chosen to begin with.
+  // Asking the admin, a school's only admin is chosen to begin with; replying to a notice, its sender.
   const [to, setTo] = useState<string>(() =>
-    (about && people[0]?.kind === "family") || (setup && people.length === 1) ? personValue(people[0]!) : "",
+    (about && people[0]?.kind === "family") || ((setup || reply) && people.length === 1) ? personValue(people[0]!) : "",
   );
   const [kind, setKind] = useState<RequestKind>(cover || setup ? "task" : "question");
-  const [title, setTitle] = useState(() => (cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? ASK_ADMIN_WORDS.compose.title : ""));
+  const [title, setTitle] = useState(() =>
+    cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? ASK_ADMIN_WORDS.compose.title : reply ? replyTitle(reply.noticeTitle) : "",
+  );
+  // A form opened for one purpose (cover, asking the admin, replying to a notice): no child, and its own words above To.
+  const fixed = cover
+    ? { legend: COVER_WORDS.compose.toLegend, hint: COVER_WORDS.compose.toHint, back: cover.back }
+    : setup
+      ? { legend: ASK_ADMIN_WORDS.compose.toLegend, hint: ASK_ADMIN_WORDS.compose.toHint, back: setup.back }
+      : reply
+        ? { legend: NOTICE_REPLY_WORDS.compose.toLegend, hint: NOTICE_REPLY_WORDS.compose.toHint, back: reply.back }
+        : null;
   const [body, setBody] = useState(() => (cover ? COVER_WORDS.body(cover.label, cover.day, today) : ""));
   const [neededBy, setNeededBy] = useState("");
   const [error, setError] = useState<{ words: string; field?: RequestField } | null>(null);
@@ -154,7 +172,7 @@ export default function NewMessageForm({
         send();
       }}
     >
-      {cover || setup ? null : (
+      {fixed ? null : (
         <fieldset className="min-w-0">
           <legend className="text-[15px] font-medium text-text">{words.aboutLegend}</legend>
           <p className="mt-1 text-[15px] leading-[1.5] text-muted">{words.aboutHint}</p>
@@ -177,12 +195,8 @@ export default function NewMessageForm({
       )}
 
       <fieldset className="min-w-0">
-        <legend className="text-[15px] font-medium text-text">
-          {cover ? COVER_WORDS.compose.toLegend : setup ? ASK_ADMIN_WORDS.compose.toLegend : words.toLegend}
-        </legend>
-        {cover || setup ? (
-          <p className="mt-1 text-[15px] leading-[1.5] text-muted">{cover ? COVER_WORDS.compose.toHint : ASK_ADMIN_WORDS.compose.toHint}</p>
-        ) : null}
+        <legend className="text-[15px] font-medium text-text">{fixed ? fixed.legend : words.toLegend}</legend>
+        {fixed ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{fixed.hint}</p> : null}
         {people.length === 0 ? (
           <p className="mt-2 text-[18px] text-text">{words.toEmpty}</p>
         ) : (
@@ -234,7 +248,7 @@ export default function NewMessageForm({
         )}
       </fieldset>
 
-      {cover ? null : (
+      {cover || reply ? null : (
         <div id={FIELD_ID.kind} tabIndex={-1} className="focus:outline-none">
           <ChoiceGroup
             name="message-kind"
@@ -272,7 +286,7 @@ export default function NewMessageForm({
         width="w-full"
       />
 
-      {cover ? null : (
+      {cover || reply ? null : (
         <TextField
           id={FIELD_ID.neededBy}
           type="date"
@@ -294,7 +308,7 @@ export default function NewMessageForm({
             {pending ? words.sending : words.send}
           </PrimaryButton>
           <a
-            href={cover ? cover.back : setup ? setup.back : `/${school}/messages`}
+            href={fixed ? fixed.back : `/${school}/messages`}
             className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted"
           >
             {words.cancel}
