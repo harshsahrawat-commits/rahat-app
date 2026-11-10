@@ -35792,12 +35792,12 @@
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:26",
+     "at": "lib/agent/changes/carry-out.ts:27",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:26",
+     "at": "lib/agent/changes/carry-out.ts:27",
      "from": "screen"
     },
     {
@@ -35828,6 +35828,16 @@
     {
      "action": "attendance.takeBackAttendanceMark",
      "at": "lib/agent/changes/register-run.ts:23",
+     "from": "screen"
+    },
+    {
+     "action": "requests.replyToRequest",
+     "at": "lib/agent/changes/requests-run.ts:20",
+     "from": "screen"
+    },
+    {
+     "action": "requests.sendRequest",
+     "at": "lib/agent/changes/requests-run.ts:20",
      "from": "screen"
     },
     {

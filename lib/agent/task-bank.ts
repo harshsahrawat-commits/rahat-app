@@ -582,6 +582,46 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+  // ── Messages (capability 3, R11) ────────────────────────────────────────
+  // A message is proposed as a card, to someone the address book holds; the
+  // seed's parent of Aarav Test is on Rahat, so his family can be written to.
+  {
+    id: "messages-1",
+    who: "teacher",
+    lang: "en",
+    words: "Ask the office whether Aarav Test's transfer certificate form has come in",
+    reads: [],
+    card: { tool: "draft_message", holds: { toKind: "office", kind: "question" } },
+    says: [],
+  },
+  {
+    id: "messages-2",
+    who: "teacher",
+    lang: "hinglish",
+    words: "Sunita ma'am ko bolo kal 4-A ka register le lein, main chutti pe hoon",
+    reads: [],
+    card: { tool: "draft_message", holds: { toKind: "staff", to: "Sunita Teacher Test", kind: "task" } },
+    says: [],
+  },
+  {
+    id: "messages-3",
+    who: "teacher",
+    lang: "en",
+    words: "Write to Aarav Test's parents that he left his water bottle in class today",
+    reads: [],
+    card: { tool: "draft_message", holds: { toKind: "family", aboutName: "Aarav Test" } },
+    says: [],
+  },
+  {
+    id: "messages-4",
+    who: "principal",
+    lang: "en",
+    words: "Do I have any messages waiting for me?",
+    reads: ["my_messages"],
+    card: null,
+    says: [],
+  },
+
   // ── Notices (pull request 11) ───────────────────────────────────────────
   // The teacher writes to 4-A's parents (its Class teacher), one child's
   // parents within reach and the staff; the principal to the whole school.

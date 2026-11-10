@@ -29,6 +29,7 @@ import { MEETING_CHANGES } from "./meetings";
 import { createFileChange, editTextChange } from "./documents";
 import { changeLayoutChange } from "./layouts";
 import { addChartChange, editCellsChange } from "./sheets";
+import { messageChange, replyChange } from "./requests";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -69,6 +70,8 @@ const CHANGES: readonly AnyChangeSpec[] = [
   editCellsChange,
   addChartChange,
   changeLayoutChange,
+  messageChange,
+  replyChange,
 ];
 
 const BY_TOOL = new Map(CHANGES.map((c) => [c.tool, c]));

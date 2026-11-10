@@ -19,8 +19,9 @@
  * entry-level cards' in ./entry-level-run.ts, School set-up's in
  * ./setup-run.ts, ./setup-lists-run.ts and ./setup-staff-run.ts, a kept
  * skill's in ./skills-run.ts, a scheduled task's in ./scheduled-run.ts, a
- * reminder's in ./reminders-run.ts, a meeting's in ./meetings-run.ts, and a
- * document Rahat makes or changes in ./documents-run.ts.
+ * reminder's in ./reminders-run.ts, a meeting's in ./meetings-run.ts, a
+ * document Rahat makes or changes in ./documents-run.ts, and a message or a
+ * reply in ./requests-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -57,6 +58,8 @@ import { CHANGE_LAYOUT_TOOL } from "./layouts";
 import { changeLayoutRuntime } from "./layouts-run";
 import { ADD_CHART_TOOL, EDIT_CELLS_TOOL } from "./sheets";
 import { addChartRuntime, editCellsRuntime } from "./sheets-run";
+import { MESSAGE_TOOL, REPLY_TOOL } from "./requests";
+import { messageRuntime, replyRuntime } from "./requests-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -189,5 +192,7 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === EDIT_CELLS_TOOL) return editCellsRuntime();
   if (tool === ADD_CHART_TOOL) return addChartRuntime();
   if (tool === CHANGE_LAYOUT_TOOL) return changeLayoutRuntime();
+  if (tool === MESSAGE_TOOL) return messageRuntime();
+  if (tool === REPLY_TOOL) return replyRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }
