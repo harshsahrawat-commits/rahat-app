@@ -76,6 +76,12 @@ describe("the notice card", () => {
 
   it("refuses a reply asked of more than one child's parents, and targets that do not fit who it is for", () => {
     expect(noticeChange.schema.safeParse({ ...CARD, asksReply: true }).success).toBe(false);
+    // A card proposed before Rahat stopped asking for replies still reads; one without it asks for none.
+    const withoutIt: Record<string, unknown> = { ...CARD };
+    delete withoutIt.asksReply;
+    expect(noticeChange.schema.parse(withoutIt).asksReply).toBe(false);
+    const child = { ...CARD, audience: "child" as const, targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: true };
+    expect(noticeChange.schema.parse(child).asksReply).toBe(true);
     expect(noticeChange.schema.safeParse({ ...CARD, targets: [] }).success).toBe(false);
     expect(noticeChange.schema.safeParse({ ...CARD, audience: "school", targets: [uid(31)] }).success).toBe(false);
   });

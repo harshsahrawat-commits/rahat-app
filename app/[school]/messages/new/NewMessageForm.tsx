@@ -37,7 +37,14 @@
  * REPLY TO A NOTICE (R10; lib/requests/notice-reply.ts): from "Reply to
  * <sender>" on a notice, to its sender only, chosen to begin with: a question
  * titled "Re: <the notice's title>", with nothing about a child, no kind to
- * choose and no needed-by day.
+ * choose and no needed-by day. A fixed form with one person shows no name
+ * finder above them (#721).
+ *
+ * ASK IN MESSAGES (R10's second part; lib/requests/notice-ask.ts): from a
+ * notice to one child's parents, the ordinary form about that child, with
+ * the family chosen; once it has loaded, the words typed on the notice are
+ * taken from the browser's session storage, once, into the empty title,
+ * message and needed-by day.
  *
  * Keyboard and screen readers (../../admin/ui/fields.tsx): a refused field is
  * marked and receives the focus.
@@ -49,6 +56,7 @@ import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type R
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
 import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
+import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, unpackNoticeAsk } from "@/lib/requests/notice-ask";
 import { NOTICE_REPLY_WORDS, replyTitle } from "@/lib/requests/notice-reply";
 import type { RequestPerson } from "@/lib/requests/read";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
@@ -79,6 +87,7 @@ export default function NewMessageForm({
   cover = null,
   setup = null,
   reply = null,
+  fromNotice = false,
 }: {
   school: string;
   schoolId: string;
@@ -88,6 +97,8 @@ export default function NewMessageForm({
   cover?: Cover | null;
   setup?: { back: string } | null;
   reply?: { back: string; noticeTitle: string } | null;
+  /** Opened from "Ask in Messages" on a notice about `about`: take the words typed there. */
+  fromNotice?: boolean;
 }) {
   const [requestKey] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
@@ -112,8 +123,29 @@ export default function NewMessageForm({
   const [body, setBody] = useState(() => (cover ? COVER_WORDS.body(cover.label, cover.day, today) : ""));
   const [neededBy, setNeededBy] = useState("");
   const [error, setError] = useState<{ words: string; field?: RequestField } | null>(null);
+  const [carried, setCarried] = useState(false);
+
+  // The words typed on the notice, taken once after the page has loaded (session storage is the browser's alone).
+  useEffect(() => {
+    if (!fromNotice || !about) return;
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem(NOTICE_ASK_KEY);
+      window.sessionStorage.removeItem(NOTICE_ASK_KEY);
+    } catch {
+      return;
+    }
+    const words = unpackNoticeAsk(raw, about.id, Date.now(), today);
+    if (!words) return;
+    setTitle((t) => t || words.title);
+    setBody((b) => b || words.body);
+    setNeededBy((d) => d || words.neededBy);
+    setCarried(true);
+  }, [fromNotice, about, today]);
 
   const { shown, more } = useMemo(() => pickerMatches(people, typed), [people, typed]);
+  // A form opened for one person (a notice's sender, a school's only admin) has nobody to find (#721).
+  const finder = !(fixed && people.length === 1);
   const chosen = people.find((p) => personValue(p) === to) ?? null;
   // The chosen person stays in view while a search hides them.
   const listed = chosen && !shown.includes(chosen) ? [chosen, ...shown] : shown;
@@ -201,18 +233,24 @@ export default function NewMessageForm({
           <p className="mt-2 text-[18px] text-text">{words.toEmpty}</p>
         ) : (
           <div className="mt-2 flex flex-col gap-3">
-            <TextField
-              id={FIELD_ID.to}
-              type="search"
-              label={words.toFilter}
-              hint={words.toFilterHint}
-              error={fieldError("to")}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              readOnly={pending}
-              width={WIDTH.wide}
-              autoComplete="off"
-            />
+            {finder ? (
+              <TextField
+                id={FIELD_ID.to}
+                type="search"
+                label={words.toFilter}
+                hint={words.toFilterHint}
+                error={fieldError("to")}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                readOnly={pending}
+                width={WIDTH.wide}
+                autoComplete="off"
+              />
+            ) : fieldError("to") ? (
+              <p id={FIELD_ID.to} tabIndex={-1} className="text-[15px] text-primary-hover focus:outline-none">
+                {fieldError("to")}
+              </p>
+            ) : null}
             {listed.length === 0 ? (
               <p className="text-[15px] text-muted">{words.toNone}</p>
             ) : (
@@ -247,6 +285,8 @@ export default function NewMessageForm({
           </div>
         )}
       </fieldset>
+
+      {carried ? <p className="text-[15px] leading-[1.5] text-muted">{NOTICE_ASK_WORDS.compose.carried}</p> : null}
 
       {cover || reply ? null : (
         <div id={FIELD_ID.kind} tabIndex={-1} className="focus:outline-none">

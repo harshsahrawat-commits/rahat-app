@@ -673,13 +673,15 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "draft_notice", holds: { audience: "section", to: "Parents of 4-A" } },
     says: [],
   },
+  // An answer from one child's parents is a message they can answer, not a
+  // notice, since requests' R10 (second part): draft_notice no longer asks for a reply.
   {
     id: "notices-3",
     who: "teacher",
     lang: "en",
     words: "Ask Aarav Test's parents to sign his diary and reply when they have",
     reads: [],
-    card: { tool: "draft_notice", holds: { audience: "child", to: "Aarav Test's parents", asksReply: true } },
+    card: { tool: "draft_message", holds: { toKind: "family", aboutName: "Aarav Test" } },
     says: [],
   },
   {
