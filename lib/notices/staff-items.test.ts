@@ -38,6 +38,8 @@ function row(patch: Partial<StaffNoticeRow>): StaffNoticeRow {
     withdrawn_at: null,
     for_me: true,
     done_at: null,
+    sender_staff_id: "00000000-0000-4000-8000-0000000000bb",
+    reminded_at: null,
     ...patch,
   };
 }
@@ -84,6 +86,18 @@ describe("a notice that needs the person", () => {
     expect(inBell(six!, TODAY)).toBe(true);
     expect(inBell(plain!, TODAY)).toBe(false);
     expect(inBell(plain!, "2026-11-02")).toBe(true);
+  });
+
+  it("comes back into the bell from the day its sender reminded them, saying so, until they press Done (R10)", () => {
+    const reminded = row({ due_on: "2026-11-20", reminded_at: "2026-10-29T06:00:00Z" });
+    const [item] = noticeWaitingItems("s", [reminded]);
+    expect(item!.detail).toBe("Reminded on 29 Oct 2026 · From Ritu Sharma, to All staff");
+    expect(inBell(item!, TODAY)).toBe(true);
+    expect(inBell(item!, "2026-10-28")).toBe(false);
+    // Already in the bell's window, or reminded after the deadline: the bell is as it was.
+    const [late] = noticeWaitingItems("s", [row({ due_on: "2026-10-30", reminded_at: "2026-10-31T06:00:00Z" })]);
+    expect(late!.startsBefore).toBeUndefined();
+    expect(noticeWaitingItems("s", [{ ...reminded, done_at: "2026-10-29T07:00:00Z" }])).toEqual([]);
   });
 
   it("counts an undated one in the bell from the day it was sent, and an urgent one always", () => {

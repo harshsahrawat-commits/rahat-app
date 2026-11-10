@@ -6,7 +6,8 @@
  *     you" until they press Done or "I know" on it, an urgent one pinned on
  *     top; with a deadline it enters the bell its "about how many days" before
  *     the deadline, or the bell's usual window without one, and an undated one
- *     from the day it was sent;
+ *     from the day it was sent; one its sender reminded them about enters the
+ *     bell from that day, if sooner (R10);
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it;
  *   - a notice the person sent that asked one child's parents for a reply
@@ -27,10 +28,11 @@ import { addDays } from "@/lib/attendance/register";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
 import { repliesCloseOn } from "@/lib/notices/compose";
+import { REMINDER_WORDS, remindedStartsBefore } from "@/lib/notices/reminder";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
-import type { WaitingItem } from "@/lib/waiting/items";
+import { BELL_DAYS, type WaitingItem } from "@/lib/waiting/items";
 
-/** One row of staff_notices() (migration 20261029180000). */
+/** One row of staff_notices() (migrations 20261029180000 and 20261110190000). */
 export type StaffNoticeRow = {
   notice_id: string;
   audience: string;
@@ -46,6 +48,10 @@ export type StaffNoticeRow = {
   withdrawn_at: string | null;
   for_me: boolean;
   done_at: string | null;
+  /** Whom "Reply to" writes to (migration 20261110190000); null for a notice no staff record sent. */
+  sender_staff_id: string | null;
+  /** When its sender reminded those not done, once (migration 20261110190000). */
+  reminded_at: string | null;
 };
 
 /** A member of staff whose first or last day is near, from School set-up. */
@@ -105,22 +111,32 @@ const standsForMe = (row: StaffNoticeRow) => row.for_me && row.withdrawn_at === 
 /** Whether it asks something of them: anything but "for information". */
 export const needsThem = (row: Pick<StaffNoticeRow, "level">) => row.level === "urgent" || row.level === "waiting";
 
-/** The notices waiting for the person: those that need them, until they press Done or "I know". */
+/**
+ * The notices waiting for the person: those that need them, until they press
+ * Done or "I know". One its sender reminded them about (lib/notices/reminder.ts)
+ * says so on its card, and is in the bell from the day of the reminder.
+ */
 export function noticeWaitingItems(slug: string, rows: readonly StaffNoticeRow[]): WaitingItem[] {
   return rows
     .filter((r) => standsForMe(r) && needsThem(r) && r.done_at === null)
-    .map((r) => ({
-      key: `notice:${r.notice_id}`,
-      what: r.title,
-      detail: detailOf(r),
-      dueOn: r.due_on,
-      arrivedOn: istDayOf(r.sent_at),
-      arrived: "Sent",
-      urgent: r.level === "urgent",
-      ...(r.due_on && r.lead_days ? { startsBefore: r.lead_days } : {}),
-      href: href(slug, r),
-      action: NOTICE_ITEM_COPY.action,
-    }));
+    .map((r) => {
+      const lead = r.due_on && r.lead_days ? r.lead_days : undefined;
+      const remindedOn = r.reminded_at && r.due_on ? istDayOf(r.reminded_at) : null;
+      const sooner = remindedOn && r.due_on ? remindedStartsBefore(remindedOn, r.due_on, lead ?? BELL_DAYS - 1) : undefined;
+      const startsBefore = sooner ?? lead;
+      return {
+        key: `notice:${r.notice_id}`,
+        what: r.title,
+        detail: remindedOn ? `${REMINDER_WORDS.item(formatDate(remindedOn))} · ${detailOf(r)}` : detailOf(r),
+        dueOn: r.due_on,
+        arrivedOn: istDayOf(r.sent_at),
+        arrived: "Sent" as const,
+        urgent: r.level === "urgent",
+        ...(startsBefore !== undefined ? { startsBefore } : {}),
+        href: href(slug, r),
+        action: NOTICE_ITEM_COPY.action,
+      };
+    });
 }
 
 /** Whether an ISO time falls within the 30 days "For your information" keeps an item. */

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 581ab83
+verified: 2026-11-10 at 7ea9485
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -596,6 +596,23 @@ admins only, as something to do titled "My responsibilities"
 conversation offers Staff and Who teaches what in School set-up, and the
 Rahat bar, which shows the change as a card to approve. Turning the
 message itself into the card is the bar's reading of messages (R11).
+
+**Instructions through notices, as built (R10, first part).** An
+instruction to staff stays a notice (decision 19). Whoever a notice from
+another member of staff reached has "Reply to <sender>" on its page, which
+opens New message to that sender only, a question titled "Re: <the notice's
+title>" (`lib/requests/notice-reply.ts`); it is an ordinary conversation, so
+nobody else the notice reached reads it, and the sender's page keeps its
+counts. The sender of a notice to staff with a deadline has one "Remind the
+5 who haven't" under "18 of 23 done" (`lib/notices/reminder.ts`): asked
+once, it brings the notice back into the bell and "Waiting for you" of
+everyone not yet done, from that day, in its usual place by its deadline, with "Reminded on 12 Nov 2026" on their card, and the sender sees
+only when they reminded, never who. The database holds who may and that it
+is once (`remind_notice()`, which records how many in the ledger, and
+`staff_notices()`, which now names the sender's staff record, migration
+20261110190000). Notices to parents get no reminder yet: a family's deadline
+item, and the Class teacher seeing which families have not answered, are
+still to come.
 
 **Messages in the Rahat bar for staff, as built (R11's first half).** Every
 member of staff's Rahat reads their Messages (`my_messages`, `read_message`)

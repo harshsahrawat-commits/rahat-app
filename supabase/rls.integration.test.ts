@@ -13555,6 +13555,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("remind_notice (20261110190000): its sender reminds the staff not yet done, once, never naming them", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const dated = await send("staff", [], { due: "2099-01-10" });
+        const undated = await send("staff", []);
+        const toParents = await send("school", [], { due: "2099-01-10" });
+        const lower = await send("staff_classes", [s.lvl3], { due: "2099-01-10" });
+        const gone = await send("staff", [], { due: "2099-01-10" });
+        await client.query("select withdraw_notice($1)", [gone.notice_id]);
+        const REMIND = "select remind_notice($1)";
+
+        await as(TSEC);
+        expect(await hintFrom(REMIND, [dated.notice_id])).toBe("notice_not_yours");
+        await client.query("select mark_notice_done($1, null)", [dated.notice_id]);
+        await as(P1);
+        expect(await hintFrom(REMIND, [undated.notice_id])).toBe("notice_no_deadline");
+        expect(await hintFrom(REMIND, [toParents.notice_id])).toBe("notice_not_to_staff");
+        expect(await hintFrom(REMIND, [gone.notice_id])).toBe("notice_withdrawn");
+        const reminded = one(await client.query<{ n: number }>("select remind_notice($1) as n", [dated.notice_id])).n;
+        expect(reminded).toBe(dated.recipient_count - 1);
+        expect(await hintFrom(REMIND, [dated.notice_id])).toBe("notice_reminded");
+
+        // Done by everyone it reached: nothing left to remind.
+        await as(null);
+        await client.query("update notice_recipients set done_at = now() where notice_id = $1", [lower.notice_id]);
+        await as(P1);
+        expect(await hintFrom(REMIND, [lower.notice_id])).toBe("notice_all_done");
+
+        // Whoever it reached reads when it was reminded, and whom "Reply to" writes to.
+        await as(TPRI);
+        const row = one(
+          await client.query<{ sender_staff_id: string; reminded: boolean }>(
+            "select sender_staff_id, reminded_at is not null as reminded from staff_notices($1) where notice_id = $2",
+            [S1, dated.notice_id],
+          ),
+        );
+        expect(row).toEqual({ sender_staff_id: await staffOf(P1), reminded: true });
+
+        // Set once: not even the owner changes it after; the ledger keeps the count, never who.
+        await as(null);
+        expect(await hintFrom("update notices set reminded_at = clock_timestamp() where id = $1", [dated.notice_id])).toBe("notice_reminded");
+        expect(await hintFrom("update notices set reminded_at = now() where id = $1", [undated.notice_id])).toBe("no error");
+        const ledger = one(
+          await client.query<{ payload: unknown }>("select payload from events where entity_id = $1 and action = 'notice.reminded'", [
+            dated.notice_id,
+          ]),
+        );
+        expect(ledger.payload).toEqual({ reminded: dated.recipient_count - 1 });
+      });
+    });
+
     it("JEV's level: only Rahat's server records it, once, within ten minutes of sending", async () => {
       await inTx(async (as) => {
         await as(P1);

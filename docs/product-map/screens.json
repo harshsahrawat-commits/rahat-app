@@ -10830,8 +10830,10 @@
     "Under the text of a notice that asked for a reply, 'Their reply': 'Aarav Sharma's parents replied on 30 October 2026 at 9:10 am.' and the reply as they wrote it; before one comes, 'No reply yet. Replies close on 5 November 2026.'; after replies close with none, 'No reply came. Replies closed on 5 November 2026.'",
     "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
     "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens",
+    "For the sender of a notice to staff with a deadline not yet done by everyone (requests, R10): 'Remind the 5 who haven't', asking once ('Remind the 5 who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once, and Rahat won't show you who they are.', 'Not now', 'Remind them'), never naming them; once pressed, 'You reminded everyone who hadn't done it on 12 November 2026.' under the counts",
     "The side menu, where 'Notices' is marked as the current place",
     "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff · 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs them' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline, or 'I know' with 'Press I know once you've read it…' without one (none for information); once pressed, 'You marked it done on 30 October 2026.' or 'You said you know it on 30 October 2026.'",
+    "For a member of staff a notice from another member of staff reached (requests, R10): 'Reply to Ritu Sharma', with 'Only Ritu Sharma reads your reply. Nobody else this notice reached sees it.'; while they haven't pressed Done on a reminded one, 'Ritu Sharma reminded everyone who hadn't done it on 12 November 2026.'",
     "For a notice to the parents of the whole school, opened from 'What's happening in school': the same, with 'This went to the parents of the whole school. It's here so you know what families were told.' and nothing to press",
     "A withdrawn notice, to those it reached: 'Withdrawn by Ritu Sharma on 30 October 2026. Its text is no longer shown.'"
    ],
@@ -10854,19 +10856,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:86"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:99"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:86"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:99"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:202"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:240"
     },
     {
      "label": "Withdraw",
@@ -10880,6 +10882,19 @@
      "when": "The sender, once it is withdrawn",
      "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35",
      "toNote": "/[school]/notices/new?from=<the withdrawn notice>, the form filled in from it"
+    },
+    {
+     "label": "Reply to Ritu Sharma",
+     "to": "/[school]/messages/new",
+     "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:220",
+     "toNote": "/[school]/messages/new?notice=<the notice>"
+    },
+    {
+     "label": "Remind the 5 who haven't",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "The sender of a notice to staff with a deadline not yet done by everyone, once (requests, R10): the same page, loaded afresh",
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:30"
     },
     {
      "label": "Back to your home page",
@@ -10927,7 +10942,7 @@
      ],
      "result": "opens",
      "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:67",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -10941,7 +10956,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:67",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
      "text": "if (!n && !reached) notFound();"
     }
    ],
@@ -16660,7 +16675,8 @@
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",
     "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields",
-    "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'"
+    "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'",
+    "Replying to a notice, from its 'Reply to Ritu Sharma' (?notice=; requests, R10): '← Back to the notice', 'Reply to Ritu Sharma', 'About the notice \"PT-2 marks in by Friday\". Only Ritu Sharma reads your reply, and it stays in your Messages, where you'll see their answer.', then 'To' with 'The person who sent the notice.' and only that sender, chosen; no child, no kind and no needed-by day; the title begins 'Re: PT-2 marks in by Friday'. A sender no longer on Rahat: 'Ritu Sharma isn't on Rahat any more, so a reply can't reach them.' with 'Write a new message instead'. A notice that didn't reach the person opens the ordinary form"
    ],
    "actions": [
     {
@@ -16681,33 +16697,33 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:143"
+     "at": "app/[school]/messages/new/page.tsx:198"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:297"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:311"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:143",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:161",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:172",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:190",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "Not about a child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:167"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:185"
     },
     {
      "label": "Back to your home page",
@@ -16719,19 +16735,31 @@
      "label": "Attendance, 4-A (back), and Cancel, on a cover request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:68"
+     "at": "app/[school]/messages/new/page.tsx:82"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:106"
+     "at": "app/[school]/messages/new/page.tsx:120"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:118"
+     "at": "app/[school]/messages/new/page.tsx:132"
+    },
+    {
+     "label": "Back to the notice, and Cancel, when replying to a notice",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Arriving from a notice's 'Reply to Ritu Sharma' (?notice=; requests, R10)",
+     "at": "app/[school]/messages/new/page.tsx:152"
+    },
+    {
+     "label": "Write a new message instead, when the notice's sender isn't on Rahat any more",
+     "to": "/[school]/messages/new",
+     "when": "Replying to a notice whose sender has left the staff or no longer signs in",
+     "at": "app/[school]/messages/new/page.tsx:173"
     }
    ],
    "access": [
@@ -16773,7 +16801,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:139",
+     "at": "app/[school]/messages/new/page.tsx:194",
      "text": "const people = await readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null);"
     }
    ],
