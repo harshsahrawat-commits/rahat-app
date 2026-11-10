@@ -90,6 +90,7 @@ describe("Rahat's School set-up, who teaches what", () => {
     expect(personNamed(STAFF, "tarun teacher test")).toBe(STAFF[0]);
     expect(personNamed(STAFF, "Tarun")).toBe(STAFF[0]);
     expect(personNamed(STAFF, "Mrs Sharma")).toBe(STAFF[2]);
+    expect(personNamed(STAFF, "Tarun ma'am")).toBe(STAFF[0]);
     expect(personNamed(STAFF, "Sunita")).toEqual([STAFF[1], STAFF[2]]);
     expect(personNamed(STAFF, "Ravi")).toEqual([]);
   });

@@ -93,6 +93,10 @@ describe("whom the words name", () => {
     expect(pickPerson(all, "Mr Verma", null)).toEqual({ kind: "one", person: ANIL_P });
     expect(pickPerson(all, "meera", null)).toEqual({ kind: "one", person: MEERA_P });
     expect(pickPerson(all, "Ritu Sharma, Class teacher of 4-A", null)).toEqual({ kind: "one", person: RITU_P });
+    // "ma'am" splits at its apostrophe; its "am" is not part of a name (#734).
+    expect(pickPerson(all, "Meera ma'am", null)).toEqual({ kind: "one", person: MEERA_P });
+    expect(pickPerson(all, "Meera Ma’am", null)).toEqual({ kind: "one", person: MEERA_P });
+    expect(pickPerson(all, "Verma sir", null)).toEqual({ kind: "one", person: ANIL_P });
   });
 
   it("finds a child's teacher by their role, leaving the child's name out, and the Class teacher before a co-Class teacher", () => {
