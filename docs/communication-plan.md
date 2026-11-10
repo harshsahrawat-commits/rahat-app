@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at 6116321
+verified: 2026-11-11 at cfeb153
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -233,8 +233,8 @@ conversation, its author alone reads "Rahat may give this answer, with your
 name, to the parents of 4-A who ask the same, until 12 November at 9:42 am",
 with "Given again to 2 parents" and "1 said it wasn't what they asked, and
 asked you" once there are any. Rahat looking first for a kept answer in a
-parent's Rahat, and "Not what you asked?" with its count, are R13's later
-parts.
+parent's Rahat, and "Not what you asked?" with its count, are R13's third
+part, below.
 
 **The two checks, as built (R13's second part).** Before a kept answer is
 given again, two yes-or-no checks run with no tap: *same* (does the new
@@ -253,8 +253,49 @@ answers with a line about one child, and scores each answerer against the
 gate; `npm run standing:bank` asks it of JEV and Sonnet side by side and
 writes a report with JEV's results at a table of thresholds
 ([standing-checks.live.test.ts](../lib/requests/standing-checks.live.test.ts)).
-No screen asks the checks yet: the parent's Rahat looking first uses the
-answerer the bank picks.
+Which answerer is live is one setting, `STANDING_CHECKER`; while it is
+"off", a parent's Rahat is not offered the read below and no kept answer is
+read at all. The bank's paid run of 11 November 2026 (three rounds of all
+ninety cases each, US$0.48) set it to Sonnet 5.5 at low. Both answerers
+passed the gate in every round, and neither gave an answer about one child
+again. Sonnet agreed with the labels on 89 of 90 for *same* and 90 of 90 for
+*for everyone*, its one miss each round keeping back an answer it could
+have given. JEV, at 0.5 for both, agreed on 87 to 88 and 85 to 86, and at
+0.3 for *for everyone* it would have given an answer about one child again.
+So JEV did not keep its place by the race's own rule (as many right as
+Sonnet, for a third less), though it is about sixty times cheaper and about
+six times faster (300 ms to Sonnet's 1.9 seconds a check).
+
+**Looking first for a kept answer, as built (R13's third part).** A
+parent's Rahat has a read, `kept_answer`
+([parent-kept.ts](../lib/agent/tools/parent-kept.ts)), that it asks
+before proposing a message to the school about the class (a test's
+chapters, homework, what to bring, a trip). It reads the child's address
+book under the parent's own sign-in (`request_people()`), and from it the
+Section the child reaches their Class teacher through and the teaching
+group each subject teacher teaches them in; then, with the secret key, the
+kept answers at that school for those Sections and groups still inside
+their window, the newest ten, of which the newest three are checked
+([standing-find.ts](../lib/requests/standing-find.ts),
+[standing-reads.ts](../lib/requests/standing-reads.ts)). The first that
+both checks pass is given in fixed words, "Ritu Sharma answered this for
+the parents of 4-A today: Chapters 4 to 7" (or "the parents of 4-A in
+Hindi" for a group, "yesterday" or "on 9 November" by India's day), and
+Rahat is told to give it in exactly those words and add nothing; it is
+counted on the teacher's "Given again to N parents". Under it, "Not what
+you asked? Ask Ritu Sharma" is a button, not a card, so an answer given
+does not leave a card waiting for a week: it opens the parent's New
+message with the child, Ritu and their question filled in, and sending it
+counts on Ritu's "said it wasn't what they asked" only when the kept
+answer is at the child's school, was written by the person written to and
+was kept for the child's own Section or group, and the request was sent in
+the last 15 seconds, so a resend of the same message counts nothing more
+([route.ts](../app/api/parent/requests/route.ts)). A child with no Class
+teacher or subject teacher in their address book is looked up for nothing.
+A teacher who is both the child's Class teacher and a subject teacher
+appears once in the address book, as Class teacher, so their group answers
+are not looked at for that child: Rahat can only miss giving one, never
+give a wrong one.
 
 **The flows that must exist for the full picture.** Rahat can answer alone,
 or prepare a reply, only about what it records: today attendance, admissions,

@@ -147,7 +147,7 @@ export function parentMessageTools(ctx: ParentToolContext, reads: FamilyRequestR
     does: "draft",
     description: [
       "Proposes a message from the parent to someone at their child's school as a card, with the words written for them. It sends nothing: the parent reads it on the card, edits it if they like, and Approve sends it to that person's Messages.",
-      "Look first: before proposing one, look for the answer with your other reads in what the parent may read (the child's attendance, results and remarks, the notices, the calendar, the welcome guide). When the answer is there, give it and propose nothing. Propose a message only for what those don't hold, or when the parent wants to tell the school something.",
+      "Look first: before proposing one, look for the answer with your other reads in what the parent may read (the child's attendance, results and remarks, the notices, the calendar, the welcome guide, and kept_answer, when it is offered, for an answer a teacher already gave the other parents). When the answer is there, give it and propose nothing. Propose a message only for what those don't hold, or when the parent wants to tell the school something.",
       "Write it as the parent would: in their voice, first person, short and polite, a question or what they want the school to know, about the child. Add no fact they did not give.",
       'to is whom, in the parent\'s words: the child\'s Class teacher, a subject teacher ("the Hindi teacher"), a teacher\'s name, "the office" or "the principal". When it answers with the people who fit, ask the parent which they mean.',
     ].join(" "),

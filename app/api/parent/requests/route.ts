@@ -4,6 +4,7 @@ import { checkRequest, isId, refusalFor, REQUEST_WORDS, sendArgs } from "@/lib/r
 import { familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
 import { readRequests } from "@/lib/requests/read";
 import { resolveApiSession } from "@/lib/supabase/api-session";
+import { readData } from "@/lib/supabase/read-guard";
 
 export const runtime = "nodejs";
 
@@ -31,7 +32,12 @@ const words = REQUEST_WORDS.errors;
  * child's confirmed parent and that the address book offers them the person,
  * and the same key sends once. A parent writes questions only, and never to
  * a family. The answer names whom it reached, and, sent inside quiet hours,
- * when they are likely to see it (`quiet`, lib/requests/family.ts).
+ * when they are likely to see it (`quiet`, lib/requests/family.ts). An
+ * optional `kept` names the teacher's kept answer the question follows,
+ * after "Not what you asked?" (R13): once the message has gone, the kept
+ * answer's count goes up by one if it was the recipient's own, for the
+ * child's Section or group (lib/requests/standing-reads.ts,
+ * countNotWhatAsked); a count that fails is logged and the message stands.
  *
  * A failed read is a 502, never an empty list.
  */
@@ -82,8 +88,33 @@ export async function POST(req: Request) {
   }
   const sent = data?.[0];
   if (!sent) return failed(sends, session.user.id, new Error("send_request answered no row"), "send");
+  if (isId(body.kept)) {
+    try {
+      const [{ createAdminClient }, { countNotWhatAsked }] = await Promise.all([import("@/lib/supabase/admin"), import("@/lib/requests/standing-reads")]);
+      if (await justSent(session.supabase, sent.request_id)) await countNotWhatAsked(session.supabase, createAdminClient(), {
+        keptId: body.kept,
+        schoolId: child.schoolId,
+        childId: child.id,
+        toStaffId: checked.request.toKind === "staff" ? checked.request.toStaffId : null,
+      });
+    } catch (e) {
+      console.error("[parent/requests] couldn't count \"Not what you asked?\":", e);
+    }
+  }
   const quiet = await familyQuietLine(session.supabase, child.schoolId, new Date(), sent.recipient_name);
   return json({ ok: true, id: sent.request_id, recipientName: sent.recipient_name, recipientLabel: sent.recipient_label, quiet });
+}
+
+/**
+ * The same key sends once, so a retry after a lost answer comes back with
+ * the request sent the first time. Only a request sent in the last 15
+ * seconds is counted, so a retry after a dropped connection, which comes
+ * later than that, counts nothing more; a retry inside those seconds could
+ * count once more, an error in the teacher's tally and nothing else.
+ */
+async function justSent(db: NonNullable<Awaited<ReturnType<typeof resolveApiSession>>>["supabase"], requestId: string): Promise<boolean> {
+  const row = readData(await db.from("requests").select("sent_at").eq("id", requestId).maybeSingle());
+  return !!row?.sent_at && Date.now() - new Date(row.sent_at).getTime() < 15_000;
 }
 
 function tooMany(retryAfterMs: number) {

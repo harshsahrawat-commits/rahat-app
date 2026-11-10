@@ -258,6 +258,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   add_note_to_diary: () => "Preparing a note for your diary…",
   // ── A parent's Messages (tools/parent-messages.ts) ──────────────────────
   family_messages: () => "Reading your messages with the school…",
+  kept_answer: (i) => (value(i, "child") ? `Looking for a teacher's answer to other parents for ${value(i, "child")}…` : "Looking for a teacher's answer to other parents…"),
   family_conversation: () => "Reading the conversation…",
   // "to" is the parent's own words for whom ("the Hindi teacher"), not yet matched to anyone.
   message_school: (i) => (value(i, "to") ? `Writing the message to ${value(i, "to")}…` : "Writing the message…"),

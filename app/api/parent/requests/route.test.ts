@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
-const { mockResolveApiSession } = vi.hoisted(() => ({ mockResolveApiSession: vi.fn() }));
+const { mockResolveApiSession, mockCountNotWhatAsked } = vi.hoisted(() => ({ mockResolveApiSession: vi.fn(), mockCountNotWhatAsked: vi.fn() }));
 vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
+vi.mock("@/lib/requests/standing-reads", () => ({ countNotWhatAsked: mockCountNotWhatAsked }));
 
 import { GET, POST } from "./route";
 
@@ -148,6 +150,34 @@ describe("POST /api/parent/requests", () => {
     const notMine = await POST(post({ ...message, childId: "99999999-2222-4333-8444-555555555555" }));
     expect(notMine.status).toBe(404);
     expect(supabase.callsFor("rpc.send_request")).toEqual([]);
+  });
+
+  it("counts a message sent from \"Not what you asked?\" on the teacher's kept answer, once, and sends it even if the count fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T05:30:00Z") });
+    const KEPT = "00000000-0000-4000-8000-0000000000d1";
+    const SENT = { "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] } };
+    mockCountNotWhatAsked.mockResolvedValue(true);
+    const supabase = signedIn({ ...FAMILY, ...SENT, "requests.select": { data: { sent_at: "2026-11-10T05:29:58Z" } } });
+    expect((await POST(post({ ...message, kept: KEPT }))).status).toBe(200);
+    expect(mockCountNotWhatAsked).toHaveBeenCalledWith(supabase, { admin: true }, { keptId: KEPT, schoolId: SCHOOL, childId: CHILD, toStaffId: TEACHER });
+
+    // The same key sent again a minute later answers with the first request: not counted twice.
+    mockCountNotWhatAsked.mockClear();
+    signedIn({ ...FAMILY, ...SENT, "requests.select": { data: { sent_at: "2026-11-10T05:28:30Z" } } });
+    expect((await POST(post({ ...message, kept: KEPT }))).status).toBe(200);
+    expect(mockCountNotWhatAsked).not.toHaveBeenCalled();
+
+    // A count that fails is logged; the parent's message is still sent.
+    mockCountNotWhatAsked.mockRejectedValueOnce(new Error("down"));
+    signedIn({ ...FAMILY, ...SENT, "requests.select": { data: { sent_at: "2026-11-10T05:29:58Z" } } });
+    expect(await (await POST(post({ ...message, kept: KEPT }))).json()).toMatchObject({ ok: true, id: REQUEST });
+
+    // Without a kept answer named, or with one that isn't an id, nothing is counted.
+    mockCountNotWhatAsked.mockClear();
+    signedIn({ ...FAMILY, ...SENT, "requests.select": { data: { sent_at: "2026-11-10T05:29:58Z" } } });
+    await POST(post(message));
+    await POST(post({ ...message, kept: "k1" }));
+    expect(mockCountNotWhatAsked).not.toHaveBeenCalled();
   });
 
   it("says the database's refusals in words", async () => {
