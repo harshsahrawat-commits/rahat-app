@@ -1,23 +1,11 @@
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
-import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
-import {
-  inView,
-  isOfficeRequest,
-  isYourTurn,
-  MESSAGES_WORDS,
-  notTakenCount,
-  officeLine,
-  officeView,
-  OFFICE_VIEWS,
-  withWhom,
-  type OfficeView,
-} from "@/lib/requests/messages";
-import { readRequests, type RequestSummary } from "@/lib/requests/read";
-import { dayInWords } from "@/lib/school/dates";
+import { inView, isOfficeRequest, MESSAGES_WORDS, notTakenCount, officeView, OFFICE_VIEWS, type OfficeView } from "@/lib/requests/messages";
+import { readRequests } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
-import { childOf, readNames, type ConversationNames } from "./names";
+import ConversationRow from "./ConversationRow";
+import { readNames } from "./names";
 
 export const metadata = { title: "Messages — Rahat" };
 
@@ -80,7 +68,7 @@ export default async function MessagesPage({
       {shown.length > 0 ? (
         <ul className="mt-8 divide-y divide-border rounded-md border border-border bg-surface">
           {shown.map((r) => (
-            <Row key={r.id} r={r} school={school} staffId={actor.staffId} today={today} names={names} />
+            <ConversationRow key={r.id} r={r} school={school} staffId={actor.staffId} today={today} names={names} />
           ))}
         </ul>
       ) : (
@@ -115,56 +103,5 @@ function Views({ school, view, notTaken }: { school: string; view: OfficeView; n
         ))}
       </ul>
     </nav>
-  );
-}
-
-/** One conversation: its title, with whom and what about, and whose turn or how it ended. */
-function Row({
-  r,
-  school,
-  staffId,
-  today,
-  names,
-}: {
-  r: RequestSummary;
-  school: string;
-  staffId: string;
-  today: string;
-  names: ConversationNames;
-}) {
-  const child = childOf(r);
-  const childName = child ? names.children.get(child) : undefined;
-  const turn = isYourTurn(r, staffId, today);
-  const held = officeLine(r, staffId, names.staff);
-  const details = [
-    withWhom(r),
-    childName ? words.about(childName) : null,
-    r.kind === "task" ? words.kinds.task : null,
-    r.neededBy && r.state === "open" ? words.neededBy(dayInWords(r.neededBy) ?? r.neededBy) : null,
-  ].filter(Boolean);
-  return (
-    <li>
-      <a
-        href={`/${school}/messages/${r.id}`}
-        className={`flex flex-wrap items-start justify-between gap-x-8 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2`}
-      >
-        <div className="min-w-0">
-          <p className={`text-text text-[18px] leading-[1.4] ${turn ? "font-semibold" : "font-medium"}`}>{r.title}</p>
-          <p className="mt-1 text-muted text-[15px] leading-[1.5]">{details.join(" · ")}</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-[15px] leading-[1.5]">
-          {turn ? (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
-              <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
-              {words.yourTurn}
-            </span>
-          ) : r.state !== "open" ? (
-            <span className="rounded-md border border-edge px-2 py-0.5 font-medium text-muted">{words.states[r.state]}</span>
-          ) : null}
-          {held ? <span className="text-muted">{held}</span> : null}
-          <span className="text-text">{sentInWords(r.lastMessageAt)}</span>
-        </div>
-      </a>
-    </li>
   );
 }

@@ -28,6 +28,10 @@ import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
 import { timelineLines } from "@/lib/memory/timeline";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { readChildDocuments } from "@/lib/documents/child-documents";
+import { readRequestsAbout } from "@/lib/requests/read";
+import { showsChildConversations } from "@/lib/requests/on-record";
+import { readNames } from "../../messages/names";
+import ChildConversations from "./ChildConversations";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -86,6 +90,12 @@ export const metadata = { title: "Student — Rahat" };
  * A child's card on My memory and "Read the note" in "For your information"
  * open the page at its notes (#notes), brought into view once the page has
  * streamed in (ScrollToHash).
+ *
+ * Conversations (requests, capability 3, R6): the person's own conversations
+ * about the child, as asker or recipient, and the office's for its clerks,
+ * never anyone else's (row-level security; decision 9), with "Write about
+ * Aarav" for whoever the details rule reaches for the child, which opens New
+ * message about the child (ChildConversations.tsx).
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -145,7 +155,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -162,6 +172,9 @@ export default async function StudentRecordPage({
     readChildResults(actor, studentId),
     readChildRemarks(actor, studentId),
     readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
+    // The person's own conversations about the child (requests, R6): row-level
+    // security keeps them to the two sides.
+    readRequestsAbout(supabase, schoolId, { staffId: actor.staffId, childIds: new Set() }, { studentId }),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -221,6 +234,12 @@ export default async function StudentRecordPage({
       ])
     : [[], [], null];
   const askedWords = asked ? (dayWithWeekday(asked) ?? asked) : "";
+  // "Write about Aarav" for whoever the details rule reaches for the child,
+  // as send_request() checks; the part shows when there is that or a
+  // conversation (lib/requests/on-record.ts).
+  const mayWriteAbout = writes && !student.archived_at;
+  const conversationsShown = showsChildConversations(conversations.length, mayWriteAbout);
+  const conversationNames = conversationsShown && conversations.length > 0 ? await readNames(actor, conversations) : null;
   const asOfAnswer = asked
     ? placeThen
       ? NOTES_COPY.asOfPlace(askedWords, first, placeThen.section, placeThen.class_teacher)
@@ -357,6 +376,19 @@ export default async function StudentRecordPage({
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
 
         <ChildRemarks school={school} studentId={studentId} remarks={remarks} writes={codes.includes("remarks.write")} />
+
+        {conversationsShown ? (
+          <ChildConversations
+            school={school}
+            studentId={studentId}
+            first={first}
+            requests={conversations}
+            names={conversationNames ?? { children: new Map(), staff: new Map() }}
+            staffId={actor.staffId}
+            today={today}
+            mayWrite={mayWriteAbout}
+          />
+        ) : null}
 
         {sees.details || isAdmin || issued.documents.length > 0 ? (
           <ChildDocuments

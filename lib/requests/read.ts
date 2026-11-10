@@ -1,7 +1,8 @@
 /**
  * Reading requests between people for the person signed in (capability 3;
- * migration 20261110150000): their conversations, one conversation's
- * messages, and the address book for a new one. Every read goes through the
+ * migration 20261110150000): their conversations, those about one record
+ * (a child, a register day; R6), one conversation's messages, and the
+ * address book for a new one. Every read goes through the
  * caller's own client, so row-level security answers: a request is read by
  * its two sides only (requests_i_see()), the office's by whoever admits
  * children today, a family's by any confirmed parent of the child.
@@ -190,15 +191,8 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
 /** How many conversations a list reads at most: the newest first. */
 export const REQUEST_LIST_LIMIT = 200;
 
-/**
- * The person's conversations at the given schools, open ones first, then
- * the newest; `openOnly` for the lists that need only those still open.
- */
-export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean } = {}): Promise<RequestSummary[]> {
-  if (schoolIds.length === 0) return [];
-  let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]);
-  if (opts.openOnly) query = query.eq("state", "open");
-  const rows = readData(await query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT)) ?? [];
+/** The rows read, each with its current recipient beside it, open ones first, then as read (newest first). */
+async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<RequestSummary[]> {
   if (rows.length === 0) return [];
   const recipients =
     readData(
@@ -214,6 +208,49 @@ export async function readRequests(db: Db, schoolIds: readonly string[], me: Me,
   const current = new Map(recipients.map((r) => [r.request_id, r]));
   const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
+}
+
+/**
+ * The person's conversations at the given schools, open ones first, then
+ * the newest; `openOnly` for the lists that need only those still open.
+ */
+export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean } = {}): Promise<RequestSummary[]> {
+  if (schoolIds.length === 0) return [];
+  let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]);
+  if (opts.openOnly) query = query.eq("state", "open");
+  const rows = readData(await query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT)) ?? [];
+  return withRecipients(db, rows, me);
+}
+
+/**
+ * What a record's page asks about (R6): one child; or one Section's register
+ * on one day, with the children on it that day, so a parent's "he was
+ * present on the 3rd" shows beside the day it is about.
+ */
+export type RequestsAbout = { studentId: string } | { sectionId: string; on: string; studentIds: readonly string[] };
+
+/**
+ * The person's conversations about one record, open ones first, then the
+ * newest (R6: the child's page, the register day). Row-level security keeps
+ * them to the person's own, as asker or recipient, and the office's for its
+ * clerks: a record's page shows nobody else's. A family's request is always
+ * about its own child (requests_family_about_check), and a request to a
+ * family names the child it is about (send_request()), so the child's id
+ * finds both. Ids come from the page's own reads, never from the address.
+ */
+export async function readRequestsAbout(db: Db, schoolId: string, me: Me, about: RequestsAbout): Promise<RequestSummary[]> {
+  let query = db.from("requests").select(REQUEST_COLUMNS).eq("school_id", schoolId);
+  if ("studentId" in about) {
+    query = query.eq("about_student_id", about.studentId);
+  } else {
+    query = query.eq("about_on", about.on);
+    query =
+      about.studentIds.length > 0
+        ? query.or(`about_section_id.eq.${about.sectionId},about_student_id.in.(${about.studentIds.join(",")})`)
+        : query.eq("about_section_id", about.sectionId);
+  }
+  const rows = readData(await query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT)) ?? [];
+  return withRecipients(db, rows, me);
 }
 
 /** One conversation and its messages in order, or null when the person may not read it. */

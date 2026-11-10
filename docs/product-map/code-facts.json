@@ -13576,9 +13576,19 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/admissions/entry-level/questions",
+     "pattern": "/*/admissions/entry-level/questions",
+     "at": "app/[school]/admissions/[applicationId]/FamilyQuestions.tsx:49",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/entry-level/questions"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:180",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:201",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -13588,7 +13598,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:203",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:224",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -13601,7 +13611,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:335",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:362",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -13612,7 +13622,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:416",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:443",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -13622,13 +13632,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:439",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:466",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "checkHref",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:592",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:619",
      "from": "screen"
     },
     {
@@ -13975,32 +13985,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:72",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:77",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:81",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:89",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:94",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:71",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:76",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:74",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:492",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:519",
      "from": "screen"
     },
     {
@@ -14173,6 +14183,11 @@
     {
      "action": "parent-sign-in.giveSignInAgain",
      "at": "app/[school]/admissions/[applicationId]/GiveSignIn.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "admission-questions.answerQuestion",
+     "at": "app/[school]/admissions/entry-level/questions/AnswerForm.tsx:14",
      "from": "screen"
     },
     {
@@ -37142,25 +37157,25 @@
    "links": [
     {
      "kind": "link",
-     "written": "/${school}/messages/new",
-     "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/page.tsx:70",
-     "from": "screen",
-     "targets": [
-      "/[school]/messages/new",
-      "/parent/messages/new"
-     ]
-    },
-    {
-     "kind": "link",
      "written": "/${school}/messages/${r.id}",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/messages/page.tsx:148",
+     "at": "app/[school]/messages/ConversationRow.tsx:48",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
       "/[school]/messages/new",
       "/parent/messages/[requestId]",
+      "/parent/messages/new"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/messages/new",
+     "pattern": "/*/messages/new",
+     "at": "app/[school]/messages/page.tsx:58",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/new",
       "/parent/messages/new"
      ]
     },
@@ -37508,12 +37523,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/page.tsx:56",
+     "at": "app/[school]/messages/page.tsx:44",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/page.tsx:55",
+     "at": "app/[school]/messages/page.tsx:43",
      "from": "screen"
     },
     {
@@ -43769,9 +43784,22 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/messages/${r.id}",
+     "pattern": "/*/messages/*",
+     "at": "app/[school]/messages/ConversationRow.tsx:48",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/[requestId]",
+      "/[school]/messages/new",
+      "/parent/messages/[requestId]",
+      "/parent/messages/new"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:199",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:221",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -44131,17 +44159,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:129",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:138",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:64",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:90",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:99",
      "from": "screen"
     },
     {
@@ -44390,6 +44418,19 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/messages/${r.id}",
+     "pattern": "/*/messages/*",
+     "at": "app/[school]/messages/ConversationRow.tsx:48",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/[requestId]",
+      "/[school]/messages/new",
+      "/parent/messages/[requestId]",
+      "/parent/messages/new"
+     ]
+    },
+    {
+     "kind": "link",
      "computed": "change",
      "at": "app/[school]/remarks/ChildRemarks.tsx:31",
      "from": "screen"
@@ -44403,6 +44444,17 @@
      "from": "screen",
      "targets": [
       "/[school]/remarks/children/[studentId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/messages/new?child=${studentId}",
+     "pattern": "/*/messages/new",
+     "at": "app/[school]/students/[studentId]/ChildConversations.tsx:45",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/new",
+      "/parent/messages/new"
      ]
     },
     {
@@ -44429,7 +44481,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:235",
+     "at": "app/[school]/students/[studentId]/page.tsx:254",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -44779,27 +44831,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:127",
+     "at": "app/[school]/students/[studentId]/page.tsx:137",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:129",
+     "at": "app/[school]/students/[studentId]/page.tsx:139",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:141",
+     "at": "app/[school]/students/[studentId]/page.tsx:151",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:128",
+     "at": "app/[school]/students/[studentId]/page.tsx:138",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:143",
+     "at": "app/[school]/students/[studentId]/page.tsx:153",
      "from": "screen"
     },
     {

@@ -27,8 +27,10 @@ import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { applicationsCopy } from "../copy";
 import { applicationCopy, type ApplicationCopy } from "./copy";
+import { ON_RECORD_WORDS } from "@/lib/requests/on-record";
 import Decisions from "./Decisions";
 import EntryOffer from "./EntryOffer";
+import FamilyQuestions from "./FamilyQuestions";
 import GiveSignIn from "./GiveSignIn";
 import NotesPanel from "@/components/memory/NotesPanel";
 import { NOTES_COPY } from "@/components/memory/copy";
@@ -48,7 +50,10 @@ const LINK_SECONDS = 600;
  * XI. An accepted application links to the child it admitted. The admin sees the page and
  * changes nothing (the owner, 5 October 2026). An entry-level application
  * (step 14) shows the group it applies in and the points claimed, each claim
- * with what the family said and its proof, for the office to check. Under
+ * with what the family said and its proof, for the office to check, and
+ * the family's questions about those points with the office's answers, to
+ * answer here as on Questions from parents (step 18; requests, R6: the
+ * application's conversation on its own page). Under
  * it, memory's notes on the application (the memory plan, pull request 6):
  * whoever admits children writes them, for themselves or for the record; the
  * admin reads the notes on record and removes one.
@@ -120,8 +125,22 @@ export default async function ApplicationPage({
       .ilike("first_name", app.first_name.replace(/[\\%_]/g, (c) => `\\${c}`))
       .neq("id", app.id),
   ]);
-  // An entry-level application's group and claims (step 14).
-  const entry = app.entry_scheme_id ? await readApplicationClaims(supabase, app.id, app.entry_scheme_id) : null;
+  // An entry-level application's group and claims (step 14), and its
+  // family's questions about the points with the office's answers (step 18;
+  // requests, R6: the application's conversation on its own page).
+  const [entry, questionRows] = app.entry_scheme_id
+    ? await Promise.all([
+        readApplicationClaims(supabase, app.id, app.entry_scheme_id),
+        supabase
+          .from("admission_questions")
+          .select("id, round, question, asked_at, answer, answered_at, answered_by, answer_emailed")
+          .eq("school_id", schoolId)
+          .eq("application_id", app.id)
+          .order("asked_at", { ascending: true })
+          .order("id", { ascending: true }),
+      ])
+    : [null, null];
+  const questions = questionRows ? (readData(questionRows) ?? []) : null;
   // Its place on the first list and the offer (step 21a).
   const today = todayInIndia();
   const offer = await readOffer(supabase, app, today);
@@ -135,7 +154,9 @@ export default async function ApplicationPage({
   const twins = (readData(twinsRow) ?? []).filter((t) => childName(t).toLowerCase() === name.toLowerCase());
 
   // Who decided each step: names of the school's staff, read like any staff list.
-  const staffIds = [...new Set(steps.map((s) => s.by_staff_id).filter((x): x is string => Boolean(x)))];
+  const staffIds = [
+    ...new Set([...steps.map((s) => s.by_staff_id), ...(questions ?? []).map((q) => q.answered_by)].filter((x): x is string => Boolean(x))),
+  ];
   const staffNames = new Map<string, string>();
   if (staffIds.length > 0) {
     for (const s of readData(await supabase.from("staff").select("id, full_name").in("id", staffIds)) ?? []) {
@@ -313,6 +334,12 @@ export default async function ApplicationPage({
                 documents={documents.map((d) => d.kind as DocumentKind)}
                 copy={copy}
               />
+            </Block>
+          ) : null}
+
+          {questions ? (
+            <Block title={ON_RECORD_WORDS.application.heading} className="xl:col-span-2 xl:row-start-5">
+              <FamilyQuestions school={school} questions={questions} staffNames={staffNames} decides={decides} terms={terms} />
             </Block>
           ) : null}
 
