@@ -65,7 +65,7 @@ import { checkSheet, MAX_CELL_CHARS, MAX_TAB_NAME, MAX_TABS } from "@/lib/sheets
 import { NEW_SHEET_CELLS, readSheet, sheetFromRows, type MakeRefusal } from "@/lib/sheets/rahat";
 import { readData } from "@/lib/supabase/read-guard";
 import { CARD_WAITING } from "../cards";
-import { CREATE_FILE_TOOL, CreateFile, createFileChange, EDIT_TEXT_TOOL, EditText, editTextChange, firstWords } from "../changes/documents";
+import { CREATE_FILE_TOOL, CREATE_SHEET_TITLE, CreateFile, createFileChange, EDIT_TEXT_TOOL, EditText, editTextChange, firstWords } from "../changes/documents";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -508,7 +508,7 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
           // Made at once, so the socket replaces this with what came of it, and the new sheet's id.
           output: { waiting: CARD_WAITING },
           line: "Sheet to make",
-          card: { tool: CREATE_FILE_TOOL, title: createFileChange.title, proposal, cannotUndo: false, setAtOnce: true },
+          card: { tool: CREATE_FILE_TOOL, title: CREATE_SHEET_TITLE, proposal, cannotUndo: false, setAtOnce: true },
         };
       }
       if ((input.tabs && input.tabs.length > 0) || (input.charts && input.charts.length > 0)) {

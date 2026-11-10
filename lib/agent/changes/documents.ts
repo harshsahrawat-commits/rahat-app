@@ -107,6 +107,9 @@ function sheetLines(sheet: Sheet): string[] {
   ].filter((l): l is string => l !== null);
 }
 
+/** A new sheet's card is titled for what it makes; createFileChange.title is a document's. */
+export const CREATE_SHEET_TITLE = "Make a sheet";
+
 export const createFileChange: ChangeSpec<CreateFile> = {
   tool: CREATE_FILE_TOOL,
   title: "Make a document",
