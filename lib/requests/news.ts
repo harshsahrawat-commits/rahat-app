@@ -57,8 +57,11 @@ export const REQUEST_NEWS_WORDS = {
 
 const words = REQUEST_NEWS_WORDS;
 
-/** A request's item, with what it is about, for a family's lists (which child) and the clearing (which school). */
-export type RequestWaitingItem = WaitingItem & { requestId: string; schoolId: string; studentId: string | null };
+/**
+ * A request's item, with what it is about, for a family's lists (which child) and the clearing (which school), and
+ * when its last message came, for a reply Rahat prepared since (lib/requests/prepared.ts).
+ */
+export type RequestWaitingItem = WaitingItem & { requestId: string; schoolId: string; studentId: string | null; lastMessageAt: string };
 export type RequestInfoItem = InfoItem & { requestId: string; schoolId: string; studentId: string | null };
 
 export type RequestNewsOptions = {
@@ -84,7 +87,7 @@ const moved = (r: RequestSummary) => r.recipient !== null && Date.parse(r.recipi
 
 function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitingItem | null {
   if (r.state !== "open") return null;
-  const base = { requestId: r.id, schoolId: r.schoolId, studentId: childOf(r), key: `request:${r.id}`, urgent: false, href: opts.href(r.id) };
+  const base = { requestId: r.id, schoolId: r.schoolId, studentId: childOf(r), lastMessageAt: r.lastMessageAt, key: `request:${r.id}`, urgent: false, href: opts.href(r.id) };
   const arrivedOn = istDayOf(r.lastMessageAt);
   if (r.side === "asker") {
     if (r.lastMessageSide !== "recipient") return null;

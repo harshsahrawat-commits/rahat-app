@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at d9f1a7f
+verified: 2026-11-10 at f991001
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -607,6 +607,27 @@ route knows only the parent's own changes (`parentChangeRuntime`), so a
 parent's card never carries out a staff change. A message once sent can't be
 called back, so the card says so and has no Undo. Nothing runs a model at the
 parent's end unless they ask Rahat in words, as decided.
+
+**Replies prepared on arrival, as built (R12's first part).** When a member
+of staff arrives in Rahat, the call that runs their due scheduled tasks
+(`POST /api/rahat/due`) also prepares their reply to each open question that
+waits for them, the newest first, up to three a visit (`lib/agent/prepare.ts`;
+which conversations and the words in `lib/requests/prepared.ts`). The run is
+the person's own Rahat, under their sign-in, in a chat named "Reply to Sunita
+Mehta: Hindi test chapters", kept as prepared on arrival, and handed only the
+tools that read and the reply card: it reads the conversation, looks up what
+it asks in what the person may read, and proposes "Reply to Sunita Mehta"
+from what it found, or proposes nothing and says what the person will need.
+Its key is the conversation, the person and its last message, so each
+message is prepared once, and a new message from the asker is prepared
+again. Something to do is answered by its buttons, so only questions get
+one; an office question is prepared for the clerk who took it. The reply is
+one item, never two (decision 18): the conversation's own item in "Waiting
+for you" says "Rahat prepared a reply", the card is no item of its own, and
+the conversation page shows it above its buttons under "Rahat prepared a
+reply", with Send, Edit and Decline, as Your chats draws every card. Nothing
+is sent until the person presses Send. Preparing earlier, while the person
+is away, needs the clock to find them, which is R12's second part.
 
 ## 5. What the research found
 

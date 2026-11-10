@@ -47,6 +47,7 @@ describe("waiting, by whose turn it is", () => {
         requestId: "r1",
         schoolId: "s1",
         studentId: null,
+        lastMessageAt: "2026-11-08T04:00:00Z",
         key: "request:r1",
         urgent: false,
         href: "/sunrise/messages/r1",

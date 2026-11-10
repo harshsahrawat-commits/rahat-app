@@ -48,7 +48,9 @@
  *     whose turn is theirs: a question or something to do waiting for their
  *     answer, a reply waiting for them, something they said they'd do, and
  *     the office's not yet taken for its clerks (lib/requests/news.ts, read
- *     in ./requests-reads.ts; capability 3, R3).
+ *     in ./requests-reads.ts; capability 3, R3). A reply Rahat prepared on
+ *     one (R12) says so on the conversation's own item, and its card is no
+ *     item of its own (lib/requests/prepared.ts).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
@@ -95,6 +97,7 @@ import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
 import { cardsSentBackItem, cardsToIssueItem } from "@/lib/waiting/report-card-items";
 import { rahatCardItem } from "@/lib/waiting/rahat-card-items";
+import { withPreparedReplies } from "@/lib/requests/prepared";
 import { schoolSkillItem } from "@/lib/waiting/skill-items";
 import { readWaitingCards } from "@/lib/agent/chat-read";
 import { reminderItem } from "@/lib/reminders/view";
@@ -155,10 +158,12 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     ...cardsWaiting.map((c) => cardsToIssueItem(slug, c)),
     ...cardsBack.map((c) => cardsSentBackItem(slug, c)),
   ];
-  const fromRahat = rahatCards.map((c) => rahatCardItem(slug, c));
+  // A reply Rahat prepared is one item with its conversation, never one of its own (R12).
+  const prepared = withPreparedReplies(conversations?.waiting ?? [], rahatCards);
+  const fromRahat = prepared.cards.map((c) => rahatCardItem(slug, c));
   const due = (reminders?.due ?? []).map((r) => reminderItem(slug, r, today));
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
-  const fromConversations = conversations?.waiting ?? [];
+  const fromConversations = prepared.conversations;
   const items = inSchoolDays(
     [...registers, ...admissions, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations],
     calendars,

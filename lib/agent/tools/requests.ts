@@ -315,7 +315,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
     name: REPLY_TOOL,
     does: "draft",
     description:
-      "Proposes this person's reply on one of their open conversations as a card, by the id my_messages gave, with the words written for them from what they said: in their voice, first person, short and polite, answering what was asked; read_message first to see it. Add no fact they did not give. It sends nothing: the person reads it on the card, edits it if they like, and Approve sends it to the other side.",
+      "Proposes this person's reply on one of their open conversations as a card, by the id my_messages gave, with the words written for them from what they said: in their voice, first person, short and polite, answering what was asked; read_message first to see it. Add no fact they did not give. When Rahat prepares a reply by itself (a note says so), the facts come only from what your reads found. It sends nothing: the person reads it on the card, edits it if they like, and Approve sends it to the other side.",
     input: z.object({
       id: z.guid().describe("The conversation's id, from my_messages"),
       body: z.string().trim().min(1).max(REQUEST_LIMITS.body).describe("The reply"),

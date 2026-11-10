@@ -5,7 +5,10 @@
  * (the Rahat bar, step 16b; docs/rahat-bar.md, decision 5, "prepare on
  * arrival"): once the page is on their screen, it asks POST /api/rahat/due
  * once, and when a task ran, reads the page again so its answer shows under
- * "For your information", tagged "From Rahat".
+ * "For your information", tagged "From Rahat". The same call prepares the
+ * replies that wait for the person (capability 3, R12); when one was
+ * prepared, the page is read again too, so "Rahat prepared a reply" shows
+ * on its conversation.
  *
  * Drawn once in the school layout (app/[school]/layout.tsx), beside the
  * habits' recorder, so it runs once per visit to a page that loads in full,
@@ -31,9 +34,10 @@ export default function DueRunner({ school }: { school: string }) {
       credentials: "same-origin",
       body: JSON.stringify({ school }),
     })
-      .then((res) => (res.ok ? (res.json() as Promise<{ ok?: unknown; ran?: unknown }>) : null))
+      .then((res) => (res.ok ? (res.json() as Promise<{ ok?: unknown; ran?: unknown; prepared?: unknown }>) : null))
       .then((answer) => {
-        if (answer?.ok === true && typeof answer.ran === "number" && answer.ran > 0) refresh();
+        const made = (n: unknown) => typeof n === "number" && n > 0;
+        if (answer?.ok === true && (made(answer.ran) || made(answer.prepared))) refresh();
       })
       .catch(() => {
         // Best effort: the task stays due, so the next visit runs it.

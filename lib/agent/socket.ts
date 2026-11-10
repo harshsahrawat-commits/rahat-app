@@ -90,6 +90,11 @@
  * Should the skill have stopped since due.ts looked, the words are answered
  * without it.
  *
+ * A reply Rahat prepares by itself (capability 3, R12, prepare.ts) comes the
+ * same way: words of Rahat's own as the question, a chat named after the
+ * conversation, the run marked as prepared on arrival or while away with no
+ * task, and a note after the person's line saying what Rahat is doing.
+ *
  * Its records and the briefing are handed in (ask.ts wires the real ones),
  * so its tests run on a stand-in model and records kept in memory.
  */
@@ -147,6 +152,15 @@ export type AskInput = {
    * prepared on the person's arrival or, by Rahat's clock, while they were away (away.ts).
    */
   scheduled?: { taskId: string; title: string; startedBy?: "on_arrival" | "while_away"; skillId?: string | null } | null;
+  /**
+   * Work Rahat prepares by itself, nobody having asked (capability 3, R12;
+   * prepare.ts: a reply on a conversation that waits for the person): its
+   * chat is named `title`, the run is kept as prepared on the person's
+   * arrival or while they were away, and `note` tells the model what it is
+   * doing, after the person's line. As for a scheduled task, it never moves
+   * to a page and nothing is carried out at once.
+   */
+  ahead?: { title: string; note: string; startedBy: "on_arrival" | "while_away" } | null;
 };
 
 export type SocketEvent =
@@ -347,10 +361,12 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // of the offer. A chat begun on the lighter model moves up for it.
   const offerJob = offers.length > 0;
   const pickKind: RouteKind | null = (named || offerJob) && (kind === "go" || kind === "fact" || kind === "count") ? "job" : kind;
-  // A scheduled task's run is never a move to a page: nobody is there to be
-  // moved, so its words are answered like any other question. With no
-  // router every question is tried, since the match is strict (pages.ts).
-  if ((router ? kind === "go" : true) && !named && !input.scheduled && deps.pages) {
+  // A scheduled task's run, or work Rahat prepares ahead, is never a move to
+  // a page: nobody is there to be moved, so its words are answered like any
+  // other question. With no router every question is tried, since the match
+  // is strict (pages.ts).
+  const byRahat = Boolean(input.scheduled || input.ahead);
+  if ((router ? kind === "go" : true) && !named && !byRahat && deps.pages) {
     const page = await deps.pages(words).catch(() => null);
     if (page) {
       yield { type: "go", href: page.href, title: page.title };
@@ -383,7 +399,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     chatId = chat.id;
     if (!chat.model || movedUp) await records.setChatModel(chatId, model);
   } else {
-    chatId = await records.startChat(owner, { title: input.scheduled ? titleFrom(input.scheduled.title) : titleFrom(words), model, place: input.place ?? null, at: now() });
+    const title = input.scheduled ? input.scheduled.title : input.ahead ? input.ahead.title : words;
+    chatId = await records.startChat(owner, { title: titleFrom(title), model, place: input.place ?? null, at: now() });
   }
   const fresh = !chat;
 
@@ -413,6 +430,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     effort,
     skillVersionId: using?.versionId ?? null,
     ...(input.scheduled ? { startedBy: input.scheduled.startedBy ?? "on_arrival", scheduledTaskId: input.scheduled.taskId } : {}),
+    ...(input.ahead && !input.scheduled ? { startedBy: input.ahead.startedBy } : {}),
     requestKey: input.requestKey,
     startedAt,
   };
@@ -464,7 +482,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     // Set at once, when the person's own words decided it and they asked
     // themselves: what the model reads is what came of it. A card that
     // could not be decided waits for Approve, as any card does.
-    if (step.card.setAtOnce && deps.setAtOnce && !input.scheduled) {
+    if (step.card.setAtOnce && deps.setAtOnce && !byRahat) {
       const set = await deps.setAtOnce(card.id).catch(() => null);
       if (set) {
         cards.push(set.card);
@@ -503,7 +521,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         reason = "briefing";
         throw error;
       }
-      const notes = [briefing.person, skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill), offersNote(offers)].filter((n): n is string => n !== null);
+      const notes = [briefing.person, skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill), offersNote(offers), input.ahead?.note ?? null].filter(
+        (n): n is string => n !== null,
+      );
       for (;;) {
         const adapter = deps.adapterFor(provider);
         // The cached opening (Rahat's rules and the school), then the person's
