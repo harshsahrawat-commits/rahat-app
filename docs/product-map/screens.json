@@ -16562,7 +16562,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:132"
+     "at": "app/[school]/messages/[requestId]/page.tsx:142"
     },
     {
      "label": "Send, I'll do it, Done, Decline, Take it back",
@@ -16580,7 +16580,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open cover request (R8)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:152",
+     "at": "app/[school]/messages/[requestId]/page.tsx:162",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -16600,13 +16600,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin's side of a colleague's open conversation",
-     "at": "app/[school]/messages/[requestId]/page.tsx:176"
+     "at": "app/[school]/messages/[requestId]/page.tsx:186"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin's side of a colleague's open conversation",
-     "at": "app/[school]/messages/[requestId]/page.tsx:179"
+     "at": "app/[school]/messages/[requestId]/page.tsx:189"
     }
    ],
    "access": [
@@ -16648,7 +16648,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:99",
+     "at": "app/[school]/messages/[requestId]/page.tsx:106",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -16662,11 +16662,11 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:99",
+     "at": "app/[school]/messages/[requestId]/page.tsx:106",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
-   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it. A clerk of the office takes it by opening it, and a second clerk is warned, never locked out. Once closed, nobody has buttons.",
+   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it. A clerk of the office takes it by opening it, and a second clerk is warned, never locked out. Once closed, nobody has buttons. A Class teacher or subject teacher who typed the first answer to a parent's question reads under it that Rahat may give it, with their name, to the other parents of that Section or teaching group who ask the same, until when, and how often it was given again (R13); nobody else sees that line.",
    "asBuilt": "Read through the person's own client (lib/requests/read.ts, readConversation): the request, its current recipient and its messages. Each press is a server action of app/actions/requests.ts over one database function of migration 20261110150000, which checks every rule again. 'Not now' belongs to the card in Rahat's inbox (R11)."
   },
   {

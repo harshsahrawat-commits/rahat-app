@@ -9,12 +9,16 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * tenant-isolation suite.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockKeep, mockAdmin } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockKeep: vi.fn(),
+  mockAdmin: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/requests/standing-keep", () => ({ keepStandingAnswer: mockKeep }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockAdmin }));
 
 import { acceptRequest, claimRequest, declineRequest, markRequestDone, replyToRequest, sendRequest, withdrawRequest } from "./requests";
 
@@ -34,6 +38,8 @@ function asStaff(responses: MockResponses = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
+  mockKeep.mockResolvedValue("kept");
+  mockAdmin.mockReturnValue({ admin: true });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -100,6 +106,24 @@ describe("after sending", () => {
     ]);
     expect(await replyToRequest("sunrise", REQUEST, KEY, "Yes", "Yes!")).toMatchObject({ ok: false });
     expect(await replyToRequest("sunrise", REQUEST, KEY, " ")).toEqual({ ok: false, error: "Write your message first." });
+  });
+
+  it("keeps words the person typed as a standing answer, and never a button or Rahat's draft", async () => {
+    const supabase = asStaff({ "rpc.reply_to_request": { data: "msg-1" } });
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Chapters 4 to 7.")).toEqual({ ok: true });
+    expect(mockKeep).toHaveBeenCalledWith(supabase, { admin: true }, { schoolId: SCHOOL, requestId: REQUEST, messageId: "msg-1" });
+    mockKeep.mockClear();
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Yes", "yes")).toEqual({ ok: true });
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Chapters 4 to 7.", null, true)).toEqual({ ok: true });
+    expect(mockKeep).not.toHaveBeenCalled();
+  });
+
+  it("still answers when the standing answer can't be kept", async () => {
+    asStaff({ "rpc.reply_to_request": { data: "msg-1" } });
+    mockKeep.mockRejectedValue(new Error("couldn't keep the standing answer: permission denied"));
+    expect(await replyToRequest("sunrise", REQUEST, KEY, "Chapters 4 to 7.")).toEqual({ ok: true });
+    expect(console.error).toHaveBeenCalledWith("[requests] couldn't keep the standing answer:", "couldn't keep the standing answer: permission denied");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
   it("says a closed conversation in words", async () => {

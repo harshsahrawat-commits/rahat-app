@@ -18,6 +18,7 @@ import {
 } from "@/lib/requests/messages";
 import { quietWarning } from "@/lib/requests/quiet";
 import { readConversation, type RequestMessage, type RequestSummary } from "@/lib/requests/read";
+import { keptLine } from "@/lib/requests/standing";
 import { signInFix, type SignInFix as Fix } from "@/lib/requests/sign-in-fix";
 import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
@@ -31,6 +32,7 @@ import ConversationControls from "./ConversationControls";
 import RegisterNoteControls from "./RegisterNoteControls";
 import PreparedReply from "./PreparedReply";
 import { readPreparedReply } from "./prepared";
+import { readMyStandingAnswers, type ShownStandingAnswer } from "./standing";
 import SignInFix from "./SignInFix";
 
 export const metadata = { title: "Conversation — Rahat" };
@@ -74,6 +76,11 @@ const QUIET_LINE_MINUTES = 15;
  * A reply Rahat prepared on it (R12, lib/requests/prepared.ts), or one the
  * person asked Rahat for, shows above the buttons while the conversation is
  * open, when it was written since the last message (PreparedReply).
+ *
+ * Under the person's own typed answer to a parent's question, when Rahat
+ * keeps it for the other parents of that Section or teaching group who ask
+ * the same, a line says so, until when, and how often it was given again
+ * (R13, lib/requests/standing.ts). Only its author reads it.
  *
  * Anyone else, a conversation of another school, or an address that is not a
  * conversation's id gets "This page doesn't exist": row-level security hides
@@ -119,6 +126,9 @@ export default async function ConversationPage({
   // The office's side, about a child: what Rahat found wrong with the child's parent's sign-in (R9).
   const fix = office && r.state === "open" && child && can(actor, "pupils.admit") ? await preparedSignInFix(actor, child) : null;
   const setup = offersSetup(r, isAdminRole(actor.role));
+  // The person's typed answers kept for other parents (R13): only a recipient answering a family's question has any.
+  const standing = r.side === "recipient" && r.askerKind === "family" ? await readMyStandingAnswers(actor, r.id) : new Map<string, ShownStandingAnswer>();
+  const now = Date.now();
 
   const details = [
     words.kinds[r.kind],
@@ -186,7 +196,7 @@ export default async function ConversationPage({
 
       <ol className="mt-8 flex max-w-[860px] flex-col gap-4">
         {conversation.messages.map((m) => (
-          <Message key={m.id} m={m} r={r} userId={user.id} />
+          <Message key={m.id} m={m} r={r} userId={user.id} kept={standing.get(m.id)} now={now} />
         ))}
       </ol>
 
@@ -217,7 +227,7 @@ export default async function ConversationPage({
 }
 
 /** One message: the person's own on the right in the wine tint, the other side's on the left, Rahat's lines in grey between. */
-function Message({ m, r, userId }: { m: RequestMessage; r: RequestSummary; userId: string }) {
+function Message({ m, r, userId, kept, now }: { m: RequestMessage; r: RequestSummary; userId: string; kept?: ShownStandingAnswer; now: number }) {
   const who = authorOf(m, userId, r);
   const when = sentInWords(m.sentAt);
   if (m.side === "rahat") {
@@ -241,6 +251,7 @@ function Message({ m, r, userId }: { m: RequestMessage; r: RequestSummary; userI
       >
         {m.body}
       </p>
+      {kept ? <p className="max-w-[560px] text-right text-[15px] leading-[1.5] text-muted">{keptLine(kept.kept, kept.parents, now)}</p> : null}
     </li>
   );
 }

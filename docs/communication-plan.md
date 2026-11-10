@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at 4b5fb74
+verified: 2026-11-11 at a525ef1
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -214,6 +214,27 @@ the author and date on every reused answer, nothing across schools. The owner
 rejected a tap by the teacher to mark an answer reusable (nobody can predict
 which question returns) and a tap on the first repeat, in favour of the
 automatic judgements, and set the gate accordingly: one wrong reuse fails it.
+
+**Standing answers, as built (R13's first part).** When the Class teacher
+or a subject teacher types the first answer to a parent's question that
+reached them as such, Rahat keeps it: the parent's question, the answer,
+the author's name, and the parents it may reach, those of the Section the
+question reached the Class teacher through, or of the teaching group it
+reached the subject teacher through (the recipient's `via`), until the
+school's `standing_answer_hours` after it (36 by default; 0 keeps none).
+A button, a draft of Rahat's the person approved, a follow-up later in the
+conversation, and a question to one named person or to the office are
+never kept ([standing.ts](../lib/requests/standing.ts)). The reply action
+writes the row with the secret key after the reply has gone, and a failure
+leaves only the answer unkept
+([standing-keep.ts](../lib/requests/standing-keep.ts),
+[requests.ts](../app/actions/requests.ts)). Under that answer on the
+conversation, its author alone reads "Rahat may give this answer, with your
+name, to the parents of 4-A who ask the same, until 12 November at 9:42 am",
+with "Given again to 2 parents" and "1 said it wasn't what they asked, and
+asked you" once there are any. Rahat looking first for a kept answer in a
+parent's Rahat, the two checks before it gives one, and "Not what you
+asked?" with its count are R13's later parts.
 
 **The flows that must exist for the full picture.** Rahat can answer alone,
 or prepare a reply, only about what it records: today attendance, admissions,

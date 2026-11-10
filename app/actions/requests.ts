@@ -18,6 +18,10 @@
  * Sending inside the school's quiet hours still sends: the answer carries
  * the line that tells the sender when the other person is likely to see it
  * (lib/requests/quiet.ts).
+ *
+ * A typed first answer to a family's question is kept for the other parents
+ * of the same Section or teaching group who ask the same (standing answers,
+ * R13; lib/requests/standing-keep.ts).
  */
 
 import { revalidatePath } from "next/cache";
@@ -35,6 +39,7 @@ import {
   type RequestInput,
 } from "@/lib/requests/compose";
 import { quietWarning } from "@/lib/requests/quiet";
+import { keepStandingAnswer } from "@/lib/requests/standing-keep";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 
@@ -114,7 +119,7 @@ export async function replyToRequest(
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
 
-  const { error } = await gate.actor.supabase.rpc("reply_to_request", {
+  const { data: messageId, error } = await gate.actor.supabase.rpc("reply_to_request", {
     p_request_id: requestId,
     p_message_key: messageKey,
     p_body: checked.body,
@@ -122,6 +127,19 @@ export async function replyToRequest(
     p_drafted: drafted,
   });
   if (error) return plain(refusal(error, "reply_to_request"));
+  // Words the person typed may be kept for other parents who ask the same
+  // (R13, lib/requests/standing.ts); a button or Rahat's draft never is. A
+  // failure leaves it unkept: the reply has gone either way.
+  if (!drafted && choice === null && typeof messageId === "string") {
+    try {
+      // Loaded here, not at the top: the secret key's client is server-only,
+      // and the Rahat bar's changes import these actions too.
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      await keepStandingAnswer(gate.actor.supabase, createAdminClient(), { schoolId: gate.actor.schoolId, requestId, messageId });
+    } catch (e) {
+      console.error("[requests] couldn't keep the standing answer:", e instanceof Error ? e.message : "unknown error");
+    }
+  }
   redraw();
   return { ok: true };
 }
