@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 876d8dd
+verified: 2026-11-10 at 581ab83
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -605,8 +605,8 @@ title>" (`lib/requests/notice-reply.ts`); it is an ordinary conversation, so
 nobody else the notice reached reads it, and the sender's page keeps its
 counts. The sender of a notice to staff with a deadline has one "Remind the
 5 who haven't" under "18 of 23 done" (`lib/notices/reminder.ts`): asked
-once, it brings the notice back into the bell of everyone not yet done, from
-that day, with "Reminded on 12 Nov 2026" on their card, and the sender sees
+once, it brings the notice back into the bell and "Waiting for you" of
+everyone not yet done, from that day, in its usual place by its deadline, with "Reminded on 12 Nov 2026" on their card, and the sender sees
 only when they reminded, never who. The database holds who may and that it
 is once (`remind_notice()`, which records how many in the ledger, and
 `staff_notices()`, which now names the sender's staff record, migration

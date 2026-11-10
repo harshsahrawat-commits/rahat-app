@@ -19,7 +19,7 @@
 export const REMINDER_WORDS = {
   button: (left: number) => `Remind the ${left} who haven't`,
   ask: (left: number) =>
-    `Remind the ${left} who haven't done it yet? It comes back to the top of their list today. You can remind them once, and Rahat won't show you who they are.`,
+    `Remind the ${left} who haven't done it yet? It comes back into their "Waiting for you" and their bell today. You can remind them once, and Rahat won't show you who they are.`,
   confirm: "Remind them",
   reminding: "Reminding…",
   keep: "Not now",
