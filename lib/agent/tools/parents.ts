@@ -263,7 +263,10 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
   }
   if (n.level === "information") return { state: copy.levels.information, waitsFor: null };
   if (n.doneAt) return { state: `${n.dueOn ? "Done" : "Seen"} on ${momentDay(n.doneAt)}`, waitsFor: null };
-  return needsFamily(n, today) ? { state: `Waiting for your family's ${n.dueOn ? "Done" : "I know"}`, waitsFor: n.dueOn ? "Done" : "I know" } : { state: copy.levels[n.level], waitsFor: null };
+  // The state in plain words, never by the button's name (#730): the button
+  // is named only in theirPress, which tells the parent what to press.
+  if (!needsFamily(n, today)) return { state: copy.levels[n.level], waitsFor: null };
+  return n.dueOn ? { state: "Your family has not marked it done yet", waitsFor: "Done" } : { state: "Your family has not marked it as read yet", waitsFor: "I know" };
 }
 
 export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PARENT_READS, requestReads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS): AnyRahatTool[] {
@@ -460,7 +463,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
   const notices: RahatTool<{ child: string | null; waiting: boolean }> = {
     name: "family_notices",
     does: "read",
-    description: `The notices from the school that reached the parent's children here, the newest first (at most ${NOTICES_SHOWN}): each one's title, words, sender, deadline, whether it is urgent, and whether it waits for the family's Done, I know or reply, which only the parent presses, on the notice's own page. With waiting true, only those still waiting for the family, however old.`,
+    description: `The notices from the school that reached the parent's children here, the newest first (at most ${NOTICES_SHOWN}): each one's title, words, sender, deadline, whether it is urgent, and whether the family still has to press Done or I know on it, or reply, which only the parent does, on the notice's own page. With waiting true, only those still waiting for the family, however old.`,
     input: z.object({
       child: CHILD.describe("A child's name to read only their notices; null for every child here"),
       waiting: z.boolean().describe("True for only the notices still waiting for the family"),
@@ -493,7 +496,7 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
           ...(n.dueOn ? { deadline: dayInWords(n.dueOn) } : {}),
           urgent: n.level === "urgent",
           state,
-          ...(waitsFor ? { theirPress: `${waitsFor}, on the notice's own page under Notices${waiting.indexOf(n) < NOTICE_BUTTONS ? "; a button under your answer opens it" : ""}` } : {}),
+          ...(waitsFor ? { theirPress: `${waitsFor === "Reply" ? "Reply" : `Press ${waitsFor}`} on the notice's own page under Notices${waiting.indexOf(n) < NOTICE_BUTTONS ? "; a button under your answer opens it" : ""}` } : {}),
         };
       });
       return {
