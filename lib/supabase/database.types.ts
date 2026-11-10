@@ -5367,6 +5367,418 @@ export type Database = {
           },
         ]
       }
+      request_messages: {
+        Row: {
+          author_name: string | null
+          author_staff_id: string | null
+          author_user_id: string | null
+          body: string
+          choice: string | null
+          drafted: boolean
+          id: string
+          line: string | null
+          message_key: string | null
+          request_id: string
+          school_id: string
+          sent_at: string
+          side: string
+        }
+        Insert: {
+          author_name?: string | null
+          author_staff_id?: string | null
+          author_user_id?: string | null
+          body: string
+          choice?: string | null
+          drafted?: boolean
+          id?: string
+          line?: string | null
+          message_key?: string | null
+          request_id: string
+          school_id: string
+          sent_at?: string
+          side: string
+        }
+        Update: {
+          author_name?: string | null
+          author_staff_id?: string | null
+          author_user_id?: string | null
+          body?: string
+          choice?: string | null
+          drafted?: boolean
+          id?: string
+          line?: string | null
+          message_key?: string | null
+          request_id?: string
+          school_id?: string
+          sent_at?: string
+          side?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_messages_author_staff_id_school_id_fkey"
+            columns: ["author_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_messages_request_id_school_id_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_messages_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      request_recipients: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          current: boolean
+          first_reply_at: string | null
+          id: string
+          kind: string
+          label: string | null
+          moved_at: string | null
+          moved_reason: string | null
+          name: string
+          reached_at: string
+          request_id: string
+          school_id: string
+          staff_id: string | null
+          student_id: string | null
+          via: string
+          via_section_id: string | null
+          via_teaching_group_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          current?: boolean
+          first_reply_at?: string | null
+          id?: string
+          kind: string
+          label?: string | null
+          moved_at?: string | null
+          moved_reason?: string | null
+          name: string
+          reached_at?: string
+          request_id: string
+          school_id: string
+          staff_id?: string | null
+          student_id?: string | null
+          via: string
+          via_section_id?: string | null
+          via_teaching_group_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          current?: boolean
+          first_reply_at?: string | null
+          id?: string
+          kind?: string
+          label?: string | null
+          moved_at?: string | null
+          moved_reason?: string | null
+          name?: string
+          reached_at?: string
+          request_id?: string
+          school_id?: string
+          staff_id?: string | null
+          student_id?: string | null
+          via?: string
+          via_section_id?: string | null
+          via_teaching_group_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_recipients_claimed_by_school_id_fkey"
+            columns: ["claimed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_request_id_school_id_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_recipients_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_via_section_id_school_id_fkey"
+            columns: ["via_section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_via_teaching_group_id_school_id_fkey"
+            columns: ["via_teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      request_standing_answers: {
+        Row: {
+          answer: string
+          answered_at: string
+          audience: string
+          author_name: string
+          author_staff_id: string | null
+          created_at: string
+          id: string
+          message_id: string
+          not_what_asked_count: number
+          question: string
+          request_id: string
+          reuse_count: number
+          school_id: string
+          section_id: string | null
+          teaching_group_id: string | null
+          until_at: string
+        }
+        Insert: {
+          answer: string
+          answered_at: string
+          audience: string
+          author_name: string
+          author_staff_id?: string | null
+          created_at?: string
+          id?: string
+          message_id: string
+          not_what_asked_count?: number
+          question: string
+          request_id: string
+          reuse_count?: number
+          school_id: string
+          section_id?: string | null
+          teaching_group_id?: string | null
+          until_at: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          audience?: string
+          author_name?: string
+          author_staff_id?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string
+          not_what_asked_count?: number
+          question?: string
+          request_id?: string
+          reuse_count?: number
+          school_id?: string
+          section_id?: string | null
+          teaching_group_id?: string | null
+          until_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_standing_answers_author_staff_id_school_id_fkey"
+            columns: ["author_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_standing_answers_message_id_school_id_fkey"
+            columns: ["message_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "request_messages"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_standing_answers_request_id_school_id_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_standing_answers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_standing_answers_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_standing_answers_teaching_group_id_school_id_fkey"
+            columns: ["teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      requests: {
+        Row: {
+          about_on: string | null
+          about_section_id: string | null
+          about_student_id: string | null
+          asker_kind: string
+          asker_name: string
+          asker_staff_id: string | null
+          asker_student_id: string | null
+          closed_at: string | null
+          closed_by: string | null
+          closed_side: string | null
+          closes_by: string | null
+          decline_reason: string | null
+          decline_words: string | null
+          expires_on: string
+          id: string
+          kind: string
+          last_message_at: string
+          last_message_side: string
+          needed_by: string | null
+          request_key: string
+          school_id: string
+          sent_at: string
+          sent_by: string | null
+          sent_on: string
+          state: string
+          title: string
+        }
+        Insert: {
+          about_on?: string | null
+          about_section_id?: string | null
+          about_student_id?: string | null
+          asker_kind: string
+          asker_name: string
+          asker_staff_id?: string | null
+          asker_student_id?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_side?: string | null
+          closes_by?: string | null
+          decline_reason?: string | null
+          decline_words?: string | null
+          expires_on: string
+          id?: string
+          kind: string
+          last_message_at?: string
+          last_message_side?: string
+          needed_by?: string | null
+          request_key: string
+          school_id: string
+          sent_at?: string
+          sent_by?: string | null
+          sent_on?: string
+          state?: string
+          title: string
+        }
+        Update: {
+          about_on?: string | null
+          about_section_id?: string | null
+          about_student_id?: string | null
+          asker_kind?: string
+          asker_name?: string
+          asker_staff_id?: string | null
+          asker_student_id?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_side?: string | null
+          closes_by?: string | null
+          decline_reason?: string | null
+          decline_words?: string | null
+          expires_on?: string
+          id?: string
+          kind?: string
+          last_message_at?: string
+          last_message_side?: string
+          needed_by?: string | null
+          request_key?: string
+          school_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          sent_on?: string
+          state?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requests_about_section_id_school_id_fkey"
+            columns: ["about_section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "requests_about_student_id_school_id_fkey"
+            columns: ["about_student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "requests_asker_staff_id_school_id_fkey"
+            columns: ["asker_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "requests_asker_student_id_school_id_fkey"
+            columns: ["asker_student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       responsibility_assignments: {
         Row: {
           class_level_id: string | null
@@ -6975,6 +7387,7 @@ export type Database = {
         }
         Returns: Json
       }
+      accept_request: { Args: { p_request_id: string }; Returns: undefined }
       activate_layout: { Args: { p_layout: string }; Returns: undefined }
       add_meeting: {
         Args: {
@@ -7219,6 +7632,13 @@ export type Database = {
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      claim_request: {
+        Args: { p_request_id: string }
+        Returns: {
+          claimed_by_name: string
+          mine: boolean
+        }[]
+      }
       // Called only by the pg_cron job rahat-clock (no grant to anyone).
       clock_call: { Args: Record<PropertyKey, never>; Returns: number | null }
       // Kept by hand: either time is null before the clock has run.
@@ -7295,6 +7715,10 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      decline_request: {
+        Args: { p_reason: string; p_request_id: string; p_words?: string }
+        Returns: undefined
       }
       delete_document: { Args: { p_document: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
@@ -7536,6 +7960,7 @@ export type Database = {
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      mark_request_done: { Args: { p_request_id: string }; Returns: undefined }
       // Kept by hand as nullable: "All staff" has no target.
       meeting_audiences: {
         Args: { s: string }
@@ -8335,12 +8760,85 @@ export type Database = {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
       }
+      reply_to_request: {
+        Args: {
+          p_body: string
+          p_choice?: string
+          p_drafted?: boolean
+          p_message_key: string
+          p_request_id: string
+        }
+        Returns: string
+      }
       report_card_term_ok: { Args: { p_term: string; s: string }; Returns: boolean }
       report_cards_may_prepare: { Args: { p_student: string; s: string }; Returns: boolean }
       report_cards_to_show: {
         Args: { p_section: string }
         Returns: { cards: number; term_id: string; term_name: string }[]
       }
+      // Called only inside the requests' functions (no grant to anyone).
+      // Kept by hand: a Class teacher's row has no group, a subject teacher's no Section.
+      request_child_staff: {
+        Args: { p_student: string; s: string }
+        Returns: {
+          label: string
+          sort_order: number
+          staff_id: string
+          via: string
+          via_section_id: string | null
+          via_teaching_group_id: string | null
+        }[]
+      }
+      // Called only inside the requests' functions (no grant to anyone).
+      request_family_on_rahat: { Args: { p_student: string; s: string }; Returns: boolean }
+      // Called only inside the requests' functions (no grant to anyone).
+      request_office_today: { Args: { s: string }; Returns: string[] }
+      // Kept by hand: a row is a member of staff, the office or a child's family,
+      // so only the columns its kind uses are filled; the office and a family
+      // have no label.
+      request_people: {
+        Args: { p_side: string; p_student?: string; s: string }
+        Returns: {
+          kind: string
+          label: string | null
+          name: string
+          sort_order: number
+          staff_id: string | null
+          student_id: string | null
+          via: string
+          via_section_id: string | null
+          via_teaching_group_id: string | null
+        }[]
+      }
+      // Called only inside the requests' functions (no grant to anyone).
+      // Kept by hand: empty when the signed-in person is neither side.
+      request_side_of_me: { Args: { p_request_id: string }; Returns: string | null }
+      // Called only inside the requests' functions (no grant to anyone).
+      request_staff_today: {
+        Args: { s: string }
+        Returns: {
+          label: string
+          name: string
+          staff_id: string
+          staff_role: string
+          user_id: string
+        }[]
+      }
+      // Called only inside the requests' functions (no grant to anyone).
+      // Kept by hand: empty for a recipient reached as a person.
+      request_via_label: {
+        Args: { p_group: string; p_section: string; p_via: string; s: string }
+        Returns: string | null
+      }
+      // Called only inside the requests' functions (no grant to anyone).
+      // Kept by hand: empty for a parent with no confirmed link to the child.
+      request_writer_name: {
+        Args: { p_as: string; p_student: string; s: string }
+        Returns: string | null
+      }
+      requests_i_see: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // Called only by the clock, as the service role; a typed entry here is not a grant.
+      requests_upkeep: { Args: Record<PropertyKey, never>; Returns: Json }
       resolve_comment: { Args: { p_comment: string }; Returns: undefined }
       restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
@@ -8442,6 +8940,31 @@ export type Database = {
       send_report_cards: {
         Args: { p_note?: string; p_section: string; p_students: string[]; p_term: string }
         Returns: number
+      }
+      // Kept by hand: the office and a family are written to with no member of
+      // staff, and have no label.
+      send_request: {
+        Args: {
+          p_about_on?: string
+          p_about_section_id?: string
+          p_about_student_id?: string
+          p_body: string
+          p_closes_by?: string
+          p_drafted?: boolean
+          p_kind: string
+          p_needed_by?: string
+          p_request_key: string
+          p_school_id: string
+          p_side: string
+          p_title: string
+          p_to_kind: string
+          p_to_staff_id: string | null
+        }
+        Returns: {
+          recipient_label: string | null
+          recipient_name: string
+          request_id: string
+        }[]
       }
       // Kept by hand as nullable: a notice may have no deadline and is
       // rarely withdrawn.
@@ -8609,6 +9132,7 @@ export type Database = {
         }[]
       }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
+      withdraw_request: { Args: { p_request_id: string }; Returns: undefined }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
         Returns: undefined

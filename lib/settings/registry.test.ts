@@ -10,8 +10,15 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, and the Rahat bar's quiet hours", () => {
-    expect(SETTING_KEYS).toEqual(["term_for_class", "term_for_section", "pass_mark_percent", "quiet_hours"]);
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours and requests' two", () => {
+    expect(SETTING_KEYS).toEqual([
+      "term_for_class",
+      "term_for_section",
+      "pass_mark_percent",
+      "quiet_hours",
+      "parents_may_message",
+      "standing_answer_hours",
+    ]);
   });
 
   it("offers the school's own words from the architecture doc, part 3", () => {
@@ -19,12 +26,14 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, and to quiet hours from 9 pm to 6 am", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, and to answers kept 36 hours", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
       passMarkPercent: null,
       quietHours: { from: "21:00", to: "06:00" },
+      parentsMayMessage: "all_staff",
+      standingAnswerHours: 36,
     });
   });
 });
@@ -79,6 +88,20 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     }
   });
 
+  it("accepts whom parents may write to only as one of its two words", () => {
+    for (const v of ["all_staff", "child_staff"]) expect(isValidSettingValue("parents_may_message", v)).toBe(true);
+    for (const v of ["All staff", "everyone", "", null, 1, ["all_staff"]]) {
+      expect(isValidSettingValue("parents_may_message", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
+  it("accepts the standing-answer hours only as a whole number from 0 to 168", () => {
+    for (const v of [0, 1, 36, 168]) expect(isValidSettingValue("standing_answer_hours", v)).toBe(true);
+    for (const v of [-1, 169, 36.5, "36", null, Number.NaN]) {
+      expect(isValidSettingValue("standing_answer_hours", v), String(v)).toBe(false);
+    }
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -96,12 +119,16 @@ describe("settingsFromRows", () => {
         { key: "term_for_section", value: "Division" },
         { key: "pass_mark_percent", value: 33 },
         { key: "quiet_hours", value: { from: "20:00", to: "07:00" } },
+        { key: "parents_may_message", value: "child_staff" },
+        { key: "standing_answer_hours", value: 0 },
       ]),
     ).toEqual({
       termForClass: "Grade",
       termForSection: "Division",
       passMarkPercent: 33,
       quietHours: { from: "20:00", to: "07:00" },
+      parentsMayMessage: "child_staff",
+      standingAnswerHours: 0,
     });
   });
 
@@ -138,5 +165,15 @@ describe("parseSettingInput", () => {
     expect(parseSettingInput("pass_mark_percent", "-5")).toEqual({ ok: false, reason: "not_a_whole_number" });
     expect(parseSettingInput("pass_mark_percent", "0")).toEqual({ ok: false, reason: "out_of_range" });
     expect(parseSettingInput("pass_mark_percent", "101")).toEqual({ ok: false, reason: "out_of_range" });
+  });
+
+  it("reads whom parents may write to, and the standing-answer hours, empty meaning Rahat's default", () => {
+    expect(parseSettingInput("parents_may_message", "child_staff")).toEqual({ ok: true, value: "child_staff" });
+    expect(parseSettingInput("parents_may_message", "everyone")).toEqual({ ok: false, reason: "not_an_option" });
+    expect(parseSettingInput("standing_answer_hours", " 48 ")).toEqual({ ok: true, value: 48 });
+    expect(parseSettingInput("standing_answer_hours", "0")).toEqual({ ok: true, value: 0 });
+    expect(parseSettingInput("standing_answer_hours", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("standing_answer_hours", "1.5")).toEqual({ ok: false, reason: "not_a_whole_number" });
+    expect(parseSettingInput("standing_answer_hours", "200")).toEqual({ ok: false, reason: "out_of_range" });
   });
 });
