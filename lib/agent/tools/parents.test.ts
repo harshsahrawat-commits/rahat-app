@@ -314,8 +314,8 @@ describe("child_remarks, child_documents and child_details", () => {
 
 describe("family_notices", () => {
   it("says which of the family's own presses a notice waits for, and where", async () => {
-    expect(noticeState(notice(), "2026-11-04")).toEqual({ state: "Waiting for your family's Done", waitsFor: "Done" });
-    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Waiting for your family's I know", waitsFor: "I know" });
+    expect(noticeState(notice(), "2026-11-04")).toEqual({ state: "Your family has not marked it done yet", waitsFor: "Done" });
+    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Your family has not marked it as read yet", waitsFor: "I know" });
     expect(noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-07" }), "2026-11-04")).toMatchObject({ waitsFor: "Reply" });
     expect(noticeState(notice({ doneAt: "2026-11-03T08:00:00Z" }), "2026-11-04")).toEqual({ state: "Done on Tuesday, 3 November 2026", waitsFor: null });
     // Pressed at 1:30 am in India on the 4th: still the 3rd in UTC, and the notice page says the 4th.
@@ -323,6 +323,10 @@ describe("family_notices", () => {
     expect(noticeState(notice({ asksReply: true, reply: { text: "Yes, he will come", at: "2026-11-03T19:00:00Z" } }), "2026-11-04").state).toBe("Your family replied on Wednesday, 4 November 2026");
     expect(noticeState(notice({ level: "information" }), "2026-11-04")).toEqual({ state: "For information", waitsFor: null });
     expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", body: null }), "2026-11-04").waitsFor).toBeNull();
+    // A state waiting on the family says it in plain words; only theirPress names the button (#730).
+    for (const n of [notice(), notice({ dueOn: null }), notice({ asksReply: true, repliesCloseOn: "2026-11-07" })]) {
+      expect(noticeState(n, "2026-11-04").state).not.toMatch(/\b(Done|I know)\b/);
+    }
   });
 
   it("reads the notices, only those still waiting when asked, and one child's", async () => {
@@ -333,7 +337,7 @@ describe("family_notices", () => {
     expect((every.output as { notices: unknown[] }).notices).toHaveLength(2);
     expect(r.notices).toHaveBeenCalledWith(expect.anything(), SCHOOL, [AARAV, RIYA]);
     const waiting = await run(tool("family_notices", r, ctx), { child: null, waiting: true });
-    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Done, on the notice's own page under Notices; a button under your answer opens it" }] });
+    expect(waiting.output).toMatchObject({ notices: [{ title: "Trip forms", deadline: "Friday, 6 November 2026", theirPress: "Press Done on the notice's own page under Notices; a button under your answer opens it" }] });
     const riya = await run(tool("family_notices", r, ctx), { child: "Riya", waiting: false });
     expect(riya.output).toMatchObject({ notices: [{ title: "Holiday", state: "For information" }] });
     const none = await run(tool("family_notices", reads(), ctx), { child: null, waiting: true });
