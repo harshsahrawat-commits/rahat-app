@@ -4,6 +4,7 @@ import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
+import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -13,7 +14,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * habits' nightly summary (lib/habits/clock.ts), then the Workspace's
  * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
  * then Rahat's chats after 30 days and its cards after 7
- * (lib/agent/clock.ts), each reported on its own.
+ * (lib/agent/clock.ts), then requests' upkeep and counters
+ * (lib/requests/clock.ts), each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -61,19 +63,27 @@ export async function POST(request: Request) {
   // Rahat's own records: one call, whatever the time left, since it is the
   // database's own work and quick.
   const rahat = await runRahatClock(db);
-  const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits), documentsOutcome(documents), rahatOutcome(rahat));
+  // Requests' upkeep and counters: the database's work too, and quick.
+  const requests = await runRequestsClock(db);
+  const outcome = runOutcome(
+    memoryOutcome(memory),
+    habitsOutcome(habits),
+    documentsOutcome(documents),
+    rahatOutcome(rahat),
+    requestsOutcome(requests),
+  );
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

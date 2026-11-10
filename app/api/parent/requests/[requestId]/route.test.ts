@@ -67,7 +67,7 @@ describe("GET /api/parent/requests/[requestId]", () => {
           decline_words: null,
         },
       },
-      "request_recipients.select": { data: { request_id: REQUEST, kind: "family", staff_id: null, student_id: CHILD, name: "Aarav Mehta's parents", label: null, claimed_by: null, accepted_at: null, first_reply_at: null } },
+      "request_recipients.select": { data: { request_id: REQUEST, kind: "family", staff_id: null, student_id: CHILD, name: "Aarav Mehta's parents", label: null, claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z" } },
       "request_messages.select": { data: [{ id: "m1", side: "asker", author_name: "Ritu Sharma", author_user_id: "u-ritu", body: "Can Aarav run the relay?", choice: null, drafted: false, line: null, sent_at: "2026-11-09T04:00:00Z" }] },
     });
     const res = await GET(new Request(url), params(REQUEST));

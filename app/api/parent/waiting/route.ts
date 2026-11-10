@@ -13,6 +13,8 @@ import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents"
 import type { ChildMark } from "@/lib/waiting/child-attendance";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import { familyMeetings, type ParentMeetingRow } from "@/lib/my-calendar/family";
+import { familyMe } from "@/lib/requests/family";
+import { readRequests, type RequestSummary } from "@/lib/requests/read";
 
 export const runtime = "nodejs";
 
@@ -47,7 +49,10 @@ const KEYS_PER_READ = 50;
  * child and showed the family from `parent_child_documents()`, gated by
  * is_guardian_of() (migration 20261103160000); and the meetings and classes
  * a member of staff invited a child to from `parent_meetings()`, gated like
- * is_guardian_of() (migration 20261107150000).
+ * is_guardian_of() (migration 20261107150000); and the family's
+ * conversations with the school, read from `requests` under row-level
+ * security that shows a family only its own (migration 20261110150000;
+ * lib/requests/news.ts says which wait for the family and which are news).
  *
  * READING IT RECORDS THE VISIT, as the staff side's layout does: note_visit()
  * marks the parent as in Rahat at each of their children's schools now, and
@@ -91,7 +96,7 @@ export async function GET(req: Request) {
 
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
-  const [registers, visits, sent, shared, remarked, calendars, told, changed, issued, invited] = await Promise.all([
+  const [registers, visits, sent, shared, remarked, calendars, told, changed, issued, invited, conversations] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     Promise.all(schools.map((s) => supabase.rpc("note_visit", { p_school_id: s }))),
     supabase.rpc("parent_notices"),
@@ -102,8 +107,12 @@ export async function GET(req: Request) {
     Promise.all(children.map((c) => supabase.rpc("parent_child_changes", { stu: c.id }))),
     Promise.all(children.map((c) => supabase.rpc("parent_child_documents", { p_student: c.id }))),
     supabase.rpc("parent_meetings"),
+    readRequests(supabase, schools, familyMe(children)).then(
+      (list): { data: RequestSummary[]; error: null } => ({ data: list, error: null }),
+      (error: unknown) => ({ data: [] as RequestSummary[], error }),
+    ),
   ]);
-  const broken = [...registers, ...visits, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...issued, invited].find((r) => r.error);
+  const broken = [...registers, ...visits, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...issued, invited, conversations].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -141,7 +150,7 @@ export async function GET(req: Request) {
   // What the parent cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
-  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings);
+  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data);
   for (const school of schools) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
@@ -157,7 +166,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, now),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, now),
     newSince: Object.fromEntries(schools.map((s, i) => [s, visits[i]!.data ?? null])),
   });
 }
