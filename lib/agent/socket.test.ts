@@ -336,6 +336,24 @@ describe("Rahat's socket", () => {
     expect(mem.runs).toHaveLength(1);
   });
 
+  it("runs work Rahat prepares ahead as its own question: a new chat named for it, prepared on arrival with no task, its note after the person's line, never a page move", async () => {
+    const pages: SocketDeps["pages"] = async () => ({ href: "/dev-school/messages", title: "Messages" });
+    const { mem, model, run } = setup([{ text: "Here is a reply for you to check." }], { pages });
+    const ahead = { title: "Reply to Meera Iyer: Hindi test chapters", note: "Rahat is preparing this reply by itself.", startedBy: "on_arrival" as const };
+    const events = await run({ words: 'Prepare my reply to Meera Iyer on "Hindi test chapters".', ahead });
+
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(events[0]).toEqual({ type: "start", chatId: mem.chats[0].id, runId: mem.runs[0].id });
+    expect(mem.chats[0]).toMatchObject({ title: "Reply to Meera Iyer: Hindi test chapters", place: null });
+    expect(mem.runs[0]).toMatchObject({ startedBy: "on_arrival", end: { outcome: "done" } });
+    expect(mem.runs[0].scheduledTaskId ?? null).toBeNull();
+    expect(String(model.doStreamCalls[0].prompt[1].content)).toContain("Rahat is preparing this reply by itself.");
+
+    const away = setup([{ text: "Here is a reply." }], { pages });
+    await away.run({ words: "Prepare my reply.", ahead: { ...ahead, startedBy: "while_away" } });
+    expect(away.mem.runs[0]).toMatchObject({ startedBy: "while_away" });
+  });
+
   describe("the person's skills", () => {
     const FRIDAY: ShelfSkill = {
       skillId: "skill-friday",
@@ -820,6 +838,12 @@ describe("Rahat's socket", () => {
       const c = await scheduled.run({ tools: [reminder(true)], scheduled: { taskId: "task-friday", title: "Friday" } });
       expect(calls).toBe(1);
       expect(c.filter((e) => e.type === "card").map((e) => (e as { card: ShownCard }).card.state)).toEqual(["waiting"]);
+
+      // Nor a card in work Rahat prepares ahead (R12).
+      const ahead = setup([{ calls: [{ name: "set_reminder", input: {} }] }, { text: "Here it is." }], { setAtOnce });
+      const d = await ahead.run({ tools: [reminder(true)], ahead: { title: "Reply", note: "Preparing.", startedBy: "on_arrival" } });
+      expect(calls).toBe(1);
+      expect(d.filter((e) => e.type === "card").map((e) => (e as { card: ShownCard }).card.state)).toEqual(["waiting"]);
     });
   });
 

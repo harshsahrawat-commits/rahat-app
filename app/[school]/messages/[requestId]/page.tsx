@@ -24,6 +24,8 @@ import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
 import ConversationControls from "./ConversationControls";
 import RegisterNoteControls from "./RegisterNoteControls";
+import PreparedReply from "./PreparedReply";
+import { readPreparedReply } from "./prepared";
 
 export const metadata = { title: "Conversation — Rahat" };
 
@@ -56,6 +58,10 @@ const QUIET_LINE_MINUTES = 15;
  * the day's register under the messages, while it can still change: "Add to
  * today's register note" for a reason, "Mark Aarav present" for "was at
  * school" (RegisterNoteControls); after that it says so and proposes nothing.
+ *
+ * A reply Rahat prepared on it (R12, lib/requests/prepared.ts), or one the
+ * person asked Rahat for, shows above the buttons while the conversation is
+ * open, when it was written since the last message (PreparedReply).
  *
  * Anyone else, a conversation of another school, or an address that is not a
  * conversation's id gets "This page doesn't exist": row-level security hides
@@ -96,6 +102,8 @@ export default async function ConversationPage({
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
   // A family's absence note: what it offers about the day's register.
   const registerNote = await registerFor(actor, r, child, conversation.messages);
+  // The reply Rahat prepared since the last message, while the person may still write.
+  const prepared = actions.reply ? await readPreparedReply(actor.supabase, actor.schoolId, r) : null;
 
   const details = [
     words.kinds[r.kind],
@@ -160,6 +168,8 @@ export default async function ConversationPage({
           askerName={r.askerName}
         />
       ) : null}
+
+      {prepared ? <PreparedReply school={school} card={prepared} /> : null}
 
       {accepted && r.state === "open" ? <p className="mt-4 max-w-[860px] text-[15px] font-medium text-text">{accepted}</p> : null}
       {r.state !== "open" ? (

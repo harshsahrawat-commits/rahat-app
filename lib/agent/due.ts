@@ -78,10 +78,15 @@ export type DueDeps = {
 /** The most due tasks one visit runs; any more wait for the next visit. */
 export const MAX_DUE_RUNS = 3;
 
+/** A uuid made from words, the same each time: the request key of a run Rahat starts by itself, so it starts once. */
+export function keyFrom(seed: string): string {
+  const hex = createHash("sha256").update(seed).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${((parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** The request key of a task's run for the moment it fell due: a uuid made from both, the same each time. */
 export function dueRunKey(taskId: string, dueAt: string): string {
-  const hex = createHash("sha256").update(`rahat-scheduled-run:${taskId}:${new Date(dueAt).toISOString()}`).digest("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${((parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  return keyFrom(`rahat-scheduled-run:${taskId}:${new Date(dueAt).toISOString()}`);
 }
 
 /**
