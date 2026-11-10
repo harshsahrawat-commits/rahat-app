@@ -1336,7 +1336,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -1989,7 +1989,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -2654,7 +2654,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -3379,7 +3379,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -4081,7 +4081,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -4779,7 +4779,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -5500,7 +5500,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -6276,7 +6276,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -7005,7 +7005,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -7777,7 +7777,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -8335,7 +8335,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -9013,7 +9013,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -9721,7 +9721,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -10461,7 +10461,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -11282,7 +11282,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -11966,7 +11966,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -12680,7 +12680,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -13357,7 +13357,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -14040,7 +14040,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -14731,7 +14731,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -15345,7 +15345,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -15952,7 +15952,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -16548,7 +16548,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -17162,7 +17162,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -17818,7 +17818,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -18442,7 +18442,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -19080,7 +19080,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -19671,7 +19671,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -20287,7 +20287,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -20922,7 +20922,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -21541,7 +21541,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -22300,7 +22300,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -22826,7 +22826,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -23433,7 +23433,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -24014,7 +24014,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -24617,7 +24617,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -25230,7 +25230,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -25843,7 +25843,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -26441,7 +26441,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -27039,7 +27039,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -27637,7 +27637,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -28236,7 +28236,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -28929,7 +28929,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -29523,7 +29523,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -30125,7 +30125,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -30729,7 +30729,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -31320,7 +31320,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -31951,7 +31951,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -32543,7 +32543,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -33114,7 +33114,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -33746,7 +33746,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -34333,7 +34333,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -34968,7 +34968,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -35635,7 +35635,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -36369,7 +36369,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -37121,7 +37121,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -37711,7 +37711,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -38335,7 +38335,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -38945,7 +38945,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -39543,7 +39543,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -40126,7 +40126,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "screen"
     },
     {
@@ -40760,7 +40760,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -41363,7 +41363,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -41979,7 +41979,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -42572,7 +42572,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -43174,7 +43174,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -43780,7 +43780,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -44389,7 +44389,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -45051,7 +45051,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -45723,7 +45723,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -46321,7 +46321,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -46982,7 +46982,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -47753,7 +47753,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -48452,7 +48452,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
@@ -49054,7 +49054,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:76",
+     "at": "app/[school]/information.ts:82",
      "from": "layout"
     },
     {
