@@ -5,7 +5,8 @@
  * owner, 26 October 2026; docs/product-look.md, "The side menu"), in the frame
  * both share (components/app/MenuFrame.tsx). Home, then each of the parent's
  * children by name, then, once there is a child, the family's Notices of the
- * last year (#448), the Calendar (the family's own and their Classes' school
+ * last year (#448), Messages (every conversation with the school; requests,
+ * the owner's answer 20 of 9 November 2026), the Calendar (the family's own and their Classes' school
  * calendar as two tabs; the My calendar plan, pull request 4) and the school's Welcome
  * guide (docs/admissions.md, step 11). At the foot, the name the school
  * recorded for them (the address they sign in with until that is known, #446),
@@ -28,14 +29,14 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, Megaphone, MessagesSquare } from "lucide-react";
+import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, Mail, Megaphone, MessagesSquare } from "lucide-react";
 import MenuFrame, { MenuLink } from "@/components/app/MenuFrame";
 import Bell from "@/components/app/Bell";
 import { MENU_COPY } from "@/components/app/side-menu";
 import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
-import { CALENDAR_PATH, CHATS_PATH, childPath, GUIDE_PATH, MEMORY_PATH, menuChildren, NOTICES_PATH, parentPlace, type ChildRow } from "./parent-view";
+import { CALENDAR_PATH, CHATS_PATH, childPath, GUIDE_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, type ChildRow } from "./parent-view";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
@@ -101,6 +102,11 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
           {family.children.length > 0 ? (
             <li>
               <MenuLink href={NOTICES_PATH} icon={Megaphone} move="call" label={PARENT_COPY.notices.menu} current={place?.kind === "notices"} />
+            </li>
+          ) : null}
+          {family.children.length > 0 ? (
+            <li>
+              <MenuLink href={MESSAGES_PATH} icon={Mail} move="fly" label={MENU_COPY.messages} current={place?.kind === "messages"} />
             </li>
           ) : null}
           {family.children.length > 0 ? (

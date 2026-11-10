@@ -1,4 +1,5 @@
 import { formatDate, istToday } from "@/lib/dates";
+import { FAMILY_MESSAGES_PATH } from "@/lib/requests/family-messages";
 import { PARENT_COPY } from "./copy";
 
 /**
@@ -259,6 +260,7 @@ export type ParentPlace =
   | { kind: "home" }
   | { kind: "child"; id: string }
   | { kind: "notices" }
+  | { kind: "messages" }
   | { kind: "guide" }
   | { kind: "calendar" }
   | { kind: "memory" }
@@ -269,7 +271,8 @@ export type ParentPlace =
  * Which place in the side menu (ParentSideMenu.tsx) the page at this address
  * belongs to, so the menu can raise it as the current page. A child's page
  * belongs to that child, by the id in its address; a notice's page belongs to
- * Notices. A page that belongs to no place raises none.
+ * Notices, and a conversation and New message to Messages. A page that
+ * belongs to no place raises none.
  */
 export function parentPlace(pathname: string): ParentPlace | null {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
@@ -277,6 +280,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === GUIDE_PATH) return { kind: "guide" };
   if (path === CALENDAR_PATH) return { kind: "calendar" };
   if (path === NOTICES_PATH || path.startsWith(`${NOTICES_PATH}/`)) return { kind: "notices" };
+  if (path === MESSAGES_PATH || path.startsWith(`${MESSAGES_PATH}/`)) return { kind: "messages" };
   if (path === MEMORY_PATH) return { kind: "memory" };
   if (path === CHATS_PATH) return { kind: "chats" };
   if (path === "/parent/me") return { kind: "me" };
@@ -408,6 +412,9 @@ export const SCHOOL_CALENDAR_PATH = "/parent/calendar?tab=school";
 
 /** The family's notices from the last year (#448). */
 export const NOTICES_PATH = "/parent/notices";
+
+/** Messages, the family's conversations with the school (requests, capability 3, R5). */
+export const MESSAGES_PATH = FAMILY_MESSAGES_PATH;
 
 /** My memory, the parent's own notes (the memory plan, pull request 5). */
 export const MEMORY_PATH = "/parent/memory";

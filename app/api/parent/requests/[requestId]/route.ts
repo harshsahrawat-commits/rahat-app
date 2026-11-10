@@ -1,6 +1,6 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { checkBody, checkDecline, isChoice, isId, refusalFor, REQUEST_WORDS } from "@/lib/requests/compose";
-import { familyMe, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
+import { familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
 import { readConversation } from "@/lib/requests/read";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
@@ -26,7 +26,11 @@ const isStep = (value: unknown): value is Step =>
  * GET /api/parent/requests/[requestId] — one of the family's conversations
  * with the school, its messages in order, Rahat's own lines among them ("The
  * register for that day was taken, so Rahat closed this."), and which side
- * the family is on (capability 3, R3; migration 20261110150000). A
+ * the family is on (capability 3, R3; migration 20261110150000). Each
+ * message says whether this parent wrote it (`mine`), so a screen can say
+ * "You" for them and the other parent's name for theirs. With `?sent=1`,
+ * just after the family sent it, the answer carries the quiet-hours line
+ * when it went inside them (`quiet`, lib/requests/family.ts; R5). A
  * conversation that isn't the family's answers the same 404 as a made-up id.
  *
  * POST /api/parent/requests/[requestId] — the family's step on it, as one of
@@ -55,7 +59,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ requestI
   try {
     const conversation = await readConversation(session.supabase, requestId, familyMe(family.children));
     if (!conversation) return json({ ok: false, error: NOT_YOURS }, 404);
-    return json({ ok: true, ...conversation });
+    const r = conversation.request;
+    const justSent = new URL(req.url).searchParams.get("sent") === "1" && r.side === "asker" && r.state === "open" && conversation.messages.length === 1;
+    const quiet = justSent ? await familyQuietLine(session.supabase, r.schoolId, new Date(r.sentAt), r.recipient?.name ?? "The office") : null;
+    const messages = conversation.messages.map((m) => ({ ...m, mine: m.authorUserId !== null && m.authorUserId === session.user.id }));
+    return json({ ok: true, request: r, messages, quiet });
   } catch (e) {
     return failed(reads, session.user.id, e, "read");
   }

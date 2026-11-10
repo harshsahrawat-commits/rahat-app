@@ -1,7 +1,7 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { todayInIndia } from "@/lib/attendance/register";
 import { checkRequest, isId, refusalFor, REQUEST_WORDS, sendArgs } from "@/lib/requests/compose";
-import { familyMe, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
+import { familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
 import { readRequests } from "@/lib/requests/read";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
@@ -30,7 +30,8 @@ const words = REQUEST_WORDS.errors;
  * is the one the request goes to; send_request() checks the parent is the
  * child's confirmed parent and that the address book offers them the person,
  * and the same key sends once. A parent writes questions only, and never to
- * a family.
+ * a family. The answer names whom it reached, and, sent inside quiet hours,
+ * when they are likely to see it (`quiet`, lib/requests/family.ts).
  *
  * A failed read is a 502, never an empty list.
  */
@@ -81,7 +82,8 @@ export async function POST(req: Request) {
   }
   const sent = data?.[0];
   if (!sent) return failed(sends, session.user.id, new Error("send_request answered no row"), "send");
-  return json({ ok: true, id: sent.request_id, recipientName: sent.recipient_name, recipientLabel: sent.recipient_label });
+  const quiet = await familyQuietLine(session.supabase, child.schoolId, new Date(), sent.recipient_name);
+  return json({ ok: true, id: sent.request_id, recipientName: sent.recipient_name, recipientLabel: sent.recipient_label, quiet });
 }
 
 function tooMany(retryAfterMs: number) {

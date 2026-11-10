@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 610c63a
+verified: 2026-11-10 at fcf806a
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -447,8 +447,8 @@ share them. Both check the words first (`lib/requests/compose.ts`) and read
 through the person's own sign-in (`lib/requests/read.ts`). A member of staff
 who sends inside the school's quiet hours is told when the other person is
 likely to see it, and the request still goes (`lib/requests/quiet.ts`); a
-parent cannot read the school's settings, so the parent's line waits for R5's
-screen.
+parent is told the same on R5's screen, with Rahat's own hours (9 pm to 6 am)
+until a parent can read the school's (#707).
 
 **The lists, the clock and the counters, as built (R3's second half).** Every
 conversation sits in its two people's lists (`lib/requests/news.ts`), staff
@@ -485,6 +485,29 @@ to and, inside quiet hours, when they are likely to see it. "Not now" stays
 with the card in Rahat's inbox (R11). The menu's places in
 `habits_suggest_links()` gain `/messages` (migration `20261110170000`), so
 Quick links never suggest it.
+
+**The Messages page for families, as built (R5).** A Messages row in the
+parent's side menu, after Notices, opens every conversation between the family
+and their children's school, the ones a parent started and the ones the school
+sent the family, open ones first, each marked "Your turn" by the rule of the
+family's "Waiting for you" (`/parent/messages`; words and rules in
+`lib/requests/family-messages.ts`). Any confirmed parent of the child reads and
+answers as the family, so "You" is this parent and the other parent's messages
+carry their name. Parents reply with buttons first: on the school's question,
+while it waits on the family, "Yes", "No" and "Thank you", each written as the
+parent's words with the button's code beside them, and "Write a reply" for
+anything else; once the school has answered the family's own question, "Thank
+you, that's all" thanks them and closes it. Something to do takes "I'll do
+it", then Done, or "Can't do it" with "Can't do it today", "Later this week"
+or "Other". New message picks the child, then someone from the child's address
+book (`request_people()`), then one box whose first line becomes the title in
+the other person's list. Each child's page carries "Ask Ritu Sharma" (the
+child's Class teacher) and "Ask the office", each opening New message with
+that person chosen, or "Write to Aarav's school" when the school has neither.
+Just after sending, the conversation says whom it went to and, inside the
+quiet hours, when they are likely to see it (Rahat's own hours until #707).
+Everything goes through `/api/parent/requests`, the endpoints the phone apps
+will share, and no model runs at the parent's end.
 
 ## 5. What the research found
 

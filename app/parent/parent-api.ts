@@ -4,6 +4,8 @@ import type { ShownRange } from "@/lib/my-calendar/build";
 import type { FamilyDay } from "@/lib/my-calendar/family";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
+import type { FamilyMessage } from "@/lib/requests/family-messages";
+import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { ChildRemarks } from "./remarks-view";
@@ -276,6 +278,59 @@ export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
 /** The family's reply to a notice that asked for one; the first reply counts for the family. */
 export function replyToNotice(noticeId: string, text: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/reply`, () => null, post({ text }));
+}
+
+// ── Messages: the family's conversations with the school (requests, capability 3, R5) ──
+
+/** The family's conversations, open ones first, then the newest, with today in India. */
+export type FamilyRequests = { today: string; requests: RequestSummary[] };
+
+export function fetchRequests(): Promise<Loaded<FamilyRequests>> {
+  return request("/api/parent/requests", (b) => ({
+    today: String(b.today ?? ""),
+    requests: (b.requests ?? []) as RequestSummary[],
+  }));
+}
+
+/** One conversation: what it is, its messages (each saying whether this parent wrote it), and the quiet-hours line just after sending. */
+export type FamilyConversation = { request: RequestSummary; messages: FamilyMessage[]; quiet: string | null };
+
+/** One of the family's conversations. 404s for anyone else's and for an id that never existed, identically. */
+export function fetchConversation(requestId: string, justSent = false): Promise<Loaded<FamilyConversation>> {
+  return request(`/api/parent/requests/${encodeURIComponent(requestId)}${justSent ? "?sent=1" : ""}`, (b) => ({
+    request: b.request as RequestSummary,
+    messages: (b.messages ?? []) as FamilyMessage[],
+    quiet: typeof b.quiet === "string" ? b.quiet : null,
+  }));
+}
+
+/** Who the parent may write to about one child, in the picker's order. */
+export function fetchRequestPeople(childId: string): Promise<Loaded<RequestPerson[]>> {
+  return request(`/api/parent/requests/people?child=${encodeURIComponent(childId)}`, (b) => (b.people ?? []) as RequestPerson[]);
+}
+
+/** A parent's new question about one child. The key is the form's own, so a second press sends once. */
+export function sendFamilyRequest(message: {
+  requestKey: string;
+  childId: string;
+  toKind: "staff" | "office";
+  toStaffId: string | null;
+  title: string;
+  body: string;
+}): Promise<Loaded<{ id: string }>> {
+  return request("/api/parent/requests", (b) => ({ id: String(b.id) }), post(message));
+}
+
+/** The family's step on a conversation: a reply (with the button's code when one was pressed), Done, taking it back, "I'll do it", or "Can't do it". */
+export type FamilyStep =
+  | { action: "reply"; messageKey: string; body: string; choice?: string }
+  | { action: "done" }
+  | { action: "withdraw" }
+  | { action: "accept" }
+  | { action: "decline"; reason: string; words?: string | null };
+
+export function stepOnRequest(requestId: string, step: FamilyStep): Promise<Loaded<null>> {
+  return request(`/api/parent/requests/${encodeURIComponent(requestId)}`, () => null, post(step));
 }
 
 // ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──
