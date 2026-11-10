@@ -8562,6 +8562,10 @@ export type Database = {
           words: string
         }[]
       }
+      rahat_away_prepare_due: {
+        Args: { p_limit: number; p_now: string }
+        Returns: { last_message_at: string; school_id: string; user_id: string }[]
+      }
       rahat_away_state: {
         Args: { s: string }
         Returns: { on_since: string | null; this_device: boolean }[]
@@ -8569,6 +8573,11 @@ export type Database = {
       rahat_decide_card: { Args: { p_card: string; p_decision: string; p_final?: Json }; Returns: string }
       rahat_decide_school_skill: { Args: { p_approve: boolean; p_skill: string }; Returns: string }
       rahat_note_remembered_sign_in: { Args: Record<PropertyKey, never>; Returns: boolean }
+      // Called only inside rahat_away_prepare_due (no grant to anyone).
+      rahat_prepared_reply_key: {
+        Args: { p_at: string; p_request: string; p_user: string }
+        Returns: string
+      }
       rahat_promise: {
         Args: {
           p_body: string
@@ -8579,6 +8588,8 @@ export type Database = {
         }
         Returns: string
       }
+      // Called only inside rahat_away_prepare_due (no grant to anyone).
+      rahat_quiet_at: { Args: { p_now: string; s: string }; Returns: boolean }
       rahat_records_upkeep: { Args: Record<PropertyKey, never>; Returns: Json }
       // Called only inside the "while I'm gone" functions (no grant to anyone).
       rahat_remembered_live: {

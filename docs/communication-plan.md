@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at a525ef1
+verified: 2026-11-11 at 5782a35
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -714,8 +714,29 @@ one item, never two (decision 18): the conversation's own item in "Waiting
 for you" says "Rahat prepared a reply", the card is no item of its own, and
 the conversation page shows it above its buttons under "Rahat prepared a
 reply", with Send, Edit and Decline, as Your chats draws every card. Nothing
-is sent until the person presses Send. Preparing earlier, while the person
-is away, needs the clock to find them, which is R12's second part.
+is sent until the person presses Send.
+
+**Replies prepared while away, as built (R12's second part).** With "Let
+Rahat work while I'm gone" on, the reply is ready before the person comes:
+Sunita Mehta asks about Friday's Hindi test at 7:40, Ritu Sharma opens Rahat
+at 8:05, and her reply is already drafted. The clock's five-minute call now
+wakes for either of two reads (migration `20261110200000`): the due tasks, as
+before, and `rahat_away_prepare_due()`, the people with the switch on, a live
+remembered sign-in and still on the staff, outside the school's quiet hours,
+who have an open question whose turn is theirs (the asker wrote last; an
+office question only for the clerk who took it) with no run started under its
+key and no waiting reply card made since its last message. The key is the
+same one the server makes (`rahat_prepared_reply_key()` is the SQL copy of
+`preparedReplyKey`, and the tenant suite checks the two agree to the
+millisecond), so a reply prepared on arrival is never prepared again by the
+clock, nor the other way round. Each person found is visited once, under the
+one-minute pass in their name, their tasks first and then those with replies
+only, the newest message first (`lib/agent/away.ts`); beside their tasks,
+their replies are prepared by the rule of an arrival, up to three a call,
+kept as prepared while away (`lib/agent/away-deps.ts`). The quiet hours are
+kept twice, in the read and again just before preparing, and a failure in
+the replies never stops the tasks. Production prepares nothing until the
+signing key is set up there (the Rahat bar's step 18b).
 
 **The office's answers drafted before a question window closes, as built
 (R12).** The same call, for someone who admits children, drafts the office's

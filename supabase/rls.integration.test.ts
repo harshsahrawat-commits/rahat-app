@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalizeAdmissionNo } from "../lib/admission-no";
+import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS } from "../lib/permissions/catalogue";
 import {
   CLASS_WORDS,
@@ -20154,6 +20155,238 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "request_recipients_guard()",
         "request_messages_guard()",
       ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  describe("Rahat prepares replies while people are away (20261110200000)", () => {
+    const OFFICE_ASKS = "00000000-7272-7272-7272-000000000001"; // a second office clerk
+    const staffOf = (uid: string, school = S1) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+    /** On the owner connection inside inTx: the person's switch on, from a live remembered sign-in. */
+    const awayOn = async (as: (uid: string | null) => Promise<void>, uid: string, on = true) => {
+      const session = await insId("insert into auth.sessions (user_id, created_at) values ($1, now() - interval '1 day') returning id", [uid]);
+      await client.query("set local role authenticated");
+      await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated", session_id: session })]);
+      await client.query("select rahat_note_remembered_sign_in()");
+      if (on) await client.query("select rahat_set_away($1, true)", [S1]);
+      await as(null);
+      return session;
+    };
+    /** On the owner connection: quiet hours that leave now out (two to three hours from now, Indian time), so the case runs at any hour. */
+    const quietLater = () =>
+      client.query(
+        `insert into school_settings (school_id, key, value)
+         values ($1, 'quiet_hours', jsonb_build_object(
+           'from', to_char((now() at time zone 'Asia/Kolkata') + interval '2 hours', 'HH24:MI'),
+           'to', to_char((now() at time zone 'Asia/Kolkata') + interval '3 hours', 'HH24:MI')))
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [S1],
+      );
+    /** On the owner connection: an open question from stuPriA's family (something to do, from a colleague) to a member of staff or the office, written some minutes ago. */
+    const question = async (o: { to: string | null; minutesAgo?: number; kind?: string; side?: string; state?: string; claimedBy?: string | null }) => {
+      const id = await insId(
+        `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id,
+                               sent_at, last_message_at, last_message_side, state, closed_at, closed_side, expires_on)
+         values ($1, gen_random_uuid(), case when $3 = 'task' then 'staff' else 'family' end,
+                 case when $3 = 'task' then null else $2::uuid end, 'Sunita Mehta', $3, 'Hindi test', $2,
+                 now() - make_interval(mins => $4), now() - make_interval(mins => $4), $5, $6,
+                 case when $6 = 'open' then null else now() end, case when $6 = 'open' then null else 'asker' end,
+                 (now() at time zone 'Asia/Kolkata')::date + 7)
+         returning id`,
+        [S1, s.stuPriA, o.kind ?? "question", o.minutesAgo ?? 30, o.side ?? "asker", o.state ?? "open"],
+      );
+      await client.query(
+        `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, claimed_by, claimed_at)
+         values ($1, $2, $3, $4, $5, $6, $7::uuid, case when $7::uuid is not null then now() end)`,
+        [id, S1, o.to === null ? "office" : "staff", o.to, o.to === null ? "office" : "person", o.to === null ? "The office" : "Teacher", o.claimedBy ?? null],
+      );
+      return id;
+    };
+    /** The clock's second read, as its service role: "user@moment" per row. */
+    const found = async (limit = 5) => {
+      await client.query("set local role service_role");
+      try {
+        return (
+          await client.query<{ user_id: string; school_id: string; last_message_at: Date }>("select * from rahat_away_prepare_due(now(), $1)", [limit])
+        ).rows.map((r) => `${r.user_id}@${r.school_id === S1 ? "S1" : r.school_id}`);
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    const keyOf = async (request: string, uid: string) =>
+      one(
+        await client.query<{ k: string }>(
+          "select rahat_prepared_reply_key(r.id, $2, r.last_message_at)::text as k from requests r where r.id = $1",
+          [request, uid],
+        ),
+      ).k;
+
+    it("makes the same key for a prepared reply as Rahat's server, to the millisecond JavaScript keeps", async () => {
+      const request = randomUUID();
+      for (const at of [
+        "2026-11-10 07:40:12.345678+00",
+        "2026-11-10 07:40:12+00",
+        "2026-11-10 07:40:12.999999+00",
+        "2026-11-10 23:59:59.9995+05:30",
+        "2027-02-28 18:30:00.000001+00",
+      ]) {
+        // PostgREST hands the server a moment as to_json writes it.
+        const row = one(
+          await client.query<{ k: string; json: string }>(
+            "select rahat_prepared_reply_key($1, $2, $3::timestamptz)::text as k, to_json($3::timestamptz) #>> '{}' as json",
+            [request, TPRI, at],
+          ),
+        );
+        expect(row.k, at).toBe(preparedReplyKey(request, TPRI, row.json));
+      }
+    });
+
+    it("reads the school's quiet hours as Rahat's server does: 9 pm to 6 am unless the admin changed them", async () => {
+      await inTx(async () => {
+        const quiet = async (utc: string) => one(await client.query<{ q: boolean }>("select rahat_quiet_at($1, $2::timestamptz) as q", [S1, utc])).q;
+        await client.query("delete from school_settings where school_id = $1 and key = 'quiet_hours'", [S1]);
+        // 20:59, 21:00, 05:59 and 06:00 in India.
+        expect([await quiet("2026-11-10 15:29:59+00"), await quiet("2026-11-10 15:30:00+00"), await quiet("2026-11-11 00:29:59+00"), await quiet("2026-11-11 00:30:00+00")]).toEqual([
+          false,
+          true,
+          true,
+          false,
+        ]);
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'quiet_hours', '{\"from\": \"13:00\", \"to\": \"14:00\"}')", [S1]);
+        expect([await quiet("2026-11-10 07:29:00+00"), await quiet("2026-11-10 07:30:00+00"), await quiet("2026-11-10 08:30:00+00")]).toEqual([false, true, false]);
+      });
+    });
+
+    it("gives the clock the people with a question waiting for their reply and none prepared, the newest first, once each", async () => {
+      await inTx(async (as) => {
+        await quietLater();
+        await awayOn(as, TPRI);
+        await awayOn(as, P1);
+        await awayOn(as, TSEC, false);
+        const tpri = await staffOf(TPRI);
+        const p1 = await staffOf(P1);
+        const tsec = await staffOf(TSEC);
+        const older = await question({ to: tpri, minutesAgo: 90 });
+        await question({ to: tpri, minutesAgo: 60 });
+        await question({ to: p1, minutesAgo: 10 });
+        // The switch off: nothing for her.
+        await question({ to: tsec, minutesAgo: 5 });
+
+        expect(await found()).toEqual([`${P1}@S1`, `${TPRI}@S1`]);
+        expect(await found(1)).toEqual([`${P1}@S1`]);
+        expect(await found(0)).toEqual([`${P1}@S1`]);
+
+        // Each of hers prepared (a run with its key) or with a reply card made since its last message: no more.
+        await client.query("update requests set state = 'withdrawn', closed_at = now(), closed_side = 'asker' where id <> $1 and id in (select request_id from request_recipients where staff_id = $2)", [older, tpri]);
+        const run = await insId(
+          "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, request_key) values ($1, $2, 'staff', 'while_away', 'fixed', $3) returning id",
+          [S1, TPRI, await keyOf(older, TPRI)],
+        );
+        expect(await found()).toEqual([`${P1}@S1`]);
+        await client.query("delete from rahat_runs where id = $1", [run]);
+        expect(await found()).toEqual([`${P1}@S1`, `${TPRI}@S1`]);
+        const card = await insId(
+          `insert into rahat_cards (school_id, user_id, side, tool, title, proposal, created_at)
+           values ($1, $2, 'staff', 'draft_reply', 'Reply to Sunita Mehta', jsonb_build_object('requestId', $3::text), now() - interval '100 minutes') returning id`,
+          [S1, TPRI, older],
+        );
+        // A card from before the last message was for an earlier one.
+        expect(await found()).toEqual([`${P1}@S1`, `${TPRI}@S1`]);
+        await client.query("update rahat_cards set created_at = now() where id = $1", [card]);
+        expect(await found()).toEqual([`${P1}@S1`]);
+        // Declined or expired, it no longer counts.
+        await client.query("update rahat_cards set status = 'declined', decided_at = now() where id = $1", [card]);
+        expect(await found()).toEqual([`${P1}@S1`, `${TPRI}@S1`]);
+        await client.query(
+          `insert into rahat_cards (school_id, user_id, side, tool, title, proposal, created_at, expires_at)
+           values ($1, $2, 'staff', 'draft_reply', 'Reply to Sunita Mehta', jsonb_build_object('requestId', $3::text),
+                   now() - interval '2 minutes', now() - interval '1 minute')`,
+          [S1, TPRI, older],
+        );
+        expect(await found()).toEqual([`${P1}@S1`, `${TPRI}@S1`]);
+      });
+    });
+
+    it("leaves out what is not the person's turn to answer in words: their own reply last, something to do, a closed request, another clerk's office question", async () => {
+      await inTx(async (as) => {
+        await quietLater();
+        await addStaff(OFFICE_ASKS, S1, "office", "office2");
+        await awayOn(as, TPRI);
+        await awayOn(as, OFF);
+        await awayOn(as, OFFICE_ASKS);
+        const tpri = await staffOf(TPRI);
+        const off = await staffOf(OFF);
+        await question({ to: tpri, side: "recipient" });
+        await question({ to: tpri, kind: "task" });
+        await question({ to: tpri, state: "done" });
+        await question({ to: null });
+        expect(await found()).toEqual([]);
+        await question({ to: null, claimedBy: off });
+        expect(await found()).toEqual([`${OFF}@S1`]);
+      });
+    });
+
+    it("keeps the quiet hours and stops with the switch, the last remembered sign-in or the person's last day", async () => {
+      await inTx(async (as) => {
+        await quietLater();
+        const session = await awayOn(as, TPRI);
+        await question({ to: await staffOf(TPRI) });
+        expect(await found()).toEqual([`${TPRI}@S1`]);
+
+        await client.query(
+          `update school_settings set value = jsonb_build_object(
+             'from', to_char((now() at time zone 'Asia/Kolkata') - interval '1 hour', 'HH24:MI'),
+             'to', to_char((now() at time zone 'Asia/Kolkata') + interval '1 hour', 'HH24:MI'))
+           where school_id = $1 and key = 'quiet_hours'`,
+          [S1],
+        );
+        expect(await found()).toEqual([]);
+        await quietLater();
+        expect(await found()).toEqual([`${TPRI}@S1`]);
+
+        await client.query(
+          "update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2",
+          [TPRI, S1],
+        );
+        expect(await found()).toEqual([]);
+        await client.query("update staff set left_on = null where user_id = $1 and school_id = $2", [TPRI, S1]);
+        expect(await found()).toEqual([`${TPRI}@S1`]);
+
+        await client.query("delete from auth.sessions where id = $1", [session]);
+        expect(await found()).toEqual([]);
+      });
+    });
+
+    it("wakes the five-minute call for a reply to prepare as well as for a task", async () => {
+      await inTx(async (as) => {
+        await quietLater();
+        // A stand-in for Vault and pg_net, which a plain Postgres lacks: the call's address and secret, and a post that is counted.
+        await client.query("create schema if not exists vault");
+        await client.query("create table vault.decrypted_secrets (name text, decrypted_secret text)");
+        await client.query("insert into vault.decrypted_secrets values ('rahat_clock_url', 'https://app.example/api/clock'), ('rahat_clock_secret', 'secret')");
+        await client.query("create schema if not exists net");
+        await client.query("create table net.posted (url text)");
+        await client.query(
+          `create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds integer) returns bigint
+           language sql as $$ insert into net.posted values (url) returning 7 $$`,
+        );
+        const call = async () => one(await client.query<{ id: string | null }>("select rahat_away_call()::text as id")).id;
+        expect(await call()).toBeNull();
+        await awayOn(as, TPRI);
+        expect(await call()).toBeNull();
+        await question({ to: await staffOf(TPRI) });
+        expect(await call()).toBe("7");
+        expect((await client.query("select url from net.posted")).rows).toEqual([{ url: "https://app.example/api/clock/tasks" }]);
+      });
+    });
+
+    it("the second finder is the clock's service role's, and the key and the quiet hours are for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      expect(await can("service_role", "rahat_away_prepare_due(timestamptz,integer)")).toBe(true);
+      for (const role of ["authenticated", "anon"]) expect(await can(role, "rahat_away_prepare_due(timestamptz,integer)"), role).toBe(false);
+      for (const fn of ["rahat_prepared_reply_key(uuid,uuid,timestamptz)", "rahat_quiet_at(uuid,timestamptz)", "rahat_away_call()"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });

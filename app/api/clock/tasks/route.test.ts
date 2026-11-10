@@ -17,7 +17,7 @@ import { POST } from "./route";
 
 const SECRET = "a".repeat(40);
 const KEY = JSON.stringify({ ...generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }), kid: "kid-1" });
-const DONE: AwayOutcome = { people: 2, ran: 3, skipped: 0, held: 1, notStaff: 0, failed: 0, left: 0 };
+const DONE: AwayOutcome = { people: 2, ran: 3, skipped: 0, held: 1, prepared: 2, notStaff: 0, failed: 0, left: 0 };
 
 /** The service-role client: the route hands it to the away deps and reads nothing with it itself. */
 function wireAdmin() {
