@@ -1,0 +1,186 @@
+"use server";
+
+/**
+ * Requests between people, by hand, for a member of staff (capability 3,
+ * R3; migration 20261110150000): sending one, writing again on it, "I'll do
+ * it", declining with a reason, Done, taking one back, and the office's
+ * claim. Each is one database step, which holds every rule: who may write
+ * to whom (the address book, request_people()), that only a side writes on
+ * a request and only its recipient declines or takes it on, and that a
+ * closed request stays closed. The checks here come first so a refusal
+ * arrives in words beside its field (lib/requests/compose.ts).
+ *
+ * The school comes from the address (#34), and the person is read again
+ * from their sign-in (staffForAction). A second press of Send, or a retry
+ * after a dropped answer, carries the same key, and the database answers
+ * the request or message the first press made instead of writing it twice.
+ *
+ * Sending inside the school's quiet hours still sends: the answer carries
+ * the line that tells the sender when the other person is likely to see it
+ * (lib/requests/quiet.ts).
+ */
+
+import { revalidatePath } from "next/cache";
+import { todayInIndia } from "@/lib/attendance/register";
+import {
+  checkBody,
+  checkDecline,
+  checkRequest,
+  isChoice,
+  isId,
+  refusalFor,
+  REQUEST_WORDS,
+  sendArgs,
+  type RequestField,
+  type RequestInput,
+} from "@/lib/requests/compose";
+import { quietWarning } from "@/lib/requests/quiet";
+import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
+import { readSchoolSettings } from "@/lib/settings/read";
+
+const words = REQUEST_WORDS.errors;
+
+export type SendRequestResult =
+  | { ok: true; id: string; recipientName: string; recipientLabel: string | null; warning: string | null }
+  | { ok: false; error: string; field?: RequestField };
+export type RequestResult = { ok: true } | { ok: false; error: string };
+export type ClaimResult = { ok: true; claimedBy: string | null; mine: boolean } | { ok: false; error: string };
+
+type DbError = { code?: string; hint?: string | null; message?: string };
+
+const gateWords = (refusal: StaffRefusal) => (refusal === "sign_in" ? words.signIn : refusal === "not_staff" ? words.notStaff : words.tryAgain);
+
+/** The database's refusal in words; one it never names is logged and becomes "try again". */
+function refusal(error: DbError, where: string): { ok: false; error: string; field?: RequestField } {
+  const said = refusalFor(error.hint);
+  if (said) return { ok: false, ...said };
+  if (error.code === "42501") return { ok: false, error: words.notStaff };
+  console.error(`[requests] ${where} failed:`, error);
+  return { ok: false, error: words.tryAgain };
+}
+
+const plain = (r: { ok: false; error: string }): { ok: false; error: string } => ({ ok: false, error: r.error });
+
+/** Redraws the pages a conversation shows on: its two sides' lists and the bell. */
+function redraw() {
+  revalidatePath("/[school]", "layout");
+}
+
+/**
+ * Sends a request as the person, to someone the address book offers them:
+ * a colleague, the office, or a child's family. `drafted` says the words
+ * were Rahat's, approved by the person's tap.
+ */
+export async function sendRequest(slug: string, requestKey: string, input: RequestInput, drafted = false): Promise<SendRequestResult> {
+  const checked = checkRequest(input, "staff", todayInIndia());
+  if (!checked.ok) return checked;
+  if (!isId(requestKey) || typeof drafted !== "boolean") return { ok: false, error: words.tryAgain };
+
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+  const { supabase, schoolId } = gate.actor;
+
+  const { data, error } = await supabase.rpc("send_request", { ...sendArgs(schoolId, requestKey, "staff", checked.request), p_drafted: drafted });
+  if (error) return refusal(error, "send_request");
+  const sent = data?.[0];
+  if (!sent) return { ok: false, error: words.tryAgain };
+  redraw();
+
+  // The quiet hours only change what the sender is told; a failed read of
+  // them leaves the line out rather than the request unsent.
+  let warning: string | null = null;
+  try {
+    warning = quietWarning(new Date(), (await readSchoolSettings(supabase, schoolId)).quietHours, sent.recipient_name);
+  } catch (e) {
+    console.error("[requests] couldn't read the quiet hours for the sender's line:", e instanceof Error ? e.message : "unknown error");
+  }
+  return { ok: true, id: sent.request_id, recipientName: sent.recipient_name, recipientLabel: sent.recipient_label, warning };
+}
+
+/** Writes again on an open request, from either side; `choice` is a button's code, when a button was pressed. */
+export async function replyToRequest(
+  slug: string,
+  requestId: string,
+  messageKey: string,
+  body: string,
+  choice: string | null = null,
+  drafted = false,
+): Promise<RequestResult> {
+  const checked = checkBody(body);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  if (!isId(requestId) || !isId(messageKey) || (choice !== null && !isChoice(choice)) || typeof drafted !== "boolean") {
+    return { ok: false, error: words.tryAgain };
+  }
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+
+  const { error } = await gate.actor.supabase.rpc("reply_to_request", {
+    p_request_id: requestId,
+    p_message_key: messageKey,
+    p_body: checked.body,
+    ...(choice ? { p_choice: choice } : {}),
+    p_drafted: drafted,
+  });
+  if (error) return plain(refusal(error, "reply_to_request"));
+  redraw();
+  return { ok: true };
+}
+
+/** One step on a request that takes nothing but its id. */
+async function step(slug: string, requestId: string, fn: "accept_request" | "mark_request_done" | "withdraw_request"): Promise<RequestResult> {
+  if (!isId(requestId)) return { ok: false, error: words.tryAgain };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+  const { error } = await gate.actor.supabase.rpc(fn, { p_request_id: requestId });
+  if (error) return plain(refusal(error, fn));
+  redraw();
+  return { ok: true };
+}
+
+/** "I'll do it": the recipient takes on something to do. */
+export async function acceptRequest(slug: string, requestId: string): Promise<RequestResult> {
+  return step(slug, requestId, "accept_request");
+}
+
+/** Done, from either side: the conversation closes. */
+export async function markRequestDone(slug: string, requestId: string): Promise<RequestResult> {
+  return step(slug, requestId, "mark_request_done");
+}
+
+/** The asker takes their open request back. Its words stay. */
+export async function withdrawRequest(slug: string, requestId: string): Promise<RequestResult> {
+  return step(slug, requestId, "withdraw_request");
+}
+
+/** The recipient declines, with one of the short reasons, and words for "Other". */
+export async function declineRequest(slug: string, requestId: string, reason: string, said: string | null = null): Promise<RequestResult> {
+  const checked = checkDecline(reason, said);
+  if (!checked.ok) return checked;
+  if (!isId(requestId)) return { ok: false, error: words.tryAgain };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+  const { error } = await gate.actor.supabase.rpc("decline_request", {
+    p_request_id: requestId,
+    p_reason: checked.reason,
+    ...(checked.words ? { p_words: checked.words } : {}),
+  });
+  if (error) return plain(refusal(error, "decline_request"));
+  redraw();
+  return { ok: true };
+}
+
+/**
+ * A clerk of the office opens one of the office's requests: if it is open
+ * and nobody has it, it becomes theirs. Answers who has it and whether that
+ * is them; a second clerk is told, never locked out.
+ */
+export async function claimRequest(slug: string, requestId: string): Promise<ClaimResult> {
+  if (!isId(requestId)) return { ok: false, error: words.tryAgain };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+  const { data, error } = await gate.actor.supabase.rpc("claim_request", { p_request_id: requestId });
+  if (error) return plain(refusal(error, "claim_request"));
+  const held = data?.[0];
+  redraw();
+  return { ok: true, claimedBy: held?.claimed_by_name ?? null, mine: held?.mine ?? false };
+}
