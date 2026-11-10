@@ -229,6 +229,7 @@ function ChartBarOf({
     <div
       ref={bar}
       role="toolbar"
+      data-chart-bar={chart.id}
       aria-label={sw.chartLabel(chart.title ?? "", chart.type, chart.range)}
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}

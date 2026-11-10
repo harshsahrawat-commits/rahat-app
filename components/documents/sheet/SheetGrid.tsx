@@ -998,11 +998,13 @@ export default function SheetGrid({
     const drawn = el.querySelector<HTMLElement>(`[data-chart="${CSS.escape(placed.chart.id)}"]`);
     if (!drawn) return;
     // The page scrolls too when the screen ends before the grid does, so the chart's
-    // part inside the grid, resize corner included, is on the screen as well.
-    const chartBox = drawn.getBoundingClientRect();
+    // part inside the grid, resize corner included, is on the screen as well, and
+    // so is its bar, which sits under a chart with no room above it (#706).
+    const bar = el.querySelector<HTMLElement>(`[data-chart-bar="${CSS.escape(placed.chart.id)}"]`);
+    const boxes = [drawn.getBoundingClientRect(), ...(bar ? [bar.getBoundingClientRect()] : [])];
     const gridBox = el.getBoundingClientRect();
-    const top = Math.max(chartBox.top, gridBox.top);
-    const bottom = Math.min(chartBox.bottom, gridBox.bottom);
+    const top = Math.max(Math.min(...boxes.map((b) => b.top)), gridBox.top);
+    const bottom = Math.min(Math.max(...boxes.map((b) => b.bottom)), gridBox.bottom);
     const page = scrollToShow(
       { left: 0, top: window.scrollY, width: window.innerWidth, height: window.innerHeight },
       { x: 0, y: window.scrollY + top, w: 0, h: Math.max(0, bottom - top) },
