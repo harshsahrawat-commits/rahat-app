@@ -32,7 +32,6 @@ export function homeCopy(t: Terms) {
       classTeacherOf: (section: string) => `Class teacher of ${section}`,
       subjectTeacher: (subject: string) => `Subject teacher, ${subject}`,
       none: "Nothing is recorded for you yet.",
-      check: "Something missing or wrong? Ask the admin to update it in School set-up.",
       /** The admin is the one who updates it (#404): "School set-up" is the link. */
       checkAdmin: { before: "Something missing or wrong? Update it in ", link: "School set-up", after: "." },
     },

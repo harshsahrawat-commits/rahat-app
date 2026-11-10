@@ -11,6 +11,8 @@
  *  - changeParentSignIn: from the child's record, give one of the child's
  *    parents the sign-in for an email: correcting the email they sign in with,
  *    or moving it to them from the child's other parent.
+ *  - sendWelcomeAgain: from a conversation about the child, the welcome
+ *    email again to a sign-in never used ("Send it again?", requests, R9).
  *
  * Taking a sign-in away is app/actions/guardians.ts. The school comes from the
  * address (#34).
@@ -18,7 +20,7 @@
 
 import { revalidatePath } from "next/cache";
 import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
-import { giveParentSignIn, setParentSignIn } from "@/lib/admissions/parent-sign-in";
+import { giveParentSignIn, resendParentWelcome, setParentSignIn, type ResendOutcome } from "@/lib/admissions/parent-sign-in";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
@@ -64,4 +66,20 @@ export async function changeParentSignIn(
   revalidatePath("/[school]", "layout");
   if (!outcome.ok) return ABOUT_THE_EMAIL.has(outcome.error) ? { ...outcome, field: "email" } : outcome;
   return outcome;
+}
+
+/**
+ * The welcome email again, to the address a parent of the child signs in
+ * with, from the office's side of a conversation about the child (requests,
+ * R9). Only whoever admits children; the parent must be on the child's
+ * record and sign in.
+ */
+export async function sendWelcomeAgain(slug: string, input: { studentId: string; guardianId: string }): Promise<ResendOutcome> {
+  if (!isUuid(input?.studentId) || !isUuid(input?.guardianId)) return { ok: false, error: words.notOnRecord };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? copy.errors.signIn : words.notAllowed };
+  }
+  if (!can(gate.actor, "pupils.admit")) return { ok: false, error: words.notAllowed };
+  return resendParentWelcome(gate.actor, { studentId: input.studentId, guardianId: input.guardianId });
 }
