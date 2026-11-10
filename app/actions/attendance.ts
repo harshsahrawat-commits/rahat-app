@@ -191,7 +191,9 @@ export type TakeBackResult =
  * it, as a wrong tap there is put right by tapping the right mark. The
  * database decides: only the person's own mark, never changed since and
  * with no note; anything else is left as it is and answered
- * "changed_since", as is a mark already gone.
+ * "changed_since", as is a mark already gone. Someone covering a register
+ * today (#718) passes the gate too, and the database checks that the mark
+ * is in a register they cover, on its day.
  */
 export async function takeBackAttendanceMark(slug: string, input: { markId: string }): Promise<TakeBackResult> {
   if (!isUuid(input.markId)) return { ok: false, error: words.notInClass };
@@ -200,7 +202,11 @@ export async function takeBackAttendanceMark(slug: string, input: { markId: stri
     return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notTeacher };
   }
   const { actor } = gate;
-  if (!takesAttendance(actor)) return { ok: false, error: words.notTeacher };
+  if (!takesAttendance(actor)) {
+    const covers = await actor.supabase.rpc("registers_i_cover");
+    if (covers.error) return { ok: false, error: words.tryAgain };
+    if ((covers.data ?? []).length === 0) return { ok: false, error: words.notTeacher };
+  }
 
   const { data, error } = await actor.supabase.rpc("take_back_attendance_mark", { p_mark: input.markId });
   if (error) return refusal(error, "take back");

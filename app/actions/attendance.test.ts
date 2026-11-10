@@ -246,7 +246,7 @@ describe("takeBackAttendanceMark", () => {
   it("checks the form and the tick first, and puts the database's refusals into words", async () => {
     const principal = setup({}, "principal");
     expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    expect(principal.calls).toHaveLength(0);
+    expect(principal.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
     expect(await takeBack({ markId: "nope" })).toMatchObject({ ok: false });
     const refusals: [string, string][] = [
       ["attendance_take_back_closed", "A mark can be taken back only in the half hour after it was made."],
@@ -257,5 +257,22 @@ describe("takeBackAttendanceMark", () => {
       setup({ "rpc.take_back_attendance_mark": { data: null, error: { code: "P0001", hint, message: "x" } } });
       expect(await takeBack(), hint).toEqual({ ok: false, error: words });
     }
+  });
+
+  it("lets whoever covers a register today ask the database, which checks the mark is in it (#718)", async () => {
+    const covering = setup({
+      "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] },
+      "rpc.take_back_attendance_mark": { data: { outcome: "taken_back", section_id: SECTION, student_id: CHILD, day: TODAY } },
+    }, "principal");
+    expect(await takeBack()).toEqual({ ok: true, outcome: "taken_back" });
+    expect(covering.callsFor("rpc.take_back_attendance_mark")[0]!.args[0]).toEqual({ p_mark: MARK });
+    setup({
+      "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] },
+      "rpc.take_back_attendance_mark": { data: null, error: { code: "42501", hint: "attendance_not_yours", message: "x" } },
+    }, "principal");
+    expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
+    const down = setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "principal");
+    expect(await takeBack()).toEqual({ ok: false, error: COULDNT_REACH });
+    expect(down.callsFor("rpc.take_back_attendance_mark")).toHaveLength(0);
   });
 });

@@ -35603,7 +35603,7 @@
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:203",
+     "at": "app/actions/attendance.ts:205",
      "from": "screen"
     },
     {
@@ -36342,7 +36342,7 @@
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:203",
+     "at": "app/actions/attendance.ts:205",
      "from": "screen"
     },
     {
@@ -44369,7 +44369,7 @@
     },
     {
      "gate": "takesAttendance",
-     "at": "app/actions/attendance.ts:203",
+     "at": "app/actions/attendance.ts:205",
      "from": "screen"
     },
     {
