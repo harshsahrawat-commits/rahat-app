@@ -1325,7 +1325,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:126",
+     "at": "app/[school]/waiting.ts:131",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
     }
    ],

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at c80bec7
+verified: 2026-11-10 at 85d4d89
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -449,6 +449,24 @@ who sends inside the school's quiet hours is told when the other person is
 likely to see it, and the request still goes (`lib/requests/quiet.ts`); a
 parent cannot read the school's settings, so the parent's line waits for R5's
 screen.
+
+**The lists, the clock and the counters, as built (R3's second half).** Every
+conversation sits in its two people's lists (`lib/requests/news.ts`), staff
+and families alike. "Waiting for you", which the bell counts, holds it for
+whoever has to answer: its recipient while the last message is the asker's,
+its asker once the recipient has replied, a task the recipient took on until
+it is done (by its day), and an office request for every clerk until one takes
+it, then for that clerk alone. Nothing is cleared by hand. "For your
+information" tells the asker of a decline with its reason, Rahat closing it
+(seven quiet days, or the register taken), the recipient's Done and every
+move, and tells the recipient of the asker's Done or taking it back, for 30
+days or until cleared. Each item opens the conversation on the Messages page,
+which R4 (staff) and R5 (families) build. Rahat's clock calls
+`requests_upkeep()` each hour and keeps the counters of section 2 beside it,
+over the last 30 days, in the clock's own record, which only the Rahat team
+reads (`lib/requests/clock.ts`; `docs/operations.md`, "Rahat's clock"). The
+share of Rahat's prepared replies sent within two seconds joins them with
+those replies (R11, R12).
 
 ## 5. What the research found
 

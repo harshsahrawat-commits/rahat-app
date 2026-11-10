@@ -6,13 +6,15 @@ import { memoryCopy } from "@/lib/memory/operations";
 import { runHabitsClock } from "@/lib/habits/clock";
 import { runDocumentsClock } from "@/lib/documents/clock";
 import { runRahatClock } from "@/lib/agent/clock";
+import { runRequestsClock } from "@/lib/requests/clock";
 
 // The address the database calls each hour. What is tested is its contract:
 // nothing runs without a long enough secret or with a wrong one, each run is a
 // clock_runs row started before the work and finished after it, and the
 // answer carries counts only. Memory's work itself is lib/memory/clock.test.ts,
 // habits' is lib/habits/clock.test.ts, the Workspace's is
-// lib/documents/clock.test.ts, Rahat's own records' is lib/agent/clock.test.ts.
+// lib/documents/clock.test.ts, Rahat's own records' is lib/agent/clock.test.ts,
+// requests' is lib/requests/clock.test.ts.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/memory/operations", () => ({ memoryCopy: vi.fn(() => null) }));
 vi.mock("@/lib/memory/clock", async (importOriginal) => {
@@ -30,6 +32,10 @@ vi.mock("@/lib/documents/clock", async (importOriginal) => {
 vi.mock("@/lib/agent/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/agent/clock")>();
   return { ...actual, runRahatClock: vi.fn() };
+});
+vi.mock("@/lib/requests/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/requests/clock")>();
+  return { ...actual, runRequestsClock: vi.fn() };
 });
 
 const SECRET = "a".repeat(40);
@@ -51,6 +57,23 @@ const HABITS = { nights: 12, people: 3, behind: 0, visitsDeleted: 40, leaversRem
 const DOCUMENTS = { purged: 2, erased: 5, waiting: 0, calls: 4, callsFailed: 0 };
 
 const RAHAT = { failed: false, chats_removed: 3, cards_expired: 1 };
+
+const REQUESTS = {
+  failed: false,
+  upkeep: { closed_by_record: 1, expired: 2, moved: 0, freed: 0 },
+  counters: {
+    sent: 9,
+    firstReplies: 6,
+    firstReplyMinutesMedian: 42,
+    firstReplyMinutes90th: 300,
+    unanswered: 1,
+    expired: 2,
+    declined: { not_mine: 1, ask_office: 0, later_this_week: 0, cant_today: 0, other: 0 },
+    reRoutes: 0,
+    reusedAnswers: 0,
+    notWhatAsked: 0,
+  },
+};
 
 /** Wire clock_runs: insert().select().single() and update().eq(). */
 function wireRuns(startError: { code: string; message: string } | null = null) {
@@ -79,6 +102,7 @@ beforeEach(() => {
   vi.mocked(runHabitsClock).mockReset().mockResolvedValue({ ...HABITS });
   vi.mocked(runDocumentsClock).mockReset().mockResolvedValue({ ...DOCUMENTS });
   vi.mocked(runRahatClock).mockReset().mockResolvedValue({ ...RAHAT });
+  vi.mocked(runRequestsClock).mockReset().mockResolvedValue({ ...REQUESTS });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -120,7 +144,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -131,7 +155,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -172,6 +196,7 @@ describe("POST /api/clock", () => {
     vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
     vi.mocked(runDocumentsClock).mockResolvedValueOnce({ ...DOCUMENTS, purged: 0, erased: 0, callsFailed: 1 });
     vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
+    vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false, outcome: "failed" });
@@ -182,6 +207,18 @@ describe("POST /api/clock", () => {
     vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", rahat: { failed: true } });
     expect(runRahatClock).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs requests' upkeep last, and calls a run partial when it failed or only its counters did", async () => {
+    wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(vi.mocked(runRahatClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runRequestsClock).mock.invocationCallOrder[0]);
+
+    vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: REQUESTS.counters });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", requests: { failed: true } });
+
+    vi.mocked(runRequestsClock).mockResolvedValueOnce({ ...REQUESTS, counters: null });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", requests: { counters: null } });
   });
 
   it("calls a run partial when the Workspace's part failed or left uploads for the next hour", async () => {

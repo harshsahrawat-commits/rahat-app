@@ -49,6 +49,7 @@ const recipient = (requestId: string, over: Record<string, unknown> = {}) => ({
   claimed_by: null,
   accepted_at: null,
   first_reply_at: null,
+  reached_at: "2026-11-09T04:00:00Z",
   ...over,
 });
 
