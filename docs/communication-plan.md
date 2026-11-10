@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at 0920869
+verified: 2026-11-11 at 6116321
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -233,8 +233,28 @@ conversation, its author alone reads "Rahat may give this answer, with your
 name, to the parents of 4-A who ask the same, until 12 November at 9:42 am",
 with "Given again to 2 parents" and "1 said it wasn't what they asked, and
 asked you" once there are any. Rahat looking first for a kept answer in a
-parent's Rahat, the two checks before it gives one, and "Not what you
-asked?" with its count are R13's later parts.
+parent's Rahat, and "Not what you asked?" with its count, are R13's later
+parts.
+
+**The two checks, as built (R13's second part).** Before a kept answer is
+given again, two yes-or-no checks run with no tap: *same* (does the new
+question ask for what the earlier one asked, so the answer answers it too?)
+and *for everyone* (does the answer hold alike for every parent it was kept
+for, or does it speak of one child or family?). The answer is given only
+when both say yes, and a check that fails to answer gives nothing
+([standing-checks.ts](../lib/requests/standing-checks.ts), `checkStanding`).
+Both are behind one interface with three answerers: JEV, asking both as two
+Nouls about one state in one request, with thresholds the bank sets;
+Claude Sonnet 5.5 at low effort (`STANDING_CHECK_MODEL`), both in one call,
+told the same words; and a stand-in with no model, for tests and a dry run.
+The bank ([standing-bank.ts](../lib/requests/standing-bank.ts)) holds the
+sixty question pairs and thirty typed answers of the gate's row, half the
+answers with a line about one child, and scores each answerer against the
+gate; `npm run standing:bank` asks it of JEV and Sonnet side by side and
+writes a report with JEV's results at a table of thresholds
+([standing-checks.live.test.ts](../lib/requests/standing-checks.live.test.ts)).
+No screen asks the checks yet: the parent's Rahat looking first uses the
+answerer the bank picks.
 
 **The flows that must exist for the full picture.** Rahat can answer alone,
 or prepare a reply, only about what it records: today attendance, admissions,
