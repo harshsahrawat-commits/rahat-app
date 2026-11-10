@@ -164,7 +164,8 @@ describe("the pages Quick links can name", () => {
     // A report card stage's page, like an admin area, is named by the part of its address that changes; so is one
     // of the school's documents in School set-up ("Show Rahat your document"), and School set-up is not pinned.
     // A subject's or a test's page of how a Section is doing names the Section and the subject or test, and a
-    // Quick link holds one record (hrefFor). Changing one meeting keeps no record of which meeting, as a document.
+    // Quick link holds one record (hrefFor). Changing one meeting keeps no record of which meeting, as a document,
+    // and nor does one conversation in Messages.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -174,6 +175,7 @@ describe("the pages Quick links can name", () => {
       "/calendar/meeting/[meetingId]",
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
+      "/messages/[requestId]",
       "/workspace/[documentId]",
     ]);
   });

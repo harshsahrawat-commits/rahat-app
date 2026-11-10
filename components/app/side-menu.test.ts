@@ -185,10 +185,18 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/const place = found === "marks" && !usesMarks && classes \? "classes" : found;/);
   });
 
-  it("gives everyone the Calendar, after Notices", () => {
+  it("gives everyone Messages, after Notices", () => {
     // Not behind a condition: the comment before it is stripped to {}.
-    expect(menu).toMatch(/\) : null\}\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/calendar`\}/);
-    expect(menu.indexOf("/calendar`")).toBeGreaterThan(menu.indexOf("/notices`"));
+    expect(menu).toMatch(/\) : null\}\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/messages`\}/);
+    expect(menu.indexOf("/messages`")).toBeGreaterThan(menu.indexOf("/notices`"));
+    expect(currentPlace("/dev-school/messages", "dev-school")).toBe("messages");
+    expect(currentPlace("/dev-school/messages/new", "dev-school")).toBe("messages");
+    expect(currentPlace("/dev-school/messages/9f2a", "dev-school")).toBe("messages");
+  });
+
+  it("gives everyone the Calendar, after Messages", () => {
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/calendar`\}/);
+    expect(menu.indexOf("/calendar`")).toBeGreaterThan(menu.indexOf("/messages`"));
   });
 
   it("gives everyone the Workspace, after the Calendar and before Admissions", () => {

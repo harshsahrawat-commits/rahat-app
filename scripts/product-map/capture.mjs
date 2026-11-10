@@ -478,6 +478,8 @@ function visitsFor(routes, ids) {
     "/[school]/admin/staff/[staffId]": `/${SCHOOL}/admin/staff/${ids.staffId}`,
     "/[school]/admissions/entry-level/draws/slips": ids.slipsAddress ?? `/${SCHOOL}/admissions/entry-level/draws/slips`,
     "/[school]/notices/[noticeId]": ids.noticeAddress ?? `/${SCHOOL}/notices/${NOWHERE}`,
+    // The seed holds no conversation: the page's "doesn't exist" for everyone.
+    "/[school]/messages/[requestId]": `/${SCHOOL}/messages/${NOWHERE}`,
     "/parent/notices/[noticeId]": ids.parentNoticeAddress ?? `/parent/notices/${NOWHERE}`,
     "/[school]/marks/groups/[groupId]": `/${SCHOOL}/marks/groups/${ids.groupId}`,
     // The teacher's Marks group is one she teaches, so it is hers in Remarks too.
@@ -523,6 +525,7 @@ function visitsFor(routes, ids) {
     ["/[school]/admissions/entry-level/draws/slips", "not-an-id", `/${SCHOOL}/admissions/entry-level/draws/slips?draw=not-an-id`],
     ["/[school]/admissions/entry-level/draws/slips", "no-such-draw", `/${SCHOOL}/admissions/entry-level/draws/slips?draw=${NOWHERE}`],
     ["/[school]/notices/[noticeId]", "not-an-id", `/${SCHOOL}/notices/not-an-id`],
+    ["/[school]/messages/[requestId]", "not-an-id", `/${SCHOOL}/messages/not-an-id`],
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
     ["/parent/notices/[noticeId]", "not-an-id", "/parent/notices/not-an-id"],

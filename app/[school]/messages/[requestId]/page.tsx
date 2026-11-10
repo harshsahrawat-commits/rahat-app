@@ -1,0 +1,185 @@
+import { notFound } from "next/navigation";
+import { sentInWords } from "@/lib/notices/compose";
+import { PAGE_GUTTER } from "@/lib/page-frame";
+import { isId } from "@/lib/requests/compose";
+import {
+  acceptedLine,
+  actionsFor,
+  authorOf,
+  closingLine,
+  isOfficeRequest,
+  MESSAGES_WORDS,
+  withWhom,
+} from "@/lib/requests/messages";
+import { quietWarning } from "@/lib/requests/quiet";
+import { readConversation, type RequestMessage, type RequestSummary } from "@/lib/requests/read";
+import { dayInWords } from "@/lib/school/dates";
+import { staffForPage } from "@/lib/school/staff-actor";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { childOf, readNames } from "../names";
+import ClaimOnOpen from "./ClaimOnOpen";
+import ConversationControls from "./ConversationControls";
+
+export const metadata = { title: "Conversation — Rahat" };
+
+const words = MESSAGES_WORDS;
+const talk = MESSAGES_WORDS.conversation;
+
+/** How long after sending the quiet-hours line still shows on ?sent=1: it speaks of "now". */
+const QUIET_LINE_MINUTES = 15;
+
+/**
+ * One conversation, for a member of staff who is one of its two sides
+ * (requests, capability 3, R4; the owner's answers 20 and 21 of 9 November
+ * 2026): what it is and with whom, every message in order with Rahat's own
+ * lines among them, and, while it is open, what their side may press. Either
+ * side writes again and marks it done; the asker takes it back; the
+ * recipient declines with a reason and takes on something to do ("I'll do
+ * it"). Each is one server action (app/actions/requests.ts), and the database
+ * checks every rule again. A closed conversation says how it closed.
+ *
+ * The office's shared request is taken by the first clerk to open it
+ * (ClaimOnOpen); a second clerk is told who has it and may still write.
+ * Just after sending (?sent=1) the asker is told whom it went to, and,
+ * inside the school's quiet hours, when they are likely to see it.
+ *
+ * Anyone else, a conversation of another school, or an address that is not a
+ * conversation's id gets "This page doesn't exist": row-level security hides
+ * it, so Rahat never says whether it exists (#228). The school is the one in
+ * the address (#34).
+ */
+export default async function ConversationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string; requestId: string }>;
+  searchParams: Promise<{ sent?: string | string[] }>;
+}) {
+  const { school, requestId } = await params;
+  const { sent } = await searchParams;
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
+  const {
+    data: { user },
+  } = await actor.supabase.auth.getUser();
+  if (!user || !isId(requestId)) notFound();
+  const conversation = await readConversation(actor.supabase, requestId, { staffId: actor.staffId, childIds: new Set() });
+  if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();
+
+  const r = conversation.request;
+  const names = await readNames(actor, [r]);
+  const child = childOf(r);
+  const childName = child ? names.children.get(child) : undefined;
+  const actions = actionsFor(r);
+  const justSent = sent === "1" && r.side === "asker" && r.state === "open";
+  const quiet = justSent && conversation.messages.length === 1 ? await quietLine(actor, r) : null;
+  const closing = closingLine(r);
+  const accepted = acceptedLine(r);
+  const office = isOfficeRequest(r) ? r.recipient : null;
+
+  const details = [
+    words.kinds[r.kind],
+    withWhom(r),
+    childName ? words.about(childName) : null,
+    r.neededBy ? words.neededBy(dayInWords(r.neededBy) ?? r.neededBy) : null,
+  ].filter(Boolean);
+
+  return (
+    <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <a href={`/${school}/messages`} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+        {talk.back}
+      </a>
+      {justSent ? (
+        <div role="status" className="mt-4 max-w-[860px] rounded-md border border-border bg-primary-tint px-5 py-3 text-[18px] leading-[1.5] text-text">
+          <p>{talk.sent(sentTo(r))}</p>
+          {quiet ? <p className="mt-1 text-[15px] text-muted">{quiet}</p> : null}
+        </div>
+      ) : null}
+
+      <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{r.title}</h1>
+      <p className="mt-2 text-muted text-[15px] leading-[1.5]">{details.join(" · ")}</p>
+      {r.state === "open" ? (
+        <p className="mt-1 text-muted text-[15px] leading-[1.5]">{talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}</p>
+      ) : null}
+      {office && r.state === "open" ? (
+        office.claimedBy === null ? (
+          <ClaimOnOpen school={school} requestId={r.id} />
+        ) : office.claimedBy === actor.staffId ? (
+          <p className="mt-3 text-[15px] text-text">{talk.tookIt}</p>
+        ) : (
+          <p role="note" className="mt-3 max-w-[860px] rounded-md border border-edge bg-surface px-4 py-2.5 text-[15px] text-text">
+            {talk.takenByOther(names.staff.get(office.claimedBy) ?? words.aColleague)}
+          </p>
+        )
+      ) : null}
+
+      <ol className="mt-8 flex max-w-[860px] flex-col gap-4">
+        {conversation.messages.map((m) => (
+          <Message key={m.id} m={m} r={r} userId={user.id} />
+        ))}
+      </ol>
+
+      {accepted && r.state === "open" ? <p className="mt-4 max-w-[860px] text-[15px] font-medium text-text">{accepted}</p> : null}
+      {r.state !== "open" ? (
+        <div className="mt-6 max-w-[860px] border-t border-border pt-4 text-[18px] leading-[1.5] text-text">
+          {closing ? <p>{closing}</p> : null}
+          {r.closedAt ? <p className="mt-1 text-[15px] text-muted">{talk.closedOn(sentInWords(r.closedAt))}</p> : null}
+        </div>
+      ) : (
+        <ConversationControls school={school} requestId={r.id} actions={actions} />
+      )}
+    </section>
+  );
+}
+
+/** One message: the person's own on the right in the wine tint, the other side's on the left, Rahat's lines in grey between. */
+function Message({ m, r, userId }: { m: RequestMessage; r: RequestSummary; userId: string }) {
+  const who = authorOf(m, userId, r);
+  const when = sentInWords(m.sentAt);
+  if (m.side === "rahat") {
+    return (
+      <li className="self-center text-center text-[15px] leading-[1.5] text-muted">
+        <p>{m.body}</p>
+        <p className="mt-0.5">{when}</p>
+      </li>
+    );
+  }
+  const mine = who === talk.you;
+  return (
+    <li className={`flex max-w-[680px] flex-col gap-1 ${mine ? "self-end items-end" : "self-start items-start"}`}>
+      <p className="text-[15px] leading-[1.5] text-muted">
+        <span className="font-medium text-text">{who}</span> · {when}
+      </p>
+      <p
+        className={`whitespace-pre-wrap rounded-xl border px-4 py-3 text-[18px] leading-[1.55] text-text ${
+          mine ? "border-transparent bg-primary-tint" : "border-border bg-surface"
+        }`}
+      >
+        {m.body}
+      </p>
+    </li>
+  );
+}
+
+/** Whom it went to, as "Sent to …" says it: "Ritu Sharma, Class teacher of 3-A", "the office". */
+function sentTo(r: RequestSummary): string {
+  if (!r.recipient || r.recipient.kind === "office") return "the office";
+  return r.recipient.label ? `${r.recipient.name}, ${r.recipient.label}` : r.recipient.name;
+}
+
+/**
+ * The quiet-hours line just after sending, when it went inside the school's
+ * quiet hours and is still fresh; the line speaks of now. A failed read of
+ * the settings leaves it out: the request was sent either way.
+ */
+async function quietLine(actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>, r: RequestSummary): Promise<string | null> {
+  const sentAt = new Date(r.sentAt);
+  if (Date.now() - sentAt.getTime() > QUIET_LINE_MINUTES * 60_000) return null;
+  try {
+    const settings = await readSchoolSettings(actor.supabase, actor.schoolId);
+    return quietWarning(sentAt, settings.quietHours, r.recipient?.name ?? "The office");
+  } catch (e) {
+    console.error("[messages] couldn't read the quiet hours for the sender's line:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  }
+}

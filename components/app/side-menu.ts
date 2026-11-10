@@ -21,6 +21,8 @@ export const MENU_COPY = {
   marks: "Marks",
   remarks: "Remarks",
   notices: "Notices",
+  /** Every conversation the person sent or received (requests, the owner's answer 20, 9 November 2026). */
+  messages: "Messages",
   /** Two tabs: My calendar and the School calendar (app/[school]/calendar/page.tsx). */
   calendar: "Calendar",
   workspace: "Workspace",
@@ -63,6 +65,7 @@ export type MenuPlace =
   | "marks"
   | "remarks"
   | "notices"
+  | "messages"
   | "calendar"
   | "workspace"
   | "admissions"
@@ -89,6 +92,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("marks")) return "marks";
   if (under("remarks")) return "remarks";
   if (under("notices")) return "notices";
+  if (under("messages")) return "messages";
   if (under("calendar")) return "calendar";
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
@@ -127,7 +131,9 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * My memory's book lifts, added with memory on 1 November 2026; and the
  * Workspace's folder opens, added with documents on 2 November 2026; and
  * Classes' school rises, added with Classes on 3 November 2026; and Your
- * chats' speech bubbles bob, added with them on 4 November 2026. Once,
+ * chats' speech bubbles bob, added with them on 4 November 2026; and
+ * Messages' envelope flies up and on, added with requests on 10 November
+ * 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -147,6 +153,7 @@ export const ICON_MOVES = {
   rise: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-y-110",
   slide: "motion-safe:group-hover/row:translate-x-1",
   talk: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-105",
+  fly: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:-rotate-6",
 } as const;
 
 export type IconMove = keyof typeof ICON_MOVES;
