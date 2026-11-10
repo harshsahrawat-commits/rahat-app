@@ -51,6 +51,7 @@ const asked = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   aboutStudentId: CHILD,
   aboutSectionId: null,
   aboutOn: null,
+  closesBy: null,
   neededBy: null,
   sentAt: "2026-11-09T04:00:00Z",
   sentOn: "2026-11-09",

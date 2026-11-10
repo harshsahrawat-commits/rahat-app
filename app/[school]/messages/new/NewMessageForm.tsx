@@ -23,6 +23,12 @@
  * router.push could stall, #252), saying whom it went to (?sent=1), and when
  * they are likely to see it if it went inside the school's quiet hours.
  *
+ * COVER (R8; lib/requests/cover.ts): asking a colleague to take a Section's
+ * attendance on a day. The page passes only colleagues; the form asks for
+ * nothing about a child, its kind or a needed-by day (something to do, needed
+ * by that day, closed by the register), and starts the title and the message
+ * in Rahat's words, which the person may change before Send.
+ *
  * Keyboard and screen readers (../../admin/ui/fields.tsx): a refused field is
  * marked and receives the focus.
  */
@@ -30,6 +36,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { sendRequest } from "@/app/actions/requests";
 import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind } from "@/lib/requests/compose";
+import { COVER_WORDS } from "@/lib/requests/cover";
 import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
 import type { RequestPerson } from "@/lib/requests/read";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
@@ -48,27 +55,32 @@ const FIELD_ID: Record<RequestField, string> = {
 
 type Child = { id: string; name: string; admissionNo: string | null; place: string | null };
 
+/** A cover request: the Section's register, its label, the day, and the register's address to go back to. */
+export type Cover = { sectionId: string; label: string; day: string; back: string };
+
 export default function NewMessageForm({
   school,
   schoolId,
   people,
   about,
   today,
+  cover = null,
 }: {
   school: string;
   schoolId: string;
   people: RequestPerson[];
   about: { id: string; name: string } | null;
   today: string;
+  cover?: Cover | null;
 }) {
   const [requestKey] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
   const [typed, setTyped] = useState("");
   // About a child, the child's parents come first in the address book: chosen to begin with.
   const [to, setTo] = useState<string>(() => (about && people[0]?.kind === "family" ? personValue(people[0]) : ""));
-  const [kind, setKind] = useState<RequestKind>("question");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [kind, setKind] = useState<RequestKind>(cover ? "task" : "question");
+  const [title, setTitle] = useState(() => (cover ? COVER_WORDS.title(cover.label, cover.day, today) : ""));
+  const [body, setBody] = useState(() => (cover ? COVER_WORDS.body(cover.label, cover.day, today) : ""));
   const [neededBy, setNeededBy] = useState("");
   const [error, setError] = useState<{ words: string; field?: RequestField } | null>(null);
 
@@ -88,15 +100,31 @@ export default function NewMessageForm({
     }
     setError(null);
     startTransition(async () => {
-      const result = await sendRequest(school, requestKey, {
-        kind,
-        toKind: chosen.kind,
-        toStaffId: chosen.staffId,
-        title,
-        body,
-        aboutStudentId: about?.id ?? null,
-        neededBy: neededBy || null,
-      });
+      const result = await sendRequest(
+        school,
+        requestKey,
+        cover
+          ? {
+              kind: "task",
+              toKind: chosen.kind,
+              toStaffId: chosen.staffId,
+              title,
+              body,
+              aboutSectionId: cover.sectionId,
+              aboutOn: cover.day,
+              neededBy: cover.day,
+              closesBy: "register",
+            }
+          : {
+              kind,
+              toKind: chosen.kind,
+              toStaffId: chosen.staffId,
+              title,
+              body,
+              aboutStudentId: about?.id ?? null,
+              neededBy: neededBy || null,
+            },
+      );
       if (!result.ok) {
         setError({ words: result.error, field: result.field });
         return;
@@ -115,28 +143,31 @@ export default function NewMessageForm({
         send();
       }}
     >
-      <fieldset className="min-w-0">
-        <legend className="text-[15px] font-medium text-text">{words.aboutLegend}</legend>
-        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{words.aboutHint}</p>
-        <div className="mt-3">
-          {about ? (
-            <div className="flex flex-wrap items-center gap-4">
-              <p id={FIELD_ID.about} tabIndex={-1} className="text-[18px] text-text focus:outline-none">
-                {words.chosen(about.name)}
-              </p>
-              <SecondaryButton type="button" busy={pending} onClick={() => window.location.assign(`/${school}/messages/new`)}>
-                {words.notAbout}
-              </SecondaryButton>
-            </div>
-          ) : (
-            <ChildFinder schoolId={schoolId} onChoose={(c) => window.location.assign(`/${school}/messages/new?child=${encodeURIComponent(c.id)}`)} />
-          )}
-          {fieldError("about") ? <p className="mt-2 text-[15px] text-primary-hover">{fieldError("about")}</p> : null}
-        </div>
-      </fieldset>
+      {cover ? null : (
+        <fieldset className="min-w-0">
+          <legend className="text-[15px] font-medium text-text">{words.aboutLegend}</legend>
+          <p className="mt-1 text-[15px] leading-[1.5] text-muted">{words.aboutHint}</p>
+          <div className="mt-3">
+            {about ? (
+              <div className="flex flex-wrap items-center gap-4">
+                <p id={FIELD_ID.about} tabIndex={-1} className="text-[18px] text-text focus:outline-none">
+                  {words.chosen(about.name)}
+                </p>
+                <SecondaryButton type="button" busy={pending} onClick={() => window.location.assign(`/${school}/messages/new`)}>
+                  {words.notAbout}
+                </SecondaryButton>
+              </div>
+            ) : (
+              <ChildFinder schoolId={schoolId} onChoose={(c) => window.location.assign(`/${school}/messages/new?child=${encodeURIComponent(c.id)}`)} />
+            )}
+            {fieldError("about") ? <p className="mt-2 text-[15px] text-primary-hover">{fieldError("about")}</p> : null}
+          </div>
+        </fieldset>
+      )}
 
       <fieldset className="min-w-0">
-        <legend className="text-[15px] font-medium text-text">{words.toLegend}</legend>
+        <legend className="text-[15px] font-medium text-text">{cover ? COVER_WORDS.compose.toLegend : words.toLegend}</legend>
+        {cover ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{COVER_WORDS.compose.toHint}</p> : null}
         {people.length === 0 ? (
           <p className="mt-2 text-[18px] text-text">{words.toEmpty}</p>
         ) : (
@@ -188,17 +219,19 @@ export default function NewMessageForm({
         )}
       </fieldset>
 
-      <div id={FIELD_ID.kind} tabIndex={-1} className="focus:outline-none">
-        <ChoiceGroup
-          name="message-kind"
-          legend={words.kindLegend}
-          options={REQUEST_KINDS.map((k) => ({ value: k, label: MESSAGES_WORDS.kinds[k], description: words.kindHints[k] }))}
-          value={kind}
-          onChange={(v) => setKind(v as RequestKind)}
-          readOnly={pending}
-        />
-        {fieldError("kind") ? <p className="mt-2 text-[15px] text-primary-hover">{fieldError("kind")}</p> : null}
-      </div>
+      {cover ? null : (
+        <div id={FIELD_ID.kind} tabIndex={-1} className="focus:outline-none">
+          <ChoiceGroup
+            name="message-kind"
+            legend={words.kindLegend}
+            options={REQUEST_KINDS.map((k) => ({ value: k, label: MESSAGES_WORDS.kinds[k], description: words.kindHints[k] }))}
+            value={kind}
+            onChange={(v) => setKind(v as RequestKind)}
+            readOnly={pending}
+          />
+          {fieldError("kind") ? <p className="mt-2 text-[15px] text-primary-hover">{fieldError("kind")}</p> : null}
+        </div>
+      )}
 
       <TextField
         id={FIELD_ID.title}
@@ -224,18 +257,20 @@ export default function NewMessageForm({
         width="w-full"
       />
 
-      <TextField
-        id={FIELD_ID.neededBy}
-        type="date"
-        label={words.neededByLabel}
-        optional={words.optional}
-        error={fieldError("neededBy")}
-        value={neededBy}
-        min={today}
-        onChange={(e) => setNeededBy(e.target.value)}
-        readOnly={pending}
-        width={WIDTH.date}
-      />
+      {cover ? null : (
+        <TextField
+          id={FIELD_ID.neededBy}
+          type="date"
+          label={words.neededByLabel}
+          optional={words.optional}
+          error={fieldError("neededBy")}
+          value={neededBy}
+          min={today}
+          onChange={(e) => setNeededBy(e.target.value)}
+          readOnly={pending}
+          width={WIDTH.date}
+        />
+      )}
 
       <div className="flex flex-col gap-3">
         <FormMessage error={error && !error.field ? error.words : null} />
@@ -244,7 +279,7 @@ export default function NewMessageForm({
             {pending ? words.sending : words.send}
           </PrimaryButton>
           <a
-            href={`/${school}/messages`}
+            href={cover ? cover.back : `/${school}/messages`}
             className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted"
           >
             {words.cancel}

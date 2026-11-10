@@ -24,6 +24,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   aboutSectionId: null,
   aboutOn: null,
   neededBy: null,
+  closesBy: null,
   sentAt: "2026-11-08T04:00:00Z",
   sentOn: "2026-11-08",
   lastMessageAt: "2026-11-08T04:00:00Z",

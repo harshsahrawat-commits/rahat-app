@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at a998623
+verified: 2026-11-10 at d777f38
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -526,6 +526,20 @@ shows its family's questions about their points with the office's answers
 whoever admits children answers there as on Questions from parents. A
 request has no column for an application, so a request between staff about
 an applicant waits for the child's record.
+
+**Cover, as built (R8).** Today's register, while a child is not marked yet,
+offers "Ask a colleague to take it", which opens New message as a cover
+request (`?register=<Section>&day=<day>`, today or within two weeks;
+`lib/requests/cover.ts`): only colleagues are offered, and the title and
+message start as "Take 4-A's attendance today" and "Could you take 4-A's
+attendance today?", which the person may change. It is something to do,
+needed by that day, about that Section and day, and it closes by the register
+(`closes_by = 'register'`): Rahat's clock marks it done within the hour once
+every child placed in the Section that day has a mark, and either side may
+still press Done. On the conversation, its recipient gets "Open 4-A's
+register", and "I'll do it" opens the register. The database cannot say
+whether another person takes a Section's register, so the picker offers every
+colleague and the register answers whoever opens it.
 
 ## 5. What the research found
 

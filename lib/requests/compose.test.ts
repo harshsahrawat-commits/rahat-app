@@ -13,6 +13,30 @@ const CHILD = "00000000-0000-4000-8000-0000000000bb";
 const SECTION = "00000000-0000-4000-8000-0000000000cc";
 const base = { kind: "question", toKind: "staff", toStaffId: STAFF, title: "Hindi test", body: "Which chapters are in next week's test?" };
 
+describe("a cover request (R8)", () => {
+  const cover = { ...base, kind: "task", aboutSectionId: SECTION, aboutOn: TODAY, neededBy: TODAY, closesBy: "register" };
+
+  it("closes by the register when it is something to do for a colleague about one Section's register on one day", () => {
+    const checked = checkRequest(cover, "staff", TODAY);
+    expect(checked).toMatchObject({ ok: true, request: { kind: "task", aboutSectionId: SECTION, aboutOn: TODAY, closesBy: "register" } });
+    expect(checked.ok && sendArgs("s1", "k1", "staff", checked.request)).toMatchObject({ p_closes_by: "register", p_about_section_id: SECTION, p_about_on: TODAY });
+  });
+
+  it("refuses it as anything else, before the database is asked", () => {
+    expect(checkRequest({ ...cover, kind: "question" }, "staff", TODAY).ok).toBe(false);
+    expect(checkRequest({ ...cover, toKind: "office", toStaffId: null }, "staff", TODAY).ok).toBe(false);
+    expect(checkRequest({ ...cover, aboutSectionId: null }, "staff", TODAY).ok).toBe(false);
+    expect(checkRequest({ ...cover, aboutOn: null }, "staff", TODAY).ok).toBe(false);
+    expect(checkRequest({ ...cover, closesBy: "notice" }, "staff", TODAY).ok).toBe(false);
+  });
+
+  it("sends nothing about closing for an ordinary request", () => {
+    const checked = checkRequest(base, "staff", TODAY);
+    expect(checked.ok && checked.request.closesBy).toBeNull();
+    expect(checked.ok && "p_closes_by" in sendArgs("s1", "k1", "staff", checked.request)).toBe(false);
+  });
+});
+
 describe("checking a request", () => {
   it("trims the words and keeps what the database takes", () => {
     const checked = checkRequest({ ...base, title: "  Hindi \n test  ", body: "  Which chapters?  ", aboutStudentId: CHILD, neededBy: "2026-11-12" }, "staff", TODAY);
@@ -28,6 +52,7 @@ describe("checking a request", () => {
         aboutSectionId: null,
         aboutOn: null,
         neededBy: "2026-11-12",
+        closesBy: null,
       },
     });
   });

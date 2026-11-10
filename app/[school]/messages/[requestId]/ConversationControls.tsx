@@ -12,7 +12,9 @@
  * the words first and says a refusal in words; the database holds every
  * rule. A message's key is made once per message, so a second press of Send,
  * or a retry after a dropped answer, writes it once. On success the page
- * loads afresh (a plain load: Next.js's router can stall, #252).
+ * loads afresh (a plain load: Next.js's router can stall, #252), except that
+ * "I'll do it" on a cover request opens the register it is about
+ * (`afterAccept`, R8).
  */
 
 import { useRef, useState, useTransition } from "react";
@@ -26,7 +28,17 @@ const talk = MESSAGES_WORDS.conversation;
 
 type Asking = null | "done" | "withdraw" | "decline";
 
-export default function ConversationControls({ school, requestId, actions }: { school: string; requestId: string; actions: ConversationActions }) {
+export default function ConversationControls({
+  school,
+  requestId,
+  actions,
+  afterAccept = null,
+}: {
+  school: string;
+  requestId: string;
+  actions: ConversationActions;
+  afterAccept?: string | null;
+}) {
   const [pending, startTransition] = useTransition();
   const [body, setBody] = useState("");
   const [asking, setAsking] = useState<Asking>(null);
@@ -51,14 +63,15 @@ export default function ConversationControls({ school, requestId, actions }: { s
     });
   }
 
-  function press(step: () => Promise<{ ok: true } | { ok: false; error: string }>) {
+  function press(step: () => Promise<{ ok: true } | { ok: false; error: string }>, then: string | null = null) {
     startTransition(async () => {
       const result = await step();
       if (!result.ok) {
         setError({ where: "buttons", words: result.error });
         return;
       }
-      reload();
+      if (then) window.location.assign(then);
+      else reload();
     });
   }
 
@@ -103,7 +116,7 @@ export default function ConversationControls({ school, requestId, actions }: { s
       {asking === null ? (
         <div className="flex flex-wrap items-center gap-3">
           {actions.accept ? (
-            <PrimaryButton type="button" busy={pending} onClick={() => press(() => acceptRequest(school, requestId))} title={talk.acceptHint}>
+            <PrimaryButton type="button" busy={pending} onClick={() => press(() => acceptRequest(school, requestId), afterAccept)} title={talk.acceptHint}>
               {talk.accept}
             </PrimaryButton>
           ) : null}

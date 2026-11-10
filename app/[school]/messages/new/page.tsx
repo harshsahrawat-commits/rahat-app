@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
+import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
 import { readRequestPeople } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { readSectionLabel } from "../names";
 import NewMessageForm from "./NewMessageForm";
 
 export const metadata = { title: "New message — Rahat" };
@@ -27,18 +29,52 @@ const words = MESSAGES_WORDS.compose;
  * within the person's reach for notices), or arrives in the address from a
  * child's page; one of another school, or not a child's id, is left out.
  * The school is the one in the address (#34).
+ *
+ * COVER (R8): from a register's "Ask a colleague to take it"
+ * (?register=<Section>&day=<day>), the same form asks one colleague to take
+ * that Section's attendance on that day, today or within two weeks: something
+ * to do, needed by that day, closed by Rahat once the register is taken
+ * (lib/requests/cover.ts). Only colleagues are offered. A Section that is not
+ * the school's, or a day outside that window, opens the ordinary form.
  */
 export default async function NewMessagePage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ child?: string | string[] }>;
+  searchParams: Promise<{ child?: string | string[]; register?: string | string[]; day?: string | string[] }>;
 }) {
   const { school } = await params;
-  const { child } = await searchParams;
+  const { child, register, day } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
+  const today = todayInIndia();
+
+  // A cover request for a Section's register, when the address names one of the school's.
+  const coverSection = typeof register === "string" && isId(register) && coverDayOk(day, today) ? register.toLowerCase() : null;
+  const coverLabel = coverSection ? await readSectionLabel(actor, coverSection) : null;
+  if (coverSection && coverLabel && typeof day === "string") {
+    const people = (await readRequestPeople(actor.supabase, actor.schoolId, "staff", null)).filter((p) => p.kind === "staff");
+    const cover = COVER_WORDS.compose;
+    const back = registerHref(school, coverSection, day, today);
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+          {cover.back(coverLabel)}
+        </a>
+        <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{cover.title(coverLabel)}</h1>
+        <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{cover.intro(coverLabel, day, today)}</p>
+        <NewMessageForm
+          school={school}
+          schoolId={actor.schoolId}
+          people={people}
+          about={null}
+          today={today}
+          cover={{ sectionId: coverSection, label: coverLabel, day, back }}
+        />
+      </section>
+    );
+  }
 
   const asked = typeof child === "string" && isId(child) ? child.toLowerCase() : null;
   const about = asked
@@ -66,7 +102,7 @@ export default async function NewMessagePage({
         schoolId={actor.schoolId}
         people={people}
         about={about ? { id: about.id, name: about.full_name } : null}
-        today={todayInIndia()}
+        today={today}
       />
     </section>
   );

@@ -144,6 +144,8 @@ export type RequestInput = {
   aboutSectionId?: unknown;
   aboutOn?: unknown;
   neededBy?: unknown;
+  /** "register": something to do that closes once that Section's register for that day is taken (a cover request, R8). */
+  closesBy?: unknown;
 };
 
 /** The request as send_request() takes it, once checked. */
@@ -157,6 +159,7 @@ export type CheckedRequest = {
   aboutSectionId: string | null;
   aboutOn: string | null;
   neededBy: string | null;
+  closesBy: "register" | null;
 };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -202,6 +205,12 @@ export function checkRequest(
     return { ok: false, error: REQUEST_WORDS.errors.neededBy, field: "neededBy" };
   }
   if (neededBy && neededBy < today) return { ok: false, error: REQUEST_WORDS.errors.neededBy, field: "neededBy" };
+  const aboutOn = optionalDate(input.aboutOn);
+  // A cover request: something to do, for a colleague, about one Section's
+  // register on one day, as send_request() holds it (request_closes_by).
+  const closesBy = input.closesBy === "register" ? "register" : null;
+  if (input.closesBy !== undefined && input.closesBy !== null && !closesBy) return { ok: false, error: REQUEST_WORDS.errors.tryAgain };
+  if (closesBy && (kind !== "task" || toKind !== "staff" || !aboutSectionId || !aboutOn)) return { ok: false, error: REQUEST_WORDS.errors.tryAgain };
   return {
     ok: true,
     request: {
@@ -212,8 +221,9 @@ export function checkRequest(
       body: body.body,
       aboutStudentId,
       aboutSectionId,
-      aboutOn: optionalDate(input.aboutOn),
+      aboutOn,
       neededBy,
+      closesBy,
     },
   };
 }
@@ -233,6 +243,7 @@ export function sendArgs(schoolId: string, requestKey: string, side: "staff" | "
     ...(r.aboutSectionId ? { p_about_section_id: r.aboutSectionId } : {}),
     ...(r.aboutOn ? { p_about_on: r.aboutOn } : {}),
     ...(r.neededBy ? { p_needed_by: r.neededBy } : {}),
+    ...(r.closesBy ? { p_closes_by: r.closesBy } : {}),
   };
 }
 

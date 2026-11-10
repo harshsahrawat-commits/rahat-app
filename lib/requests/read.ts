@@ -65,6 +65,8 @@ export type RequestSummary = {
   aboutSectionId: string | null;
   aboutOn: string | null;
   neededBy: string | null;
+  /** "register": a cover request, closed by Rahat once that Section's register for that day is taken (R8). */
+  closesBy: "register" | null;
   sentAt: string;
   sentOn: string;
   lastMessageAt: string;
@@ -105,7 +107,7 @@ export type RequestPerson = {
 };
 
 const REQUEST_COLUMNS =
-  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
+  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
 const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, claimed_by, accepted_at, first_reply_at, reached_at";
 
 type RequestRow = Pick<
@@ -122,6 +124,7 @@ type RequestRow = Pick<
   | "about_student_id"
   | "about_section_id"
   | "about_on"
+  | "closes_by"
   | "needed_by"
   | "sent_at"
   | "sent_on"
@@ -176,6 +179,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     aboutSectionId: row.about_section_id,
     aboutOn: row.about_on,
     neededBy: row.needed_by,
+    closesBy: row.closes_by === "register" ? "register" : null,
     sentAt: row.sent_at,
     sentOn: row.sent_on,
     lastMessageAt: row.last_message_at,
