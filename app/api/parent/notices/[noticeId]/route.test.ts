@@ -35,6 +35,7 @@ function row(over: Record<string, unknown> = {}) {
     done_at: null,
     reply_text: null,
     replied_at: null,
+    reminded_at: null,
     ...over,
   };
 }
@@ -96,6 +97,7 @@ describe("GET /api/parent/notices/[noticeId]", () => {
         asksReply: false,
         repliesCloseOn: null,
         reply: null,
+        remindedAt: null,
       },
     });
   });

@@ -13561,7 +13561,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(P1);
         const dated = await send("staff", [], { due: "2099-01-10" });
         const undated = await send("staff", []);
-        const toParents = await send("school", [], { due: "2099-01-10" });
         const lower = await send("staff_classes", [s.lvl3], { due: "2099-01-10" });
         const gone = await send("staff", [], { due: "2099-01-10" });
         await client.query("select withdraw_notice($1)", [gone.notice_id]);
@@ -13572,7 +13571,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select mark_notice_done($1, null)", [dated.notice_id]);
         await as(P1);
         expect(await hintFrom(REMIND, [undated.notice_id])).toBe("notice_no_deadline");
-        expect(await hintFrom(REMIND, [toParents.notice_id])).toBe("notice_not_to_staff");
         expect(await hintFrom(REMIND, [gone.notice_id])).toBe("notice_withdrawn");
         const reminded = one(await client.query<{ n: number }>("select remind_notice($1) as n", [dated.notice_id])).n;
         expect(reminded).toBe(dated.recipient_count - 1);
@@ -13604,6 +13602,94 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ]),
         );
         expect(ledger.payload).toEqual({ reminded: dated.recipient_count - 1 });
+      });
+    });
+
+    it("family deadline items (20261111010000): the sender, the principal and the Class teacher see who is waiting; the sender reminds the families once", async () => {
+      await inTx(async (as) => {
+        await people();
+        await as(P1);
+        const trip = await send("school", [], { title: "Trip consent", due: "2099-01-10" });
+        const undated = await send("school", [], { title: "Sports day" });
+        const toStaff = await send("staff", [], { due: "2099-01-10" });
+        const offRahat = await send("child", [s.stuSec], { title: "Bus form", due: "2099-01-10" });
+        type Waiting = { student_id: string; section_id: string | null; section_label: string | null; on_rahat: boolean };
+        const waiting = async (uid: string, notice = trip.notice_id) => {
+          await as(uid);
+          return (
+            await client.query<Waiting>("select student_id, section_id, section_label, on_rahat from notice_waiting_families($1)", [notice])
+          ).rows;
+        };
+
+        // The principal (here its sender) reads every family not done, with
+        // their Section today and whether a parent is on Rahat.
+        const all = await waiting(P1);
+        const byChild = new Map(all.map((w) => [w.student_id, w]));
+        expect(byChild.get(s.stuPriA)).toMatchObject({ section_id: s.secPriA, on_rahat: true });
+        expect(byChild.get(s.stuPriB)).toMatchObject({ section_id: s.secPriB, on_rahat: true });
+        expect(byChild.get(s.stuSec)).toMatchObject({ section_id: s.secSec, on_rahat: false });
+        expect(all.every((w) => w.section_label !== null)).toBe(true);
+        // The admin too; the Class teacher of 3-B only their Section's
+        // children; a teacher who is no Class teacher, a parent, another
+        // school's principal: nothing.
+        expect((await waiting(ADM)).map((w) => w.student_id).sort()).toEqual(all.map((w) => w.student_id).sort());
+        expect((await waiting(NCT)).map((w) => w.student_id)).toEqual([s.stuPriB]);
+        for (const uid of [TSEC, GPAR, P2]) expect(await waiting(uid), uid).toEqual([]);
+        // Only a notice to parents that asks something by a day.
+        expect(await waiting(P1, undated.notice_id)).toEqual([]);
+        expect(await waiting(P1, toStaff.notice_id)).toEqual([]);
+
+        // A family that has done it leaves the list.
+        await as(GPAR);
+        await client.query("select mark_notice_done($1, null)", [trip.notice_id]);
+        expect((await waiting(P1)).map((w) => w.student_id)).not.toContain(s.stuPriA);
+
+        // The Class teacher's own list: this session's notices with a
+        // deadline that reached their Section's families, with how many have
+        // done each. Nobody else reads it, the principal included.
+        type ClassNotice = { notice_id: string; title: string; body: string | null; families: number; done: number };
+        const classNotices = async (uid: string, section: string) => {
+          await as(uid);
+          return (
+            await client.query<ClassNotice>("select notice_id, title, body, families, done from class_family_notices($1)", [section])
+          ).rows;
+        };
+        const nct = await classNotices(NCT, s.secPriB);
+        expect(nct.map((n) => n.notice_id)).toEqual([trip.notice_id]);
+        expect(nct[0]).toMatchObject({ title: "Trip consent", families: 1, done: 0 });
+        expect(nct[0]!.body).not.toBeNull();
+        expect(await classNotices(NCT, s.secPriA)).toEqual([]);
+        for (const uid of [P1, TSEC, GPAR2, P2]) expect(await classNotices(uid, s.secPriB), uid).toEqual([]);
+
+        // The sender reminds the families not done that have a parent on
+        // Rahat, once; the family reads when.
+        const REMIND = "select remind_notice($1)";
+        await as(NCT);
+        expect(await hintFrom(REMIND, [trip.notice_id])).toBe("notice_not_yours");
+        await as(P1);
+        const reachable = (await waiting(P1)).filter((w) => w.on_rahat).length;
+        expect(reachable).toBeGreaterThan(0);
+        await as(P1);
+        expect(one(await client.query<{ n: number }>("select remind_notice($1) as n", [trip.notice_id])).n).toBe(reachable);
+        expect(await hintFrom(REMIND, [trip.notice_id])).toBe("notice_reminded");
+        expect(await hintFrom(REMIND, [undated.notice_id])).toBe("notice_no_deadline");
+        // Every family left has no parent on Rahat: nobody would see it.
+        expect(await hintFrom(REMIND, [offRahat.notice_id])).toBe("notice_none_on_rahat");
+        await as(GPAR2);
+        const row = one(
+          await client.query<{ reminded: boolean }>(
+            "select reminded_at is not null as reminded from parent_notices() where notice_id = $1 and student_id = $2",
+            [trip.notice_id, s.stuPriB],
+          ),
+        );
+        expect(row.reminded).toBe(true);
+        expect((await classNotices(NCT, s.secPriB))[0]).toMatchObject({ families: 1, done: 0 });
+
+        // Withdrawn: nobody is waiting any more.
+        await as(P1);
+        await client.query("select withdraw_notice($1)", [trip.notice_id]);
+        expect(await waiting(P1)).toEqual([]);
+        expect(await classNotices(NCT, s.secPriB)).toEqual([]);
       });
     });
 

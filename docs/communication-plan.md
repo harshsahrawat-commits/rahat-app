@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at 700da8d
+verified: 2026-11-11 at 54f3fbb
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -631,9 +631,32 @@ everyone not yet done, from that day, in its usual place by its deadline, with "
 only when they reminded, never who. The database holds who may and that it
 is once (`remind_notice()`, which records how many in the ledger, and
 `staff_notices()`, which now names the sender's staff record, migration
-20261110190000). Notices to parents get no reminder yet: a family's deadline
-item, and the Class teacher seeing which families have not answered, are
-still to come.
+20261110190000). Notices to parents are reminded too, as their own part
+below.
+
+**A family's deadline item, as built (R10, last part).** A notice to
+parents that asks something by a day, such as a trip consent, names on its
+page, for its sender, the principal and the admin, the families who haven't
+pressed Done, by the child's name and Section, with "No parent on Rahat yet"
+where none is (decision 11: the sender "sees who is waiting"; names for
+families only, as decision 19 keeps counts for staff). Its sender writes to
+each family from there ("Message Aarav's family", a new message about the
+child) and has one "Remind the 4 families who haven't", which reaches the
+families not done that have a parent on Rahat; the family's card comes back
+into "Waiting for you" and the bell from that day with "Reminded on 12 Nov
+2026", and their notice page says who reminded them and when
+(`lib/notices/reminder.ts`). The Class teacher has "Notices waiting on
+families" on Your Class: every notice of this session with a deadline that
+reached the Section's families, whoever sent it, its words, overdue once the
+deadline has passed, and which of those families haven't done it, each with
+a way to message the family (decision 19: "the Class teacher follows up
+with each"; `lib/notices/waiting-families.ts`). The database holds who reads
+which families (`notice_waiting_families()`: the sender, the principal and
+the admin every one, a Class teacher today their Section's children placed
+today, anyone else nothing) and the Class teacher's list
+(`class_family_notices()`), and `remind_notice()` now takes a notice to
+parents (migration 20261111010000). Not built: a sender closing an overdue
+item without withdrawing it (decision 11's "closed by the sender").
 
 **Asking one family, as built (R10, second part).** A notice is one-way, so
 "Ask for a reply" has left "Write a notice". Once one child is chosen there,

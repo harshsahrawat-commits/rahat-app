@@ -1,0 +1,60 @@
+/**
+ * The families a notice with a deadline is still waiting on, by the child's
+ * name (lib/notices/waiting-families.ts; docs/communication-plan.md,
+ * decisions 11 and 19): on the notice's page for its sender, the principal
+ * and the admin, grouped by Section, and on "Your Class" for the Class
+ * teacher, their Section's alone. A family with a parent on Rahat can be
+ * written to about the child (a new message, the family chosen); one with
+ * none says so. Plain links (#252).
+ */
+
+import { bySection, WAITING_FAMILIES_WORDS as WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
+
+export default function WaitingFamilies({
+  school,
+  families,
+  grouped,
+  canMessage,
+}: {
+  school: string;
+  families: readonly WaitingFamily[];
+  /** Headed by Section, for a notice that reached several. */
+  grouped: boolean;
+  /** Offer "Message Aarav's family" (the person may write to the child's family). */
+  canMessage: boolean;
+}) {
+  if (!grouped) return <FamilyRows school={school} families={families} canMessage={canMessage} />;
+  const groups = bySection(families);
+  return (
+    <div className="space-y-3">
+      {groups.map((g) => (
+        <details key={g.sectionId ?? "none"} open={groups.length <= 3} className="rounded-md border border-border bg-bg px-4 sm:px-5">
+          <summary className="cursor-pointer py-3 text-[16px] font-semibold text-text">{WORDS.section(g.label, g.families.length)}</summary>
+          <FamilyRows school={school} families={g.families} canMessage={canMessage} />
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function FamilyRows({ school, families, canMessage }: { school: string; families: readonly WaitingFamily[]; canMessage: boolean }) {
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {families.map((f) => (
+        <li key={f.studentId} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+          <span className="text-[18px] leading-[1.4] text-text">{f.name}</span>
+          {!f.onRahat ? (
+            <span className="text-[15px] leading-[1.5] text-muted">{WORDS.offRahat}</span>
+          ) : canMessage ? (
+            <a
+              href={`/${school}/messages/new?child=${encodeURIComponent(f.studentId)}`}
+              className="text-[15px] font-medium text-text underline decoration-muted/40 underline-offset-4 hover:decoration-text"
+            >
+              {WORDS.message(f.name)}
+            </a>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -7635,6 +7635,25 @@ export type Database = {
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      // Kept by hand: a notice's text can be empty and the reminder not yet
+      // sent; Postgres records no nullability for a RETURNS TABLE column.
+      class_family_notices: {
+        Args: { p_section_id: string }
+        Returns: {
+          audience_label: string
+          body: string
+          done: number
+          due_on: string
+          families: number
+          lead_days: number | null
+          level: string
+          notice_id: string
+          reminded_at: string | null
+          sender_name: string
+          sent_at: string
+          title: string
+        }[]
+      }
       claim_request: {
         Args: { p_request_id: string }
         Returns: {
@@ -8280,6 +8299,18 @@ export type Database = {
       }
       // Called only inside the notices' functions (no grant to anyone).
       notice_sections: { Args: { s: string }; Returns: string[] }
+      // Kept by hand: a child not placed today has no Section; Postgres
+      // records no nullability for a RETURNS TABLE column.
+      notice_waiting_families: {
+        Args: { p_notice_id: string }
+        Returns: {
+          full_name: string
+          on_rahat: boolean
+          section_id: string | null
+          section_label: string | null
+          student_id: string
+        }[]
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_whole_school: { Args: { s: string }; Returns: boolean }
       notices_i_sent: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -8450,8 +8481,8 @@ export type Database = {
         }[]
       }
       // Kept by hand: the text of a withdrawn notice, a deadline, the days it
-      // takes, when replies close, Done and the reply can all be empty;
-      // Postgres records no nullability for a RETURNS TABLE column.
+      // takes, when replies close, Done, the reply and the reminder can all be
+      // empty; Postgres records no nullability for a RETURNS TABLE column.
       parent_notices: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8465,6 +8496,7 @@ export type Database = {
           notice_id: string
           replied_at: string | null
           replies_close_on: string | null
+          reminded_at: string | null
           reply_text: string | null
           school_id: string
           sender_name: string

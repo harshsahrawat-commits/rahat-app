@@ -15,16 +15,20 @@
  * child's parents only) carries "Reply" instead: the first reply counts for
  * the family, and once replies close without one it leaves the list. A notice that reached two of the family's children is
  * one item, for both, so a parent reads it once; each child's page shows it.
- * A withdrawn notice leaves every list.
+ * A withdrawn notice leaves every list. One its sender reminded the families
+ * about (lib/notices/reminder.ts, migration 20261111010000) enters the bell
+ * from the day of the reminder, with "Reminded on 12 Nov 2026" on its card.
  *
  * Pure: no Supabase, no React.
  */
 
 import { istDayOf } from "@/lib/admissions/status-view";
 import { addDays } from "@/lib/attendance/register";
+import { formatDate } from "@/lib/dates";
 import { REPLY_LIMIT } from "@/lib/notices/compose";
+import { REMINDER_WORDS, remindedStartsBefore } from "@/lib/notices/reminder";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
-import type { WaitingItem } from "@/lib/waiting/items";
+import { BELL_DAYS, type WaitingItem } from "@/lib/waiting/items";
 
 /** One row of parent_notices(): a notice and one of the parent's children it reached. */
 export type ParentNoticeRow = {
@@ -45,6 +49,8 @@ export type ParentNoticeRow = {
   done_at: string | null;
   reply_text: string | null;
   replied_at: string | null;
+  /** When its sender reminded the families not done, once (migration 20261111010000). */
+  reminded_at: string | null;
 };
 
 /** Which children and school an item is about: the first child, and every one it reached. */
@@ -74,6 +80,8 @@ export type FamilyNotice = {
   repliesCloseOn: string | null;
   /** The family's reply, once a parent sent it. */
   reply: { text: string; at: string } | null;
+  /** When its sender reminded the families who hadn't done it, or null. */
+  remindedAt: string | null;
 };
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
@@ -166,6 +174,7 @@ export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyM
         asksReply: first.asks_reply,
         repliesCloseOn: first.asks_reply ? first.replies_close_on : null,
         reply: replied ? { text: replied.reply_text!, at: replied.replied_at! } : null,
+        remindedAt: first.reminded_at ?? null,
       };
     })
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt) || a.id.localeCompare(b.id));
@@ -209,19 +218,25 @@ export function needsFamily(n: FamilyNotice, today: string): boolean {
 export function parentNoticeWaiting(notices: readonly FamilyNotice[], today: string): (WaitingItem & NoticeWhose)[] {
   return notices
     .filter((n) => needsFamily(n, today))
-    .map((n) => ({
-      key: noticeKey(n.id),
-      what: n.title,
-      detail: detailOf(n),
-      dueOn: n.dueOn,
-      arrivedOn: istDayOf(n.sentAt),
-      arrived: "Sent",
-      urgent: n.level === "urgent",
-      ...(n.dueOn && n.leadDays ? { startsBefore: n.leadDays } : {}),
-      href: `/parent/notices/${n.id}`,
-      action: n.asksReply ? PARENT_NOTICE_COPY.reply : PARENT_NOTICE_COPY.action,
-      ...whoseOf(n),
-    }));
+    .map((n) => {
+      // Reminded: it enters the bell from that day, when that is sooner than its own lead or the usual window.
+      const remindedOn = n.remindedAt && n.dueOn ? istDayOf(n.remindedAt) : null;
+      const sooner = remindedOn && n.dueOn ? remindedStartsBefore(remindedOn, n.dueOn, n.leadDays ?? BELL_DAYS - 1) : undefined;
+      const startsBefore = sooner ?? (n.dueOn && n.leadDays ? n.leadDays : undefined);
+      return {
+        key: noticeKey(n.id),
+        what: n.title,
+        detail: remindedOn ? `${REMINDER_WORDS.item(formatDate(remindedOn))} · ${detailOf(n)}` : detailOf(n),
+        dueOn: n.dueOn,
+        arrivedOn: istDayOf(n.sentAt),
+        arrived: "Sent",
+        urgent: n.level === "urgent",
+        ...(startsBefore !== undefined ? { startsBefore } : {}),
+        href: `/parent/notices/${n.id}`,
+        action: n.asksReply ? PARENT_NOTICE_COPY.reply : PARENT_NOTICE_COPY.action,
+        ...whoseOf(n),
+      };
+    });
 }
 
 /** The notices for the family's information: sent in the last 30 days, asking nothing. */

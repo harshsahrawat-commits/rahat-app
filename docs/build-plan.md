@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-11 at 5782a35
+verified: 2026-11-11 at 54f3fbb
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -323,7 +323,7 @@ a fresh branch, Codex's review, both checks green, merged by its thread):
 | R7 | Absence reasons (decision 17) and the "he was present on the 3rd" correction | No |
 | R8 | Cover: "Ask a colleague to take 3-A's attendance", closed by the register | No |
 | R9 | The office and the admin: "This isn't my child" reaches the office (#3), the sign-in fix, "Ask the admin" ending in the set-up card | No |
-| R10 | Instructions through notices (decision 19): the private reply, the done report, the one nudge; "Ask for a reply" becomes a request conversation ("Ask in Messages" on the form, `draft_message` in the bar; built, no database change) | Yes: the sender's staff record in `staff_notices()` and the one reminder (`remind_notice()`, migration 20261110190000) |
+| R10 | Instructions through notices (decision 19): the private reply, the done report, the one nudge; "Ask for a reply" becomes a request conversation ("Ask in Messages" on the form, `draft_message` in the bar; built, no database change); a family's deadline item: which families haven't done it, for its sender, the principal, the admin and, on Your Class, the Class teacher, and its sender's one reminder to those families | Yes: the sender's staff record in `staff_notices()` and the one reminder (`remind_notice()`, migration 20261110190000); who is waiting and the Class teacher's list (`notice_waiting_families()`, `class_family_notices()`, migration 20261111010000) |
 | R11 | The Rahat bar: look first, a "Send this?" card, the parent's send card, reading one's messages, the recipient's "Reply" card, the audience suggested from the words | No |
 | R12 | Acting ahead of time (decision 18) | No |
 | R13 | Standing answers, with JEV and the baseline (decision 23) | No |
