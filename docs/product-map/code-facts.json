@@ -37902,10 +37902,21 @@
    ],
    "links": [
     {
+     "kind": "link",
+     "written": "/${school}/messages/new?child=${encodeURIComponent(f.studentId)}",
+     "pattern": "/*/messages/new",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:50",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/new",
+      "/parent/messages/new"
+     ]
+    },
+    {
      "kind": "assign",
      "written": "/${school}/notices/${encodeURIComponent(noticeId)}",
      "pattern": "/*/notices/*",
-     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:30",
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:46",
      "from": "screen",
      "targets": [
       "/[school]/notices/[noticeId]",
@@ -37917,7 +37928,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:240",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:283",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -37936,7 +37947,7 @@
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:99",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:111",
      "from": "screen"
     },
     {
@@ -38288,17 +38299,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:71",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:70",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
      "from": "screen"
     },
     {
@@ -38455,7 +38466,7 @@
     },
     {
      "action": "notices.remindNotice",
-     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:11",
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:13",
      "from": "screen"
     },
     {
@@ -48027,9 +48038,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/messages/new?child=${encodeURIComponent(f.studentId)}",
+     "pattern": "/*/messages/new",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:50",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/new",
+      "/parent/messages/new"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/your-class?section=${s.id}",
      "pattern": "/*/your-class",
-     "at": "app/[school]/your-class/page.tsx:76",
+     "at": "app/[school]/your-class/page.tsx:87",
      "from": "screen",
      "targets": [
       "/[school]/your-class"
@@ -48039,7 +48061,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:144",
+     "at": "app/[school]/your-class/page.tsx:156",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -48050,7 +48072,7 @@
      "kind": "link",
      "written": "/${school}/remarks/sections/${chosen.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/your-class/page.tsx:160",
+     "at": "app/[school]/your-class/page.tsx:174",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -48060,7 +48082,7 @@
      "kind": "link",
      "written": "/${school}/your-class/report-cards${sections.length > 1 ?",
      "pattern": "/*/your-class/report-cards${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:172",
+     "at": "app/[school]/your-class/page.tsx:186",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -48071,7 +48093,7 @@
      "written": "/${school}/sections/${chosen.id}/attendance",
      "via": "register",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/your-class/page.tsx:129",
+     "at": "app/[school]/your-class/page.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -48421,17 +48443,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/page.tsx:51",
+     "at": "app/[school]/your-class/page.tsx:62",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/your-class/page.tsx:50",
+     "at": "app/[school]/your-class/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/your-class/page.tsx:132",
+     "at": "app/[school]/your-class/page.tsx:144",
      "from": "screen"
     },
     {
@@ -51537,7 +51559,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentNotice.tsx:61",
+     "at": "app/parent/ParentNotice.tsx:62",
      "from": "screen",
      "targets": [
       "/parent"

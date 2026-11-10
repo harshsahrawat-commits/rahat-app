@@ -41,6 +41,7 @@ function row(over: Partial<ParentNoticeRow> = {}): ParentNoticeRow {
     done_at: null,
     reply_text: null,
     replied_at: null,
+    reminded_at: null,
     ...over,
   };
 }
@@ -106,6 +107,20 @@ describe("in Waiting for you", () => {
     const [due] = parentNoticeWaiting(familyNotices([row({ due_on: "2026-11-14", lead_days: 6 })], NAMES), TODAY);
     expect(due!.startsBefore).toBe(6);
     expect(due!.detail).toBe("From Priya Principal · For Riya Sharma · About 6 days of work");
+  });
+
+  it("comes back into the bell from the day its sender reminded the families, saying so, until a parent presses Done (R10)", () => {
+    const reminded = row({ due_on: "2026-11-20", reminded_at: "2026-10-29T06:00:00Z" });
+    const [item] = parentNoticeWaiting(familyNotices([reminded], NAMES), TODAY);
+    expect(item!.detail).toBe("Reminded on 29 Oct 2026 · From Priya Principal · For Riya Sharma");
+    expect(item!.startsBefore).toBe(22);
+    // Already in the bell's window, or reminded after the deadline: the bell is as it was.
+    const [late] = parentNoticeWaiting(familyNotices([row({ due_on: "2026-10-30", reminded_at: "2026-10-31T06:00:00Z" })], NAMES), TODAY);
+    expect(late!.startsBefore).toBeUndefined();
+    const [lead] = parentNoticeWaiting(familyNotices([row({ due_on: "2026-10-30", lead_days: 6, reminded_at: "2026-10-29T06:00:00Z" })], NAMES), TODAY);
+    expect(lead!.startsBefore).toBe(6);
+    expect(parentNoticeWaiting(familyNotices([{ ...reminded, done_at: "2026-10-29T07:00:00Z" }], NAMES), TODAY)).toEqual([]);
+    expect(familyNotices([reminded], NAMES)[0]!.remindedAt).toBe("2026-10-29T06:00:00Z");
   });
 
   it("never holds one for information, or one that was withdrawn", () => {

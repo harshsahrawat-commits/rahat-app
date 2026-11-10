@@ -11,9 +11,15 @@
  * Share (step 1's remarks flow), and the Section's results: every subject's
  * published tests, child by child (the Class teacher sees them by the 3
  * October rule; #64), and the way into the Section's report cards (the
- * documents' core, pull request 11; ./report-cards). Notices to the
- * Section's parents, attendance across the session and the PTM join it as
- * their flows are built (step-1 marks plan, "Later builds").
+ * documents' core, pull request 11; ./report-cards). Notices waiting on the
+ * Section's families come after the children (requests, R10;
+ * docs/communication-plan.md, decision 19: "the Class teacher sees which
+ * families have not answered, because the Class teacher follows up with
+ * each"): every notice of this session with a deadline that reached them,
+ * whoever sent it, its words, and which families haven't done it, each
+ * opening a new message about the child (lib/notices/waiting-families.ts).
+ * Attendance across the session and the PTM join it as their flows are
+ * built (step-1 marks plan, "Later builds").
  *
  * Only someone who is a Class teacher today has it; a person with two
  * Sections picks one (?section=). The school comes from the address (#34);
@@ -24,10 +30,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { countDay, isAttendanceStatus, takesAttendance, todayInIndia, compareRoll } from "@/lib/attendance/register";
+import { sentInWords } from "@/lib/notices/compose";
+import { isOverdue, WAITING_FAMILIES_WORDS, type ClassFamilyNotice } from "@/lib/notices/waiting-families";
+import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import SectionResultsView from "../marks/SectionResultsView";
+import { readClassFamilyNotices } from "../notices/read";
+import WaitingFamilies from "../notices/WaitingFamilies";
 import { readSectionResults } from "../marks/results";
 import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
@@ -87,7 +98,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results] = await Promise.all([
+  const [placesRes, marksRes, results, familyNotices] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -97,6 +108,7 @@ export default async function YourClassPage({
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
     readSectionResults(actor, chosen.id),
+    readClassFamilyNotices(actor, chosen.id),
   ]);
   const children = (readData(placesRes) ?? [])
     .map((p) => ({ studentId: p.student_id, name: p.students?.full_name ?? "", rollNo: p.roll_no }))
@@ -150,6 +162,8 @@ export default async function YourClassPage({
         </section>
       </div>
 
+      <FamilyNotices school={school} label={chosen.label} notices={familyNotices} today={today} />
+
       {remarks ? (
         <section aria-label={REMARKS_COPY.yourClassPart.heading} className="mt-12">
           <h2 className={H2}>{REMARKS_COPY.yourClassPart.heading}</h2>
@@ -181,6 +195,61 @@ export default async function YourClassPage({
         <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{COPY.resultsHint}</p>
         {results ? <SectionResultsView school={school} results={results} /> : null}
       </section>
+    </section>
+  );
+}
+
+const WORDS = WAITING_FAMILIES_WORDS.yourClass;
+const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
+
+/**
+ * "Notices waiting on families": this session's notices with a deadline that
+ * some of the Section's families haven't done, the soonest deadline first,
+ * each with its words and those families (decision 19).
+ */
+function FamilyNotices({ school, label, notices, today }: { school: string; label: string; notices: ClassFamilyNotice[]; today: string }) {
+  return (
+    <section aria-labelledby="family-notices" className="mt-12">
+      <h2 id="family-notices" className={H2}>
+        {WORDS.heading}
+      </h2>
+      <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{WORDS.intro(label)}</p>
+      {notices.length === 0 ? (
+        <p className={`mt-3 text-text text-[18px] ${PROSE}`}>{WORDS.none(label)}</p>
+      ) : (
+        <ul className="mt-4 flex max-w-[80rem] flex-col divide-y divide-border rounded-md border border-border bg-surface px-5 sm:px-6">
+          {notices.map((n) => {
+            const day = dayInWords(n.dueOn) ?? n.dueOn;
+            const late = isOverdue(n.dueOn, today);
+            return (
+              <li key={n.id} className="grid gap-x-12 gap-y-4 py-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-1">
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-[18px] font-semibold text-text">{n.title}</span>
+                    {n.urgent ? (
+                      <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-error">
+                        <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+                        {WORDS.urgent}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-[15px] leading-[1.5] text-muted">{WORDS.from(n.senderName, n.audienceLabel, sentInWords(n.sentAt))}</p>
+                  <p className={`text-[15px] leading-[1.5] ${late ? "font-medium text-error" : "text-text"}`}>{late ? WORDS.overdue(day) : WORDS.due(day)}</p>
+                  <p className="text-[18px] leading-[1.5] text-text tabular-nums">{WORDS.left(n.families - n.done, n.families, label)}</p>
+                  {n.remindedAt ? <p className="text-[15px] leading-[1.5] text-muted">{WORDS.reminded(n.senderName, dayOf(n.remindedAt))}</p> : null}
+                  <details className="pt-1">
+                    <summary className="cursor-pointer text-[15px] font-medium text-text underline decoration-muted/40 underline-offset-4">{WORDS.read}</summary>
+                    <p className={`mt-2 whitespace-pre-line text-[16px] leading-[1.6] text-text ${PROSE}`}>{n.body || WORDS.noText}</p>
+                  </details>
+                </div>
+                <div className="min-w-0">
+                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

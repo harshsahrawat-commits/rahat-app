@@ -50,6 +50,7 @@ const notice = (over: Partial<FamilyNotice> = {}): FamilyNotice => ({
   asksReply: false,
   repliesCloseOn: null,
   reply: null,
+  remindedAt: null,
   ...over,
 });
 

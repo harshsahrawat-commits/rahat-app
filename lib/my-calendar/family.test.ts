@@ -70,6 +70,7 @@ const notice: FamilyNotice = {
   asksReply: false,
   repliesCloseOn: null,
   reply: null,
+  remindedAt: null,
 };
 
 const names = new Map([

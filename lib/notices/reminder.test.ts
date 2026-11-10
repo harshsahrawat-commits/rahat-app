@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REMINDER_REFUSALS, remindableCount, remindedStartsBefore, type Remindable } from "./reminder";
+import { REMINDER_REFUSALS, REMINDER_WORDS, remindableCount, remindedStartsBefore, toParents, type Remindable } from "./reminder";
 
 /** The sender's one nudge on a notice to staff (requests, R10; docs/communication-plan.md, decision 19). */
 
@@ -22,7 +22,7 @@ describe("Remind the 5 who haven't", () => {
     expect(remindableCount(notice({ audience: "staff_subject", level: "urgent" }))).toBe(5);
   });
 
-  it("is not offered to anyone else, without a deadline, for information, to parents, once withdrawn or reminded, or done by everyone", () => {
+  it("is not offered to anyone else, without a deadline, for information, to parents without a family on Rahat, once withdrawn or reminded, or done by everyone", () => {
     expect(remindableCount(notice({ mine: false }))).toBe(0);
     expect(remindableCount(notice({ dueOn: null }))).toBe(0);
     expect(remindableCount(notice({ level: "information" }))).toBe(0);
@@ -33,9 +33,39 @@ describe("Remind the 5 who haven't", () => {
   });
 
   it("has words for every refusal the database gives", () => {
-    for (const hint of ["notice_not_yours", "notice_withdrawn", "notice_not_to_staff", "notice_no_deadline", "notice_reminded", "notice_all_done"]) {
+    for (const hint of ["notice_not_yours", "notice_withdrawn", "notice_not_to_staff", "notice_no_deadline", "notice_reminded", "notice_all_done", "notice_none_on_rahat"]) {
       expect(REMINDER_REFUSALS[hint], hint).toBeTruthy();
     }
+  });
+});
+
+describe("Remind the 4 families who haven't (decision 11)", () => {
+  const toFamilies = (over: Partial<Remindable> = {}) => notice({ audience: "school", recipients: 34, done: 28, familiesOnRahat: 4, ...over });
+
+  it("is offered to the sender of a notice to parents with a deadline, counting the families not done that have a parent on Rahat", () => {
+    expect(remindableCount(toFamilies())).toBe(4);
+    for (const audience of ["classes", "section", "group", "child"]) expect(remindableCount(toFamilies({ audience })), audience).toBe(4);
+    expect(toParents("section")).toBe(true);
+    expect(toParents("staff")).toBe(false);
+  });
+
+  it("is not offered to anyone else, without a deadline, for information, once withdrawn or reminded, or with no family left on Rahat", () => {
+    expect(remindableCount(toFamilies({ mine: false }))).toBe(0);
+    expect(remindableCount(toFamilies({ dueOn: null }))).toBe(0);
+    expect(remindableCount(toFamilies({ level: "information" }))).toBe(0);
+    expect(remindableCount(toFamilies({ withdrawnAt: "2026-11-10T05:00:00Z" }))).toBe(0);
+    expect(remindableCount(toFamilies({ remindedAt: "2026-11-10T05:00:00Z" }))).toBe(0);
+    expect(remindableCount(toFamilies({ familiesOnRahat: 0 }))).toBe(0);
+    expect(remindableCount(toFamilies({ familiesOnRahat: undefined }))).toBe(0);
+  });
+
+  it("says families, and who it won't reach", () => {
+    expect(REMINDER_WORDS.families.button(4)).toBe("Remind the 4 families who haven't");
+    expect(REMINDER_WORDS.families.button(1)).toBe("Remind the 1 family who hasn't");
+    expect(REMINDER_WORDS.families.ask(4, 0)).not.toMatch(/no parent/);
+    expect(REMINDER_WORDS.families.ask(4, 2)).toMatch(/2 more families have no parent on Rahat yet, so they won't see it\.$/);
+    expect(REMINDER_WORDS.families.ask(1, 1)).toMatch(/^Remind the 1 family who hasn't done it yet\?.*1 more family has no parent on Rahat yet, so it won't see it\.$/);
+    expect(REMINDER_WORDS.families.received("Priya Principal", "12 Nov 2026")).toBe("Priya Principal reminded the families who hadn't done it on 12 Nov 2026.");
   });
 });
 

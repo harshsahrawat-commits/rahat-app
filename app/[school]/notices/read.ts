@@ -10,6 +10,7 @@
 import { cache } from "react";
 import { audienceKinds, reachesParents, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
 import type { NoticeLevel } from "@/lib/notices/level";
+import { classFamilyNotices, waitingFamiliesOf, type ClassFamilyNotice, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { can } from "@/lib/permissions/check";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readCount, readData } from "@/lib/supabase/read-guard";
@@ -157,4 +158,27 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     reply: replied?.reply_text && replied.replied_at ? { text: replied.reply_text, at: replied.replied_at } : null,
     remindedAt: n.reminded_at,
   };
+}
+
+/**
+ * The families a notice to parents with a deadline is still waiting on, as
+ * far as this person may read them: every one for its sender, the principal
+ * and the admin; their own Section's for a Class teacher; none for anyone
+ * else (notice_waiting_families(), migration 20261111010000).
+ */
+export async function readWaitingFamilies(actor: StaffActor, noticeId: string): Promise<WaitingFamily[]> {
+  return waitingFamiliesOf(readData(await actor.supabase.rpc("notice_waiting_families", { p_notice_id: noticeId })) ?? []);
+}
+
+/**
+ * For a Class teacher, "Your Class"'s notices waiting on families: this
+ * session's notices with a deadline that reached the Section's families,
+ * whoever sent them, each with the Section's families who haven't done it
+ * (class_family_notices(), migration 20261111010000). Empty for anyone who is
+ * not the Section's Class teacher today.
+ */
+export async function readClassFamilyNotices(actor: StaffActor, sectionId: string): Promise<ClassFamilyNotice[]> {
+  const rows = (readData(await actor.supabase.rpc("class_family_notices", { p_section_id: sectionId })) ?? []).filter((r) => r.families > r.done);
+  const waiting = new Map(await Promise.all(rows.map(async (r) => [r.notice_id, await readWaitingFamilies(actor, r.notice_id)] as const)));
+  return classFamilyNotices(rows, waiting, sectionId);
 }

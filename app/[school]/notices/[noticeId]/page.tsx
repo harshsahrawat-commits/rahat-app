@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
 import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
+import { onRahatCount, WAITING_FAMILIES_WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { NOTICE_REPLY_WORDS, noticeReplyHref, offersReply } from "@/lib/requests/notice-reply";
 import { dayInWords } from "@/lib/school/dates";
@@ -14,8 +15,9 @@ import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { classesWords } from "../../classes/copy";
 import { seesClasses } from "../../classes/read";
 import { readSectionLabel } from "../../marks/results";
-import { readNotice } from "../read";
+import { readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
+import WaitingFamilies from "../WaitingFamilies";
 import NoticeDone from "./NoticeDone";
 import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
@@ -54,6 +56,12 @@ export const metadata = { title: "Notice — Rahat" };
  * (lib/notices/reminder.ts); once pressed, the sender's page says when, and
  * so does the page of each person it reached who has not pressed Done.
  *
+ * A FAMILY'S DEADLINE ITEM (decisions 11 and 19): a notice to parents that
+ * asks something by a day names, for its sender, the principal and the
+ * admin, the families who haven't done it, by Section
+ * (lib/notices/waiting-families.ts), and its sender has one "Remind the 4
+ * families who haven't", which reaches those with a parent on Rahat.
+ *
  * Anyone else is shown "This page doesn't exist": the notice's own rules hide
  * it from them, so Rahat cannot tell whether it exists (#228). The school is
  * the one in the address (#34).
@@ -84,8 +92,12 @@ export default async function NoticePage({
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
   const withdrawnDay = n.withdrawnAt ? sentInWords(n.withdrawnAt).replace(/ at .*$/, "") : null;
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
-  // The sender's one nudge, on a notice to staff with a deadline not yet done by everyone (R10).
-  const remindable = remindableCount(n);
+  // A family's deadline item: the families not done, as far as this person may read them.
+  const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
+  const waiting = familyItem ? await readWaitingFamilies(actor, n.id) : [];
+  const reachable = onRahatCount(waiting);
+  // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
+  const remindable = remindableCount({ ...n, familiesOnRahat: reachable });
   // Opened from a Section's notices in Classes: back to them, for the principal and the admin.
   const fromSection = typeof section === "string" && isUuid(section) && seesClasses(actor.role) ? section.toLowerCase() : null;
   const sectionLabel = fromSection ? await readSectionLabel(actor, fromSection) : null;
@@ -129,6 +141,7 @@ export default async function NoticePage({
             <p className="text-[18px] text-muted">{copy.page.noText}</p>
           )}
           {n.asksReply && (n.reply || !n.withdrawnAt) ? <TheirReply notice={n} copy={copy} /> : null}
+          {familyItem ? <WaitingOnFamilies school={school} waiting={waiting} grouped={n.audience !== "child" && n.audience !== "section"} canMessage={n.mine} /> : null}
         </div>
 
         <aside aria-labelledby="report" className="min-w-0 space-y-6">
@@ -149,10 +162,16 @@ export default async function NoticePage({
             <p className="text-[18px] leading-[1.5] text-text">{copy.page.sentTo(n.recipients, n.toParents)}</p>
             {n.toParents && n.noSignIn > 0 ? <p className="text-[15px] leading-[1.5] text-muted">{copy.page.offRahat(n.noSignIn)}</p> : null}
             {n.dueOn ? <p className="text-[18px] leading-[1.5] text-text">{copy.page.done(n.done, n.recipients)}</p> : null}
-            {n.mine && n.remindedAt ? <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.sent(dayOf(n.remindedAt))}</p> : null}
+            {n.mine && n.remindedAt ? (
+              <p className="text-[15px] leading-[1.5] text-text">
+                {n.toParents ? REMINDER_WORDS.families.sent(dayOf(n.remindedAt)) : REMINDER_WORDS.sent(dayOf(n.remindedAt))}
+              </p>
+            ) : null}
             <p className="text-[15px] leading-[1.5] text-muted">{copy.page.noReadState}</p>
           </div>
-          {remindable > 0 ? <RemindNotice school={school} noticeId={n.id} left={remindable} /> : null}
+          {remindable > 0 ? (
+            <RemindNotice school={school} noticeId={n.id} left={remindable} toParents={n.toParents} offRahat={waiting.length - reachable} />
+          ) : null}
           {reached?.for_me ? <DoneOrKnown school={school} row={reached} copy={copy} terms={terms} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
           {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} /> : null}
@@ -163,6 +182,30 @@ export default async function NoticePage({
 }
 
 type Copy = ReturnType<typeof noticesCopy>;
+
+/**
+ * The families a notice to parents with a deadline is still waiting on
+ * (decisions 11 and 19), by Section when it reached several; its sender may
+ * write to each family about the child.
+ */
+function WaitingOnFamilies({ school, waiting, grouped, canMessage }: { school: string; waiting: WaitingFamily[]; grouped: boolean; canMessage: boolean }) {
+  return (
+    <section aria-labelledby="waiting-families" className={`mt-10 rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3 ${PROSE}`}>
+      <h2 id="waiting-families" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
+        {WAITING_FAMILIES_WORDS.heading}
+      </h2>
+      {waiting.length === 0 ? (
+        <p className="text-[18px] leading-[1.5] text-text">{WAITING_FAMILIES_WORDS.allDone}</p>
+      ) : (
+        <>
+          <p className="text-[18px] leading-[1.5] text-text">{WAITING_FAMILIES_WORDS.count(waiting.length)}</p>
+          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} />
+        </>
+      )}
+      <p className="text-[15px] leading-[1.5] text-muted">{WAITING_FAMILIES_WORDS.hint}</p>
+    </section>
+  );
+}
 
 /** The family's reply to a notice that asked for one, or where the asking stands. */
 function TheirReply({ notice: n, copy }: { notice: { audienceLabel: string; sentAt: string; dueOn: string | null; reply: { text: string; at: string } | null }; copy: Copy }) {

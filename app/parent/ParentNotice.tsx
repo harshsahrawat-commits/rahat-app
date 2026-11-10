@@ -8,6 +8,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { REPLY_LIMIT, sentInWords } from "@/lib/notices/compose";
 import { noticeKey, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
+import { REMINDER_WORDS } from "@/lib/notices/reminder";
 import { fetchNotice, markNoticeDone, replyToNotice } from "./parent-api";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
@@ -121,6 +122,9 @@ function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: F
                   <span className="text-text">{COPY.levels[n.level]}</span>
                 )}
               </p>
+              {n.remindedAt && !n.doneAt && n.level !== "information" ? (
+                <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.families.received(n.senderName, dayOf(n.remindedAt))}</p>
+              ) : null}
               <DoneOrKnown notice={n} onChange={onChange} />
             </div>
           </aside>

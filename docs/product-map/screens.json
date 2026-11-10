@@ -9626,11 +9626,12 @@
    "route": "/[school]/your-class",
    "name": "Your Class",
    "area": "Staff",
-   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, every subject's published results, the way into the Section's report cards, and how far the remarks for the next parent-teacher meeting have got. Notices to the Section's parents, attendance across the session and the PTM join it as their flows are built.",
+   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, the notices waiting on the Section's families and which families haven't done them, every subject's published results, the way into the Section's report cards, and how far the remarks for the next parent-teacher meeting have got. Attendance across the session and the PTM join it as their flows are built.",
    "shows": [
     "The heading 'Your Class: 4-A'",
     "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'",
     "'Children' with '35 children', each by roll number and name, the name opening the child's page",
+    "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school · 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read the notice' opening its words, and beside it each of those families by the child's name with 'Message Aarav's family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
     "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Look at the report cards'",
     "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent' or '—', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
@@ -9644,31 +9645,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:76"
+     "at": "app/[school]/your-class/page.tsx:87"
     },
     {
      "label": "Take attendance / Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:129"
+     "at": "app/[school]/your-class/page.tsx:141"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:144"
+     "at": "app/[school]/your-class/page.tsx:156"
+    },
+    {
+     "label": "Message Aarav's family",
+     "to": "/[school]/messages/new",
+     "when": "Beside each family of the Section that hasn't done a notice with a deadline and has a parent on Rahat",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:50",
+     "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:160"
+     "at": "app/[school]/your-class/page.tsx:174"
     },
     {
      "label": "Look at the report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:172"
+     "at": "app/[school]/your-class/page.tsx:186"
     },
     {
      "label": "A child's name in the results",
@@ -9729,7 +9737,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:67",
+     "at": "app/[school]/your-class/page.tsx:78",
      "text": "if (!chosen) {"
     },
     {
@@ -9743,12 +9751,12 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:54",
+     "at": "app/[school]/your-class/page.tsx:65",
      "text": "if (sections.length === 0) {"
     }
    ],
    "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. 'Take attendance' shows to someone who takes attendance while children are unmarked; everyone else gets 'Open the register'.",
-   "asBuilt": "The Sections come from today's Class teacher dates (responsibility_assignments), so next year's Class teacher of 7-B needs no change here. The results are published tests only, with the class average from test_average() (migration 20261030120000), empty below five marks. No database change beyond that migration."
+   "asBuilt": "The Sections come from today's Class teacher dates (responsibility_assignments), so next year's Class teacher of 7-B needs no change here. The results are published tests only, with the class average from test_average() (migration 20261030120000), empty below five marks. No database change beyond that migration. The notices waiting on families come from class_family_notices() and notice_waiting_families() (migration 20261111010000), which give them to the Section's Class teacher today alone, whoever sent the notice."
   },
   {
    "route": "/[school]/your-class/report-cards",
@@ -10828,7 +10836,7 @@
    "route": "/[school]/notices/[noticeId]",
    "name": "A notice",
    "area": "Staff",
-   "purpose": "Shows its sender (and the principal and the school's admin, who read every notice) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going; and lets the sender withdraw it, or withdraw it and write it again. Shows a member of staff it reached the notice, with Done or 'I know'.",
+   "purpose": "Shows its sender (and the principal and the school's admin, who read every notice) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going, and for a notice to parents with a deadline which families haven't done it; and lets the sender withdraw it, or withdraw it and write it again, and remind once. Shows a member of staff it reached the notice, with Done or 'I know'.",
    "shows": [
     "'Notices' (back), or 'Notices to 4-A's families' when opened from a Section's notices in Classes; just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
     "The title, 'To Parents of 8-B · Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma…' for the principal and the admin), and 'Deadline: 14 November 2026, about 3 days of work'",
@@ -10838,6 +10846,8 @@
     "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
     "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens",
     "For the sender of a notice to staff with a deadline not yet done by everyone (requests, R10): 'Remind the 5 who haven't', asking once ('Remind the 5 who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once, and Rahat won't show you who they are.', 'Not now', 'Remind them'), never naming them; once pressed, 'You reminded everyone who hadn't done it on 12 November 2026.' under the counts",
+    "For a notice to parents with a deadline (requests, R10; decisions 11 and 19), to its sender, the principal and the admin: under the text, 'Families who haven't done it' with '4 families haven't done it yet.', each child by name, headed by Section ('3-A · 2 families') when it reached several, 'No parent on Rahat yet' beside a family with none, and, for the sender, 'Message Aarav's family'; once all have, 'Every family it reached has done it.'; and 'Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.'",
+    "For its sender, while some of those families have a parent on Rahat: 'Remind the 4 families who haven't', asking once ('Remind the 4 families who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once.', adding '2 more families have no parent on Rahat yet, so they won't see it.' when so); once pressed, 'You reminded the families who hadn't done it on 12 November 2026.'",
     "The side menu, where 'Notices' is marked as the current place",
     "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff · 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs them' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline, or 'I know' with 'Press I know once you've read it…' without one (none for information); once pressed, 'You marked it done on 30 October 2026.' or 'You said you know it on 30 October 2026.'",
     "For a member of staff a notice from another member of staff reached (requests, R10): 'Reply to Ritu Sharma', with 'Only Ritu Sharma reads your reply. Nobody else this notice reached sees it.'; while they haven't pressed Done on a reminded one, 'Ritu Sharma reminded everyone who hadn't done it on 12 November 2026.'",
@@ -10863,19 +10873,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:99"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:111"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:99"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:111"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:240"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:283"
     },
     {
      "label": "Withdraw",
@@ -10894,14 +10904,27 @@
      "label": "Reply to Ritu Sharma",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:220",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:263",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
      "label": "Remind the 5 who haven't",
      "to": "/[school]/notices/[noticeId]",
      "when": "The sender of a notice to staff with a deadline not yet done by everyone, once (requests, R10): the same page, loaded afresh",
-     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:30"
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:46"
+    },
+    {
+     "label": "Remind the 4 families who haven't",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "The sender of a notice to parents with a deadline, while some families not done have a parent on Rahat, once (requests, R10): the same page, loaded afresh",
+     "at": "app/[school]/notices/[noticeId]/RemindNotice.tsx:52"
+    },
+    {
+     "label": "Message Aarav's family",
+     "to": "/[school]/messages/new",
+     "when": "The sender of a notice to parents with a deadline, beside each family not done that has a parent on Rahat",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:50",
+     "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
      "label": "Back to your home page",
@@ -10949,7 +10972,7 @@
      ],
      "result": "opens",
      "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -10963,12 +10986,12 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
      "text": "if (!n && !reached) notFound();"
     }
    ],
    "differences": "The sender sees Withdraw and Withdraw and correct while the notice stands; the principal and the admin see the same page without them. A member of staff it reached sees its words with Done or 'I know'; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
-   "asBuilt": "The sender's, the principal's and the admin's view is read from the notices table through the person's own client (row-level security, migrations 20261029180000 and 20261103230000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). No read state is kept."
+   "asBuilt": "The sender's, the principal's and the admin's view is read from the notices table through the person's own client (row-level security, migrations 20261029180000 and 20261103230000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). For a notice to parents with a deadline, the families not done come from notice_waiting_families() and its one reminder is remind_notice() (migration 20261111010000), which reaches only families with a parent on Rahat. No read state is kept."
   },
   {
    "route": "/app",
@@ -13382,6 +13405,7 @@
     "The notice's title as the heading; under it 'From Priya Principal Test, to Parents of 4-A · 29 October 2026 at 2:30 pm', 'For Aarav Test' (each child of the family it reached: 'For Arjun Sharma and Riya Sharma'), and with a deadline 'Deadline: 14 November 2026' or 'Deadline: 14 November 2026, about 6 days of work'",
     "The notice's text, or 'No text beyond the title.'",
     "Beside it, under 'What it asks of you': 'Urgent' with a small deep-red dot, 'Needs you' or 'For information'",
+    "While the family hasn't done one its sender reminded the families about (requests, R10): 'Priya Principal Test reminded the families who hadn't done it on 12 November 2026.'; the card in 'Waiting for you' and the bell then reads 'Reminded on 12 Nov 2026 · From Priya Principal Test · For Aarav Test', in the bell from that day",
     "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done'; without one: 'Press I know once you've read it. It counts for your whole family.' and 'I know' ('Saving…' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' or 'Seen on 30 October 2026.' A notice for information has nothing to press",
     "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending…'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done or I know",
     "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
@@ -13392,7 +13416,7 @@
      "label": "(page opens)",
      "does": "Loads the notice",
      "calls": "app/api/parent/notices/[noticeId]",
-     "at": "app/parent/ParentNotice.tsx:51"
+     "at": "app/parent/ParentNotice.tsx:52"
     },
     {
      "label": "(page opens, the lists)",
@@ -13404,13 +13428,13 @@
      "label": "Done / I know",
      "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/notices/[noticeId]/done",
-     "at": "app/parent/ParentNotice.tsx:177"
+     "at": "app/parent/ParentNotice.tsx:181"
     },
     {
      "label": "Send reply",
      "does": "Sends the family's reply to the sender: the first reply counts for the family and marks the notice done for them, so it leaves 'Waiting for you' and the bell. Says the endpoint's words if it can't, for example 'Replies to this notice have closed.' or 'Your family has already replied.'",
      "calls": "app/api/parent/notices/[noticeId]/reply",
-     "at": "app/parent/ParentNotice.tsx:261"
+     "at": "app/parent/ParentNotice.tsx:265"
     }
    ],
    "leadsTo": [
@@ -13418,7 +13442,7 @@
      "label": "Home",
      "to": "/parent",
      "when": null,
-     "at": "app/parent/ParentNotice.tsx:61"
+     "at": "app/parent/ParentNotice.tsx:62"
     },
     {
      "label": "automatic redirect",
@@ -13492,7 +13516,7 @@
     }
    ],
    "differences": "A parent sees only the notices sent to their own confirmed children. A notice that reached two of their children is one notice, naming both, and one press counts for both and for the other parent. A notice for information has nothing to press, and a withdrawn one shows only that it was withdrawn.",
-   "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done and 'I know' go to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. A reply goes to POST /api/parent/notices/[noticeId]/reply, which runs reply_to_notice() for the child it reached; nothing goes to a parent's phone or email until the phone apps."
+   "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000; with when its sender reminded the families since 20261111010000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done and 'I know' go to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. A reply goes to POST /api/parent/notices/[noticeId]/reply, which runs reply_to_notice() for the child it reached; nothing goes to a parent's phone or email until the phone apps."
   },
   {
    "route": "/parent/messages",
