@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
+import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
 import { readRequestPeople } from "@/lib/requests/read";
@@ -36,16 +37,21 @@ const words = MESSAGES_WORDS.compose;
  * to do, needed by that day, closed by Rahat once the register is taken
  * (lib/requests/cover.ts). Only colleagues are offered. A Section that is not
  * the school's, or a day outside that window, opens the ordinary form.
+ *
+ * ASK THE ADMIN (R9): from "Your responsibilities" on the home page
+ * (?setup=1), the same form writes to the school's admin only, as something
+ * to do titled "My responsibilities", nothing about a child
+ * (lib/requests/ask-admin.ts). A school with no admin on Rahat says so.
  */
 export default async function NewMessagePage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ child?: string | string[]; register?: string | string[]; day?: string | string[] }>;
+  searchParams: Promise<{ child?: string | string[]; register?: string | string[]; day?: string | string[]; setup?: string | string[] }>;
 }) {
   const { school } = await params;
-  const { child, register, day } = await searchParams;
+  const { child, register, day, setup } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
@@ -72,6 +78,48 @@ export default async function NewMessagePage({
           today={today}
           cover={{ sectionId: coverSection, label: coverLabel, day, back }}
         />
+      </section>
+    );
+  }
+
+  // "Ask the admin" from Your responsibilities: the school's admins only, as something to do.
+  if (setup === "1") {
+    const ask = ASK_ADMIN_WORDS.compose;
+    const back = `/${school}`;
+    const admins = new Set(
+      (
+        readData(
+          await actor.supabase
+            .from("staff")
+            .select("id")
+            .eq("school_id", actor.schoolId)
+            .eq("role", "admin")
+            .or(`left_on.is.null,left_on.gte.${today}`),
+        ) ?? []
+      ).map((a) => a.id),
+    );
+    const people = (await readRequestPeople(actor.supabase, actor.schoolId, "staff", null)).filter(
+      (p) => p.kind === "staff" && p.staffId !== null && admins.has(p.staffId),
+    );
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+          {ask.back}
+        </a>
+        <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{ask.heading}</h1>
+        {people.length > 0 ? (
+          <>
+            <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{ask.intro}</p>
+            <NewMessageForm school={school} schoolId={actor.schoolId} people={people} about={null} today={today} setup={{ back }} />
+          </>
+        ) : (
+          <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
+            {ask.none}{" "}
+            <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+              {words.title}
+            </a>
+          </p>
+        )}
       </section>
     );
   }

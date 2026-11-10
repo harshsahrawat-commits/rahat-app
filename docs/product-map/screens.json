@@ -938,7 +938,7 @@
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
-    "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
+    "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, Calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
@@ -984,7 +984,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:235"
+     "at": "app/[school]/page.tsx:236"
     },
     {
      "label": "Class (Choose a class)",
@@ -1201,7 +1201,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:387"
+     "at": "app/[school]/page.tsx:397"
     },
     {
      "label": "Open the register",
@@ -1213,7 +1213,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:349"
+     "at": "app/[school]/page.tsx:350"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1279,8 +1279,15 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:214",
+     "at": "app/[school]/page.tsx:215",
      "toNote": "opens What Rahat did for you (?view=done)"
+    },
+    {
+     "label": "Ask the admin",
+     "to": "/[school]/messages/new",
+     "when": "Everyone but the admin, under 'Your responsibilities'",
+     "at": "app/[school]/page.tsx:361",
+     "toNote": "/[school]/messages/new?setup=1"
     }
    ],
    "access": [
@@ -1317,7 +1324,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:104",
+     "at": "app/[school]/page.tsx:105",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1329,7 +1336,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:104",
+     "at": "app/[school]/page.tsx:105",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -16480,7 +16487,9 @@
     "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
     "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
     "The side menu, where 'Messages' is marked as the current place",
-    "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register'"
+    "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register'",
+    "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again' (then 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…'); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
+    "For the admin, on their side of a colleague's open conversation (requests, R9), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
    ],
    "actions": [
     {
@@ -16531,7 +16540,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:117"
+     "at": "app/[school]/messages/[requestId]/page.tsx:132"
     },
     {
      "label": "Send, I'll do it, Done, Decline, Take it back",
@@ -16549,7 +16558,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open cover request (R8)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:137",
+     "at": "app/[school]/messages/[requestId]/page.tsx:152",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -16557,6 +16566,25 @@
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of a cover request: the register opens once it is taken on",
      "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:73"
+    },
+    {
+     "label": "Open Aarav's record, from the sign-in fix",
+     "to": "/[school]/students/[studentId]",
+     "when": "The office's side of an open conversation about a child whose parent's sign-in needs something: nobody signs in, the sign-in said the child isn't theirs, or it was never used",
+     "at": "app/[school]/messages/[requestId]/SignInFix.tsx:53",
+     "toNote": "/[school]/students/<the child>#parent-sign-in"
+    },
+    {
+     "label": "Staff, from 'Making the change'",
+     "to": "/[school]/admin/staff",
+     "when": "The admin's side of a colleague's open conversation",
+     "at": "app/[school]/messages/[requestId]/page.tsx:176"
+    },
+    {
+     "label": "Who teaches what, from 'Making the change'",
+     "to": "/[school]/admin/teaching",
+     "when": "The admin's side of a colleague's open conversation",
+     "at": "app/[school]/messages/[requestId]/page.tsx:179"
     }
    ],
    "access": [
@@ -16598,7 +16626,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:87",
+     "at": "app/[school]/messages/[requestId]/page.tsx:99",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -16612,7 +16640,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:87",
+     "at": "app/[school]/messages/[requestId]/page.tsx:99",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
@@ -16631,20 +16659,21 @@
     "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",
-    "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields"
+    "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields",
+    "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'"
    ],
    "actions": [
     {
      "label": "Send",
      "does": "Sends the request to the chosen person, once even if pressed twice (the form's own key), after the database checks the choice again",
      "calls": "app/actions/requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:103"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:114"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:304"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:319"
     }
    ],
    "leadsTo": [
@@ -16652,33 +16681,33 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:95"
+     "at": "app/[school]/messages/new/page.tsx:143"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:282"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:297"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:132",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:143",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:161",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:172",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "Not about a child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:156"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:167"
     },
     {
      "label": "Back to your home page",
@@ -16690,7 +16719,19 @@
      "label": "Attendance, 4-A (back), and Cancel, on a cover request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:62"
+     "at": "app/[school]/messages/new/page.tsx:68"
+    },
+    {
+     "label": "Home (back), and Cancel, when asking the admin",
+     "to": "/[school]",
+     "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
+     "at": "app/[school]/messages/new/page.tsx:106"
+    },
+    {
+     "label": "New message, when the school has no admin on Rahat",
+     "to": "/[school]/messages/new",
+     "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
+     "at": "app/[school]/messages/new/page.tsx:118"
     }
    ],
    "access": [
@@ -16732,7 +16773,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:91",
+     "at": "app/[school]/messages/new/page.tsx:139",
      "text": "const people = await readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null);"
     }
    ],

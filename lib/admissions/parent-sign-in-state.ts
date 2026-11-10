@@ -54,6 +54,9 @@ export type ParentOnRecord = {
   signsIn: boolean;
   /** The address the sign-in uses, when it could be read. */
   signInEmail: string | null;
+  /** When the sign-in was made, and when it was last used, when they could be read. */
+  signInMadeAt: string | null;
+  signInUsedAt: string | null;
   state: SignInState;
   /** When the parent confirmed or denied the child. */
   at: string | null;
@@ -82,8 +85,8 @@ export async function readParentsOnRecord(supabase: ServerSupabase, schoolId: st
         ),
     ) ?? [];
   const byId = new Map(guardians.map((g) => [g.id, g]));
-  const addresses = new Map(
-    await Promise.all(guardians.filter((g) => g.user_id).map(async (g) => [g.id, await signInAddress(g.user_id!)] as const)),
+  const accounts = new Map(
+    await Promise.all(guardians.filter((g) => g.user_id).map(async (g) => [g.id, await signInAccount(g.user_id!)] as const)),
   );
   return links
     .flatMap((link) => {
@@ -98,7 +101,9 @@ export async function readParentsOnRecord(supabase: ServerSupabase, schoolId: st
           email: g.email,
           isPrimary: link.is_primary_contact,
           signsIn: Boolean(g.user_id),
-          signInEmail: addresses.get(g.id) ?? null,
+          signInEmail: accounts.get(g.id)?.email ?? null,
+          signInMadeAt: accounts.get(g.id)?.madeAt ?? null,
+          signInUsedAt: accounts.get(g.id)?.usedAt ?? null,
           state,
           at,
         },
@@ -159,17 +164,29 @@ export async function readOtherChildren(
   return result;
 }
 
+/** A sign-in as the account service knows it: its address, and when it was made and last used. */
+export type SignInAccount = { email: string | null; madeAt: string | null; usedAt: string | null };
+
 /**
- * The email address a sign-in uses, read with the secret key because only
- * the account service knows it; null when it can't be read.
+ * A sign-in's address, when it was made and when it was last used, read with
+ * the secret key because only the account service knows them; null when it
+ * can't be read. "Never used" is what the office needs when a family says the
+ * sign-in never arrived (requests, R9).
  */
-export async function signInAddress(userId: string): Promise<string | null> {
+export async function signInAccount(userId: string): Promise<SignInAccount | null> {
   try {
     const found = await createAdminClient().auth.admin.getUserById(userId);
     if (found.error) throw found.error;
-    return found.data.user?.email ?? null;
+    const user = found.data.user;
+    if (!user) return null;
+    return { email: user.email ?? null, madeAt: user.created_at ?? null, usedAt: user.last_sign_in_at ?? null };
   } catch (e) {
-    console.error("[parent-sign-in] couldn't read the sign-in's address:", e);
+    console.error("[parent-sign-in] couldn't read the sign-in:", e);
     return null;
   }
+}
+
+/** The email address a sign-in uses; null when it can't be read. */
+export async function signInAddress(userId: string): Promise<string | null> {
+  return (await signInAccount(userId))?.email ?? null;
 }

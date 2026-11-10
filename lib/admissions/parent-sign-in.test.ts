@@ -22,7 +22,7 @@ vi.mock("@/lib/auth/resolve-account", () => ({ resolveAccount: mockResolveAccoun
 vi.mock("@/lib/email/parent-welcome", () => ({ sendParentWelcome: mockSendWelcome }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { giveParentSignIn, setParentSignIn } from "./parent-sign-in";
+import { giveParentSignIn, resendParentWelcome, setParentSignIn } from "./parent-sign-in";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -317,5 +317,61 @@ describe("changing a child's parent sign-in from the child's record (step 9a)", 
     mockSendWelcome.mockResolvedValue({ ok: false, skipped: true });
     const { actor } = actorWith(family());
     expect(await setParentSignIn(actor, { studentId: CHILD, guardianId: MOTHER, email: "pooja@example.test" })).toMatchObject({ ok: true, emailed: false });
+  });
+});
+
+describe("sending the welcome email again (requests, R9: \"Send it again?\")", () => {
+  const resendWorld = (over: MockResponses = {}) =>
+    world({
+      "student_guardians.select": { data: { guardian_id: GUARDIAN } },
+      "guardians.select": { data: { full_name: "Pooja Parent Test", user_id: USER } },
+      ...over,
+    });
+
+  it("emails the address the sign-in uses, as a sign-in the school gave, and writes ids only in the ledger", async () => {
+    mockSendWelcome.mockResolvedValue({ ok: true });
+    const { actor } = actorWith(resendWorld());
+    expect(await resendParentWelcome(actor, { studentId: CHILD, guardianId: GUARDIAN })).toEqual({ ok: true, email: EMAIL, emailed: true });
+    expect(mockGetUserById).toHaveBeenCalledWith(USER);
+    expect(mockSendWelcome).toHaveBeenCalledWith({
+      kind: "new",
+      reason: "given",
+      to: EMAIL,
+      parentName: "Pooja Parent Test",
+      childName: "Anika Test",
+      school: "Sunrise School",
+      className: "",
+      sessionName: "",
+    });
+    expect(mockRecordEvent).toHaveBeenCalledWith(expect.anything(), {
+      schoolId: SCHOOL,
+      actorId: id(9),
+      entityType: "guardian",
+      entityId: GUARDIAN,
+      action: "guardian.welcome_sent_again",
+      payload: { student_id: CHILD, emailed: true },
+    });
+  });
+
+  it("says when the email couldn't go, and still records the try", async () => {
+    mockSendWelcome.mockResolvedValue({ ok: false });
+    const { actor } = actorWith(resendWorld());
+    expect(await resendParentWelcome(actor, { studentId: CHILD, guardianId: GUARDIAN })).toEqual({ ok: true, email: EMAIL, emailed: false });
+    expect(mockRecordEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ payload: { student_id: CHILD, emailed: false } }));
+  });
+
+  it("sends nothing for a parent not on the child's record, or one with no sign-in", async () => {
+    const notLinked = actorWith(resendWorld({ "student_guardians.select": { data: null } }));
+    expect(await resendParentWelcome(notLinked.actor, { studentId: CHILD, guardianId: GUARDIAN })).toEqual({
+      ok: false,
+      error: "That parent isn't on this child's record any more. Reload the page.",
+    });
+    const noSignIn = actorWith(resendWorld({ "guardians.select": { data: { full_name: "Pooja Parent Test", user_id: null } } }));
+    expect(await resendParentWelcome(noSignIn.actor, { studentId: CHILD, guardianId: GUARDIAN })).toEqual({
+      ok: false,
+      error: "That parent doesn't sign in to Rahat any more. Reload the page.",
+    });
+    expect(mockSendWelcome).not.toHaveBeenCalled();
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

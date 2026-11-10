@@ -283,6 +283,57 @@ export async function setParentSignIn(
   return { ok: true, kind: account.kind, email, emailed: sent.ok, movedFrom };
 }
 
+export type ResendOutcome = { ok: true; email: string; emailed: boolean } | { ok: false; error: string };
+
+/**
+ * The welcome email again, to the address a parent of the child signs in with
+ * (requests, R9: the office's "Send it again?" when a family says the sign-in
+ * never arrived). Nothing about the sign-in changes; the email says the
+ * school has given them a Rahat sign-in for the child and how to sign in. The
+ * ledger gets ids and whether it went, never the address.
+ */
+export async function resendParentWelcome(actor: StaffActor, input: { studentId: string; guardianId: string }): Promise<ResendOutcome> {
+  const { supabase, schoolId } = actor;
+  const [linkRow, childRow, schoolRow, parentRow] = await Promise.all([
+    supabase
+      .from("student_guardians")
+      .select("guardian_id")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .eq("guardian_id", input.guardianId)
+      .maybeSingle(),
+    supabase.from("students").select("full_name").eq("id", input.studentId).eq("school_id", schoolId).maybeSingle(),
+    supabase.from("schools").select("name").eq("id", schoolId).maybeSingle(),
+    supabase.from("guardians").select("full_name, user_id").eq("id", input.guardianId).eq("school_id", schoolId).maybeSingle(),
+  ]);
+  if (linkRow.error || childRow.error || schoolRow.error || parentRow.error) return { ok: false, error: words.tryAgain };
+  if (!linkRow.data || !childRow.data || !parentRow.data) return { ok: false, error: words.notOnRecord };
+  if (!parentRow.data.user_id) return { ok: false, error: words.noSignIn };
+  const to = await signInAddress(parentRow.data.user_id);
+  if (!to) return { ok: false, error: words.unavailable };
+
+  const sent = await sendParentWelcome({
+    kind: "new",
+    reason: "given",
+    to,
+    parentName: parentRow.data.full_name,
+    childName: childRow.data.full_name,
+    school: schoolRow.data?.name ?? "",
+    className: "",
+    sessionName: "",
+  });
+  await recordEvent(supabase, {
+    schoolId,
+    actorId: actor.staffId,
+    entityType: "guardian",
+    entityId: input.guardianId,
+    action: "guardian.welcome_sent_again",
+    // Ids and facts only: the address never enters the ledger.
+    payload: { student_id: input.studentId, emailed: sent.ok },
+  });
+  return { ok: true, email: to, emailed: sent.ok };
+}
+
 /**
  * Take a parent's sign-in off their record (step 9a, "Take the sign-in away";
  * app/actions/guardians.ts). The record and the family stay, and the sign-in

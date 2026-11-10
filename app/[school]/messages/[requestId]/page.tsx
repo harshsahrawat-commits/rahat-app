@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
+import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
 import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER } from "@/lib/page-frame";
+import { can } from "@/lib/permissions/check";
+import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
 import { isId } from "@/lib/requests/compose";
 import { COVER_WORDS, registerHref } from "@/lib/requests/cover";
 import {
@@ -15,6 +18,8 @@ import {
 } from "@/lib/requests/messages";
 import { quietWarning } from "@/lib/requests/quiet";
 import { readConversation, type RequestMessage, type RequestSummary } from "@/lib/requests/read";
+import { signInFix, type SignInFix as Fix } from "@/lib/requests/sign-in-fix";
+import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
@@ -26,6 +31,7 @@ import ConversationControls from "./ConversationControls";
 import RegisterNoteControls from "./RegisterNoteControls";
 import PreparedReply from "./PreparedReply";
 import { readPreparedReply } from "./prepared";
+import SignInFix from "./SignInFix";
 
 export const metadata = { title: "Conversation — Rahat" };
 
@@ -49,6 +55,12 @@ const QUIET_LINE_MINUTES = 15;
  * (ClaimOnOpen); a second clerk is told who has it and may still write.
  * Just after sending (?sent=1) the asker is told whom it went to, and,
  * inside the school's quiet hours, when they are likely to see it.
+ *
+ * The office's side of an open conversation about a child carries what Rahat
+ * found wrong with the child's parent's sign-in, with "Send it again" for a
+ * sign-in never used (R9; lib/requests/sign-in-fix.ts). The admin's side of a
+ * colleague's open conversation offers the School set-up pages and the Rahat
+ * bar, where the change is made (R9; lib/requests/ask-admin.ts).
  *
  * A cover request (R8: "Could you take 4-A's attendance today?") says that
  * Rahat closes it once that register is taken, and offers its recipient the
@@ -104,6 +116,9 @@ export default async function ConversationPage({
   const registerNote = await registerFor(actor, r, child, conversation.messages);
   // The reply Rahat prepared since the last message, while the person may still write.
   const prepared = actions.reply ? await readPreparedReply(actor.supabase, actor.schoolId, r) : null;
+  // The office's side, about a child: what Rahat found wrong with the child's parent's sign-in (R9).
+  const fix = office && r.state === "open" && child && can(actor, "pupils.admit") ? await preparedSignInFix(actor, child) : null;
+  const setup = offersSetup(r, isAdminRole(actor.role));
 
   const details = [
     words.kinds[r.kind],
@@ -150,6 +165,23 @@ export default async function ConversationPage({
             {talk.takenByOther(names.staff.get(office.claimedBy) ?? words.aColleague)}
           </p>
         )
+      ) : null}
+
+      {fix && child ? <SignInFix school={school} studentId={child} first={firstName(childName ?? "")} fix={fix} /> : null}
+      {setup ? (
+        <aside aria-label={ASK_ADMIN_WORDS.conversation.heading} className="mt-6 max-w-[860px] rounded-md border border-border bg-surface px-5 py-4">
+          <p className="text-[15px] font-medium text-muted">{ASK_ADMIN_WORDS.conversation.heading}</p>
+          <p className="mt-1 text-[18px] leading-[1.5] text-text">{ASK_ADMIN_WORDS.conversation.lead}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <a href={`/${school}/admin/staff`} className={SETUP_LINK}>
+              {ASK_ADMIN_WORDS.conversation.staff}
+            </a>
+            <a href={`/${school}/admin/teaching`} className={SETUP_LINK}>
+              {ASK_ADMIN_WORDS.conversation.teaching}
+            </a>
+          </div>
+          <p className="mt-3 text-[15px] leading-[1.5] text-muted">{ASK_ADMIN_WORDS.conversation.bar}</p>
+        </aside>
       ) : null}
 
       <ol className="mt-8 flex max-w-[860px] flex-col gap-4">
@@ -242,6 +274,27 @@ async function registerFor(
     where: mark ? { sectionId: mark.section_id, studentId: child, day: r.aboutOn } : null,
     dayLabel: dayName(r.aboutOn, today),
   };
+}
+
+const SETUP_LINK =
+  "inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || "the child";
+
+/**
+ * What is wrong with the child's parent's sign-in, read through the clerk's
+ * own client (whoever admits children reads the school's parents), and the
+ * sign-in's own dates with the secret key (lib/admissions/parent-sign-in-state.ts).
+ * A failed read leaves it out: it is a help beside the conversation, not the
+ * conversation.
+ */
+async function preparedSignInFix(actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>, studentId: string): Promise<Fix | null> {
+  try {
+    return signInFix(await readParentsOnRecord(actor.supabase, actor.schoolId, studentId));
+  } catch (e) {
+    console.error("[messages] couldn't read the parent's sign-in for the office:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  }
 }
 
 /** Whom it went to, as "Sent to …" says it: "Ritu Sharma, Class teacher of 3-A", "the office". */

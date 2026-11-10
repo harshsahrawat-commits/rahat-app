@@ -35923,9 +35923,21 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/students/${studentId}#parent-sign-in",
+     "via": "record",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/messages/[requestId]/SignInFix.tsx:53",
+     "from": "screen",
+     "targets": [
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/[requestId]/page.tsx:117",
+     "at": "app/[school]/messages/[requestId]/page.tsx:132",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -35934,8 +35946,28 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/admin/staff",
+     "pattern": "/*/admin/staff",
+     "at": "app/[school]/messages/[requestId]/page.tsx:176",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin/teaching",
+     "pattern": "/*/admin/teaching",
+     "at": "app/[school]/messages/[requestId]/page.tsx:179",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/teaching"
+     ]
+    },
+    {
+     "kind": "link",
      "computed": "register",
-     "at": "app/[school]/messages/[requestId]/page.tsx:137",
+     "at": "app/[school]/messages/[requestId]/page.tsx:152",
      "from": "screen"
     },
     {
@@ -36282,27 +36314,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:81",
+     "at": "app/[school]/messages/[requestId]/page.tsx:93",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:85",
+     "at": "app/[school]/messages/[requestId]/page.tsx:97",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:87",
+     "at": "app/[school]/messages/[requestId]/page.tsx:99",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/[requestId]/page.tsx:80",
+     "at": "app/[school]/messages/[requestId]/page.tsx:92",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/messages/[requestId]/page.tsx:228",
+     "at": "app/[school]/messages/[requestId]/page.tsx:260",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/messages/[requestId]/page.tsx:121",
      "from": "screen"
     },
     {
@@ -36508,6 +36545,11 @@
      "from": "screen"
     },
     {
+     "action": "parent-sign-in.sendWelcomeAgain",
+     "at": "app/[school]/messages/[requestId]/SignInFix.tsx:13",
+     "from": "screen"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -36573,7 +36615,7 @@
      "kind": "assign",
      "written": "/${school}/messages/${encodeURIComponent(result.id)}?sent=1",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:132",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:143",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
@@ -36586,7 +36628,7 @@
      "kind": "assign",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:156",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:167",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -36597,7 +36639,18 @@
      "kind": "assign",
      "written": "/${school}/messages/new?child=${encodeURIComponent(c.id)}",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:161",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:172",
+     "from": "screen",
+     "targets": [
+      "/[school]/messages/new",
+      "/parent/messages/new"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/messages/new",
+     "pattern": "/*/messages/new",
+     "at": "app/[school]/messages/new/page.tsx:118",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -36608,7 +36661,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:95",
+     "at": "app/[school]/messages/new/page.tsx:143",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -36617,9 +36670,45 @@
     },
     {
      "kind": "link",
-     "computed": "back",
-     "at": "app/[school]/messages/new/page.tsx:62",
-     "from": "screen"
+     "written": "/${school}",
+     "via": "back",
+     "pattern": "/*",
+     "at": "app/[school]/messages/new/page.tsx:68",
+     "from": "screen",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/check",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "via": "back",
+     "pattern": "/*",
+     "at": "app/[school]/messages/new/page.tsx:106",
+     "from": "screen",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/check",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
     },
     {
      "kind": "redirect",
@@ -36965,12 +37054,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/new/page.tsx:50",
+     "at": "app/[school]/messages/new/page.tsx:56",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/new/page.tsx:49",
+     "at": "app/[school]/messages/new/page.tsx:55",
      "from": "screen"
     },
     {
@@ -37127,7 +37216,7 @@
    "actions": [
     {
      "action": "requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:37",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:42",
      "from": "screen"
     },
     {
@@ -37164,7 +37253,7 @@
    "api": [
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:304",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:319",
      "from": "screen"
     },
     {
@@ -39606,7 +39695,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:214",
+     "at": "app/[school]/page.tsx:215",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -39617,7 +39706,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:349",
+     "at": "app/[school]/page.tsx:350",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -39626,7 +39715,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:387",
+     "at": "app/[school]/page.tsx:397",
      "from": "screen"
     },
     {
@@ -40008,27 +40097,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:102",
+     "at": "app/[school]/page.tsx:103",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:141",
+     "at": "app/[school]/page.tsx:142",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:101",
+     "at": "app/[school]/page.tsx:102",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:104",
+     "at": "app/[school]/page.tsx:105",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:345",
+     "at": "app/[school]/page.tsx:346",
      "from": "screen"
     },
     {
