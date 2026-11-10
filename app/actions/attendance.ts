@@ -7,7 +7,9 @@
  *
  * The rules (lib/attendance/register.ts): any teacher marks any Section's
  * attendance, Rahat records who marked it, and only today and the six days
- * before it can be changed. The database holds the same rules and fills in
+ * before it can be changed. Whoever said "I'll do it" on a cover request for
+ * a Section's register marks that register today too, and only today (#718;
+ * registers_i_cover(), migration 20261111020000). The database holds the same rules and fills in
  * who marked each child (migration 20261001150000); the checks here come
  * first so a refusal arrives in plain words.
  *
@@ -19,6 +21,7 @@
 import { revalidatePath } from "next/cache";
 import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/copy";
 import { recordEvent } from "@/lib/events";
+import { coversToday } from "@/lib/requests/cover";
 import { isValidISODate } from "@/lib/dates";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
@@ -52,7 +55,13 @@ async function check(
   if (!gate.ok) {
     return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notTeacher };
   }
-  if (!takesAttendance(gate.actor)) return { ok: false, error: words.notTeacher };
+  if (!takesAttendance(gate.actor)) {
+    // Someone covering this register today (#718), for today's marks alone.
+    if (where.day !== today) return { ok: false, error: words.notTeacher };
+    const covers = await gate.actor.supabase.rpc("registers_i_cover");
+    if (covers.error) return { ok: false, error: words.tryAgain };
+    if (!coversToday(covers.data ?? [], where.sectionId, today)) return { ok: false, error: words.notTeacher };
+  }
   return gate;
 }
 

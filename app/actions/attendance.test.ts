@@ -106,8 +106,26 @@ describe("markAttendance", () => {
     for (const role of ["principal", "office", "counselor", "admin", "custom"]) {
       const supabase = setup(placed, role);
       expect(await mark(), role).toEqual({ ok: false, error: "You don't take this class's attendance." });
-      expect(supabase.calls, role).toHaveLength(0);
+      // Only asked whether they cover this register today (#718); nothing read or written.
+      expect(supabase.calls.map((c) => c.table), role).toEqual(["rpc.registers_i_cover"]);
+      // An earlier day is refused without asking.
+      const earlier = setup(placed, role);
+      expect(await mark({ day: "2026-10-07" }), role).toEqual({ ok: false, error: "You don't take this class's attendance." });
+      expect(earlier.calls, role).toHaveLength(0);
     }
+  });
+
+  it("lets whoever said I'll do it on a cover request mark that register today, and only that one (#718)", async () => {
+    const covering = { "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] } };
+    const supabase = setup({ ...covering, ...placed, "attendance.upsert": { data: { id: "mark-1" } } }, "principal");
+    expect(await mark()).toEqual({ ok: true });
+    expect(callsOf(supabase, "attendance", "upsert")).toHaveLength(1);
+    setup({ ...covering, ...placed }, "principal");
+    expect(await mark({ sectionId: id(9) })).toEqual({ ok: false, error: "You don't take this class's attendance." });
+    setup({ "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: "2026-10-07" }] }, ...placed }, "principal");
+    expect(await mark()).toEqual({ ok: false, error: "You don't take this class's attendance." });
+    setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "principal");
+    expect(await mark()).toEqual({ ok: false, error: COULDNT_REACH });
   });
 
   it("changes today and the six days before it, nothing older and nothing still to come", async () => {
@@ -188,10 +206,10 @@ describe("saveAttendanceNote", () => {
     expect(await note("Came at 10", "2026-09-30")).toEqual({ ok: false, error: "Attendance older than 7 days can't be changed." });
   });
 
-  it("lets only a teacher write a note", async () => {
+  it("lets only a teacher write a note, or someone covering the register today", async () => {
     const supabase = setup({}, "principal");
     expect(await note("Came at 10")).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    expect(supabase.calls).toHaveLength(0);
+    expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
   });
 });
 

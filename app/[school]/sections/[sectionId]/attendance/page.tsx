@@ -14,7 +14,11 @@
  * the counsellor and the admin, who do not mark attendance) are told the page
  * is for the staff who take the class's attendance and who they are signed in
  * as (#228); an address that names no Section of the school says the page
- * doesn't exist.
+ * doesn't exist. Whoever said "I'll do it" on a cover request for this
+ * register today takes it too, today only, even if they don't normally take
+ * it, such as the principal (#718; registers_i_cover(), migration
+ * 20261111020000): the page offers them today's day alone and says why it
+ * is open to them.
  *
  * When: today and the six days before it, inside the Section's session. A
  * day the school is closed for the Section's Class by its calendar (a holiday
@@ -55,7 +59,7 @@ import {
   todayInIndia,
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
-import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
+import { COVER_WORDS, coverHref, coversToday, offersCover } from "@/lib/requests/cover";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
@@ -67,6 +71,11 @@ import { ATTENDANCE_COPY as COPY } from "./copy";
 /** Whether the person takes this Section's register (cached per request). */
 const takesHere = cache(async (actor: StaffActor, sectionId: string) =>
   (await codesForSection(actor, sectionId)).includes("attendance.mark"),
+);
+
+/** Whether the person covers this Section's register today, having said "I'll do it" on a cover request (#718; cached per request). */
+const coversHere = cache(async (actor: StaffActor, sectionId: string) =>
+  coversToday(readData(await actor.supabase.rpc("registers_i_cover")) ?? [], sectionId, todayInIndia()),
 );
 
 /**
@@ -86,12 +95,14 @@ const registerSection = cache(async (school: string, sectionId: string) => {
       .maybeSingle(),
   );
   if (!section?.class_levels || !section.academic_sessions) return null;
-  if (!(await takesHere(actor, sectionId))) return null;
+  // Someone who takes it, or else someone covering it today alone.
+  const covering = !(await takesHere(actor, sectionId));
+  if (covering && !(await coversHere(actor, sectionId))) return null;
   const label = sectionLabel(
     { name: section.class_levels.name, shortName: section.class_levels.short_name },
     section.name,
   );
-  return { actor, label, session: section.academic_sessions, classLevelId: section.class_level_id };
+  return { actor, label, session: section.academic_sessions, classLevelId: section.class_level_id, covering };
 });
 
 /**
@@ -107,7 +118,7 @@ const notTheirs = cache(async (school: string, sectionId: string) => {
     await actor.supabase.from("sections").select("id").eq("id", sectionId).eq("school_id", actor.schoolId).maybeSingle(),
   );
   if (!section) return null;
-  if (await takesHere(actor, sectionId)) return null;
+  if ((await takesHere(actor, sectionId)) || (await coversHere(actor, sectionId))) return null;
   const {
     data: { user },
   } = await actor.supabase.auth.getUser();
@@ -142,11 +153,12 @@ export default async function AttendancePage({
     if (refused) return <RefusalView words={refused} />;
     notFound();
   }
-  const { actor, label, session, classLevelId } = found;
+  const { actor, label, session, classLevelId, covering } = found;
   const { supabase, schoolId } = actor;
 
   const today = todayInIndia();
-  const days = changeableDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
+  // Someone covering the register takes today's alone.
+  const days = changeableDays(today, { startsOn: session.starts_on, endsOn: session.ends_on }).filter((d) => !covering || d === today);
   const day = typeof asked === "string" && days.includes(asked) ? asked : (days[0] ?? null);
   const activeToday = `valid_to.is.null,valid_to.gte.${today}`;
 
@@ -265,8 +277,10 @@ export default async function AttendancePage({
               })}
             </ul>
           </nav>
-          <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>{COPY.window(dayLabel(oldest, today))}</p>
-          {offersCover(day, today, rows.map((r) => r.status)) ? (
+          <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>
+            {covering ? COVER_WORDS.covering(label) : COPY.window(dayLabel(oldest, today))}
+          </p>
+          {!covering && offersCover(day, today, rows.map((r) => r.status)) ? (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
               <a
                 href={coverHref(school, sectionId, day)}

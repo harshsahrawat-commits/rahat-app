@@ -6,7 +6,7 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
 import { isId } from "@/lib/requests/compose";
-import { COVER_WORDS, registerHref } from "@/lib/requests/cover";
+import { COVER_WORDS, goesToRegisterOnAccept, opensRegister, registerHref } from "@/lib/requests/cover";
 import {
   acceptedLine,
   actionsFor,
@@ -22,7 +22,7 @@ import { keptLine } from "@/lib/requests/standing";
 import { signInFix, type SignInFix as Fix } from "@/lib/requests/sign-in-fix";
 import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
-import { staffForPage } from "@/lib/school/staff-actor";
+import { codesForSection, staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
 import { readData } from "@/lib/supabase/read-guard";
@@ -66,7 +66,10 @@ const QUIET_LINE_MINUTES = 15;
  *
  * A cover request (R8: "Could you take 4-A's attendance today?") says that
  * Rahat closes it once that register is taken, and offers its recipient the
- * register; their "I'll do it" opens it.
+ * register; their "I'll do it" opens it. Someone who doesn't normally take
+ * that register can take it on its day once they have said "I'll do it"
+ * (#718): before that, and on an earlier day, the register isn't offered to
+ * them, and a cover for a later day says when it opens.
  *
  * A family's absence note (R7, lib/requests/absence.ts) offers its recipient
  * the day's register under the messages, while it can still change: "Add to
@@ -119,6 +122,16 @@ export default async function ConversationPage({
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
+  // Whether its recipient takes that register anyway, or covers it on its day once they said "I'll do it" (#718).
+  const coverOf =
+    register && r.side === "recipient" && r.aboutSectionId && r.aboutOn
+      ? {
+          takesIt: (await codesForSection(actor, r.aboutSectionId)).includes("attendance.mark"),
+          accepted: r.recipient?.accepted === true,
+          day: r.aboutOn,
+          today,
+        }
+      : null;
   // A family's absence note: what it offers about the day's register.
   const registerNote = await registerFor(actor, r, child, conversation.messages);
   // The reply Rahat prepared since the last message, while the person may still write.
@@ -157,13 +170,16 @@ export default async function ConversationPage({
       {r.state === "open" ? (
         <p className="mt-1 text-muted text-[15px] leading-[1.5]">{talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}</p>
       ) : null}
-      {r.state === "open" && r.side === "recipient" && coverLabel && register ? (
+      {r.state === "open" && coverLabel && register && coverOf && opensRegister(coverOf) ? (
         <a
           href={register}
           className="mt-4 inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
           {COVER_WORDS.conversation.openRegister(coverLabel)}
         </a>
+      ) : null}
+      {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.accepted && coverOf.day > today ? (
+        <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.opensOnTheDay(coverLabel, coverOf.day, today)}</p>
       ) : null}
       {office && r.state === "open" ? (
         office.claimedBy === null ? (
@@ -220,7 +236,12 @@ export default async function ConversationPage({
           {r.closedAt ? <p className="mt-1 text-[15px] text-muted">{talk.closedOn(sentInWords(r.closedAt))}</p> : null}
         </div>
       ) : (
-        <ConversationControls school={school} requestId={r.id} actions={actions} afterAccept={register} />
+        <ConversationControls
+          school={school}
+          requestId={r.id}
+          actions={actions}
+          afterAccept={coverOf && goesToRegisterOnAccept(coverOf) ? register : null}
+        />
       )}
     </section>
   );
