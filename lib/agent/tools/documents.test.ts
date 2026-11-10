@@ -382,7 +382,7 @@ describe("create_file", () => {
     expect(done.line).toBe("Sheet to make");
     expect(r.workspace).not.toHaveBeenCalled();
     const card = done.card!;
-    expect(card).toMatchObject({ tool: "create_file", title: "Make a document", cannotUndo: false, setAtOnce: true });
+    expect(card).toMatchObject({ tool: "create_file", title: "Make a sheet", cannotUndo: false, setAtOnce: true });
     const proposal = card.proposal as { kind: string; title: string; templateId: null; words: null; sheet: { tabs: { name: string; cells: Record<string, unknown>; freeze?: number; charts?: { type: string; range: string; title: string }[] }[] } };
     expect(proposal).toMatchObject({ kind: "sheet", title: "Unit Test 2, 4-A", templateId: null, templateTitle: null, words: null });
     const tab = proposal.sheet.tabs[0]!;

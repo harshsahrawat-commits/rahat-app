@@ -858,7 +858,7 @@ export default function SheetGrid({
     apply(addChart(current.current, tab.id, chart));
     setNotice(null);
     setChartId(chart.id);
-    // Brought wholly into sight once it is drawn, when the grid has grown to hold it (#695).
+    // Brought wholly into sight once it is drawn, when the grid has grown to hold it, with the keys on it (#695, #701).
     chartToShow.current = chart.id;
   }
 
@@ -995,6 +995,22 @@ export default function SheetGrid({
     );
     el.scrollLeft = to.left;
     el.scrollTop = to.top;
+    const drawn = el.querySelector<HTMLElement>(`[data-chart="${CSS.escape(placed.chart.id)}"]`);
+    if (!drawn) return;
+    // The page scrolls too when the screen ends before the grid does, so the chart's
+    // part inside the grid, resize corner included, is on the screen as well.
+    const chartBox = drawn.getBoundingClientRect();
+    const gridBox = el.getBoundingClientRect();
+    const top = Math.max(chartBox.top, gridBox.top);
+    const bottom = Math.min(chartBox.bottom, gridBox.bottom);
+    const page = scrollToShow(
+      { left: 0, top: window.scrollY, width: window.innerWidth, height: window.innerHeight },
+      { x: 0, y: window.scrollY + top, w: 0, h: Math.max(0, bottom - top) },
+      { left: 0, top: 0 },
+    );
+    if (page.top !== window.scrollY) window.scrollTo({ top: page.top });
+    // The keys go to the new chart, as a press on it would send them, so Delete and Ctrl+Z work at once.
+    drawn.focus({ preventScroll: true });
   }, [placedCharts, frozenH]);
   const chartCells = chartOn && canEdit ? parseAreaName(chartOn.chart.range) : null;
   // The grid reaches far enough for every chart, with a little room past the last.

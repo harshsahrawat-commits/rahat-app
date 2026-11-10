@@ -209,7 +209,7 @@ export default function FileView({
           <img src={shown.url} alt={file.name} className="mx-auto h-auto max-w-full rounded-md border border-border" />
         )
       ) : (
-        <Preview preview={shown.preview} name={file.name} font={font} mine={mine} />
+        <Preview preview={shown.preview} name={file.name} font={font} mine={mine && !madeSheet} />
       )}
     </div>
   );
@@ -219,6 +219,7 @@ function Note({ children }: { children: ReactNode }) {
   return <p className="rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">{children}</p>;
 }
 
+// `mine` is false once the sheet is made from the file, so its note goes with its button.
 function Preview({ preview, name, font, mine }: { preview: FilePreview; name: string; font: DocumentFont; mine: boolean }) {
   if (preview.kind === "word") {
     return (
