@@ -54,6 +54,7 @@ import { readOpenOffers } from "./skill-offers-read";
 import { readShelf, readSkillInUse, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
 import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
+import { screenNote } from "./tools/documents";
 import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
 
@@ -99,8 +100,9 @@ export async function awayAsker(
  * `present`: the person is asking themselves, so a question may name a page,
  * and a change their own words already decided (a reminder that goes off
  * once) is carried out at once (socket.ts). Neither while they are away.
- * `place`: the page they asked on, so "this document" is the one open there
- * (tools/documents.ts); none for a run Rahat's clock starts.
+ * `place`: the page they asked on, so "this document" is the one open there,
+ * and each question asked on a document's page says which document that is
+ * (tools/documents.ts, screenNote); none for a run Rahat's clock starts.
  */
 function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; place?: string | null }): StaffAsking {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
@@ -128,7 +130,7 @@ function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; p
       records: supabaseRecords(),
       briefing: (_who, today) => staffBriefing(actor.supabase, { schoolId: actor.schoolId, staffId: actor.staffId, today }),
       adapterFor,
-      ...(o.present ? { pages, setAtOnce } : {}),
+      ...(o.present ? { pages, setAtOnce, screen: () => screenNote(ctx) } : {}),
       skills: {
         shelf: () => readShelf(actor.supabase, actor.schoolId, userId),
         version: (versionId) => readSkillVersion(actor.supabase, actor.schoolId, versionId),

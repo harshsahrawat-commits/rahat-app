@@ -183,6 +183,14 @@ export type SocketDeps = {
   pick?: (kind: RouteKind | null) => ModelPick & { routedBy: RunStart["routedBy"] };
   /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
   pages?: (words: string) => Promise<{ href: string; title: string } | null>;
+  /**
+   * What the person has open, when they asked on a document's page: a note
+   * naming the document, its kind and whether they are editing it, so words
+   * pointing at something in it mean it first (tools/documents.ts,
+   * screenNote; #703). Null on any other page. Only while the person is
+   * asking themselves.
+   */
+  screen?: () => Promise<string | null>;
   /** The person's skills (skills-read.ts): the ones they can use, and a version a chat already uses. Staff only. */
   skills?: {
     shelf(): Promise<ShelfSkill[]>;
@@ -475,6 +483,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
       await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: [], at: startedAt });
       yield { type: "start", chatId, runId };
       const today = todayInIndia(startedAt);
+      // Read beside the briefing. A failed read leaves only the note out:
+      // read_file still finds the document on screen.
+      const onScreen = deps.screen
+        ? deps.screen().catch((error: unknown) => {
+            console.error("[agent/socket] the document on screen could not be read:", error instanceof Error ? error.message : "error");
+            return null;
+          })
+        : Promise.resolve(null);
       let briefing: Briefing;
       try {
         briefing = await deps.briefing(input.asker, today);
@@ -482,9 +498,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         reason = "briefing";
         throw error;
       }
-      const notes = [briefing.person, skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill), offersNote(offers), input.ahead?.note ?? null].filter(
-        (n): n is string => n !== null,
-      );
+      const screen = await onScreen;
+      const notes = [
+        briefing.person,
+        screen,
+        skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill),
+        offersNote(offers),
+        input.ahead?.note ?? null,
+      ].filter((n): n is string => n !== null);
       const adapter = deps.adapterFor(provider);
       // The cached opening (Rahat's rules and the school), then the person's
       // line; the latest question carries the second cache mark, so each

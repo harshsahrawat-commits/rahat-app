@@ -109,6 +109,8 @@ describe("a member of staff who is away, for Rahat's clock", () => {
     expect(found.deps.pages).toBeUndefined();
     // A reminder that goes off once waits for their Approve while they are away.
     expect(found.deps.setAtOnce).toBeUndefined();
+    // Nothing is on their screen while they are away.
+    expect(found.deps.screen).toBeUndefined();
     expect(found.deps.skills).toBeDefined();
     expect(found.tools.map((t) => t.name)).toContain("my_scheduled_tasks");
     expect(found.db).toBe(db);
