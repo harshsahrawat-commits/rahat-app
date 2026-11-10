@@ -150,6 +150,8 @@ describe("what Rahat is told when a parent asks", () => {
     expect(JSON.stringify(db.callsFor("guardians"))).toContain("u-neha");
     expect(PARENT_RULES).not.toMatch(/\b(agent|assistant|bot|AI)\b/);
     expect(PARENT_RULES).toMatch(/say the school has not shared any yet, never that there are none/);
+    // No button's name used as a word, which the model then repeats ("waiting for your Done", #730).
+    expect(PARENT_RULES).not.toMatch(/(their|your|a) (Done|I know)\b/);
     expect(PARENT_RULES).toMatch(/never promise to remind them of anything/);
     // Once: the browser check of 4 November 2026 heard it twice in one answer.
     expect(PARENT_RULES).toMatch(/say once, in one sentence, that nobody will remind them on the day/);
