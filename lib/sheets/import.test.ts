@@ -123,6 +123,26 @@ describe("sheetFromExcel: an uploaded Excel file as a Rahat sheet", () => {
     expect(made.report.formulasAsValues).toBe(2);
   });
 
+  it("keeps an error Excel showed as an error, and an empty saved result as an empty cell", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Marks");
+    ws.getCell("A1").value = { error: "#N/A" };
+    ws.getCell("A2").value = { formula: "_xlfn.XLOOKUP(9,C1:C9,D1:D9)", result: { error: "#N/A" } };
+    ws.getCell("A3").value = { formula: '_xlfn.XLOOKUP(9,C1:C9,D1:D9,"")', result: "" };
+    ws.getCell("B1").value = { formula: "IFERROR(A1,0)", result: 0 };
+    ws.getCell("B2").value = { formula: "IF(A3=\"\",1,2)", result: 1 };
+    const made = ok(await sheetFromExcel(await bytesOf(wb)));
+    const tab = made.sheet.tabs[0]!;
+    expect(tab.cells.A1).toEqual({ f: "=#N/A" });
+    expect(tab.cells.A2).toEqual({ f: "=#N/A" });
+    expect(tab.cells.A3).toBeUndefined();
+    expect(made.report.formulasAsValues).toBe(2);
+    const shown = calculate(made.sheet).get(tab.id)!;
+    expect(shown.get("A2")).toEqual({ error: "#N/A" });
+    expect(shown.get("B1")).toBe(0);
+    expect(shown.get("B2")).toBe(1);
+  });
+
   it("reads a shared formula as each cell's own", async () => {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Marks");

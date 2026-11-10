@@ -45,6 +45,7 @@ import {
   type Sheet,
   type Tab,
 } from "./model";
+import { ERROR_CODES } from "./values";
 
 /** What did not come across as it was, for the page to say. */
 export type ImportReport = {
@@ -121,8 +122,12 @@ export function formulaFromExcel(text: string, tabNames: ReadonlySet<string>): s
   return written;
 }
 
-/** A value from an Excel cell as a Rahat cell holds it, with the number format a date asks for. */
-function valueFromExcel(value: CellValue | undefined, report: ImportReport): { v?: Cell["v"]; nf?: NumberFormat } {
+/**
+ * A value from an Excel cell as a Rahat cell holds it, with the number format a date asks for.
+ * An error Excel showed ("#N/A") comes back as a formula naming it, so IFERROR and SUM treat it
+ * as an error, as Excel does, and not as words.
+ */
+function valueFromExcel(value: CellValue | undefined, report: ImportReport): { v?: Cell["v"]; f?: string; nf?: NumberFormat } {
   if (value === null || value === undefined) return {};
   if (typeof value === "number") return Number.isFinite(value) ? { v: value } : {};
   if (typeof value === "boolean") return { v: value };
@@ -133,6 +138,10 @@ function valueFromExcel(value: CellValue | undefined, report: ImportReport): { v
     return words(cellWords(value), report);
   }
   if (typeof value === "string") return words(value, report);
+  if (typeof value === "object" && "error" in value) {
+    const code = ERROR_CODES.find((c) => c === value.error);
+    return code ? { f: `=${code}` } : words(String(value.error), report);
+  }
   if (typeof value === "object" && "result" in value) return valueFromExcel(value.result as CellValue, report);
   return words(cellWords(value), report);
 }
@@ -176,11 +185,12 @@ function tabFromWorksheet(ws: Worksheet, id: string, name: string, tabNames: Rea
         else report.formulasAsValues += 1;
       } else if (isArray) report.formulasAsValues += 1;
       if (!cell) {
-        const { v, nf: dateFormat } = valueFromExcel(value, report);
-        // A formula saved with no result keeps its words, so nothing is lost.
-        const kept = v === undefined && isFormula && xc.formula ? words(`=${xc.formula}`, report).v : v;
-        if (kept === undefined) return;
-        cell = { v: kept };
+        const { v, f, nf: dateFormat } = valueFromExcel(value, report);
+        // Excel saves what each formula showed, and exceljs reads an empty one ("") as no result at
+        // all, so a formula with none stays an empty cell, as it looked in Excel; the file keeps it.
+        if (f !== undefined) cell = { f };
+        else if (v === undefined) return;
+        else cell = { v };
         if (dateFormat) cell.s = { nf: dateFormat };
       }
       const nf = cell.s?.nf ?? (typeof cell.v === "string" ? undefined : formatFromExcel(xc.numFmt));
