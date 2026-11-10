@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-10 at 8fe1a70
+verified: 2026-11-10 at 581ab83
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -681,6 +681,22 @@ of their own, and the Questions page shows each under its question as "Rahat
 prepared an answer", with Approve, Edit and Decline, above the answer box.
 Approve answers and emails the family as the page's own button does; nothing
 goes to a family until then.
+
+**The note the day before a new child starts, as built (R12).** From the
+school day before a child's first day in a Section, by the school's calendar
+for its Class, the Section's Class teacher finds Rahat's note in "For your
+information", tagged "From Rahat": "Aarav Mehta joins 4-A tomorrow", "First
+day 11 Nov 2026, mid-session · Admission no. 2026-117 · Their record opens to
+you that day", with "Open 4-A" (`lib/school/coming-to-my-class.ts`, words in
+`lib/waiting/coming-child-item.ts`). A child moving in from another Section
+reads "moves into 4-A", "from 4-B"; a child promoted at a session's start
+gets none, as for "New in your classes". Children starting in the same
+Section on the same day share one note, "3 children join 4-A tomorrow", with
+their names, so a new session's first day is one item. It needs no request
+and no model: it says only what any member of staff reads before the first
+day (the name, the admission number, the Section and the day), because the
+access rule reaches a child, with their parents, only from their place's
+first day. On the first day the child's own "joined" item takes its place.
 
 ## 5. What the research found
 

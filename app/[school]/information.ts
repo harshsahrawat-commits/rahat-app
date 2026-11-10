@@ -10,7 +10,10 @@
  * page, so any page counts as being in Rahat.
  *
  * The sources, each from its own records: the children new to the person's
- * classes (lib/school/new-in-my-classes.ts), the notices sent to them for
+ * classes (lib/school/new-in-my-classes.ts), Rahat's note the day before a
+ * child starts in a Section they are Class teacher of, tagged "From Rahat"
+ * (lib/waiting/coming-child-item.ts, read in lib/school/coming-to-my-class.ts;
+ * capability 3, R12), the notices sent to them for
  * their information, and the replies to the notices they sent that asked for
  * one (lib/notices/staff-items.ts, read in ./notices/received.ts), and the
  * tests published for the Sections the person is Class teacher of
@@ -43,10 +46,12 @@ import { cache } from "react";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
+import { readComingToMyClass } from "@/lib/school/coming-to-my-class";
 import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
 import { readNewNotesInMyClasses } from "@/lib/memory/new-notes";
 import { staffCalendarItems } from "@/lib/waiting/calendar-items";
 import { INFO_DAYS, infoInOrder, type InfoItem } from "@/lib/waiting/information";
+import { comingChildItems } from "@/lib/waiting/coming-child-item";
 import { newChildItem } from "@/lib/waiting/new-child-item";
 import { noteItem } from "@/lib/waiting/note-item";
 import { noticeInfoItems, replyInfoItems } from "@/lib/notices/staff-items";
@@ -55,6 +60,7 @@ import { myRequestNews } from "@/lib/waiting/issue-request-items";
 import { rahatTaskItem } from "@/lib/waiting/rahat-task-items";
 import { readTaskResults } from "@/lib/agent/scheduled-read";
 import { meetingInfoItems } from "@/lib/waiting/meeting-items";
+import { schoolCalendars } from "./calendar-reads";
 import { readStaffMeetings } from "./calendar/meeting-reads";
 import { staffRequestNews } from "./requests-reads";
 import { readPublishedForMyClass } from "./marks/waiting-reads";
@@ -78,9 +84,10 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
 
-  const [visit, children, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
+    schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
     readNewNotesInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     staffNotices(slug),
     readAskedReplies(actor),
@@ -101,6 +108,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const newSince = readData(visit) ?? null;
   const items = [
     ...children.map((c) => newChildItem(slug, c)),
+    ...comingChildItems(slug, coming, today),
     ...notes.map((n) => noteItem(slug, n)),
     ...noticeInfoItems(slug, notices ?? [], today),
     ...replyInfoItems(slug, asked, today),
