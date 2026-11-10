@@ -7,7 +7,8 @@
  *
  * This file holds the pure half: which reply is kept, for whom, until when,
  * and the words its author sees. lib/requests/standing-keep.ts writes the
- * row; the reuse itself (the parent's Rahat looking first, the two checks
+ * row; lib/requests/standing-checks.ts holds the two checks before an
+ * answer is given again; the reuse itself (the parent's Rahat looking first,
  * and "Not what you asked?") is a later part of R13.
  *
  * WHICH REPLY. Only an answer a person had to type: a family's question,
