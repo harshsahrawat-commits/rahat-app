@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import { todayInIndia } from "@/lib/attendance/register";
 import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
+import { COVER_WORDS, registerHref } from "@/lib/requests/cover";
 import {
   acceptedLine,
   actionsFor,
@@ -16,7 +18,7 @@ import { readConversation, type RequestMessage, type RequestSummary } from "@/li
 import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { childOf, readNames } from "../names";
+import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
 import ConversationControls from "./ConversationControls";
 
@@ -42,6 +44,10 @@ const QUIET_LINE_MINUTES = 15;
  * (ClaimOnOpen); a second clerk is told who has it and may still write.
  * Just after sending (?sent=1) the asker is told whom it went to, and,
  * inside the school's quiet hours, when they are likely to see it.
+ *
+ * A cover request (R8: "Could you take 4-A's attendance today?") says that
+ * Rahat closes it once that register is taken, and offers its recipient the
+ * register; their "I'll do it" opens it.
  *
  * Anyone else, a conversation of another school, or an address that is not a
  * conversation's id gets "This page doesn't exist": row-level security hides
@@ -76,6 +82,10 @@ export default async function ConversationPage({
   const closing = closingLine(r);
   const accepted = acceptedLine(r);
   const office = isOfficeRequest(r) ? r.recipient : null;
+  // A cover request: the Section's register it closes by, and where it opens.
+  const today = todayInIndia();
+  const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
+  const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
 
   const details = [
     words.kinds[r.kind],
@@ -98,8 +108,19 @@ export default async function ConversationPage({
 
       <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{r.title}</h1>
       <p className="mt-2 text-muted text-[15px] leading-[1.5]">{details.join(" · ")}</p>
+      {r.state === "open" && coverLabel && r.aboutOn ? (
+        <p className="mt-1 text-muted text-[15px] leading-[1.5]">{COVER_WORDS.conversation.closesByRegister(coverLabel, r.aboutOn, today)}</p>
+      ) : null}
       {r.state === "open" ? (
         <p className="mt-1 text-muted text-[15px] leading-[1.5]">{talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}</p>
+      ) : null}
+      {r.state === "open" && r.side === "recipient" && coverLabel && register ? (
+        <a
+          href={register}
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+        >
+          {COVER_WORDS.conversation.openRegister(coverLabel)}
+        </a>
       ) : null}
       {office && r.state === "open" ? (
         office.claimedBy === null ? (
@@ -126,7 +147,7 @@ export default async function ConversationPage({
           {r.closedAt ? <p className="mt-1 text-[15px] text-muted">{talk.closedOn(sentInWords(r.closedAt))}</p> : null}
         </div>
       ) : (
-        <ConversationControls school={school} requestId={r.id} actions={actions} />
+        <ConversationControls school={school} requestId={r.id} actions={actions} afterAccept={register} />
       )}
     </section>
   );

@@ -22,6 +22,10 @@
  * register, which stays open in case the class came in (the school calendar
  * flow, step 4).
  *
+ * "Ask a colleague to take it" (requests, R8): today, while a child is not
+ * marked yet, the person asks one colleague to take the register through
+ * Rahat (lib/requests/cover.ts); Rahat closes the request once it is taken.
+ *
  * Below the register, the person's own conversations about this register on
  * the day shown, or about one of its children that day (requests, R6), when
  * there is one; each opens in Messages.
@@ -51,6 +55,7 @@ import {
   todayInIndia,
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
+import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
@@ -261,6 +266,17 @@ export default async function AttendancePage({
             </ul>
           </nav>
           <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>{COPY.window(dayLabel(oldest, today))}</p>
+          {offersCover(day, today, rows.map((r) => r.status)) ? (
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a
+                href={coverHref(school, sectionId, day)}
+                className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              >
+                {COVER_WORDS.ask}
+              </a>
+              <p className={`text-muted text-[15px] ${PROSE}`}>{COVER_WORDS.askHint}</p>
+            </div>
+          ) : null}
           {closedToday ? <p className={`mt-6 text-text text-[18px] ${PROSE}`}>{COPY.closed(closedToday)}</p> : null}
 
           <AttendanceRegister

@@ -5598,6 +5598,7 @@
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
     "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov · Second Saturday', 'Yesterday · Diwali break', 'Sun 8 Nov · Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
+    "Today, while a child is not marked yet: 'Ask a colleague to take it', with 'If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.'",
     "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",
     "The chosen day in full, such as 'Wednesday 1 October 2026'",
@@ -5659,14 +5660,21 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:221"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:248",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:253",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
+    },
+    {
+     "label": "Ask a colleague to take it",
+     "to": "/[school]/messages/new",
+     "when": "Today's register, while a child is not marked yet",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:272",
+     "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a cover request"
     },
     {
      "label": "A conversation's row (in 'Conversations about this day')",
@@ -5739,7 +5747,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:84",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:89",
      "text": "if (!(await takesHere(actor, sectionId))) return null;"
     },
     {
@@ -5748,7 +5756,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:83",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:88",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -5761,7 +5769,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:137",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:142",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -5774,7 +5782,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:109",
      "text": "if (!section) return null;"
     }
    ],
@@ -16429,32 +16437,33 @@
     "'You said you'll do it.' or 'Ritu Sharma said they'll do it.' on something to do",
     "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
     "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
-    "The side menu, where 'Messages' is marked as the current place"
+    "The side menu, where 'Messages' is marked as the current place",
+    "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register'"
    ],
    "actions": [
     {
      "label": "Send (Write again)",
      "does": "Adds the person's message to the open conversation, once even if pressed twice; the office's first answer takes it for the clerk who wrote",
      "calls": "app/actions/requests.replyToRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:44"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:56"
     },
     {
      "label": "I'll do it",
      "does": "The recipient takes on something to do; it stays in their Waiting for you until Done",
      "calls": "app/actions/requests.acceptRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:106"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:119"
     },
     {
      "label": "Decline",
      "does": "The recipient declines with a reason, and words for Other; the asker is told in For your information",
      "calls": "app/actions/requests.declineRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:135"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:148"
     },
     {
      "label": "Mark it done / Take it back",
      "does": "Closes the conversation for both sides, Done from either side, Take it back from the asker; the other side is told in For your information",
      "calls": "app/actions/requests.markRequestDone",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:178"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:191"
     },
     {
      "label": "Opening the office's request",
@@ -16468,19 +16477,32 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:89"
+     "at": "app/[school]/messages/[requestId]/page.tsx:99"
     },
     {
      "label": "Send, I'll do it, Done, Decline, Take it back",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is done: the same page, loaded afresh",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:38"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:50"
     },
     {
      "label": "Back to your home page",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Open 4-A's register",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "The recipient of an open cover request (R8)",
+     "at": "app/[school]/messages/[requestId]/page.tsx:119",
+     "toNote": "With ?day= when the day asked for has gone"
+    },
+    {
+     "label": "I'll do it, on a cover request",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "The recipient of a cover request: the register opens once it is taken on",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:73"
     }
    ],
    "access": [
@@ -16522,7 +16544,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:67",
+     "at": "app/[school]/messages/[requestId]/page.tsx:73",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -16536,7 +16558,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:67",
+     "at": "app/[school]/messages/[requestId]/page.tsx:73",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
@@ -16554,20 +16576,21 @@
     "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Whoever admits children. The first of them to open it takes it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
     "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
-    "The side menu, where 'Messages' is marked as the current place"
+    "The side menu, where 'Messages' is marked as the current place",
+    "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields"
    ],
    "actions": [
     {
      "label": "Send",
      "does": "Sends the request to the chosen person, once even if pressed twice (the form's own key), after the database checks the choice again",
      "calls": "app/actions/requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:91"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:103"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:269"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:304"
     }
    ],
    "leadsTo": [
@@ -16575,39 +16598,45 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:59"
+     "at": "app/[school]/messages/new/page.tsx:95"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:247"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:282"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:104",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:132",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:132",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:161",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "Not about a child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:127"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:156"
     },
     {
      "label": "Back to your home page",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Attendance, 4-A (back), and Cancel, on a cover request",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
+     "at": "app/[school]/messages/new/page.tsx:62"
     }
    ],
    "access": [
@@ -16649,7 +16678,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:55",
+     "at": "app/[school]/messages/new/page.tsx:91",
      "text": "const people = await readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null);"
     }
    ],

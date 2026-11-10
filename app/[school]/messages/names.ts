@@ -1,7 +1,8 @@
 /**
  * The names the Messages pages show beside a conversation (R4): the child it
  * is about (or whose family wrote or was written to), and the clerk of the
- * office who took it. A conversation keeps only ids for both, so they are
+ * office who took it; and the Section a cover request is about (R8). A
+ * conversation keeps only ids for these, so they are
  * read here, through the person's own client: every member of staff reads
  * the school's children and staff by name (students_select_school_staff,
  * staff_member_read).
@@ -12,6 +13,7 @@
  */
 
 import type { RequestSummary } from "@/lib/requests/read";
+import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -45,4 +47,18 @@ export async function readNames(actor: StaffActor, requests: readonly RequestSum
       (staff ? (readData(staff) ?? []) : []).filter((s) => s.full_name && s.full_name.trim()).map((s) => [s.id, s.full_name!.trim()]),
     ),
   };
+}
+
+/** A Section of the school by its label ("4-A"), for a cover request; null for an id that names none of the school's. */
+export async function readSectionLabel(actor: StaffActor, sectionId: string): Promise<string | null> {
+  const row = readData(
+    await actor.supabase
+      .from("sections")
+      .select("name, class_levels(name, short_name)")
+      .eq("school_id", actor.schoolId)
+      .eq("id", sectionId)
+      .maybeSingle(),
+  );
+  if (!row?.class_levels) return null;
+  return sectionLabel({ name: row.class_levels.name, shortName: row.class_levels.short_name }, row.name);
 }
