@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at 0920869
+verified: 2026-11-11 at 6116321
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -599,7 +599,11 @@ until the end of the day." A declined, withdrawn or expired request gives
 nothing. On the conversation, "Open 4-A's register" shows only when it would
 open: for someone who takes it anyway, or on its day once they took it on. A
 cover for a later day, taken on, says "4-A's register opens to you on …",
-and "I'll do it" opens the register at once only when it can.
+and "I'll do it" opens the register at once only when it can. Rahat's bar
+agrees with the register (#735): someone covering 4-A today can ask it "Mark
+Riya absent in 4-A" and get today's register card, and can ask who in 4-A is
+not marked yet today; for any other day, or a stretch of days, Rahat says they
+took 4-A's register on for today alone (`lib/agent/tools/register.ts`).
 
 **The office told, as built (R9, first part).** A parent's "This isn't my
 child" reaches the office as a card in "Waiting for you" and the bell for

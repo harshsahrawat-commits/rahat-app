@@ -14,7 +14,11 @@
  * attendance their screens show them. The database is asked which Sections
  * that is (sections_in_scope, as attendance_read decides), so a Section they
  * may not read is said to be one, never answered as an empty register. A
- * card is proposed only for a Section whose register the person takes.
+ * card is proposed only for a Section whose register the person takes, or
+ * whose register they cover today: whoever said "I'll do it" on a
+ * colleague's cover request takes that register on that day only, even the
+ * principal or the office (#718, registers_i_cover(), migration
+ * 20261111020000), so the bar marks it and reads it for today alone (#735).
  *
  * The reads are handed in, so the tests run without a database.
  */
@@ -58,9 +62,18 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
 export type RosterChild = { id: string; name: string; rollNo: string | null; admissionNo: string | null };
 export type DayMark = { studentId: string; day: string; status: AttendanceStatus };
 
+export type RegisterAccess = {
+  /** The Sections whose attendance the person reads ("all": the school's admin). */
+  reads: Set<string> | "all";
+  /** The Sections whose register they take, by their role. */
+  takes: Set<string>;
+  /** The Sections whose register they cover today, having said "I'll do it" on a cover request: for today's register alone (#718, #735). */
+  coversToday: Set<string>;
+};
+
 export type RegisterReads = {
-  /** The Sections whose attendance the person reads, and those whose register they take ("all": the school's admin). */
-  access(ctx: StaffToolContext): Promise<{ reads: Set<string> | "all"; takes: Set<string> }>;
+  /** Which Sections' attendance the person reads, takes, and covers today. */
+  access(ctx: StaffToolContext): Promise<RegisterAccess>;
   /** The children placed in the Section on any day from..to, in roll order. */
   roster(ctx: StaffToolContext, sectionId: string, from: string, to: string): Promise<RosterChild[]>;
   /** The Section's marks from..to. */
@@ -73,14 +86,17 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 
 export const REAL_REGISTER_READS: RegisterReads = {
   async access(ctx) {
-    const [sees, takes, admin] = await Promise.all([
+    const [sees, takes, admin, covers] = await Promise.all([
       ctx.db.rpc("sections_in_scope", { p_code: "attendance.see" }),
       ctx.db.rpc("sections_in_scope", { p_code: "attendance.mark" }),
       ctx.db.rpc("schools_i_admin"),
+      ctx.db.rpc("registers_i_cover"),
     ]);
     const marking = new Set(ids(readData(takes)));
-    if (ids(readData(admin)).includes(ctx.schoolId)) return { reads: "all", takes: marking };
-    return { reads: new Set([...ids(readData(sees)), ...marking]), takes: marking };
+    // The database lists today's covers alone; the day is checked again here, so a cover is never read as another day's.
+    const covering = new Set((readData(covers) ?? []).filter((r) => r.day === ctx.today).map((r) => r.section_id));
+    if (ids(readData(admin)).includes(ctx.schoolId)) return { reads: "all", takes: marking, coversToday: covering };
+    return { reads: new Set([...ids(readData(sees)), ...marking]), takes: marking, coversToday: covering };
   },
 
   async roster(ctx, sectionId, from, to) {
@@ -225,16 +241,30 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
   let access: ReturnType<RegisterReads["access"]> | null = null;
   const reach = () => (access ??= reads.access(ctx));
 
-  /** The Section the model named, if the person reads its attendance; or what to hand back instead. */
-  async function readable(asked: string): Promise<{ section: SectionRef; takes: boolean } | { output: unknown; line: string }> {
+  /** Why a register someone covers today is refused for another day: they took it on for today alone. */
+  const coverOnlyToday = (label: string, doing: "mark" | "read") =>
+    `This person doesn't normally take ${label}'s attendance. They said they'd take ${label}'s register today on a colleague's request, so they can ${doing} today's (${ctx.today}) and no other day's.`;
+
+  /**
+   * The Section the model named, if the person reads its attendance from
+   * `from` to `to`; or what to hand back instead. Someone covering a
+   * register today reads that register for today alone (#735), as the
+   * database lets them.
+   */
+  async function readable(asked: string, from: string, to: string): Promise<{ section: SectionRef } | { output: unknown; line: string }> {
     const sections = await ctx.sections();
     const found = findSection(sections, asked);
     if (!found) return noSuchSection(sections, asked);
-    const { reads: may, takes } = await reach();
+    const { reads: may, coversToday: covering } = await reach();
     if (may !== "all" && !may.has(found.id)) {
-      return { output: { notAllowed: `This person does not see ${found.label}'s attendance.` }, line: "Not their Section's attendance" };
+      if (!covering.has(found.id)) {
+        return { output: { notAllowed: `This person does not see ${found.label}'s attendance.` }, line: "Not their Section's attendance" };
+      }
+      if (from !== ctx.today || to !== ctx.today) {
+        return { output: { notAllowed: coverOnlyToday(found.label, "read") }, line: "Today's register only" };
+      }
     }
-    return { section: found, takes: takes.has(found.id) };
+    return { section: found };
   }
 
   const sectionAttendance: RahatTool<{ section: string; from: string; to: string; child: string | null }> = {
@@ -253,7 +283,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       if (daysIn(from, to) > REGISTER_SPAN) return { output: { notRead: `Ask for at most ${REGISTER_SPAN} days at a time.` }, line: "Too many days" };
       if (from > ctx.today) return { output: { notRead: `Attendance is taken on the day; ${from} has not come yet (today is ${ctx.today}).` }, line: "Days still to come" };
       const upTo = to > ctx.today ? ctx.today : to;
-      const where = await readable(section);
+      const where = await readable(section, from, upTo);
       if (!("section" in where)) return where;
       const label = where.section.label;
 
@@ -369,9 +399,13 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const sections = await ctx.sections();
       const found = findSection(sections, section);
       if (!found) return noSuchSection(sections, section);
-      const { takes } = await reach();
+      const { takes, coversToday: covering } = await reach();
       if (!takes.has(found.id)) {
-        return { output: { notProposed: `This person does not take ${found.label}'s attendance, so its register can't be marked for them.` }, line: "Not their register" };
+        if (!covering.has(found.id)) {
+          return { output: { notProposed: `This person does not take ${found.label}'s attendance, so its register can't be marked for them.` }, line: "Not their register" };
+        }
+        // Covering it today (#718): today's register, and no other day's.
+        if (day !== ctx.today) return { output: { notProposed: coverOnlyToday(found.label, "mark") }, line: "Today's register only" };
       }
 
       const roster = await reads.roster(ctx, found.id, day, day);

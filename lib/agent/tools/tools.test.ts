@@ -8,7 +8,7 @@ import { CALENDAR_SPAN, calendarTools, notSetUpNote, type CalendarReads } from "
 import { childrenTools, whereInWords, type ChildReads } from "./children";
 import { findSection, readSessionSections, staffToolContext, type ServerSupabase, type StaffToolContext } from "./context";
 import { childOnCard, childrenIMayWriteAbout, diaryTools, SCOPE_PAGE, type DiaryReads } from "./diary";
-import { matchChild, namedByNobody, registerTools, saidBy, type RegisterReads, type RosterChild } from "./register";
+import { matchChild, namedByNobody, REAL_REGISTER_READS, registerTools, saidBy, type RegisterReads, type RosterChild } from "./register";
 import { CARD_WAITING } from "../cards";
 import { staffTools, TOOL_NAME, type AnyRahatTool } from "./index";
 
@@ -447,7 +447,7 @@ const ROSTER: RosterChild[] = [
 
 function registerReads(over: Partial<RegisterReads> = {}) {
   return {
-    access: vi.fn(async () => ({ reads: new Set([SEC_4A.id, SEC_4B.id]), takes: new Set([SEC_4A.id, SEC_4B.id]) })),
+    access: vi.fn(async () => ({ reads: new Set([SEC_4A.id, SEC_4B.id]), takes: new Set([SEC_4A.id, SEC_4B.id]), coversToday: new Set<string>() })),
     roster: vi.fn(async () => ROSTER),
     marks: vi.fn(async () => [] as Awaited<ReturnType<RegisterReads["marks"]>>),
     schoolDay: vi.fn(async () => ({ placed: [], marks: [] })),
@@ -557,11 +557,77 @@ describe("mark_register", () => {
     const already = await run("2026-11-04", registerReads({ marks: vi.fn(async () => [{ studentId: id(2), day: "2026-11-04", status: "absent" as const }]) }));
     expect(already.card).toBeUndefined();
     expect(already.line).toBe("Already marked");
-    const notTheirs = await run("2026-11-04", registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>() })) }));
+    const notTheirs = await run("2026-11-04", registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>(), coversToday: new Set<string>() })) }));
     expect(notTheirs.card).toBeUndefined();
     expect(notTheirs.output).toEqual({ notProposed: expect.stringContaining("does not take 4-A's attendance") });
     const noSection = await registerTool("mark_register").run({ section: "9-Z", day: "2026-11-04", children: [{ child: "Riya", status: "absent" }] }, undefined);
     expect(noSection.output).toMatchObject({ sections: ["4-A", "4-B"] });
+  });
+});
+
+describe("the bar and a register someone covers today (#735)", () => {
+  // The principal said "I'll do it" on 4-A's teacher's cover request: she takes 4-A's register today alone (#718).
+  const covering = () =>
+    registerReads({ access: vi.fn(async () => ({ reads: new Set<string>(), takes: new Set<string>(), coversToday: new Set([SEC_4A.id]) })) });
+  const mark = (day: string, reads = covering(), section = "4-A") =>
+    registerTool("mark_register", reads).run({ section, day, children: [{ child: "Riya", status: "absent" }] }, undefined);
+  const read = (from: string, to: string, reads = covering()) =>
+    registerTool("section_attendance", reads).run({ section: "4-A", from, to, child: null }, undefined);
+
+  it("proposes today's card for the register they cover, though they don't take it by their role", async () => {
+    const done = await mark("2026-11-04");
+    expect(done.card).toMatchObject({ tool: "mark_register", proposal: { sectionId: SEC_4A.id, day: "2026-11-04" } });
+  });
+
+  it("proposes no card for another day of that register, and says they took it on for today alone", async () => {
+    const reads = covering();
+    const yesterday = await mark("2026-11-03", reads);
+    expect(yesterday.card).toBeUndefined();
+    expect(yesterday.line).toBe("Today's register only");
+    expect(yesterday.output).toEqual({ notProposed: expect.stringContaining("today's (2026-11-04) and no other day's") });
+    expect(reads.roster).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a register they neither take nor cover", async () => {
+    const other = await mark("2026-11-04", covering(), "4-B");
+    expect(other.card).toBeUndefined();
+    expect(other.output).toEqual({ notProposed: expect.stringContaining("does not take 4-B's attendance") });
+  });
+
+  it("reads that register for today, and refuses a stretch or another day rather than show the days they can't read as empty", async () => {
+    expect((await read("2026-11-04", "2026-11-04")).output).toMatchObject({ section: "4-A", day: "2026-11-04" });
+    // A stretch that runs past today is read up to today, which is still today alone.
+    expect((await read("2026-11-04", "2026-11-06")).output).toMatchObject({ section: "4-A", day: "2026-11-04" });
+    const reads = covering();
+    const week = await read("2026-11-01", "2026-11-04", reads);
+    expect(week.output).toEqual({ notAllowed: expect.stringContaining("read today's (2026-11-04)") });
+    expect(week.line).toBe("Today's register only");
+    expect(reads.marks).not.toHaveBeenCalled();
+  });
+
+  it("asks the database for today's covers and keeps today's alone", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.sections_in_scope": (calls) => ({ data: (calls[0]!.args[0] as { p_code: string }).p_code === "attendance.see" ? [SEC_4B.id] : [] }),
+        "rpc.schools_i_admin": { data: [] },
+        "rpc.registers_i_cover": {
+          data: [
+            { section_id: SEC_4A.id, day: "2026-11-04" },
+            { section_id: SEC_4B.id, day: "2026-11-05" },
+          ],
+        },
+      },
+    });
+    const ctx = { ...context([SEC_4A, SEC_4B]), db: db as unknown as ServerSupabase };
+    const access = await REAL_REGISTER_READS.access(ctx);
+    expect(access).toEqual({ reads: new Set([SEC_4B.id]), takes: new Set(), coversToday: new Set([SEC_4A.id]) });
+    expect(db.callsFor("rpc.registers_i_cover")).toHaveLength(1);
+  });
+
+  it("surfaces a failed read of the covers as an error, never as no cover", async () => {
+    const db = createMockSupabase({ responses: { "rpc.registers_i_cover": { error: { message: "boom", code: "XX000" } } } });
+    const ctx = { ...context([SEC_4A, SEC_4B]), db: db as unknown as ServerSupabase };
+    await expect(REAL_REGISTER_READS.access(ctx)).rejects.toThrow();
   });
 });
 
@@ -693,12 +759,12 @@ describe("section_attendance", () => {
   });
 
   it("says plainly when the person does not see the Section's attendance, never an empty register", async () => {
-    const reads = registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4B.id]), takes: new Set<string>() })) });
+    const reads = registerReads({ access: vi.fn(async () => ({ reads: new Set([SEC_4B.id]), takes: new Set<string>(), coversToday: new Set<string>() })) });
     const read = await run({ from: "2026-11-04", to: "2026-11-04" }, reads);
     expect(read.output).toEqual({ notAllowed: expect.stringContaining("4-A") });
     expect(reads.marks).not.toHaveBeenCalled();
     // The school's admin reads every Section's.
-    const admin = registerReads({ access: vi.fn(async () => ({ reads: "all" as const, takes: new Set<string>() })) });
+    const admin = registerReads({ access: vi.fn(async () => ({ reads: "all" as const, takes: new Set<string>(), coversToday: new Set<string>() })) });
     expect((await run({ from: "2026-11-04", to: "2026-11-04" }, admin)).output).toMatchObject({ section: "4-A" });
   });
 
@@ -713,7 +779,7 @@ describe("section_attendance", () => {
 describe("school_attendance", () => {
   it("counts each Section the person sees on the day, with the school's totals", async () => {
     const reads = registerReads({
-      access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>() })),
+      access: vi.fn(async () => ({ reads: new Set([SEC_4A.id]), takes: new Set<string>(), coversToday: new Set<string>() })),
       schoolDay: vi.fn(async () => ({
         placed: [
           { sectionId: SEC_4A.id, studentId: id(1) },
@@ -732,7 +798,7 @@ describe("school_attendance", () => {
       sections: [{ section: "4-A", present: 0, absent: 1, onLeave: 0, notMarkedYet: 1, children: 2 }],
       totals: { present: 0, absent: 1, onLeave: 0, notMarkedYet: 1, children: 2 },
     });
-    const none = registerReads({ access: vi.fn(async () => ({ reads: new Set<string>(), takes: new Set<string>() })) });
+    const none = registerReads({ access: vi.fn(async () => ({ reads: new Set<string>(), takes: new Set<string>(), coversToday: new Set<string>() })) });
     expect((await registerTool("school_attendance", none).run({ day: "2026-11-04" }, undefined)).output).toEqual({ notAllowed: expect.any(String) });
     expect((await registerTool("school_attendance").run({ day: "2026-11-05" }, undefined)).output).toEqual({ notRead: expect.stringContaining("has not come yet") });
   });
