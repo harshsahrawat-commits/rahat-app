@@ -1226,6 +1226,10 @@ begin
     raise exception 'that is not new bytes Rahat filed for this school'
       using errcode = 'check_violation', hint = 'signing_file';
   end if;
+  -- A family's submissions on one notice are kept one at a time (as
+  -- give_notice_file() does), so whichever comes second sees the first and
+  -- marks the family done.
+  perform 1 from public.notice_recipients r where r.notice_id = c.notice_id and r.student_id = c.student_id for update;
   update public.signed_copies x set latest_file_id = p_file, completed_at = now() where x.id = c.id;
   select d.user_id into v_by from public.document_signatures d where d.copy_id = c.id order by d.copy_slot desc limit 1;
   -- Done follows only once the notice has everything it asked of this
@@ -1401,6 +1405,13 @@ begin
     raise exception 'that file is not one you gave this school'
       using errcode = 'check_violation', hint = 'notice_file';
   end if;
+  -- One family's or person's submissions on a notice are kept one at a time
+  -- (as complete_signed_copy() does), so whichever comes second sees the
+  -- first and marks them done.
+  perform 1 from public.notice_recipients r
+   where r.notice_id = n.id
+     and ((p_student is not null and r.student_id = p_student) or (p_student is null and r.staff_id = v_staff))
+     for update;
   insert into public.notice_files (notice_id, school_id, student_id, staff_id, file_id, given_by)
   values (n.id, n.school_id, p_student, v_staff, p_file, v_me)
   returning id into v_id;
