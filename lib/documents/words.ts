@@ -386,6 +386,8 @@ export const ISSUE_WORDS = {
   },
   strip: {
     issuedBy: (school: string, date: string) => `Issued by ${school} on ${date}`,
+    /** A document printed when it is sent for signing: every signer signs these bytes, so its words hold whether it completes or is withdrawn (#771). */
+    sentForSigning: (school: string, date: string) => `Sent for signing by ${school} on ${date}. Valid only once everyone has signed`,
     check: (page: string) => `Check that it is genuine: scan the code, or open ${page} and type`,
     page: "Page",
     of: "of",

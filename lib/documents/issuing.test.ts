@@ -303,9 +303,13 @@ describe("sending a Workspace document for signing (the signing tail's S2)", () 
       // The family sees it when it completes, as the issuer asked.
       p_show_family: true,
     });
-    // Printed once, with the header, number, date and strip, as Issue prints.
+    // Printed once, with the header, number, date and strip, as Issue prints,
+    // the strip saying it was sent for signing, not issued (#771).
     expect(mockPrintPdf).toHaveBeenCalledTimes(1);
-    expect((mockPrintPdf.mock.calls[0]![1] as { footer: string }).footer).toContain(NUMBER);
+    const footer = (mockPrintPdf.mock.calls[0]![1] as { footer: string }).footer;
+    expect(footer).toContain(NUMBER);
+    expect(footer).toContain("Sent for signing by Green Valley Public School on 3 November 2026. Valid only once everyone has signed");
+    expect(footer).not.toContain("Issued by");
     // Kept in the signing folder, never the issued one, and filed as what every signer signs.
     const path = mockUpload.mock.calls[0]![0] as string;
     expect(path).toMatch(new RegExp(`^${SCHOOL}/signing/${SIGNING}/[0-9a-f-]{36}\\.pdf$`));
