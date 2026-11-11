@@ -186,6 +186,7 @@ const nameWords = (name: string) =>
   name
     .normalize("NFC")
     .toLowerCase()
+    .replace(/\bma['’]am\b/gu, "maam") // one word, not "ma" and an "am" that fits nobody (#734)
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter((w) => w.length > 0 && !HONORIFICS.has(w));
 

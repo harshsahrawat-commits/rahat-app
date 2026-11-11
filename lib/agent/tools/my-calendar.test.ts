@@ -274,6 +274,7 @@ describe("matching names", () => {
     expect(colleaguesNamed(people, "Mrs. Rao").map((c) => c.id)).toEqual(["1"]);
     expect(colleaguesNamed(people, "Rak").map((c) => c.id)).toEqual(["1", "2"]);
     expect(colleaguesNamed(people, "Mr")).toEqual([]);
+    expect(colleaguesNamed(people, "Raksha ma'am").map((c) => c.id)).toEqual(["2"]);
     expect(meetingsNamed([{ title: "Olympiad Maths class" }, { title: "Staff meeting" }], "olympiad maths").map((m) => m.title)).toEqual(["Olympiad Maths class"]);
   });
 

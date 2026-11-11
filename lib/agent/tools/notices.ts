@@ -202,6 +202,8 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
       "to names them as the school does: the Classes, the Section (\"3-A\"), the teaching group, the child (name or admission number), or the subject; empty for school and staff.",
       "deadline is a day they must act by, only when the person gave one. urgent only when they must know or act today or tomorrow.",
       "A notice is one-way: nobody can answer it. When the person wants one child's parents to answer or write back, use draft_message to them instead, which starts a conversation the family can answer.",
+      "A word to one child's parents about that child (\"write to Aarav's parents that he left his water bottle in class\", how he did today, a worry) is a message, not a notice: use draft_message to them. A notice to one child's parents is only for a formal notice that family alone must act on, such as a form to sign.",
+      "A circular, a letter or any document the person asks you to write or make goes in their own My documents with create_file, not in a notice.",
       "When it answers with the groups the person may write to, or the children a name fits, ask the person which they mean. A remark about a child is the teacher's own words: never write one as a notice.",
     ].join(" "),
     input: z.object({
