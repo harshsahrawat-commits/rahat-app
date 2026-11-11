@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { JEV_MODEL, TELL_PARENT_CHECK_MODEL } from "@/lib/ai-models";
 import { TellParent } from "@/lib/agent/changes/tell-parent";
-import { noteCase, tellingCard, tellParentAbout, tellParentChecker, writerLine, type NoteToJudge, type TellFlowDeps } from "./tell-parent-flow";
+import { noteCase, tellingCard, tellParentAbout, tellParentChecker, tellParentDirect, writerLine, type NoteToJudge, type TellFlowDeps } from "./tell-parent-flow";
 import type { NoteAnswers, NoteVerdict, TellParentChecks } from "./tell-parent";
 
 /** Rahat reading a new note for the child's parents (memory's idea B, step 3): what it asks, what it records, and when the writer gets the card. */
@@ -35,6 +35,7 @@ function deps(over: Partial<TellFlowDeps> = {}) {
     read: vi.fn(async () => NOTE),
     checks: checks({}),
     askedOf: "stand-in",
+    direct: false,
     record: vi.fn(async () => ({ ok: true as const, value: { id: uid(9), state: "offered" as const } })),
     offer: vi.fn(async () => undefined),
     ...over,
@@ -81,12 +82,30 @@ describe("judging a note once it is saved", () => {
     expect(d.offer).toHaveBeenCalledWith(tellingCard(NOTE, uid(9)));
   });
 
-  it("never asks the record to send directly yet: a note Rahat would send goes to the writer as a card", async () => {
-    const d = deps({ checks: checks({ outcome: "direct", answers: { ...NO, schoolAction: true } }) });
-    await tellParentAbout(d, RITU, uid(1));
-    expect(d.record.mock.calls[0]![1]).toMatchObject({ verdict: "direct", words: NOTE.body });
-    expect(d.record.mock.calls[0]![2]).toBe(false);
-    expect(d.offer).toHaveBeenCalledTimes(1);
+  it("asks the record to send directly only while TELL_PARENT_DIRECT is on, and only a direct judgement", async () => {
+    const direct = { ...NO, schoolAction: true };
+    const off = deps({ checks: checks({ outcome: "direct", answers: direct }) });
+    await tellParentAbout(off, RITU, uid(1));
+    expect(off.record.mock.calls[0]![1]).toMatchObject({ verdict: "direct", words: NOTE.body });
+    expect(off.record.mock.calls[0]![2]).toBe(false);
+    expect(off.offer).toHaveBeenCalledTimes(1);
+
+    const sent = deps({
+      direct: true,
+      checks: checks({ outcome: "direct", answers: direct }),
+      record: vi.fn(async () => ({ ok: true as const, value: { id: uid(9), state: "sent" as const } })),
+    });
+    expect(await tellParentAbout(sent, RITU, uid(1))).toEqual({ judged: true, state: "sent", tellingId: uid(9), offered: false });
+    expect(sent.record.mock.calls[0]![2]).toBe(true);
+    expect(sent.offer).not.toHaveBeenCalled();
+
+    // The school's direct sending was closed: the record offers it to the writer instead.
+    const closed = deps({ direct: true, checks: checks({ outcome: "direct", answers: direct }) });
+    expect(await tellParentAbout(closed, RITU, uid(1))).toMatchObject({ state: "offered", offered: true });
+
+    const asked = deps({ direct: true });
+    await tellParentAbout(asked, RITU, uid(1));
+    expect(asked.record.mock.calls[0]![2]).toBe(false);
   });
 
   it("makes no card for a note held back, and keeps no words for it", async () => {
@@ -154,5 +173,14 @@ describe("who judges", () => {
     const sonnet = tellParentChecker({ TELL_PARENT_CHECKER: " sonnet-low ", ANTHROPIC_API_KEY: "k" });
     expect(sonnet?.checks.id).toBe("sonnet-low");
     expect(sonnet?.askedOf).toBe(TELL_PARENT_CHECK_MODEL);
+  });
+});
+
+describe("sending straight to the family", () => {
+  it("is off until TELL_PARENT_DIRECT is exactly on", () => {
+    expect(tellParentDirect({})).toBe(false);
+    expect(tellParentDirect({ TELL_PARENT_DIRECT: "1" })).toBe(false);
+    expect(tellParentDirect({ TELL_PARENT_DIRECT: "yes" })).toBe(false);
+    expect(tellParentDirect({ TELL_PARENT_DIRECT: " on " })).toBe(true);
   });
 });

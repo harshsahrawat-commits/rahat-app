@@ -50,6 +50,8 @@ import {
 } from "@/lib/memory/operations";
 import { MEMORY_WORDS } from "@/lib/memory/words";
 import { readWriterKind, tellFlowDeps, tellParentAbout, tellParentChecker } from "@/lib/memory/tell-parent-flow";
+import { markTellingWrong } from "@/lib/memory/tellings";
+import { NOTES_COPY } from "@/components/memory/copy";
 import { noteView, type NoteView } from "@/components/memory/note-views";
 
 export type MemoryActionResult = { ok: true; id: string } | { ok: false; error: string };
@@ -295,6 +297,30 @@ export async function closeNoteOnRecord(slug: string, noteId: string, until: str
   const result = await closeRecordNote(g.actor.supabase, noteId, until);
   if (!result.ok) return { ok: false, error: words.refusals[result.refusal] };
   copyLater(g.actor, "record_notes", noteId);
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/**
+ * A member of staff who may read the note, or the admin, marks what Rahat
+ * told a family on its own as "shouldn't have gone" (memory's idea B). The
+ * family keeps what they read; from then on Rahat asks the writer before
+ * telling any family at this school (telling_should_not_have_gone(),
+ * migration 20261111040000, with a line in the ledger). Marking it again
+ * changes nothing.
+ */
+export async function markToldShouldNotHaveGone(slug: string, tellingId: string): Promise<Done> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!isUuid(tellingId)) return { ok: false, error: NOTES_COPY.wrongRefused.not_direct };
+  const result = await markTellingWrong(g.actor.supabase, tellingId);
+  if (!result.ok) {
+    const refusal = result.refusal;
+    return {
+      ok: false,
+      error: refusal === "out_of_reach" || refusal === "not_yours" ? NOTES_COPY.wrongRefused.out_of_reach : refusal === "not_direct" ? NOTES_COPY.wrongRefused.not_direct : words.refusals.try_again,
+    };
+  }
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }

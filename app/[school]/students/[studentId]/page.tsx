@@ -27,6 +27,7 @@ import NotesPanel from "@/components/memory/NotesPanel";
 import ScrollToHash from "@/components/app/ScrollToHash";
 import { NOTES_COPY } from "@/components/memory/copy";
 import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
+import { readToldAboutChild } from "@/lib/memory/tellings";
 import { timelineLines } from "@/lib/memory/timeline";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { readChildDocuments } from "@/lib/documents/child-documents";
@@ -230,13 +231,15 @@ export default async function StudentRecordPage({
   const memoryShown = writes || isAdmin;
   const first = student.full_name.trim().split(/\s+/)[0] || student.full_name;
   const asked = typeof query.asOf === "string" && dayWithWeekday(query.asOf) ? query.asOf : "";
-  const [noteRows, events, placeThen] = memoryShown
+  const [noteRows, events, placeThen, told] = memoryShown
     ? await Promise.all([
         aboutChild(supabase, schoolId, studentId),
         writes ? childTimeline(supabase, schoolId, studentId) : Promise.resolve([]),
         writes && asked ? placeAsOf(supabase, schoolId, studentId, asked) : Promise.resolve(null),
+        // What the family was told about the notes on record (memory's idea B).
+        readToldAboutChild(supabase, schoolId, studentId),
       ])
-    : [[], [], null];
+    : [[], [], null, new Map()];
   const askedWords = asked ? (dayWithWeekday(asked) ?? asked) : "";
   // "Write about Aarav" for whoever the details rule reaches for the child,
   // as send_request() checks; the part shows when there is that or a
@@ -303,6 +306,7 @@ export default async function StudentRecordPage({
               canWrite={writes}
               isAdmin={isAdmin}
               today={today}
+              told={told}
             />
             {writes ? (
               <WhatChanged

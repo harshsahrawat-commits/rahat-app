@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { judgementFrom, markTellingWrong, readToldToFamily, recordTelling, sendTelling, tellingRefusalFor } from "./tellings";
+import { judgementFrom, markTellingWrong, readRahatToldMine, readToldAboutChild, readToldToFamily, recordTelling, sendTelling, tellingRefusalFor } from "./tellings";
 import type { NoteAnswers } from "./tell-parent";
 
 const ANSWERS: NoteAnswers = { counselling: false, home: false, underReview: false, health: false, otherChild: false, schoolAction: true, judgesChild: false };
@@ -81,5 +81,50 @@ describe("the record of who was told", () => {
       { id: "tl-1", studentId: "stu-1", words: WORDS, fromRahat: true, sentByName: null, sectionLabel: "4-A", sentAt: "2026-11-11T05:00:00Z" },
     ]);
     await expect(readToldToFamily(db({ "rpc.notes_told_to_my_family": { error: { message: "down" } } }) as never, "school-1")).rejects.toThrow();
+  });
+});
+
+describe("what the staff see of a telling", () => {
+  it("puts each telling against the note as it reads now, whichever version the family was told about", async () => {
+    const page = db({
+      "note_tellings.select": {
+        data: [
+          { id: "tl-1", chain_id: "ch-1", sent_as: "rahat", sent_by_name: null, section_label: "4-A", sent_at: "2026-11-11T05:00:00Z", wrong_at: null },
+          { id: "tl-2", chain_id: "ch-2", sent_as: "writer", sent_by_name: "Ritu Sharma", section_label: "4-A", sent_at: "2026-11-10T05:00:00Z", wrong_at: null },
+          // A note removed since: nothing on the page to put it against.
+          { id: "tl-3", chain_id: "ch-gone", sent_as: "writer", sent_by_name: "Ritu Sharma", section_label: null, sent_at: "2026-11-09T05:00:00Z", wrong_at: null },
+        ],
+      },
+      "record_notes.select": { data: [{ id: "note-1b", chain_id: "ch-1" }, { id: "note-2", chain_id: "ch-2" }] },
+    });
+    const told = await readToldAboutChild(page as never, "school-1", "stu-1");
+    expect([...told.entries()]).toEqual([
+      ["note-1b", { tellingId: "tl-1", byRahat: true, sentByName: null, sectionLabel: "4-A", sentAt: "2026-11-11T05:00:00Z", wrongAt: null }],
+      ["note-2", { tellingId: "tl-2", byRahat: false, sentByName: "Ritu Sharma", sectionLabel: "4-A", sentAt: "2026-11-10T05:00:00Z", wrongAt: null }],
+    ]);
+    expect(page.callsFor("note_tellings")).toContainEqual(expect.objectContaining({ method: "eq", args: ["state", "sent"] }));
+    expect(page.callsFor("record_notes")).toContainEqual(expect.objectContaining({ method: "is", args: ["replaced_at", null] }));
+  });
+
+  it("reads no notes when nothing was told, and a failed read throws", async () => {
+    const none = db({ "note_tellings.select": { data: [] } });
+    expect((await readToldAboutChild(none as never, "school-1", "stu-1")).size).toBe(0);
+    expect(none.callsFor("record_notes")).toEqual([]);
+    await expect(readToldAboutChild(db({ "note_tellings.select": { error: { message: "down" } } }) as never, "school-1", "stu-1")).rejects.toThrow();
+  });
+
+  it("reads the writer's notes Rahat told a family about on its own, with each child's name", async () => {
+    const writer = db({
+      "staff.select": { data: { user_id: "u-ritu" } },
+      "note_tellings.select": { data: [{ id: "tl-1", student_id: "stu-1", words: WORDS, sent_at: "2026-11-11T05:00:00Z", wrong_at: null }] },
+      "students.select": { data: [{ id: "stu-1", full_name: "Aarav Mehta" }] },
+    });
+    expect(await readRahatToldMine(writer as never, "school-1", "staff-ritu", "2026-10-13T00:00:00+05:30")).toEqual([
+      { tellingId: "tl-1", studentId: "stu-1", childName: "Aarav Mehta", words: WORDS, sentAt: "2026-11-11T05:00:00Z", wrongAt: null },
+    ]);
+    const asked = writer.callsFor("note_tellings");
+    expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["writer_user_id", "u-ritu"] }));
+    expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["sent_as", "rahat"] }));
+    expect(asked).toContainEqual(expect.objectContaining({ method: "gte", args: ["sent_at", "2026-10-13T00:00:00+05:30"] }));
   });
 });

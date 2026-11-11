@@ -34,7 +34,10 @@
  * what happened to the person's conversations without them: a decline and
  * its reason, Rahat closing one or passing it to someone else, the other
  * side's Done, and a request taken back (lib/requests/news.ts, read in
- * ./requests-reads.ts; capability 3, R3).
+ * ./requests-reads.ts; capability 3, R3), and the person's notes that Rahat
+ * told a child's family about on its own, tagged "From Rahat"
+ * (lib/waiting/rahat-told-item.ts, read in lib/memory/tellings.ts; memory's
+ * idea B).
  * Remarks add theirs in a later pull request. The items the person cleared
  * are left out.
  *
@@ -60,6 +63,8 @@ import { myRequestNews } from "@/lib/waiting/issue-request-items";
 import { rahatTaskItem } from "@/lib/waiting/rahat-task-items";
 import { readTaskResults } from "@/lib/agent/scheduled-read";
 import { meetingInfoItems } from "@/lib/waiting/meeting-items";
+import { rahatToldItem } from "@/lib/waiting/rahat-told-item";
+import { readRahatToldMine } from "@/lib/memory/tellings";
 import { schoolCalendars } from "./calendar-reads";
 import { readStaffMeetings } from "./calendar/meeting-reads";
 import { staffRequestNews } from "./requests-reads";
@@ -84,7 +89,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
 
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -104,6 +109,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     readTaskResults(supabase, schoolId),
     readStaffMeetings(actor),
     staffRequestNews(slug),
+    readRahatToldMine(supabase, schoolId, actor.staffId, `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
@@ -122,6 +128,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...ranForYou.map((r) => rahatTaskItem(slug, r)),
     ...meetingInfoItems(slug, meetings, today),
     ...(conversations?.information ?? []),
+    ...rahatTold.map((t) => rahatToldItem(slug, t)),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

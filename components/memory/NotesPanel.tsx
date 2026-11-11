@@ -13,7 +13,7 @@
 import NoteBox from "./NoteBox";
 import NoteItem from "./NoteItem";
 import { NOTES_COPY } from "./copy";
-import { splitNotes, type NoteRow, type NoteView } from "./note-views";
+import { splitNotes, type NoteRow, type NoteTold, type NoteView } from "./note-views";
 
 const COPY = NOTES_COPY;
 
@@ -32,15 +32,35 @@ type Props = {
   canWrite: boolean;
   isAdmin: boolean;
   today: string;
+  /** On a child's page: what the family was told about each note on record, by the note's id (lib/memory/tellings.ts, readToldAboutChild). */
+  told?: ReadonlyMap<string, NoteTold>;
 };
 
-function List({ slug, notes, closed, isAdmin, today, empty }: { slug: string; notes: NoteView[]; closed: NoteView[]; isAdmin: boolean; today: string; empty: string }) {
+const NONE: ReadonlyMap<string, NoteTold> = new Map();
+
+function List({
+  slug,
+  notes,
+  closed,
+  isAdmin,
+  today,
+  empty,
+  told = NONE,
+}: {
+  slug: string;
+  notes: NoteView[];
+  closed: NoteView[];
+  isAdmin: boolean;
+  today: string;
+  empty: string;
+  told?: ReadonlyMap<string, NoteTold>;
+}) {
   return (
     <div className="mt-3">
       {notes.length > 0 ? (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {notes.map((n) => (
-            <NoteItem key={n.entryId} slug={slug} note={n} isAdmin={isAdmin} today={today} />
+            <NoteItem key={n.entryId} slug={slug} note={n} isAdmin={isAdmin} today={today} told={told.get(n.entryId)} />
           ))}
         </ul>
       ) : (
@@ -53,7 +73,7 @@ function List({ slug, notes, closed, isAdmin, today, empty }: { slug: string; no
           </summary>
           <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
             {closed.map((n) => (
-              <NoteItem key={n.entryId} slug={slug} note={n} isAdmin={isAdmin} today={today} />
+              <NoteItem key={n.entryId} slug={slug} note={n} isAdmin={isAdmin} today={today} told={told.get(n.entryId)} />
             ))}
           </ul>
         </details>
@@ -62,7 +82,7 @@ function List({ slug, notes, closed, isAdmin, today, empty }: { slug: string; no
   );
 }
 
-export default function NotesPanel({ slug, rows, studentId, applicationId, boxLabel, recordHint, recordLead, sourcePlace, canWrite, isAdmin, today }: Props) {
+export default function NotesPanel({ slug, rows, studentId, applicationId, boxLabel, recordHint, recordLead, sourcePlace, canWrite, isAdmin, today, told }: Props) {
   const notes = splitNotes(rows);
   const hasYours = notes.yours.length + notes.yoursClosed.length > 0;
   return (
@@ -81,7 +101,7 @@ export default function NotesPanel({ slug, rows, studentId, applicationId, boxLa
 
       <h3 className="mt-8 text-[22px] font-semibold leading-[1.25] text-text">{COPY.onRecordHeading}</h3>
       <p className="mt-1 text-[15px] leading-[1.5] text-muted">{recordLead}</p>
-      <List slug={slug} notes={notes.onRecord} closed={notes.onRecordClosed} isAdmin={isAdmin} today={today} empty={COPY.noneOnRecord} />
+      <List slug={slug} notes={notes.onRecord} closed={notes.onRecordClosed} isAdmin={isAdmin} today={today} empty={COPY.noneOnRecord} told={told} />
 
       {canWrite || hasYours ? (
         <>

@@ -12,8 +12,12 @@
  * contestant's key, no note is read and nothing is recorded, so nothing
  * changes until the bank has spoken.
  *
- * Until direct sending is built (step 4), a note Rahat would send directly is
- * offered to the writer too: the server never asks the record to send.
+ * A note Rahat would send directly goes straight to the family only while
+ * TELL_PARENT_DIRECT is "on", which is set once the bank has passed its gate
+ * (no wrong direct send), and the record sends it only while the school's
+ * direct sending is open: one "shouldn't have gone" closes it for good.
+ * Otherwise it is put to the writer as a card, like any other. What the
+ * family reads is the note's own words, which are what the checks judged.
  *
  * The note, the child and their Section are read with the writer's own
  * sign-in, so Rahat reads nothing they could not; only the record and the
@@ -58,6 +62,8 @@ export type TellFlowDeps = {
   checks: TellParentChecks;
   /** Who is asked, for the record of a check that failed. */
   askedOf: string;
+  /** Whether a note Rahat would send directly may go straight to the family (TELL_PARENT_DIRECT); the record checks the school's switch again. */
+  direct: boolean;
   record(noteId: string, j: Judgement, send: boolean): Promise<TellingResult<{ id: string; state: TellingState }>>;
   offer(card: TellingCard): Promise<void>;
 };
@@ -99,9 +105,10 @@ export function tellingCard(note: NoteToJudge, tellingId: string): TellingCard {
 }
 
 /**
- * Judges one note and records it: held back, or offered to the writer with
- * their card. A refusal the record expects (a newer version already
- * judged, the family already told about the note) is quiet.
+ * Judges one note and records it: held back, sent straight to the family,
+ * or offered to the writer with their card. A refusal the record expects (a
+ * newer version already judged, the family already told about the note) is
+ * quiet.
  */
 export async function tellParentAbout(deps: TellFlowDeps, writer: NoteWriter, noteId: string): Promise<TellFlowResult> {
   const note = await deps.read(noteId);
@@ -109,8 +116,7 @@ export async function tellParentAbout(deps: TellFlowDeps, writer: NoteWriter, no
   const result = await checkNote(deps.checks, noteCase(note, writer));
   const judgement = judgementFrom(result, deps.askedOf, note.body);
   if ("failed" in result) console.error("[tell-parent] the checks could not answer:", result.failed.slice(0, 200));
-  // Step 4 asks the record to send a direct one; until then the writer is asked.
-  const recorded = await deps.record(noteId, judgement, false);
+  const recorded = await deps.record(noteId, judgement, deps.direct && judgement.verdict === "direct");
   if (!recorded.ok) {
     if (recorded.refusal !== "replaced" && recorded.refusal !== "already_told") {
       console.error("[tell-parent] the judgement was not recorded:", recorded.refusal);
@@ -121,6 +127,11 @@ export async function tellParentAbout(deps: TellFlowDeps, writer: NoteWriter, no
   if (state !== "offered") return { judged: true, state, tellingId: id, offered: false };
   await deps.offer(tellingCard(note, id));
   return { judged: true, state, tellingId: id, offered: true };
+}
+
+/** Whether Rahat may send a note straight to the family: TELL_PARENT_DIRECT is "on", once the bank has passed. */
+export function tellParentDirect(env: Record<string, string | undefined> = process.env): boolean {
+  return env.TELL_PARENT_DIRECT?.trim() === "on";
 }
 
 /** Who judges, from TELL_PARENT_CHECKER and its key, or null when nobody does. Made once per process. */
@@ -192,11 +203,13 @@ export function tellFlowDeps(
   service: Db,
   schoolId: string,
   judge: { checks: TellParentChecks; askedOf: string },
+  direct: boolean = tellParentDirect(),
 ): TellFlowDeps {
   return {
     read: (noteId) => readNoteToJudge(writerDb, schoolId, noteId),
     checks: judge.checks,
     askedOf: judge.askedOf,
+    direct,
     record: (noteId, j, send) => recordTelling(service, noteId, j, send),
     offer: (card) => offerTellingCard(service, schoolId, card),
   };

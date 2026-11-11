@@ -9,6 +9,7 @@
 
 import { todayInIndia } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
+import type { ToldAboutNote } from "@/lib/memory/tellings";
 import { NOTES_COPY } from "./copy";
 
 export type NoteView = {
@@ -26,6 +27,20 @@ export type NoteView = {
   /** "Promise, by Friday, 6 November 2026", or null. */
   promise: string | null;
 };
+
+/** What the child's family was told about a note, as the child's page reads it (lib/memory/tellings.ts, readToldAboutChild). */
+export type NoteTold = ToldAboutNote;
+
+/** The line under a note the family was told about, in words. */
+export function toldLine(told: NoteTold): string {
+  const on = day(todayInIndia(new Date(told.sentAt)));
+  return told.byRahat ? NOTES_COPY.toldByRahat(told.sectionLabel, on) : NOTES_COPY.toldByWriter(told.sentByName ?? "A colleague", on);
+}
+
+/** The line once Rahat's send was marked "shouldn't have gone", in words; null until then. */
+export function wrongLine(told: NoteTold): string | null {
+  return told.wrongAt ? NOTES_COPY.toldWrong(day(todayInIndia(new Date(told.wrongAt)))) : null;
+}
 
 export type NoteRow = {
   entry_id: string;

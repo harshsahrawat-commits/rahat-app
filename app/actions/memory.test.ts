@@ -23,6 +23,7 @@ import {
   closeMemoryEntry,
   forgetMemoryEntry,
   markCommitmentDone,
+  markToldShouldNotHaveGone,
   removeNoteOnRecord,
   saveMemoryEntry,
   saveNoteOnRecord,
@@ -184,5 +185,31 @@ describe("notes on record", () => {
     });
     expect(await removeNoteOnRecord("sunrise", id(9))).toEqual({ ok: false, error: "Only the school's admin can remove a note on record." });
     expect(afterWork).toHaveLength(0);
+  });
+});
+
+describe("what Rahat told a family", () => {
+  it("judges nothing after a save until TELL_PARENT_CHECKER names who judges", async () => {
+    setup({ "rpc.note_for_record": { data: id(9) } });
+    await saveNoteOnRecord("sunrise", { key: KEY, noteId: null, body: "Aarav will sit in the front row.", aboutOn: null, studentId: CHILD, applicationId: null, sourcePlace: null });
+    // Only the copy is scheduled: no JEV key for promises, and nobody to judge for the parents.
+    expect(afterWork).toHaveLength(1);
+  });
+
+  it("marks Rahat's send shouldn't have gone through the database, as the signed-in person", async () => {
+    const supabase = setup();
+    expect(await markToldShouldNotHaveGone("sunrise", id(20))).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.telling_should_not_have_gone")[0]!.args[0]).toEqual({ p_telling: id(20) });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says the database's refusal in words, and asks nothing of it for a malformed id", async () => {
+    setup({ "rpc.telling_should_not_have_gone": { error: { hint: "telling_not_direct" } } });
+    expect(await markToldShouldNotHaveGone("sunrise", id(20))).toEqual({ ok: false, error: "Only what Rahat told a family on its own can be marked here." });
+    setup({ "rpc.telling_should_not_have_gone": { error: { hint: "telling_out_of_reach" } } });
+    expect(await markToldShouldNotHaveGone("sunrise", id(20))).toEqual({ ok: false, error: "You can't read this child's notes any more." });
+    const supabase = setup();
+    expect((await markToldShouldNotHaveGone("sunrise", "not-an-id")).ok).toBe(false);
+    expect(supabase.calls).toHaveLength(0);
   });
 });
