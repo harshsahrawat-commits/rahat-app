@@ -38,6 +38,11 @@
  * newest words and ends editing, since nobody edits a document whose issue
  * collects signatures; it is numbered and printed at once, and the signing
  * page opens. The database checks the signers again.
+ *
+ * A leaver's transfer certificate (S3) opens with "It needs signatures"
+ * ticked and its three signers filled in, the Class teacher, the person who
+ * prepared it as "Checked by" and the principal last (suggested, from
+ * lib/admissions/leaving.ts), for the issuer to check and change.
  */
 
 import { useState } from "react";
@@ -50,6 +55,7 @@ import { childRule, ISSUE_KINDS, type IssueKind } from "@/lib/documents/issue";
 import type { Replaceable } from "@/lib/documents/corrections";
 import type { IssueStart } from "@/lib/documents/issued";
 import type { Colleague } from "@/lib/documents/reads";
+import type { SigningSuggestion } from "@/lib/admissions/leaving";
 import { dayInWords } from "@/lib/school/dates";
 import { TITLE_MAX } from "@/lib/documents/rules";
 import {
@@ -82,6 +88,7 @@ export default function IssuePanel({
   correcting = null,
   signers = [],
   me = null,
+  suggested = null,
   saveFirst,
   saveAndStop,
   onClose,
@@ -105,6 +112,8 @@ export default function IssuePanel({
   signers?: Colleague[];
   /** The issuer's own sign-in, for "I sign last". */
   me?: string | null;
+  /** The signers a leaver's transfer certificate starts with (S3); none, and the panel starts unticked. */
+  suggested?: SigningSuggestion | null;
   /**
    * Issue: saves the editor's last words when the issuer is editing. Send:
    * saves them and ends editing. Answers whether they are saved.
@@ -128,10 +137,14 @@ export default function IssuePanel({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [needsSignatures, setNeedsSignatures] = useState(false);
-  const [rows, setRows] = useState<SignerRow[]>([{ key: 1, userId: "", role: "" }]);
-  const [completes, setCompletes] = useState<Completes>("issuer_signs");
-  const [myRole, setMyRole] = useState("");
+  const [needsSignatures, setNeedsSignatures] = useState(suggested !== null);
+  const [rows, setRows] = useState<SignerRow[]>(() =>
+    suggested && suggested.rows.length > 0
+      ? suggested.rows.map((x, i) => ({ key: i + 1, userId: signers.some((o) => o.userId === x.userId) ? x.userId : "", role: x.role }))
+      : [{ key: 1, userId: "", role: "" }],
+  );
+  const [completes, setCompletes] = useState<Completes>(suggested?.completes ?? "issuer_signs");
+  const [myRole, setMyRole] = useState(suggested?.myRole ?? "");
 
   const rule = kind ? childRule(kind) : null;
   // The child the document was made for stays; otherwise the one chosen here, unless the kind names none.
@@ -394,7 +407,7 @@ export default function IssuePanel({
           />
           <span className="min-w-0">
             {sw.needsSignatures}
-            <span className="mt-0.5 block text-[14px] text-muted">{sw.needsSignaturesHint}</span>
+            <span className="mt-0.5 block text-[14px] text-muted">{suggested ? sw.suggestedHint : sw.needsSignaturesHint}</span>
           </span>
         </label>
       ) : null}

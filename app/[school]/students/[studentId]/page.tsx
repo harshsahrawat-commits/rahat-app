@@ -35,6 +35,10 @@ import { readRequestsAbout } from "@/lib/requests/read";
 import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
+import Leaving from "./Leaving";
+import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
+import { readSchoolFormats } from "@/lib/documents/layouts";
+import { readCardTerms } from "@/lib/documents/card-records";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -99,6 +103,12 @@ export const metadata = { title: "Student — Rahat" };
  * never anyone else's (row-level security; decision 9), with "Write about
  * Aarav" for whoever the details rule reaches for the child, which opens New
  * message about the child (ChildConversations.tsx).
+ *
+ * Leaving the school (the documents' signing tail, S3): whoever admits
+ * children records the last day and the reason, and once recorded, the
+ * office and whoever may issue for the child make the transfer certificate
+ * from the school's own format (Leaving.tsx). The part shows the day and the
+ * reason to everyone who may read the child's admission.
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -160,7 +170,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -180,6 +190,8 @@ export default async function StudentRecordPage({
     // The person's own conversations about the child (requests, R6): row-level
     // security keeps them to the two sides.
     readRequestsAbout(supabase, schoolId, { staffId: actor.staffId, childIds: new Set() }, { studentId }),
+    // The child's newest admission, as the person may read it: when and why they left.
+    readLeaving(supabase, { schoolId, studentId }),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -221,6 +233,13 @@ export default async function StudentRecordPage({
     others: otherChildren[p.guardianId] ?? [],
   }));
   const hidden = !sees.details || !sees.family || !sees.health;
+  // Leaving: "Record leaving" for whoever admits children while the child is
+  // admitted; once left, the transfer certificate for the office and for
+  // whoever may issue for the child, from the school's certificates.
+  const mayRecordLeaving = canChange && leaving?.admitted === true && !student.archived_at;
+  const mayMakeTc = Boolean(leaving?.leftOn) && (canChange || issued.mayIssue);
+  const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
+  const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
 
   // Memory (the memory plan, pull request 6). Whoever the details rule
@@ -396,6 +415,17 @@ export default async function StudentRecordPage({
             staffId={actor.staffId}
             today={today}
             mayWrite={mayWriteAbout}
+          />
+        ) : null}
+
+        {mayRecordLeaving || leaving?.leftOn ? (
+          <Leaving
+            school={school}
+            studentId={studentId}
+            first={first}
+            leaving={leaving}
+            mayRecord={mayRecordLeaving}
+            tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
           />
         ) : null}
 

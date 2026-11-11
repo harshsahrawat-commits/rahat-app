@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core is
 read_when: Building signing, requests, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, read docs/documents.md
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-11-09 at 4968a45
+verified: 2026-11-11 at a3eb7df
 ---
 # Capability 5: documents inside Rahat
 
@@ -110,7 +110,7 @@ at `c47d8e8`; the last column is the flow the document waits for):
 | --- | --- | --- |
 | Report card | The Class teacher assembles it, the principal issues it; made from marks, attendance, remarks and the school's layout | The marks and remarks screens and grade scales: `assessments` and `marks` exist with no screen, and there is no remarks table |
 | Marksheet or result register | Made in Rahat and exported as Excel | Marks |
-| Transfer certificate | The office prepares it, the principal issues it; filled from the admission, places, subjects and attendance. CBSE's Annexure-I format has 22 numbered fields and three signers: the Class teacher, "Checked by", the principal | The withdrawal screen: the database can place, move and withdraw a child (`place_student`, `move_student`, `withdraw_student`), and no screen does ([catalogue.ts:60-64](../lib/permissions/catalogue.ts)) |
+| Transfer certificate | The office prepares it, the principal issues it; filled from the admission, places, subjects and attendance. CBSE's Annexure-I format has 22 numbered fields and three signers: the Class teacher, "Checked by", the principal | Built with signing (S3): "Record leaving" on the child's page calls `withdraw_student`, and the transfer certificate is made there from the school's format with its three signers suggested ([leaving.ts](../lib/admissions/leaving.ts)); placing and moving a child (`place_student`, `move_student`) still have no screen |
 | Bonafide and other certificates | The office; filled from the record | Nothing beyond this capability |
 | Circular or notice | The principal or the office; written in Rahat, published to an audience derived from the school's structure; parents read it | Notices |
 | Letter to a parent or an authority | Drafted, edited, issued | Nothing beyond this capability |

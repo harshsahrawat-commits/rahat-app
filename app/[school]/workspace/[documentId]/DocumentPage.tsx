@@ -91,6 +91,7 @@ import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from
 import { replaceableOf, type Replaceable } from "@/lib/documents/corrections";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
+import type { SigningSuggestion } from "@/lib/admissions/leaving";
 import type { RequestState } from "@/lib/documents/requests";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
 import { DOCUMENT_DOWNLOADS, SHEET_DOWNLOADS } from "@/lib/documents/print/downloads";
@@ -142,6 +143,7 @@ export default function DocumentPage({
   versions,
   candidates,
   signers,
+  signingSuggestion = null,
   font,
   letterhead,
   issueStart,
@@ -158,6 +160,8 @@ export default function DocumentPage({
   candidates: Colleague[];
   /** Whom the issuer can ask to sign, the issuer included; empty for everyone else. */
   signers: Colleague[];
+  /** A leaver's transfer certificate: the signers its Issue panel starts with (S3). */
+  signingSuggestion?: SigningSuggestion | null;
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
@@ -1040,6 +1044,7 @@ export default function DocumentPage({
             correcting={correctingNow?.id ?? null}
             signers={signers}
             me={me}
+            suggested={signingSuggestion}
             saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve(true))}
             saveAndStop={saveAndStopEditing}
             onSentForSigning={(signingId) => window.location.assign(`/${school}/signing/${signingId}`)}
