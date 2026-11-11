@@ -10,15 +10,20 @@ import { formatIndianMobile } from "@/lib/contact";
 import { HABITS_PAGE_COPY } from "@/lib/habits/arrangement";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
 import { MARKER_COOKIE } from "@/lib/supabase/session-cookies";
+import SignaturePhoto from "./SignaturePhoto";
 
 // "My details" for a member of staff (#225), from the menu under their name:
 // their name and phone, and their sign-in email; and the way to "How Rahat
 // arranges your screens" (habits, capability 4: reached from here, not from a
 // row of the side menu, so its foot stays short); and "Let Rahat work while
 // I'm gone" (the Rahat bar, step 18a, lib/agent/away-switch.ts), whose
-// switch is offered only on a device where they ticked "Remember this device".
+// switch is offered only on a device where they ticked "Remember this device";
+// and "Your signature", the photo of their handwritten signature Rahat places
+// on a document they sign in Rahat (the signing tail's S2).
 // The [school] layout above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
 
@@ -29,11 +34,13 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
   const {
     data: { user },
   } = await actor.supabase.auth.getUser();
-  const [meRead, away] = await Promise.all([
+  const [meRead, away, photoRead] = await Promise.all([
     actor.supabase.from("staff").select("full_name, phone").eq("id", actor.staffId).maybeSingle(),
     readAwaySwitch(actor.supabase, actor.schoolId),
+    actor.supabase.rpc("my_signature_image", { p_school_id: actor.schoolId }),
   ]);
   const me = readData(meRead);
+  const photoUrl = await signaturePhotoUrl(readData(photoRead)?.[0]?.storage_path ?? null);
   const marker = (await cookies()).get(MARKER_COOKIE)?.value;
   const now = new Date();
 
@@ -50,6 +57,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
         staff={{ name: me?.full_name ?? "", phone: me?.phone ? formatIndianMobile(me.phone) : null }}
         email={user?.email ?? null}
       />
+      <SignaturePhoto school={school} url={photoUrl} />
       {away ? (
         <section aria-labelledby="away" className="mt-12">
           <h2 id="away" className="font-heading font-semibold text-text text-[22px] leading-tight">
@@ -84,4 +92,17 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
       </section>
     </div>
   );
+}
+
+/** A ten-minute link to show the person their own signature photo; none when it can't be made, and the page says there is no photo shown. */
+async function signaturePhotoUrl(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  try {
+    const { data, error } = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUrl(path, 600);
+    if (error || !data) throw error ?? new Error("no link");
+    return data.signedUrl;
+  } catch (error) {
+    console.error("[me] couldn't show the signature photo:", error);
+    return null;
+  }
 }

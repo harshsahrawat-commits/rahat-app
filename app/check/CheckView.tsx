@@ -7,6 +7,11 @@
  *
  * Made for phones first, since most people open it by scanning the QR, and
  * usable on a laptop, like the public admission form.
+ *
+ * A document sent for signing has its number before it is issued, so the
+ * page says "Being signed, not issued yet" or "Withdrawn before it was
+ * issued" for one that never completed, and lists a form's signed copies
+ * under a valid one (the signing tail's S2).
  */
 
 import type { CheckAnswer } from "@/lib/documents/check";
@@ -62,6 +67,29 @@ function Answer({ answer }: { answer: CheckAnswer }) {
       </p>
     );
   }
+  if (answer.state === "waiting" || answer.state === "withdrawn") {
+    // Sent for signing: numbered and dated, but never issued unless everyone signs.
+    const waiting = answer.state === "waiting";
+    return (
+      <section aria-labelledby="check-verdict" className="flex flex-col gap-4 rounded-md border border-border bg-sheet p-5">
+        <p id="check-verdict" className="flex items-center gap-3 text-[22px] font-semibold text-text">
+          <span aria-hidden="true" className="h-4 w-4 flex-none rounded-full border-[3px] border-edge" />
+          {waiting ? w.waiting : w.withdrawn}
+        </p>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-[17px]">
+          <dt className="text-muted">{w.school}</dt>
+          <dd className="text-text">{answer.schoolName}</dd>
+          <dt className="text-muted">{w.kind}</dt>
+          <dd className="text-text">{w.kinds[answer.kind] ?? answer.kind}</dd>
+          <dt className="text-muted">{w.number}</dt>
+          <dd className="text-text tabular-nums">{answer.number}</dd>
+          <dt className="text-muted">{w.numbered}</dt>
+          <dd className="text-text">{dayInWords(answer.issuedOn) ?? answer.issuedOn}</dd>
+        </dl>
+        <p className="text-[15px] leading-[1.55] text-muted">{waiting ? w.waitingHint : w.withdrawnHint}</p>
+      </section>
+    );
+  }
   const valid = answer.state === "valid";
   return (
     <section aria-labelledby="check-verdict" className="flex flex-col gap-4 rounded-md border border-border bg-sheet p-5">
@@ -86,6 +114,22 @@ function Answer({ answer }: { answer: CheckAnswer }) {
         ) : null}
       </dl>
       <p className="text-[15px] leading-[1.55] text-muted">{valid ? w.compare : w.askNewer}</p>
+      {answer.signedCopies.length > 0 ? (
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="text-[17px] font-semibold text-text">{w.signedCopies}</h2>
+          <p className="text-[15px] leading-[1.55] text-muted">{w.signedCopiesHint}</p>
+          <ul className="flex flex-col gap-2">
+            {answer.signedCopies.map((c) => (
+              <li key={c.sha256} className="flex flex-col rounded-md bg-surface px-3 py-2 text-[15px]">
+                <span className="text-text">{w.signedCopy(dayInWords(c.completedOn) ?? c.completedOn)}</span>
+                <span className="text-muted">
+                  {w.fingerprint}: <span className="break-all font-mono text-[13px]">{c.sha256}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

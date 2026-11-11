@@ -34190,7 +34190,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/me/page.tsx:43",
+     "at": "app/[school]/me/page.tsx:50",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -34210,7 +34210,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=scheduled",
      "pattern": "/*/chats",
-     "at": "app/[school]/me/page.tsx:63",
+     "at": "app/[school]/me/page.tsx:71",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -34221,7 +34221,7 @@
      "kind": "link",
      "written": "/${school}/me/habits",
      "pattern": "/*/me/habits",
-     "at": "app/[school]/me/page.tsx:78",
+     "at": "app/[school]/me/page.tsx:86",
      "from": "screen",
      "targets": [
       "/[school]/me/habits"
@@ -34571,12 +34571,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/me/page.tsx:28",
+     "at": "app/[school]/me/page.tsx:33",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/me/page.tsx:27",
+     "at": "app/[school]/me/page.tsx:32",
      "from": "screen"
     },
     {
@@ -34736,6 +34736,16 @@
     }
    ],
    "actions": [
+    {
+     "action": "signing.saveSignaturePhoto",
+     "at": "app/[school]/me/SignaturePhoto.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "signing.signaturePhotoLink",
+     "at": "app/[school]/me/SignaturePhoto.tsx:14",
+     "from": "screen"
+    },
     {
      "action": "away.setAwayMode",
      "at": "components/app/AwaySwitch.tsx:12",
