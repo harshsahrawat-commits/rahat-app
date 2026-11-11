@@ -166,3 +166,91 @@ export async function readToldToFamily(db: Db, schoolId: string): Promise<ToldTo
     sentAt: r.sent_at,
   }));
 }
+
+/** What a family was told about a note on the child's page: Rahat's own send or the writer's, and whether it was marked "shouldn't have gone". */
+export type ToldAboutNote = {
+  tellingId: string;
+  /** Rahat sent it on its own ("From Rahat, for 4-A's school team"); otherwise the writer sent it from their card. */
+  byRahat: boolean;
+  sentByName: string | null;
+  sectionLabel: string | null;
+  sentAt: string;
+  /** When a member of staff marked Rahat's send "shouldn't have gone"; null until then. */
+  wrongAt: string | null;
+};
+
+/**
+ * What the child's family was told about the notes on the child's page, by
+ * the note's current version: a family is told about a note once, whichever
+ * version it was, so a telling counts for the note as it reads now. Read
+ * with the reader's own sign-in, so only the staff who may read the notes
+ * and the admin see it. A failed read throws.
+ */
+export async function readToldAboutChild(db: Db, schoolId: string, studentId: string): Promise<Map<string, ToldAboutNote>> {
+  const told =
+    readData(
+      await db
+        .from("note_tellings")
+        .select("id, chain_id, sent_as, sent_by_name, section_label, sent_at, wrong_at")
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId)
+        .eq("state", "sent"),
+    ) ?? [];
+  if (told.length === 0) return new Map();
+  const notes =
+    readData(
+      await db
+        .from("record_notes")
+        .select("id, chain_id")
+        .eq("school_id", schoolId)
+        .in("chain_id", [...new Set(told.map((t) => t.chain_id))])
+        .is("replaced_at", null),
+    ) ?? [];
+  const current = new Map(notes.map((n) => [n.chain_id, n.id] as const));
+  const byNote = new Map<string, ToldAboutNote>();
+  for (const t of told) {
+    const noteId = current.get(t.chain_id);
+    if (!noteId || !t.sent_at) continue;
+    byNote.set(noteId, {
+      tellingId: t.id,
+      byRahat: t.sent_as === "rahat",
+      sentByName: t.sent_by_name,
+      sectionLabel: t.section_label,
+      sentAt: t.sent_at,
+      wrongAt: t.wrong_at,
+    });
+  }
+  return byNote;
+}
+
+/** One of the writer's notes Rahat told the family about on its own. */
+export type RahatToldMine = { tellingId: string; studentId: string; childName: string; words: string; sentAt: string; wrongAt: string | null };
+
+/**
+ * The writer's notes that Rahat told the child's family about on its own
+ * since a day, newest first, so the writer is told (their "For your
+ * information"). Read with their own sign-in. A failed read throws.
+ */
+export async function readRahatToldMine(db: Db, schoolId: string, staffId: string, since: string): Promise<RahatToldMine[]> {
+  const me = readData(await db.from("staff").select("user_id").eq("id", staffId).eq("school_id", schoolId).maybeSingle());
+  if (!me?.user_id) return [];
+  const told =
+    readData(
+      await db
+        .from("note_tellings")
+        .select("id, student_id, words, sent_at, wrong_at")
+        .eq("school_id", schoolId)
+        .eq("writer_user_id", me.user_id)
+        .eq("sent_as", "rahat")
+        .gte("sent_at", since)
+        .order("sent_at", { ascending: false }),
+    ) ?? [];
+  if (told.length === 0) return [];
+  const children = readData(await db.from("students").select("id, full_name").eq("school_id", schoolId).in("id", [...new Set(told.map((t) => t.student_id))])) ?? [];
+  const names = new Map(children.map((c) => [c.id, c.full_name] as const));
+  return told.flatMap((t) =>
+    t.words && t.sent_at
+      ? [{ tellingId: t.id, studentId: t.student_id, childName: names.get(t.student_id) ?? "A child", words: t.words, sentAt: t.sent_at, wrongAt: t.wrong_at }]
+      : [],
+  );
+}

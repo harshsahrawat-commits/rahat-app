@@ -9,7 +9,11 @@
  *   done or not done;
  * - a private note's owner deletes it for good;
  * - the school's admin removes a note on record (decision 3); its writer
- *   only closes it, because colleagues relied on it.
+ *   only closes it, because colleagues relied on it;
+ * - a note the child's family was told about says who told them and when
+ *   (memory's idea B), and anyone who reads it can mark what Rahat told the
+ *   family on its own as "shouldn't have gone", which stops Rahat telling
+ *   any family at the school without the writer.
  *
  * On My memory a note can also show the notes related to it ("Related",
  * ./RelatedNotes.tsx).
@@ -26,6 +30,7 @@ import {
   closeNoteOnRecord,
   forgetMemoryEntry,
   markCommitmentDone,
+  markToldShouldNotHaveGone,
   removeNoteOnRecord,
   saveMemoryEntry,
   saveNoteOnRecord,
@@ -34,7 +39,7 @@ import { ConfirmRemove, PrimaryButton, TextButton } from "@/app/[school]/admin/u
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { MEMORY_MAX } from "@/lib/memory/limits";
 import { NOTES_COPY } from "./copy";
-import type { NoteView } from "./note-views";
+import { toldLine, wrongLine, type NoteTold, type NoteView } from "./note-views";
 import RelatedNotes from "./RelatedNotes";
 
 const COPY = NOTES_COPY;
@@ -51,11 +56,13 @@ type Props = {
   today: string;
   /** On My memory, while Rahat has its Supermemory key: a "Related" button under the note (./RelatedNotes.tsx). */
   related?: boolean;
+  /** On a child's page: what the family was told about this note, if anything. */
+  told?: NoteTold;
 };
 
 type Done = { ok: true } | { ok: false; error: string };
 
-export default function NoteItem({ slug, note, isAdmin, today, heading, readers, related = false }: Props) {
+export default function NoteItem({ slug, note, isAdmin, today, heading, readers, related = false, told }: Props) {
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
@@ -162,6 +169,12 @@ export default function NoteItem({ slug, note, isAdmin, today, heading, readers,
         <p className={`text-[18px] leading-[1.5] whitespace-pre-line ${note.closed ? "text-muted" : "text-text"}`}>{note.body}</p>
       )}
       <p className="mt-1 text-[15px] leading-[1.5] text-muted">{note.meta}</p>
+      {told ? (
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">
+          {toldLine(told)}
+          {told.wrongAt ? ` ${wrongLine(told)}` : null}
+        </p>
+      ) : null}
 
       {!editing ? (
         <div className="-ml-1 mt-1 flex flex-wrap items-center gap-x-4">
@@ -202,6 +215,18 @@ export default function NoteItem({ slug, note, isAdmin, today, heading, readers,
               cancelLabel={COPY.cancel}
               pending={pending}
               onConfirm={() => run(() => removeNoteOnRecord(slug, note.entryId))}
+            />
+          ) : null}
+          {told && told.byRahat && !told.wrongAt ? (
+            <ConfirmRemove
+              label={COPY.wrong}
+              ariaLabel={COPY.wrongAria}
+              question={COPY.wrongQuestion}
+              confirmLabel={COPY.wrongConfirm}
+              pendingLabel={COPY.wronging}
+              cancelLabel={COPY.cancel}
+              pending={pending}
+              onConfirm={() => run(() => markToldShouldNotHaveGone(slug, told.tellingId))}
             />
           ) : null}
           {related && note.mine && !note.closed ? <RelatedNotes slug={slug} entryId={note.entryId} onRecord={note.onRecord} /> : null}

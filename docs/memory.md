@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-11 at 11c0a1a
+verified: 2026-11-11 at ddc4e69
 ---
 # Memory: what Rahat remembers for each person
 
@@ -34,7 +34,8 @@ Three kinds of remembered things, kept apart:
 - **Notes for the record: the shared file on a child.** One file per child, a
   collective diary. Any member of staff who reaches the child writes in it and
   reads it: the Class teacher, the child's subject teachers, the office, the
-  principal, the counsellor and the admin. Parents never see it (decision 1).
+  principal, the counsellor and the admin. Parents never see it (decision 1);
+  they read only what they were told about a note (section 8, idea B).
   The same shape sits on an admission application, for everyone who handles
   admissions. A note is corrected by a new version and marked "No longer true"
   when it stops being true; the writer cannot delete it, because colleagues
@@ -417,10 +418,21 @@ sent in time order.
   Aarav Mehta from Ritu Sharma" with the words beneath, for 30 days or until
   they clear it (`lib/waiting/told-items.ts`). Who judges is
   `TELL_PARENT_CHECKER` (`jev` or `sonnet-low`); unset, or without that
-  contestant's key, no note is read. Until the direct send is built, a note
-  Rahat would send directly is put to the writer as well. Still to come: the
-  direct send as "From Rahat, for 4-A's school team", the writer told of it,
-  and the "Shouldn't have gone" button.
+  contestant's key, no note is read. **The direct send** is built too, and
+  off until the bank passes its gate: only while `TELL_PARENT_DIRECT` is `on`
+  does Rahat ask the record to send a note it judged a plain step the school
+  is taking, and the record sends it only while the school's direct sending
+  is open; otherwise the writer gets the card like any other. The family
+  reads the note's own words, which are the words the checks judged, under
+  the "From Rahat" tag, "A note about Aarav Mehta, for 4-A's school team".
+  The writer is told in their "For your information", "Rahat told Aarav
+  Mehta's parents about your note", with the words beneath
+  (`lib/waiting/rahat-told-item.ts`). On the child's page, a note the family
+  was told about says who told them and when, and under one Rahat sent on
+  its own, anyone who reads the note finds "Shouldn't have gone"
+  (`components/memory/NoteItem.tsx`, `markToldShouldNotHaveGone()`), which
+  asks first and then stops Rahat telling any family at the school without
+  the writer.
 - **A page per person of everything known and learned** (the owner's answer
   Q5): a child's page read by the child's parents and the staff with the right,
   a teacher's by her and the people above her, each viewer's page drawn only

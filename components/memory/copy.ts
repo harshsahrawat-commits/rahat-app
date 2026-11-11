@@ -12,7 +12,7 @@ export const NOTES_COPY = {
   who: "Who reads it",
   private: "Only I see this",
   record: "For the record",
-  recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families don't see it unless you choose to tell them.`,
+  recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families don't see it unless you choose to tell them, or it is only a step the school is taking for ${first}, which Rahat may tell them itself.`,
   recordHintApplication: "For the record: everyone who handles admissions reads it.",
   privateHint: "Only you read it, nobody else at the school.",
   by: "By",
@@ -28,7 +28,7 @@ export const NOTES_COPY = {
   saved: "Saved",
 
   onRecordHeading: "For the record",
-  onRecordLeadChild: (first: string) => `Read by the staff who teach or look after ${first}. Families don't see these unless the writer chooses to tell them.`,
+  onRecordLeadChild: (first: string) => `Read by the staff who teach or look after ${first}. Families don't see these unless the writer chooses to tell them, or Rahat tells them a plain step the school is taking.`,
   onRecordLeadApplication: "Read by everyone who handles admissions.",
   yoursHeading: "Your notes",
   yoursLead: "Only you see these.",
@@ -61,6 +61,21 @@ export const NOTES_COPY = {
   removeQuestion: "Remove this note from the record for everyone? It cannot be brought back.",
   removeConfirm: "Remove for good",
   removing: "Removing…",
+  /** Under a note the child's family was told about (memory's idea B): who told them and when. */
+  toldByWriter: (who: string, when: string) => `${who} told the family on ${when}.`,
+  toldByRahat: (section: string | null, when: string) =>
+    section ? `Rahat told the family on ${when}, for ${section}'s school team.` : `Rahat told the family on ${when}, for the school team.`,
+  toldWrong: (when: string) => `Marked "shouldn't have gone" on ${when}. Rahat now asks the writer before telling any family at this school.`,
+  wrong: "Shouldn't have gone",
+  wrongAria: "Mark what Rahat told the family as something that shouldn't have gone",
+  wrongQuestion:
+    "Mark this as something the family shouldn't have been told? They keep what they read, but from now on Rahat asks the writer before telling any family at this school.",
+  wrongConfirm: "Mark it",
+  wronging: "Marking…",
+  wrongRefused: {
+    out_of_reach: "You can't read this child's notes any more.",
+    not_direct: "Only what Rahat told a family on its own can be marked here.",
+  },
   showClosed: (n: number) => (n === 1 ? "1 note that is no longer true" : `${n} notes that are no longer true`),
   /** "Related" under an entry on My memory (pull request 8): what Rahat found alike, read through the reader's rules. */
   related: "Related",
