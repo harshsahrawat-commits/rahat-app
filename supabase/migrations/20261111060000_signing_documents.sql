@@ -41,7 +41,8 @@
 --      carries (an issued document, "Each family signs this", a template
 --      copied into each member of staff's Workspace, a file families are
 --      asked for) and the files given in answer (a family's upload, a member
---      of staff's submitted PDF). A notice's Done waits for them (§9).
+--      of staff's submitted PDF). A notice's Done waits for them (§9); a
+--      family's reply is kept meanwhile.
 --   §6 Who reads what: the rules and their helpers.
 --   §7 The writes: sending for signing, the printing, the codes, each
 --      signature, completing, withdrawing, a family's copy, a notice that
@@ -1736,11 +1737,15 @@ comment on function public.documents_for_change(uuid, text) is
   'The working document, if the signed-in person may: own (the owner), edit (owner or editor, and not while it waits to be issued or an issue made from it collects signatures), view (anyone it is shared with), deleted (the owner, in the Deleted list too). Called only by the documents functions.';
 
 -- A notice's Done waits for what it asked: a family's signed copy, complete;
--- a family's upload; a member of staff's submission of their copy.
+-- a family's upload; a member of staff's submission of their copy. A family's
+-- reply (reply_to_notice() marks Done with it) is kept on its own: the reply
+-- stays and Done waits, so a parent can still write, even to say why they
+-- cannot sign or upload, and Done follows when the last thing asked is in.
 create or replace function public.notice_done_waits() returns trigger
 language plpgsql set search_path = '' as $$
 declare
   a public.notice_attachments%rowtype;
+  v_hint text;
 begin
   if old.done_at is null and new.done_at is not null then
     select * into a from public.notice_attachments x where x.notice_id = new.notice_id;
@@ -1751,15 +1756,25 @@ begin
       select 1 from public.signed_copies c
        where c.notice_id = new.notice_id and c.student_id = new.student_id and c.completed_at is not null
     ) then
-      raise exception 'this notice is done once the family has signed it'
-        using errcode = 'check_violation', hint = 'notice_needs_signing';
-    end if;
-    if (new.student_id is not null and a.asks_file is not null and not exists (
+      v_hint := 'notice_needs_signing';
+    elsif (new.student_id is not null and a.asks_file is not null and not exists (
           select 1 from public.notice_files nf where nf.notice_id = new.notice_id and nf.student_id = new.student_id))
        or (new.staff_id is not null and a.template_title is not null and not exists (
           select 1 from public.notice_files nf where nf.notice_id = new.notice_id and nf.staff_id = new.staff_id)) then
+      v_hint := 'notice_needs_file';
+    end if;
+    if v_hint is not null then
+      if old.reply_text is null and new.reply_text is not null then
+        new.done_at := null;
+        new.done_by := null;
+        return new;
+      end if;
+      if v_hint = 'notice_needs_signing' then
+        raise exception 'this notice is done once the family has signed it'
+          using errcode = 'check_violation', hint = v_hint;
+      end if;
       raise exception 'this notice is done once the file it asks for is given'
-        using errcode = 'check_violation', hint = 'notice_needs_file';
+        using errcode = 'check_violation', hint = v_hint;
     end if;
   end if;
   return new;

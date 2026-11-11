@@ -20930,6 +20930,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const RECORD = "select record_signature($1, $2, $3, $4, '10.0.0.7', 'Chrome on a laptop', $5, $6) as all_in";
     const SEND_C =
       "select * from send_notice_carrying($1, $2, $3, $4::uuid[], $5, $6, $7::date, null, false, false, $8, $9::smallint, $10, $11)";
+    /** The same, asking the family for a reply too (a notice to one child only). */
+    const SEND_C_REPLY =
+      "select * from send_notice_carrying($1, $2, $3, $4::uuid[], $5, $6, $7::date, null, false, true, $8, $9::smallint, $10, $11)";
     type Carry = { audience?: string; targets?: string[]; due?: string | null; issue?: string | null; sign?: number | null; template?: string | null; file?: string | null };
     const carryParams = (o: Carry) => [
       S1,
@@ -21485,7 +21488,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a notice asking a family to sign and to upload is done once both are in, in either order; a plain notice's key never gains an attachment", async () => {
+    it("a notice asking a family to sign and to upload is done once both are in, in either order; a family's reply is kept meanwhile; a plain notice's key never gains an attachment", async () => {
       await inTx(async (as) => {
         await as(null);
         await prefix();
@@ -21534,6 +21537,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select mark_notice_done($1, $2)", [second, s.stuPriA])).toBe("notice_needs_file");
         await uploadFor(second);
         expect(await done(second)).toBe(true);
+
+        // A one-child notice that also asks for a reply: the family's reply is
+        // kept before the signature or the upload, even to say why it is late,
+        // and Done waits for what the notice asked.
+        const replyOf = async (notice: string) => {
+          await as(null);
+          return one(await client.query<{ r: string | null }>("select reply_text as r from notice_recipients where notice_id = $1 and student_id = $2", [notice, s.stuPriA])).r;
+        };
+        const askingReply = async (o: Carry) => {
+          await as(P1);
+          return one(await client.query<{ notice_id: string }>(SEND_C_REPLY, carryParams({ ...o, audience: "child", targets: [s.stuPriA] }))).notice_id;
+        };
+        const signAndReply = await askingReply({ issue: form.id, sign: 1 });
+        await as(GPAR);
+        expect(await hintFrom("select reply_to_notice($1, $2, $3)", [signAndReply, s.stuPriA, "We will sign after the weekend."])).toBe("no error");
+        expect(await replyOf(signAndReply)).toBe("We will sign after the weekend.");
+        expect(await done(signAndReply)).toBe(false);
+        await signFor(signAndReply);
+        expect(await done(signAndReply)).toBe(true);
+        const fileAndReply = await askingReply({ file: "A photo of the Aadhaar card" });
+        await as(GPAR);
+        expect(await hintFrom("select reply_to_notice($1, $2, $3)", [fileAndReply, s.stuPriA, "The card is with my husband until Friday."])).toBe("no error");
+        expect(await replyOf(fileAndReply)).toBe("The card is with my husband until Friday.");
+        expect(await done(fileAndReply)).toBe(false);
+        await as(GPAR);
+        expect(await hintFrom("select mark_notice_done($1, $2)", [fileAndReply, s.stuPriA])).toBe("notice_needs_file");
+        await uploadFor(fileAndReply);
+        expect(await done(fileAndReply)).toBe(true);
 
         // A plain notice sent to a whole Section never gains a child's document
         // by its key, which would show the document to every family it reached;
