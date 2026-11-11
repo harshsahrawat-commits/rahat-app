@@ -1228,14 +1228,21 @@ begin
   end if;
   update public.signed_copies x set latest_file_id = p_file, completed_at = now() where x.id = c.id;
   select d.user_id into v_by from public.document_signatures d where d.copy_id = c.id order by d.copy_slot desc limit 1;
+  -- Done follows only once the notice has everything it asked of this
+  -- family: when it also asks for a file, the upload too.
   update public.notice_recipients r set done_at = now(), done_by = v_by
-   where r.notice_id = c.notice_id and r.student_id = c.student_id and r.done_at is null;
+   where r.notice_id = c.notice_id and r.student_id = c.student_id and r.done_at is null
+     and not exists (
+       select 1 from public.notice_attachments a
+        where a.notice_id = c.notice_id and a.asks_file is not null
+          and not exists (select 1 from public.notice_files nf where nf.notice_id = c.notice_id and nf.student_id = c.student_id)
+     );
 end;
 $$;
 revoke execute on function public.complete_signed_copy(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.complete_signed_copy(uuid, uuid) to service_role;
 comment on function public.complete_signed_copy(uuid, uuid) is
-  'For Rahat''s server, once a family''s copy has its one or two signatures: files the bytes with the certificate page appended and completes the copy, and marks the family done on the notice that asked. The service role only.';
+  'For Rahat''s server, once a family''s copy has its one or two signatures: files the bytes with the certificate page appended and completes the copy, and marks the family done on the notice that asked, once any file it also asks for is given. The service role only.';
 
 -- A notice that carries something, sent as send_notice() sends any notice, in
 -- the same transaction: an issued document for families (and whether each
@@ -1265,6 +1272,7 @@ declare
   v_body jsonb;
   v_ask text := nullif(btrim(coalesce(p_asks_file, '')), '');
   v_sent record;
+  v_existed boolean;
   v_doc uuid;
   t record;
 begin
@@ -1307,13 +1315,20 @@ begin
      where v.document_id = v_template.id and v.version_no = v_template.version_no;
   end if;
 
+  v_existed := exists (select 1 from public.notices n where n.school_id = p_school_id and n.request_key = p_request_key);
   select s.* into v_sent from public.send_notice(
     p_school_id, p_request_key, p_audience, p_targets, p_title, p_body, p_due_on, p_lead_days, p_urgent, p_asks_reply
   ) s;
 
   -- A second press of the same Send finds the notice, and what it carries,
-  -- as the first press made them.
-  if exists (select 1 from public.notice_attachments a where a.notice_id = v_sent.notice_id) then
+  -- as the first press made them. A notice already sent carrying nothing
+  -- never gains anything: its audience was not checked against what it
+  -- would carry, so a child's document could reach every family.
+  if v_existed then
+    if not exists (select 1 from public.notice_attachments a where a.notice_id = v_sent.notice_id) then
+      raise exception 'that key belongs to a notice sent carrying nothing'
+        using errcode = 'check_violation', hint = 'notice_key_taken';
+    end if;
     return query select v_sent.notice_id, v_sent.recipient_count, v_sent.no_sign_in_count;
     return;
   end if;
@@ -1343,7 +1358,7 @@ $$;
 revoke execute on function public.send_notice_carrying(uuid, uuid, text, uuid[], text, text, date, integer, boolean, boolean, uuid, smallint, uuid, text) from public, anon;
 grant execute on function public.send_notice_carrying(uuid, uuid, text, uuid[], text, text, date, integer, boolean, boolean, uuid, smallint, uuid, text) to authenticated;
 comment on function public.send_notice_carrying(uuid, uuid, text, uuid[], text, text, date, integer, boolean, boolean, uuid, smallint, uuid, text) is
-  'Sends a notice as send_notice() does, in the same transaction, carrying one of: a valid issued document the sender may read, to families (the school''s, or the one child''s the notice is for), which each family signs once or twice by the deadline when families_sign is set; a Rahat document the sender may open, as a template copied into the Workspace of each member of staff it reached; or a file families are asked to upload by the deadline. The same request key sends once.';
+  'Sends a notice as send_notice() does, in the same transaction, carrying either, to families, a valid issued document the sender may read (the school''s, or the one child''s the notice is for), which each family signs once or twice by the deadline when families_sign is set, a file families are asked to upload by the deadline, or both; or, to staff, a Rahat document the sender may open, as a template copied into the Workspace of each member of staff it reached. The same request key sends once, and never adds anything to a notice it already sent carrying nothing.';
 
 -- A file given in answer to a notice: a confirmed parent's upload for one
 -- child, where the notice asks for a file; or a member of staff's submission
@@ -1389,16 +1404,23 @@ begin
   insert into public.notice_files (notice_id, school_id, student_id, staff_id, file_id, given_by)
   values (n.id, n.school_id, p_student, v_staff, p_file, v_me)
   returning id into v_id;
-  update public.notice_recipients r set done_at = now(), done_by = v_me
-   where r.notice_id = n.id and r.done_at is null
-     and ((p_student is not null and r.student_id = p_student) or (p_student is null and r.staff_id = v_staff));
+  -- The upload is kept either way; Done follows only once the notice has
+  -- everything it asked: when the family also signs, their completed copy.
+  if p_student is null or a.families_sign is null or exists (
+    select 1 from public.signed_copies c
+     where c.notice_id = n.id and c.student_id = p_student and c.completed_at is not null
+  ) then
+    update public.notice_recipients r set done_at = now(), done_by = v_me
+     where r.notice_id = n.id and r.done_at is null
+       and ((p_student is not null and r.student_id = p_student) or (p_student is null and r.staff_id = v_staff));
+  end if;
   return v_id;
 end;
 $$;
 revoke execute on function public.give_notice_file(uuid, uuid, uuid) from public, anon;
 grant execute on function public.give_notice_file(uuid, uuid, uuid) to authenticated;
 comment on function public.give_notice_file(uuid, uuid, uuid) is
-  'Gives a file in answer to a notice (not withdrawn): a confirmed parent''s upload for a child of theirs it reached, where it asks for a file; or a member of staff''s PDF of their copy of the template it carried. The file is one the person gave this school; the newest counts, and the notice is marked done for that family or person. Returns the row.';
+  'Gives a file in answer to a notice (not withdrawn): a confirmed parent''s upload for a child of theirs it reached, where it asks for a file; or a member of staff''s PDF of their copy of the template it carried. The file is one the person gave this school; the newest counts, and the notice is marked done for that family or person once it has everything it asked (where the family also signs, once their copy is complete). Returns the row.';
 
 -- ─── §8 the readers ─────────────────────────────────────────────────────────
 

@@ -21484,6 +21484,80 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(claimed).not.toContain(upload);
       });
     });
+
+    it("a notice asking a family to sign and to upload is done once both are in, in either order; a plain notice's key never gains an attachment", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const form = await startIssue({ kind: "form", student: null, title: "Trip consent form" });
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [form.id, await serverFile("issued")]);
+        await as(P1);
+        const both = { issue: form.id, sign: 1, file: "A photo of the Aadhaar card" };
+        const uploadFor = async (notice: string) => {
+          await as(null);
+          const upload = await arrived(GPAR, "jpg", "image/jpeg");
+          await as(GPAR);
+          await client.query("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, upload, sha(upload)]);
+          expect(await hintFrom("select give_notice_file($1, $2, $3)", [notice, s.stuPriA, upload])).toBe("no error");
+        };
+        const signFor = async (notice: string) => {
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          const k = await codeFor(GPAR, null, copy);
+          expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "Meera Sharma", "I have read the trip consent form for Aarav.", "consent", null, await serverFile()])).all_in).toBe(true);
+          await client.query("select complete_signed_copy($1, $2)", [copy, await serverFile()]);
+        };
+        const done = async (notice: string) => {
+          await as(null);
+          return one(await client.query<{ d: boolean }>("select done_at is not null as d from notice_recipients where notice_id = $1 and student_id = $2", [notice, s.stuPriA])).d;
+        };
+
+        // The upload first: it is kept, and Done waits for the signed copy.
+        const first = await carry(both);
+        await uploadFor(first);
+        expect(await done(first)).toBe(false);
+        await as(GPAR);
+        expect(await hintFrom("select mark_notice_done($1, $2)", [first, s.stuPriA])).toBe("notice_needs_signing");
+        await signFor(first);
+        expect(await done(first)).toBe(true);
+        // The signature first: the copy completes, and Done waits for the upload.
+        await as(P1);
+        const second = await carry(both);
+        await signFor(second);
+        expect(await done(second)).toBe(false);
+        await as(GPAR);
+        expect(await hintFrom("select mark_notice_done($1, $2)", [second, s.stuPriA])).toBe("notice_needs_file");
+        await uploadFor(second);
+        expect(await done(second)).toBe(true);
+
+        // A plain notice sent to a whole Section never gains a child's document
+        // by its key, which would show the document to every family it reached;
+        // a second press of a carrying notice's Send still finds it.
+        await as(P1);
+        const childDoc = await startIssue({ student: s.stuPriA, title: "Bonafide certificate" });
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [childDoc.id, await serverFile("issued")]);
+        await as(P1);
+        const key = randomUUID();
+        await client.query("select * from send_notice($1, $2, 'section', $3::uuid[], 'Sports day', 'Wear house colours.', null, null, false, false)", [
+          S1,
+          key,
+          [s.secPriA],
+        ]);
+        const reuse = carryParams({ issue: childDoc.id, audience: "child", targets: [s.stuPriA] });
+        reuse[1] = key;
+        expect(await hintFrom(SEND_C, reuse)).toBe("notice_key_taken");
+        expect((await client.query("select 1 from notice_attachments a join notices n on n.id = a.notice_id where n.request_key = $1", [key])).rowCount).toBe(0);
+        const again = carryParams({ issue: childDoc.id, audience: "child", targets: [s.stuPriA] });
+        const firstPress = one(await client.query<{ notice_id: string }>(SEND_C, again)).notice_id;
+        expect(one(await client.query<{ notice_id: string }>(SEND_C, again)).notice_id).toBe(firstPress);
+      });
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
