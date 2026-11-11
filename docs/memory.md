@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-05 at e1ef9c8
+verified: 2026-11-11 at 931142f
 ---
 # Memory: what Rahat remembers for each person
 
@@ -369,7 +369,23 @@ sent in time order.
   about home, a concern still being looked into) are part of a test bank. Rahat
   only narrows the people who may already read the note, never widens them. It
   comes at step 5, with the Rahat bar's proposals and requests (the build plan,
-  section 4.3).
+  section 4.3). The owner settled the criteria on 9 November 2026 (answer 6a;
+  `docs/communication-plan.md`, decision 22). **Built so far, with nothing
+  live:** the judgement (`lib/memory/tell-parent.ts`). A model answers seven
+  yes-or-no questions about the note: five for the never list (counselling,
+  home or family, a concern still being looked into, health beyond what the
+  school will do, another child), one for "the school is doing something for
+  the child", one for "it judges how the child is doing". Code then decides:
+  a counsellor's note never goes, before any model is asked; a yes on the
+  never list never goes; a step the school takes with no judgement goes
+  directly; anything else asks the writer. Who answers sits behind one
+  interface, JEV or Sonnet 5.5 at low (`TELL_PARENT_CHECK_MODEL`), set side by
+  side on a bank of sixty made-up notes (`lib/memory/tell-parent-bank.ts`,
+  `npm run tell-parent:bank`, the owner's answer 7a). The gate is the owner's
+  rule: no wrong direct send, and no never note offered to anyone. Still to
+  come: the record of who was told about each note (the one database change),
+  the writer's "Tell the parent?" card and what the parent sees, and the
+  direct send as "From Rahat", which stops after one wrong send.
 - **A page per person of everything known and learned** (the owner's answer
   Q5): a child's page read by the child's parents and the staff with the right,
   a teacher's by her and the people above her, each viewer's page drawn only

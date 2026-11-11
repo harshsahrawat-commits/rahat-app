@@ -105,7 +105,7 @@ database). A throwaway container works:
     RLS_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres npm run test:rls
     docker stop rahat-rls
 
-`npm run test:jev` and `npm run test:jev:promises` make paid calls to TypeSafe's JEV, and `npm run standing:bank` to JEV and Claude; run them only when asked.
+`npm run test:jev` and `npm run test:jev:promises` make paid calls to TypeSafe's JEV, and `npm run standing:bank` and `npm run tell-parent:bank` to JEV and Claude; run them only when asked.
 
 ## Where things are
 
