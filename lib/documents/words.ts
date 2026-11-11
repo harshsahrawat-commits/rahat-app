@@ -62,6 +62,8 @@ export const DOCUMENTS_WORDS = {
     gone: "This document was deleted or is no longer shared with you. Your changes are still on this page: save them as a copy.",
     idle: "You stopped editing after 10 minutes without typing, so a colleague can edit. Edit to carry on.",
     waiting: "This document was sent to be issued, so it can't be changed now. Your changes since the last save are still here: save them as a copy.",
+    signing:
+      "This document was sent for signing, so it can't be changed while signatures are collected. Your changes since the last save are still here: save them as a copy.",
   },
   refusals: {
     not_staff: "Only the school's current staff work with its documents.",
@@ -79,6 +81,7 @@ export const DOCUMENTS_WORDS = {
     file: "That file isn't one you uploaded here, or it hasn't finished uploading.",
     not_admin: "Only the school's admin can do this.",
     waiting: "This document is waiting to be issued, so it can't be changed. Take it back to change it.",
+    signing: "This document was sent for signing, so it can't be changed while signatures are collected. To change it, withdraw the signing and send the new version.",
     try_again: COULDNT_REACH,
   } satisfies Record<DocumentsRefusal, string>,
 } as const;
@@ -501,3 +504,108 @@ export function whenInWords(iso: string, now: Date = new Date()): string {
   if (day.slice(0, 4) === today.slice(0, 4)) return DAY_MONTH.format(at).replace(/^(\w+) /, "$1, ");
   return DAY_MONTH_YEAR.format(at);
 }
+
+const SIGNED_AT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+/** "11 November 2026, 9:42 am IST": a moment on a signed document, always in India's time. */
+export function signedAtInWords(at: Date | string): string {
+  const d = typeof at === "string" ? new Date(at) : at;
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = Object.fromEntries(SIGNED_AT.formatToParts(d).map((p) => [p.type, p.value]));
+  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} ${String(parts.dayPeriod).toLowerCase()} IST`;
+}
+
+/** A typed name on a signature: 1 to 100 characters. */
+export const TYPED_NAME_MAX = 100;
+
+/**
+ * Signing a document (the signing tail's S2; docs/documents-plan.md,
+ * "Signing", decision 9): the words a signer agrees to, the stamp, the
+ * signatures page, the certificate of completion, the emailed code and the
+ * refusals. Rahat never calls its signature equivalent to a handwritten one
+ * or to Aadhaar eSign (decision 9), so nothing here says so.
+ */
+export const SIGNING_WORDS = {
+  /** The exact words a member of staff agrees to, shown above the name box and kept on the certificate. */
+  agreed: (number: string, title: string, role: string) => `I have read ${number}, "${title}", and I sign it as ${role}.`,
+  stamp: {
+    by: (name: string, role: string) => `${name}, ${role}`,
+    at: (when: string) => `Signed ${when} with Rahat`,
+  },
+  signaturesPage: {
+    heading: "Signatures",
+    of: (number: string, title: string) => `${number} · ${title}`,
+    place: (position: number, role: string, name: string | null) => `${position}. ${role}${name ? `: ${name}` : ""}`,
+  },
+  certificate: {
+    heading: "Certificate of completion",
+    document: (number: string, title: string) => `${number} · ${title}`,
+    issuedBy: (school: string, day: string) => `Issued by ${school} on ${day}`,
+    sentBy: (name: string, when: string) => `Sent for signing by ${name} on ${when}.`,
+    completed: (when: string) => `Completed on ${when}.`,
+    signature: (place: number, role: string) => `${place}. ${role}`,
+    typedName: "Name typed",
+    account: "Signed in as",
+    checked: "How they were checked",
+    checkedBy: { emailed_code: "A fresh six-digit code Rahat emailed to the address they sign in with" } as Record<string, string>,
+    words: "Words agreed",
+    answer: "Answer",
+    answers: { consent: "I give consent", no_consent: "I do not give consent" } as Record<string, string>,
+    signedAt: "Signed",
+    ip: "IP address",
+    device: "Device",
+    image: "Signature",
+    imageUsed: "Their photo of their handwritten signature, with the time under it",
+    nameUsed: "Their typed name, with the time under it",
+    fingerprint: "Fingerprint of the PDF after this signature (SHA-256)",
+    unknown: "Not recorded",
+    howItWorks:
+      "Each person was signed in to Rahat, read the document, saw the words above and typed their name and a fresh code Rahat emailed them. Each signature was added to the PDF printed when it was sent for signing, so those bytes begin this file unchanged.",
+  },
+  email: {
+    subject: (number: string) => `Your code to sign ${number}`,
+    text: (d: { firstName: string; code: string; number: string; title: string; school: string }) => `Hello ${d.firstName},
+
+Your code to sign ${d.number}, "${d.title}", at ${d.school} is:
+
+${d.code}
+
+Type it on the signing page in Rahat within 10 minutes. Keep it to yourself: it is how Rahat knows the signature is yours.
+
+If you didn't ask to sign, you can ignore this email: nothing is signed without the code.
+
+Rahat, for ${d.school}`,
+  },
+  errors: {
+    notIssuer: "Only the person who issued this document sends it for signing, withdraws it or completes it.",
+    signers: "Choose one to ten people from the school's current staff, each with a role. When your own signature completes it, you sign last.",
+    issue: "This document can't be sent for signing now. Issue it again and send it for signing straight away.",
+    notPrinted: (number: string) =>
+      `Rahat numbered it ${number} but couldn't print it, so nothing was sent for signing. Try again: it will get the next number.`,
+    notOpen: "This signing is complete or withdrawn, so there is nothing to sign.",
+    notYourTurn: "It isn't your turn to sign yet. Rahat shows it under Waiting for you when it is.",
+    notReady: "Not everyone has signed yet.",
+    codeTooSoon: "A new code can be sent once a minute, and five times an hour. Wait a moment, then ask again.",
+    codeNotSent: "Rahat couldn't email your code just now. Wait a minute, then ask for a new one.",
+    codeNone: "Ask Rahat to email you a code first.",
+    codeUsed: "That code was used already. Ask for a new one.",
+    codeExpired: "That code has expired: a code works for 10 minutes. Ask for a new one.",
+    codeTries: "That code was typed wrong five times, so it no longer works. Ask for a new one.",
+    codeWrong: "That isn't the code Rahat emailed you. Check it and type it again.",
+    codeShape: "The code is the six digits in Rahat's email.",
+    typedName: `Type your name as you sign it, up to ${TYPED_NAME_MAX} characters.`,
+    notSigned: "Rahat checked your code but couldn't add your signature just now. Ask for a new code and sign again.",
+    notCompleted: (number: string) =>
+      `Every signature is in, but Rahat couldn't finish ${number} just now. Press Complete to try again.`,
+    replacedMeanwhile: "The document this corrects was corrected again meanwhile. Withdraw this signing.",
+    image: "A signature photo is a PNG or JPEG of up to 5 MB.",
+  },
+} as const;

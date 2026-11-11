@@ -35,7 +35,7 @@ type Failure = { ok: false; error: string; reason?: DocumentsRefusal };
 type Answer<T> = { ok: true; value: T } | Failure;
 
 /** Why saving stopped for good on this page. */
-export type StopReason = "stale" | "taken_over" | "gone" | "idle" | "waiting";
+export type StopReason = "stale" | "taken_over" | "gone" | "idle" | "waiting" | "signing";
 
 export type SavingState =
   | { kind: "saved"; at: Date | null }
@@ -155,7 +155,7 @@ export class DocumentSaver {
     }
     if (answer.ok || this.closed || this.stopped) return;
     if (answer.reason === "locked") this.stop("taken_over");
-    else if (answer.reason === "waiting") this.stop("waiting");
+    else if (answer.reason === "waiting" || answer.reason === "signing") this.stop(answer.reason);
     else if (GONE.has(answer.reason)) this.stop("gone");
   }
 
@@ -233,7 +233,7 @@ export class DocumentSaver {
     if (this.closed) return false;
     if (answer.reason === "stale") this.stop("stale");
     else if (answer.reason === "locked" || answer.reason === "not_locked") this.stop("taken_over");
-    else if (answer.reason === "waiting") this.stop("waiting");
+    else if (answer.reason === "waiting" || answer.reason === "signing") this.stop(answer.reason);
     else if (GONE.has(answer.reason)) this.stop("gone");
     else if (answer.reason === "try_again") {
       this.failures += 1;

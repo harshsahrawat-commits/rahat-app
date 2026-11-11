@@ -25,7 +25,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 import { normalizeCheckCode } from "./issue";
 import { issueDocument, issuedPath, type IssueInput } from "./issuing";
-import { ISSUE_WORDS } from "./words";
+import { ISSUE_WORDS, SIGNING_WORDS } from "./words";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const USER = "aaaaaaaa-0000-4000-8000-0000000000a1";
@@ -35,6 +35,8 @@ const CHILD = "aaaaaaaa-0000-4000-8000-0000000000c1";
 const ISSUE = "aaaaaaaa-0000-4000-8000-0000000000f1";
 const SESSION = "aaaaaaaa-0000-4000-8000-0000000000b1";
 const NUMBER = "GVPS/CT/2026-27/0007";
+const SIGNING = "aaaaaaaa-0000-4000-8000-0000000000a9";
+const CHECKER = "aaaaaaaa-0000-4000-8000-0000000000a2";
 const COULDNT = "Couldn't reach Rahat.";
 const e = ISSUE_WORDS.errors;
 
@@ -58,11 +60,13 @@ function view(over: Record<string, unknown> = {}) {
 type Answer = { data: unknown; error: unknown };
 
 /** The person's own client: the school's session, the school's document, and the two functions Issue calls as them. */
-function fakeDb(o: { school?: Answer; layout?: Answer; start?: Answer; release?: Answer; replaced?: Answer } = {}) {
+function fakeDb(o: { school?: Answer; layout?: Answer; start?: Answer; release?: Answer; replaced?: Answer; send?: Answer } = {}) {
   const rpc = vi.fn(async (name: string, args?: unknown) => {
     void args; // read back from rpc.mock.calls
     if (name === "start_issue") return o.start ?? { data: [{ id: ISSUE, number: NUMBER, issued_on: "2026-11-03" }], error: null };
     if (name === "release_issued_document") return o.release ?? { data: null, error: null };
+    if (name === "send_for_signing") return o.send ?? { data: SIGNING, error: null };
+    if (name === "withdraw_signing") return { data: null, error: null };
     throw new Error(`unexpected rpc ${name}`);
   });
   const from = (table: string) => {
@@ -136,7 +140,7 @@ describe("issuing a correction (part c)", () => {
 describe("issuing a Workspace document", () => {
   it("numbers it with the code's hash, prints the page and strip once, keeps and files the PDF, and shows it to the family", async () => {
     const { db, rpc } = fakeDb();
-    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: true, issueId: ISSUE, number: NUMBER, issuedOn: "2026-11-03", studentId: CHILD, warning: null });
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: true, issueId: ISSUE, number: NUMBER, issuedOn: "2026-11-03", studentId: CHILD, warning: null, signingId: null });
 
     const start = rpc.mock.calls.find((c) => c[0] === "start_issue")![1] as Record<string, unknown>;
     expect(start).toMatchObject({
@@ -271,5 +275,79 @@ describe("issuing a Workspace document", () => {
 
     ({ db } = fakeDb({ release: { data: null, error: { message: "down" } } }));
     expect(await issueDocument(db, input(), COULDNT)).toMatchObject({ ok: true, number: NUMBER, warning: e.notShown(NUMBER) });
+  });
+});
+
+describe("sending a Workspace document for signing (the signing tail's S2)", () => {
+  const signing = { signers: [{ userId: CHECKER, role: "Checked by" }, { userId: USER, role: "Principal" }], completes: "issuer_signs" as const };
+
+  it("numbers it as Issue does, sends it with its signers in order, prints it once and files those bytes for signing, unprinted and not shown yet", async () => {
+    const { db, rpc } = fakeDb();
+    expect(await issueDocument(db, input({ signing }), COULDNT)).toEqual({
+      ok: true,
+      issueId: ISSUE,
+      number: NUMBER,
+      issuedOn: "2026-11-03",
+      studentId: CHILD,
+      warning: null,
+      signingId: SIGNING,
+    });
+    expect(rpcNames(rpc)).toEqual(["start_issue", "send_for_signing"]);
+    expect(rpc.mock.calls[1]![1]).toEqual({
+      p_issue: ISSUE,
+      p_signers: [
+        { user_id: CHECKER, role: "Checked by" },
+        { user_id: USER, role: "Principal" },
+      ],
+      p_completes: "issuer_signs",
+      // The family sees it when it completes, as the issuer asked.
+      p_show_family: true,
+    });
+    // Printed once, with the header, number, date and strip, as Issue prints.
+    expect(mockPrintPdf).toHaveBeenCalledTimes(1);
+    expect((mockPrintPdf.mock.calls[0]![1] as { footer: string }).footer).toContain(NUMBER);
+    // Kept in the signing folder, never the issued one, and filed as what every signer signs.
+    const path = mockUpload.mock.calls[0]![0] as string;
+    expect(path).toMatch(new RegExp(`^${SCHOOL}/signing/${SIGNING}/[0-9a-f-]{36}\\.pdf$`));
+    const [recordName, record] = mockAdminRpc.mock.calls[0]! as [string, Record<string, unknown>];
+    expect(recordName).toBe("record_server_file");
+    expect(record).toMatchObject({ p_storage_path: path, p_uploaded_by: USER });
+    expect(mockAdminRpc.mock.calls[1]).toEqual(["signing_printed", { p_signing: SIGNING, p_file: record.p_file_id, p_boxes: [] }]);
+    // Never finished or shown now: that is the signing's end.
+    expect(mockAdminRpc.mock.calls.map((c) => c[0])).not.toContain("finish_issue");
+    expect(rpcNames(rpc)).not.toContain("release_issued_document");
+  });
+
+  it("asks nothing of the family for a document about no child", async () => {
+    mockReadDocument.mockResolvedValue(view({ studentId: null, layoutId: null }));
+    const { db, rpc } = fakeDb();
+    await issueDocument(db, input({ kind: "letter", signing }), COULDNT);
+    expect((rpc.mock.calls[1]![1] as Record<string, unknown>).p_show_family).toBe(false);
+  });
+
+  it("says the database's refusals of the signers in words, printing nothing", async () => {
+    for (const [hint, said] of [
+      ["signing_signers", SIGNING_WORDS.errors.signers],
+      ["signing_not_issuer", SIGNING_WORDS.errors.notIssuer],
+      ["signing_issue", SIGNING_WORDS.errors.issue],
+      ["something_else", COULDNT],
+    ]) {
+      const { db } = fakeDb({ send: { data: null, error: { hint, code: "23514" } } });
+      expect(await issueDocument(db, input({ signing }), COULDNT)).toEqual({ ok: false, error: said });
+    }
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+
+  it("withdraws the signing when printing or filing fails, so it waits for nobody", async () => {
+    mockPrintPdf.mockRejectedValue(new Error("cold"));
+    let fake = fakeDb();
+    expect(await issueDocument(fake.db, input({ signing }), COULDNT)).toEqual({ ok: false, error: SIGNING_WORDS.errors.notPrinted(NUMBER) });
+    expect(fake.rpc).toHaveBeenCalledWith("withdraw_signing", { p_signing: SIGNING });
+
+    mockPrintPdf.mockResolvedValue(new TextEncoder().encode("%PDF-1.4 issued"));
+    mockAdminRpc.mockImplementation(async (name: string) => (name === "signing_printed" ? { data: null, error: { message: "down" } } : { data: null, error: null }));
+    fake = fakeDb();
+    expect(await issueDocument(fake.db, input({ signing }), COULDNT)).toEqual({ ok: false, error: SIGNING_WORDS.errors.notPrinted(NUMBER) });
+    expect(fake.rpc).toHaveBeenCalledWith("withdraw_signing", { p_signing: SIGNING });
   });
 });

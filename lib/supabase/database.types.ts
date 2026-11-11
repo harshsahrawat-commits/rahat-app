@@ -9514,7 +9514,19 @@ export type Database = {
       }
       // Rahat's server only (the service role).
       record_signature: {
-        Args: { p_agreed_words: string; p_answer: string; p_code_id: string; p_device: string; p_file: string; p_image_file: string; p_ip: string; p_typed_name: string }
+        Args: {
+          p_agreed_words: string
+          // Kept by hand as nullable: only a family's signature carries an
+          // answer; the IP address and device may be unknown; a signature
+          // without a photo places the typed name (migration 20261111060000).
+          p_answer: string | null
+          p_code_id: string
+          p_device: string | null
+          p_file: string
+          p_image_file: string | null
+          p_ip: string | null
+          p_typed_name: string
+        }
         Returns: boolean
       }
       record_upload: {
@@ -9887,7 +9899,12 @@ export type Database = {
       }
       // Rahat's server only (the service role).
       signing_certificate: {
-        Args: { p_copy: string; p_signing: string }
+        Args: {
+          // Kept by hand as nullable: a staff signing's certificate or a
+          // family's copy's, never both (migration 20261111060000).
+          p_copy: string | null
+          p_signing: string | null
+        }
         Returns: {
           // Kept by hand as nullable: a function's columns carry no "may be empty".
           account_email: string | null
@@ -9906,7 +9923,14 @@ export type Database = {
       }
       // Rahat's server only (the service role).
       signing_code_check: {
-        Args: { p_code: string; p_copy: string; p_signer: string; p_user: string }
+        Args: {
+          p_code: string
+          // Kept by hand as nullable: a staff signer's place or a family's
+          // copy, never both (migration 20261111060000).
+          p_copy: string | null
+          p_signer: string | null
+          p_user: string
+        }
         Returns: {
           // Kept by hand as nullable: a function's columns carry no "may be empty".
           code_id: string | null
@@ -9915,7 +9939,15 @@ export type Database = {
       }
       // Rahat's server only (the service role).
       signing_code_make: {
-        Args: { p_code_hash: string; p_code_id: string; p_copy: string; p_signer: string; p_user: string }
+        Args: {
+          p_code_hash: string
+          p_code_id: string
+          // Kept by hand as nullable: a code is for a staff signer's place or
+          // a family's copy, never both (migration 20261111060000).
+          p_copy: string | null
+          p_signer: string | null
+          p_user: string
+        }
         Returns: number | null
       }
       // Called only inside the signing functions (no grant to anyone).
