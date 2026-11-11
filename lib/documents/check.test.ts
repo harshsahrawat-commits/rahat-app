@@ -1,9 +1,9 @@
 // The public check of an issued document (check.ts), with the secret-key
 // client mocked: a code is read back as people type it, only a code Rahat
 // could give reaches the database, and the answer carries the school, the
-// kind, the number, the date and valid or replaced, never the child. Which
-// issues verify_document() answers for (printed ones only) is the
-// tenant-isolation suite's.
+// kind, the number, the date and valid, replaced, being signed or withdrawn,
+// with a form's signed copies, never the child. Which issues
+// verify_document() answers for is the tenant-isolation suite's.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,7 @@ describe("checking a code", () => {
       number: "GVPS/CT/2026-27/0007",
       issuedOn: "2026-11-03",
       replacedBy: null,
+      signedCopies: [],
     });
     expect(mockRpc).toHaveBeenCalledWith("verify_document", { p_code: "K7P29QXM4DHT" });
   });
@@ -38,11 +39,23 @@ describe("checking a code", () => {
     expect(await checkIssuedDocument("K7P29QXM4DHT")).toMatchObject({ state: "replaced", replacedBy: "GVPS/CT/2026-27/0009" });
   });
 
-  it("never shows a document still being signed, or a withdrawn one, as valid", async () => {
-    for (const status of ["waiting", "withdrawn", "something new"]) {
-      mockRpc.mockResolvedValueOnce({ data: [{ ...ROW, status }], error: null });
-      expect(await checkIssuedDocument("K7P29QXM4DHT")).toEqual({ state: "not_found" });
+  it("says a document still being signed, or withdrawn before it completed, is not issued, and never valid", async () => {
+    const about = { schoolName: ROW.school_name, kind: ROW.kind, number: ROW.number, issuedOn: ROW.issued_on };
+    for (const status of ["waiting", "withdrawn"] as const) {
+      mockRpc.mockResolvedValueOnce({ data: [{ ...ROW, status, signed_copies: [] }], error: null });
+      expect(await checkIssuedDocument("K7P29QXM4DHT")).toEqual({ state: status, ...about });
     }
+    mockRpc.mockResolvedValueOnce({ data: [{ ...ROW, status: "something new" }], error: null });
+    expect(await checkIssuedDocument("K7P29QXM4DHT")).toEqual({ state: "not_found" });
+  });
+
+  it("lists a form's signed copies with the day each completed and its fingerprint, leaving out anything else", async () => {
+    const sha = "ab".repeat(32);
+    mockRpc.mockResolvedValue({
+      data: [{ ...ROW, signed_copies: [{ completed_on: "2026-11-12", sha256: sha }, { completed_on: "2026-11-13", sha256: "<b>" }, null] }],
+      error: null,
+    });
+    expect(await checkIssuedDocument("K7P29QXM4DHT")).toMatchObject({ state: "valid", signedCopies: [{ completedOn: "2026-11-12", sha256: sha }] });
   });
 
   it("never asks for what cannot be a code, and tells nothing found from a failed check", async () => {

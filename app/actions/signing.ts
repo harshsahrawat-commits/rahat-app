@@ -13,15 +13,31 @@
  * plain words (lib/documents/words.ts, SIGNING_WORDS). The work itself is
  * lib/documents/issuing.ts (sending) and lib/documents/signing/signing.ts.
  *
+ * A photo of the person's handwritten signature is kept here too, from My
+ * details: a one-time link into their own upload folder, then the stored
+ * bytes are fingerprinted on the server and kept (save_signature_image()).
+ *
  * The school comes from the address (#34).
  */
 
+import { createHash, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getClientIp } from "@/lib/client-ip";
 import { issueDocument, type SigningCompletes } from "@/lib/documents/issuing";
+import { recordUpload } from "@/lib/documents/operations";
+import { uploadPath, WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { isSignaturePhotoType, SIGNATURE_PHOTO_MAX_BYTES, signaturePhotoProblem } from "@/lib/documents/signing/photo";
 import { requestSigningCode, signDocument, tapToComplete, withdrawSigning } from "@/lib/documents/signing/signing";
-import { DOCUMENTS_WORDS, ISSUE_WORDS, SIGNER_ROLE_MAX, SIGNERS_MAX, SIGNING_WORDS } from "@/lib/documents/words";
+import {
+  DOCUMENTS_WORDS,
+  ISSUE_WORDS,
+  SIGNATURE_PHOTO_WORDS,
+  SIGNER_ROLE_MAX,
+  SIGNERS_MAX,
+  SIGNING_WORDS,
+} from "@/lib/documents/words";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 
@@ -179,4 +195,79 @@ export async function withdrawDocumentSigning(slug: string, input: { signingId: 
   const done = await withdrawSigning(g.actor.supabase, signingId, words.refusals.try_again);
   if (done.ok) refresh(slug, { signingId });
   return done;
+}
+
+const photoWords = SIGNATURE_PHOTO_WORDS;
+
+/** Whether the bytes begin as a PNG or a JPEG file does, whatever the browser called them. */
+function looksLikePhoto(bytes: Uint8Array, type: "image/png" | "image/jpeg"): boolean {
+  if (type === "image/png") return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b);
+  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+
+/**
+ * A one-time link to upload a photo of the person's handwritten signature
+ * into their own folder of workspace-files, made with the secret key once
+ * they are found to be current staff here. The browser sends the photo with
+ * it (uploadToSignedUrl), then calls saveSignaturePhoto.
+ */
+export async function signaturePhotoLink(
+  slug: string,
+  input: { type: string; size: number },
+): Promise<{ ok: true; fileId: string; path: string; token: string } | Failure> {
+  const problem = signaturePhotoProblem(input?.type, input?.size);
+  if (problem) return { ok: false, error: photoWords.errors[problem] };
+  const g = await signedIn(slug);
+  if (!g.ok) return g;
+  try {
+    const fileId = randomUUID();
+    const path = uploadPath(g.actor.schoolId, g.user.id, fileId, input.type as "image/png" | "image/jpeg");
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+    if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
+    return { ok: true, fileId, path, token: signed.data.token };
+  } catch (error) {
+    console.error("[signing] couldn't make a signature photo link:", error);
+    return { ok: false, error: photoWords.errors.failed };
+  }
+}
+
+/**
+ * Keeps the photo that arrived as the person's signature at this school:
+ * Rahat's server reads the stored bytes, checks they are a PNG or JPEG of up
+ * to 5 MB and fingerprints them, so neither is the browser's word; the
+ * database records the file in their own folder (record_upload()) and keeps
+ * it as their signature, the newest placed from then on.
+ */
+export async function saveSignaturePhoto(slug: string, input: { fileId: string; type: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.fileId) || !isSignaturePhotoType(input?.type)) return { ok: false, error: photoWords.errors.failed };
+  const g = await signedIn(slug);
+  if (!g.ok) return g;
+  const fileId = input.fileId.toLowerCase();
+  const type = input.type;
+  let bytes: Uint8Array;
+  try {
+    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(uploadPath(g.actor.schoolId, g.user.id, fileId, type));
+    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
+    bytes = new Uint8Array(await got.data.arrayBuffer());
+  } catch (error) {
+    console.error("[signing] the signature photo did not arrive:", error);
+    return { ok: false, error: photoWords.errors.failed };
+  }
+  if (bytes.length > SIGNATURE_PHOTO_MAX_BYTES) return { ok: false, error: photoWords.errors.size };
+  if (!looksLikePhoto(bytes, type)) return { ok: false, error: photoWords.errors.notAPhoto };
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const recorded = await recordUpload(g.actor.supabase, {
+    schoolId: g.actor.schoolId,
+    fileId,
+    originalName: type === "image/png" ? "signature.png" : "signature.jpg",
+    sha256,
+  });
+  if (!recorded.ok) return { ok: false, error: photoWords.errors.failed };
+  const kept = await g.actor.supabase.rpc("save_signature_image", { p_school_id: g.actor.schoolId, p_file_id: fileId });
+  if (kept.error) {
+    console.error("[signing] keeping the signature photo failed:", kept.error);
+    return { ok: false, error: kept.error.hint === "signing_image" ? photoWords.errors.notAPhoto : photoWords.errors.failed };
+  }
+  revalidatePath(`/${slug}/me`);
+  return { ok: true };
 }
