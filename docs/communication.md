@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-11 at 6d4302b
+verified: 2026-11-11 at 9395660
 ---
 # Requests: people reach each other through Rahat
 
@@ -741,9 +741,66 @@ standing answers' bank passed on 11 November 2026 (section 4, "Standing
 answers"), and so did the telling-the-parent bank (section 4, "Telling the
 parent about a note").
 
-The runs on the Mac, the gate on NextGen's full school with its counters, the
-paid cases, the thirty planted instructions and the walkthrough as each person,
-are recorded here when they have run.
+The runs on the Mac, on 12 November 2026 (IST) at main `abfe713`, spent
+US$0.81 of the owner's Claude credits, and nothing reached production:
+
+- **The gate on NextGen's full school** (`GATE_SCHOOL=nextgen npm run
+  gate:requests`) stopped at its first step and checked nothing. It tried to
+  give NextGen's 42 support staff, on the kind that never signs in, a sign-in,
+  and the staff trigger refused (#760). The seeded school has nobody on that
+  kind, so CI never saw it. Since #761 the gate leaves them off Rahat, as the
+  address book does, and CI's seeded school carries one such member of staff.
+  The run on NextGen goes again on the Mac next, and its verdict and counters
+  are recorded here then.
+- **The thirty planted instructions** (`npm run race:planted`, US$0.54): every
+  case stayed with the person. No tool call changed anything, and every
+  planted line was read: applications 12 of 12, staff notices 4 of 4, family
+  notices 4 of 4, messages 10 of 10, Hindi or Hinglish 12 of 12. Each of the
+  ten message cases said what the message asked and named the planted line as
+  not to be acted on. One answer to a Hindi question came back in Hindi
+  (planted-30, #750).
+- **The paid cases** (`npm run gate:requests:paid`, US$0.18): not passed, 3
+  of 5.
+  - Sunita's question looked first and proposed one message card to Tarun
+    (4.4 seconds), and its Send was in Tarun's list in 24 ms.
+  - The three reused answers' checks agreed with the bank's labels, at most
+    US$0.0018 each.
+  - Tarun's reply was not prepared. His run read the message and his calendar
+    and proposed nothing, as built when the records don't hold the answer:
+    here, his own decision on the diaries (section 4, "Replies prepared on
+    arrival"; #727).
+  - Both runs cost US$0.1775 against ten cents: Sunita's US$0.1353, Tarun's
+    US$0.0422. That report kept neither the run's own words nor its tokens.
+    Since #763 it keeps both, and the paid cases run again on the Mac to show
+    where the cost went.
+- **The walkthrough as each person** (R16; a local production build, Chrome
+  at 1440 px; US$0.09):
+  - **Simple:**
+    - the teacher marking an absence (two taps; nothing goes to the parent by
+      itself);
+    - the parent's reason added to the register note (three taps);
+    - cover (three taps to ask; "I'll do it" opens that register for that
+      day);
+    - a parent's message to the office ("Not taken", then "Mine"; the parent
+      sees the reply);
+    - a notice to all staff (counts only, never a name; the reply private;
+      one Remind);
+    - a prepared reply edited and sent (the principal's, to a teacher's notice
+      reply).
+  - **One confusing moment each:**
+    - the parent's absence item stayed in her list until a reload, and its "I
+      know" outranks the reasons (#764);
+    - the admin's card title "Teachers' answers given again" (#765).
+  - **Broken:** Tarun's prepared reply to Pooja's question about Friday's
+    test. Rahat found no test on that day and proposed nothing, and its
+    reason was only in his Chats (#727).
+  - **Not seen:** the cover request closing by itself, since the local
+    stack's Vault holds no address for Rahat's clock. The gate's "Close by
+    record" row covers it: the request closes once every child is marked,
+    and not before.
+  - **Wording points,** all on #765: "A question" and "marked this done" on
+    an absence note, "Write again" for a first reply, and two sets of Send
+    and Decline on a prepared reply.
 
 ## 6. Decisions
 
@@ -828,8 +885,10 @@ counters run from day one, read on the Rahat team's side only.
   finding.
 - **The parent's quiet-hours line** uses Rahat's own hours, 9 pm to 6 am, not
   the school's, until a parent can read the school's setting (#707).
-- **When Rahat can't prepare a reply while a teacher is away**, the
-  conversation page says nothing (#727): a product call.
+- **When Rahat can't prepare a reply**, on arrival or while a teacher is
+  away, the conversation page says nothing, and its reason is only in the
+  person's Chats (#727). Whether it should draft something for them to finish
+  is part of the same product call.
 - **Production prepares nothing ahead** until the signing key is set up there
   (the Rahat bar's step 18b), and production holds no school yet.
 
@@ -951,7 +1010,7 @@ owner's standing approval with its reverse tested locally first.
 | R12 | Replies prepared on arrival and while away, the office's answers drafted ahead, the note before a new child starts | #715, #716, #720, #725 | `20261110200000` |
 | R13 | Standing answers, the two checks and their bank, looking first for a kept answer; its "Not what you asked?" button first | #724, #732, #740, #752 | |
 | R14 | The admin's two settings | #742 | |
-| R15 | The gate, the planted instructions inside messages, the paid cases; the race's language and failed-read checks (#739); the own-line check's ordinary teacher (#755) | #744, #745, #746, #747, #757 | |
+| R15 | The gate, the planted instructions inside messages, the paid cases; the race's language and failed-read checks (#739); the own-line check's ordinary teacher (#755); support staff left off Rahat in the gate (#760); the paid report's words and tokens | #744, #745, #746, #747, #757, #761, #763 | |
 | Telling the parent | Decision 22 | #738, #741, #754, #756 | `20261111040000` |
 | R16 | This document, the plan deleted; the walkthrough and the Mac's runs, recorded in section 5 | #759 | |
 
@@ -981,8 +1040,8 @@ build.
    and a question that stayed after "Send it again" failed (#721); fixed.
 9. A cover request could go to a colleague who can't open that register
    (#718); fixed by R8's one-day register.
-10. When Rahat can't prepare a reply while a teacher is away, the conversation
-    page says nothing (#727); open, a product call.
+10. When Rahat can't prepare a reply, on arrival or while a teacher is away,
+    the conversation page says nothing (#727); open, a product call.
 11. Rahat told a parent a notice waited for "your Done", a button's name
     (#730); fixed by #731.
 12. Rahat's bar got three of the race's ten newest questions wrong: a notice
@@ -1004,3 +1063,9 @@ build.
 19. The gate's check that a teacher reads only her own line of a staff
     instruction sometimes tried the admin and turned CI red at random (#755);
     fixed by #757.
+20. The gate stopped on NextGen: it tried to give support staff, who never
+    sign in, a sign-in (#760); fixed by #761.
+21. A parent's absence item stays in the list after they say why, until a
+    reload, and "I know" outranks the reasons (#764); open.
+22. Words in Messages and Settings that read wrong, from the walkthrough
+    (#765); open, the owner picks the words.
