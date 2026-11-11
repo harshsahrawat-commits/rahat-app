@@ -764,3 +764,47 @@ export const FAMILY_SIGNING_WORDS = {
     notReady: "Your signed copy still waits for a signature.",
   },
 } as const;
+
+/**
+ * The family's side of a form on a notice (the signing tail's S4b): the
+ * document it carries and the signing card, on the notice's page
+ * (app/parent/NoticeCarries.tsx), and signed copies on the child's Documents.
+ */
+export const FAMILY_SIGNING_SCREEN_WORDS = {
+  documentHeading: "The document",
+  documentHint: "As the school issued it.",
+  download: "Download the PDF",
+  signHeading: (child: string | null) => (child ? `Sign for ${child}` : "Sign the form"),
+  signHint: "Read the document, choose your answer, and sign with your name and a code Rahat emails you.",
+  twoSignatures: "This form asks for two signatures. Each parent signs here in turn, from this account.",
+  signatureOf: (n: number, of: number) => `Signature ${n} of ${of}`,
+  firstDone: "The first signature is in. The second parent signs here next.",
+  answer: "Your answer",
+  answers: [
+    { value: "consent", label: "I give consent" },
+    { value: "no_consent", label: "I do not give consent" },
+  ],
+  answerHint: "Either answer signs the form. The school sees your answer.",
+  agreeIntro: "By signing you agree to these words, which Rahat keeps with your signature:",
+  typedName: "Type your name",
+  typedNameHint: "As you sign it. Rahat prints it as your signature.",
+  emailCode: "Email me a code",
+  emailAgain: "Email me a new code",
+  codeSent: (email: string | null) =>
+    email ? `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.` : "Rahat emailed you a six-digit code. It works for 10 minutes.",
+  code: "Code from the email",
+  sign: "Sign",
+  signing: "Signing…",
+  sending: "Sending…",
+  signedOn: (day: string) => `Signed on ${day}.`,
+  downloadCopy: "Download your signed copy",
+  finishHint: "Every signature is in, but Rahat couldn't finish your signed copy. Press Finish to try again.",
+  finish: "Finish",
+  finishing: "Finishing…",
+  doneFollows: "This notice is done once the form is signed.",
+  /** The child's Documents. */
+  signedHeading: "Signed forms",
+  signedLine: (number: string, day: string) => `${number} · Signed ${day}`,
+  signedHint: "Forms the school asked your family to sign, with your signatures and the certificate Rahat adds.",
+  answersLine: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
+} as const;

@@ -26,6 +26,10 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  * rows — so the caller's own list of children (`parent_children_display()`)
  * runs beside it, as the results endpoint does, and a member of staff who
  * reads every child's row gets the same 404 a stranger does (#202, gap 5).
+ *
+ * Beside them come the forms the family signed for the child
+ * (`child_signed_copies()`, migration 20261111060000; the signing tail's
+ * S4b), finished copies only, never where a file is kept.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ studentId: string }> }) {
   const session = await resolveApiSession(req);
@@ -49,16 +53,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  const [{ data: own, error: ownError }, { data: rows, error: rowsError }] = await Promise.all([
+  const [{ data: own, error: ownError }, { data: rows, error: rowsError }, { data: signed, error: signedError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.rpc("parent_child_documents", { p_student: studentId }),
+    session.supabase.rpc("child_signed_copies", { p_student: studentId }),
   ]);
 
-  if (ownError || rowsError) {
+  if (ownError || rowsError || signedError) {
     // Never the parent's fault — give the rate slot back so a genuine retry
     // isn't locked out behind a transient database hiccup.
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id/documents] read failed:", ownError ?? rowsError);
+    console.error("[parent/children/:id/documents] read failed:", ownError ?? rowsError ?? signedError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
@@ -66,7 +71,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  return json({ ok: true, documents: toChildDocuments(rows ?? []).documents });
+  const { documents, signed: signedCopies } = toChildDocuments(rows ?? [], signed ?? []);
+  return json({ ok: true, documents, signed: signedCopies });
 }
 
 /** Every parent response is private and uncacheable — one family's documents. */

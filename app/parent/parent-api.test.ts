@@ -14,6 +14,13 @@ import {
   fetchWaiting,
   markNoticeDone,
   replyToNotice,
+  askSigningCode,
+  fetchDocuments,
+  fetchNoticePage,
+  finishForm,
+  noticeDocumentHref,
+  signForm,
+  signedCopyHref,
 } from "./parent-api";
 
 /**
@@ -283,5 +290,61 @@ describe("a notice the school sent the family", () => {
     expect(calls[0]!.url).toBe("/api/parent/notices/n1/done");
     expect(lastInit().method).toBe("POST");
     expect(JSON.parse(String(lastInit().body))).toEqual({});
+  });
+});
+
+describe("a form the family signs (the signing tail's S4b)", () => {
+  const STUDENT = "cccccccc-0000-4000-8000-0000000000a1";
+
+  it("reads the notice with what it carries for each child, and an empty list when the endpoint sends none", async () => {
+    const carry = { studentId: STUDENT, document: { issueId: "i1", number: "DPS/CF/2026-27/0001", title: "Trip consent" }, sign: null, asksFile: null, fileGivenAt: null };
+    respond({ ok: true, notice: { id: "n1" }, carries: [carry] });
+    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [carry] } });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1");
+    respond({ ok: true, notice: { id: "n1" } });
+    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [] } });
+  });
+
+  it("asks a code for one child's copy, and passes on the address it went to", async () => {
+    respond({ ok: true, email: "parent@example.test" });
+    expect(await askSigningCode("n1", STUDENT)).toEqual({ ok: true, value: { email: "parent@example.test" } });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/sign/code");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ studentId: STUDENT });
+  });
+
+  it("posts the answer, the typed name and the code, and passes on whether the copy finished", async () => {
+    respond({ ok: true, completed: false, warning: null });
+    const input = { studentId: STUDENT, answer: "no_consent" as const, typedName: "Meera Sharma", code: "123456", useImage: false };
+    expect(await signForm("n1", input)).toEqual({ ok: true, value: { completed: false, warning: null } });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/sign");
+    expect(JSON.parse(String(lastInit().body))).toEqual(input);
+  });
+
+  it("hands back a refusal in the endpoint's own words", async () => {
+    respond({ ok: false, error: "That code isn't right." }, 409);
+    expect(await signForm("n1", { studentId: STUDENT, answer: "consent", typedName: "M", code: "1", useImage: false })).toEqual({
+      ok: false,
+      error: "That code isn't right.",
+    });
+  });
+
+  it("asks Finish for one child's copy", async () => {
+    respond({ ok: true });
+    expect(await finishForm("n1", STUDENT)).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/sign/finish");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ studentId: STUDENT });
+  });
+
+  it("points the downloads at their endpoints, ids escaped", () => {
+    expect(noticeDocumentHref("n1", STUDENT)).toBe(`/api/parent/notices/n1/document?student=${STUDENT}`);
+    expect(signedCopyHref(STUDENT, "c/1")).toBe(`/api/parent/children/${STUDENT}/signed/c%2F1/pdf`);
+  });
+
+  it("reads a child's signed forms beside their documents, and none when the endpoint sends none", async () => {
+    respond({ ok: true, documents: [], signed: [{ id: "c1" }] });
+    expect(await fetchDocuments(STUDENT)).toEqual({ ok: true, value: { documents: [], signed: [{ id: "c1" }] } });
+    respond({ ok: true, documents: [] });
+    expect(await fetchDocuments(STUDENT)).toEqual({ ok: true, value: { documents: [], signed: [] } });
   });
 });
