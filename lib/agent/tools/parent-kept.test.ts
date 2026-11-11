@@ -58,6 +58,7 @@ describe("kept_answer", () => {
       {
         href: `/parent/messages/new?child=${AARAV.id}&to=staff:${KEPT.authorStaffId}&kept=${KEPT.id}&words=Which%20chapters%20will%20the%20Hindi%20unit%20test%20cover%3F`,
         title: "Not what you asked? Ask Ritu Sharma",
+        first: true,
       },
     ]);
     expect(ownPath(out.links![0]!.href)).toBe(true);

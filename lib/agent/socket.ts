@@ -114,6 +114,11 @@ export const KEPT_OUTPUT = 4000;
 /** The most buttons to the person's own pages one answer shows. */
 export const MAX_LINKS = 3;
 
+/** The buttons under an answer: those its words point to first, then the reads' in the order they came, MAX_LINKS at most. */
+export function buttonsShown(links: PageLink[]): PageLink[] {
+  return [...links.filter((l) => l.first), ...links.filter((l) => !l.first)].slice(0, MAX_LINKS).map((l) => ({ href: l.href, title: l.title }));
+}
+
 
 /** The person asking, as the server established them from their sign-in. */
 export type Asker = Owner & {
@@ -432,15 +437,16 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   let notice: string | null = null;
   // Cards kept during a step, streamed with the next words or at the end.
   const cards: ShownCard[] = [];
-  // Buttons the reads made, each page once, shown under the answer.
+  // Buttons the reads made, each page once, in the order they came; at most
+  // MAX_LINKS are shown under the answer, those its words point to first.
   const links: PageLink[] = [];
   let shownLinks: PageLink[] = [];
   // The tools of the steps on record, as each is kept: a run the person
   // leaves mid-answer ends before the loop's last event hands back its steps.
   const tookTools: string[] = [];
-  // A button to one of Rahat's own pages, each page once, up to MAX_LINKS.
+  // A button to one of Rahat's own pages, each page once.
   const addLink = (l: PageLink) => {
-    if (links.length < MAX_LINKS && ownPath(l.href) && l.title.trim().length > 0 && !links.some((x) => x.href === l.href)) links.push({ href: l.href, title: l.title.trim().slice(0, 80) });
+    if (ownPath(l.href) && l.title.trim().length > 0 && !links.some((x) => x.href === l.href)) links.push({ href: l.href, title: l.title.trim().slice(0, 80), ...(l.first ? { first: true as const } : {}) });
   };
   const keepStep = async (step: LoopStep) => {
     await records.addStep({ owner, runId, n: step.n, tool: step.tool, does: step.does, input: step.input, result: step.line, doneAt: now() });
@@ -561,7 +567,10 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     notice = outcome === "stopped" ? STOPPED : outcome === "unavailable" || outcome === "failed" || (outcome === "done" && silent) ? CANT_ANSWER : null;
     const body = notice === null ? text : outcome === "stopped" && !silent ? `${text.trimEnd()}\n\n${STOPPED}` : notice;
     // The buttons go with words Rahat wrote, never with a line in their place.
-    shownLinks = !silent && (outcome === "done" || outcome === "stopped") ? links : [];
+    // Reads run side by side, so a button the words point to (a kept
+    // answer's "Not what you asked?", behind its own check) can arrive after
+    // three quicker reads' buttons: it goes first rather than last.
+    shownLinks = !silent && (outcome === "done" || outcome === "stopped") ? buttonsShown(links) : [];
     const parts: StoredPart[] = [
       ...steps.map((s) => ({ ...storedStep(s), output: keptOutput(s.output) })),
       ...shownLinks.map((l): StoredPart => ({ type: "link", href: l.href, title: l.title })),

@@ -5,7 +5,7 @@ import { anthropicAdapter } from "./adapters/anthropic";
 import type { Adapter } from "./adapters";
 import { memoryRecords } from "./records-in-memory";
 import type { RouteKind } from "./router";
-import { ask, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
+import { ask, buttonsShown, CANT_ANSWER, KEPT_OUTPUT, keptOutput, replay, STOPPED, titleFrom, type AskInput, type SocketDeps, type SocketEvent } from "./socket";
 import { standInModel, standInRouter, type StandInTurn } from "./stand-in";
 import type { SkillOffer } from "./skill-offers";
 import type { ShelfSkill } from "./skills";
@@ -874,7 +874,7 @@ describe("Rahat's socket", () => {
   });
 
   describe("buttons to the person's own pages", () => {
-    const linking = (links: { href: string; title: string }[], name = "read_notices"): AnyRahatTool => ({
+    const linking = (links: { href: string; title: string; first?: true }[], name = "read_notices"): AnyRahatTool => ({
       name,
       does: "read",
       description: "The family's notices.",
@@ -913,6 +913,34 @@ describe("Rahat's socket", () => {
       const { run } = setup([{ calls: [{ name: "read_notices", input: {} }] }, { text: "Here they are." }]);
       const events = await run({ tools: [tool] });
       expect(events.filter((e) => e.type === "link").map((e) => (e as { link: { href: string } }).link.href)).toEqual(["/parent/notices/n-1", "/parent/notices/n-3", "/parent/calendar"]);
+    });
+
+    it("shows a button the words point to first, even after three quicker reads' buttons", async () => {
+      // 11 November 2026: a parent's kept answer said "the button below asks Tarun", but the
+      // notices and calendar reads, run beside it, finished first and filled the three places.
+      const reads = linking([
+        { href: "/parent/notices/n-1", title: "Open the notice: Annual day forms" },
+        { href: "/parent/calendar", title: "Open your calendar" },
+        { href: "/parent/school-calendar", title: "Open the school calendar" },
+      ]);
+      const kept = linking([{ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun", first: true }], "kept_answer");
+      const { mem, run } = setup([{ calls: [{ name: "read_notices", input: {} }, { name: "kept_answer", input: {} }] }, { text: "Tarun answered this for the parents of 4-A today." }]);
+      const events = await run({ tools: [reads, kept] });
+      const shown = events.filter((e) => e.type === "link").map((e) => (e as { link: { href: string; title: string } }).link);
+      expect(shown.map((l) => l.title)).toEqual(["Not what you asked? Ask Tarun", "Open the notice: Annual day forms", "Open your calendar"]);
+      // What the browser and the record get is the page and its title alone.
+      expect(shown[0]).toEqual({ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun" });
+      expect(mem.messages[1].parts.filter((p) => p.type === "link")[0]).toEqual({ type: "link", href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun" });
+    });
+
+    it("orders the buttons with those the words point to first, three at most", () => {
+      const a = { href: "/a", title: "A" };
+      const b = { href: "/b", title: "B" };
+      const c = { href: "/c", title: "C" };
+      const k = { href: "/k", title: "K", first: true as const };
+      expect(buttonsShown([a, b, c, k])).toEqual([{ href: "/k", title: "K" }, a, b]);
+      expect(buttonsShown([a, b])).toEqual([a, b]);
+      expect(buttonsShown([])).toEqual([]);
     });
 
     it("shows no button when Rahat could not answer", async () => {

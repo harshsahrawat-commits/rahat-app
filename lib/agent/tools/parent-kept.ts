@@ -73,7 +73,8 @@ export const REAL_KEPT_READS: KeptReads = {
 export function notWhatAskedLink(at: { childId: string; authorStaffId: string; authorName: string; keptId: string; question: string }): PageLink {
   const base = `${FAMILY_NEW_MESSAGE_PATH}?child=${encodeURIComponent(at.childId)}&to=staff:${encodeURIComponent(at.authorStaffId)}&kept=${encodeURIComponent(at.keptId)}`;
   const withWords = `${base}&words=${encodeURIComponent(at.question)}`;
-  return { href: ownPath(withWords) ? withWords : base, title: `Not what you asked? Ask ${at.authorName}` };
+  // First: the kept answer's words say "the button below", and its check makes it the slowest of the reads beside it.
+  return { href: ownPath(withWords) ? withWords : base, title: `Not what you asked? Ask ${at.authorName}`, first: true };
 }
 
 const CHILD = z.string().max(120).nullable().describe("The child's name as the parent said it; null when they have one child here");
