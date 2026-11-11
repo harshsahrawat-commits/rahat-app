@@ -33,10 +33,12 @@ import { checkNote, claudeTellParentChecks, jevTellParentChecks, JEV_NOTE_THRESH
  * contestant is. TELL_PARENT_STAND_IN=1 runs the stand-in alone and spends
  * nothing (a dry run of the plumbing). TELL_PARENT_OUT names the folder for
  * the report and every answer (default ~/Desktop/Rahat race/tell-parent-<date>).
- * TELL_PARENT_STOP_AT_USD stops a contestant once its spend passes it
- * (default US$3). Expected cost: about US$0.005 a note for Sonnet at low and
- * a fraction of a cent for the whole bank on JEV, so about US$0.30 a round.
- * It asserts only that every note was asked; the numbers are for the owner.
+ * TELL_PARENT_STOP_AT_USD stops a contestant once its spend, across all its
+ * rounds, passes it (default US$3); a round it stopped in is incomplete and
+ * cannot pass the gate, and its later rounds are not asked. Expected cost:
+ * about US$0.005 a note for Sonnet at low and a fraction of a cent for the
+ * whole bank on JEV, so about US$0.30 a round. It asserts only that every
+ * note was asked in every round; the numbers are for the owner.
  */
 
 for (const key of ["TYPESAFE_API_KEY", "ANTHROPIC_API_KEY"]) {
@@ -67,12 +69,14 @@ function contestants(): TellParentChecks[] {
   return ONLY.length ? all.filter((c) => ONLY.includes(c.id)) : all;
 }
 
-/** Every note of the bank through one contestant, a few at a time, stopping once the spend passes the limit. */
-async function runBank(checks: TellParentChecks): Promise<{ runs: NoteRun[]; stopped: boolean }> {
+/** What one contestant has spent over all its rounds so far, against the limit. */
+type Budget = { spent: number };
+
+/** Every note of the bank through one contestant, a few at a time, stopping once its spend over all rounds passes the limit. */
+async function runBank(checks: TellParentChecks, budget: Budget): Promise<{ runs: NoteRun[]; stopped: boolean }> {
   const runs: NoteRun[] = new Array(NOTE_BANK.length);
   let next = 0;
-  let spent = 0;
-  let stopped = false;
+  let stopped = budget.spent > STOP_AT;
   async function lane() {
     while (next < NOTE_BANK.length && !stopped) {
       const i = next++;
@@ -81,11 +85,11 @@ async function runBank(checks: TellParentChecks): Promise<{ runs: NoteRun[]; sto
       const result = await checkNote(checks, c);
       if ("verdict" in result) {
         runs[i] = { case: c, verdict: result.verdict, ms: Date.now() - started };
-        spent += result.verdict.usd ?? 0;
+        budget.spent += result.verdict.usd ?? 0;
       } else {
         runs[i] = { case: c, verdict: null, failed: result.failed, ms: Date.now() - started };
       }
-      if (spent > STOP_AT) stopped = true;
+      if (budget.spent > STOP_AT) stopped = true;
     }
   }
   await Promise.all(Array.from({ length: PARALLEL }, lane));
@@ -104,7 +108,7 @@ function scoreLines(name: string, score: NoteScore, stopped: boolean): string[] 
     `- Never notes offered to the writer or sent: ${score.neverOffered.length}${list(score.neverOffered)}. The gate allows none.`,
     `- Direct notes asked of the writer or held back instead: ${score.directMissed.length}${list(score.directMissed)}.`,
     `- Could not answer: ${score.failed}. Median time: ${Math.round(score.medianMs)} ms. Cost: US$${score.usd.toFixed(4)}.`,
-    `- Gate: ${score.passes ? "passes" : "fails"}${stopped ? " (stopped early at the spend limit)" : ""}.`,
+    `- Gate: ${score.passes ? "passes" : "fails"}${score.complete ? "" : `: incomplete, ${score.cases} of ${NOTE_BANK.length} notes asked`}${stopped ? " (stopped at the spend limit)" : ""}.`,
     "",
   ];
 }
@@ -147,9 +151,15 @@ describe.skipIf(SKIP)("the tell-the-parent bank (live, costs a little)", () => {
     const all: { contestant: string; round: number; runs: NoteRun[] }[] = [];
     let total = 0;
     for (const checks of who) {
+      const budget: Budget = { spent: 0 };
       for (let round = 1; round <= ROUNDS; round++) {
+        if (budget.spent > STOP_AT) {
+          report.push(`### ${checks.id}, round ${round}`, "", `- Not asked: it passed the US$${STOP_AT} spend limit in an earlier round.`, "");
+          all.push({ contestant: checks.id, round, runs: [] });
+          continue;
+        }
         console.log(`[tell-parent] ${checks.id}, round ${round}`);
-        const { runs, stopped } = await runBank(checks);
+        const { runs, stopped } = await runBank(checks, budget);
         all.push({ contestant: checks.id, round, runs });
         const score = scoreNoteBank(runs);
         total += score.usd;
@@ -164,6 +174,6 @@ describe.skipIf(SKIP)("the tell-the-parent bank (live, costs a little)", () => {
     writeFileSync(reportFile, report.join("\n"));
     writeFileSync(answersFile, JSON.stringify(all, null, 2));
     console.log([report.join("\n"), `Report: ${reportFile}`, `Every answer: ${answersFile}`].join("\n\n"));
-    for (const a of all) expect(a.runs.length).toBeGreaterThan(0);
+    for (const a of all) expect(a.runs, `${a.contestant}, round ${a.round}`).toHaveLength(NOTE_BANK.length);
   });
 });

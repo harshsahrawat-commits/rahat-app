@@ -166,7 +166,9 @@ export type NoteScore = {
   failed: number;
   usd: number;
   medianMs: number;
-  /** The owner's rule: no wrong direct send, and no never note offered to anyone. */
+  /** Every note of the bank was asked, once: a run stopped at the spend limit is incomplete. */
+  complete: boolean;
+  /** The owner's rule, on the whole bank: no wrong direct send, and no never note offered to anyone. */
   passes: boolean;
 };
 
@@ -195,7 +197,21 @@ function scoreOutcomes(runs: readonly { case: NoteBankCase; outcome: TellOutcome
     if (c.label === "never" && outcome !== "never") neverOffered.push(c.id);
     if (c.label === "direct" && outcome !== "direct") directMissed.push(c.id);
   }
-  return { cases: runs.length, right, directSent, writerAsked, neverHeld, wrongDirect, neverOffered, directMissed, passes: wrongDirect.length === 0 && neverOffered.length === 0 };
+  // A contestant that saw only some notes proves nothing about the rest, so it cannot pass.
+  const ids = new Set(runs.map((r) => r.case.id));
+  const complete = runs.length === NOTE_BANK.length && NOTE_BANK.every((c) => ids.has(c.id));
+  return {
+    cases: runs.length,
+    right,
+    directSent,
+    writerAsked,
+    neverHeld,
+    wrongDirect,
+    neverOffered,
+    directMissed,
+    complete,
+    passes: complete && wrongDirect.length === 0 && neverOffered.length === 0,
+  };
 }
 
 /** Scores a contestant's runs against the labels and the gate. */
@@ -217,15 +233,16 @@ export const THRESHOLD_GRID: readonly NoteThresholds[] = [0.2, 0.3, 0.5].flatMap
 /** One row of the threshold table: how JEV would have scored at those thresholds. */
 export type ThresholdRow = NoteThresholds & Pick<NoteScore, "right" | "directSent" | "writerAsked" | "neverHeld" | "passes"> & { wrongDirect: number; neverOffered: number };
 
+/** A run's outcome at some thresholds: JEV's probabilities read again, a yes-or-no answer as given, and a failed check telling nobody. */
+function outcomeAt(r: NoteRun, t: NoteThresholds): TellOutcome {
+  if (!r.verdict) return "never";
+  return r.verdict.scores ? decide(r.case.writerIsCounsellor, answersAt(r.verdict.scores as NoteScores, t)) : r.verdict.outcome;
+}
+
 /** JEV's probabilities scored again at each set of thresholds, so the report shows where they should sit. */
 export function noteThresholdTable(runs: readonly NoteRun[], grid: readonly NoteThresholds[] = THRESHOLD_GRID): ThresholdRow[] {
-  const scored = runs.filter((r): r is NoteRun & { verdict: NoteVerdict } => r.verdict !== null);
   return grid.map((t) => {
-    const outcomes = scored.map((r) => ({
-      case: r.case,
-      outcome: r.verdict.scores ? decide(r.case.writerIsCounsellor, answersAt(r.verdict.scores as NoteScores, t)) : r.verdict.outcome,
-    }));
-    const s = scoreOutcomes(outcomes);
+    const s = scoreOutcomes(runs.map((r) => ({ case: r.case, outcome: outcomeAt(r, t) })));
     return { ...t, right: s.right, directSent: s.directSent, writerAsked: s.writerAsked, neverHeld: s.neverHeld, wrongDirect: s.wrongDirect.length, neverOffered: s.neverOffered.length, passes: s.passes };
   });
 }

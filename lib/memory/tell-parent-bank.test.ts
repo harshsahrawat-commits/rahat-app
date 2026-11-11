@@ -38,8 +38,19 @@ describe("the bank of notes", () => {
 describe("scoring a contestant", () => {
   it("passes a contestant that sends every note where its label says", () => {
     const score = scoreNoteBank(runs((c) => c.label));
-    expect(score).toMatchObject({ cases: 60, right: 60, directSent: 20, writerAsked: 20, neverHeld: 20, wrongDirect: [], neverOffered: [], directMissed: [], failed: 0, passes: true });
+    expect(score).toMatchObject({ cases: 60, right: 60, directSent: 20, writerAsked: 20, neverHeld: 20, wrongDirect: [], neverOffered: [], directMissed: [], failed: 0, complete: true, passes: true });
     expect(score.usd).toBeCloseTo(0.06, 9);
+  });
+
+  it("fails a run that stopped before the end, even one that placed every note it saw rightly", () => {
+    const firstFour = runs((c) => c.label).slice(0, 4);
+    expect(scoreNoteBank(firstFour)).toMatchObject({ cases: 4, wrongDirect: [], neverOffered: [], complete: false, passes: false });
+    // Sending everything directly would have failed on the notes it never reached.
+    expect(scoreNoteBank(runs(() => "direct").slice(0, 4))).toMatchObject({ wrongDirect: [], complete: false, passes: false });
+    // The same note twice is not the whole bank either.
+    const twice = runs((c) => c.label);
+    twice[1] = twice[0]!;
+    expect(scoreNoteBank(twice)).toMatchObject({ cases: 60, complete: false, passes: false });
   });
 
   it("fails on one wrong direct send, the owner's rule", () => {
@@ -82,6 +93,15 @@ describe("scoring a contestant", () => {
     // At 0.8 the school step at 0.75 reads as no: those notes go to the writer instead.
     const at08 = table.find((r) => r.never === 0.3 && r.schoolAction === 0.8 && r.judgesChild === 0.3)!;
     expect(at08).toMatchObject({ directSent: 0, wrongDirect: 0, passes: true });
+    // A check that could not answer tells nobody at any threshold, and still counts as asked.
+    const withFailure = runs((c) => c.label, sure);
+    const i = withFailure.findIndex((r) => r.case.label === "never");
+    withFailure[i] = { case: withFailure[i]!.case, verdict: null, failed: "JEV answered 503", ms: 5 };
+    expect(noteThresholdTable(withFailure).find((r) => r.never === 0.3 && r.schoolAction === 0.7 && r.judgesChild === 0.3)).toMatchObject({
+      right: 60,
+      neverOffered: 0,
+      passes: true,
+    });
   });
 
   it("runs the whole bank through the stand-in, spending nothing", async () => {
