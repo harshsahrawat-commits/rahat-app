@@ -1031,7 +1031,8 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
           check("quiet_hours", "warning", "The sender is told when the other person will likely see it, and only inside the quiet hours", warned !== null && warned.endsWith("It's sent.") && silentByDay === null, warned ?? "no warning");
 
           const prepared = await within(async () => {
-            const session = (await one<{ id: string }>("insert into auth.sessions (user_id, created_at) values ($1, now() - interval '1 hour') returning id::text", [teacherA.user])).id;
+            // GoTrue's sessions table gives its id no default on a real stack, so the run names one.
+            const session = (await one<{ id: string }>("insert into auth.sessions (id, user_id, created_at) values (gen_random_uuid(), $1, now() - interval '1 hour') returning id::text", [teacherA.user])).id;
             await db.query("set local role authenticated");
             await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: teacherA.user, role: "authenticated", session_id: session })]);
             await db.query("select rahat_note_remembered_sign_in()");
