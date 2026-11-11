@@ -45,7 +45,7 @@ export const PREPARED_WORDS = {
   item: "Rahat prepared a reply",
   /** Above the card on the conversation page. */
   heading: "Rahat prepared a reply",
-  intro: "Read it, change it if you like, and send it. Nothing goes until you press Send.",
+  intro: "Read it, change it if you like, and send it. Nothing goes until you press Send. Decline it to write your own reply instead.",
   /** The chat it is kept in, in Your chats. */
   chatTitle: (to: string, title: string) => `Reply to ${to}: ${title}`,
   /** Rahat's own question in that chat. */

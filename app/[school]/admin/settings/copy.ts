@@ -125,8 +125,8 @@ export function settingsCopy(t: Terms) {
       note: "Parents can always write to the office.",
     },
     standingAnswers: {
-      heading: "Teachers' answers given again",
-      current: (hours: number) => (hours === 0 ? "Never given again" : `Given again for ${hours} hours`),
+      heading: "Reusing teachers' answers",
+      current: (hours: number) => (hours === 0 ? "Never reused" : `Reused for ${hours} hours`),
       label: "Hours",
       hint: "A whole number from 0 to 168, which is a week. 0 means never. Leave it empty for Rahat's 36 hours.",
       /** Beside the box; hidden from screen readers, as the hint says it. */

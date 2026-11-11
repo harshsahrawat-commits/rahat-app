@@ -144,7 +144,7 @@ export default async function ConversationPage({
   const now = Date.now();
 
   const details = [
-    words.kinds[r.kind],
+    isAbsenceNote(r) ? words.absenceNote : words.kinds[r.kind],
     withWhom(r),
     childName ? words.about(childName) : null,
     r.neededBy ? words.neededBy(dayInWords(r.neededBy) ?? r.neededBy) : null,
@@ -235,12 +235,16 @@ export default async function ConversationPage({
           {closing ? <p>{closing}</p> : null}
           {r.closedAt ? <p className="mt-1 text-[15px] text-muted">{talk.closedOn(sentInWords(r.closedAt))}</p> : null}
         </div>
-      ) : (
+      ) : prepared ? null : (
+        // While Rahat's prepared reply waits, its card's Send, Edit and
+        // Decline are the page's one set of buttons; declining it brings
+        // these back (#765).
         <ConversationControls
           school={school}
           requestId={r.id}
           actions={actions}
           afterAccept={coverOf && goesToRegisterOnAccept(coverOf) ? register : null}
+          replyLabel={r.side === "recipient" && !conversation.messages.some((m) => m.side === "recipient") ? talk.firstReply : talk.reply}
         />
       )}
     </section>
