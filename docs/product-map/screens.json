@@ -8082,7 +8082,7 @@
      "label": "Make the transfer certificate (in 'Leaving the school')",
      "does": "For the office and whoever may issue for the child, once the child has left: makes a new document in the person's own Workspace from the school certificate chosen, filled in from the child's record as the person may see it, and opens it. Its Issue panel starts with 'It needs signatures' ticked and the Class teacher, the person who prepared it ('Checked by') and the principal as signers",
      "calls": "app/actions/documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:95"
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:97"
     }
    ],
    "leadsTo": [

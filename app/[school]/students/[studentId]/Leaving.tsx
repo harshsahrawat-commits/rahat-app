@@ -76,13 +76,15 @@ export default function Leaving({
     setBusy(true);
     setError(null);
     const done = await recordLeaving(school, { studentId, lastDay, reason }).catch(() => null);
-    setBusy(false);
     if (done?.ok) {
       setAsking(false);
-      // The refreshed page shows the day and the reason, and the transfer certificate.
       setNews(w.recorded);
+      // A plain reload, so the page shows the day and the reason, and the transfer certificate:
+      // Next.js 15.5 can keep a page's old content after a server action's refresh (#252).
+      window.location.reload();
       return;
     }
+    setBusy(false);
     setError(done ? done.error : COULDNT_REACH);
   }
 

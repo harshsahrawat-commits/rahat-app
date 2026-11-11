@@ -45677,7 +45677,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:98",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:100",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
