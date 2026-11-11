@@ -13414,6 +13414,42 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // 20261111210000: counts, never names, in the records too (#743). A
+    // staff row of a notice is read by nobody directly; its sender, the
+    // principal and the admin get the number done from notice_done_count().
+    it("notice_done_count: a staff notice's sender, the principal and the admin get how many are done, and nobody reads who", async () => {
+      await inTx(async (as) => {
+        await people();
+        await as(P1);
+        const staff = await send("staff", []);
+        const families = await send("school", []);
+        await as(TSEC);
+        expect(one(await client.query<{ n: number }>("select mark_notice_done($1) as n", [staff.notice_id])).n).toBe(1);
+        const done = async (notice: string) => one(await client.query<{ n: number | null }>("select notice_done_count($1) as n", [notice])).n;
+        const rows = async (notice: string) => (await client.query("select id from notice_recipients where notice_id = $1", [notice])).rows.length;
+
+        // The sender (here the principal) and the admin: the number, and no staff row.
+        for (const uid of [P1, ADM]) {
+          await as(uid);
+          expect(await done(staff.notice_id), uid).toBe(1);
+          expect(await done(families.notice_id), uid).toBe(0);
+          expect(await rows(staff.notice_id), uid).toBe(0);
+          expect(await rows(families.notice_id), uid).toBe(families.recipient_count);
+        }
+        // The teacher who pressed Done reads her own line through staff_notices(), not the table.
+        await as(TSEC);
+        expect(await rows(staff.notice_id)).toBe(0);
+        expect((await client.query("select notice_id from staff_notices($1) where notice_id = $2", [S1, staff.notice_id])).rows).toHaveLength(1);
+        // Anyone else: no number at all.
+        for (const uid of [TSEC, TPRI, NIC, CNS, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await done(staff.notice_id), uid).toBeNull();
+        }
+        await as(null);
+        expect(await rows(staff.notice_id)).toBe(staff.recipient_count);
+      });
+    });
+
     it("schools_i_principal: the Principal kind leading the whole school, not an in-charge of some Classes, a teacher or the admin's account", async () => {
       await inTx(async (as) => {
         await people();
