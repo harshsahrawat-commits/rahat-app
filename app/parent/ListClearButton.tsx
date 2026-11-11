@@ -9,7 +9,9 @@
  *
  * "I know" is the card's one action, so on the page it is the filled button
  * the card would otherwise carry; in the bell it is quiet, beside the row, as
- * Clear is.
+ * Clear is. On today's absence, whose reasons sit under it on the page, it is
+ * quiet too, so the reasons lead and a parent tells the Class teacher why
+ * rather than only that they know (#764; the owner, 11 November 2026).
  */
 
 import { useState } from "react";
