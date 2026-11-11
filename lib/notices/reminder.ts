@@ -1,6 +1,6 @@
 /**
  * The one nudge on a notice with a deadline (requests, R10;
- * docs/communication-plan.md, decisions 11 and 19).
+ * docs/communication.md, decisions 11 and 19).
  *
  * To staff (the owner's answer 3a of 9 November 2026): the sender of "PT-2
  * marks in by Friday" sees counts only, "18 of 23 done", and may press

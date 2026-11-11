@@ -1,6 +1,6 @@
 /**
- * The requests gate (capability 3, R15; docs/communication-plan.md, section
- * 3, "The gate"): what is measured on a whole school before requests count
+ * The requests gate (capability 3, R15; docs/communication.md, section
+ * 5, "The gate"): what is measured on a whole school before requests count
  * as done, and how the result is reported.
  *
  * The picture. A school with every Section, child, parent and member of

@@ -1,7 +1,8 @@
 /**
  * The sign-in fix, prepared for the office (requests, capability 3, R9;
- * docs/communication-plan.md, section 1: a teacher tells the office "Aarav's
- * mother never got her sign-in", and Rahat "prepares 'send it again?'").
+ * docs/communication.md, section 3, "The office and the admin": a teacher
+ * tells the office "Aarav's mother never got her sign-in", and Rahat
+ * "prepares 'send it again?'").
  *
  * When a clerk of the office opens a conversation about a child, Rahat has
  * already looked at the child's parent's sign-in (the child's record's

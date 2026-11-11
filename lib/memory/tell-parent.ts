@@ -1,7 +1,7 @@
 /**
  * Whether Rahat tells a child's parents about a note on the child's record
  * (memory's idea B; the owner's direction of 31 October 2026 and his answer
- * 6a of 9 November 2026; docs/communication-plan.md, decision 22). A
+ * 6a of 9 November 2026; docs/communication.md, decision 22). A
  * teacher writes "for the record" about Aarav. Rahat reads the note and
  * answers one of three things:
  *

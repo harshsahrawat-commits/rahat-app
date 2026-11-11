@@ -1,6 +1,6 @@
 /**
  * Which families a notice with a deadline is still waiting on (requests,
- * R10, its last part; docs/communication-plan.md, decisions 11 and 19).
+ * R10, its last part; docs/communication.md, decisions 11 and 19).
  *
  * A notice to parents that asks something by a day, such as a trip consent,
  * is a family's deadline item. Its sender, the principal and the admin see

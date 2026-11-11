@@ -16516,7 +16516,7 @@
       "parent"
      ],
      "result": "refused",
-     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page comes with R5",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page is /parent/messages",
      "at": "app/[school]/layout.tsx:143",
      "text": "if (await schoolExists(school)) {"
     },
@@ -16677,7 +16677,7 @@
       "parent"
      ],
      "result": "refused",
-     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page comes with R5",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page is /parent/messages",
      "at": "app/[school]/layout.tsx:143",
      "text": "if (await schoolExists(school)) {"
     },
@@ -16838,7 +16838,7 @@
       "parent"
      ],
      "result": "refused",
-     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page comes with R5",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228). The family's own Messages page is /parent/messages",
      "at": "app/[school]/layout.tsx:143",
      "text": "if (await schoolExists(school)) {"
     },

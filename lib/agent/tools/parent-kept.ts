@@ -1,6 +1,6 @@
 /**
  * A teacher's kept answer, in a parent's own Rahat (capability 3, R13's
- * third part; docs/communication-plan.md, "Standing answers"; the owner's
+ * third part; docs/communication.md, "Standing answers"; the owner's
  * decision 8, 17 October 2026). Part of the parent's "look first": before
  * Rahat proposes a message to the school, it looks for an answer a teacher
  * already typed for the other parents of the child's Section or subject in

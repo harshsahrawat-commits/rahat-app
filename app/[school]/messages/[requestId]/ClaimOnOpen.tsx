@@ -2,7 +2,7 @@
 
 /**
  * The office's shared request, opened by a clerk nobody had beaten to it
- * (R4; docs/communication-plan.md, decision 20: "the first clerk to open a
+ * (R4; docs/communication.md, decision 20: "the first clerk to open a
  * request claims it; a second clerk is warned, not locked"). Opening the page
  * takes it, once, after the page has drawn: a page's own reading never
  * changes anything, so the claim is the browser's step, a server action

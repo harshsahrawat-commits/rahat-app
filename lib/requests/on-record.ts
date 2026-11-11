@@ -1,8 +1,8 @@
 /**
  * Conversations on a record's page (requests, capability 3, R6;
- * docs/communication-plan.md, section 1: "The thread shows in the Rahat bar
- * and on the record's page, the child, the register day or the
- * application"). The words the three pages say, and the rule for when each
+ * docs/communication.md, section 3, "Conversations on a record's page": the
+ * thread shows in the Rahat bar and on the record's page, the child, the
+ * register day or the application). The words the three pages say, and the rule for when each
  * part shows, kept pure so a test reads them without a database or a browser.
  *
  * THE CHILD'S PAGE lists the person's own conversations about the child, as

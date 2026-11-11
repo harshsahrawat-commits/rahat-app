@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { REQUEST_LIMITS } from "./compose";
 import { noticeReplyHref, offersReply, replyTitle } from "./notice-reply";
 
-/** "Reply to <sender>" on a notice to staff (requests, R10; docs/communication-plan.md, decision 19). */
+/** "Reply to <sender>" on a notice to staff (requests, R10; docs/communication.md, decision 19). */
 
 const reached = { for_me: true, sent_by_me: false, withdrawn_at: null, sender_staff_id: "staff-iyer" };
 

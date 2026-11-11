@@ -639,7 +639,7 @@ Rahat's own records' is one database function, `rahat_records_upkeep()` (migrati
 - **Cards after 7 days.** A card nobody answered expires; a leaver's waiting cards are cancelled and their scheduled tasks stop after their last day.
 - **A leaver's records.** Their chats, steps, cards, scheduled tasks and own skills at a school go on the day their diary does.
 
-Requests' is one database function, `requests_upkeep()` (migration `20261110150000`, §10; `docs/communication-plan.md`), called once each run after Rahat's own records', then the counters:
+Requests' is one database function, `requests_upkeep()` (migration `20261110150000`, §10; `docs/communication.md`), called once each run after Rahat's own records', then the counters:
 
 - **Closing by the record.** A cover request ("take 3-A's register on Tuesday") closes as done once that Section's register for that day has every child marked, with Rahat's line in the conversation.
 - **Seven quiet days.** A request nobody wrote on for seven days, and past its needed-by day if that is later, closes as expired, with Rahat's line.

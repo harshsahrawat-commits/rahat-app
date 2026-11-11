@@ -1,9 +1,9 @@
 /**
  * Cover: asking a colleague to take a Section's attendance (requests,
- * capability 3, R8; docs/communication-plan.md, section 1: "Can you take
- * 8-B's attendance today?" between a teacher and a colleague, "opens the
- * register on 'I'll do it'; closes the request when the register is
- * marked").
+ * capability 3, R8; docs/communication.md, section 3, "Cover": "Can you
+ * take 8-B's attendance today?" between a teacher and a colleague, opening
+ * the register on "I'll do it" and closing the request when the register is
+ * marked).
  *
  * A cover request is something to do, sent to one colleague, about one
  * Section's register on one day, needed by that day, and it closes by the

@@ -235,7 +235,7 @@ export async function readStaffFacts(
  * section 1, the Parent row: "their Done, I know and Reply stay on their
  * pages, and Rahat links to them"). Its two changes are by card: the diary,
  * and a message to the school after looking first in what the parent may
- * read (capability 3, R11; docs/communication-plan.md, the owner's example).
+ * read (capability 3, R11; docs/communication.md, the owner's example).
  */
 export const PARENT_RULES = [
   "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",

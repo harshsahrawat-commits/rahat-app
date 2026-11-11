@@ -1,6 +1,6 @@
 /**
- * Quiet hours and a request (docs/communication-plan.md, section 2, "Quiet
- * hours and the clock across two people"): a tap always sends, at any hour,
+ * Quiet hours and a request (docs/communication.md, section 2, "The
+ * operations"): a tap always sends, at any hour,
  * because a conversation waits in the other person's list until they open
  * Rahat; nothing is pushed to them. What the quiet hours change is what the
  * sender expects: a request sent inside them tells the sender when the

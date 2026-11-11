@@ -13,7 +13,7 @@
  * October rule; #64), and the way into the Section's report cards (the
  * documents' core, pull request 11; ./report-cards). Notices waiting on the
  * Section's families come after the children (requests, R10;
- * docs/communication-plan.md, decision 19: "the Class teacher sees which
+ * docs/communication.md, decision 19: "the Class teacher sees which
  * families have not answered, because the Class teacher follows up with
  * each"): every notice of this session with a deadline that reached them,
  * whoever sent it, its words, and which families haven't done it, each

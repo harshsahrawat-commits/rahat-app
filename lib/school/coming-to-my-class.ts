@@ -1,6 +1,6 @@
 /**
  * The children who start in a Class teacher's Section soon (capability 3,
- * R12; the owner's answer 18 of 9 November 2026, docs/communication-plan.md):
+ * R12; the owner's answer 18 of 9 November 2026, docs/communication.md):
  * the day before a new child's first day, Rahat puts a short note in the
  * Class teacher's "For your information" (lib/waiting/coming-child-item.ts),
  * so they can get a desk and a welcome ready. It needs no request and no

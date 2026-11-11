@@ -371,7 +371,7 @@ sent in time order.
   only narrows the people who may already read the note, never widens them. It
   comes at step 5, with the Rahat bar's proposals and requests (the build plan,
   section 4.3). The owner settled the criteria on 9 November 2026 (answer 6a;
-  `docs/communication-plan.md`, decision 22). **Built so far, with nothing
+  `docs/communication.md`, decision 22). **Built so far, with nothing
   live:** the judgement (`lib/memory/tell-parent.ts`). A model answers seven
   yes-or-no questions about the note: five for the never list (counselling,
   home or family, a concern still being looked into, health beyond what the

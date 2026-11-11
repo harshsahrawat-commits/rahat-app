@@ -1,5 +1,5 @@
 /**
- * The Messages pages for staff (capability 3, R4; docs/communication-plan.md,
+ * The Messages pages for staff (capability 3, R4; docs/communication.md,
  * the owner's answers 20 and 21 of 9 November 2026): the words they say and
  * the rules they draw by, kept pure so a test reads them without a database
  * or a browser.

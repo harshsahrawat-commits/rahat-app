@@ -1,6 +1,6 @@
 /**
  * Messages, for a parent in their own Rahat (capability 3, R11;
- * docs/communication-plan.md, the owner's example and its three steps):
+ * docs/communication.md, the owner's example and its three steps):
  * their conversations with the school about their children at this school,
  * one read through, and a message to the school or a reply on a
  * conversation, each proposed as a card the parent sends.

@@ -1,7 +1,7 @@
 /**
  * Drafting the office's answers to families' questions about their
  * entry-level points before the question window closes (capability 3, R12;
- * the owner's answer 18 of 9 November 2026, docs/communication-plan.md):
+ * the owner's answer 18 of 9 November 2026, docs/communication.md):
  * when someone who admits children arrives, each family whose questions are
  * due (lib/admissions/prepared-answers.ts, two school days before the
  * window's last day) gets Rahat's draft of the answers, and nothing goes to

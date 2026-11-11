@@ -1,5 +1,5 @@
 /**
- * The standing-answers bank (capability 3, R13; docs/communication-plan.md,
+ * The standing-answers bank (capability 3, R13; docs/communication.md,
  * the gate's "Standing answers" row): labelled cases for the two checks
  * before a kept answer is given again (./standing-checks.ts), and the
  * scoring that sets JEV beside Sonnet 5.5 at low (the owner's answer 7a,
