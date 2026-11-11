@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at cfeb153
+verified: 2026-11-11 at 14f105d
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -877,6 +877,31 @@ and no model: it says only what any member of staff reads before the first
 day (the name, the admission number, the Section and the day), because the
 access rule reaches a child, with their parents, only from their place's
 first day. On the first day the child's own "joined" item takes its place.
+
+**The gate, as built (R15, first part).** Every row of section 3's gate that
+needs no model runs against a school's own records, as the school's own people
+(`lib/requests/gate-run.ts`; the rows, the access cases and the report in
+`lib/requests/gate.ts`). It first gives every current member of staff and
+every parent of a child enrolled today a sign-in, so everyone is on Rahat;
+then reads every child's address book as one of the child's parents and every
+colleague's as themselves, and compares each with the school's assignments,
+enrolments, links and who admits children (zero misroutes); sends one request
+per Section and one to a family per Section; hands a Section over with a
+request open; runs 38 access cases (each refused, read as nothing or changing
+nothing, with the request's own side reading it as the control); and checks
+delivery, closing by the register, quiet hours and the done report of an
+instruction to all staff. Everything runs inside one transaction that is
+rolled back, so the school is left as it was. It runs in CI on the seeded dev
+school with the RLS suite (`lib/requests/gate.integration.test.ts`), and on
+the Mac against NextGen's full school with `npm run gate:requests`, which
+adds the counters and writes the report (`lib/requests/gate.live.test.ts`).
+As built, a deadline is a day, never an hour, so the quiet-hours row checks
+that a needed-by day and a register's day never move. Its first run found that
+the sender, the principal and the admin can list which members of staff
+pressed Done on a staff notice straight from the records, though the page
+shows counts only (#743); the gate keeps that a known finding until it is
+fixed. The paid cases (a planted instruction in a message read by Rahat, a
+prepared reply's speed and cost) are R15's second part.
 
 ## 5. What the research found
 
