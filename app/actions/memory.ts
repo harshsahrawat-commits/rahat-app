@@ -49,6 +49,7 @@ import {
   type MemoryTable,
 } from "@/lib/memory/operations";
 import { MEMORY_WORDS } from "@/lib/memory/words";
+import { readWriterKind, tellFlowDeps, tellParentAbout, tellParentChecker } from "@/lib/memory/tell-parent-flow";
 import { noteView, type NoteView } from "@/components/memory/note-views";
 
 export type MemoryActionResult = { ok: true; id: string } | { ok: false; error: string };
@@ -101,6 +102,28 @@ function promiseLater(actor: StaffActor, table: MemoryTable, id: string, body: s
   const asker = promiseAsker();
   if (!asker) return;
   after(() => pickUpPromise(actor.supabase, asker, memoryCopy(), { table, id, body, schoolId: actor.schoolId }));
+}
+
+/**
+ * After a note on record is saved and seen: Rahat judges it for the child's
+ * parents and, when the writer is to be asked, puts "Tell the parent?" in
+ * their "Waiting for you" (lib/memory/tell-parent-flow.ts). Nothing without
+ * TELL_PARENT_CHECKER and its key. A failure is logged; the note stands.
+ */
+function tellLater(actor: StaffActor, noteId: string) {
+  const judge = tellParentChecker();
+  if (!judge) return;
+  after(async () => {
+    try {
+      // Loaded here, as notices' sending does, so the actions' importers never load the server's key.
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const kind = await readWriterKind(actor.supabase, actor.staffId);
+      const deps = tellFlowDeps(actor.supabase, createAdminClient(), actor.schoolId, judge);
+      await tellParentAbout(deps, { name: actor.fullName, kind, isCounsellor: actor.role === "counselor" }, noteId);
+    } catch (error) {
+      console.error("[tell-parent] a note could not be judged:", error instanceof Error ? error.message : "error");
+    }
+  });
 }
 
 function answer(result: MemoryResult<string>): MemoryActionResult {
@@ -258,6 +281,7 @@ export async function saveNoteOnRecord(slug: string, input: RecordNoteInput): Pr
   if (!result.ok) return answer(result);
   copyLater(g.actor, "record_notes", result.value);
   promiseLater(g.actor, "record_notes", result.value, body.value);
+  tellLater(g.actor, result.value);
   revalidatePath("/[school]", "layout");
   return answer(result);
 }

@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-11 at d706294
+verified: 2026-11-11 at 11c0a1a
 ---
 # Memory: what Rahat remembers for each person
 
@@ -384,7 +384,7 @@ sent in time order.
   `npm run tell-parent:bank`, the owner's answer 7a). The gate is the owner's
   rule: no wrong direct send, and no never note offered to anyone. **The
   record of who was told** (`note_tellings`, migration `20261111040000`;
-  `lib/memory/tellings.ts`) is built too, and nothing calls it yet. It keeps
+  `lib/memory/tellings.ts`) is built too. It keeps
   one row per version of a note Rahat judged: the judgement, who judged and
   their seven answers, the words for the family, and whether it was held
   back, offered to the writer, sent (by Rahat or by the writer), dropped or
@@ -402,9 +402,25 @@ sent in time order.
   (`telling_should_not_have_gone()`, with a line in the ledger), and from
   then on Rahat sends nothing directly at that school. Turning it back on is
   the owner's later call. What reached a family stays theirs, even if the
-  note is removed. Still to come: the writer's "Tell the parent?" card and
-  what the parent sees, then the direct send as "From Rahat, for 4-A's school
-  team".
+  note is removed. **The writer's card and what the parent sees** are built
+  too, switched off until the bank picks who judges. Once a note on a child is
+  saved and seen, Rahat reads it with the writer's own sign-in, judges it and
+  records the judgement (`lib/memory/tell-parent-flow.ts`, called from
+  `saveNoteOnRecord()`); a correction is judged again as a new version. When
+  the writer is to be asked, "Tell Aarav Mehta's parents about your note"
+  waits in their "Waiting for you", with no chat behind it
+  (`lib/agent/changes/tell-parent.ts`): it shows what the family would read
+  and the note as written, Edit changes the family's words, and Approve,
+  which says first that it can't be called back, sends exactly those words
+  under the writer's sign-in (`tell-parent-run.ts`). The parent finds it in
+  "For your information", on the bell and the child's page, as "A note about
+  Aarav Mehta from Ritu Sharma" with the words beneath, for 30 days or until
+  they clear it (`lib/waiting/told-items.ts`). Who judges is
+  `TELL_PARENT_CHECKER` (`jev` or `sonnet-low`); unset, or without that
+  contestant's key, no note is read. Until the direct send is built, a note
+  Rahat would send directly is put to the writer as well. Still to come: the
+  direct send as "From Rahat, for 4-A's school team", the writer told of it,
+  and the "Shouldn't have gone" button.
 - **A page per person of everything known and learned** (the owner's answer
   Q5): a child's page read by the child's parents and the staff with the right,
   a teacher's by her and the people above her, each viewer's page drawn only

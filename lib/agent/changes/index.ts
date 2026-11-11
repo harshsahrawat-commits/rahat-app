@@ -31,6 +31,7 @@ import { createFileChange, editTextChange } from "./documents";
 import { changeLayoutChange } from "./layouts";
 import { addChartChange, editCellsChange } from "./sheets";
 import { messageChange, replyChange } from "./requests";
+import { tellParentChange } from "./tell-parent";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -73,6 +74,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   changeLayoutChange,
   messageChange,
   replyChange,
+  tellParentChange,
   parentMessageChange,
   parentReplyChange,
 ];
