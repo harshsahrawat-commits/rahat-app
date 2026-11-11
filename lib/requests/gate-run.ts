@@ -1103,8 +1103,16 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
               const seen = await attempt<{ n: number }>("select count(*)::int as n from notice_recipients where notice_id = $1 and staff_id is not null and done_at is not null", [sent.notice_id]);
               if (seen.ok && seen.rows[0]!.n > 0) lookers.push(who.role === "admin" ? "the admin" : who.id === sender.id ? "its sender" : who.name);
             }
-            // Each person sees only their own line of it.
-            const someone = staff.get(reached.find((x) => staff.get(x.staff)?.user !== sender.user)?.staff ?? "");
+            // Each person sees only their own line of it. The one tried is an
+            // ordinary recipient: the sender, the principal and the admin read
+            // every line by design (20261103230000), and the order of staff ids
+            // is random in the seed, so taking the first could land on the admin.
+            const someone = staff.get(
+              reached.find((x) => {
+                const s = staff.get(x.staff);
+                return s !== undefined && s.user !== sender.user && s.role !== "admin" && s.role !== "principal";
+              })?.staff ?? "",
+            );
             let ownLines = -1;
             let othersLines = -1;
             let replyLeak = -1;
