@@ -195,11 +195,16 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
         join schools sch on sch.id = e.school_id and sch.current_session_id = e.session_id
         join students stu on stu.id = e.student_id and stu.school_id = e.school_id and stu.archived_at is null
        where e.school_id = $1 and e.valid_from <= ${IST_TODAY} and (e.valid_to is null or e.valid_to >= ${IST_TODAY})`;
+    // A kind of account that never signs in (support staff such as drivers and
+    // guards, kept off Rahat on purpose) is left as it is: the staff trigger
+    // refuses them a sign-in (20260929120000), and the address book skips
+    // anyone without one, so they are no one's colleague here either.
     await db.query(
       `create temp table gate_staff_users on commit drop as
          select st.id as staff_id, gen_random_uuid() as u from staff st
           where st.school_id = $1 and st.user_id is null and st.role in ${ROLES}
-            and (st.joined_on is null or st.joined_on <= ${IST_TODAY}) and (st.left_on is null or st.left_on >= ${IST_TODAY})`,
+            and (st.joined_on is null or st.joined_on <= ${IST_TODAY}) and (st.left_on is null or st.left_on >= ${IST_TODAY})
+            and not exists (select 1 from staff_kinds k where k.id = st.kind_id and k.school_id = st.school_id and k.no_sign_in)`,
       [S],
     );
     await db.query(`${NEW_USER} select ${NEW_USER_VALUES} from gate_staff_users`);
