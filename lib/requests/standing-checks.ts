@@ -251,3 +251,25 @@ export function standInStandingChecks(childNames: readonly string[] = []): Stand
     },
   };
 }
+
+/**
+ * Who answers the checks for a parent: the answerer the bank picked, or
+ * "off" while none has passed the gate, and then no kept answer is given
+ * (the gate: one answer about one child given again and the feature is cut).
+ * Set from the bank's paid run (`npm run standing:bank`): on 11 November
+ * 2026 both passed in all three rounds, and Sonnet at low got more right
+ * (89 and 90 of 90 against JEV's 87 to 88 and 85 to 86), so JEV did not keep
+ * its place by the race's rule (`keepsJev` in lib/agent/race.ts).
+ */
+export const STANDING_CHECKER: "jev" | "sonnet-low" | "off" = "sonnet-low";
+
+/** The checks for a parent's question, or null when they are off or their key is not set. */
+export async function liveStandingChecks(env: Record<string, string | undefined> = process.env): Promise<StandingChecks | null> {
+  if (STANDING_CHECKER === "jev") {
+    const { jevAsker } = await import("@/lib/jev/system-one");
+    const asker = jevAsker(env);
+    return asker ? jevStandingChecks(asker) : null;
+  }
+  if (STANDING_CHECKER === "sonnet-low") return env.ANTHROPIC_API_KEY ? claudeStandingChecks() : null;
+  return null;
+}

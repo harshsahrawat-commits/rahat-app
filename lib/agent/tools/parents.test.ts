@@ -9,6 +9,7 @@ import type { FamilyMeeting } from "@/lib/my-calendar/family";
 import type { ServerSupabase } from "./context";
 import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
 import { ownPath, TOOL_NAME, type AnyRahatTool } from "./shape";
+import { KEPT_ANSWER_TOOL, type KeptReads } from "./parent-kept";
 
 const AARAV: ParentChild = { id: "s-aarav", name: "Aarav Mehta", section: "3-A" };
 const RIYA: ParentChild = { id: "s-riya", name: "Riya Mehta", section: "5-B" };
@@ -97,11 +98,16 @@ describe("the parent's tools", () => {
       "family_conversation",
       "family_messages",
       "family_notices",
+      "kept_answer",
       "message_school",
       "my_notes",
       "reply_to_school",
       "welcome_guide",
     ]);
+    // A teacher's kept answer is offered only while a checker is switched on (R13): Sonnet at low, since 11 November 2026.
+    const on: KeptReads = { on: true, audiences: async () => ({ sections: new Map(), groups: new Map() }), deps: async () => ({ kept: async () => [], countGiven: async () => {}, checks: null }) };
+    expect(parentTools(context(), reads(), undefined, on).map((t) => t.name)).toContain(KEPT_ANSWER_TOOL);
+    expect(parentTools(context(), reads(), undefined, { ...on, on: false }).map((t) => t.name)).not.toContain(KEPT_ANSWER_TOOL);
     const cards = new Set<string>([PARENT_DIARY_TOOL, PARENT_MESSAGE_TOOL, PARENT_REPLY_TOOL]);
     for (const t of tools) {
       expect(t.name).toMatch(TOOL_NAME);

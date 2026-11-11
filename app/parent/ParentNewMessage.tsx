@@ -36,13 +36,30 @@ const words = FAMILY_MESSAGES_WORDS.compose;
  * (?to=) is chosen to begin with when the address book offers them. Nothing
  * outside it can be chosen, and sending checks the choice again.
  *
+ * FROM A KEPT ANSWER. "Not what you asked? Ask Ritu Sharma" under a
+ * teacher's answer that Rahat gave the parent (R13,
+ * lib/agent/tools/parent-kept.ts) opens this page with the child, Ritu and
+ * the parent's question filled in (?words=), and names the kept answer
+ * (?kept=), which Send passes on so Ritu's page counts it. The parent can
+ * change anything before sending.
+ *
  * THEN ONE BOX, as on WhatsApp: its first line becomes the title in the
  * other person's list (titleFrom). The form's key is made once, so a second
  * press, or a retry after a dropped answer, sends one message. On success
  * the conversation opens (?sent=1), saying whom it went to and, inside the
  * school's quiet hours, when they are likely to see it.
  */
-export default function ParentNewMessage({ childId, to }: { childId: string | null; to: string | null }) {
+export default function ParentNewMessage({
+  childId,
+  to,
+  words: given = null,
+  kept = null,
+}: {
+  childId: string | null;
+  to: string | null;
+  words?: string | null;
+  kept?: string | null;
+}) {
   const family = useFamily();
   const children = family.children;
   const [child, setChild] = useState<string>(() => {
@@ -52,7 +69,7 @@ export default function ParentNewMessage({ childId, to }: { childId: string | nu
   const [people, setPeople] = useState<{ child: string; read: Loaded<RequestPerson[]> } | null>(null);
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<string>("");
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(() => (given ?? "").slice(0, REQUEST_LIMITS.body));
   const [requestKey] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ words: string; where: "child" | "to" | "body" | "form" } | null>(null);
@@ -95,6 +112,7 @@ export default function ParentNewMessage({ childId, to }: { childId: string | nu
       toStaffId: person.staffId,
       title: titleFrom(text),
       body: text,
+      ...(kept ? { kept } : {}),
     });
     if (!sent.ok) {
       setError({ words: sent.error, where: "form" });

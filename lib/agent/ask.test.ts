@@ -32,6 +32,7 @@ describe("a parent asking Rahat", () => {
       "family_conversation",
       "family_messages",
       "family_notices",
+      "kept_answer",
       "message_school",
       "my_notes",
       "reply_to_school",

@@ -13788,16 +13788,16 @@
     "'Messages' (back), the heading 'New message' and 'Write to your child's teachers or the school's office. They see it in their Messages and answer you here.'",
     "With more than one child, 'About which child', each child with their Class and school; with one, it is chosen already",
     "'To', the child's address book: 'Find someone at the school', then the child's Class teacher ('Class teacher of 3-A'), subject teachers ('Hindi teacher'), 'The office' ('The school's office. Whoever opens it first answers you.'), the principal, and a few more with '12 more. Type a name to find them.'; the person 'Ask Ritu Sharma' or 'Ask the office' named is chosen already. With nobody: 'There's nobody to write to at this child's school on Rahat yet. Ask the office when you next visit.'",
-    "'Your message' with 'Its first line becomes its title in their list.', then 'Send' and 'Cancel'",
+    "'Your message' with 'Its first line becomes its title in their list.', then 'Send' and 'Cancel'; from 'Not what you asked? Ask Ritu Sharma' under a teacher's answer given again in Rahat, the child, Ritu and the parent's question are filled in already",
     "A refusal in words beside the form ('That's not someone you can write to about this.', 'Nobody is there to answer it today. Try the office.')",
     "The parent side menu, with 'Messages' marked"
    ],
    "actions": [
     {
      "label": "Send",
-     "does": "Sends the parent's question about the child to the chosen person, once even if pressed twice, and opens the conversation saying whom it went to",
+     "does": "Sends the parent's question about the child to the chosen person, once even if pressed twice, and opens the conversation saying whom it went to; sent from 'Not what you asked?', it also counts on the teacher's kept answer as one parent it wasn't right for",
      "calls": "app/api/parent/requests (POST)",
-     "at": "app/parent/ParentNewMessage.tsx:91"
+     "at": "app/parent/ParentNewMessage.tsx:108"
     }
    ],
    "leadsTo": [
@@ -13805,19 +13805,19 @@
      "label": "Send",
      "to": "/parent/messages/[requestId]",
      "when": "Once sent: the conversation, with 'Sent to …'",
-     "at": "app/parent/ParentNewMessage.tsx:104"
+     "at": "app/parent/ParentNewMessage.tsx:122"
     },
     {
      "label": "Messages (back)",
      "to": "/parent/messages",
      "when": null,
-     "at": "app/parent/ParentNewMessage.tsx:109"
+     "at": "app/parent/ParentNewMessage.tsx:127"
     },
     {
      "label": "Cancel",
      "to": "/parent/messages",
      "when": null,
-     "at": "app/parent/ParentNewMessage.tsx:238"
+     "at": "app/parent/ParentNewMessage.tsx:256"
     },
     {
      "label": "automatic redirect",

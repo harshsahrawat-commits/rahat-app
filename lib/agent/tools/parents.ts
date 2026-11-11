@@ -50,6 +50,7 @@ import { PARENT_DIARY_TOOL, parentDiaryChange, ParentNote } from "../changes/par
 import { notSetUpNote } from "./calendar";
 import { findChild, type Found } from "./parent-child";
 import { parentMessageTools, REAL_FAMILY_REQUEST_READS, type FamilyRequestReads } from "./parent-messages";
+import { parentKeptTools, REAL_KEPT_READS, type KeptReads } from "./parent-kept";
 import type { ServerSupabase } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -269,7 +270,12 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
   return n.dueOn ? { state: "Your family has not marked it done yet", waitsFor: "Done" } : { state: "Your family has not marked it as read yet", waitsFor: "I know" };
 }
 
-export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PARENT_READS, requestReads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS): AnyRahatTool[] {
+export function parentTools(
+  ctx: ParentToolContext,
+  reads: ParentReads = REAL_PARENT_READS,
+  requestReads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS,
+  keptReads: KeptReads = REAL_KEPT_READS,
+): AnyRahatTool[] {
   /** The child the model named, or the output that asks which. */
   async function child(asked: string | null): Promise<Found> {
     return findChild(await ctx.children(), asked);
@@ -687,5 +693,5 @@ export function parentTools(ctx: ParentToolContext, reads: ParentReads = REAL_PA
     },
   };
 
-  return [addNote, details, attendance, calendar, documents, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [addNote, details, attendance, calendar, documents, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
