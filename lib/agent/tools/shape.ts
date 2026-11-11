@@ -51,7 +51,17 @@ export type CardProposal = {
  * it from the record it read, never from the model's words, and the socket
  * keeps only a path on Rahat's own site (ownPath, below).
  */
-export type PageLink = { href: string; title: string };
+export type PageLink = {
+  href: string;
+  title: string;
+  /**
+   * A button the answer's own words point to ("the button below asks Ritu
+   * Sharma"): shown before the reads' buttons and never pushed out by reads
+   * that finished sooner, since the words would otherwise promise a button
+   * that isn't there.
+   */
+  first?: true;
+};
 
 /** A path on Rahat's own site ("/parent/notices/…"), never another site's address: what a button may open. */
 export function ownPath(href: string): boolean {
