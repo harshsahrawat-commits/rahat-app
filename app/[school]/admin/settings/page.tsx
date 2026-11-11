@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PROSE } from "@/lib/page-frame";
+import { STANDING_CHECKER } from "@/lib/requests/standing-checks";
 import { sectionLabel } from "@/lib/school/labels";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
@@ -12,8 +13,9 @@ import SettingsManager from "./SettingsManager";
 
 // Settings (docs/school-architecture.md, part 10): the school's details (its
 // name, board and UDISE code), then its word for Class, its word for Section,
-// and its pass mark, each a small form of its own. This server page only
-// reads; the client component saves.
+// its pass mark, and Messages' two settings (whom parents may write to, and
+// how long a teacher's answer may be given again), each a small form of its
+// own. This server page only reads; the client component saves.
 export async function generateMetadata({
   params,
 }: {
@@ -73,6 +75,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
         terms={terms}
         classes={classes.map((c) => ({ id: c.id, name: c.name }))}
         exampleLabel={exampleLabel}
+        answersGivenAgain={STANDING_CHECKER !== "off"}
       />
     </div>
   );

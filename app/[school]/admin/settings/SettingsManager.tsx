@@ -14,6 +14,10 @@
  *   - The word for Section, with the same preview. Labels such as IV-A do not
  *     change.
  *   - The pass mark, which nothing reads until step 6; its note says so.
+ *   - Messages (capability 3, R14): whom parents may write to, as two
+ *     choices, and how many hours a teacher's typed answer may be given again
+ *     to the other parents of that Section or subject, where an empty box
+ *     goes back to Rahat's 36.
  *
  * Keyboard and screen readers (see ui/buttons.tsx): a busy form ignores
  * presses instead of disabling its controls, so the focus stays where it was.
@@ -23,12 +27,23 @@
  */
 
 import { useId, useRef, useState } from "react";
-import { removePassMark, saveClassWord, savePassMark, saveSchoolDetails, saveSectionWord } from "@/app/actions/setup-settings";
+import {
+  removePassMark,
+  saveClassWord,
+  saveParentsMayMessage,
+  savePassMark,
+  saveSchoolDetails,
+  saveSectionWord,
+  saveStandingAnswerHours,
+} from "@/app/actions/setup-settings";
 import {
   CLASS_WORDS,
+  DEFAULT_SETTINGS,
+  PARENTS_MAY_MESSAGE,
   SECTION_WORDS,
   parseSettingInput,
   type ClassWord,
+  type ParentsMayMessage,
   type SchoolSettings,
   type SectionWord,
 } from "@/lib/settings/registry";
@@ -56,6 +71,10 @@ function isSectionWord(value: string): value is SectionWord {
   return (SECTION_WORDS as readonly string[]).includes(value);
 }
 
+function isParentsMayMessage(value: string): value is ParentsMayMessage {
+  return (PARENTS_MAY_MESSAGE as readonly string[]).includes(value);
+}
+
 export default function SettingsManager({
   school,
   details,
@@ -63,6 +82,7 @@ export default function SettingsManager({
   terms,
   classes,
   exampleLabel,
+  answersGivenAgain,
 }: {
   school: string;
   /** The school's name, board and UDISE code as saved; "" for none. */
@@ -73,6 +93,8 @@ export default function SettingsManager({
   classes: { id: string; name: string }[];
   /** One of the school's own Section labels, if it has a named Section. */
   exampleLabel: string | null;
+  /** Whether Rahat gives a teacher's kept answer again yet (a checker is switched on). */
+  answersGivenAgain: boolean;
 }) {
   const copy = settingsCopy(terms);
   return (
@@ -86,6 +108,8 @@ export default function SettingsManager({
         exampleLabel={exampleLabel ?? copy.sectionWord.exampleLabel}
       />
       <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
+      <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
+      <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
     </div>
   );
 }
@@ -513,6 +537,141 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
               </SecondaryButton>
             )}
           </div>
+          <div className="mt-2">
+            <FormMessage error={fieldError ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── Messages: whom parents may write to ─────────────────────────────────────
+
+function ParentsMayMessageCard({ school, saved, copy }: { school: string; saved: ParentsMayMessage; copy: SettingsCopy }) {
+  const [choice, setChoice] = useState<ParentsMayMessage>(saved);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.parentsMayMessage;
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    action.run(() => saveParentsMayMessage(school, choice), { doneMessage: COMMON.saved });
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
+        <ChoiceGroup
+          name="parents-may-message"
+          legend={words.legend}
+          options={PARENTS_MAY_MESSAGE.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
+          value={choice}
+          onChange={(v) => {
+            if (isParentsMayMessage(v)) setChoice(v);
+          }}
+          readOnly={action.pending}
+          layout="column"
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── Messages: teachers' answers given again ─────────────────────────────────
+
+function StandingAnswersCard({
+  school,
+  hours,
+  copy,
+  givenAgain,
+}: {
+  school: string;
+  hours: number;
+  copy: SettingsCopy;
+  givenAgain: boolean;
+}) {
+  // The box shows the school's own number; Rahat's 36 shows as an empty box with the hint.
+  const [value, setValue] = useState(hours === DEFAULT_SETTINGS.standingAnswerHours ? "" : String(hours));
+  const [shown, setShown] = useState(hours);
+  const [fieldError, setFieldError] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.standingAnswers;
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setFieldError(false);
+    // The same check the action makes, only to know what the save will do.
+    const parsed = parseSettingInput("standing_answer_hours", value);
+    const resets = parsed.ok && parsed.value === null;
+    action.run(
+      async () => {
+        const result = await saveStandingAnswerHours(school, value);
+        if (!result.ok && result.field === "value") {
+          setFieldError(true);
+          setTimeout(() => inputRef.current?.focus(), 0);
+        }
+        return result;
+      },
+      {
+        doneMessage: resets ? words.reset : COMMON.saved,
+        onDone: () => {
+          if (!parsed.ok) return;
+          const next = parsed.value === null ? DEFAULT_SETTINGS.standingAnswerHours : (parsed.value as number);
+          setShown(next);
+          setValue(parsed.value === null ? "" : String(parsed.value));
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown)}</p>
+      <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col">
+        <TextField
+          ref={inputRef}
+          id="standing-answer-hours"
+          label={words.label}
+          hint={words.hint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note(givenAgain)}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
           <div className="mt-2">
             <FormMessage error={fieldError ? null : action.error} done={action.done} />
           </div>

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-11 at 0920869
+verified: 2026-11-11 at f311838
 ---
 
 # How Rahat understands a school
@@ -759,8 +759,13 @@ applies. The quiet hours are stored since 4 November 2026 (migration
 `20261104120000`, the Rahat bar's records); the admin's box for them and the
 scheduled tasks that keep them come with the Rahat bar's later pull requests.
 The last two are stored since 9 November 2026 (migration `20261110150000`,
-requests' records, as `parents_may_message` and `standing_answer_hours`); the
-admin's boxes for them come with requests' R14.
+requests' records, as `parents_may_message` and `standing_answer_hours`), and
+since requests' R14 the admin sets them on Settings: "Who parents can write
+to" (a parent's New message offers only the people this allows, through
+`request_people()`) and "Teachers' answers given again", in hours, where an
+empty box goes back to 36 and an answer already kept keeps the window it was
+kept with. Rahat gives a kept answer again only once a checker is switched on
+(`STANDING_CHECKER`), and the card says so while none is.
 
 More settings are added as they are needed.
 

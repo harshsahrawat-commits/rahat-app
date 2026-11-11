@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, savePassMark, saveSchoolDetails, saveSectionWord } from "./setup-settings";
+import { removePassMark, saveClassWord, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -507,5 +507,71 @@ describe("saveSchoolDetails", () => {
     setup({ "schools.select": { error: { code: "08006", message: "connection failure" } } });
     expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: false, error: TRY_AGAIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveParentsMayMessage", () => {
+  it("checks the choice before asking the database anything", async () => {
+    setup();
+    expect(await saveParentsMayMessage("sunrise", "everyone")).toEqual({ ok: false, error: "Choose one of the words offered.", field: "value" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves whom parents may write to for the admin's school, records it and redraws the school's pages", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-5" }] } });
+    expect(await saveParentsMayMessage("sunrise", "child_staff")).toEqual({ ok: true, id: "set-5" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "parents_may_message",
+      value: "child_staff",
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "parents_may_message", value: "child_staff" } });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveParentsMayMessage("sunrise", "all_staff")).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+  });
+});
+
+describe("saveStandingAnswerHours", () => {
+  it("checks the hours before asking the database anything, in the hours' own words", async () => {
+    setup();
+    const notWhole = { ok: false, error: "Write the hours as a whole number, such as 36.", field: "value" };
+    const outOfRange = { ok: false, error: "The hours must be from 0 to 168.", field: "value" };
+    expect(await saveStandingAnswerHours("sunrise", "1.5")).toEqual(notWhole);
+    expect(await saveStandingAnswerHours("sunrise", "a day")).toEqual(notWhole);
+    expect(await saveStandingAnswerHours("sunrise", "169")).toEqual(outOfRange);
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves a whole number of hours, 0 meaning never", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-6" }] } });
+    expect(await saveStandingAnswerHours("sunrise", " 0 ")).toEqual({ ok: true, id: "set-6" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "standing_answer_hours",
+      value: 0,
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "standing_answer_hours", value: 0 } });
+  });
+
+  it("goes back to Rahat's 36 when the box is left empty, by removing the school's row", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-6" }] } });
+    expect(await saveStandingAnswerHours("sunrise", "")).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "standing_answer_hours"],
+    ]);
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.removed", payload: { key: "standing_answer_hours", value: null } });
+  });
+
+  it("puts the database's refusal of the value into the hours' words", async () => {
+    setup({ "school_settings.upsert": { error: { code: "23514", message: "violates check constraint" } } });
+    expect(await saveStandingAnswerHours("sunrise", "36")).toEqual({ ok: false, error: "The hours must be from 0 to 168.", field: "value" });
   });
 });
