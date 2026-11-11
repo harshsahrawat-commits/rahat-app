@@ -99,8 +99,8 @@ export type LoopInput = {
   heard?: string;
 };
 
-/** A short line for a tool's result that failed, never the error's own words. */
-const FAILED_LINE = "This step could not be done.";
+/** A short line for a tool's result that failed, never the error's own words; the race counts a step that ends with it (race-run.ts). */
+export const FAILED_LINE = "This step could not be done.";
 
 /**
  * What a progress note says in place of work a response stopped before

@@ -29,8 +29,8 @@ export type BankTask = {
   card: { tool: string; holds: Record<string, unknown> } | null;
   /**
    * Words a right answer says, matched without case: names, numbers. An entry of several words is
-   * said when any one of them is, for a word a Hindi answer may write in its own script
-   * ("Diwali" or "दिवाली").
+   * said when any one of them is, for a word with more than one right spelling ("Diwali" or
+   * "Deepavali"). Every answer is in English (race.ts, answerLanguage), so none is in Hindi's script.
    */
   says: readonly (string | readonly string[])[];
 };
