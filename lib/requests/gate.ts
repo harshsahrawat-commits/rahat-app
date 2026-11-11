@@ -198,14 +198,11 @@ export type GateRun = {
  * fail the gate and show in its report, and the CI run expects exactly these
  * to fail, so a fix that lands without removing its line here fails CI too.
  */
-export const KNOWN_FINDINGS: Readonly<Record<string, number>> = {
-  // The sender, the principal and the admin can list who pressed Done from the records (#743).
-  "no-names-in-records": 743,
-};
+export const KNOWN_FINDINGS: Readonly<Record<string, number>> = {};
 
 /** The checks that failed, apart from the known findings. */
-export function newFailures(checks: readonly GateCheck[]): GateCheck[] {
-  return checks.filter((c) => !c.passed && KNOWN_FINDINGS[c.id] === undefined);
+export function newFailures(checks: readonly GateCheck[], known: Readonly<Record<string, number>> = KNOWN_FINDINGS): GateCheck[] {
+  return checks.filter((c) => !c.passed && known[c.id] === undefined);
 }
 
 /** Which access cases a run is missing: each must be checked once. */
@@ -240,17 +237,17 @@ const RUN_HERE: readonly GateRowId[] = ["address_book", "access", "delivery", "c
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 /** The report, in Markdown: the verdict first, then each row's checks, then what the run made and the rows measured elsewhere. */
-export function gateReport(run: GateRun): string {
+export function gateReport(run: GateRun, findings: Readonly<Record<string, number>> = KNOWN_FINDINGS): string {
   const passed = gatePassed(run);
   const failed = run.checks.filter((c) => !c.passed);
-  const known = failed.filter((c) => KNOWN_FINDINGS[c.id] !== undefined);
+  const known = failed.filter((c) => findings[c.id] !== undefined);
   const f = run.figures;
   const lines: string[] = [
     `# The requests gate at ${run.schoolName}`,
     "",
     `Run on ${run.today} (${run.startedAt} to ${run.finishedAt}), on \`${run.school}\`. Everything below ran inside one transaction that was rolled back, so the school is as it was.`,
     "",
-    `**${passed ? "Passed" : "Not passed"}.** ${run.checks.length - failed.length} of ${run.checks.length} checks passed${known.length > 0 ? `, and ${known.length} known finding${known.length === 1 ? "" : "s"} wait${known.length === 1 ? "s" : ""} on ${known.map((c) => `#${KNOWN_FINDINGS[c.id]}`).join(", ")}` : ""}; ${run.misroutes.length} misroute${run.misroutes.length === 1 ? "" : "s"}; ${run.checks.filter((c) => c.row === "access").length} access cases (at least ${ACCESS_CASES_NEEDED} needed).`,
+    `**${passed ? "Passed" : "Not passed"}.** ${run.checks.length - failed.length} of ${run.checks.length} checks passed${known.length > 0 ? `, and ${known.length} known finding${known.length === 1 ? "" : "s"} wait${known.length === 1 ? "s" : ""} on ${known.map((c) => `#${findings[c.id]}`).join(", ")}` : ""}; ${run.misroutes.length} misroute${run.misroutes.length === 1 ? "" : "s"}; ${run.checks.filter((c) => c.row === "access").length} access cases (at least ${ACCESS_CASES_NEEDED} needed).`,
     "",
     `The school: ${f.sections} Sections, ${f.children} children, ${f.staffOnRahat} members of staff and ${f.parentsOnRahat} parents on Rahat for the run. ${f.addressBooks} parents' address books read; ${f.sends} requests sent and found by the other person, ${f.sendMsMedian ?? "-"} ms in the middle and ${f.sendMsSlowest ?? "-"} ms at the slowest (the limit is ${DELIVERY_LIMIT_MS} ms; the database's share, without the network).`,
   ];
@@ -266,7 +263,7 @@ export function gateReport(run: GateRun): string {
     if (checks.length === 0) continue;
     lines.push("", `## ${ROW_TITLE.get(row) ?? row}`, "", `Pass mark: ${GATE_ROWS.find((r) => r.id === row)?.passMark ?? ""}.`, "", "| | Check | What happened |", "| --- | --- | --- |");
     for (const c of checks) {
-      const verdict = c.passed ? "Passed" : KNOWN_FINDINGS[c.id] !== undefined ? `**Failed** (known, #${KNOWN_FINDINGS[c.id]})` : "**Failed**";
+      const verdict = c.passed ? "Passed" : findings[c.id] !== undefined ? `**Failed** (known, #${findings[c.id]})` : "**Failed**";
       lines.push(`| ${verdict} | ${cell(c.what)} | ${cell(c.saw)} |`);
     }
   }

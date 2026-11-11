@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ACCESS_CASES, ACCESS_CASES_NEEDED, gatePassed, gateReport, KNOWN_FINDINGS, median, missingAccessCases, newFailures, type GateCheck, type GateRun } from "./gate";
+import { ACCESS_CASES, ACCESS_CASES_NEEDED, gatePassed, gateReport, median, missingAccessCases, newFailures, type GateCheck, type GateRun } from "./gate";
 
 const pass = (row: GateCheck["row"], id: string): GateCheck => ({ row, id, what: `the ${id} check`, passed: true, saw: "fine" });
 const allAccess = () => ACCESS_CASES.map((c) => pass("access", c.id));
+/** A known finding as one waits on its issue (#743 was the first, fixed by migration 20261111210000). */
+const FINDINGS: Readonly<Record<string, number>> = { "no-names-in-records": 743 };
 
 function run(checks: GateCheck[], misroutes: GateRun["misroutes"] = []): GateRun {
   return {
@@ -46,9 +48,10 @@ describe("the requests gate's verdict", () => {
   });
 
   it("keeps a known finding a failure, but apart from new ones", () => {
-    const known = Object.keys(KNOWN_FINDINGS)[0]!;
+    const known = "no-names-in-records";
     const checks = [...allAccess(), { ...pass("report", known), passed: false }, { ...pass("delivery", "double-tap"), passed: false }];
-    expect(newFailures(checks).map((c) => c.id)).toEqual(["double-tap"]);
+    expect(newFailures(checks, FINDINGS).map((c) => c.id)).toEqual(["double-tap"]);
+    expect(newFailures(checks).map((c) => c.id)).toEqual([known, "double-tap"]);
     expect(gatePassed(run(checks.slice(0, -1)))).toBe(false);
   });
 
@@ -61,17 +64,18 @@ describe("the requests gate's verdict", () => {
 
 describe("the requests gate's report", () => {
   it("leads with the verdict, then each row, the misroutes and what the run made", () => {
-    const known = Object.keys(KNOWN_FINDINGS)[0]!;
+    const known = "no-names-in-records";
     const report = gateReport(
       run([...allAccess(), pass("address_book", "class-teacher"), { ...pass("report", known), passed: false, saw: "its sender can list who pressed Done" }], [
         { child: "Aarav Mehta", section: "4-A", what: "Whom an absence note goes to", expected: "Ritu Sharma", got: "the office" },
       ]),
+      FINDINGS,
     );
     expect(report).toMatch(/^# The requests gate at Dev School\n/);
     expect(report).toContain("**Not passed.**");
-    expect(report).toContain(`known finding waits on #${KNOWN_FINDINGS[known]}`);
+    expect(report).toContain(`known finding waits on #${FINDINGS[known]}`);
     expect(report).toContain("| 4-A | Aarav Mehta | Whom an absence note goes to | Ritu Sharma | the office |");
-    expect(report).toContain(`**Failed** (known, #${KNOWN_FINDINGS[known]})`);
+    expect(report).toContain(`**Failed** (known, #${FINDINGS[known]})`);
     expect(report).toContain("## Made for the run, and rolled back with it");
     expect(report).toContain("The standing-answers bank, run on 11 November 2026");
   });

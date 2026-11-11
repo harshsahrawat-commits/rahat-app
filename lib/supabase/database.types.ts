@@ -9018,6 +9018,9 @@ export type Database = {
           student_id: string
         }[]
       }
+      // Kept by hand as nullable: null for anyone but the notice's sender,
+      // the principal and the admin (migration 20261111210000).
+      notice_done_count: { Args: { p_notice_id: string }; Returns: number | null }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {

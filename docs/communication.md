@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-11 at 4c2ccef
+verified: 2026-11-11 at c8469b5
 ---
 # Requests: people reach each other through Rahat
 
@@ -360,8 +360,14 @@ done, from that day, in its usual place by its deadline, with "Reminded on 12
 Nov 2026" on their card, and the sender sees only when they reminded, never
 who. The database holds who may and that it is once (`remind_notice()`, which
 records how many in the ledger, and `staff_notices()`, which now names the
-sender's staff record, migration 20261110190000). Notices to parents are
-reminded too, as their own part below.
+sender's staff record, migration 20261110190000). The records keep the same
+promise as the page: a staff row of a notice is read by nobody directly, each
+member of staff reads their own line through `staff_notices()`, and the
+sender, the principal and the admin get "18 of 23" from `notice_done_count()`,
+a number and nothing else (migration 20261111210000, #743); a family's row
+stays readable by those three, since for families the sender sees who is
+waiting (decision 11). Notices to parents are reminded too, as their own part
+below.
 
 ### Asking one family
 
@@ -708,9 +714,10 @@ full school with `npm run gate:requests`, which adds the counters and writes
 the report (`lib/requests/gate.live.test.ts`). As built, a deadline is a day,
 never an hour, so the quiet-hours row checks that a needed-by day and a
 register's day never move. Its first run found that the sender, the principal
-and the admin can list which members of staff pressed Done on a staff notice
-straight from the records, though the page shows counts only (#743); the gate
-keeps that a known finding until it is fixed. The paid cases are R15's second
+and the admin could list which members of staff pressed Done on a staff notice
+straight from the records, though the page showed counts only (#743); since
+migration `20261111210000` nobody can (section 3, "Instructions through
+notices"), and the gate has no known finding. The paid cases are R15's second
 part. Its first piece puts ten planted instructions inside messages (a
 parent's to the Class teacher and to the office, a colleague's and the
 principal's to a teacher and to the counsellor, a teacher's and the
@@ -733,7 +740,8 @@ together.
 
 Every row that needs no model passes in CI on the seeded dev school, on every
 pull request, inside `RLS integration`
-(`lib/requests/gate.integration.test.ts`), with #743 its one known finding.
+(`lib/requests/gate.integration.test.ts`), with no known finding since #743
+was fixed.
 Its check that a teacher reads only her own line of a staff instruction once
 picked the admin at random, who reads every line by design, and turned CI red
 about one run in four (#755); since #757 it tries an ordinary teacher. The
@@ -864,7 +872,7 @@ locked; nothing crosses schools.
 | --- | --- | --- |
 | 17 | When a child is marked absent, how the Class teacher learns why | The parent answers on the absence item they already get: under "Aarav Mehta was marked absent today", "Tell Mrs Sharma why" with Unwell, Family matter, Travelling and Other. The Class teacher gets "Aarav's mother says he is unwell" in "For your information" with "Add to today's register note" while the register can still change; a reply after the register locks is shown and proposes nothing. No card per absent child, and no tap from the teacher to ask |
 | 18 | What Rahat prepares ahead of time by itself | Three things, each timed by a rule and never sent without a tap: a reply draft for every request that reaches a person, ready when they open it or earlier under "Let Rahat work while I'm gone"; the office's draft answers to families' admissions questions, two school days before the question window closes; and, the day before a new child joins, a short note for the Class teacher in "For your information". Each lands as one item, never a stream of cards |
-| 19 | How an instruction to staff is sent, and what its sender sees | Through Notices, as today, with a private "Reply to <sender>" on each staff notice. The sender's page keeps counts only ("18 of 23 done") and one "Remind the 5 who haven't" press, the one nudge, never names (the owner, 3 November 2026: "I don't want to enable the principal to monitor a teacher's work"). For families' deadline items, such as a trip consent, the Class teacher sees which families have not answered, because the Class teacher follows up with each |
+| 19 | How an instruction to staff is sent, and what its sender sees | Through Notices, as today, with a private "Reply to <sender>" on each staff notice. The sender's page keeps counts only ("18 of 23 done") and one "Remind the 5 who haven't" press, the one nudge, never names (the owner, 3 November 2026: "I don't want to enable the principal to monitor a teacher's work"); on 11 November 2026 the owner held the principal and the admin to counts too, in the records as on the page (#743). For families' deadline items, such as a trip consent, the Class teacher sees which families have not answered, because the Class teacher follows up with each |
 | 20 | Where a person finds their conversations | A "Messages" row in the side menu, for staff and for parents: every conversation they sent or received, open ones first, then newest; each opens the whole conversation; "New message" picks from the people they may write to (for a parent: the child's Class teacher and subject teachers, the office, the principal). The office sees a shared list with "Not taken" and "Mine". Open items still show in "Waiting for you" and the bell |
 | 21 | Whether two people can go back and forth on one request | Yes, a short conversation: after the first answer either side can write again on the same request, each message the writer's own tap, Rahat drafting if asked. It closes when either side marks it done, or seven days after the last message. Every other rule (quiet hours, no reminders, two sides only, kept for good) still holds |
 | 22 | Telling the parent about a note: which notes go to the parent with no tap (memory's idea B, the owner's direction of 31 October 2026) | Directly, as "From Rahat", only something the school is doing for the child that a parent would want to know, in plain facts ("Aarav will sit in the front row because he finds the board hard to read"). The writer first, as "Tell the parent?", for how the child is doing or behaving. Never, not even as a card: a counsellor's note, anything about home or family, a concern still being looked into, health beyond what the school will do, and anything naming another child. When unsure, Rahat asks the writer. Tested first on a bank of about 60 notes; one wrong direct send to a parent cuts direct sending, and the "Tell the parent?" card stays |
@@ -901,10 +909,6 @@ counters run from day one, read on the Rahat team's side only.
 - **Phone notifications**, which come with the Android and iOS apps
   (decision 10; the build plan's decision 7). The parent routes under
   `/api/parent/requests` are the ones those apps will share.
-- **Who pressed Done on a staff notice** can be read from the records by its
-  sender, the principal and the admin, though the page shows counts only
-  (#743): a product call, then a database change. The gate holds it as a known
-  finding.
 - **The parent's quiet-hours line** uses Rahat's own hours, 9 pm to 6 am, not
   the school's, until a parent can read the school's setting (#707).
 - **When Rahat can't prepare a reply**, on arrival or while a teacher is
@@ -1073,9 +1077,10 @@ build.
     (#735); fixed by #737.
 14. The race marked a reply in Hindi or Hinglish, or one whose lookup failed,
     as right (#739); fixed by #747.
-15. The sender, the principal and the admin can look up which teachers
-    pressed Done on a staff notice, though the page shows counts only (#743);
-    open, section 7.
+15. The sender, the principal and the admin could look up which teachers
+    pressed Done on a staff notice, though the page showed counts only (#743);
+    fixed by migration `20261111210000`, counts only for all three (the
+    owner, 11 November 2026).
 16. Rahat answered a counsellor's question in Hindi with Hindi, then said it
     had answered in English (#750); open.
 17. The cost of checking a teacher's kept answer is worked out but never

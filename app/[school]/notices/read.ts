@@ -13,7 +13,7 @@ import type { NoticeLevel } from "@/lib/notices/level";
 import { classFamilyNotices, waitingFamiliesOf, type ClassFamilyNotice, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { can } from "@/lib/permissions/check";
 import type { StaffActor } from "@/lib/school/staff-actor";
-import { readCount, readData } from "@/lib/supabase/read-guard";
+import { readData } from "@/lib/supabase/read-guard";
 
 /**
  * What the person may write to, as the form offers it. "One child's parents"
@@ -98,14 +98,9 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
       .maybeSingle(),
   );
   if (!n) return null;
-  const done = readCount(
-    await actor.supabase
-      .from("notice_recipients")
-      .select("id", { count: "exact", head: true })
-      .eq("school_id", actor.schoolId)
-      .eq("notice_id", id)
-      .not("done_at", "is", null),
-  );
+  // A number, never who: a staff row is read by nobody but its own member of
+  // staff (#743, migration 20261111210000).
+  const done = readData(await actor.supabase.rpc("notice_done_count", { p_notice_id: id })) ?? 0;
   // A notice that asked for a reply reached one child's family: the first reply is theirs.
   const replied = n.asks_reply
     ? (readData(
