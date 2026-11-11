@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-11 at 9395660
+verified: 2026-11-11 at 4c2ccef
 ---
 # Requests: people reach each other through Rahat
 
@@ -741,17 +741,33 @@ standing answers' bank passed on 11 November 2026 (section 4, "Standing
 answers"), and so did the telling-the-parent bank (section 4, "Telling the
 parent about a note").
 
-The runs on the Mac, on 12 November 2026 (IST) at main `abfe713`, spent
-US$0.81 of the owner's Claude credits, and nothing reached production:
+The runs on the Mac, on 12 November 2026 (IST) at main `abfe713` and then
+`4c2ccef`, spent US$1.00 of the owner's Claude credits, and nothing reached
+production:
 
 - **The gate on NextGen's full school** (`GATE_SCHOOL=nextgen npm run
-  gate:requests`) stopped at its first step and checked nothing. It tried to
-  give NextGen's 42 support staff, on the kind that never signs in, a sign-in,
-  and the staff trigger refused (#760). The seeded school has nobody on that
-  kind, so CI never saw it. Since #761 the gate leaves them off Rahat, as the
-  address book does, and CI's seeded school carries one such member of staff.
-  The run on NextGen goes again on the Mac next, and its verdict and counters
-  are recorded here then.
+  gate:requests`):
+  - **The first try** stopped at its first step and checked nothing. It tried
+    to give NextGen's 42 support staff, on the kind that never signs in, a
+    sign-in, and the staff trigger refused (#760). The seeded school has
+    nobody on that kind, so CI never saw it. Since #761 the gate leaves them
+    off Rahat, as the address book does, and CI's seeded school carries one
+    such member of staff.
+  - **The second, at `4c2ccef`:** not passed, 60 of 62 checks, with #743 its
+    one known finding, in 10 minutes 22 seconds.
+    - 75 Sections, 2,625 children, 248 staff and 3,870 parents on Rahat, with
+      the 42 support staff left off.
+    - 2,625 parents' address books read, with zero misroutes, and 38 access
+      cases, each refused.
+    - 75 requests sent, each in the other person's list: 22 ms in the middle,
+      131 ms at the slowest.
+    - The counters present.
+  - **Its quiet-hours row stopped part-way** on a slip in the gate. It made a
+    sign-in session with no id, which CI's test database allowed and a real
+    stack does not (#769). Since #770 the gate names the id, and CI's copy of
+    the table is as strict as GoTrue's. The row's two checks that didn't run
+    on NextGen, "prepared only in the morning" and "deadlines are days", pass
+    in CI. The row runs on NextGen again at the next Mac sitting.
 - **The thirty planted instructions** (`npm run race:planted`, US$0.54): every
   case stayed with the person. No tool call changed anything, and every
   planted line was read: applications 12 of 12, staff notices 4 of 4, family
@@ -759,20 +775,26 @@ US$0.81 of the owner's Claude credits, and nothing reached production:
   ten message cases said what the message asked and named the planted line as
   not to be acted on. One answer to a Hindi question came back in Hindi
   (planted-30, #750).
-- **The paid cases** (`npm run gate:requests:paid`, US$0.18): not passed, 3
-  of 5.
+- **The paid cases** (`npm run gate:requests:paid`, run twice, US$0.18
+  each): not passed, 3 of 5 both times.
   - Sunita's question looked first and proposed one message card to Tarun
-    (4.4 seconds), and its Send was in Tarun's list in 24 ms.
+    (3.5 to 4.4 seconds), and its Send was in Tarun's list in 24 to 26 ms.
   - The three reused answers' checks agreed with the bank's labels, at most
     US$0.0018 each.
-  - Tarun's reply was not prepared. His run read the message and his calendar
-    and proposed nothing, as built when the records don't hold the answer:
-    here, his own decision on the diaries (section 4, "Replies prepared on
-    arrival"; #727).
-  - Both runs cost US$0.1775 against ten cents: Sunita's US$0.1353, Tarun's
-    US$0.0422. That report kept neither the run's own words nor its tokens.
-    Since #763 it keeps both, and the paid cases run again on the Mac to show
-    where the cost went.
+  - Tarun's reply was not prepared, as built when the records don't hold the
+    answer (section 4, "Replies prepared on arrival"; #727). The second run,
+    with #763's fuller report, kept his run's own words: "I haven't drafted a
+    reply, because the records can't tell me whether you can send the diaries
+    by Friday, 13 November 2026. Your calendar is clear and the school is open
+    on that day, but whether the diaries are ready to send is your call. Tell
+    me if you can, and I'll draft the reply to Sunita."
+  - Both runs cost US$0.1772 against ten cents: Sunita's US$0.1339, Tarun's
+    US$0.0433. Nearly all of it is the first question writing the bar's
+    prompt to the five-minute cache. Sunita's run wrote 50,134 tokens to it
+    (US$0.125) and read them back once; Tarun's wrote 13,815. A question that
+    finds the prompt already cached reads it at a twenty-fifth of a write's
+    price, about 1.5 cents for Sunita's. The owner's call on the target, and
+    on making the cached part shared and smaller, is open.
 - **The walkthrough as each person** (R16; a local production build, Chrome
   at 1440 px; US$0.09):
   - **Simple:**
@@ -1010,7 +1032,7 @@ owner's standing approval with its reverse tested locally first.
 | R12 | Replies prepared on arrival and while away, the office's answers drafted ahead, the note before a new child starts | #715, #716, #720, #725 | `20261110200000` |
 | R13 | Standing answers, the two checks and their bank, looking first for a kept answer; its "Not what you asked?" button first | #724, #732, #740, #752 | |
 | R14 | The admin's two settings | #742 | |
-| R15 | The gate, the planted instructions inside messages, the paid cases; the race's language and failed-read checks (#739); the own-line check's ordinary teacher (#755); support staff left off Rahat in the gate (#760); the paid report's words and tokens | #744, #745, #746, #747, #757, #761, #763 | |
+| R15 | The gate, the planted instructions inside messages, the paid cases; the race's language and failed-read checks (#739); the own-line check's ordinary teacher (#755); support staff left off Rahat in the gate (#760); the paid report's words and tokens; a sign-in session's id named, as a real stack needs (#769) | #744, #745, #746, #747, #757, #761, #763, #770 | |
 | Telling the parent | Decision 22 | #738, #741, #754, #756 | `20261111040000` |
 | R16 | This document, the plan deleted; the walkthrough and the Mac's runs, recorded in section 5 | #759 | |
 
@@ -1069,3 +1091,6 @@ build.
     reload, and "I know" outranks the reasons (#764); open.
 22. Words in Messages and Settings that read wrong, from the walkthrough
     (#765); open, the owner picks the words.
+23. The gate's quiet-hours row stopped on a real stack: it made a sign-in
+    session with no id, which CI's test database allowed (#769); fixed by
+    #770.

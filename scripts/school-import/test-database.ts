@@ -68,7 +68,9 @@ create table if not exists auth.identities (
   created_at timestamptz,
   updated_at timestamptz
 );
-create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null, created_at timestamptz not null default now(), not_after timestamptz);
+-- As GoTrue makes it on a real stack: the id has no default, so a test that
+-- leaves it out fails here as it would there (#769).
+create table if not exists auth.sessions (id uuid primary key, user_id uuid not null, created_at timestamptz not null default now(), not_after timestamptz);
 create table if not exists auth.refresh_tokens (id bigint generated always as identity primary key, user_id varchar(255));
 create or replace function auth.uid() returns uuid language sql stable as $f$
   select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid;
