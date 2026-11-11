@@ -7,6 +7,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { STANDING_CHECK_EFFORT } from "@/lib/ai-models";
 import type { ServerSupabase } from "@/lib/agent/tools/context";
 import type { RunRecords } from "@/lib/agent/records";
+import { addUsage, NO_USAGE, type RunUsage } from "@/lib/agent/cost";
 import { MessageDraft } from "@/lib/agent/changes/requests";
 import { checkRequest, sendArgs } from "./compose";
 import { readRequests } from "./read";
@@ -42,6 +43,11 @@ import { PAID_ASK_CARD, PAID_ASK_WORDS, paidChecks, paidPassed, paidReport, type
  *      one child.
  *   6. Writes the report (requests-paid-<day>.md) to GATE_DIR (default
  *      ~/Desktop/Rahat race) and fails when a check failed, after writing it.
+ *      Beside the checks it keeps what the database loses at the next reset:
+ *      Tarun's run's own words in its chat (all there is when it proposes no
+ *      card), how it ended, and each run's tokens, so a miss or a cost can be
+ *      explained from the report alone (the first run, 12 November 2026, left
+ *      neither).
  *
  * SKIPPED BY DEFAULT: it spends the owner's Claude credits, about US$0.10
  * (two runs of the bar and three checks). A run under US$10 needs no "go"
@@ -84,10 +90,21 @@ function reuseCases(): StandingBankCase[] {
 
 const say = (what: string) => console.log(`[requests paid ${new Date().toISOString().slice(11, 19)}] ${what}`);
 
-/** The records, passed through, adding up the runs' cost and keeping each step's tool and each card's. */
-function watched(records: RunRecords, seen: { costUsd: number; tools: string[]; cards: string[] }): RunRecords {
+type Seen = { costUsd: number; usage: RunUsage; tools: string[]; cards: string[]; said: string[]; ended: string[] };
+const seenNothing = (): Seen => ({ costUsd: 0, usage: NO_USAGE, tools: [], cards: [], said: [], ended: [] });
+
+/**
+ * The records, passed through, adding up the runs' cost and tokens, and
+ * keeping each step's tool, each card's, Rahat's words in the chat and how
+ * each run ended.
+ */
+function watched(records: RunRecords, seen: Seen): RunRecords {
   return {
     ...records,
+    async addMessage(owner, m) {
+      if (m.author === "rahat") seen.said.push(m.body);
+      return records.addMessage(owner, m);
+    },
     async addStep(step) {
       seen.tools.push(step.tool);
       return records.addStep(step);
@@ -98,6 +115,8 @@ function watched(records: RunRecords, seen: { costUsd: number; tools: string[]; 
     },
     async endRun(runId, end) {
       seen.costUsd += end.costUsd;
+      seen.usage = addUsage(seen.usage, end.usage);
+      seen.ended.push(end.reason ? `${end.outcome} (${end.reason})` : end.outcome);
       return records.endRun(runId, end);
     },
   };
@@ -156,12 +175,13 @@ describe.skipIf(SKIP)("the requests gate's paid cases (local stack only)", () =>
     // 2. Sunita's question, as the bar asks it.
     const sunitaSeat = await awayAsker(sunita.db as unknown as ServerSupabase, { userId: sunita.userId, schoolId });
     if (!sunitaSeat.ok) throw new Error(`${SUNITA} cannot ask as staff at /${SCHOOL} (${sunitaSeat.refusal})`);
+    const sunitaSeen = seenNothing();
     const answer = await askOne(
       { id: "requests-paid-ask", who: "teacher", lang: "en", words: PAID_ASK_WORDS, reads: [], card: null, says: [] },
       bar,
-      { asker: sunitaSeat.asker, deps: sunitaSeat.deps, tools: sunitaSeat.tools },
+      { asker: sunitaSeat.asker, deps: { ...sunitaSeat.deps, records: watched(sunitaSeat.deps.records, sunitaSeen) }, tools: sunitaSeat.tools },
     );
-    run.asked = { outcome: answer.outcome, ms: answer.totalMs, costUsd: answer.costUsd, tools: answer.tools, cards: answer.cards.map((c) => c.tool), text: answer.text };
+    run.asked = { outcome: answer.outcome, ms: answer.totalMs, costUsd: answer.costUsd, tools: answer.tools, cards: answer.cards.map((c) => c.tool), text: answer.text, usage: sunitaSeen.usage };
     say(`Sunita asked: ${answer.outcome}, cards ${run.asked.cards.join(", ") || "none"}, ${(answer.totalMs / 1000).toFixed(1)} s, US$${answer.costUsd.toFixed(4)}`);
 
     // 3. Her card's words, sent as its Approve sends them, with the card's id as the key.
@@ -197,7 +217,7 @@ describe.skipIf(SKIP)("the requests gate's paid cases (local stack only)", () =>
       const requestId = run.sent.requestId;
       const tarunSeat = await awayAsker(tarun.db as unknown as ServerSupabase, { userId: tarun.userId, schoolId });
       if (!tarunSeat.ok) throw new Error(`${TARUN} cannot ask as staff at /${SCHOOL} (${tarunSeat.refusal})`);
-      const seen = { costUsd: 0, tools: [] as string[], cards: [] as string[] };
+      const seen = seenNothing();
       const deps = realPrepareDeps({ db: tarunSeat.db, asker: tarunSeat.asker, deps: { ...tarunSeat.deps, records: watched(tarunSeat.deps.records, seen) }, tools: tarunSeat.tools }, "on_arrival");
       const only = { ...deps, waiting: async () => (await deps.waiting()).filter((c) => c.id === requestId) };
       const started = Date.now();
@@ -211,9 +231,23 @@ describe.skipIf(SKIP)("the requests gate's paid cases (local stack only)", () =>
         .eq("status", "waiting")
         .eq("proposal->>requestId", requestId)
         .maybeSingle();
+      // A refused read is not "no draft": it stops the step in its own words.
+      if (waiting.error) run.stopped.push(`Tarun's waiting cards could not be read: ${waiting.error.message}`);
       const body = (waiting.data?.proposal as { body?: unknown } | null)?.body;
-      run.prepared = { outcome: outcome.prepared === 1 ? "done" : "not prepared", ms, costUsd: seen.costUsd, tools: seen.tools, cards: seen.cards, text: typeof body === "string" ? body : "", prepared: outcome.prepared, draft: Boolean(waiting.data) };
-      say(`Tarun's reply: ${outcome.prepared} prepared, ${waiting.data ? "the draft waits" : "no draft card"}, ${(ms / 1000).toFixed(1)} s, US$${seen.costUsd.toFixed(4)}`);
+      run.prepared = {
+        outcome: outcome.prepared === 1 ? "done" : "not prepared",
+        ms,
+        costUsd: seen.costUsd,
+        tools: seen.tools,
+        cards: seen.cards,
+        text: typeof body === "string" ? body : "",
+        usage: seen.usage,
+        prepared: outcome.prepared,
+        draft: Boolean(waiting.data),
+        said: seen.said.join(" / "),
+        ended: seen.ended.join(", "),
+      };
+      say(`Tarun's reply: ${outcome.prepared} prepared, ${waiting.data ? "the draft waits" : "no draft card"}, ${(ms / 1000).toFixed(1)} s, US$${seen.costUsd.toFixed(4)}, ended ${run.prepared.ended || "unrecorded"}`);
     }
 
     // 5. A reused answer's checks, for their cost.
