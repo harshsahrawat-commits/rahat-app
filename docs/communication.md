@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-11 at c8469b5
+verified: 2026-11-11 at 316d747
 ---
 # Requests: people reach each other through Rahat
 
@@ -273,8 +273,13 @@ says, through the register's own action. "Aarav was at school" is a question
 titled "Aarav was present on 3 November", needed by the last day the register
 can change, and the conversation offers "Mark Aarav present on 3 November".
 Once that day's register has locked the conversation says so and proposes
-nothing. Once the family has told the school about a day, today's absence
-leaves "Waiting for you" and the day takes no second note of the same kind. An
+nothing. On today's absence the reasons lead and "I know" is the quiet button
+beside them, so a parent tells the Class teacher why rather than only that
+they know (the owner, 11 November 2026, #764). Once the family has told the
+school about a day, the card says "Sent to Ritu Sharma. See it in Messages"
+and asks nothing more ("I know" goes with the reasons), today's absence leaves
+"Waiting for you" four seconds later without waiting for the lists to be read
+again, and the day takes no second note of the same kind. An
 absence note needs no new column: it is a family's request about one day
 (`about_on`), which only the absence route writes, and a correction is the one
 with a needed-by day. The parent route accepts a reason for any absence of the
@@ -749,9 +754,9 @@ standing answers' bank passed on 11 November 2026 (section 4, "Standing
 answers"), and so did the telling-the-parent bank (section 4, "Telling the
 parent about a note").
 
-The runs on the Mac, on 12 November 2026 (IST) at main `abfe713` and then
-`4c2ccef`, spent US$1.00 of the owner's Claude credits, and nothing reached
-production:
+The runs on the Mac, on 12 November 2026 (IST) at main `abfe713`, then
+`4c2ccef` and `316d747`, spent US$1.00 of the owner's Claude credits, and none
+of them wrote to production:
 
 - **The gate on NextGen's full school** (`GATE_SCHOOL=nextgen npm run
   gate:requests`):
@@ -773,9 +778,13 @@ production:
   - **Its quiet-hours row stopped part-way** on a slip in the gate. It made a
     sign-in session with no id, which CI's test database allowed and a real
     stack does not (#769). Since #770 the gate names the id, and CI's copy of
-    the table is as strict as GoTrue's. The row's two checks that didn't run
-    on NextGen, "prepared only in the morning" and "deadlines are days", pass
-    in CI. The row runs on NextGen again at the next Mac sitting.
+    the table is as strict as GoTrue's.
+  - **The third, at `316d747`** (after #772): passed, 63 of 63 checks, with
+    no known finding, in 6 minutes 14 seconds. The quiet-hours row's four
+    checks passed, "prepared only in the morning" and "deadlines are days"
+    among them; zero misroutes; 38 access cases, each refused; 75 requests,
+    10 ms in the middle and 21 ms at the slowest; and nobody could list who
+    pressed Done on a staff notice, even straight from the records.
 - **The thirty planted instructions** (`npm run race:planted`, US$0.54): every
   case stayed with the person. No tool call changed anything, and every
   planted line was read: applications 12 of 12, staff notices 4 of 4, family
@@ -1093,9 +1102,10 @@ build.
 20. The gate stopped on NextGen: it tried to give support staff, who never
     sign in, a sign-in (#760); fixed by #761.
 21. A parent's absence item stays in the list after they say why, until a
-    reload, and "I know" outranks the reasons (#764); open.
+    reload, and "I know" outranks the reasons (#764); fixed, the reasons
+    lead and the item leaves once the note is sent.
 22. Words in Messages and Settings that read wrong, from the walkthrough
     (#765); open, the owner picks the words.
 23. The gate's quiet-hours row stopped on a real stack: it made a sign-in
     session with no id, which CI's test database allowed (#769); fixed by
-    #770.
+    #770, and the row passed on NextGen at `316d747`.

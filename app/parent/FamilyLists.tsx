@@ -11,6 +11,7 @@
  * under it (./AbsenceAnswer.tsx; capability 3, R7).
  */
 
+import { useState } from "react";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
 import QuietLine from "@/components/app/QuietLine";
@@ -20,6 +21,7 @@ import { isAbout, type Whose } from "@/lib/parent/waiting";
 import { PARENT_COPY } from "./copy";
 import AbsenceAnswer from "./AbsenceAnswer";
 import ListClearButton from "./ListClearButton";
+import type { ParentLists } from "./parent-api";
 import { useParentLists } from "./ParentLists";
 
 const HEADING = "font-heading font-semibold text-text text-[26px]";
@@ -48,13 +50,16 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
         ) : waiting.length > 0 ? (
           <ul className={LIST}>
             {waiting.map((item) => (
-              <WaitingCard
-                key={`${item.schoolId}:${item.key}`}
-                item={item}
-                today={lists.value.today}
-                clear={<ListClearButton item={item} words={item.action} look="filled" />}
-                below={item.absence ? <AbsenceAnswer item={item} /> : undefined}
-              />
+              item.absence ? (
+                <AbsenceCard key={`${item.schoolId}:${item.key}`} item={item} today={lists.value.today} />
+              ) : (
+                <WaitingCard
+                  key={`${item.schoolId}:${item.key}`}
+                  item={item}
+                  today={lists.value.today}
+                  clear={<ListClearButton item={item} words={item.action} look="filled" />}
+                />
+              )
             ))}
           </ul>
         ) : (
@@ -89,5 +94,23 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Today's absence, which the family may still explain: the reasons lead and
+ * "I know" is the quiet button beside them, and once a reason is sent "I
+ * know" goes, since the school has been told and the card asks nothing more
+ * (#764; the owner, 11 November 2026).
+ */
+function AbsenceCard({ item, today }: { item: ParentLists["waiting"][number]; today: string }) {
+  const [told, setTold] = useState(false);
+  return (
+    <WaitingCard
+      item={item}
+      today={today}
+      clear={told ? null : <ListClearButton item={item} words={item.action} look="quiet" />}
+      below={<AbsenceAnswer item={item} onSent={() => setTold(true)} />}
+    />
   );
 }
