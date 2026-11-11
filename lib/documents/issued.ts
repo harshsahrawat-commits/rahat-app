@@ -38,7 +38,39 @@ export type IssueEntry = {
   shownToFamily: boolean;
   /** The number of the printed correction that replaced it, from this document or another; null while it stands. */
   replacedBy: string | null;
+  /** The signing it was sent for (the signing tail's S2b), with how many have signed; null when it was issued at once. */
+  signing: IssueSigning | null;
 };
+
+/** Where an issue's signing stands, and how many of its signers have signed. */
+export type IssueSigning = { id: string; status: "waiting" | "complete" | "withdrawn"; signed: number; of: number };
+
+/** The signings of these issues, read as the person may (signing_reaches_me()), by issue. */
+async function signingsOf(db: Db, schoolId: string, issueIds: readonly string[]): Promise<Map<string, IssueSigning>> {
+  const signings =
+    readData(
+      await db
+        .from("document_signings")
+        .select("id, issue_id, completed_at, withdrawn_at")
+        .eq("school_id", schoolId)
+        .in("issue_id", [...issueIds]),
+    ) ?? [];
+  if (signings.length === 0) return new Map();
+  const signers =
+    readData(await db.from("document_signers").select("id, signing_id").eq("school_id", schoolId).in("signing_id", signings.map((g) => g.id))) ?? [];
+  const signatures =
+    signers.length === 0
+      ? []
+      : (readData(await db.from("document_signatures").select("signer_id").eq("school_id", schoolId).in("signer_id", signers.map((x) => x.id))) ?? []);
+  const signedIds = new Set(signatures.map((d) => d.signer_id));
+  return new Map(
+    signings.map((g) => {
+      const mine = signers.filter((x) => x.signing_id === g.id);
+      const status = g.completed_at ? "complete" : g.withdrawn_at ? "withdrawn" : "waiting";
+      return [g.issue_id, { id: g.id, status, signed: mine.filter((x) => signedIds.has(x.id)).length, of: mine.length }] as const;
+    }),
+  );
+}
 
 /** What has been issued from one Workspace document, newest first. */
 export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: string; userId: string }): Promise<IssueEntry[]> {
@@ -53,7 +85,7 @@ export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: st
     ) ?? [];
   if (rows.length === 0) return [];
   const childIds = [...new Set(rows.map((x) => x.student_id).filter((x): x is string => x !== null))];
-  const [names, children, corrections] = await Promise.all([
+  const [names, children, corrections, signings] = await Promise.all([
     namesFor(db, r.schoolId, rows.map((x) => x.issued_by)),
     childIds.length > 0 ? db.from("students").select("id, full_name").in("id", childIds) : Promise.resolve({ data: [], error: null }),
     // The printed corrections of these issues, wherever they were issued from (a copy, another document).
@@ -63,6 +95,7 @@ export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: st
       .eq("school_id", r.schoolId)
       .in("replaces_id", rows.map((x) => x.id))
       .not("pdf_file_id", "is", null),
+    signingsOf(db, r.schoolId, rows.map((x) => x.id)),
   ]);
   const childName = new Map(((readData(children) ?? []) as { id: string; full_name: string }[]).map((c) => [c.id, c.full_name]));
   const correctedBy = new Map(((readData(corrections) ?? []) as { number: string; replaces_id: string | null }[]).map((c) => [c.replaces_id, c.number]));
@@ -79,6 +112,7 @@ export async function readIssuesOf(db: Db, r: { schoolId: string; documentId: st
     printedAt: x.printed_at,
     shownToFamily: x.family_visible_from !== null,
     replacedBy: correctedBy.get(x.id) ?? null,
+    signing: signings.get(x.id) ?? null,
   }));
 }
 

@@ -356,6 +356,12 @@
      "to": "/parent/notices/[noticeId]",
      "when": "Every page of the parent side, a parent sent a notice that needs the family",
      "at": "components/app/WaitingCard.tsx:122"
+    },
+    {
+     "label": "[a signing] (a row in the bell's panel)",
+     "to": "/[school]/signing/[signingId]",
+     "when": "Every page of the staff side, a document whose turn to sign is the person's, or one they sent that waits for their tap",
+     "at": "components/app/WaitingCard.tsx:122"
     }
    ]
   },
@@ -1288,6 +1294,12 @@
      "when": "Everyone but the admin, under 'Your responsibilities'",
      "at": "app/[school]/page.tsx:361",
      "toNote": "/[school]/messages/new?setup=1"
+    },
+    {
+     "label": "Open and sign / Open and complete (a card in Waiting for you)",
+     "to": "/[school]/signing/[signingId]",
+     "when": "A document sent for signing whose turn is the person's (Open and sign), or, for its sender, one everyone has signed that waits for their tap (Open and complete)",
+     "at": "components/app/WaitingCard.tsx:98"
     }
    ],
    "access": [
@@ -1345,7 +1357,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:140",
+     "at": "app/[school]/waiting.ts:142",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
     }
    ],
@@ -15590,14 +15602,16 @@
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Yes, issue it'",
     "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Replaced by NGPS/CT/2026-27/0002.' on a copy a printed correction replaced, 'Download the issued PDF', and for the issuer 'Correct it' on a copy not replaced yet, and 'Show it to the family' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('You can issue once it is set in School set-up › Documents, the school admin's page.'), no current session, newest changes that couldn't be saved, someone else editing, nothing on the page, or 'Rahat numbered it … but couldn't print it, so nothing was issued.'",
     "Correcting an issued copy (pull request 10, part c; the owner's answers of 3 November 2026, 'Yes, it replaces it' and 'Both, old one marked replaced'): after 'Correct it', here or on the child's page, a tinted line above the page says 'You're correcting NGPS/CT/2026-27/0001. Change what's wrong, then press Issue: the new copy replaces NGPS/CT/2026-27/0001.' with Issue and Cancel, and editing starts for whoever may edit; someone who may only read it gets 'You're correcting …, but you can only read this document. Save a copy, change it in your own Workspace and issue it from there: it will replace ….' with 'Save a copy to correct', and the copy opens with the same line. In the Issue panel, when an issued copy of the same kind and child is still standing, 'This replaces NGPS/CT/2026-27/0001, issued 3 November 2026', already ticked, with 'NGPS/CT/2026-27/0001 then reads \"Replaced by\" the new number, for staff, for the family and on the check page. Untick to issue it as a separate document.'; when the family has the copy it replaces, the family box stays ticked with 'Aarav Test's family has NGPS/CT/2026-27/0001, so they get the correction too.' A copy corrected meanwhile is refused in words: '… can't be replaced by this: it was corrected already, or it is of another kind or child. …'",
-    "Everyone else who may edit a Rahat document (pull request 10, part b; the owner's answer of 3 November 2026) has 'Send to be issued' in place of Issue: the same panel, headed 'Send to be issued', with Kind, About and Title, 'A note for whoever issues it' ('What it is for, or by when it is needed. You can leave it empty.'), what happens ('It goes to the principal and the school's admin, under Waiting for you. While it waits, nobody can change it; take it back to change something. …') and 'Send it', which saves the newest words and ends editing first. While it waits the document stays exactly as sent: no editing and no Rename, and a line above the page says 'You sent this to be issued, today, 10:42 am. It waits as sent until the principal or the school's admin issues it or sends it back.' (or 'Priya Sharma sent this to be issued, …' for its owner and editors) with the note quoted and, for the sender and the owner, 'Take it back' ('Take it back? It leaves the principal's and the admin's Waiting for you, and it can be changed again.', 'Yes, take it back'), after which editing starts again. Whoever may issue it reads 'Priya Sharma sent this to be issued, today, 10:42 am.' with the note, Issue (already open when they came from 'Open and issue', with the sender's kind, child and title) and 'Send back', which asks 'What should be changed?' ('The sender sees this note on the document and in their Waiting for you.') with 'Send it back'. Once sent back, the page says 'Anita Rao sent this back, today, 11:05 am:' with the note quoted and 'Change it, then send it to be issued again.', until it is sent again or issued"
+    "Everyone else who may edit a Rahat document (pull request 10, part b; the owner's answer of 3 November 2026) has 'Send to be issued' in place of Issue: the same panel, headed 'Send to be issued', with Kind, About and Title, 'A note for whoever issues it' ('What it is for, or by when it is needed. You can leave it empty.'), what happens ('It goes to the principal and the school's admin, under Waiting for you. While it waits, nobody can change it; take it back to change something. …') and 'Send it', which saves the newest words and ends editing first. While it waits the document stays exactly as sent: no editing and no Rename, and a line above the page says 'You sent this to be issued, today, 10:42 am. It waits as sent until the principal or the school's admin issues it or sends it back.' (or 'Priya Sharma sent this to be issued, …' for its owner and editors) with the note quoted and, for the sender and the owner, 'Take it back' ('Take it back? It leaves the principal's and the admin's Waiting for you, and it can be changed again.', 'Yes, take it back'), after which editing starts again. Whoever may issue it reads 'Priya Sharma sent this to be issued, today, 10:42 am.' with the note, Issue (already open when they came from 'Open and issue', with the sender's kind, child and title) and 'Send back', which asks 'What should be changed?' ('The sender sees this note on the document and in their Waiting for you.') with 'Send it back'. Once sent back, the page says 'Anita Rao sent this back, today, 11:05 am:' with the note quoted and 'Change it, then send it to be issued again.', until it is sent again or issued",
+    "For whoever may issue, 'It needs signatures before it is issued' in the Issue panel (the signing tail's S2): ticked, 'Who signs, in order' with 'Signer 1', 'Signer 2'… (a person from the school's current staff and 'Signs as', such as Class teacher or Checked by), 'Add a signer' up to ten and Remove, then 'How it is completed': 'I sign last' (with 'You sign as') or 'I tap Complete once everyone has signed', what happens, and 'Send for signing', which asks 'Send it for signing now? Once sent, it can't be changed.' with 'Yes, send it'",
+    "While an issue made from it collects signatures: 'Sent for signing as NGPS/CT/2026-27/0004: 1 of 3 signed.' above the page with 'Open the signing'; nobody edits it meanwhile, and Issue is not offered"
    ],
    "actions": [
     {
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:283"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:295"
     },
     {
      "label": "Typing",
@@ -15615,31 +15629,31 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:287"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:299"
     },
     {
      "label": "Save as a copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:355"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:367"
     },
     {
      "label": "Save as a template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:365"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:377"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:532"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:544"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:405"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:417"
     },
     {
      "label": "Download, then PDF, Word or Plain text (a sheet: Excel or CSV)",
@@ -15669,7 +15683,7 @@
      "label": "Open the original",
      "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:414"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:426"
     },
     {
      "label": "Comment, Send reply",
@@ -15687,13 +15701,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:388"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:400"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:995"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1017"
     },
     {
      "label": "Share, access, Remove",
@@ -15723,43 +15737,49 @@
      "label": "Issue, then Yes, issue it",
      "does": "Saves what the issuer typed if they are editing, then issues the newest saved version: the school's next number and today's date filled in, the school's letterhead at the top when the document has none, printed once as a PDF with a strip along the bottom of every page (QR, number, who issued it on which date, the check code, page n of N), kept and filed on the child's record or the school's, and shown to the family when the box was left ticked; with 'This replaces …' ticked, the new copy replaces that issued copy, which then reads 'Replaced by' the new number everywhere, and the family gets the correction when they had the copy",
      "calls": "app/actions/issue.issueWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:123"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:189"
     },
     {
      "label": "Show it to the family, then Yes, show it",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:842"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:854"
     },
     {
      "label": "Correct it",
      "does": "For the issuer, on an issued copy no printed correction has replaced: names it, so the next Issue offers to replace it; editing starts when the person may edit, and Cancel forgets it",
      "calls": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:828"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:840"
     },
     {
      "label": "Save a copy to correct",
      "does": "For an issuer correcting a document they may only read: keeps the words as '<name> (copy)' in their own Workspace; Open the copy opens it with the copy being corrected still named",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:800"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:812"
     },
     {
      "label": "Send to be issued, then Send it",
      "does": "Saves what the person typed and ends their editing, then sends the document to the principal and the school's admin with its kind, child, title and note; it waits as sent, and nobody edits it until it is taken back, sent back or issued. Refused while a colleague is editing it",
      "calls": "app/actions/issue-requests.sendDocumentToBeIssued",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:151"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:249"
     },
     {
      "label": "Take it back, then Yes, take it back",
      "does": "The sender, or the document's owner, closes the request while it waits, and editing starts again",
      "calls": "app/actions/issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:442"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:454"
     },
     {
      "label": "Send back, then Send it back",
      "does": "Whoever may issue it returns a waiting document to its sender with a note saying what to change; it can be changed again",
      "calls": "app/actions/issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:455"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:467"
+    },
+    {
+     "label": "Send for signing, then Yes, send it",
+     "does": "Saves what the issuer typed and ends editing, then numbers, dates and heads the newest saved version and prints it once as Issue does, but files it to be signed: the signers in order with their roles, completed by the issuer's own signature last or by their tap; it is issued only when the signing completes, and the signing page opens",
+     "calls": "app/actions/signing.sendDocumentForSigning",
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:218"
     }
    ],
    "leadsTo": [
@@ -15767,20 +15787,20 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:517"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:529"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy, or Save a copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:869",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:891",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:857",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:879",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -15812,8 +15832,20 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:861",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:883",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
+    },
+    {
+     "label": "Open the signing",
+     "to": "/[school]/signing/[signingId]",
+     "when": "While an issue made from the document collects signatures",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:864"
+    },
+    {
+     "label": "Send for signing, then Yes, send it",
+     "to": "/[school]/signing/[signingId]",
+     "when": "Once it is sent for signing",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1045"
     }
    ],
    "access": [
@@ -15855,7 +15887,7 @@
      ],
      "result": "opens",
      "note": "The document's owner and the colleagues it is shared with (document_access(), migration 20261101200000); who may edit gets the toolbar, Rename and Take over, and only the owner gets Share and Put it back",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:69",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:74",
      "text": "if (!view) notFound();"
     },
     {
@@ -15869,12 +15901,162 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, the principal and the admin included, another school's document, or an address that is not a document's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:69",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:74",
      "text": "if (!view) notFound();"
     }
    ],
-   "differences": "The owner edits, renames, shares and puts it back; a colleague it is shared with to edit does all but share and put back; one it is shared with to view reads, comments, looks at versions and saves a copy. Everyone else is told the page doesn't exist. Issue and Show it to the family are the principal's (whoever holds 'Prepare and issue report cards and certificates' for the child) and the school's admin's; a teacher does not see Issue. Everyone who can read an issued copy (staff who may see the child's details, its issuer, the admin, and all staff for a document about no child) sees its line and Download.",
+   "differences": "The owner edits, renames, shares and puts it back; a colleague it is shared with to edit does all but share and put back; one it is shared with to view reads, comments, looks at versions and saves a copy. Everyone else is told the page doesn't exist. Issue and Show it to the family are the principal's (whoever holds 'Prepare and issue report cards and certificates' for the child) and the school's admin's; a teacher does not see Issue. Everyone who can read an issued copy (staff who may see the child's details, its issuer, the admin, and all staff for a document about no child) sees its line and Download. Send for signing sits beside Issue for the same people; while an issue collects signatures, everyone who can read the issue sees how many have signed and Open the signing.",
    "asBuilt": "The page is read with the person's own sign-in (lib/documents/reads.ts, readDocument and listVersions; the colleagues to share with from shareCandidates, for the owner only). The lock, the version check and who may do what are the database's (migration 20261101200000): saving goes through app/actions/documents.ts, and the page only says what came back. The saving line is lib/documents/saving.ts; the editor is Rahat's own on Tiptap (components/documents/editor). The words a comment is about are found again on the page by lib/documents/editor/highlights.ts, without changing the document. Download asks app/api/documents/[documentId]/download, which reads the document through the person's own sign-in (so the database decides who may download it, as it decides who may open it) and makes the file from the newest saved version: the PDF from an A4 page styled as the editor's, printed with its scripts off and every network request refused (lib/documents/print/pdf.ts), Word through lib/documents/print/word.ts, plain text through lib/documents/print/text.ts. Nothing is stored. An uploaded file's page is FileView.tsx: a PDF is drawn by PDF.js (react-pdf, PdfView.tsx) and a picture shown as it is, both from a ten-minute link the person's own read allows; a Word, Excel, CSV, PowerPoint or text file is read by app/api/documents/[documentId]/preview through the person's own sign-in, then fetched with the secret key and read in memory (lib/documents/reading/: Word through mammoth into Rahat's own blocks, Excel through exceljs, PowerPoint from its slides' XML, each zip unpacked within limits first). Make a Rahat document is app/actions/documents.ts, makeDocumentFromUpload. Issue (pull request 10) is app/actions/issue.ts and lib/documents/issuing.ts: start_issue() numbers and dates it as the person with the sha-256 of a twelve-character check code made on the server (the code itself is never stored), the page is printed by lib/documents/print/pdf.ts with the strip as Chromium's own footer (lib/documents/issue-print.ts), and the PDF is kept in the private bucket and filed with record_server_file() and finish_issue() using the secret key; release_issued_document() shows it to the family (migration 20261103120000). Who may issue is documents_may_issue(): the admin, or whoever holds reports.issue for the child. A document started from one of the school's documents remembers that version and the child (workspace_documents.layout_id and student_id), so Issue knows its kind and child."
+  },
+  {
+   "route": "/[school]/signing/[signingId]",
+   "name": "A document being signed",
+   "area": "Staff",
+   "purpose": "One issued document collecting signatures (the signing tail's S2; decisions 8 and 9 of the documents plan): the PDF as it stands, each signature given so far appended to it, and beside it who signs in what order, where each stands, and what the signed-in person can do now: sign when it is their turn, or, for whoever sent it, complete it by a tap or withdraw it.",
+   "shows": [
+    "'Home' (back), the document's title, and its number with where it stands: 'Being printed', 'Collecting signatures', 'Signed and issued' or 'Withdrawn'",
+    "On the left on a wide screen, the PDF page after page, drawn inside Rahat: the document as it was printed when sent, each signer's stamp (their photo of their handwritten signature, or their typed name, with their name, role and the time in India under a thin rule) on a 'Signatures' page after the document's pages, and, once complete, the 'Certificate of completion' last",
+    "On the right: 'Sent for signing by Meera Principal, 11 November 2026, 8:30 am IST', 'Download the PDF', and 'Signers': '1. Class teacher · Rita Sharma' with 'Signed 11 November 2026, 9:42 am IST', 'Their turn', 'Your turn' or 'Not yet'",
+    "For the signer whose turn it is, 'Your signature': 'By signing you agree to these words, which Rahat keeps with your signature:' and the words ('I have read NGPS/CT/2026-27/0004, \"Transfer certificate\", and I sign it as Class teacher.'), 'Type your name' (filled with their name), 'Place my photo of my handwritten signature' when they keep one, and 'Email me a code'; then 'Rahat emailed a six-digit code to … It works for 10 minutes.', 'Code from the email', 'Sign' and 'Email me a new code'. After signing: 'Signed. Rahat added your signature to the PDF.', or 'Signed, and that completed it: it is issued.'",
+    "For whoever sent it, once everyone has signed and their tap completes it: 'Everyone has signed. Your tap issues it, with the certificate of completion at the end.' with 'Complete'; and until it completes, 'Withdraw', which asks 'Withdraw this signing? It is never issued, and the signatures given stay on record. …' with 'Yes, withdraw it'",
+    "Once complete: 'Issued as NGPS/CT/2026-27/0004.'; a refusal (a wrong or expired code, not their turn, too many codes) is said in words in red"
+   ],
+   "actions": [
+    {
+     "label": "Email me a code, Email me a new code",
+     "does": "Emails the signer whose turn it is a fresh six-digit code, with no link, to the address they sign in with; one a minute and five an hour, each working for 10 minutes and five tries",
+     "calls": "app/actions/signing.requestCodeToSign",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:83"
+    },
+    {
+     "label": "Sign",
+     "does": "Checks the code, prints the signer's stamp and appends it to the PDF as an incremental update (every earlier file stays a prefix of the new one), files the new bytes and records the signature with the words agreed, the IP address and the device; when the issuer's own last signature completes it, appends the certificate of completion and issues it",
+     "calls": "app/actions/signing.signWithCode",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:94"
+    },
+    {
+     "label": "Complete",
+     "does": "The sender's tap once everyone has signed: appends the certificate of completion and issues it, filed on the child's record or the school's and shown to the family when they asked; again after a completion that failed, it tries once more",
+     "calls": "app/actions/signing.completeSigningByTap",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:111"
+    },
+    {
+     "label": "Withdraw, then Yes, withdraw it",
+     "does": "The sender withdraws a signing that has not completed: it is never issued, and the signatures given stay on record",
+     "calls": "app/actions/signing.withdrawDocumentSigning",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:118"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:115"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Home (back)",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:136"
+    },
+    {
+     "label": "Download the PDF",
+     "to": null,
+     "when": "Once it is printed",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:176",
+     "toNote": "the PDF as it stands, saved under its number and title, through /api/signing/<id>/pdf?download=1, which reads the signing as the person"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:10"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Side menu",
+     "at": "components/app/MenuFrame.tsx:146"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:157"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:143",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "The signing's sender, its signers, and whoever may read the issue (signing_page(), migration 20261111060000); only the signer whose turn it is sees Your signature, and only the sender sees Complete and Withdraw",
+     "at": "app/[school]/signing/[signingId]/page.tsx:45",
+     "text": "if (!view || view.schoolId !== actor.schoolId) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, another school's signing, or an address that is not a signing's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
+     "at": "app/[school]/signing/[signingId]/page.tsx:45",
+     "text": "if (!view || view.schoolId !== actor.schoolId) notFound();"
+    }
+   ],
+   "differences": "The signer whose turn it is signs; the signers before and after them see the PDF and where each stands; whoever sent it completes it by a tap where their own signature doesn't, and withdraws it until it completes. Anyone who may read the issue (staff who may see the child's details, the admin, and all staff for a document about no child) sees it as it stands. Everyone else is told the page doesn't exist.",
+   "asBuilt": "The page reads signing_page() with the person's own sign-in (lib/documents/signing/signing.ts, readSigning), and my_signature_image() to know whether to offer their photo. The PDF is drawn by PDF.js (the uploaded PDF's viewer, PdfView.tsx) from app/api/signing/[signingId]/pdf, which reads the signing as the person and then fetches its newest bytes with the secret key. Each step is app/actions/signing.ts: requestSigningCode() makes the code on the server, keeps only its hash (signing_code_make()) and emails it (lib/email/signing-code.ts); signDocument() checks it (signing_code_check()), prints the stamp with headless Chromium in the document's own fonts (lib/documents/signing/pages.ts), appends it with @cantoo/pdf-lib as an incremental update (lib/documents/signing/pdf.ts), files the bytes and records the signature (record_signature()); the end appends the certificate of completion and files those bytes as the issue's PDF (complete_signing(), finish_issue()). Who may do each is the database's."
   },
   {
    "route": "/parent/calendar",

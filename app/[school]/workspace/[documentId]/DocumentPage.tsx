@@ -55,6 +55,12 @@
  * for the sender and the owner, after which editing starts again. Whoever
  * may issue it sees the sender's note, Issue, and Send back with a note of
  * their own, which the page then shows until the document is sent again.
+ *
+ * Whoever may issue can tick "It needs signatures" in the same panel and send
+ * it for signing (the signing tail's S2): it is numbered and printed at once,
+ * and the signing page opens. While its issue collects signatures nobody edits
+ * the document, Issue is not offered again, and the page says how many have
+ * signed, with Open the signing.
  */
 
 import Link from "next/link";
@@ -94,6 +100,7 @@ import {
   ISSUE_WORDS,
   REQUEST_NOTE_MAX,
   REQUEST_WORDS,
+  SIGNING_SCREEN_WORDS,
   WORKSPACE_WORDS as w,
   whenInWords,
 } from "@/lib/documents/words";
@@ -134,6 +141,7 @@ export default function DocumentPage({
   view,
   versions,
   candidates,
+  signers,
   font,
   letterhead,
   issueStart,
@@ -148,6 +156,8 @@ export default function DocumentPage({
   view: DocumentView;
   versions: VersionEntry[];
   candidates: Colleague[];
+  /** Whom the issuer can ask to sign, the issuer included; empty for everyone else. */
+  signers: Colleague[];
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
@@ -174,7 +184,9 @@ export default function DocumentPage({
   const mayEdit = view.access === "own" || view.access === "edit";
   // A document waiting to be issued stays exactly as sent until it is taken back.
   const waiting = request.open;
-  const canEdit = mayEdit && isRahatFile && !deleted && !waiting;
+  // An issue made from it collecting signatures: nobody edits it meanwhile, as the database holds too.
+  const collecting = issues.find((x) => !x.printed && x.signing?.status === "waiting") ?? null;
+  const canEdit = mayEdit && isRahatFile && !deleted && !waiting && !collecting;
   const firstEditor = view.lock && !view.lock.byMe ? view.lock.name : null;
 
   const handle = useRef<PageHandle | null>(null);
@@ -641,7 +653,7 @@ export default function DocumentPage({
             </Button>
           ) : null}
           {/* The button stays while the panel is open, so the row beside the title keeps its place. */}
-          {mayIssue && issueStart && mode !== "stopped" ? (
+          {mayIssue && issueStart && mode !== "stopped" && !collecting ? (
             <Button
               type="button"
               variant="secondary"
@@ -845,6 +857,16 @@ export default function DocumentPage({
         </div>
       ) : null}
 
+      {collecting?.signing ? (
+        <div role="status" className={`${BANNER} bg-primary-tint text-text`}>
+          <p className="min-w-0 flex-1">{SIGNING_SCREEN_WORDS.collecting(collecting.number, collecting.signing.signed, collecting.signing.of)}</p>
+          {/* A plain link: Next.js 15.5 stalls its Link on long pages (#252). */}
+          <a href={`/${school}/signing/${collecting.signing.id}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
+            {SIGNING_SCREEN_WORDS.openSigning}
+          </a>
+        </div>
+      ) : null}
+
       {issued.map((entry) => (
         <div key={entry.id} className={`${BANNER} bg-surface text-text`}>
           <div className="min-w-0 flex-1">
@@ -1006,7 +1028,7 @@ export default function DocumentPage({
           ) : null}
         </div>
 
-        {issuing && issueStart ? (
+        {issuing && issueStart && !collecting ? (
           <IssuePanel
             key="issue"
             school={school}
@@ -1016,7 +1038,11 @@ export default function DocumentPage({
             sent={waiting ? { kind: waiting.kind } : null}
             replaceable={replaceable}
             correcting={correctingNow?.id ?? null}
+            signers={signers}
+            me={me}
             saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve(true))}
+            saveAndStop={saveAndStopEditing}
+            onSentForSigning={(signingId) => window.location.assign(`/${school}/signing/${signingId}`)}
             onClose={closeIssue}
             onIssued={(done) => {
               closeIssue();

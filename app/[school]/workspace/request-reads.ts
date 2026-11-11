@@ -18,6 +18,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import type { MyRequest, RequestToIssue } from "@/lib/waiting/issue-request-items";
+import { documentsBeingSigned } from "./signing-reads";
 
 /** Who sent or answered, when the person's name is gone from the staff list. */
 const SOMEONE = "A colleague";
@@ -26,7 +27,11 @@ const SOMEONE = "A colleague";
 export const requestsToIssue = cache(async (slug: string): Promise<RequestToIssue[]> => {
   const actor = await staffForPage(slug);
   if (!actor) return [];
-  const rows = readData(await actor.supabase.rpc("issue_requests_waiting", { p_school_id: actor.schoolId })) ?? [];
+  const waiting = readData(await actor.supabase.rpc("issue_requests_waiting", { p_school_id: actor.schoolId })) ?? [];
+  if (waiting.length === 0) return [];
+  // One the issuer sent for signing waits as its signing until that completes.
+  const signing = await documentsBeingSigned(actor.supabase, actor.schoolId, waiting.map((r) => r.document_id));
+  const rows = waiting.filter((r) => !signing.has(r.document_id));
   if (rows.length === 0) return [];
   const names = await namesFor(actor.supabase, actor.schoolId, rows.map((r) => r.sent_by));
   return rows.map((r) => ({

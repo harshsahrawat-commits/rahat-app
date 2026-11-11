@@ -526,6 +526,12 @@ export function signedAtInWords(at: Date | string): string {
 /** A typed name on a signature: 1 to 100 characters. */
 export const TYPED_NAME_MAX = 100;
 
+/** The role a signer signs in (document_signers.role_label): 1 to 60 characters. */
+export const SIGNER_ROLE_MAX = 60;
+
+/** One to ten signers, the issuer included when they sign last (send_for_signing()). */
+export const SIGNERS_MAX = 10;
+
 /**
  * Signing a document (the signing tail's S2; docs/documents-plan.md,
  * "Signing", decision 9): the words a signer agrees to, the stamp, the
@@ -608,4 +614,80 @@ Rahat, for ${d.school}`,
     replacedMeanwhile: "The document this corrects was corrected again meanwhile. Withdraw this signing.",
     image: "A signature photo is a PNG or JPEG of up to 5 MB.",
   },
+} as const;
+
+/**
+ * Signing's screens (the signing tail's S2b): sending for signing from the
+ * issue panel, the signing page and its item under Waiting for you.
+ */
+export const SIGNING_SCREEN_WORDS = {
+  needsSignatures: "It needs signatures before it is issued",
+  needsSignaturesHint: "Rahat numbers and prints it now, and each person signs it in turn in Rahat. It is issued when the last signature, or your tap, completes it.",
+  whoSigns: "Who signs, in order",
+  person: (n: number) => `Signer ${n}`,
+  choosePerson: "Choose a person",
+  role: "Signs as",
+  rolePlaceholder: "Class teacher, Checked by…",
+  remove: "Remove",
+  addSigner: "Add a signer",
+  completes: "How it is completed",
+  iSignLast: "I sign last",
+  iSignLastHint: "Your own signature, after everyone else's, issues it.",
+  myRole: "You sign as",
+  iTap: "I tap Complete once everyone has signed",
+  iTapHint: "You don't sign; your tap issues it.",
+  you: (name: string) => `${name} (you)`,
+  whatHappens: (child: string | null) =>
+    `Rahat gives it the school's next number and today's date and prints it once as a PDF. Nobody can change it after: each signature is added to that PDF, and once it is complete it is filed ${child ? `on ${child}'s record` : "with the school's documents"}. To change it, withdraw it and send the new version.`,
+  send: "Send for signing",
+  sure: "Send it for signing now? Once sent, it can't be changed.",
+  sureYes: "Yes, send it",
+  /** The document's page, above the page. */
+  collecting: (number: string, signed: number, of: number) => `Sent for signing as ${number}: ${signed} of ${of} signed.`,
+  openSigning: "Open the signing",
+  /** The signing page. */
+  back: "Home",
+  status: {
+    printing: "Being printed",
+    waiting: "Collecting signatures",
+    complete: "Signed and issued",
+    withdrawn: "Withdrawn",
+  } as Record<string, string>,
+  sentBy: (name: string, when: string) => `Sent for signing by ${name}, ${when}`,
+  signers: "Signers",
+  signedAt: (when: string) => `Signed ${when}`,
+  waitingFor: "Waiting",
+  turn: "Their turn",
+  yourTurn: "Your turn",
+  notYet: "Not yet",
+  yourSignature: "Your signature",
+  agreeIntro: "By signing you agree to these words, which Rahat keeps with your signature:",
+  typedName: "Type your name",
+  typedNameHint: "As you sign it. It stands in for your signature where you have no photo of it.",
+  usePhoto: "Place my photo of my handwritten signature",
+  usePhotoHint: "From My details. The time is printed under it.",
+  emailCode: "Email me a code",
+  emailAgain: "Email me a new code",
+  codeSent: (email: string) => `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.`,
+  code: "Code from the email",
+  sign: "Sign",
+  signed: "Signed. Rahat added your signature to the PDF.",
+  completedNow: "Signed, and that completed it: it is issued.",
+  complete: "Complete",
+  completeHint: "Everyone has signed. Your tap issues it, with the certificate of completion at the end.",
+  completed: "Completed: it is issued.",
+  withdraw: "Withdraw",
+  withdrawSure: "Withdraw this signing? It is never issued, and the signatures given stay on record. To change the document, send the new version.",
+  withdrawYes: "Yes, withdraw it",
+  withdrawn: "Withdrawn. It will never be issued.",
+  cancel: "Cancel",
+  download: "Download the PDF",
+  issuedLine: (number: string) => `Issued as ${number}.`,
+  /** Waiting for you. */
+  itemSign: (title: string) => `Sign: ${title}`,
+  itemComplete: (title: string) => `Complete: ${title}`,
+  itemAs: (role: string, by: string) => `As ${role} · Sent by ${by}`,
+  itemEveryone: "Everyone has signed",
+  itemOpenSign: "Open and sign",
+  itemOpenComplete: "Open and complete",
 } as const;

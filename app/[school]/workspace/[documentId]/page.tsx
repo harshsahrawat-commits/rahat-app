@@ -22,6 +22,11 @@
  * copy, here or on the child's page, opens it with that copy named
  * (?correct=<id>, part c), so the next Issue replaces it, from this
  * document or from a copy of it the person saves.
+ *
+ * Whoever may issue can instead send it for signing (the signing tail's
+ * S2): the school's current staff are read here to choose the signers from,
+ * and an issue collecting signatures shows above the page with Open the
+ * signing.
  */
 
 import type { Metadata } from "next";
@@ -29,7 +34,7 @@ import { notFound } from "next/navigation";
 import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
-import { listVersions, readDocument, shareCandidates } from "@/lib/documents/reads";
+import { currentStaff, listVersions, readDocument } from "@/lib/documents/reads";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -77,8 +82,9 @@ export default async function WorkspaceDocumentPage({
       ? readCorrecting(actor.supabase, { schoolId: actor.schoolId, issueId: correct.toLowerCase() })
       : Promise.resolve(null),
   ]);
-  const [candidates, started, issues] = await Promise.all([
-    isOwner && !view.deletedAt ? shareCandidates(actor.supabase, { schoolId: actor.schoolId, userId: user.id }) : Promise.resolve([]),
+  // The school's current staff: whom the owner shares with, and whom the issuer asks to sign.
+  const [staff, started, issues] = await Promise.all([
+    (isOwner || isDocument) && !view.deletedAt ? currentStaff(actor.supabase, { schoolId: actor.schoolId }) : Promise.resolve([]),
     isDocument && !view.deletedAt
       ? readIssueStart(actor.supabase, {
           schoolId: actor.schoolId,
@@ -91,6 +97,7 @@ export default async function WorkspaceDocumentPage({
   // A correction starts as the kind of the copy it replaces, when the document carries none of its own.
   const issueStart =
     started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
+  const candidates = isOwner ? staff.filter((x) => x.userId !== user.id) : [];
 
   return (
     <section className={`${PAGE_GUTTER} py-8 md:py-10`}>
@@ -102,6 +109,7 @@ export default async function WorkspaceDocumentPage({
         view={view}
         versions={versions}
         candidates={candidates}
+        signers={issueStart?.mayIssue ? staff : []}
         font={look.font}
         letterhead={look.letterhead}
         issueStart={issueStart}

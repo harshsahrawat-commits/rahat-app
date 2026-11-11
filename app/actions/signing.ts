@@ -21,16 +21,13 @@ import { revalidatePath } from "next/cache";
 import { getClientIp } from "@/lib/client-ip";
 import { issueDocument, type SigningCompletes } from "@/lib/documents/issuing";
 import { requestSigningCode, signDocument, tapToComplete, withdrawSigning } from "@/lib/documents/signing/signing";
-import { DOCUMENTS_WORDS, ISSUE_WORDS, SIGNING_WORDS } from "@/lib/documents/words";
+import { DOCUMENTS_WORDS, ISSUE_WORDS, SIGNER_ROLE_MAX, SIGNERS_MAX, SIGNING_WORDS } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 
 type Failure = { ok: false; error: string };
 
 const words = DOCUMENTS_WORDS;
-
-/** The longest role a signer signs in (document_signers.role_label). */
-const ROLE_MAX = 60;
 
 async function signedIn(slug: string) {
   const result = await staffForAction(slug);
@@ -57,12 +54,12 @@ function refresh(slug: string, o: { signingId?: string; documentId?: string; stu
 
 /** The signers as the issuer chose them, first signer first; null when the list can't be one. */
 function cleanSigners(raw: unknown): { userId: string; role: string }[] | null {
-  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 10) return null;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > SIGNERS_MAX) return null;
   const signers: { userId: string; role: string }[] = [];
   for (const s of raw) {
     const userId = typeof s?.userId === "string" ? s.userId.toLowerCase() : "";
     const role = typeof s?.role === "string" ? s.role.trim() : "";
-    if (!isUuid(userId) || !role || role.length > ROLE_MAX) return null;
+    if (!isUuid(userId) || !role || role.length > SIGNER_ROLE_MAX) return null;
     signers.push({ userId, role });
   }
   return signers;

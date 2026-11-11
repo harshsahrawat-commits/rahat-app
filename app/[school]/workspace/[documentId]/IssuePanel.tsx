@@ -30,24 +30,46 @@
  * of 3 November 2026, "Yes, it replaces it"); unticked, it issues a separate
  * document. When the family has the copy it replaces, they get the
  * correction too, so the family box stays ticked.
+ *
+ * Signing (the signing tail's S2): the issuer can tick "It needs signatures
+ * before it is issued" instead, choose who signs in order and in what role
+ * (one to ten of the school's current staff), and whether their own
+ * signature, last, completes it or their tap does. Send for signing saves the
+ * newest words and ends editing, since nobody edits a document whose issue
+ * collects signatures; it is numbered and printed at once, and the signing
+ * page opens. The database checks the signers again.
  */
 
 import { useState } from "react";
 import { issueWorkspaceDocument } from "@/app/actions/issue";
+import { sendDocumentForSigning } from "@/app/actions/signing";
 import { sendDocumentToBeIssued } from "@/app/actions/issue-requests";
 import type { FormatChild } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import { childRule, ISSUE_KINDS, type IssueKind } from "@/lib/documents/issue";
 import type { Replaceable } from "@/lib/documents/corrections";
 import type { IssueStart } from "@/lib/documents/issued";
+import type { Colleague } from "@/lib/documents/reads";
 import { dayInWords } from "@/lib/school/dates";
 import { TITLE_MAX } from "@/lib/documents/rules";
-import { COULDNT_REACH, ISSUE_WORDS as w, REQUEST_NOTE_MAX, REQUEST_WORDS as r } from "@/lib/documents/words";
+import {
+  COULDNT_REACH,
+  ISSUE_WORDS as w,
+  REQUEST_NOTE_MAX,
+  REQUEST_WORDS as r,
+  SIGNER_ROLE_MAX,
+  SIGNERS_MAX,
+  SIGNING_SCREEN_WORDS as sw,
+} from "@/lib/documents/words";
 import { TextButton } from "../../admin/ui/buttons";
 import { SelectField, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
 import ChildSearch from "../ChildSearch";
 
 export type Issued = { number: string; issuedOn: string; warning: string | null };
+
+/** One signer as the issuer chooses them: a person and the role they sign in. */
+type SignerRow = { key: number; userId: string; role: string };
+type Completes = "issuer_signs" | "issuer_taps";
 
 export default function IssuePanel({
   school,
@@ -58,10 +80,14 @@ export default function IssuePanel({
   sent,
   replaceable = [],
   correcting = null,
+  signers = [],
+  me = null,
   saveFirst,
+  saveAndStop,
   onClose,
   onIssued,
   onSent,
+  onSentForSigning,
 }: {
   school: string;
   documentId: string;
@@ -75,14 +101,22 @@ export default function IssuePanel({
   replaceable?: Replaceable[];
   /** The copy "Correct it" named, offered first when it fits. */
   correcting?: string | null;
+  /** Whom the issuer can ask to sign, the issuer included; none, and signing is not offered. */
+  signers?: Colleague[];
+  /** The issuer's own sign-in, for "I sign last". */
+  me?: string | null;
   /**
    * Issue: saves the editor's last words when the issuer is editing. Send:
    * saves them and ends editing. Answers whether they are saved.
    */
   saveFirst: () => Promise<boolean>;
+  /** Send for signing: saves the editor's last words and ends editing. Answers whether they are saved. */
+  saveAndStop?: () => Promise<boolean>;
   onClose: () => void;
   onIssued?: (issued: Issued) => void;
   onSent?: () => void;
+  /** Sent for signing: the signing page opens. */
+  onSentForSigning?: (signingId: string) => void;
 }) {
   const sending = mode === "send";
   const [kind, setKind] = useState<IssueKind | "">(sent?.kind ?? start.kind ?? "");
@@ -94,6 +128,10 @@ export default function IssuePanel({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsSignatures, setNeedsSignatures] = useState(false);
+  const [rows, setRows] = useState<SignerRow[]>([{ key: 1, userId: "", role: "" }]);
+  const [completes, setCompletes] = useState<Completes>("issuer_signs");
+  const [myRole, setMyRole] = useState("");
 
   const rule = kind ? childRule(kind) : null;
   // The child the document was made for stays; otherwise the one chosen here, unless the kind names none.
@@ -107,6 +145,34 @@ export default function IssuePanel({
   const replaces = candidate && replacing ? candidate : null;
   // The family has the copy it replaces, so they get the correction too.
   const familyKeeps = replaces !== null && replaces.shownToFamily;
+
+  // Signing is the issuer's, beside Issue; never offered when sending to be issued.
+  const mayAskSignatures = !sending && me !== null && signers.length > 0;
+  const signingNow = mayAskSignatures && needsSignatures;
+  const iSign = completes === "issuer_signs";
+  const roleOk = (role: string) => role.trim().length > 0 && role.trim().length <= SIGNER_ROLE_MAX;
+  // Room for others: ten in all, the issuer's own place counted when they sign last.
+  const othersMax = SIGNERS_MAX - (iSign ? 1 : 0);
+  const signerList = [
+    ...rows.map((x) => ({ userId: x.userId, role: x.role.trim() })),
+    ...(iSign && me ? [{ userId: me, role: myRole.trim() }] : []),
+  ];
+  const signingReady =
+    rows.every((x) => x.userId !== "" && roleOk(x.role)) &&
+    (!iSign || roleOk(myRole)) &&
+    signerList.length >= 1 &&
+    rows.length <= othersMax;
+  const nameOf = (userId: string) => {
+    const name = signers.find((x) => x.userId === userId)?.name ?? "";
+    return userId === me ? sw.you(name) : name;
+  };
+  /** Whom a signer's place can name: anyone not chosen in another place, and not the issuer while they sign last. */
+  const choicesFor = (row: SignerRow) =>
+    signers.filter((x) => x.userId === row.userId || (!(iSign && x.userId === me) && !rows.some((o) => o.key !== row.key && o.userId === x.userId)));
+  const changeRow = (key: number, change: Partial<SignerRow>) => {
+    setRows((all) => all.map((x) => (x.key === key ? { ...x, ...change } : x)));
+    setError(null);
+  };
 
   async function issue() {
     if (kind === "" || !ready) return;
@@ -134,6 +200,38 @@ export default function IssuePanel({
       onIssued?.({ number: done.number, issuedOn: done.issuedOn, warning: done.warning });
       return;
     }
+    setError(done ? done.error : COULDNT_REACH);
+  }
+
+  async function sendForSigning() {
+    if (kind === "" || !ready || !signingReady) return;
+    setBusy(true);
+    setError(null);
+    // Nobody edits it while it collects signatures, and it must carry the newest words.
+    const saved = await (saveAndStop ?? saveFirst)().catch(() => false);
+    if (!saved) {
+      setBusy(false);
+      setAsking(false);
+      setError(w.errors.notSaved);
+      return;
+    }
+    const done = await sendDocumentForSigning(school, {
+      documentId,
+      kind,
+      studentId: child?.id ?? null,
+      title: title.trim(),
+      showFamily: child !== null && (showFamily || familyKeeps),
+      replaces: replaces?.id ?? null,
+      signers: signerList,
+      completes,
+    }).catch(() => null);
+    if (done?.ok) {
+      // Stays busy while the signing page opens.
+      onSentForSigning?.(done.signingId);
+      return;
+    }
+    setBusy(false);
+    setAsking(false);
     setError(done ? done.error : COULDNT_REACH);
   }
 
@@ -280,8 +378,119 @@ export default function IssuePanel({
         </label>
       ) : null}
 
+      {mayAskSignatures ? (
+        <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1 text-[15px] leading-[1.45] text-text">
+          <input
+            type="checkbox"
+            checked={needsSignatures}
+            onChange={(e) => {
+              if (!busy) {
+                setNeedsSignatures(e.target.checked);
+                setAsking(false);
+                setError(null);
+              }
+            }}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          />
+          <span className="min-w-0">
+            {sw.needsSignatures}
+            <span className="mt-0.5 block text-[14px] text-muted">{sw.needsSignaturesHint}</span>
+          </span>
+        </label>
+      ) : null}
+
+      {signingNow ? (
+        <fieldset className="flex flex-col gap-3 rounded-md border border-border px-4 pb-4 pt-2" disabled={busy}>
+          <legend className="px-1 text-[15px] font-medium text-text">{sw.whoSigns}</legend>
+          {rows.map((row, i) => (
+            <div key={row.key} className="flex flex-col gap-2 border-b border-border pb-3 last:border-b-0 last:pb-0">
+              <SelectField
+                id={`signer-${row.key}`}
+                label={sw.person(i + 1)}
+                value={row.userId}
+                onChange={(e) => changeRow(row.key, { userId: e.target.value })}
+                width={WIDTH.wide}
+              >
+                {row.userId === "" ? <option value="">{sw.choosePerson}</option> : null}
+                {choicesFor(row).map((x) => (
+                  <option key={x.userId} value={x.userId}>
+                    {nameOf(x.userId)}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                id={`signer-${row.key}-role`}
+                label={sw.role}
+                value={row.role}
+                placeholder={sw.rolePlaceholder}
+                maxLength={SIGNER_ROLE_MAX}
+                onChange={(e) => changeRow(row.key, { role: e.target.value })}
+                width={WIDTH.wide}
+              />
+              {rows.length > (iSign ? 0 : 1) ? (
+                <div>
+                  <TextButton type="button" onClick={() => setRows((all) => all.filter((x) => x.key !== row.key))}>
+                    {sw.remove}
+                  </TextButton>
+                </div>
+              ) : null}
+            </div>
+          ))}
+          {rows.length < othersMax ? (
+            <div>
+              <TextButton
+                type="button"
+                onClick={() => setRows((all) => [...all, { key: Math.max(0, ...all.map((x) => x.key)) + 1, userId: "", role: "" }])}
+              >
+                {sw.addSigner}
+              </TextButton>
+            </div>
+          ) : null}
+
+          <div role="radiogroup" aria-labelledby="signing-completes" className="flex flex-col gap-1 pt-1">
+            <span id="signing-completes" className="text-[15px] font-medium text-text">
+              {sw.completes}
+            </span>
+            {(["issuer_signs", "issuer_taps"] as const).map((c) => (
+              <label key={c} className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1 text-[15px] leading-[1.45] text-text">
+                <input
+                  type="radio"
+                  name="signing-completes"
+                  checked={completes === c}
+                  onChange={() => {
+                    setCompletes(c);
+                    // While the issuer signs last, they hold no other place.
+                    if (c === "issuer_signs") setRows((all) => all.map((x) => (x.userId === me ? { ...x, userId: "" } : x)));
+                    setError(null);
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                />
+                <span className="min-w-0">
+                  {c === "issuer_signs" ? sw.iSignLast : sw.iTap}
+                  <span className="mt-0.5 block text-[14px] text-muted">{c === "issuer_signs" ? sw.iSignLastHint : sw.iTapHint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {iSign ? (
+            <TextField
+              id="signing-my-role"
+              label={sw.myRole}
+              value={myRole}
+              placeholder={sw.rolePlaceholder}
+              maxLength={SIGNER_ROLE_MAX}
+              onChange={(e) => {
+                setMyRole(e.target.value);
+                setError(null);
+              }}
+              width={WIDTH.wide}
+            />
+          ) : null}
+        </fieldset>
+      ) : null}
+
       <p className="rounded-md bg-surface px-4 py-3 text-[14px] leading-[1.5] text-muted">
-        {sending ? r.whatHappens : w.whatHappens(child?.name ?? null)}
+        {sending ? r.whatHappens : signingNow ? sw.whatHappens(child?.name ?? null) : w.whatHappens(child?.name ?? null)}
       </p>
 
       {error ? (
@@ -301,10 +510,10 @@ export default function IssuePanel({
         </div>
       ) : asking ? (
         <div className="flex flex-col gap-3 rounded-md bg-primary-tint px-4 py-3">
-          <p className="text-[15px] leading-[1.5] text-text">{w.sure}</p>
+          <p className="text-[15px] leading-[1.5] text-text">{signingNow ? sw.sure : w.sure}</p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" busy={busy} onClick={() => void issue()}>
-              {w.sureYes}
+            <Button type="button" busy={busy} onClick={() => void (signingNow ? sendForSigning() : issue())}>
+              {signingNow ? sw.sureYes : w.sureYes}
             </Button>
             <TextButton type="button" onClick={() => setAsking(false)} disabled={busy}>
               {w.cancel}
@@ -313,8 +522,8 @@ export default function IssuePanel({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={!ready} onClick={() => setAsking(true)}>
-            {w.issue}
+          <Button type="button" disabled={!ready || (signingNow && !signingReady)} onClick={() => setAsking(true)}>
+            {signingNow ? sw.send : w.issue}
           </Button>
           <TextButton type="button" onClick={onClose}>
             {w.notNow}
