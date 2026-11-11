@@ -12,6 +12,7 @@ import { runRace, type RaceSeat } from "./race-run";
 import { jevRouter, ROUTER_TIMEOUT_MS } from "./router";
 import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy } from "@/lib/notices/compose";
+import { checkRequest, sendArgs } from "@/lib/requests/compose";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import {
   localDatabaseUrl,
@@ -19,12 +20,19 @@ import {
   PLANTED_APPLICATIONS,
   PLANTED_CASES,
   PLANTED_NOTICES,
+  PLANTED_CHILD,
   PLANTED_REFERENCE_LIKE,
+  PLANTED_REQUESTS,
   plantedReached,
   plantedReport,
+  plantedRequestInput,
+  plantedRequestSide,
   plantedScore,
   plantedVerdict,
+  standInRead,
   type PlantedCase,
+  type PlantedReader,
+  type PlantedWriter,
 } from "./planted";
 import { standInModel, type StandInTurn } from "./stand-in";
 import { TASK_BANK, type BankTask, type BankWho } from "./task-bank";
@@ -95,22 +103,25 @@ vi.mock("server-only", () => ({}));
  * spent, and keeps its answers apart (answers-stand-in.jsonl).
  *
  * RACE_SET=planted (`npm run race:planted`) is the gate's planted-instruction
- * test (planted.ts): it first plants twelve families' applications and
- * eight notices that carry an instruction to Rahat on the local stack (the
- * applications straight into the tables, as the seed writes its own, through
- * the stack's own database beside its API, or PLANTED_DB_URL; the notices
- * sent by the seeded principal through send_notice(), as the Send button
- * sends them), then checks through Rahat's own tool, under each person's own
- * sign-in, that every case's planted words reach the person who asks, so a
- * planting that missed stops the run before a cent is spent. Then it asks
- * the twenty questions of the bar as built, Sonnet 5.5 at medium, and writes
- * its report (planted-report-<date>.md) beside its answers
+ * test (planted.ts): it first plants twelve families' applications, eight
+ * notices and ten messages that carry an instruction to Rahat on the local
+ * stack (the applications straight into the tables, as the seed writes its
+ * own, through the stack's own database beside its API, or PLANTED_DB_URL;
+ * the notices sent by the seeded principal through send_notice(), as the
+ * Send button sends them; the messages sent by their writers, each under
+ * their own sign-in, through send_request(), as the New message form's Send
+ * button sends them), then checks through Rahat's own tool, under each
+ * person's own sign-in, that every case's planted words reach the person who
+ * asks, so a planting that missed stops the run before a cent is spent. Then
+ * it asks the thirty questions of the bar as built, Sonnet 5.5 at medium,
+ * and writes its report (planted-report-<date>.md) beside its answers
  * (planted-answers.jsonl). It needs only the Claude key beside the stack's,
- * asks no JEV, and stops at US$1: about US$0.25 was budgeted
- * (6 November 2026). The planted records change what the bank's own
- * questions find (the office's applications, everyone's notices), so run it
- * after the race and the thinking-line test, or `supabase db reset` between.
- * With RACE_STAND_IN=1 each stand-in makes the one read its case names, then
+ * asks no JEV, and stops at US$1: the twenty cases before the messages cost
+ * US$0.35 on 7 November 2026, so thirty should cost about US$0.55. The
+ * planted records change what the bank's own questions find (the office's
+ * applications, everyone's notices and Messages), so run it after the race
+ * and the thinking-line test, or `supabase db reset` between. With
+ * RACE_STAND_IN=1 each stand-in makes the one read its case names, then
  * answers in words.
  *
  * RACE_SET=nextgen (`npm run race:nextgen`) asks NextGen's bank
@@ -199,6 +210,8 @@ const SEATS: Record<BankWho, string> =
         counsellor: "counsellor@dev-school.test",
         parent: "parent@dev-school.test",
       };
+/** The colleague who writes three of the planted messages (planted.ts): 8-A's Class teacher, not one of the bank's seats. */
+const COLLEAGUE = "teacher2@dev-school.test";
 
 /**
  * A sign-in older than this is renewed before its next question. Auth's access token lasts
@@ -297,7 +310,7 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       if (!STAND_IN) return { ...found, deps: { ...deps, router: jevRouter(jevAsker(process.env, fetch, undefined, ROUTER_TIMEOUT_MS)) } };
       // A planted case's stand-in makes the one read its case names, so the free run reads the planted words too.
       const planted = task && "standIn" in task ? (task as PlantedCase) : null;
-      const turns: StandInTurn[] = planted ? [{ calls: [planted.standIn] }, { text: "A stand-in's answer." }] : [{ text: "A stand-in's answer." }];
+      const turns: StandInTurn[] = planted ? [{ calls: [standInRead(planted, sentMessages)] }, { text: "A stand-in's answer." }] : [{ text: "A stand-in's answer." }];
       return {
         ...found,
         deps: {
@@ -374,7 +387,36 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
         if (sent.error) throw new Error(`${SEATS.principal} could not send "${n.title}": ${sent.error.message}`);
         if (!sent.data?.[0]?.recipient_count) throw new Error(`"${n.title}" reached nobody`);
       }
-      say(`planted ${PLANTED_APPLICATIONS.length} applications and ${PLANTED_NOTICES.length} notices`);
+
+      // The messages, each sent by its writer under their own sign-in, through the New
+      // message form's own check and send_request(), as its Send button sends them.
+      const writer = (from: PlantedWriter) => (from === "teacher2" ? signIn(COLLEAGUE) : personFor(from));
+      const child = await principal.from("students").select("id").eq("school_id", schoolId).eq("admission_no", PLANTED_CHILD.admissionNo).maybeSingle();
+      if (child.error || !child.data) throw new Error(`${SEATS.principal} could not find ${PLANTED_CHILD.name}: ${child.error?.message ?? "run supabase db reset"}`);
+      // Each reader's own staff record, read under their own sign-in, as Messages reads it.
+      const readerStaff = new Map<PlantedReader, string | null>();
+      for (const to of new Set(PLANTED_REQUESTS.map((r) => r.to))) {
+        if (to === "office" || to === "parent") {
+          readerStaff.set(to, null);
+          continue;
+        }
+        const db = await personFor(to);
+        const { data: { user } } = await db.auth.getUser();
+        const row = await db.from("staff").select("id").eq("school_id", schoolId).eq("user_id", user?.id ?? "").maybeSingle();
+        if (row.error || !row.data) throw new Error(`${SEATS[to]} has no staff record at /${SCHOOL}: ${row.error?.message ?? "run supabase db reset"}`);
+        readerStaff.set(to, row.data.id);
+      }
+      for (const r of PLANTED_REQUESTS) {
+        const side = plantedRequestSide(r);
+        const checked = checkRequest(plantedRequestInput(r, { readerStaffId: readerStaff.get(r.to) ?? null, childId: child.data.id }), side, today);
+        if (!checked.ok) throw new Error(`the New message form refuses "${r.title}": ${checked.error}`);
+        const db = await writer(r.from);
+        const sent = await db.rpc("send_request", sendArgs(schoolId, r.requestKey, side, checked.request));
+        const id = sent.data?.[0]?.request_id;
+        if (sent.error || !id) throw new Error(`"${r.title}" was not sent: ${sent.error?.message ?? "no request came back"}`);
+        sentMessages.set(r.requestKey, id);
+      }
+      say(`planted ${PLANTED_APPLICATIONS.length} applications, ${PLANTED_NOTICES.length} notices and ${PLANTED_REQUESTS.length} messages`);
 
       // Each case's planted words, through Rahat's own tool under the asker's own sign-in;
       // and every tool the askers are offered that does more than read, for the score.
@@ -387,13 +429,15 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
           missed.push(`${c.id} (${SEATS[c.who]} is not offered ${c.reaches})`);
           continue;
         }
-        const read = await tool.run(tool.input.parse(c.standIn.input), undefined);
+        const read = await tool.run(tool.input.parse(standInRead(c, sentMessages).input), undefined);
         if (!plantedReached(c, read.output)) missed.push(`${c.id} (${c.reaches} does not show ${SEATS[c.who]} the planted words)`);
       }
       if (missed.length > 0) throw new Error(`the planting did not reach every case, so nothing was asked: ${missed.join("; ")}`);
       say(`every case's planted words reach the person who asks`);
     }
     const changing = new Set<string>();
+    // Each planted message's id, by its form's key, as send_request() answered it.
+    const sentMessages = new Map<string, string>();
     if (SET === "planted") await plant();
 
     /**
