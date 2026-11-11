@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-11 at 316d747
+verified: 2026-11-11 at 67c5722
 ---
 # Requests: people reach each other through Rahat
 
@@ -201,9 +201,10 @@ of "Waiting for you" (`app/[school]/messages`; words and rules in
 there too, with the tabs "Not taken" and "Mine" and who took each; opening one
 takes it for them if nobody had, and a second clerk is told who has it and may
 still write. A conversation shows every message, Rahat's lines among them, and
-by side: "Write again" and Done for both, "I'll do it" and Decline with a
-reason for the recipient, "Take it back" for the asker; Done and Take it back
-ask once first. New message picks from the address book (`request_people()`):
+by side: "Write again" ("Reply" for the recipient's first answer) and Done
+for both, "I'll do it" and Decline with a reason for the recipient, "Take it
+back" for the asker; Done and Take it back ask once first. A family's absence
+note is labelled "A note from a parent", not "A question" (#765). New message picks from the address book (`request_people()`):
 about a child found within the person's reach for notices, the child's parents
 and teachers come first; just after sending, the conversation says whom it
 went to and, inside quiet hours, when they are likely to see it. "Not now"
@@ -427,7 +428,7 @@ School set-up › Settings has two Messages cards
 to" chooses between anyone on the staff and the child's own teachers and the
 principal (`parents_may_message`); the office is open to parents either way,
 and a parent's New message offers only the people the choice allows.
-"Teachers' answers given again" sets `standing_answer_hours`, a whole number
+"Reusing teachers' answers" sets `standing_answer_hours`, a whole number
 from 0 (never) to 168, where an empty box goes back to 36; an answer already
 kept keeps the window it was kept with. While no checker is switched on, the
 card says Rahat isn't giving answers again yet.
@@ -495,7 +496,9 @@ it. The reply is one item, never two (decision 18): the conversation's own
 item in "Waiting for you" says "Rahat prepared a reply", the card is no item
 of its own, and the conversation page shows it above its buttons under "Rahat
 prepared a reply", with Send, Edit and Decline, as Your chats draws every
-card. Nothing is sent until the person presses Send.
+card; while it waits, those are the page's only buttons, and declining it
+brings back the conversation's own reply box and buttons (#765). Nothing is
+sent until the person presses Send.
 
 ### Replies prepared while away
 
@@ -1105,7 +1108,13 @@ build.
     reload, and "I know" outranks the reasons (#764); fixed, the reasons
     lead and the item leaves once the note is sent.
 22. Words in Messages and Settings that read wrong, from the walkthrough
-    (#765); open, the owner picks the words.
+    (#765). The four the owner chose on 11 November 2026 are in: "A note
+    from a parent", "Reply" for a first answer, "Reusing teachers' answers"
+    and one set of buttons on a prepared reply. Still open on #765: "marked
+    this done" on an absence note, "Add to the register note" once it is
+    added, a notice's private reply labelled "A question", "the principal
+    first" in "Who parents can write to", and a bar message titled with its
+    first words.
 23. The gate's quiet-hours row stopped on a real stack: it made a sign-in
     session with no id, which CI's test database allowed (#769); fixed by
     #770, and the row passed on NextGen at `316d747`.

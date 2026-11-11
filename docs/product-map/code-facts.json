@@ -36199,7 +36199,7 @@
      "kind": "assign",
      "written": "/${school}/messages/${encodeURIComponent(requestId)}",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:50",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:53",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
@@ -36211,7 +36211,7 @@
     {
      "kind": "assign",
      "computed": "then",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:73",
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:76",
      "from": "screen"
     },
     {
@@ -36627,7 +36627,7 @@
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/messages/[requestId]/page.tsx:292",
+     "at": "app/[school]/messages/[requestId]/page.tsx:296",
      "from": "screen"
     },
     {

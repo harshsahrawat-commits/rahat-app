@@ -16775,25 +16775,25 @@
      "label": "Send (Write again)",
      "does": "Adds the person's message to the open conversation, once even if pressed twice; the office's first answer takes it for the clerk who wrote",
      "calls": "app/actions/requests.replyToRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:56"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:59"
     },
     {
      "label": "I'll do it",
      "does": "The recipient takes on something to do; it stays in their Waiting for you until Done",
      "calls": "app/actions/requests.acceptRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:119"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:122"
     },
     {
      "label": "Decline",
      "does": "The recipient declines with a reason, and words for Other; the asker is told in For your information",
      "calls": "app/actions/requests.declineRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:148"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:151"
     },
     {
      "label": "Mark it done / Take it back",
      "does": "Closes the conversation for both sides, Done from either side, Take it back from the asker; the other side is told in For your information",
      "calls": "app/actions/requests.markRequestDone",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:191"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:194"
     },
     {
      "label": "Opening the office's request",
@@ -16825,7 +16825,7 @@
      "label": "Send, I'll do it, Done, Decline, Take it back",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is done: the same page, loaded afresh",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:50"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:53"
     },
     {
      "label": "Back to your home page",
@@ -16844,7 +16844,7 @@
      "label": "I'll do it, on a cover request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of a cover request: the register opens once it is taken on, when it can open at once (they take it anyway, or the cover is for today; #718)",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:73"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:76"
     },
     {
      "label": "Open Aarav's record, from the sign-in fix",

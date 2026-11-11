@@ -45,6 +45,8 @@ export const MESSAGES_WORDS = {
   noneNotTaken: "Every request to the office has been taken.",
   noneMine: "You haven't taken any of the office's requests.",
   kinds: { question: "A question", task: "Something to do" } satisfies Record<RequestKind, string>,
+  /** A family's absence note, in place of "A question": it tells, and closes as it is sent (#765). */
+  absenceNote: "A note from a parent",
   states: { open: "Open", done: "Done", declined: "Declined", expired: "Closed", withdrawn: "Taken back" } satisfies Record<RequestState, string>,
   yourTurn: "Your turn",
   toOffice: "To the office",
@@ -64,7 +66,10 @@ export const MESSAGES_WORDS = {
     you: "You",
     rahat: "Rahat",
     choice: (code: string) => `Pressed: ${code.replace(/_/g, " ")}`,
+    /** The reply box's label once this side has written on the conversation. */
     reply: "Write again",
+    /** Its label for this side's first answer (#765). */
+    firstReply: "Reply",
     replyHint: "They see it in Messages and in their Waiting for you.",
     send: "Send",
     sending: "Sending…",
