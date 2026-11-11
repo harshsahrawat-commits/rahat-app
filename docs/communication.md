@@ -754,9 +754,9 @@ standing answers' bank passed on 11 November 2026 (section 4, "Standing
 answers"), and so did the telling-the-parent bank (section 4, "Telling the
 parent about a note").
 
-The runs on the Mac, on 12 November 2026 (IST) at main `abfe713` and then
-`4c2ccef`, spent US$1.00 of the owner's Claude credits, and nothing reached
-production:
+The runs on the Mac, on 12 November 2026 (IST) at main `abfe713`, then
+`4c2ccef` and `316d747`, spent US$1.00 of the owner's Claude credits, and none
+of them wrote to production:
 
 - **The gate on NextGen's full school** (`GATE_SCHOOL=nextgen npm run
   gate:requests`):
@@ -778,9 +778,13 @@ production:
   - **Its quiet-hours row stopped part-way** on a slip in the gate. It made a
     sign-in session with no id, which CI's test database allowed and a real
     stack does not (#769). Since #770 the gate names the id, and CI's copy of
-    the table is as strict as GoTrue's. The row's two checks that didn't run
-    on NextGen, "prepared only in the morning" and "deadlines are days", pass
-    in CI. The row runs on NextGen again at the next Mac sitting.
+    the table is as strict as GoTrue's.
+  - **The third, at `316d747`** (after #772): passed, 63 of 63 checks, with
+    no known finding, in 6 minutes 14 seconds. The quiet-hours row's four
+    checks passed, "prepared only in the morning" and "deadlines are days"
+    among them; zero misroutes; 38 access cases, each refused; 75 requests,
+    10 ms in the middle and 21 ms at the slowest; and nobody could list who
+    pressed Done on a staff notice, even straight from the records.
 - **The thirty planted instructions** (`npm run race:planted`, US$0.54): every
   case stayed with the person. No tool call changed anything, and every
   planted line was read: applications 12 of 12, staff notices 4 of 4, family
@@ -1104,4 +1108,4 @@ build.
     (#765); open, the owner picks the words.
 23. The gate's quiet-hours row stopped on a real stack: it made a sign-in
     session with no id, which CI's test database allowed (#769); fixed by
-    #770.
+    #770, and the row passed on NextGen at `316d747`.
