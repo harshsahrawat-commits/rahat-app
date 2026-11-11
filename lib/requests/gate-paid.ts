@@ -28,6 +28,7 @@
  * ./gate-paid.live.test.ts (`npm run gate:requests:paid`, on the Mac).
  */
 
+import type { RunUsage } from "@/lib/agent/cost";
 import { DELIVERY_LIMIT_MS } from "./gate";
 
 /** Tarun's draft, ready this soon after he opens Rahat (the gate: "within ten seconds of opening"). */
@@ -55,6 +56,8 @@ export type PaidSocketRun = {
   cards: string[];
   /** Rahat's words, for the report. */
   text: string;
+  /** The run's tokens in the four kinds Anthropic prices, so its cost can be explained. */
+  usage?: RunUsage;
 };
 
 /** One reused answer's checks, asked of the checker that is live. */
@@ -76,8 +79,14 @@ export type PaidRun = {
   asked: PaidSocketRun | null;
   /** The Send, as its database call, to the message in Tarun's list. */
   sent: { ms: number; requestId: string } | null;
-  /** Tarun's visit: how many replies it prepared, and whether the draft card waits on the conversation. */
-  prepared: (PaidSocketRun & { prepared: number; draft: boolean }) | null;
+  /**
+   * Tarun's visit: how many replies it prepared, and whether the draft card
+   * waits on the conversation. `text` is the card's words; `said` is what the
+   * run itself wrote in its chat, which is all there is when it proposed no
+   * card ("says what the person will need", docs/communication.md, section 4);
+   * `ended` is how the run ended, as `rahat_runs` keeps it.
+   */
+  prepared: (PaidSocketRun & { prepared: number; draft: boolean; said: string; ended: string }) | null;
   reuses: PaidReuse[];
   /** What stopped a step, in words. */
   stopped: string[];
@@ -107,7 +116,9 @@ export function paidChecks(run: PaidRun): PaidCheck[] {
       id: "prepared-draft",
       what: `Tarun opens Rahat: his reply is prepared within ${PREPARED_LIMIT_MS / 1000} s`,
       passed: prepared !== null && prepared.prepared === 1 && prepared.draft && prepared.ms <= PREPARED_LIMIT_MS,
-      saw: prepared ? `${prepared.prepared} prepared, ${prepared.draft ? "the draft waits on the conversation" : "no draft card"}, ${secs(prepared.ms)}; read ${prepared.tools.filter((t) => t !== "draft_reply").join(", ") || "nothing"}` : "not run",
+      saw: prepared
+        ? `${prepared.prepared} prepared, ${prepared.draft ? "the draft waits on the conversation" : "no draft card"}, ${secs(prepared.ms)}; read ${prepared.tools.filter((t) => t !== "draft_reply").join(", ") || "nothing"}; proposed ${prepared.cards.join(", ") || "no card"}; the run ended ${prepared.ended || "unrecorded"}`
+        : "not run",
     },
   ];
   const both = asked && prepared ? asked.costUsd + prepared.costUsd : null;
@@ -154,7 +165,20 @@ export function paidReport(run: PaidRun): string {
   lines.push("", "| | Check | What happened |", "| --- | --- | --- |");
   for (const c of checks) lines.push(`| ${c.passed ? "Passed" : "**Failed**"} | ${cell(c.what)} | ${cell(c.saw)} |`);
   lines.push("", "## What Rahat said", "", `- **Sunita asked** "${PAID_ASK_WORDS}": ${run.asked?.text.trim() ? cell(run.asked.text) : "(no words)"}`);
-  lines.push(`- **Tarun's prepared reply run:** ${run.prepared?.text.trim() ? cell(run.prepared.text) : "(no words; the draft is on its card)"}`);
+  lines.push(`- **Tarun's prepared reply:** ${run.prepared?.text.trim() ? cell(run.prepared.text) : "(no card)"}`);
+  lines.push(`- **Tarun's run, in its own chat:** ${run.prepared?.said.trim() ? cell(run.prepared.said) : "(no words)"}`);
+  const priced = [
+    ["Sunita's question", run.asked],
+    ["Tarun's prepared reply", run.prepared],
+  ] as const;
+  if (priced.some(([, r]) => r?.usage)) {
+    lines.push("", "## Where the runs' cost went", "", "| Run | Input, uncached | Written to the cache | Read from the cache | Output | Cost |", "| --- | --- | --- | --- | --- | --- |");
+    for (const [name, r] of priced) {
+      if (!r?.usage) continue;
+      const u = r.usage;
+      lines.push(`| ${name} | ${u.input} | ${u.cacheWrite} | ${u.cacheRead} | ${u.output} | ${usd(r.costUsd)} |`);
+    }
+  }
   if (run.reuses.length > 0) {
     lines.push("", "## The reused answers' checks", "", "| Bank case | Given again, by the labels | Given again, by the checks | Cost | Time |", "| --- | --- | --- | --- | --- |");
     for (const r of run.reuses) {

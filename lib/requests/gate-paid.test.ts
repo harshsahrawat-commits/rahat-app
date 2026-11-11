@@ -7,7 +7,7 @@ function run(over: Partial<PaidRun> = {}): PaidRun {
     models: { bar: "Sonnet 5.5 at medium", checker: "Sonnet 5.5 at low" },
     asked: { outcome: "done", ms: 9000, costUsd: 0.03, tools: ["my_messages", PAID_ASK_CARD], cards: [PAID_ASK_CARD], text: "I've written it for you to approve." },
     sent: { ms: 180, requestId: "de000000-0000-4000-8000-0000000c0001" },
-    prepared: { outcome: "done", ms: 7000, costUsd: 0.025, tools: ["my_calendar", "draft_reply"], cards: ["draft_reply"], text: "", prepared: 1, draft: true },
+    prepared: { outcome: "done", ms: 7000, costUsd: 0.025, tools: ["my_calendar", "draft_reply"], cards: ["draft_reply"], text: "", prepared: 1, draft: true, said: "", ended: "done" },
     reuses: [
       { caseId: "pair-1", expected: true, gave: true, usd: 0.0018, ms: 1900 },
       { caseId: "answer-16", expected: false, gave: false, usd: 0.0021, ms: 2100 },
@@ -38,8 +38,9 @@ describe("the paid cases' checks", () => {
   it("fail a draft that came late or never came", () => {
     const late = run({ prepared: { ...run().prepared!, ms: PREPARED_LIMIT_MS + 1 } });
     expect(paidChecks(late).find((c) => c.id === "prepared-draft")!.passed).toBe(false);
-    const none = run({ prepared: { ...run().prepared!, draft: false } });
+    const none = run({ prepared: { ...run().prepared!, draft: false, cards: [] } });
     expect(paidChecks(none).find((c) => c.id === "prepared-draft")!.saw).toContain("no draft card");
+    expect(paidChecks(none).find((c) => c.id === "prepared-draft")!.saw).toContain("proposed no card; the run ended done");
     expect(paidPassed(run({ prepared: null }))).toBe(false);
   });
 
@@ -72,6 +73,21 @@ describe("the paid cases' report", () => {
     expect(report).toContain("| Passed | The Send to the message in Tarun's list, under 2 s | 180 ms |");
     expect(report).toContain("I've written it for you to approve.");
     expect(report).toContain("| answer-16 | no | no | US$0.0021 | 2.1 s |");
+  });
+
+  it("keeps the prepared run's own words when it proposed no card, and where each run's cost went", () => {
+    const usage = { input: 1200, output: 340, cacheRead: 0, cacheWrite: 31000 };
+    const report = paidReport(
+      run({
+        asked: { ...run().asked!, usage },
+        prepared: { ...run().prepared!, draft: false, cards: [], said: "Your records don't say whether the diaries can go by Friday.", usage: { ...usage, cacheWrite: 9000 } },
+      }),
+    );
+    expect(report).toContain("- **Tarun's prepared reply:** (no card)");
+    expect(report).toContain("- **Tarun's run, in its own chat:** Your records don't say whether the diaries can go by Friday.");
+    expect(report).toContain("| Sunita's question | 1200 | 31000 | 0 | 340 | US$0.0300 |");
+    expect(report).toContain("| Tarun's prepared reply | 1200 | 9000 | 0 | 340 | US$0.0250 |");
+    expect(paidReport(run())).not.toContain("Where the runs' cost went");
   });
 
   it("says what stopped a step", () => {
