@@ -1633,6 +1633,7 @@
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
     "'Your sign-in email': 'You sign in with <email>.' and 'Change your email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
+    "'Your signature': what it is for ('A photo of your handwritten signature on plain white paper, cropped close. …'), the photo Rahat places when they choose it (or 'No photo of your signature yet.'), and 'Choose a photo' or 'Replace the photo' (a PNG or JPEG of up to 5 MB); 'Saving the photo…', then 'Saved. Rahat places this photo when you sign and choose it.'",
     "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open…'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember this device' (elsewhere 'To turn this on, sign in on this device with \"Remember this device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
     "'How Rahat arranges your screens': one line on what that page holds, and 'See how Rahat arranges your screens'"
    ],
@@ -1666,6 +1667,12 @@
      "does": "Turns the switch off, from any device; the person's due tasks then wait for their next visit",
      "calls": "app/actions/away.setAwayMode",
      "at": "components/app/AwaySwitch.tsx:36"
+    },
+    {
+     "label": "Choose a photo, Replace the photo (Your signature)",
+     "does": "Sends the photo straight to the person's own folder through a one-time link; Rahat's server reads it back, checks it is a PNG or JPEG of up to 5 MB, fingerprints it and keeps it as their signature at this school, the newest placed from then on",
+     "calls": "app/actions/signing.saveSignaturePhoto",
+     "at": "app/[school]/me/SignaturePhoto.tsx:50"
     }
    ],
    "leadsTo": [
@@ -1673,19 +1680,19 @@
      "label": "← Back to your home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/me/page.tsx:43"
+     "at": "app/[school]/me/page.tsx:50"
     },
     {
      "label": "See how Rahat arranges your screens",
      "to": "/[school]/me/habits",
      "when": null,
-     "at": "app/[school]/me/page.tsx:77"
+     "at": "app/[school]/me/page.tsx:85"
     },
     {
      "label": "Your scheduled tasks (under Let Rahat work while I'm gone)",
      "to": "/[school]/chats",
      "when": null,
-     "at": "app/[school]/me/page.tsx:63",
+     "at": "app/[school]/me/page.tsx:71",
      "toNote": "?view=scheduled"
     }
    ],
@@ -1710,7 +1717,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own details.",
-     "at": "app/[school]/me/page.tsx:27",
+     "at": "app/[school]/me/page.tsx:32",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -16249,6 +16256,8 @@
    "shows": [
     "'Genuine and valid' with School, Kind, Number and Issued on, and 'Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.'",
     "'Replaced by a correction' with the same and 'Replaced by' the newer number, and 'Ask the family or the school for the newer document.'",
+    "Under a valid form that families sign, 'Signed copies': one line on what they are, then each 'Signed copy completed on 12 November 2026' with its 'Fingerprint (SHA-256)'; nothing about whose copy it is",
+    "For a document sent for signing that has not completed: 'Being signed, not issued yet' with School, Kind, Number and Numbered on, and 'The school sent this document for signing. It is issued only once everyone has signed, so this paper is not valid yet. …'; for one withdrawn first: 'Withdrawn before it was issued' and '… so it was never valid. Ask the school for the current one.'",
     "'Rahat has no issued document with this code. Check that you typed it as printed.'; 'Rahat couldn't check it just now. Try again in a moment.' when the check fails",
     "The box again, as 'Check another code', with the code filled in",
     "'Rahat', the heading 'Check a school document', the box 'Code' with 'Twelve letters and numbers, such as K7P2-9QXM-4DHT.' and 'Check', and 'This page shows only who issued the document and when. It never shows anything about the child.'",

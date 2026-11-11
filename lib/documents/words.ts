@@ -484,6 +484,17 @@ export const CHECK_WORDS = {
   failed: "Rahat couldn't check it just now. Try again in a moment.",
   privacy: "This page shows only who issued the document and when. It never shows anything about the child.",
   another: "Check another code",
+  /** Sent for signing (the signing tail's S2): never valid until everyone has signed and it is issued. */
+  waiting: "Being signed, not issued yet",
+  waitingHint: "The school sent this document for signing. It is issued only once everyone has signed, so this paper is not valid yet. Ask the school for the signed copy.",
+  withdrawn: "Withdrawn before it was issued",
+  withdrawnHint: "The school withdrew this document before it was signed and issued, so it was never valid. Ask the school for the current one.",
+  numbered: "Numbered on",
+  signedCopies: "Signed copies",
+  signedCopiesHint:
+    "Families sign their own copy of this form in Rahat. Each signed copy below is kept by the school; its fingerprint changes if a single letter of the file does, so a copy whose fingerprint matches is the one the family signed.",
+  signedCopy: (day: string) => `Signed copy completed on ${day}`,
+  fingerprint: "Fingerprint (SHA-256)",
 } as const;
 
 const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -525,6 +536,25 @@ export function signedAtInWords(at: Date | string): string {
 
 /** A typed name on a signature: 1 to 100 characters. */
 export const TYPED_NAME_MAX = 100;
+
+/** A photo of a person's handwritten signature, under My details (lib/documents/signing/photo.ts). */
+export const SIGNATURE_PHOTO_WORDS = {
+  heading: "Your signature",
+  hint: "A photo of your handwritten signature on plain white paper, cropped close. When you sign a document in Rahat you can choose to place it, with the time printed under it; without it, your typed name stands in.",
+  none: "No photo of your signature yet.",
+  current: "The photo Rahat places when you choose it:",
+  alt: "Your handwritten signature",
+  choose: "Choose a photo",
+  replace: "Replace the photo",
+  saving: "Saving the photo…",
+  saved: "Saved. Rahat places this photo when you sign and choose it.",
+  errors: {
+    type: "A signature photo is a PNG or JPEG.",
+    size: "A signature photo is up to 5 MB.",
+    notAPhoto: "That file isn't a PNG or JPEG photo. Take a new photo and try again.",
+    failed: "Rahat couldn't save the photo just now. Try again in a moment.",
+  },
+} as const;
 
 /** The role a signer signs in (document_signers.role_label): 1 to 60 characters. */
 export const SIGNER_ROLE_MAX = 60;
