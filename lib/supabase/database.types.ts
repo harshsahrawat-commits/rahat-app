@@ -3814,6 +3814,107 @@ export type Database = {
           },
         ]
       }
+      note_tellings: {
+        Row: {
+          answers: Json | null
+          card_id: string | null
+          chain_id: string
+          checked_by: string
+          decided_at: string | null
+          id: string
+          judged_at: string
+          note_id: string | null
+          school_id: string
+          section_label: string | null
+          sent_as: string | null
+          sent_at: string | null
+          sent_by: string | null
+          sent_by_name: string | null
+          state: string
+          student_id: string
+          verdict: string
+          words: string | null
+          writer_user_id: string | null
+          wrong_at: string | null
+          wrong_by: string | null
+        }
+        Insert: {
+          answers?: Json | null
+          card_id?: string | null
+          chain_id: string
+          checked_by: string
+          decided_at?: string | null
+          id?: string
+          judged_at?: string
+          note_id?: string | null
+          school_id: string
+          section_label?: string | null
+          sent_as?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_by_name?: string | null
+          state: string
+          student_id: string
+          verdict: string
+          words?: string | null
+          writer_user_id?: string | null
+          wrong_at?: string | null
+          wrong_by?: string | null
+        }
+        Update: {
+          answers?: Json | null
+          card_id?: string | null
+          chain_id?: string
+          checked_by?: string
+          decided_at?: string | null
+          id?: string
+          judged_at?: string
+          note_id?: string | null
+          school_id?: string
+          section_label?: string | null
+          sent_as?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_by_name?: string | null
+          state?: string
+          student_id?: string
+          verdict?: string
+          words?: string | null
+          writer_user_id?: string | null
+          wrong_at?: string | null
+          wrong_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_tellings_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "note_tellings_note_id_school_id_fkey"
+            columns: ["note_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "record_notes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "note_tellings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "note_tellings_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       notice_recipients: {
         Row: {
           done_at: string | null
@@ -8251,6 +8352,11 @@ export type Database = {
         Returns: string
       }
       note_visit: { Args: { p_school_id: string }; Returns: string | null }
+      // Called only inside the tellings' functions (no grant to anyone).
+      note_telling_section: {
+        Args: { p_student: string; s: string }
+        Returns: string
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_audience_label: {
         Args: { p_audience: string; p_targets: string[]; s: string }
@@ -8314,6 +8420,21 @@ export type Database = {
       // Called only inside the notices' functions (no grant to anyone).
       notice_whole_school: { Args: { s: string }; Returns: boolean }
       notices_i_sent: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // Kept by hand as nullable: a teacher's send carries their name and
+      // Rahat's carries none, and a child not placed has no Section
+      // (migration 20261111040000).
+      notes_told_to_my_family: {
+        Args: { s: string }
+        Returns: {
+          from_rahat: boolean
+          section_label: string | null
+          sent_at: string
+          sent_by_name: string | null
+          student_id: string
+          telling_id: string
+          words: string
+        }[]
+      }
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       parent_child_attendance: {
@@ -8972,6 +9093,10 @@ export type Database = {
         Args: { p_kind: string; p_note?: string; p_section: string; p_title: string }
         Returns: string
       }
+      send_note_telling: {
+        Args: { p_telling: string; p_words: string }
+        Returns: undefined
+      }
       send_notice: {
         Args: {
           p_asks_reply?: boolean
@@ -9161,6 +9286,27 @@ export type Database = {
       take_back_attendance_mark: { Args: { p_mark: string }; Returns: Json }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
+      // Rahat's server only (granted to service_role alone).
+      tell_parent_direct_open: { Args: { s: string }; Returns: boolean }
+      // Rahat's server only (granted to service_role alone).
+      tell_parent_record: {
+        Args: {
+          p_answers?: Json
+          p_checked_by: string
+          p_note: string
+          p_send?: boolean
+          p_verdict: string
+          p_words?: string
+        }
+        Returns: {
+          telling_id: string
+          telling_state: string
+        }[]
+      }
+      telling_should_not_have_gone: {
+        Args: { p_telling: string }
+        Returns: undefined
+      }
       // Kept by hand: the class average is empty below five marks.
       test_average: {
         Args: { p_test: string }
