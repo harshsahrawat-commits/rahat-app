@@ -44,7 +44,7 @@ import { printablePage } from "./print/page";
 import { printPdf } from "./print/pdf";
 import { readDocument } from "./reads";
 import { cleanFileName, cleanText, TITLE_MAX, WORKSPACE_BUCKET } from "./rules";
-import { ISSUE_WORDS } from "./words";
+import { ISSUE_WORDS, SIGNING_WORDS } from "./words";
 
 type Db = SupabaseClient<Database>;
 
@@ -58,16 +58,38 @@ export type IssueInput = {
   showFamily: boolean;
   /** The issued copy this one corrects, or null for a separate document. */
   replaces?: string | null;
+  /**
+   * Send for signing instead of issuing at once (the signing tail's S2): who
+   * signs, in order, each in a role, and whether the issuer's own signature
+   * (as the last signer) or their tap completes it. The family sees it only
+   * when it completes.
+   */
+  signing?: { signers: readonly { userId: string; role: string }[]; completes: SigningCompletes } | null;
 };
 
+/** How a signing completes: the issuer's own signature as the last signer, or the issuer's tap once all have signed. */
+export type SigningCompletes = "issuer_signs" | "issuer_taps";
+
 export type IssueOutcome =
-  | { ok: true; issueId: string; number: string; issuedOn: string; studentId: string | null; warning: string | null }
+  | {
+      ok: true;
+      issueId: string;
+      number: string;
+      issuedOn: string;
+      studentId: string | null;
+      warning: string | null;
+      /** The signing it was sent for, when it was sent for signing rather than issued. */
+      signingId: string | null;
+    }
   | { ok: false; error: string };
 
 const e = ISSUE_WORDS.errors;
 
 /** Where an issued PDF is kept: the school's issued folder, which only Rahat's server writes. */
 export const issuedPath = (schoolId: string, issueId: string) => `${schoolId}/issued/${issueId}.pdf`;
+
+/** Where a signing's bytes are kept, each version its own file: the school's signing folder, which only Rahat's server writes. */
+export const signingPath = (schoolId: string, signingId: string, fileId: string) => `${schoolId}/signing/${signingId}/${fileId}.pdf`;
 
 /** The database's refusal of start_issue() in words; `replacing` names the copy a correction replaces. */
 function startRefusal(error: { hint?: string | null; code?: string }, replacing: string | null): string | null {
@@ -171,25 +193,29 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
     }
   }
   const showFamily = input.showFamily || replacing?.shown === true;
+  const printInput: PrintInput = {
+    schoolId,
+    userId,
+    kind,
+    title,
+    studentId,
+    layoutId,
+    sourceDocumentId: documentId,
+    replaces: replacing,
+    termId: null,
+    body: checked.body,
+    look,
+  };
+
+  // Sent for signing: numbered, sent and printed once; the family sees it when it completes.
+  if (input.signing) {
+    const sent = await numberSendAndPrint(db, printInput, { ...input.signing, showFamily: showFamily && studentId !== null }, couldntReach);
+    if (!sent.ok) return sent;
+    return { ok: true, issueId: sent.issue.id, number: sent.issue.number, issuedOn: sent.issue.issuedOn, studentId, warning: null, signingId: sent.signingId };
+  }
 
   // 2 to 4. Numbered, printed once and filed.
-  const printed = await numberPrintAndFile(
-    db,
-    {
-      schoolId,
-      userId,
-      kind,
-      title,
-      studentId,
-      layoutId,
-      sourceDocumentId: documentId,
-      replaces: replacing,
-      termId: null,
-      body: checked.body,
-      look,
-    },
-    couldntReach,
-  );
+  const printed = await numberPrintAndFile(db, printInput, couldntReach);
   if (!printed.ok) return printed;
   const issue = printed.issue;
 
@@ -202,7 +228,7 @@ export async function issueDocument(db: Db, input: IssueInput, couldntReach: str
       warning = e.notShown(issue.number);
     }
   }
-  return { ok: true, issueId: issue.id, number: issue.number, issuedOn: issue.issuedOn, studentId, warning };
+  return { ok: true, issueId: issue.id, number: issue.number, issuedOn: issue.issuedOn, studentId, warning, signingId: null };
 }
 
 /** A document numbered, printed and filed: its id, number and day of issue (YYYY-MM-DD). */
@@ -228,24 +254,24 @@ export type PrintInput = {
   look: Awaited<ReturnType<typeof readDocumentLook>>;
 };
 
+/** An issue start_issue() numbered and dated, with the check code it was given (kept nowhere else). */
+export type NumberedIssue = { id: string; number: string; issued_on: string; code: string };
+
 /**
- * Issue's steps 2 to 4, shared by a Workspace document and a report card:
- * numbered and dated with the check code's hash (start_issue(), as the
- * person), printed once with the strip, and kept and filed with the secret
- * key (record_server_file(), finish_issue()). From then on the PDF never
- * changes and the code checks.
+ * Issue's step 2: a check code made, and the issue numbered and dated with
+ * its hash by start_issue(), as the person, which decides who may issue and
+ * writes the ledger line.
  */
-export async function numberPrintAndFile(
+export async function numberIssue(
   db: Db,
   input: PrintInput,
   couldntReach: string,
-): Promise<{ ok: true; issue: PrintedIssue } | { ok: false; error: string }> {
-  const { schoolId, userId, title, look } = input;
+): Promise<{ ok: true; issue: NumberedIssue } | { ok: false; error: string }> {
   const code = makeCheckCode();
   const { data: started, error: startError } = await db.rpc("start_issue", {
-    p_school_id: schoolId,
+    p_school_id: input.schoolId,
     p_kind: input.kind,
-    p_title: title,
+    p_title: input.title,
     p_student: input.studentId,
     p_layout: input.layoutId,
     p_source_document: input.sourceDocumentId,
@@ -263,10 +289,17 @@ export async function numberPrintAndFile(
     console.error("[documents/issue] start_issue answered nothing");
     return { ok: false, error: couldntReach };
   }
-  const issuedOn = dayInWords(issue.issued_on) ?? issue.issued_on;
+  return { ok: true, issue: { id: issue.id, number: issue.number, issued_on: issue.issued_on, code } };
+}
 
-  // 3. The PDF, printed once.
-  let bytes: Uint8Array | null = null;
+/**
+ * Issue's step 3: the PDF printed once, with the number and date filled in
+ * and the strip with the code and QR along the bottom of every page; null
+ * when both tries fail.
+ */
+export async function printIssue(input: PrintInput, issue: NumberedIssue): Promise<Uint8Array | null> {
+  const { title, look } = input;
+  const issuedOn = dayInWords(issue.issued_on) ?? issue.issued_on;
   try {
     const html = await printablePage({
       title,
@@ -275,36 +308,145 @@ export async function numberPrintAndFile(
       letterhead: look.letterhead,
       strip: STRIP_MARGIN,
     });
-    const footer = await issueStrip({ number: issue.number, schoolName: look.schoolName, issuedOn, code, font: look.font });
-    bytes = await printTwice(html, footer);
+    const footer = await issueStrip({ number: issue.number, schoolName: look.schoolName, issuedOn, code: issue.code, font: look.font });
+    return await printTwice(html, footer);
   } catch (error) {
     console.error("[documents/issue] preparing the page failed:", error);
+    return null;
   }
+}
+
+/**
+ * A PDF Rahat's server made, kept in the private bucket at a path in a
+ * folder only the server writes (issued or signing) and recorded with its
+ * fingerprint (record_server_file(), the secret key). Returns the file's id;
+ * throws when either step fails.
+ */
+export async function fileServerPdf(d: { schoolId: string; userId: string; path: string; bytes: Uint8Array; name: string }): Promise<string> {
+  const admin = createAdminClient();
+  const stored = await admin.storage.from(WORKSPACE_BUCKET).upload(d.path, d.bytes, { contentType: "application/pdf", upsert: false });
+  if (stored.error) throw stored.error;
+  const fileId = randomUUID();
+  const recorded = await admin.rpc("record_server_file", {
+    p_school_id: d.schoolId,
+    p_file_id: fileId,
+    p_storage_path: d.path,
+    p_content_type: "application/pdf",
+    p_size_bytes: d.bytes.byteLength,
+    p_sha256: createHash("sha256").update(d.bytes).digest("hex"),
+    p_original_name: cleanFileName(d.name),
+    p_uploaded_by: d.userId,
+  });
+  if (recorded.error) throw recorded.error;
+  return fileId;
+}
+
+/** The name an issued PDF is downloaded under: its number, then its title. */
+export const issuedFileName = (number: string, title: string) => `${number.replaceAll("/", "-")} ${title}.pdf`;
+
+/**
+ * Issue's steps 2 to 4, shared by a Workspace document and a report card:
+ * numbered and dated with the check code's hash (start_issue(), as the
+ * person), printed once with the strip, and kept and filed with the secret
+ * key (record_server_file(), finish_issue()). From then on the PDF never
+ * changes and the code checks.
+ */
+export async function numberPrintAndFile(
+  db: Db,
+  input: PrintInput,
+  couldntReach: string,
+): Promise<{ ok: true; issue: PrintedIssue } | { ok: false; error: string }> {
+  const numbered = await numberIssue(db, input, couldntReach);
+  if (!numbered.ok) return numbered;
+  const issue = numbered.issue;
+
+  // 3. The PDF, printed once.
+  const bytes = await printIssue(input, issue);
   if (!bytes) return { ok: false, error: e.notPrinted(issue.number) };
 
   // 4. Kept and filed; from here the PDF never changes.
   try {
-    const admin = createAdminClient();
-    const path = issuedPath(schoolId, issue.id);
-    const stored = await admin.storage.from(WORKSPACE_BUCKET).upload(path, bytes, { contentType: "application/pdf", upsert: false });
-    if (stored.error) throw stored.error;
-    const fileId = randomUUID();
-    const recorded = await admin.rpc("record_server_file", {
-      p_school_id: schoolId,
-      p_file_id: fileId,
-      p_storage_path: path,
-      p_content_type: "application/pdf",
-      p_size_bytes: bytes.byteLength,
-      p_sha256: createHash("sha256").update(bytes).digest("hex"),
-      p_original_name: cleanFileName(`${issue.number.replaceAll("/", "-")} ${title}.pdf`),
-      p_uploaded_by: userId,
+    const fileId = await fileServerPdf({
+      schoolId: input.schoolId,
+      userId: input.userId,
+      path: issuedPath(input.schoolId, issue.id),
+      bytes,
+      name: issuedFileName(issue.number, input.title),
     });
-    if (recorded.error) throw recorded.error;
-    const finished = await admin.rpc("finish_issue", { p_issue: issue.id, p_file: fileId });
+    const finished = await createAdminClient().rpc("finish_issue", { p_issue: issue.id, p_file: fileId });
     if (finished.error) throw finished.error;
   } catch (error) {
     console.error("[documents/issue] keeping the PDF failed:", error);
     return { ok: false, error: e.notPrinted(issue.number) };
   }
   return { ok: true, issue: { id: issue.id, number: issue.number, issuedOn: issue.issued_on } };
+}
+
+/** The database's refusal of send_for_signing() in words. */
+function signingRefusal(error: { hint?: string | null; code?: string }): string | null {
+  if (error.hint === "signing_not_issuer" || error.code === "42501") return SIGNING_WORDS.errors.notIssuer;
+  if (error.hint === "signing_signers") return SIGNING_WORDS.errors.signers;
+  if (error.hint === "signing_issue") return SIGNING_WORDS.errors.issue;
+  return null;
+}
+
+/**
+ * Send for signing (the signing tail's S2; docs/documents-plan.md, "Signing"):
+ * numbered and dated as Issue does (start_issue(), as the person); sent with
+ * its signers in order (send_for_signing(), as the person, which decides who
+ * may and checks every signer); printed once with the header, number, date and
+ * strip; and those bytes kept in the signing folder and filed as what every
+ * signer signs (record_server_file(), signing_printed(), the secret key). The
+ * issue stays unprinted, so never valid, until the signing completes.
+ *
+ * A failure after sending withdraws the signing, as the person, so it waits
+ * for nobody; its number is spent, as a failed print's is.
+ */
+export async function numberSendAndPrint(
+  db: Db,
+  input: PrintInput,
+  signing: { signers: readonly { userId: string; role: string }[]; completes: SigningCompletes; showFamily: boolean },
+  couldntReach: string,
+): Promise<{ ok: true; issue: PrintedIssue; signingId: string } | { ok: false; error: string }> {
+  const numbered = await numberIssue(db, input, couldntReach);
+  if (!numbered.ok) return numbered;
+  const issue = numbered.issue;
+
+  const { data: signingId, error: sendError } = await db.rpc("send_for_signing", {
+    p_issue: issue.id,
+    p_signers: signing.signers.map((s) => ({ user_id: s.userId, role: s.role })),
+    p_completes: signing.completes,
+    p_show_family: signing.showFamily,
+  });
+  if (sendError || typeof signingId !== "string") {
+    const said = sendError ? signingRefusal(sendError) : null;
+    if (!said) console.error("[documents/signing] send_for_signing failed:", sendError);
+    return { ok: false, error: said ?? couldntReach };
+  }
+
+  const withdraw = async () => {
+    const { error } = await db.rpc("withdraw_signing", { p_signing: signingId });
+    if (error) console.error("[documents/signing] withdrawing an unprinted signing failed:", error);
+  };
+  const bytes = await printIssue(input, issue);
+  if (!bytes) {
+    await withdraw();
+    return { ok: false, error: SIGNING_WORDS.errors.notPrinted(issue.number) };
+  }
+  try {
+    const fileId = await fileServerPdf({
+      schoolId: input.schoolId,
+      userId: input.userId,
+      path: signingPath(input.schoolId, signingId, randomUUID()),
+      bytes,
+      name: issuedFileName(issue.number, input.title),
+    });
+    const printed = await createAdminClient().rpc("signing_printed", { p_signing: signingId, p_file: fileId, p_boxes: [] });
+    if (printed.error) throw printed.error;
+  } catch (error) {
+    console.error("[documents/signing] keeping the printed PDF failed:", error);
+    await withdraw();
+    return { ok: false, error: SIGNING_WORDS.errors.notPrinted(issue.number) };
+  }
+  return { ok: true, issue: { id: issue.id, number: issue.number, issuedOn: issue.issued_on }, signingId };
 }

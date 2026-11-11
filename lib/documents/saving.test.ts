@@ -241,6 +241,20 @@ describe("when a save is refused", () => {
     expect(u.last()).toMatchObject({ kind: "stopped", reason: "waiting" });
   });
 
+  it("stops when the document was sent for signing, keeping the words to save as a copy", async () => {
+    const t = setUp();
+    t.save.mockResolvedValueOnce({ ok: false, error: "x", reason: "signing" });
+    t.saver.changed();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER_PAUSE_MS);
+    expect(t.last()).toEqual({ kind: "stopped", reason: "signing", error: DOCUMENTS_WORDS.saving.signing });
+    expect(t.saver.hasUnsaved).toBe(true);
+    const u = setUp();
+    u.saver.keepLock();
+    u.lock.mockResolvedValueOnce({ ok: false, error: "x", reason: "signing" });
+    await vi.advanceTimersByTimeAsync(LOCK_RENEW_SECONDS * 1000);
+    expect(u.last()).toMatchObject({ kind: "stopped", reason: "signing" });
+  });
+
   it("stops when the document is deleted or no longer shared", async () => {
     const t = setUp();
     t.save.mockResolvedValueOnce({ ok: false, error: "x", reason: "deleted" });
