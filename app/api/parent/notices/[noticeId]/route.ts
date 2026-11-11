@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { familyNotices } from "@/lib/notices/parent-items";
+import { familyCarries } from "@/lib/documents/signing/family-items";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,13 @@ const NOT_YOURS = "That notice wasn't sent to your family.";
  * reached, and whether a parent has pressed Done or "I know" on it
  * (lib/notices/parent-items.ts). A withdrawn notice answers that it was
  * withdrawn, without its text.
+ *
+ * Beside it, `carries`: for each of the children it reached, what it asks of
+ * the family beyond its words (the signing tail's S4 and S6;
+ * lib/documents/signing/family-items.ts): the issued document it carries,
+ * whether the family signs it and how far they are, and the file it asks
+ * for. Empty for a notice that carries nothing. Where any file is kept is
+ * never in the answer.
  *
  * Read through `parent_notices()`, which gives the caller only the notices
  * that reached a child they have confirmed (migration 20261029180000), so a
@@ -46,8 +54,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ noticeId
     return json({ ok: false, error: NOT_YOURS }, 404);
   }
 
-  const sent = await session.supabase.rpc("parent_notices");
+  const [sent, items] = await Promise.all([session.supabase.rpc("parent_notices"), session.supabase.rpc("family_notice_items")]);
   if (sent.error) return failed(session.user.id, sent.error);
+  if (items.error) return failed(session.user.id, items.error);
   const rows = (sent.data ?? []).filter((r) => r.notice_id.toLowerCase() === noticeId.toLowerCase());
   if (rows.length === 0) {
     return json({ ok: false, error: NOT_YOURS }, 404);
@@ -66,7 +75,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ noticeId
   if (!notice) {
     return json({ ok: false, error: NOT_YOURS }, 404);
   }
-  return json({ ok: true, notice });
+  return json({ ok: true, notice, carries: notice.withdrawnAt ? [] : familyCarries(items.data ?? [], notice.id) });
 }
 
 /** A read failed: never the parent's fault, so the rate slot goes back. */

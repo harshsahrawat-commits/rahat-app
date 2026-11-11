@@ -122,7 +122,12 @@ export type CertificateRow = {
   sha256: string;
 };
 
-/** The certificate of completion: one A4 page, appended last. */
+/**
+ * The certificate of completion: one A4 page, appended last. A family's
+ * signed copy (family.ts) says its own lines under the heading (`intro`: the
+ * child, the school, who sent it to the family), a note where one account gave
+ * two signatures (decision 17), and its own "how it works".
+ */
 export async function certificateHtml(d: {
   font: DocumentFont;
   number: string;
@@ -133,6 +138,9 @@ export async function certificateHtml(d: {
   sentAt: string | null;
   completedAt: Date;
   rows: readonly CertificateRow[];
+  intro?: readonly string[];
+  note?: string | null;
+  howItWorks?: string;
 }): Promise<string> {
   const c = w.certificate;
   const line = (label: string, value: string) => `<div class="line"><span class="k">${escape(label)}</span> ${escape(value)}</div>`;
@@ -150,6 +158,8 @@ export async function certificateHtml(d: {
     )
     .join("");
   const sent = d.sentBy && d.sentAt ? `<p>${escape(c.sentBy(d.sentBy, signedAtInWords(d.sentAt)))}</p>` : "";
+  const intro = d.intro ? d.intro.map((l) => `<p>${escape(l)}</p>`).join("") : `<p>${escape(c.issuedBy(d.schoolName, d.issuedOn))}</p>${sent}`;
+  const note = d.note ? `<p class="how">${escape(d.note)}</p>` : "";
   return shell(
     d.font,
     "A4",
@@ -164,8 +174,8 @@ h2{font-size:10.5pt;margin:0 0 2pt;}
 .k::after{content:":";}
 .hash{font-family:monospace;font-size:8pt;word-break:break-all;}
 .how{margin-top:10pt;color:#333;font-size:8.5pt;}`,
-    `<div class="page"><h1>${escape(c.heading)}</h1><div class="doc">${escape(c.document(d.number, d.title))}</div><p>${escape(
-      c.issuedBy(d.schoolName, d.issuedOn),
-    )}</p>${sent}<p>${escape(c.completed(signedAtInWords(d.completedAt)))}</p>${rows}<p class="how">${escape(c.howItWorks)}</p></div>`,
+    `<div class="page"><h1>${escape(c.heading)}</h1><div class="doc">${escape(c.document(d.number, d.title))}</div>${intro}<p>${escape(
+      c.completed(signedAtInWords(d.completedAt)),
+    )}</p>${rows}${note}<p class="how">${escape(d.howItWorks ?? c.howItWorks)}</p></div>`,
   );
 }
