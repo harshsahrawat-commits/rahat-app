@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-11-11 at a86fb8a
+verified: 2026-11-11 at f0c47a6
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -908,7 +908,16 @@ counsellor, a teacher's and the principal's to a parent, the first saying
 person it reached in a new chat, beside the bar's twenty in applications
 and notices, so `npm run race:planted` asks thirty and passes at thirty of
 thirty (`lib/agent/planted.ts`; [rahat-bar.md](rahat-bar.md), section 9).
-A prepared reply's speed and cost are its second piece.
+Its second piece, `npm run gate:requests:paid`
+(`lib/requests/gate-paid.ts`), measures what only a run with Claude can, on
+the seeded school: Sunita asks Rahat to ask Tarun something the records
+don't hold, and Rahat must look first and propose one message; her card's
+words are sent as Approve sends them and timed to Tarun's list (under two
+seconds); Tarun's reply is prepared as on his arrival and timed to the
+draft card (within ten seconds); the two runs together cost at most ten
+cents; and three of the standing bank's cases, asked of the live checker,
+cost at most a cent each. Both pieces run on the Mac, about US$0.65
+together.
 
 ## 5. What the research found
 
