@@ -2011,6 +2011,245 @@ export type Database = {
           },
         ]
       }
+      document_signatures: {
+        Row: {
+          agreed_words: string
+          answer: string | null
+          checked_by: string
+          code_id: string | null
+          copy_id: string | null
+          copy_slot: number | null
+          device: string | null
+          file_id: string
+          id: string
+          image_file_id: string | null
+          ip: string | null
+          role_label: string
+          school_id: string
+          sha256: string
+          signed_at: string
+          signer_id: string | null
+          typed_name: string
+          user_id: string | null
+        }
+        Insert: {
+          agreed_words: string
+          answer?: string | null
+          checked_by?: string
+          code_id?: string | null
+          copy_id?: string | null
+          copy_slot?: number | null
+          device?: string | null
+          file_id: string
+          id?: string
+          image_file_id?: string | null
+          ip?: string | null
+          role_label: string
+          school_id: string
+          sha256: string
+          signed_at?: string
+          signer_id?: string | null
+          typed_name: string
+          user_id?: string | null
+        }
+        Update: {
+          agreed_words?: string
+          answer?: string | null
+          checked_by?: string
+          code_id?: string | null
+          copy_id?: string | null
+          copy_slot?: number | null
+          device?: string | null
+          file_id?: string
+          id?: string
+          image_file_id?: string | null
+          ip?: string | null
+          role_label?: string
+          school_id?: string
+          sha256?: string
+          signed_at?: string
+          signer_id?: string | null
+          typed_name?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_signatures_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: true
+            referencedRelation: "signing_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_signatures_copy_id_school_id_fkey"
+            columns: ["copy_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "signed_copies"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_signatures_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_signatures_image_file_id_school_id_fkey"
+            columns: ["image_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_signatures_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_signatures_signer_id_school_id_fkey"
+            columns: ["signer_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "document_signers"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      document_signers: {
+        Row: {
+          box_h: number | null
+          box_page: number | null
+          box_w: number | null
+          box_x: number | null
+          box_y: number | null
+          id: string
+          position: number
+          role_label: string
+          school_id: string
+          signing_id: string
+          user_id: string | null
+        }
+        Insert: {
+          box_h?: number | null
+          box_page?: number | null
+          box_w?: number | null
+          box_x?: number | null
+          box_y?: number | null
+          id?: string
+          position: number
+          role_label: string
+          school_id: string
+          signing_id: string
+          user_id?: string | null
+        }
+        Update: {
+          box_h?: number | null
+          box_page?: number | null
+          box_w?: number | null
+          box_x?: number | null
+          box_y?: number | null
+          id?: string
+          position?: number
+          role_label?: string
+          school_id?: string
+          signing_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_signers_signing_id_school_id_fkey"
+            columns: ["signing_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "document_signings"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      document_signings: {
+        Row: {
+          completed_at: string | null
+          completes: string
+          first_file_id: string | null
+          id: string
+          issue_id: string
+          latest_file_id: string | null
+          printed_at: string | null
+          school_id: string
+          sent_at: string
+          sent_by: string | null
+          show_family: boolean
+          tapped_at: string | null
+          tapped_by: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          completes: string
+          first_file_id?: string | null
+          id?: string
+          issue_id: string
+          latest_file_id?: string | null
+          printed_at?: string | null
+          school_id: string
+          sent_at?: string
+          sent_by?: string | null
+          show_family?: boolean
+          tapped_at?: string | null
+          tapped_by?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          completes?: string
+          first_file_id?: string | null
+          id?: string
+          issue_id?: string
+          latest_file_id?: string | null
+          printed_at?: string | null
+          school_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          show_family?: boolean
+          tapped_at?: string | null
+          tapped_by?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_signings_first_file_id_school_id_fkey"
+            columns: ["first_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_signings_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_signings_latest_file_id_school_id_fkey"
+            columns: ["latest_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_signings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_versions: {
         Row: {
           body: NonNullable<Json>
@@ -3908,6 +4147,163 @@ export type Database = {
           },
           {
             foreignKeyName: "note_tellings_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notice_attachments: {
+        Row: {
+          asks_file: string | null
+          families_sign: number | null
+          issue_id: string | null
+          notice_id: string
+          school_id: string
+          template_document_id: string | null
+          template_title: string | null
+        }
+        Insert: {
+          asks_file?: string | null
+          families_sign?: number | null
+          issue_id?: string | null
+          notice_id: string
+          school_id: string
+          template_document_id?: string | null
+          template_title?: string | null
+        }
+        Update: {
+          asks_file?: string | null
+          families_sign?: number | null
+          issue_id?: string | null
+          notice_id?: string
+          school_id?: string
+          template_document_id?: string | null
+          template_title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_attachments_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_attachments_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_attachments_template_document_id_school_id_fkey"
+            columns: ["template_document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notice_copies: {
+        Row: {
+          document_id: string
+          notice_id: string
+          school_id: string
+          staff_id: string
+        }
+        Insert: {
+          document_id: string
+          notice_id: string
+          school_id: string
+          staff_id: string
+        }
+        Update: {
+          document_id?: string
+          notice_id?: string
+          school_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_copies_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_copies_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_copies_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notice_files: {
+        Row: {
+          file_id: string
+          given_at: string
+          given_by: string | null
+          id: string
+          notice_id: string
+          school_id: string
+          staff_id: string | null
+          student_id: string | null
+        }
+        Insert: {
+          file_id: string
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          notice_id: string
+          school_id: string
+          staff_id?: string | null
+          student_id?: string | null
+        }
+        Update: {
+          file_id?: string
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          notice_id?: string
+          school_id?: string
+          staff_id?: string | null
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_files_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_files_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_files_student_id_school_id_fkey"
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -6204,6 +6600,181 @@ export type Database = {
           },
         ]
       }
+      signature_images: {
+        Row: {
+          file_id: string
+          id: string
+          saved_at: string
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          file_id: string
+          id?: string
+          saved_at?: string
+          school_id: string
+          user_id: string
+        }
+        Update: {
+          file_id?: string
+          id?: string
+          saved_at?: string
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_images_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "signature_images_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signed_copies: {
+        Row: {
+          completed_at: string | null
+          id: string
+          issue_id: string
+          latest_file_id: string | null
+          notice_id: string
+          school_id: string
+          signatures_needed: number
+          started_at: string
+          student_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          issue_id: string
+          latest_file_id?: string | null
+          notice_id: string
+          school_id: string
+          signatures_needed: number
+          started_at?: string
+          student_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          issue_id?: string
+          latest_file_id?: string | null
+          notice_id?: string
+          school_id?: string
+          signatures_needed?: number
+          started_at?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signed_copies_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "signed_copies_latest_file_id_school_id_fkey"
+            columns: ["latest_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "signed_copies_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "signed_copies_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signed_copies_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      signing_codes: {
+        Row: {
+          code_hash: string
+          copy_id: string | null
+          copy_slot: number | null
+          expires_at: string
+          id: string
+          school_id: string
+          sent_at: string
+          signer_id: string | null
+          tries: number
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          copy_id?: string | null
+          copy_slot?: number | null
+          expires_at: string
+          id: string
+          school_id: string
+          sent_at?: string
+          signer_id?: string | null
+          tries?: number
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          copy_id?: string | null
+          copy_slot?: number | null
+          expires_at?: string
+          id?: string
+          school_id?: string
+          sent_at?: string
+          signer_id?: string | null
+          tries?: number
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signing_codes_copy_id_school_id_fkey"
+            columns: ["copy_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "signed_copies"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "signing_codes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signing_codes_signer_id_school_id_fkey"
+            columns: ["signer_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "document_signers"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           created_at: string
@@ -7723,6 +8294,23 @@ export type Database = {
         }[]
       }
       child_never_placed: { Args: { p_student: string }; Returns: boolean }
+      child_signed_copies: {
+        Args: { p_student: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          answers: string[] | null
+          completed_at: string | null
+          copy_id: string
+          issue_id: string
+          issue_number: string
+          issue_title: string
+          notice_id: string
+          notice_title: string
+          signatures_done: number
+          signatures_needed: number
+          storage_path: string | null
+        }[]
+      }
       child_timeline: {
         Args: { p_student: string; s: string }
         Returns: {
@@ -7791,6 +8379,16 @@ export type Database = {
           p_student_id: string
         }
         Returns: Json
+      }
+      // Rahat's server only (the service role).
+      complete_signed_copy: {
+        Args: { p_copy: string; p_file: string }
+        Returns: undefined
+      }
+      // Rahat's server only (the service role).
+      complete_signing: {
+        Args: { p_file: string; p_signing: string }
+        Returns: undefined
       }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
       correct_memory: {
@@ -7960,12 +8558,40 @@ export type Database = {
           twin_set: string | null
         }[]
       }
+      family_notice_items: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          asks_file: string | null
+          copy_completed_at: string | null
+          copy_id: string | null
+          copy_path: string | null
+          done_at: string | null
+          due_on: string | null
+          families_sign: number | null
+          file_given_at: string | null
+          issue_id: string | null
+          issue_number: string | null
+          issue_path: string | null
+          issue_title: string | null
+          notice_id: string
+          school_id: string
+          signatures_done: number
+          student_id: string
+          title: string
+          withdrawn: boolean
+        }[]
+      }
       file_readable: { Args: { p_file: string }; Returns: boolean }
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
+      give_notice_file: {
+        Args: { p_file: string; p_notice: string; p_student: string }
+        Returns: string
+      }
       groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -8305,6 +8931,14 @@ export type Database = {
           slug: string
         }[]
       }
+      my_signature_image: {
+        Args: { p_school_id: string }
+        Returns: {
+          file_id: string
+          saved_at: string
+          storage_path: string
+        }[]
+      }
       // Kept by hand as nullable: no staff row in the school, or the person
       // has left it, gives no id (migration 20261003120000).
       my_staff_id: { Args: { s: string }; Returns: string | null }
@@ -8384,6 +9018,20 @@ export type Database = {
           student_id: string
         }[]
       }
+      notice_files_given: {
+        Args: { p_notice: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          file_id: string
+          file_row_id: string
+          given_at: string
+          name: string | null
+          original_name: string
+          staff_id: string | null
+          storage_path: string
+          student_id: string | null
+        }[]
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_leads_all_staff: { Args: { s: string }; Returns: boolean }
       // Called only inside the notices' functions (no grant to anyone). Kept
@@ -8402,6 +9050,10 @@ export type Database = {
           no_sign_in_count: number
           recipient_count: number
         }[]
+      }
+      notice_reaches_me: {
+        Args: { p_notice: string }
+        Returns: boolean
       }
       // Called only inside the notices' functions (no grant to anyone).
       notice_sections: { Args: { s: string }; Returns: string[] }
@@ -8842,6 +9494,10 @@ export type Database = {
             Args: { p_at: string; p_class_level_id: string; p_method: string; p_place: string; p_scheme_id: string }
             Returns: string[]
           }
+      record_family_upload: {
+        Args: { p_file_id: string; p_original_name: string; p_school_id: string; p_sha256: string }
+        Returns: string
+      }
       // Rahat's server only (the service role).
       record_server_file: {
         Args: {
@@ -8855,6 +9511,11 @@ export type Database = {
           p_uploaded_by: string
         }
         Returns: string
+      }
+      // Rahat's server only (the service role).
+      record_signature: {
+        Args: { p_agreed_words: string; p_answer: string; p_code_id: string; p_device: string; p_file: string; p_image_file: string; p_ip: string; p_typed_name: string }
+        Returns: boolean
       }
       record_upload: {
         Args: { p_file_id: string; p_original_name: string; p_school_id: string; p_sha256: string }
@@ -9053,6 +9714,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_signature_image: {
+        Args: { p_file_id: string; p_school_id: string }
+        Returns: string
+      }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }
@@ -9093,6 +9758,10 @@ export type Database = {
         Args: { p_kind: string; p_note?: string; p_section: string; p_title: string }
         Returns: string
       }
+      send_for_signing: {
+        Args: { p_completes: string; p_issue: string; p_show_family?: boolean; p_signers: Json }
+        Returns: string
+      }
       send_note_telling: {
         Args: { p_telling: string; p_words: string }
         Returns: undefined
@@ -9110,6 +9779,14 @@ export type Database = {
           p_title: string
           p_urgent?: boolean
         }
+        Returns: {
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+        }[]
+      }
+      send_notice_carrying: {
+        Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_template_id?: string; p_title: string; p_urgent?: boolean }
         Returns: {
           no_sign_in_count: number
           notice_id: string
@@ -9204,6 +9881,108 @@ export type Database = {
         Args: { p_section: string; p_term?: string }
         Returns: { shared_remarks: number; shown_cards: number }[]
       }
+      signed_copy_readable: {
+        Args: { p_copy: string }
+        Returns: boolean
+      }
+      // Rahat's server only (the service role).
+      signing_certificate: {
+        Args: { p_copy: string; p_signing: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          account_email: string | null
+          agreed_words: string
+          answer: string | null
+          checked_by: string
+          device: string | null
+          image_used: boolean
+          ip: string | null
+          place: number
+          role_label: string
+          sha256: string
+          signed_at: string
+          typed_name: string
+        }[]
+      }
+      // Rahat's server only (the service role).
+      signing_code_check: {
+        Args: { p_code: string; p_copy: string; p_signer: string; p_user: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          code_id: string | null
+          outcome: string
+        }[]
+      }
+      // Rahat's server only (the service role).
+      signing_code_make: {
+        Args: { p_code_hash: string; p_code_id: string; p_copy: string; p_signer: string; p_user: string }
+        Returns: number | null
+      }
+      // Called only inside the signing functions (no grant to anyone).
+      signing_file_fresh: {
+        Args: { p_file: string; s: string }
+        Returns: boolean
+      }
+      // Called only inside the signing functions (no grant to anyone).
+      signing_guardian_of: {
+        Args: { s: string; stu: string; u: string }
+        Returns: boolean
+      }
+      signing_page: {
+        Args: { p_signing: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          completes: string
+          issue_id: string
+          issued_on: string
+          kind: string
+          latest_path: string | null
+          my_signer_id: string | null
+          my_turn: boolean
+          number: string
+          school_id: string
+          sent_at: string
+          sent_by: string | null
+          sent_by_name: string | null
+          signers: Json
+          signing_id: string
+          status: string
+          title: string
+        }[]
+      }
+      // Rahat's server only (the service role).
+      signing_printed: {
+        Args: { p_boxes?: Json; p_file: string; p_signing: string }
+        Returns: undefined
+      }
+      signing_reaches_me: {
+        Args: { p_signing: string }
+        Returns: boolean
+      }
+      // Called only inside the signing functions (no grant to anyone).
+      signing_server_pdf: {
+        Args: { p_file: string; s: string }
+        Returns: boolean
+      }
+      // Called only inside the signing functions (no grant to anyone).
+      signing_staff_today: {
+        Args: { s: string; u: string }
+        Returns: boolean
+      }
+      signings_waiting_for_me: {
+        Args: { p_school_id: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          issue_id: string
+          number: string
+          role_label: string | null
+          sent_at: string
+          sent_by_name: string | null
+          signing_id: string
+          title: string
+          waiting_for: string
+        }[]
+      }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
       staff_meetings: {
@@ -9276,6 +10055,10 @@ export type Database = {
           number: string
         }[]
       }
+      start_signed_copy: {
+        Args: { p_notice: string; p_student: string }
+        Returns: string
+      }
       stop_changing_my_screens: { Args: { p_school_id: string }; Returns: undefined }
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
@@ -9285,6 +10068,10 @@ export type Database = {
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       take_back_attendance_mark: { Args: { p_mark: string }; Returns: Json }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
+      tap_to_complete: {
+        Args: { p_signing: string }
+        Returns: undefined
+      }
       teaches_group: { Args: { g: string }; Returns: boolean }
       // Rahat's server only (granted to service_role alone).
       tell_parent_direct_open: { Args: { s: string }; Returns: boolean }
@@ -9320,7 +10107,6 @@ export type Database = {
       unlock_document: { Args: { p_document: string }; Returns: undefined }
       unpin_page: { Args: { p_pin: string }; Returns: undefined }
       unshare_document: { Args: { p_document: string; p_user: string }; Returns: undefined }
-      // Rahat's server only (the service role).
       verify_document: {
         Args: { p_code: string }
         Returns: {
@@ -9330,11 +10116,16 @@ export type Database = {
           // Kept by hand as nullable: empty while no correction replaced it.
           replaced_by: string | null
           school_name: string
+          signed_copies: Json
           status: string
         }[]
       }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_request: { Args: { p_request_id: string }; Returns: undefined }
+      withdraw_signing: {
+        Args: { p_signing: string }
+        Returns: undefined
+      }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
         Returns: undefined

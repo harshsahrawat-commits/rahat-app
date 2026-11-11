@@ -7045,6 +7045,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "marks",
           // What a family was told about a note on the child (20261111040000).
           "note_tellings",
+          // A family's upload in answer to a notice (20261111060000).
+          "notice_files",
           "notice_recipients",
           "notices",
           "record_notes",
@@ -7053,6 +7055,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "request_recipients",
           "requests",
           "requests",
+          // A family's signed copy of a form (20261111060000).
+          "signed_copies",
           "student_admissions",
           "student_guardians",
           "subject_enrollments",
@@ -16576,8 +16580,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await verify("first-code-1234")).rowCount).toBe(0);
         await print(a.id);
         const valid = await verify("first-code-1234");
-        expect(valid.fields.map((f) => f.name)).toEqual(["school_name", "kind", "number", "issued_on", "status", "replaced_by"]);
-        expect(one(valid)).toMatchObject({ school_name: "School One", kind: "report_card", number: "NGPS/RC/2026-27/0001", status: "valid", replaced_by: null });
+        // The families' signed copies of a form come last (20261111060000).
+        expect(valid.fields.map((f) => f.name)).toEqual(["school_name", "kind", "number", "issued_on", "status", "replaced_by", "signed_copies"]);
+        expect(one(valid)).toMatchObject({ school_name: "School One", kind: "report_card", number: "NGPS/RC/2026-27/0001", status: "valid", replaced_by: null, signed_copies: [] });
         expect((await verify("wrong-code-1234")).rowCount).toBe(0);
         expect((await verify("short")).rowCount).toBe(0);
         // A correction is a new issue naming the old; the old reads "replaced" once the new one is printed.
@@ -20865,6 +20870,619 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const fn of ["note_telling_section(uuid,uuid)", "note_tellings_guard()", "note_tellings_answer()"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+  });
+
+  describe("signing documents: staff signers, families' signed copies, what a notice carries (20261111060000)", () => {
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    /** The hash Rahat's server keeps for a code: sha256 of "<code id>:<code>". */
+    const codeHash = (id: string, code: string) => sha(`${id}:${code}`);
+    const START = "select id, number from start_issue($1, $2, $3, $4, null, $5, null, $6)";
+    type IssueOpts = { kind?: string; student?: string | null; title?: string; source?: string | null; code?: string };
+    /** Inside inTx, signed in: Issue, part one (start_issue), keeping the code. */
+    const startIssue = async (o: IssueOpts = {}) =>
+      one(
+        await client.query<{ id: string; number: string }>(START, [
+          S1,
+          o.kind ?? "certificate",
+          o.title ?? "Transfer certificate",
+          o.student === undefined ? s.stuPriA : o.student,
+          o.source ?? null,
+          sha(o.code ?? randomUUID()),
+        ]),
+      );
+    /** Inside inTx: act as Rahat's server (the service role, nobody signed in). */
+    const asServer = async () => {
+      await client.query("reset role");
+      await client.query("select set_config('request.jwt.claims', '', true)");
+      await client.query("set local role service_role");
+    };
+    /** On the owner connection inside inTx: the admin sets the number prefix. */
+    const prefix = () =>
+      client.query(
+        "insert into document_settings (school_id, number_prefix) values ($1, 'NGPS') on conflict (school_id) do update set number_prefix = 'NGPS'",
+        [S1],
+      );
+    /** As Rahat's server inside inTx: a PDF it made and filed in a folder of its own. */
+    async function serverFile(folder = "signing", by: string | null = null): Promise<string> {
+      const id = randomUUID();
+      await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'made.pdf', $5)", [
+        S1,
+        id,
+        `${S1}/${folder}/${id}.pdf`,
+        sha(id),
+        by,
+      ]);
+      return id;
+    }
+    /** On the owner connection inside inTx: a file arrived in a person's upload folder. */
+    async function arrived(uid: string, ext: string, mimetype: string): Promise<string> {
+      const id = randomUUID();
+      await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2::jsonb)", [
+        `${S1}/uploads/${uid}/${id}.${ext}`,
+        JSON.stringify({ mimetype, size: 40000 }),
+      ]);
+      return id;
+    }
+    const SEND_SIGN = "select send_for_signing($1, $2::jsonb, $3, $4) as id";
+    const MAKE = "select signing_code_make($1, $2, $3, $4, $5) as slot";
+    const CHECK = "select code_id, outcome from signing_code_check($1, $2, $3, $4)";
+    const RECORD = "select record_signature($1, $2, $3, $4, '10.0.0.7', 'Chrome on a laptop', $5, $6) as all_in";
+    const SEND_C =
+      "select * from send_notice_carrying($1, $2, $3, $4::uuid[], $5, $6, $7::date, null, false, false, $8, $9::smallint, $10, $11)";
+    type Carry = { audience?: string; targets?: string[]; due?: string | null; issue?: string | null; sign?: number | null; template?: string | null; file?: string | null };
+    const carryParams = (o: Carry) => [
+      S1,
+      randomUUID(),
+      o.audience ?? "section",
+      o.targets ?? [s.secPriA],
+      "Trip to the science centre",
+      "Please read and sign the consent form.",
+      o.due === undefined ? "2099-01-10" : o.due,
+      o.issue ?? null,
+      o.sign ?? null,
+      o.template ?? null,
+      o.file ?? null,
+    ];
+    /** Inside inTx, signed in: a notice carrying something. */
+    const carry = async (o: Carry) => one(await client.query<{ notice_id: string }>(SEND_C, carryParams(o))).notice_id;
+    /** Inside inTx, as the server: a code made and checked for a person, answering the code's id. */
+    async function codeFor(uid: string, signer: string | null, copy: string | null): Promise<string> {
+      const id = randomUUID();
+      await client.query(MAKE, [id, uid, signer, copy, codeHash(id, "246810")]);
+      const c = one(await client.query<{ code_id: string; outcome: string }>(CHECK, [uid, signer, copy, "246810"]));
+      expect(c.outcome).toBe("ok");
+      return c.code_id;
+    }
+    /** On the owner connection: the codes a person was sent move a few minutes into the past. */
+    const earlier = (uid: string) =>
+      client.query("update signing_codes set sent_at = sent_at - interval '5 minutes', expires_at = expires_at - interval '5 minutes' where user_id = $1", [uid]);
+
+    it("an issue collecting signatures is not valid until everyone has signed in order and the issuer completes it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const code = "TC-CHECK-0001";
+        const issue = await startIssue({ code });
+        const two = JSON.stringify([
+          { user_id: TPRI, role: "Class teacher" },
+          { user_id: OFF, role: "Checked by" },
+        ]);
+        // Only the issuer sends it, to current staff of the school, one to ten
+        // of them; when the issuer's signature completes it, the issuer signs last.
+        for (const uid of [TPRI, P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom(SEND_SIGN, [issue.id, two, "issuer_taps", true]), uid).toBe("signing_not_issuer");
+        }
+        await as(P1);
+        expect(await hintFrom(SEND_SIGN, [issue.id, "[]", "issuer_taps", true])).toBe("signing_signers");
+        expect(await hintFrom(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: P2, role: "Checked by" }]), "issuer_taps", true])).toBe("signing_signers");
+        expect(await hintFrom(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: GPAR, role: "Checked by" }]), "issuer_taps", true])).toBe("signing_signers");
+        expect(await hintFrom(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: TPRI, role: " " }]), "issuer_taps", true])).toBe("signing_signers");
+        expect(await hintFrom(SEND_SIGN, [issue.id, two, "issuer_signs", true])).toBe("signing_signers");
+        expect(await hintFrom(SEND_SIGN, [issue.id, two, "someone_taps", true])).toBe("signing_signers");
+        const signing = one(await client.query<{ id: string }>(SEND_SIGN, [issue.id, two, "issuer_taps", true])).id;
+        expect(await hintFrom(SEND_SIGN, [issue.id, two, "issuer_taps", true])).toBe("signing_issue");
+        const signers = (
+          await client.query<{ id: string; user_id: string; position: number }>(
+            "select id, user_id, position from document_signers where signing_id = $1 order by position",
+            [signing],
+          )
+        ).rows;
+        expect(signers.map((x) => [x.user_id, x.position])).toEqual([
+          [TPRI, 1],
+          [OFF, 2],
+        ]);
+        const [first, second] = signers.map((x) => x.id);
+
+        // Until it is printed nobody is sent a code, and the check page knows nothing.
+        await asServer();
+        expect(await hintFrom(MAKE, [randomUUID(), TPRI, first, null, codeHash(randomUUID(), "111111")])).toBe("signing_not_open");
+        expect((await client.query("select 1 from verify_document($1)", [code])).rowCount).toBe(0);
+        // Printed once: the bytes everyone signs, and the first signer's box.
+        const printed = await serverFile("issued");
+        await client.query("select signing_printed($1, $2, $3::jsonb)", [
+          signing,
+          printed,
+          JSON.stringify([{ position: 1, page: 1, x: 72, y: 90, w: 160, h: 48 }]),
+        ]);
+        expect(await hintFrom("select signing_printed($1, $2, '[]'::jsonb)", [signing, await serverFile("issued")])).toBe("signing_not_open");
+        const verify = async () =>
+          one(await client.query<{ status: string; signed_copies: unknown[] }>("select status, signed_copies from verify_document($1)", [code]));
+        expect((await verify()).status).toBe("waiting");
+        // The issue stays unprinted: nobody's list counts it as issued.
+        await as(null);
+        expect(one(await client.query<{ p: string | null }>("select pdf_file_id as p from issued_documents where id = $1", [issue.id])).p).toBeNull();
+
+        // The order holds: the checker's code waits for the Class teacher, and
+        // a code is only for the signer whose place it is.
+        await asServer();
+        expect(await hintFrom(MAKE, [randomUUID(), OFF, second, null, codeHash(randomUUID(), "111111")])).toBe("signing_turn");
+        expect(await hintFrom(MAKE, [randomUUID(), TSEC, first, null, codeHash(randomUUID(), "111111")])).toBe("signing_turn");
+        expect(await hintFrom(MAKE, [randomUUID(), TPRI, first, null, "not-a-hash"])).toBe("signing_code");
+        const k1 = randomUUID();
+        expect(one(await client.query<{ slot: number | null }>(MAKE, [k1, TPRI, first, null, codeHash(k1, "135790")])).slot).toBeNull();
+        // One code a minute.
+        expect(await hintFrom(MAKE, [randomUUID(), TPRI, first, null, codeHash(randomUUID(), "111111")])).toBe("signing_code");
+        // A wrong code spends a try and says so; the right one is used once.
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "999999"])).outcome).toBe("wrong");
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "12345"])).outcome).toBe("wrong");
+        const ok = one(await client.query<{ code_id: string; outcome: string }>(CHECK, [TPRI, first, null, "135790"]));
+        expect(ok).toEqual({ code_id: k1, outcome: "ok" });
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "135790"])).outcome).toBe("used");
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select tries as n from signing_codes where id = $1", [k1])).n).toBe(2);
+        await asServer();
+
+        // The signature: a staff signer gives no consent answer; new bytes Rahat filed, once.
+        const after1 = await serverFile();
+        expect(await hintFrom(RECORD, [k1, "Asha Rao", "I sign this transfer certificate as Class teacher.", "consent", null, after1])).toBe("signing_record");
+        expect(await hintFrom(RECORD, [k1, "Asha Rao", "I sign this transfer certificate as Class teacher.", null, null, printed])).toBe("signing_file");
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k1, "Asha Rao", "I sign this transfer certificate as Class teacher.", null, null, after1])).all_in).toBe(false);
+        expect(await hintFrom(RECORD, [k1, "Asha Rao", "Again.", null, null, await serverFile()])).toBe("signing_code");
+        await as(null);
+        const sig = one(
+          await client.query<{ role_label: string; checked_by: string; sha256: string; ip: string }>(
+            "select role_label, checked_by, sha256, ip from document_signatures where signer_id = $1",
+            [first],
+          ),
+        );
+        expect(sig).toEqual({ role_label: "Class teacher", checked_by: "emailed_code", sha256: sha(after1), ip: "10.0.0.7" });
+        expect(one(await client.query<{ l: string }>("select latest_file_id as l from document_signings where id = $1", [signing])).l).toBe(after1);
+        await asServer();
+
+        // Now the checker; then it waits for the issuer's tap.
+        const k2 = await codeFor(OFF, second, null);
+        const after2 = await serverFile();
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k2, "R. Mehta", "I have checked this transfer certificate.", null, null, after2])).all_in).toBe(true);
+        const final = await serverFile();
+        expect(await hintFrom("select complete_signing($1, $2)", [signing, final])).toBe("signing_not_ready");
+        await as(P1);
+        expect(one(await client.query<{ w: string }>("select waiting_for as w from signings_waiting_for_me($1)", [S1])).w).toBe("complete");
+        await as(OFF);
+        expect(await hintFrom("select tap_to_complete($1)", [signing])).toBe("signing_not_issuer");
+        expect((await client.query("select 1 from signings_waiting_for_me($1)", [S1])).rowCount).toBe(0);
+        await as(P1);
+        expect(await hintFrom("select tap_to_complete($1)", [signing])).toBe("no error");
+        await asServer();
+        expect(await hintFrom("select complete_signing($1, $2)", [signing, after2])).toBe("signing_file");
+        await client.query("select complete_signing($1, $2)", [signing, final]);
+        expect((await verify()).status).toBe("valid");
+        await as(null);
+        const done = one(
+          await client.query<{ p: string; shown: boolean }>(
+            "select pdf_file_id as p, family_visible_from is not null as shown from issued_documents where id = $1",
+            [issue.id],
+          ),
+        );
+        expect(done).toEqual({ p: final, shown: true });
+        // The family sees the signed certificate, as the issuer asked.
+        await as(GPAR);
+        expect((await client.query<{ id: string }>("select id from parent_child_documents($1)", [s.stuPriA])).rows.map((r) => r.id)).toContain(issue.id);
+        // Once complete, nothing more happens to it.
+        await as(P1);
+        expect(await hintFrom("select withdraw_signing($1)", [signing])).toBe("signing_not_open");
+        await asServer();
+        expect(await hintFrom("select complete_signing($1, $2)", [signing, await serverFile()])).toBe("signing_not_open");
+      });
+    });
+
+    it("a code expires after ten minutes and five wrong tries; the issuer's own signature completes it when the issuer signs last", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const issue = await startIssue();
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [
+            issue.id,
+            JSON.stringify([
+              { user_id: TPRI, role: "Class teacher" },
+              { user_id: P1, role: "Principal" },
+            ]),
+            "issuer_signs",
+            false,
+          ]),
+        ).id;
+        const [first, last] = (
+          await client.query<{ id: string }>("select id from document_signers where signing_id = $1 order by position", [signing])
+        ).rows.map((r) => r.id);
+        await asServer();
+        await client.query("select signing_printed($1, $2)", [signing, await serverFile("issued")]);
+        const k = randomUUID();
+        await client.query(MAKE, [k, TPRI, first, null, codeHash(k, "121212")]);
+        for (let i = 0; i < 4; i++) expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "000000"])).outcome).toBe("wrong");
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "000000"])).outcome).toBe("tries");
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "121212"])).outcome).toBe("tries");
+        await as(null);
+        await earlier(TPRI);
+        await asServer();
+        const k2 = randomUUID();
+        await client.query(MAKE, [k2, TPRI, first, null, codeHash(k2, "343434")]);
+        await as(null);
+        await client.query("update signing_codes set sent_at = now() - interval '11 minutes', expires_at = now() - interval '1 minute' where id = $1", [k2]);
+        await client.query("update signing_codes set sent_at = now() - interval '35 minutes', expires_at = now() - interval '25 minutes' where id = $1", [k]);
+        await asServer();
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TPRI, first, null, "343434"])).outcome).toBe("expired");
+        expect(one(await client.query<{ outcome: string }>(CHECK, [TSEC, first, null, "343434"])).outcome).toBe("none");
+        // Five codes an hour at most.
+        await as(null);
+        await client.query(
+          "insert into signing_codes (id, school_id, user_id, signer_id, code_hash, sent_at, expires_at) select gen_random_uuid(), $1, $2, $3, $4, now() - interval '30 minutes', now() - interval '20 minutes' from generate_series(1, 3)",
+          [S1, TPRI, first, sha("x")],
+        );
+        await asServer();
+        expect(await hintFrom(MAKE, [randomUUID(), TPRI, first, null, codeHash(randomUUID(), "565656")])).toBe("signing_code");
+        await as(null);
+        await client.query("delete from signing_codes where user_id = $1", [TPRI]);
+        await asServer();
+        const k3 = await codeFor(TPRI, first, null);
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k3, "Asha Rao", "I sign as Class teacher.", null, null, await serverFile()])).all_in).toBe(false);
+        // The principal signs last; that completes it without a tap.
+        const k4 = await codeFor(P1, last, null);
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k4, "S. Iyer", "I sign as Principal.", null, null, await serverFile()])).all_in).toBe(true);
+        await client.query("select complete_signing($1, $2)", [signing, await serverFile()]);
+        await as(null);
+        const r = one(
+          await client.query<{ printed: boolean; shown: boolean }>(
+            "select pdf_file_id is not null as printed, family_visible_from is not null as shown from issued_documents where id = $1",
+            [issue.id],
+          ),
+        );
+        // Not shown to the family: the issuer did not ask.
+        expect(r).toEqual({ printed: true, shown: false });
+      });
+    });
+
+    it("a signing is read by its sender, its signers and whoever may read the issue; codes by nobody; nobody writes directly", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const issue = await startIssue();
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: OFF, role: "Checked by" }]), "issuer_taps", false]),
+        ).id;
+        const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
+        await asServer();
+        const printed = await serverFile("issued");
+        await client.query("select signing_printed($1, $2)", [signing, printed]);
+        const k = await codeFor(OFF, signer, null);
+        await client.query(RECORD, [k, "R. Mehta", "I have checked it.", null, null, await serverFile()]);
+        // Its sender, its signer and a teacher of the child read it, with its page.
+        for (const uid of [P1, OFF, TPRI]) {
+          await as(uid);
+          expect((await client.query("select 1 from document_signings where id = $1", [signing])).rowCount, uid).toBe(1);
+          expect((await client.query("select 1 from document_signers where signing_id = $1", [signing])).rowCount, uid).toBe(1);
+          expect((await client.query("select 1 from document_signatures where signer_id = $1", [signer])).rowCount, uid).toBe(1);
+          const page = one(await client.query<{ status: string; signers: { position: number }[] }>("select status, signers from signing_page($1)", [signing]));
+          expect(page.status, uid).toBe("waiting");
+          expect(page.signers.length, uid).toBe(1);
+        }
+        // Another school, a teacher who does not reach the child, a parent: nothing.
+        for (const uid of [P2, TSEC, GPAR]) {
+          await as(uid);
+          expect((await client.query("select 1 from document_signings")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from document_signers")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from document_signatures")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from signing_page($1)", [signing])).rowCount, uid).toBe(0);
+        }
+        // The codes are for the signing functions alone; so are the server's steps.
+        for (const uid of [P1, OFF]) {
+          await as(uid);
+          expect((await attempt("select 1 from signing_codes"))?.code, uid).toBe("42501");
+          for (const call of [
+            ["select signing_code_make($1, $2, $3, null, $4)", [randomUUID(), OFF, signer, sha("x")]],
+            ["select * from signing_code_check($1, $2, null, '000000')", [OFF, signer]],
+            ["select record_signature($1, 'x', 'y', null, null, null, null, $2)", [k, printed]],
+            ["select signing_printed($1, $2)", [signing, printed]],
+            ["select complete_signing($1, $2)", [signing, printed]],
+            ["select complete_signed_copy($1, $2)", [signing, printed]],
+            ["select * from signing_certificate($1, null)", [signing]],
+          ] as const) {
+            expect((await attempt(call[0], [...call[1]]))?.code, `${uid} ${call[0]}`).toBe("42501");
+          }
+        }
+        await as(OFF);
+        const writes: [string, unknown[]][] = [
+          ["insert into document_signings (school_id, issue_id, completes) values ($1, $2, 'issuer_taps')", [S1, issue.id]],
+          ["update document_signings set withdrawn_at = now() where id = $1", [signing]],
+          ["update document_signers set role_label = 'x' where id = $1", [signer]],
+          ["delete from document_signatures where signer_id = $1", [signer]],
+          ["insert into signature_images (school_id, user_id, file_id) values ($1, $2, $3)", [S1, OFF, printed]],
+          ["update signed_copies set completed_at = now()", []],
+          ["insert into notice_attachments (notice_id, school_id, asks_file) values ($1, $2, 'x')", [randomUUID(), S1]],
+          ["insert into notice_files (notice_id, school_id, staff_id, file_id) values ($1, $2, $3, $4)", [randomUUID(), S1, randomUUID(), printed]],
+          ["delete from notice_copies", []],
+        ];
+        for (const [sql, params] of writes) expect((await attempt(sql, params))?.code, sql).toBe("42501");
+        // Even the owner of the database cannot rewrite a signature or delete a signing.
+        await as(null);
+        expect(await hintFrom("update document_signatures set typed_name = 'Someone else' where signer_id = $1", [signer])).toBe("signing_record");
+        expect(await hintFrom("delete from document_signings where id = $1", [signing])).toBe("signing_record");
+        expect(await hintFrom("update document_signers set position = 3 where id = $1", [signer])).toBe("signing_record");
+        expect(await hintFrom("update document_signings set first_file_id = latest_file_id where id = $1", [signing])).toBe("signing_record");
+        // A person's account going is the one change allowed: the reference empties.
+        expect(await hintFrom("update document_signatures set user_id = null where signer_id = $1", [signer])).toBe("no error");
+      });
+    });
+
+    it("withdrawing: the check page says withdrawn, and the document is not edited while its issue collects signatures", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const doc = one(
+          await client.query<{ id: string }>("select create_document($1, 'document', 'Transfer certificate for Aarav', $2::jsonb) as id", [
+            S1,
+            JSON.stringify({ type: "doc", content: [] }),
+          ]),
+        ).id;
+        const code = "TC-CHECK-0002";
+        const issue = await startIssue({ source: doc, code });
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }]), "issuer_taps", false]),
+        ).id;
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("documents_signing");
+        await asServer();
+        await client.query("select signing_printed($1, $2)", [signing, await serverFile("issued")]);
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_signing($1)", [signing])).toBe("signing_not_issuer");
+        expect(one(await client.query<{ w: string }>("select waiting_for as w from signings_waiting_for_me($1)", [S1])).w).toBe("sign");
+        await as(P1);
+        expect(await hintFrom("select withdraw_signing($1)", [signing])).toBe("no error");
+        expect(await hintFrom("select withdraw_signing($1)", [signing])).toBe("signing_not_open");
+        expect(await hintFrom("select tap_to_complete($1)", [signing])).toBe("signing_not_open");
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+        await as(TPRI);
+        expect((await client.query("select 1 from signings_waiting_for_me($1)", [S1])).rowCount).toBe(0);
+        await asServer();
+        expect(one(await client.query<{ status: string }>("select status from verify_document($1)", [code])).status).toBe("withdrawn");
+        await as(null);
+        const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
+        await asServer();
+        expect(await hintFrom(MAKE, [randomUUID(), TPRI, signer, null, codeHash(randomUUID(), "111111")])).toBe("signing_not_open");
+        // An issue printed by Issue is never sent for signing, nor is a report card.
+        await as(P1);
+        const plain = await startIssue({ student: s.stuSec });
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [plain.id, await serverFile("issued")]);
+        await as(P1);
+        expect(await hintFrom(SEND_SIGN, [plain.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }]), "issuer_taps", false])).toBe("signing_issue");
+        const card = await startIssue({ kind: "report_card", title: "Report card" });
+        expect(await hintFrom(SEND_SIGN, [card.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }]), "issuer_taps", false])).toBe("signing_issue");
+      });
+    });
+
+    it("each family signs the form a notice carries, once or twice, and only then is the notice done for them", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const code = "FORM-CHECK-0001";
+        const form = await startIssue({ kind: "form", student: null, title: "Trip consent form", code });
+        // Only a printed, valid document travels with a notice.
+        expect(await hintFrom(SEND_C, carryParams({ issue: form.id, sign: 2 }))).toBe("notice_attachment");
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [form.id, await serverFile("issued")]);
+        await as(P1);
+        expect(await hintFrom(SEND_C, carryParams({}))).toBe("notice_attachment");
+        expect(await hintFrom(SEND_C, carryParams({ issue: form.id, sign: 2, due: null }))).toBe("notice_attachment");
+        expect(await hintFrom(SEND_C, carryParams({ issue: form.id, sign: 3 }))).toBe("notice_attachment");
+        expect(await hintFrom(SEND_C, carryParams({ issue: form.id, sign: 1, audience: "staff", targets: [] }))).toBe("notice_attachment");
+        const childDoc = await startIssue({ student: s.stuPriB, title: "Bonafide certificate" });
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [childDoc.id, await serverFile("issued")]);
+        await as(P1);
+        // A child's own document goes only to that child's family.
+        expect(await hintFrom(SEND_C, carryParams({ issue: childDoc.id }))).toBe("notice_attachment");
+        expect(await hintFrom(SEND_C, carryParams({ issue: childDoc.id, audience: "child", targets: [s.stuPriB] }))).toBe("no error");
+        const notice = await carry({ issue: form.id, sign: 2 });
+
+        // The family sees what the notice carries; Done waits for the signatures.
+        await as(GPAR);
+        const item = one(
+          await client.query<{ families_sign: number; issue_path: string; copy_id: string | null; done_at: string | null }>(
+            "select families_sign, issue_path, copy_id, done_at from family_notice_items() where notice_id = $1",
+            [notice],
+          ),
+        );
+        expect(item.families_sign).toBe(2);
+        expect(item.issue_path).toMatch(new RegExp(`^${S1}/issued/`));
+        expect(item.copy_id).toBeNull();
+        expect((await client.query("select 1 from notice_attachments where notice_id = $1", [notice])).rowCount).toBe(1);
+        expect(await hintFrom("select mark_notice_done($1, $2)", [notice, s.stuPriA])).toBe("notice_needs_signing");
+        // Another family, not reached, starts nothing and reads nothing.
+        await as(GPAR2);
+        expect(await hintFrom("select start_signed_copy($1, $2)", [notice, s.stuPriB])).toBe("signing_not_family");
+        expect(await hintFrom("select start_signed_copy($1, $2)", [notice, s.stuPriA])).toBe("signing_not_family");
+        expect((await client.query("select 1 from notice_attachments where notice_id = $1", [notice])).rowCount).toBe(0);
+        await as(GPAR);
+        const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
+        expect(one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id).toBe(copy);
+
+        // Two signatures from the family's one account, each with its own code and answer.
+        await asServer();
+        expect(await hintFrom(MAKE, [randomUUID(), GPAR2, null, copy, codeHash(randomUUID(), "111111")])).toBe("signing_not_family");
+        const k1 = randomUUID();
+        expect(one(await client.query<{ slot: number }>(MAKE, [k1, GPAR, null, copy, codeHash(k1, "975310")])).slot).toBe(1);
+        expect(one(await client.query<{ outcome: string }>(CHECK, [GPAR, null, copy, "975310"])).outcome).toBe("ok");
+        expect(await hintFrom(RECORD, [k1, "Meera Sharma", "I give consent for Aarav to go on the trip.", null, null, await serverFile()])).toBe("signing_record");
+        const words = "I have read the trip consent form for Aarav.";
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k1, "Meera Sharma", words, "consent", null, await serverFile()])).all_in).toBe(false);
+        await as(null);
+        await earlier(GPAR);
+        await asServer();
+        const k2 = randomUUID();
+        expect(one(await client.query<{ slot: number }>(MAKE, [k2, GPAR, null, copy, codeHash(k2, "864200")])).slot).toBe(2);
+        expect(one(await client.query<{ outcome: string }>(CHECK, [GPAR, null, copy, "864200"])).outcome).toBe("ok");
+        const second = await serverFile();
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k2, "Rakesh Sharma", words, "no_consent", null, second])).all_in).toBe(true);
+        await as(null);
+        await earlier(GPAR);
+        await asServer();
+        expect(await hintFrom(MAKE, [randomUUID(), GPAR, null, copy, codeHash(randomUUID(), "111111")])).toBe("signing_copy");
+        const finalCopy = await serverFile();
+        await client.query("select complete_signed_copy($1, $2)", [copy, finalCopy]);
+        expect(await hintFrom("select complete_signed_copy($1, $2)", [copy, await serverFile()])).toBe("signing_not_ready");
+        // The notice is done for that family, and the check page lists the copy beside the original.
+        await as(null);
+        expect(one(await client.query<{ d: boolean }>("select done_at is not null as d from notice_recipients where notice_id = $1 and student_id = $2", [notice, s.stuPriA])).d).toBe(true);
+        await asServer();
+        const v = one(await client.query<{ status: string; signed_copies: { sha256: string }[] }>("select status, signed_copies from verify_document($1)", [code]));
+        expect(v.status).toBe("valid");
+        expect(v.signed_copies.map((c) => c.sha256)).toEqual([sha(finalCopy)]);
+        // The family, the sender and a teacher of the child read the copy; others do not.
+        for (const uid of [GPAR, P1, TPRI]) {
+          await as(uid);
+          const rows = (await client.query<{ answers: string[]; storage_path: string }>("select answers, storage_path from child_signed_copies($1)", [s.stuPriA])).rows;
+          expect(rows.map((r) => r.answers), uid).toEqual([["consent", "no_consent"]]);
+          expect((await client.query("select 1 from document_signatures where copy_id = $1", [copy])).rowCount, uid).toBe(2);
+        }
+        for (const uid of [GPAR2, TSEC, P2]) {
+          await as(uid);
+          expect((await client.query("select 1 from child_signed_copies($1)", [s.stuPriA])).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from signed_copies")).rowCount, uid).toBe(0);
+        }
+        // Once complete, the copy keeps its record.
+        await as(null);
+        expect(await hintFrom("update signed_copies set latest_file_id = $2 where id = $1", [copy, second])).toBe("signing_record");
+      });
+    });
+
+    it("a notice to staff carries a template: each person's own copy, and their Done is the PDF they submit, read by the sender alone", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Feedback on the NCERT syllabus" }] }] };
+        const template = one(
+          await client.query<{ id: string }>("select create_document($1, 'document', 'Syllabus feedback', $2::jsonb) as id", [S1, JSON.stringify(body)]),
+        ).id;
+        expect(await hintFrom(SEND_C, carryParams({ template }))).toBe("notice_attachment");
+        expect(await hintFrom(SEND_C, carryParams({ template, audience: "staff", targets: [], file: "A photo" }))).toBe("notice_attachment");
+        await as(TPRI);
+        expect(await hintFrom(SEND_C, carryParams({ template, audience: "staff", targets: [] }))).toBe("notice_attachment");
+        await as(P1);
+        const notice = await carry({ template, audience: "staff", targets: [] });
+        // Each member of staff it reached has their own copy, with the template's words.
+        await as(TPRI);
+        const mine = one(await client.query<{ document_id: string }>("select document_id from notice_copies where notice_id = $1", [notice])).document_id;
+        expect(one(await client.query<{ a: string }>("select document_access($1) as a", [mine])).a).toBe("own");
+        expect(one(await client.query<{ body: unknown }>("select body from document_versions where document_id = $1", [mine])).body).toEqual(body);
+        await as(TSEC);
+        expect((await client.query("select 1 from notice_copies where document_id = $1", [mine])).rowCount).toBe(0);
+        // Done waits for the submission.
+        await as(TPRI);
+        expect(await hintFrom("select mark_notice_done($1)", [notice])).toBe("notice_needs_file");
+        await asServer();
+        const pdf = await serverFile("submissions", TPRI);
+        await as(TSEC);
+        expect(await hintFrom("select give_notice_file($1, null, $2)", [notice, pdf])).toBe("notice_file");
+        await as(TPRI);
+        expect(await hintFrom("select give_notice_file($1, $2, $3)", [notice, s.stuPriA, pdf])).toBe("notice_file");
+        expect(await hintFrom("select give_notice_file($1, null, $2)", [notice, pdf])).toBe("no error");
+        await as(null);
+        expect(
+          one(
+            await client.query<{ d: boolean }>(
+              "select done_at is not null as d from notice_recipients where notice_id = $1 and staff_id = (select id from staff where user_id = $2 and school_id = $3)",
+              [notice, TPRI, S1],
+            ),
+          ).d,
+        ).toBe(true);
+        // The submission is the private reply: the sender reads it, nobody else.
+        await as(P1);
+        expect((await client.query<{ name: string }>("select name from notice_files_given($1)", [notice])).rows.map((r) => r.name)).toEqual(["tpri"]);
+        for (const uid of [ADM, TSEC]) {
+          await as(uid);
+          expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from notice_files where notice_id = $1", [notice])).rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("a family uploads the file a notice asks for; a signature image is its owner's; the clock erases neither", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        expect(await hintFrom(SEND_C, carryParams({ file: "A photo of the Aadhaar card", due: null }))).toBe("notice_attachment");
+        const notice = await carry({ file: "A photo of the Aadhaar card" });
+        await as(GPAR);
+        expect(await hintFrom("select mark_notice_done($1)", [notice])).toBe("notice_needs_file");
+        await as(null);
+        const upload = await arrived(GPAR, "jpg", "image/jpeg");
+        const other = await arrived(GPAR2, "jpg", "image/jpeg");
+        // A teacher is not a family; a family records only its own upload.
+        await as(TPRI);
+        expect(await hintFrom("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, upload, sha("a")])).toBe("signing_not_family");
+        await as(GPAR);
+        expect(await hintFrom("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, other, sha("b")])).toBe("notice_file");
+        expect(await hintFrom("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, upload, sha("a")])).toBe("no error");
+        await as(GPAR2);
+        await client.query("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, other, sha("b")]);
+        expect(await hintFrom("select give_notice_file($1, $2, $3)", [notice, s.stuPriA, other])).toBe("notice_file");
+        await as(GPAR);
+        expect(await hintFrom("select give_notice_file($1, $2, $3)", [notice, s.stuPriA, upload])).toBe("no error");
+        expect(one(await client.query<{ g: boolean }>("select file_given_at is not null as g from family_notice_items() where notice_id = $1", [notice])).g).toBe(true);
+        // The sender and a teacher of the child read it; another teacher does not.
+        for (const uid of [P1, TPRI, GPAR]) {
+          await as(uid);
+          expect((await client.query("select 1 from notice_files where notice_id = $1", [notice])).rowCount, uid).toBe(1);
+        }
+        for (const uid of [P1, TPRI]) {
+          await as(uid);
+          expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount, uid).toBe(1);
+        }
+        await as(TSEC);
+        expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount).toBe(0);
+
+        // A signature image: a PNG or JPEG the person uploaded, read by them alone.
+        await as(null);
+        const png = await arrived(TPRI, "png", "image/png");
+        const pdf = await arrived(TPRI, "pdf", "application/pdf");
+        await as(TPRI);
+        await client.query("select record_upload($1, $2, 'signature.png', $3)", [S1, png, sha("png")]);
+        await client.query("select record_upload($1, $2, 'scan.pdf', $3)", [S1, pdf, sha("pdf")]);
+        expect(await hintFrom("select save_signature_image($1, $2)", [S1, pdf])).toBe("signing_image");
+        expect(await hintFrom("select save_signature_image($1, $2)", [S1, upload])).toBe("signing_image");
+        expect(await hintFrom("select save_signature_image($1, $2)", [S2, png])).toBe("signing_image");
+        expect(await hintFrom("select save_signature_image($1, $2)", [S1, png])).toBe("no error");
+        expect(one(await client.query<{ file_id: string }>("select file_id from my_signature_image($1)", [S1])).file_id).toBe(png);
+        await as(P1);
+        expect((await client.query("select 1 from signature_images")).rowCount).toBe(0);
+        expect((await client.query("select 1 from my_signature_image($1)", [S1])).rowCount).toBe(0);
+        // A family keeps one too, from its own upload.
+        await as(GPAR);
+        expect(await hintFrom("select save_signature_image($1, $2)", [S1, upload])).toBe("no error");
+
+        // Thirty days on, the clock claims neither the image nor the family's upload.
+        await as(null);
+        await client.query("update files set uploaded_at = now() - interval '31 days' where id = any($1::uuid[])", [[png, upload, pdf]]);
+        await asServer();
+        const claimed = (await client.query<{ file_id: string }>("select file_id from documents_claim_unused_uploads(500)")).rows.map((r) => r.file_id);
+        expect(claimed).toContain(pdf);
+        expect(claimed).not.toContain(png);
+        expect(claimed).not.toContain(upload);
+      });
     });
   });
 
