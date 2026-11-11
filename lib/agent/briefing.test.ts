@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/lib/settings/registry";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { clockInWords, PARENT_RULES, parentBriefing, parentLine, RAHAT_RULES, schoolBriefing, staffLine, type SchoolFacts } from "./briefing";
+import { ANSWER_IN_ENGLISH, clockInWords, PARENT_RULES, parentBriefing, parentLine, RAHAT_RULES, schoolBriefing, staffLine, type SchoolFacts } from "./briefing";
 
 const school: SchoolFacts = {
   name: "Dev School",
@@ -94,6 +94,15 @@ describe("what Rahat is told at the start of a question", () => {
     expect(RAHAT_RULES).toMatch(/4 November 2026/);
   });
 
+  // #734: as the last of the rules, "Write in English" left 6 of 16 Hindi and Hinglish questions answered in kind.
+  it("puts the English rule second, with a Hinglish example, and says it again in the last words before the question", () => {
+    const rules = RAHAT_RULES.split("\n");
+    expect(rules[1]).toMatch(/^Always write in English: every answer, every question you ask back and every card, whatever language the person writes in\./);
+    expect(rules[1]).toMatch(/never answer in Hindi, in Devanagari or in Hinglish, not even to match them/);
+    expect(rules[1]).toMatch(/Sunita ma'am ko bolo/);
+    expect(ANSWER_IN_ENGLISH).toBe("Answer them in English, whatever language they write in.");
+  });
+
   // #616: answers that read wrongly on 5 and 6 November 2026, from Claude and the backup alike.
   it("tells Rahat that a weekday named on that weekday is next week's, to say states plainly, and to say first when a register was not taken", () => {
     expect(RAHAT_RULES).toMatch(/"on Friday" said on a Friday is a week from today, unless the person says today/);
@@ -142,7 +151,7 @@ describe("what Rahat is told when a parent asks", () => {
     });
     const b = await parentBriefing(db as never, { schoolId: SCHOOL, userId: "u-neha", today: "2026-11-04" });
     expect(b.cached).toBe(`${RAHAT_RULES}\n${PARENT_RULES}\n\nSchool: Dev School.\nToday is Wednesday, 4 November 2026, in India.`);
-    expect(b.person).toBe("You are answering Mrs Neha Mehta, a parent at this school. Their children here: Aarav Mehta (3-A), Riya Mehta (5-B).");
+    expect(b.person).toBe(`You are answering Mrs Neha Mehta, a parent at this school. Their children here: Aarav Mehta (3-A), Riya Mehta (5-B).\n${ANSWER_IN_ENGLISH}`);
     // Only this school's children are asked for, and only the parent's own guardian row.
     const students = JSON.stringify(db.callsFor("students"));
     expect(students).toContain("s-aarav");
