@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-11 at 931142f
+verified: 2026-11-11 at d706294
 ---
 # Memory: what Rahat remembers for each person
 
@@ -382,10 +382,29 @@ sent in time order.
   interface, JEV or Sonnet 5.5 at low (`TELL_PARENT_CHECK_MODEL`), set side by
   side on a bank of sixty made-up notes (`lib/memory/tell-parent-bank.ts`,
   `npm run tell-parent:bank`, the owner's answer 7a). The gate is the owner's
-  rule: no wrong direct send, and no never note offered to anyone. Still to
-  come: the record of who was told about each note (the one database change),
-  the writer's "Tell the parent?" card and what the parent sees, and the
-  direct send as "From Rahat", which stops after one wrong send.
+  rule: no wrong direct send, and no never note offered to anyone. **The
+  record of who was told** (`note_tellings`, migration `20261111040000`;
+  `lib/memory/tellings.ts`) is built too, and nothing calls it yet. It keeps
+  one row per version of a note Rahat judged: the judgement, who judged and
+  their seven answers, the words for the family, and whether it was held
+  back, offered to the writer, sent (by Rahat or by the writer), dropped or
+  lapsed. The staff who may read the note and the admin read it; a parent
+  reads only what reached their own children (`notes_told_to_my_family()`).
+  Only Rahat's server records a judgement (`tell_parent_record()`), and the
+  database keeps the rules: a direct one is sent only when the server asks
+  and the school's direct sending is open, otherwise the writer is asked; a
+  counsellor's note is refused anything but held; a family is told about a
+  note once; a newer version's question replaces an older one's. The
+  writer's card is a Rahat card with the tool `tell_parent`, linked to its
+  telling as it is made; declining it drops the telling, and the writer's
+  Send goes through `send_note_telling()`. Any member of staff who may read
+  the note, or the admin, can mark a direct send "shouldn't have gone"
+  (`telling_should_not_have_gone()`, with a line in the ledger), and from
+  then on Rahat sends nothing directly at that school. Turning it back on is
+  the owner's later call. What reached a family stays theirs, even if the
+  note is removed. Still to come: the writer's "Tell the parent?" card and
+  what the parent sees, then the direct send as "From Rahat, for 4-A's school
+  team".
 - **A page per person of everything known and learned** (the owner's answer
   Q5): a child's page read by the child's parents and the staff with the right,
   a teacher's by her and the people above her, each viewer's page drawn only

@@ -7029,7 +7029,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record, issued documents, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, issued documents, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7043,6 +7043,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "enrollments",
           "issued_documents",
           "marks",
+          // What a family was told about a note on the child (20261111040000).
+          "note_tellings",
           "notice_recipients",
           "notices",
           "record_notes",
@@ -20563,6 +20565,304 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await can("service_role", "rahat_away_prepare_due(timestamptz,integer)")).toBe(true);
       for (const role of ["authenticated", "anon"]) expect(await can(role, "rahat_away_prepare_due(timestamptz,integer)"), role).toBe(false);
       for (const fn of ["rahat_prepared_reply_key(uuid,uuid,timestamptz)", "rahat_quiet_at(uuid,timestamptz)", "rahat_away_call()"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  describe("who was told about a note (20261111040000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const WORDS = "Aarav will sit in the front row from Monday, as he finds the board hard to read.";
+    const ids = async (sql: string, params: unknown[] = []) =>
+      (await client.query<{ id: string }>(sql, params)).rows.map((r) => r.id).sort();
+    /** Inside inTx: run as Rahat's server (the service role), then back to the owner connection. */
+    const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
+      await client.query("reset role");
+      await client.query("set local role service_role");
+      try {
+        return await fn();
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    type As = (uid: string | null) => Promise<void>;
+    /** Inside inTx: a note on record about a child, written by a member of staff; back on the owner connection after. */
+    const noteBy = async (as: As, uid = TPRI, o: { student?: string; school?: string; body?: string } = {}) => {
+      await as(uid);
+      const id = one(
+        await client.query<{ id: string }>("select note_for_record($1, gen_random_uuid(), $2, null, $3) as id", [
+          o.school ?? S1,
+          o.body ?? "Finds the board hard to read: sits in the front row from Monday.",
+          o.student ?? s.stuPriA,
+        ]),
+      ).id;
+      await as(null);
+      return id;
+    };
+    const RECORD = "select telling_id as id, telling_state as state from tell_parent_record($1, $2, $3, $4, $5, $6)";
+    type Judged = { words?: string | null; send?: boolean; checkedBy?: string; answers?: Record<string, boolean> | null };
+    const recordParams = (note: string, verdict: string, o: Judged) => [
+      note,
+      verdict,
+      o.checkedBy ?? "jev-1.14.0",
+      o.answers === undefined ? JSON.stringify({ schoolAction: verdict === "direct" }) : o.answers && JSON.stringify(o.answers),
+      o.words === undefined ? (verdict === "direct" || verdict === "writer" ? WORDS : null) : o.words,
+      o.send ?? false,
+    ];
+    /** Inside inTx, as Rahat's server: records a judgement; its telling's id and state. */
+    const record = (note: string, verdict: string, o: Judged = {}) =>
+      asRahat(async () => one(await client.query<{ id: string; state: string }>(RECORD, recordParams(note, verdict, o))));
+    const recordHint = (note: string, verdict: string, o: Judged = {}) => asRahat(() => hintFrom(RECORD, recordParams(note, verdict, o)));
+    /** Inside inTx, as Rahat's server: the writer's "Tell the parent?" card for a telling. */
+    const CARD = `insert into rahat_cards (school_id, user_id, side, tool, title, proposal)
+                  values ($1, $2, $3, 'tell_parent', 'Tell Aarav''s parents?', jsonb_build_object('telling', $4::text, 'words', 'x'))
+                  returning id`;
+    const cardFor = (uid: string, telling: string, side = "staff") => asRahat(() => insId(CARD, [S1, uid, side, telling]));
+    const cardHint = (uid: string, telling: string, side = "staff") => asRahat(() => hintFrom(CARD, [S1, uid, side, telling]));
+    const telling = async (id: string) =>
+      one(
+        await client.query<{ state: string; note_id: string | null; card_id: string | null; sent_as: string | null; sent_by_name: string | null; words: string | null; section_label: string | null; wrong_by: string | null }>(
+          "select state, note_id, card_id, sent_as, sent_by_name, words, section_label, wrong_by from note_tellings where id = $1",
+          [id],
+        ),
+      );
+    const SEND = "select send_note_telling($1, $2)";
+    /** Inside inTx: what a parent reads they were told, signed in as them. */
+    const toldTo = async (as: As, uid: string) => {
+      await as(uid);
+      return (
+        await client.query<{ telling_id: string; words: string; from_rahat: boolean; sent_by_name: string | null }>(
+          "select telling_id, words, from_rahat, sent_by_name from notes_told_to_my_family($1)",
+          [S1],
+        )
+      ).rows;
+    };
+
+    it("Rahat's server records one judgement per version: direct sent with the child's Section, writer offered, never and failed held", async () => {
+      await inTx(async (as) => {
+        const direct = await noteBy(as);
+        const sent = await record(direct, "direct", { send: true });
+        expect(sent.state).toBe("sent");
+        expect(await record(direct, "writer")).toEqual(sent);
+        const label = one(
+          await client.query<{ l: string }>(
+            "select section_label(cl.name, cl.short_name, sec.name) as l from sections sec join class_levels cl on cl.id = sec.class_level_id where sec.id = $1",
+            [s.secPriA],
+          ),
+        ).l;
+        expect(await telling(sent.id)).toMatchObject({ sent_as: "rahat", sent_by_name: null, words: WORDS, section_label: label, note_id: direct });
+        // Direct, but the server does not send it: the writer is asked.
+        expect((await record(await noteBy(as), "direct", { send: false })).state).toBe("offered");
+        expect((await record(await noteBy(as), "writer")).state).toBe("offered");
+        const never = await record(await noteBy(as), "never", { answers: { home: true } });
+        expect(never.state).toBe("held");
+        expect(await telling(never.id)).toMatchObject({ words: null, card_id: null, sent_as: null });
+        expect((await record(await noteBy(as), "failed", { answers: null })).state).toBe("held");
+        // What a judgement must carry.
+        const other = await noteBy(as);
+        expect(await recordHint(other, "never", { words: "x" })).toBe("telling_words");
+        expect(await recordHint(other, "writer", { words: "   " })).toBe("telling_words");
+        expect(await recordHint(other, "maybe")).toBe("telling_verdict");
+        expect(await recordHint(other, "writer", { checkedBy: " " })).toBe("telling_checked_by");
+        expect(await recordHint(randomUUID(), "writer")).toBe("telling_about");
+        // Only the current version is judged.
+        await as(TPRI);
+        await client.query("select correct_record_note($1, gen_random_uuid(), 'Sits in the front row.')", [other]);
+        await as(null);
+        expect(await recordHint(other, "writer")).toBe("telling_replaced");
+        // A counsellor's note is held back whatever it says.
+        const counsellor = await noteBy(as, CNS);
+        expect(await recordHint(counsellor, "writer")).toBe("telling_counsellor");
+        expect(await recordHint(counsellor, "direct", { send: true })).toBe("telling_counsellor");
+        expect((await record(counsellor, "never", { checkedBy: "code", answers: null })).state).toBe("held");
+        // Signed in, nobody records one.
+        for (const uid of [TPRI, ADM, GPAR]) {
+          await as(uid);
+          expect((await attempt(RECORD, recordParams(direct, "writer", {})))?.message, uid).toMatch(/permission denied/i);
+        }
+      });
+    });
+
+    it("a family is told about a note once, and a newer version's judgement lapses the older one's question and cancels its card", async () => {
+      await inTx(async (as) => {
+        const note = await noteBy(as);
+        const first = await record(note, "writer");
+        const card = await cardFor(TPRI, first.id);
+        expect((await telling(first.id)).card_id).toBe(card);
+        await as(TPRI);
+        const second = one(await client.query<{ id: string }>("select correct_record_note($1, gen_random_uuid(), 'Sits in the front row.') as id", [note])).id;
+        await as(null);
+        expect((await record(second, "writer")).state).toBe("offered");
+        expect((await telling(first.id)).state).toBe("lapsed");
+        expect(one(await client.query<{ status: string }>("select status from rahat_cards where id = $1", [card])).status).toBe("cancelled");
+        // Told directly once: a correction is not told again.
+        const told = await noteBy(as);
+        expect((await record(told, "direct", { send: true })).state).toBe("sent");
+        await as(TPRI);
+        const corrected = one(await client.query<{ id: string }>("select correct_record_note($1, gen_random_uuid(), 'Front row, from Tuesday.') as id", [told])).id;
+        await as(null);
+        expect(await recordHint(corrected, "writer")).toBe("telling_already_told");
+        expect(await recordHint(corrected, "never", { answers: null })).toBe("telling_already_told");
+      });
+    });
+
+    it("the writer's card: made only for the writer's waiting question, declined drops it, expired or failed lapses it", async () => {
+      await inTx(async (as) => {
+        const offered = await record(await noteBy(as), "writer");
+        expect(await cardHint(P1, offered.id)).toBe("telling_not_offered");
+        expect(await cardHint(TPRI, offered.id, "parent")).toBe("telling_not_offered");
+        const held = await record(await noteBy(as), "never", { answers: { health: true } });
+        expect(await cardHint(TPRI, held.id)).toBe("telling_not_offered");
+        expect(await asRahat(() => hintFrom(CARD.replace("jsonb_build_object('telling', $4::text, 'words', 'x')", "jsonb_build_object('telling', $4::text)"), [S1, TPRI, "staff", "not a uuid"]))).toBe("telling_not_offered");
+        const card = await cardFor(TPRI, offered.id);
+        expect(await cardHint(TPRI, offered.id)).toBe("telling_not_offered");
+        await as(TPRI);
+        expect(one(await client.query<{ d: string }>("select rahat_decide_card($1, 'decline') as d", [card])).d).toBe("declined");
+        await as(null);
+        expect(await telling(offered.id)).toMatchObject({ state: "dropped", card_id: card });
+        await as(TPRI);
+        expect(await hintFrom(SEND, [offered.id, WORDS])).toBe("telling_decided");
+        await as(null);
+        // Expired.
+        const waits = await record(await noteBy(as), "writer");
+        const waitsCard = await cardFor(TPRI, waits.id);
+        await asRahat(() => client.query("update rahat_cards set status = 'expired', decided_at = now() where id = $1", [waitsCard]));
+        expect((await telling(waits.id)).state).toBe("lapsed");
+        // Approved, then failed: it lapses.
+        const fails = await record(await noteBy(as), "writer");
+        const failsCard = await cardFor(TPRI, fails.id);
+        await as(TPRI);
+        await client.query("select rahat_decide_card($1, 'approve')", [failsCard]);
+        await as(null);
+        expect((await telling(fails.id)).state).toBe("offered");
+        await asRahat(() =>
+          client.query("update rahat_cards set outcome = 'failed', outcome_reason = 'telling_note_gone', done_at = now() where id = $1", [failsCard]),
+        );
+        expect((await telling(fails.id)).state).toBe("lapsed");
+      });
+    });
+
+    it("only the writer sends, while it waits and they still reach the child; the family reads it with their name, and nobody else does", async () => {
+      await inTx(async (as) => {
+        const note = await noteBy(as);
+        const offered = await record(note, "writer");
+        await as(P1);
+        expect(await hintFrom(SEND, [offered.id, WORDS])).toBe("telling_not_yours");
+        await as(TPRI);
+        expect(await hintFrom(SEND, [offered.id, "  "])).toBe("telling_words");
+        expect(await hintFrom(SEND, [offered.id, "  We'll seat Aarav in the front row.  "])).toBe("no error");
+        expect(await hintFrom(SEND, [offered.id, WORDS])).toBe("telling_decided");
+        await as(null);
+        expect(await telling(offered.id)).toMatchObject({ state: "sent", sent_as: "writer", sent_by_name: "tpri", words: "We'll seat Aarav in the front row." });
+        const direct = await record(await noteBy(as), "direct", { send: true });
+        const held = await record(await noteBy(as), "never", { answers: { home: true } });
+        const waiting = await record(await noteBy(as), "writer");
+        // The family reads what was sent, and only that. (Both were sent in this one transaction, at one moment.)
+        const byId = (a: { telling_id: string }, b: { telling_id: string }) => a.telling_id.localeCompare(b.telling_id);
+        expect((await toldTo(as, GPAR)).sort(byId)).toEqual(
+          [
+            { telling_id: direct.id, words: WORDS, from_rahat: true, sent_by_name: null },
+            { telling_id: offered.id, words: "We'll seat Aarav in the front row.", from_rahat: false, sent_by_name: "tpri" },
+          ].sort(byId),
+        );
+        for (const uid of [GPAR2, GPAR3, TPRI, P1, P2]) expect(await toldTo(as, uid), uid).toEqual([]);
+        // The table: the staff who may read the note and the admin; no parent.
+        const all = [offered.id, direct.id, held.id, waiting.id].sort();
+        for (const uid of [TPRI, P1, CNS, ADM]) {
+          await as(uid);
+          expect(await ids("select id from note_tellings"), uid).toEqual(all);
+        }
+        for (const uid of [TSEC, GPAR, GPAR2, P2]) {
+          await as(uid);
+          expect(await ids("select id from note_tellings"), uid).toEqual([]);
+        }
+        // The note removed by the admin: a waiting question can't be sent; what was sent stays the family's.
+        await as(ADM);
+        await client.query("select remove_record_note($1)", [note]);
+        await as(null);
+        expect((await telling(offered.id)).note_id).toBeNull();
+        expect((await toldTo(as, GPAR)).map((r) => r.telling_id)).toContain(offered.id);
+        const gone = await record(await noteBy(as), "writer");
+        const goneNote = (await telling(gone.id)).note_id!;
+        await as(ADM);
+        await client.query("select remove_record_note($1)", [goneNote]);
+        await as(TPRI);
+        expect(await hintFrom(SEND, [gone.id, WORDS])).toBe("telling_note_gone");
+        // The writer no longer reaches the child: they can't send it.
+        await as(null);
+        await client.query(`update teaching_assignments set valid_to = ${TODAY} - 1 where id = $1`, [s.taPri]);
+        await as(TPRI);
+        expect(await hintFrom(SEND, [waiting.id, WORDS])).toBe("memory_out_of_reach");
+      });
+    });
+
+    it("a direct send marked wrong stops Rahat's direct sending at that school, once, with a line in the ledger", async () => {
+      await inTx(async (as) => {
+        const sent = await record(await noteBy(as), "direct", { send: true });
+        const byWriter = await record(await noteBy(as), "writer");
+        await as(TPRI);
+        await client.query(SEND, [byWriter.id, WORDS]);
+        const MARK = "select telling_should_not_have_gone($1)";
+        for (const uid of [TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(MARK, [sent.id]), uid).toBe("telling_out_of_reach");
+        }
+        await as(TPRI);
+        expect(await hintFrom(MARK, [byWriter.id])).toBe("telling_not_direct");
+        await as(CNS);
+        expect(await hintFrom(MARK, [sent.id])).toBe("no error");
+        await as(ADM);
+        expect(await hintFrom(MARK, [sent.id])).toBe("no error");
+        await as(null);
+        expect((await telling(sent.id)).wrong_by).toBe(CNS);
+        expect(
+          (await client.query("select 1 from events where action = 'note_telling.wrong' and entity_id = $1 and payload ->> 'telling_id' = $2", [s.stuPriA, sent.id])).rowCount,
+        ).toBe(1);
+        // From now on the school's direct judgements go to the writer.
+        expect((await record(await noteBy(as), "direct", { send: true })).state).toBe("offered");
+        const open = (school: string) =>
+          asRahat(async () => one(await client.query<{ open: boolean }>("select tell_parent_direct_open($1) as open", [school])).open);
+        expect(await open(S1)).toBe(false);
+        expect(await open(S2)).toBe(true);
+        // School 2 is not affected.
+        const elsewhere = await noteBy(as, P2, { school: S2, student: s.stuS2 });
+        expect((await record(elsewhere, "direct", { send: true })).state).toBe("sent");
+      });
+    });
+
+    it("the guard keeps a telling's note, child and judgement, and a decided one as it was; signed in, nobody writes the table", async () => {
+      await inTx(async (as) => {
+        const sent = await record(await noteBy(as), "direct", { send: true });
+        const waiting = await record(await noteBy(as), "writer");
+        expect(await hintFrom("update note_tellings set verdict = 'writer' where id = $1", [sent.id])).toBe("telling_fixed");
+        expect(await hintFrom("update note_tellings set student_id = $2 where id = $1", [sent.id, s.stuPriB])).toBe("telling_fixed");
+        expect(await hintFrom("update note_tellings set note_id = $2 where id = $1", [sent.id, (await telling(waiting.id)).note_id])).toBe("telling_fixed");
+        expect(await hintFrom("update note_tellings set words = 'Changed.' where id = $1", [sent.id])).toBe("telling_decided");
+        expect(await hintFrom("update note_tellings set state = 'offered', sent_as = null, sent_at = null, decided_at = null, section_label = null where id = $1", [sent.id])).toBe("telling_decided");
+        expect(await hintFrom("update note_tellings set words = 'Changed.' where id = $1", [waiting.id])).toBe("no error");
+        await as(TPRI);
+        for (const sql of [
+          "insert into note_tellings (school_id, chain_id, student_id, verdict, checked_by, state) values ($1, gen_random_uuid(), $2, 'never', 'code', 'held')",
+          "update note_tellings set words = 'x'",
+          "delete from note_tellings",
+        ]) {
+          expect((await attempt(sql, sql.startsWith("insert") ? [S1, s.stuPriA] : []))?.message, sql).toMatch(/permission denied/i);
+        }
+      });
+    });
+
+    it("recording and the switch are the server's; sending, marking and the family's list are for those signed in; the helpers for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["tell_parent_record(uuid,text,text,jsonb,text,boolean)", "tell_parent_direct_open(uuid)"]) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      for (const fn of ["send_note_telling(uuid,text)", "telling_should_not_have_gone(uuid)", "notes_told_to_my_family(uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["note_telling_section(uuid,uuid)", "note_tellings_guard()", "note_tellings_answer()"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
