@@ -1,6 +1,6 @@
 /**
  * The families a notice with a deadline is still waiting on, by the child's
- * name (lib/notices/waiting-families.ts; docs/communication-plan.md,
+ * name (lib/notices/waiting-families.ts; docs/communication.md,
  * decisions 11 and 19): on the notice's page for its sender, the principal
  * and the admin, grouped by Section, and on "Your Class" for the Class
  * teacher, their Section's alone. A family with a parent on Rahat can be

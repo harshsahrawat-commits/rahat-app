@@ -10,8 +10,8 @@
  * who no longer teaches it or a leaver, and frees an office request a leaver
  * had taken. Rahat's line on each tells the people in it.
  *
- * Then the counters the plan asks for from day one (docs/communication-plan.md,
- * section 2, "What is recorded, and who sees it"), as the help desks define
+ * Then the counters the plan asks for from day one (docs/communication.md,
+ * section 2, "The lists, the clock and the counters"), as the help desks define
  * them, over the last 30 days at
  * each run, so the newest run in clock_runs holds the current figures. They
  * stay on the Rahat team's side: clock_runs is read by nobody signed in.

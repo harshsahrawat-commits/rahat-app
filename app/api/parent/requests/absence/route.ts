@@ -28,7 +28,7 @@ const refused = ABSENCE_WORDS.refusals;
 
 /**
  * POST /api/parent/requests/absence — a parent tells the school about a day
- * their child was marked absent (capability 3, R7; docs/communication-plan.md,
+ * their child was marked absent (capability 3, R7; docs/communication.md,
  * the owner's answer 17 of 9 November 2026). Body: `{ requestKey, childId,
  * day, answer: "unwell" | "family" | "travelling" | "other" | "present",
  * words? }`.

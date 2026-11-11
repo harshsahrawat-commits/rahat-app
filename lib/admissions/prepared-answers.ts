@@ -2,7 +2,7 @@
  * The office's answers to families' questions about their entry-level
  * points, which Rahat drafts by itself before the question window closes
  * (capability 3, R12; the owner's answer 18 of 9 November 2026,
- * docs/communication-plan.md): two school days before a window's last day,
+ * docs/communication.md): two school days before a window's last day,
  * whoever admits children finds Rahat's draft of each answer still owed,
  * and nothing goes to a family until they press Approve. This file holds the
  * pure half: which questions get one and when, Rahat's words to the model,

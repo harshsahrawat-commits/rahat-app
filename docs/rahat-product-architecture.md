@@ -132,9 +132,9 @@ called Coordinator or a test called PT-3 are configuration
 | --- | --- | --- |
 | The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `AGENTS.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7) | Activates onboarding proposals; manages every configuration row in the catalogue |
-| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | Asking a colleague through Rahat ([communication plan](communication-plan.md)) |
+| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | None now: asking a colleague through Rahat is built ([requests](communication.md)) |
 | Parents | Read what the school has shared about their child (details, attendance, results, remarks and documents), the notices sent to them and the school's and their family's calendars; keep their own diary; confirm pending details; ask Rahat about their own children ([the Rahat bar](rahat-bar.md)) | Correct their child's details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)) |
-| A person's agent | The Rahat bar: reads what the person can read and proposes every change to a record on a card the person taps; what changes no record (a one-off reminder, a document in the person's own Workspace, a layout's draft) it does at once, with Undo for 30 minutes. All of it through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | Voice, and carrying a request to a colleague ([the Rahat bar](rahat-bar.md), section 10; [communication plan](communication-plan.md)) |
+| A person's agent | The Rahat bar: reads what the person can read and proposes every change to a record on a card the person taps; what changes no record (a one-off reminder, a document in the person's own Workspace, a layout's draft) it does at once, with Undo for 30 minutes. All of it through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | Voice ([the Rahat bar](rahat-bar.md), section 10); carrying a request to a colleague is built ([requests](communication.md)) |
 
 None of this adds a permission to the app. Access decisions stay with #64 and the
 architecture document.
@@ -406,14 +406,13 @@ Built since this document was written: the agent for every user, as
 [memory](memory.md) (section 10); an interface that learns each person's habits, as
 [habits](habits.md) (planned 20 October 2026); the core of documents worked on inside Rahat
 (each person's Workspace, the school's templates and issuing: [documents](documents.md)), whose
-signing is still in the [documents plan](documents-plan.md) (21 October 2026); and Rahat's
+signing is still in the [documents plan](documents-plan.md) (21 October 2026); Rahat's
 clock, a background job that runs every hour for memory's copies, habits' nightly summary,
 the Workspace's 30 days and Rahat's own records, and every five minutes for the scheduled
 tasks of a person who has let Rahat work while they are away
-([operations](operations.md#rahats-clock)). Not built: people reaching each other through
-Rahat with their helpers carrying the request, in the
-[communication plan](communication-plan.md) (19 October 2026), and voice input
-([the Rahat bar](rahat-bar.md), section 10). Every "planned" item in this document is design,
+([operations](operations.md#rahats-clock)); and people reaching each other through Rahat, as
+[requests](communication.md) (planned 19 October 2026, built 9 to 11 November 2026). Not
+built: voice input ([the Rahat bar](rahat-bar.md), section 10). Every "planned" item in this document is design,
 not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 

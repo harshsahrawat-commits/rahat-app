@@ -1,6 +1,6 @@
 /**
  * Rahat looking first for a kept answer (capability 3, R13's third part;
- * the owner, 17 October 2026, decision 8; docs/communication-plan.md,
+ * the owner, 17 October 2026, decision 8; docs/communication.md,
  * "Standing answers"). A parent of 4-A asks their Rahat "Which chapters will
  * the Hindi test cover?"; Ritu Sharma typed "chapters 4 to 7" for another
  * parent of 4-A this morning, and Rahat keeps it for 36 hours

@@ -1,6 +1,6 @@
 /**
  * Replies Rahat prepares by itself (capability 3, R12; the owner's answer 18
- * of 9 November 2026, docs/communication-plan.md): a question that reaches a
+ * of 9 November 2026, docs/communication.md): a question that reaches a
  * member of staff arrives with Rahat's draft of their reply, ready when they
  * open it, and nothing is sent without their tap. This file holds the pure
  * half: which conversations get one, Rahat's words to the model, and how a

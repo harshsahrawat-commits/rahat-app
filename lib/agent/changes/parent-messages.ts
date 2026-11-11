@@ -1,7 +1,7 @@
 /**
  * A parent's message to the school, and a parent's reply on a conversation,
  * as Rahat proposes them in the parent's own Rahat (capability 3, R11;
- * docs/communication-plan.md: step 3 of the owner's example, "nobody knows
+ * docs/communication.md: step 3 of the owner's example, "nobody knows
  * yet", after Rahat looked first in what the parent may read and found
  * nothing). "Ask Aarav's Hindi teacher what chapters are in next week's
  * test" becomes "Send this to Meera Iyer?" with the words Rahat wrote; the

@@ -1,7 +1,7 @@
 /**
  * Preparing a member of staff's replies when they arrive in Rahat
  * (capability 3, R12; the owner's answer 18 of 9 November 2026,
- * docs/communication-plan.md): every question that waits for their reply
+ * docs/communication.md): every question that waits for their reply
  * gets Rahat's draft of it, ready when they open the conversation, and
  * nothing is sent until they press Send. POST /api/rahat/due calls this once
  * per visit, beside the person's due scheduled tasks (./due.ts).

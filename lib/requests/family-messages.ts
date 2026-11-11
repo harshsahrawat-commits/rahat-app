@@ -1,5 +1,5 @@
 /**
- * The Messages pages for parents (capability 3, R5; docs/communication-plan.md,
+ * The Messages pages for parents (capability 3, R5; docs/communication.md,
  * the owner's answers 20 and 21 of 9 November 2026, and the plan's default
  * "parents reply with buttons first, Other for words"): the words they say and
  * the rules they draw by, kept pure so a test reads them without a database

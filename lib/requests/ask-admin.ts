@@ -1,8 +1,8 @@
 /**
- * "Ask the admin" (requests, capability 3, R9; docs/communication-plan.md,
- * section 1: "I don't teach 7-C Maths any more"; "Mrs Kapoor is Class teacher
- * of 8-B from 1 November"; "add Mr Y", from a teacher or the principal to the
- * admin, ending in the set-up card).
+ * "Ask the admin" (requests, capability 3, R9; docs/communication.md,
+ * section 3, "The office and the admin": "I don't teach 7-C Maths any
+ * more"; "Mrs Kapoor is Class teacher of 8-B from 1 November"; "add Mr Y",
+ * from a teacher or the principal to the admin, ending in the set-up card).
  *
  * "Your responsibilities" on the staff home page lists what the person holds
  * today so they can ask the admin to put right anything missing (the build

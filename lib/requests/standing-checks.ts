@@ -1,6 +1,6 @@
 /**
  * The two checks before a kept answer is given again (capability 3, R13;
- * the owner, 17 October 2026, decision 8; docs/communication-plan.md,
+ * the owner, 17 October 2026, decision 8; docs/communication.md,
  * "Standing answers"). Ritu Sharma typed "chapters 4 to 7" for one parent
  * of 4-A; before Rahat gives those words to the next parent of 4-A who asks,
  * two bounded yes-or-no checks run, with no tap by anyone:

@@ -1,6 +1,6 @@
 /**
  * Messages, for every member of staff (capability 3, R11;
- * docs/communication-plan.md, "Where a person meets it"): the person's
+ * docs/communication.md, section 3): the person's
  * conversations and one conversation read through, a message Rahat writes
  * for them to a colleague, the office or a child's parents, and a reply on
  * one of their conversations, each proposed as a card.

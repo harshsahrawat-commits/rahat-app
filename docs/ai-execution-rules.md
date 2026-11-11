@@ -64,12 +64,12 @@ This document does not replace either.
   race of 7 November 2026 the owner sent every question to Sonnet 5.5 at
   medium ([the Rahat bar](rahat-bar.md), section 9 and decision 14), with
   no backup since 10 November 2026.
-- **People reaching each other through Rahat is planned, not built**
-  (capability 3, agreed on 19 October 2026). The request record, the address
-  book read from the school's assignments, groups derived from the structure,
-  standing answers and the gate are in the
-  [communication plan](communication-plan.md); the five-step route below was
-  its starting point.
+- **People reaching each other through Rahat is built** (capability 3,
+  agreed on 19 October 2026, built from 9 to 11 November 2026). The request
+  record, the address book read from the school's assignments, groups derived
+  from the structure, standing answers and the gate are in the
+  [requests document](communication.md); the five-step route below was its
+  starting point.
 - **An interface that learns each person's habits is built** (capability 4,
   agreed on 20 October 2026, built on 1 November 2026). What Rahat records,
   the places on a screen that learn, the counting rules that decide them and
@@ -282,15 +282,15 @@ For Ritu asking the Mathematics teacher's agent, the proposed integration is:
    task, woken by Rahat's clock, a tap or a reply (16 October 2026). The
    message says who sent it, "From Ritu Sharma", and is not presented as the
    teacher's own instruction; the word agent stays off the screens (the
-   [communication plan](communication-plan.md), 19 October 2026).
+   [requests document](communication.md), agreed 19 October 2026).
 4. The recipient checks authorised current records and relevant memory, then
    answers or asks its user for information it lacks.
 5. Rahat correlates the reply to the same request and delivers the permitted
    response to Ritu's agent's saved task. Later replies or record changes can
    resume the pending task.
 
-The [communication plan](communication-plan.md) (19 October 2026) turns this
-route into Rahat's agreed design: one request record with each recipient's
+The [requests document](communication.md) (agreed 19 October 2026) turns this
+route into Rahat's design, as built: one request record with each recipient's
 state kept apart from the asker's, the recipient found from the school's
 assignments at the moment of sending, delivery as a saved task, the reply
 correlated by the request's own id, and a tap at each end for anything a

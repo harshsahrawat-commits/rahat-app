@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REMINDER_REFUSALS, REMINDER_WORDS, remindableCount, remindedStartsBefore, toParents, type Remindable } from "./reminder";
 
-/** The sender's one nudge on a notice to staff (requests, R10; docs/communication-plan.md, decision 19). */
+/** The sender's one nudge on a notice to staff (requests, R10; docs/communication.md, decision 19). */
 
 const notice = (over: Partial<Remindable> = {}): Remindable => ({
   audience: "staff_classes",

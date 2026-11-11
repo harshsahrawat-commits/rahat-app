@@ -1,6 +1,6 @@
 /**
  * "Reply to <sender>" on a notice to staff (requests, R10;
- * docs/communication-plan.md, decision 19, the owner's answer 3a of 9
+ * docs/communication.md, decision 19, the owner's answer 3a of 9
  * November 2026): an instruction stays a notice, and whoever it reached may
  * answer its sender privately. The reply is a conversation of Rahat's
  * Messages (migration 20261110150000), which only its two sides read, so

@@ -11,7 +11,7 @@ import {
   type WaitingFamily,
 } from "./waiting-families";
 
-/** A family's deadline item: who hasn't done it (requests, R10; docs/communication-plan.md, decisions 11 and 19). */
+/** A family's deadline item: who hasn't done it (requests, R10; docs/communication.md, decisions 11 and 19). */
 
 const S3A = "aaaaaaaa-0000-4000-8000-00000000003a";
 const S3B = "aaaaaaaa-0000-4000-8000-00000000003b";

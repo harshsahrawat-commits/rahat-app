@@ -1,7 +1,7 @@
 /**
- * Absence notes (capability 3, R7; docs/communication-plan.md, the owner's
- * answer 17 of 9 November 2026, and the "He was present on the 3rd" row of
- * section 1): what a parent tells the Class teacher about a day their child
+ * Absence notes (capability 3, R7; docs/communication.md, the owner's
+ * answer 17 of 9 November 2026, and section 3, "Absence notes", with the "he
+ * was present" correction): what a parent tells the Class teacher about a day their child
  * was marked absent, and what the Class teacher may do with it. The words
  * and the rules, kept pure so a test reads them without a database.
  *

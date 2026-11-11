@@ -1,6 +1,6 @@
 /**
  * Standing answers (capability 3, R13; the owner, 17 October 2026, decision
- * 8; docs/communication-plan.md, "Standing answers"): a member of staff's
+ * 8; docs/communication.md, "Standing answers"): a member of staff's
  * typed answer to a parent's question, kept for a while for the other
  * parents of the same Section or teaching group who ask the same, so Ritu
  * Sharma answers "chapters 4 to 7" once, not thirty times.

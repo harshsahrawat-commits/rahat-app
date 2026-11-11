@@ -1,6 +1,6 @@
 /**
  * A message to someone at the school, and a reply on a conversation, as
- * Rahat proposes them (capability 3, R11; docs/communication-plan.md,
+ * Rahat proposes them (capability 3, R11; docs/communication.md,
  * "Where a person meets it"): "Ask the office whether Aarav's TC form came
  * in" becomes a card, "Send this to the office?", with whom it goes to, the
  * title and the words Rahat wrote, and any needed-by day; "Tell Ritu I'll

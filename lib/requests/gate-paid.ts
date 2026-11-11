@@ -1,7 +1,7 @@
 /**
  * The requests gate's paid cases (capability 3, R15, second part;
- * docs/communication-plan.md, section 3, "The gate", the rows "Delivery"
- * and "Cost and speed"): what only a run with Claude can measure, and how it
+ * docs/communication.md, section 5, "The gate", the rows "Delivery",
+ * "The prepared reply" and "Cost"): what only a run with Claude can measure, and how it
  * is reported. The rows that need no model are ./gate.ts; the planted
  * instructions inside messages are lib/agent/planted.ts
  * (`npm run race:planted`).

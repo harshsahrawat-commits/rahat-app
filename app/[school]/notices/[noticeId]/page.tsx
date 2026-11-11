@@ -48,7 +48,7 @@ export const metadata = { title: "Notice — Rahat" };
  * staff, from "What's happening in school", with nothing to press. A
  * withdrawn notice says so, and its text is no longer shown to them.
  *
- * REPLY AND REMINDER (requests, R10; docs/communication-plan.md, decision
+ * REPLY AND REMINDER (requests, R10; docs/communication.md, decision
  * 19): whoever a notice from another member of staff reached has "Reply to
  * <sender>", a conversation in Messages that nobody else it reached reads
  * (lib/requests/notice-reply.ts). The sender of a notice to staff with a

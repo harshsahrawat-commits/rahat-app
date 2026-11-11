@@ -1,5 +1,5 @@
 /**
- * Writing a request between people (capability 3; docs/communication-plan.md,
+ * Writing a request between people (capability 3; docs/communication.md,
  * decisions 17 to 23): the limits a request and a message keep, the checks
  * they pass before the database is asked, the reasons a decline offers, and
  * the database's refusals in words.
