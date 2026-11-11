@@ -8000,7 +8000,7 @@
    "route": "/[school]/students/[studentId]",
    "name": "[child's full name] (tab title: Student — Rahat)",
    "area": "Staff",
-   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; the admin sees it. It also lists the documents the school issued for the child, a corrected one with its earlier copy below it.",
+   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; the admin sees it. It also lists the documents the school issued for the child, a corrected one with its earlier copy below it. Whoever admits children records the child leaving the school (the last day and the reason), and once they have left, the office and whoever may issue for the child make the transfer certificate from the school's own format.",
    "shows": [
     "A '← Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
@@ -8016,6 +8016,7 @@
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write a remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma · About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
+    "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day at school' (a date box, today to two months ahead, with its weekday), 'Reason for leaving' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika left the school on 14 November 2026.' and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Which of the school's certificates' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make the transfer certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 · Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download the issued PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show it to the family in a red line under the part",
     "'—' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
@@ -8070,6 +8071,18 @@
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:117"
+    },
+    {
+     "label": "Record leaving (then 'Record it')",
+     "does": "For whoever admits children, while the child is admitted: ends the child's place in their Section (marked withdrawn) and their admission on the last day given, with the reason, and records it in the ledger; nothing is deleted and the family still sees the child. The page then shows when and why the child left",
+     "calls": "app/actions/leaving.recordLeaving",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:78"
+    },
+    {
+     "label": "Make the transfer certificate (in 'Leaving the school')",
+     "does": "For the office and whoever may issue for the child, once the child has left: makes a new document in the person's own Workspace from the school certificate chosen, filled in from the child's record as the person may see it, and opens it. Its Issue panel starts with 'It needs signatures' ticked and the Class teacher, the person who prepared it ('Checked by') and the principal as signers",
+     "calls": "app/actions/documents.createWorkspaceDocumentFromFormat",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:97"
     }
    ],
    "leadsTo": [
@@ -8077,7 +8090,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:261"
+     "at": "app/[school]/students/[studentId]/page.tsx:280"
     },
     {
      "label": "A test in 'Marks'",
@@ -8188,7 +8201,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:143",
+     "at": "app/[school]/students/[studentId]/page.tsx:153",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -8202,7 +8215,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:156",
+     "at": "app/[school]/students/[studentId]/page.tsx:166",
      "text": "if (!student) notFound();"
     },
     {
@@ -8216,7 +8229,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:142",
+     "at": "app/[school]/students/[studentId]/page.tsx:152",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -15618,7 +15631,7 @@
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:295"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:299"
     },
     {
      "label": "Typing",
@@ -15636,31 +15649,31 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:299"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:303"
     },
     {
      "label": "Save as a copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:367"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:371"
     },
     {
      "label": "Save as a template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:377"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:381"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:544"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:552"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:417"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:421"
     },
     {
      "label": "Download, then PDF, Word or Plain text (a sheet: Excel or CSV)",
@@ -15690,7 +15703,7 @@
      "label": "Open the original",
      "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:426"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:430"
     },
     {
      "label": "Comment, Send reply",
@@ -15708,13 +15721,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:400"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:404"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1017"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1021"
     },
     {
      "label": "Share, access, Remove",
@@ -15744,49 +15757,49 @@
      "label": "Issue, then Yes, issue it",
      "does": "Saves what the issuer typed if they are editing, then issues the newest saved version: the school's next number and today's date filled in, the school's letterhead at the top when the document has none, printed once as a PDF with a strip along the bottom of every page (QR, number, who issued it on which date, the check code, page n of N), kept and filed on the child's record or the school's, and shown to the family when the box was left ticked; with 'This replaces …' ticked, the new copy replaces that issued copy, which then reads 'Replaced by' the new number everywhere, and the family gets the correction when they had the copy",
      "calls": "app/actions/issue.issueWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:189"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:202"
     },
     {
      "label": "Show it to the family, then Yes, show it",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:854"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:858"
     },
     {
      "label": "Correct it",
      "does": "For the issuer, on an issued copy no printed correction has replaced: names it, so the next Issue offers to replace it; editing starts when the person may edit, and Cancel forgets it",
      "calls": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:840"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:844"
     },
     {
      "label": "Save a copy to correct",
      "does": "For an issuer correcting a document they may only read: keeps the words as '<name> (copy)' in their own Workspace; Open the copy opens it with the copy being corrected still named",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:812"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:816"
     },
     {
      "label": "Send to be issued, then Send it",
      "does": "Saves what the person typed and ends their editing, then sends the document to the principal and the school's admin with its kind, child, title and note; it waits as sent, and nobody edits it until it is taken back, sent back or issued. Refused while a colleague is editing it",
      "calls": "app/actions/issue-requests.sendDocumentToBeIssued",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:249"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:262"
     },
     {
      "label": "Take it back, then Yes, take it back",
      "does": "The sender, or the document's owner, closes the request while it waits, and editing starts again",
      "calls": "app/actions/issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:454"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:458"
     },
     {
      "label": "Send back, then Send it back",
      "does": "Whoever may issue it returns a waiting document to its sender with a note saying what to change; it can be changed again",
      "calls": "app/actions/issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:467"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:471"
     },
     {
      "label": "Send for signing, then Yes, send it",
      "does": "Saves what the issuer typed and ends editing, then numbers, dates and heads the newest saved version and prints it once as Issue does, but files it to be signed: the signers in order with their roles, completed by the issuer's own signature last or by their tap; it is issued only when the signing completes, and the signing page opens",
      "calls": "app/actions/signing.sendDocumentForSigning",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:218"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:231"
     }
    ],
    "leadsTo": [
@@ -15794,20 +15807,20 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:529"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:533"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy, or Save a copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:891",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:895",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:879",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:883",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -15839,20 +15852,20 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:883",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:887",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Open the signing",
      "to": "/[school]/signing/[signingId]",
      "when": "While an issue made from the document collects signatures",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:864"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:868"
     },
     {
      "label": "Send for signing, then Yes, send it",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1045"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1050"
     }
    ],
    "access": [
@@ -15894,7 +15907,7 @@
      ],
      "result": "opens",
      "note": "The document's owner and the colleagues it is shared with (document_access(), migration 20261101200000); who may edit gets the toolbar, Rename and Take over, and only the owner gets Share and Put it back",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:74",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:77",
      "text": "if (!view) notFound();"
     },
     {
@@ -15908,7 +15921,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, the principal and the admin included, another school's document, or an address that is not a document's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:74",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:77",
      "text": "if (!view) notFound();"
     }
    ],

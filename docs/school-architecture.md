@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-11 at f311838
+verified: 2026-11-11 at a3eb7df
 ---
 
 # How Rahat understands a school
@@ -1042,7 +1042,8 @@ Children and their records:
   a place, marked "withdrawn" from that Section while the admission stays
   open; `withdraw_student` ends the place and the admission with the last day
   and the reason; the parent functions still list the child. The screens are
-  5b.
+  5b; withdrawing is "Record leaving" on the child's record (documents'
+  signing, S3).
 - **A child is never deleted.** Adding a child becomes one database step, so
   Rahat never has to delete a child it added only half way. Then nobody signed
   in may delete a child: a child leaves the school by the dated withdrawal

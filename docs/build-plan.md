@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-11 at 0920869
+verified: 2026-11-11 at a3eb7df
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -174,7 +174,7 @@ not its design.
 
 | Flow | Front end | Back end |
 | --- | --- | --- |
-| Moving and withdrawing children, with year-end promotion | The screens the database already allows | `move_student`, `withdraw_student`, `end_enrollment` exist; promotion in one pass for a Class |
+| Moving and withdrawing children, with year-end promotion | The screens the database already allows; withdrawing is "Record leaving" on the child's record, built with documents' signing (S3) | `move_student`, `withdraw_student`, `end_enrollment` exist; promotion in one pass for a Class |
 | Attendance across Sections | The principal's and the office's view | The tick exists in the catalogue; a read across Sections |
 | Teaching-group pages | A group's own page | Reads over `teaching_groups` and their assignments |
 | Timetable and substitution | The week's periods; a substitute for an absent teacher | New tables, dated |

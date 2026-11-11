@@ -655,6 +655,8 @@ Rahat, for ${d.school}`,
 export const SIGNING_SCREEN_WORDS = {
   needsSignatures: "It needs signatures before it is issued",
   needsSignaturesHint: "Rahat numbers and prints it now, and each person signs it in turn in Rahat. It is issued when the last signature, or your tap, completes it.",
+  suggestedHint:
+    "A transfer certificate: the Class teacher, the person who checked it, and the principal sign it in turn in Rahat. Check who signs below; it is issued when the last signature, or your tap, completes it.",
   whoSigns: "Who signs, in order",
   person: (n: number) => `Signer ${n}`,
   choosePerson: "Choose a person",

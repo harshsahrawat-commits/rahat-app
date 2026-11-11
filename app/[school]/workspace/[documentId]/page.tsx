@@ -26,7 +26,9 @@
  * Whoever may issue can instead send it for signing (the signing tail's
  * S2): the school's current staff are read here to choose the signers from,
  * and an issue collecting signatures shows above the page with Open the
- * signing.
+ * signing. A certificate about a child who has left starts as their
+ * transfer certificate (S3): the Class teacher of the child's last Section,
+ * the person who prepared it and the principal are suggested as signers.
  */
 
 import type { Metadata } from "next";
@@ -35,6 +37,7 @@ import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/is
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { currentStaff, listVersions, readDocument } from "@/lib/documents/reads";
+import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -98,6 +101,22 @@ export default async function WorkspaceDocumentPage({
   const issueStart =
     started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
   const candidates = isOwner ? staff.filter((x) => x.userId !== user.id) : [];
+  // A certificate about a child who has left starts as their transfer certificate (S3): its Issue
+  // panel opens with the Class teacher, the person who prepared it and the principal as signers.
+  const leaver =
+    issueStart?.mayIssue && issueStart.kind === "certificate" && issueStart.child
+      ? await readLeaverSigners(actor.supabase, { schoolId: actor.schoolId, studentId: issueStart.child.id })
+      : null;
+  const signingSuggestion = leaver
+    ? transferCertificateSigners({
+        me: user.id,
+        iAmPrincipal: actor.role === "principal",
+        classTeacher: leaver.classTeacher,
+        preparedBy: view.ownerId,
+        principal: leaver.principal,
+        staff,
+      })
+    : null;
 
   return (
     <section className={`${PAGE_GUTTER} py-8 md:py-10`}>
@@ -110,6 +129,7 @@ export default async function WorkspaceDocumentPage({
         versions={versions}
         candidates={candidates}
         signers={issueStart?.mayIssue ? staff : []}
+        signingSuggestion={signingSuggestion}
         font={look.font}
         letterhead={look.letterhead}
         issueStart={issueStart}
