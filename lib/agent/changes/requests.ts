@@ -35,6 +35,8 @@ const oneLine = z
   .max(REQUEST_LIMITS.title)
   .regex(/^[^\r\n]*$/, "one line");
 const words = z.string().trim().min(1).max(REQUEST_LIMITS.body);
+/** The longest note Rahat leaves under a reply it drafted around a blank. */
+export const REPLY_NEEDS_MAX = 300;
 
 export const MessageDraft = z
   .object({
@@ -65,8 +67,35 @@ export const ReplyDraft = z.object({
   /** The conversation's title, for the card. */
   title: z.string().trim().min(1).max(REQUEST_LIMITS.title),
   body: words,
+  /**
+   * Rahat's one line on what the reply still needs from the person and why,
+   * when it drafted around something its reads didn't find: "Your records
+   * don't say which chapters Friday's test covers." (#727). Absent on a
+   * reply the person dictated, and on cards made before it existed.
+   */
+  needs: z.string().trim().min(1).max(REPLY_NEEDS_MAX).regex(/^[^\r\n]*$/, "one line").nullish(),
 });
 export type ReplyDraft = z.infer<typeof ReplyDraft>;
+
+/**
+ * A blank Rahat left in a reply for the person to fill in: a few words in
+ * square brackets, "[which chapters]" or "[Yes, I can / Sorry, I can't]".
+ */
+const BLANK = /\[[^[\]\r\n]{1,120}\]/g;
+
+/** The blanks still in a reply's words, as written: none once the person has filled them in. */
+export function blanksIn(body: string): string[] {
+  return body.match(BLANK) ?? [];
+}
+
+export const REPLY_WORDS = {
+  /** Under the reply on the card: why Rahat left a blank. */
+  needs: (needs: string) => `Rahat's note: ${needs}`,
+  /** Why Send waits: the blanks still in the words. */
+  fillIn: (blanks: readonly string[]) => `Fill in ${blanks.join(", ")} before you send it. Press Edit to change the words.`,
+  /** Edit's line under the box while a blank remains. */
+  fillInHint: "Replace each part in square brackets with your answer.",
+} as const;
 
 /** "the office", or the name as the address book gives it, inside a sentence. */
 export function toWords(m: Pick<MessageDraft, "toKind" | "to">): string {
@@ -110,11 +139,15 @@ export const replyChange: ChangeSpec<ReplyDraft> = {
   tool: REPLY_TOOL,
   title: "Reply",
   schema: ReplyDraft,
-  lines: (r) => [`On "${r.title}"`, r.body],
-  fields: [{ key: "body", label: "Your reply", kind: "long" }],
+  lines: (r) => [`On "${r.title}"`, r.body, ...(r.needs ? [REPLY_WORDS.needs(r.needs)] : [])],
+  fields: (r) => [{ key: "body", label: "Your reply", kind: "long", ...(blanksIn(r.body).length > 0 ? { hint: REPLY_WORDS.fillInHint } : {}) }],
   approve: {
     label: (r) => `Send to ${r.to} now`,
     cannotUndo: "Once it is sent, it can't be called back.",
+  },
+  ready: (r) => {
+    const blanks = blanksIn(r.body);
+    return blanks.length > 0 ? REPLY_WORDS.fillIn(blanks) : null;
   },
 };
 

@@ -131,6 +131,9 @@ export function CardView({ card: given }: { card: ShownCard }) {
   const fields = spec ? fieldsOf(spec, card.proposal) : [];
   const version = editing && spec ? editedVersion(spec, card.proposal, draft) : null;
   const waiting = card.state === "waiting" && !closed;
+  // Why Approve waits, as the change says (a blank still to fill in, #727): on the words being edited, or else as drawn.
+  const readyOn = editing ? version : drawn;
+  const notReady = waiting && spec?.ready && readyOn ? spec.ready(readyOn) : null;
 
   /** The card as a tap left it, kept for the tab, then the page read again. */
   function settle(next: ShownCard, words: string | null) {
@@ -328,9 +331,14 @@ export function CardView({ card: given }: { card: ShownCard }) {
         {busy === "approve" ? <p className="text-[15px] text-muted">{CARD_WORDS.working}</p> : null}
         {busy === "undo" ? <p className="text-[15px] text-muted">{CARD_WORDS.undoing}</p> : null}
 
+        {notReady ? (
+          <p role="note" className="text-[15px] font-medium text-text">
+            {notReady}
+          </p>
+        ) : null}
         {at && waiting ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy !== null || !spec} onClick={() => void decide("approve")} className={PRIMARY}>
+            <button type="button" disabled={busy !== null || !spec || notReady !== null} onClick={() => void decide("approve")} className={PRIMARY}>
               {approveLabel}
             </button>
             {editing ? (

@@ -19,7 +19,7 @@
 
 import { replyToRequest, sendRequest } from "@/app/actions/requests";
 import type { ChangeRuntime } from "./carry-out";
-import { MessageDraft, messageSummary, ReplyDraft, replySummary } from "./requests";
+import { blanksIn, MessageDraft, messageSummary, ReplyDraft, replySummary, REPLY_WORDS } from "./requests";
 
 export type MessageActions = { send: typeof sendRequest; reply: typeof replyToRequest };
 
@@ -64,6 +64,9 @@ export function replyRuntime(actions: MessageActions = REAL): ChangeRuntime {
       const parsed = ReplyDraft.safeParse(final);
       if (!parsed.success) return { ok: false, reason: "not_valid", words: "The reply was not right." };
       const r = parsed.data;
+      // A blank Rahat left for the person is never sent as it is (#727).
+      const blanks = blanksIn(r.body);
+      if (blanks.length > 0) return { ok: false, reason: "not_valid", words: REPLY_WORDS.fillIn(blanks) };
       const sent = await actions.reply(ctx.slug, r.requestId, ctx.cardId, r.body, null, true);
       if (!sent.ok) return { ok: false, reason: "refused", words: MESSAGE_RUN_WORDS.refused(sent.error) };
       return {

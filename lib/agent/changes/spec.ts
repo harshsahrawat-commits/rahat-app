@@ -52,6 +52,14 @@ export type ChangeSpec<P extends Record<string, unknown> = Record<string, unknow
    * stay its own.
    */
   approve?: { label(p: P): string; cannotUndo: string };
+  /**
+   * Why Approve can't go yet, in the card's words, or null when it can: a
+   * reply Rahat drafted around a blank waits for the person to fill it in
+   * ("Fill in [which chapters] before you send it.", #727). The card holds
+   * Approve back while this says so, and the change's own carry-out refuses
+   * it too.
+   */
+  ready?(p: P): string | null;
 };
 
 /** A change of any proposal, as the list of them holds it. */

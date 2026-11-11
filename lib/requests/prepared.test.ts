@@ -86,6 +86,15 @@ describe("Rahat's note to the model", () => {
     expect(note).toContain("Never guess a fact");
     expect(note).toContain("Propose no other card");
   });
+
+  it("drafts around what the reads didn't find, as a blank in square brackets with a note, never a guess (#727)", () => {
+    const note = preparedReplyNote({ id: "r1", askerName: "Sunita Mehta" });
+    expect(note).toContain("still propose it");
+    expect(note).toContain("blank in square brackets");
+    expect(note).toContain("put in needs one line");
+    expect(note).toContain("Never fill a blank with a guess");
+    expect(note).not.toContain("propose nothing");
+  });
 });
 
 describe("one item per conversation", () => {

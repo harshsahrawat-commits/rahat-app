@@ -82,7 +82,7 @@ export function preparedReplyNote(c: Pick<ToPrepare, "id" | "askerName">): strin
     `Rahat is preparing this reply by itself: ${c.askerName} wrote to this person, who has not read it yet and did not type the question above.`,
     `Read the conversation with read_message (id ${c.id}), then look up what it asks with your other tools, in what this person may read.`,
     `Then propose their reply with draft_reply on that conversation: in their voice, first person, short and polite, answering what was asked from what your reads found, and nothing else. Never guess a fact, a date or a promise.`,
-    `If the records don't hold what the reply needs, propose nothing and say in one line what they will need to answer it.`,
+    `If the reply needs something your reads didn't find, a fact the records don't hold or this person's own decision, still propose it: write the reply around it, leave each missing piece as a blank in square brackets for them to fill in, such as [which chapters] or [Yes, I can / Sorry, I can't], and put in needs one line telling them what to fill in and why. Never fill a blank with a guess.`,
     `Propose no other card and no message to anyone else: the person decides the reply when they open the conversation.`,
   ].join(" ");
 }
