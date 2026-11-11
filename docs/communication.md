@@ -953,7 +953,7 @@ owner's standing approval with its reverse tested locally first.
 | R14 | The admin's two settings | #742 | |
 | R15 | The gate, the planted instructions inside messages, the paid cases; the race's language and failed-read checks (#739); the own-line check's ordinary teacher (#755) | #744, #745, #746, #747, #757 | |
 | Telling the parent | Decision 22 | #738, #741, #754, #756 | `20261111040000` |
-| R16 | This document, the plan deleted; the walkthrough and the Mac's runs, recorded in section 5 | <<R16_PR>> | |
+| R16 | This document, the plan deleted; the walkthrough and the Mac's runs, recorded in section 5 | #759 | |
 
 ## 10. Found on the way
 
