@@ -89,6 +89,21 @@ describe("the strip along the bottom of every page", () => {
     expect(strip).toContain(qrPath(checkAddress("K7P29QXM4DHT")).d);
     expect(strip).toContain("@font-face");
   });
+
+  it("says a document printed for signing was sent for signing, valid only once everyone has signed, never issued", async () => {
+    const strip = await issueStrip({
+      number: "GVPS/TC/2026-27/0003",
+      schoolName: "St. Mary's <School>",
+      issuedOn: "12 November 2026",
+      code: "K7P29QXM4DHT",
+      font: "tinos",
+      sentForSigning: true,
+    });
+    expect(strip).toContain("GVPS/TC/2026-27/0003");
+    expect(strip).toContain("Sent for signing by St. Mary&#39;s &lt;School&gt; on 12 November 2026. Valid only once everyone has signed");
+    expect(strip).not.toContain("Issued by");
+    expect(strip).toContain("K7P2-9QXM-4DHT");
+  });
 });
 
 describe.skipIf(!canPrint)("an issued page, printed", () => {

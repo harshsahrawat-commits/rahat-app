@@ -295,9 +295,10 @@ export async function numberIssue(
 /**
  * Issue's step 3: the PDF printed once, with the number and date filled in
  * and the strip with the code and QR along the bottom of every page; null
- * when both tries fail.
+ * when both tries fail. Printed for signing, the strip says it was sent for
+ * signing rather than issued (#771).
  */
-export async function printIssue(input: PrintInput, issue: NumberedIssue): Promise<Uint8Array | null> {
+export async function printIssue(input: PrintInput, issue: NumberedIssue, opts: { forSigning?: boolean } = {}): Promise<Uint8Array | null> {
   const { title, look } = input;
   const issuedOn = dayInWords(issue.issued_on) ?? issue.issued_on;
   try {
@@ -308,7 +309,14 @@ export async function printIssue(input: PrintInput, issue: NumberedIssue): Promi
       letterhead: look.letterhead,
       strip: STRIP_MARGIN,
     });
-    const footer = await issueStrip({ number: issue.number, schoolName: look.schoolName, issuedOn, code: issue.code, font: look.font });
+    const footer = await issueStrip({
+      number: issue.number,
+      schoolName: look.schoolName,
+      issuedOn,
+      code: issue.code,
+      font: look.font,
+      sentForSigning: opts.forSigning === true,
+    });
     return await printTwice(html, footer);
   } catch (error) {
     console.error("[documents/issue] preparing the page failed:", error);
@@ -395,7 +403,7 @@ function signingRefusal(error: { hint?: string | null; code?: string }): string 
  * numbered and dated as Issue does (start_issue(), as the person); sent with
  * its signers in order (send_for_signing(), as the person, which decides who
  * may and checks every signer); printed once with the header, number, date and
- * strip; and those bytes kept in the signing folder and filed as what every
+ * strip, the strip saying it was sent for signing; and those bytes kept in the signing folder and filed as what every
  * signer signs (record_server_file(), signing_printed(), the secret key). The
  * issue stays unprinted, so never valid, until the signing completes.
  *
@@ -428,7 +436,7 @@ export async function numberSendAndPrint(
     const { error } = await db.rpc("withdraw_signing", { p_signing: signingId });
     if (error) console.error("[documents/signing] withdrawing an unprinted signing failed:", error);
   };
-  const bytes = await printIssue(input, issue);
+  const bytes = await printIssue(input, issue, { forSigning: true });
   if (!bytes) {
     await withdraw();
     return { ok: false, error: SIGNING_WORDS.errors.notPrinted(issue.number) };

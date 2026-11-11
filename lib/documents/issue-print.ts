@@ -5,7 +5,11 @@
  * owner's answer 1a of 3 November 2026; mock-up
  * https://claude.ai/artifact/WTtkEQLemC2prGiL4zw9bZ, picture 2, A): a small
  * QR, then the number and who issued it on which date, how to check it with
- * the code, and the page of how many.
+ * the code, and the page of how many. A document printed when it is sent for
+ * signing says who sent it for signing on which date and that it is valid
+ * only once everyone has signed instead, because those bytes are what every
+ * signer signs and never change, whether the signing completes or is
+ * withdrawn (#771).
  *
  * The strip is Chromium's own page footer (printPdf's footer, with the
  * pageNumber and totalPages it fills in), so it repeats on every page
@@ -66,6 +70,8 @@ export async function issueStrip(d: {
   issuedOn: string;
   code: string;
   font: DocumentFont;
+  /** Printed when it is sent for signing, so not issued yet. */
+  sentForSigning?: boolean;
 }): Promise<string> {
   const qr = qrPath(checkAddress(d.code));
   const faces = await printFontFaces(d.font);
@@ -76,5 +82,5 @@ export async function issueStrip(d: {
 .rahat-strip .words{flex:1;border-top:0.7pt solid #999;padding-top:2mm;}
 .rahat-strip b{color:#000;font-weight:700;}
 .rahat-strip .keep{white-space:nowrap;}
-</style><div class="rahat-strip"><svg viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${qr.size}" height="${qr.size}" fill="#fff"/><path d="${qr.d}" fill="#000"/></svg><div class="words"><b>${escape(d.number)}</b> · ${escape(s.issuedBy(d.schoolName, d.issuedOn))}<br>${escape(s.check(checkPageInWords()))} <span class="keep"><b>${escape(formatCheckCode(d.code))}</b> · ${escape(s.page)} <span class="pageNumber"></span> ${escape(s.of)} <span class="totalPages"></span></span></div></div>`;
+</style><div class="rahat-strip"><svg viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${qr.size}" height="${qr.size}" fill="#fff"/><path d="${qr.d}" fill="#000"/></svg><div class="words"><b>${escape(d.number)}</b> · ${escape((d.sentForSigning ? s.sentForSigning : s.issuedBy)(d.schoolName, d.issuedOn))}<br>${escape(s.check(checkPageInWords()))} <span class="keep"><b>${escape(formatCheckCode(d.code))}</b> · ${escape(s.page)} <span class="pageNumber"></span> ${escape(s.of)} <span class="totalPages"></span></span></div></div>`;
 }
