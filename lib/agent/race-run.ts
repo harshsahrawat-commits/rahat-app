@@ -18,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import { wrapLanguageModel, type LanguageModel } from "ai";
 import type { Adapter, Provider } from "./adapters";
 import type { RunRecords } from "./records";
+import { FAILED_LINE } from "./loop";
 import type { Contestant, RaceAnswer, TimelineEntry } from "./race";
 import type { Router } from "./router";
 import { ask, type Asker, type SocketDeps } from "./socket";
@@ -48,8 +49,8 @@ function counted(model: LanguageModel, counts: Counts): LanguageModel {
   });
 }
 
-/** The records, passed through, keeping each run's model and cost and each step's tool. */
-function watched(records: RunRecords, seen: { models: string[]; tools: string[]; costUsd: number }): RunRecords {
+/** The records, passed through, keeping each run's model and cost, each step's tool, and where a step failed. */
+function watched(records: RunRecords, seen: { models: string[]; tools: string[]; failedAt: number[]; costUsd: number }): RunRecords {
   return {
     ...records,
     async startRun(run) {
@@ -58,6 +59,7 @@ function watched(records: RunRecords, seen: { models: string[]; tools: string[];
       return id;
     },
     async addStep(step) {
+      if (step.result === FAILED_LINE) seen.failedAt.push(seen.tools.length);
       seen.tools.push(step.tool);
       return records.addStep(step);
     },
@@ -103,7 +105,7 @@ export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: C
 /** One question asked of one contestant, as a new chat. */
 export async function askOne(task: BankTask, contestant: Contestant, seat: RaceSeat, now: () => number = Date.now): Promise<RaceAnswer> {
   const counts: Counts = { modelCalls: 0, jevCalls: 0 };
-  const seen = { models: [] as string[], tools: [] as string[], costUsd: 0 };
+  const seen = { models: [] as string[], tools: [] as string[], failedAt: [] as number[], costUsd: 0 };
   const deps = contestantDeps(seat, contestant, counts, watched(seat.deps.records, seen));
   const cards: RaceAnswer["cards"] = [];
   let text = "";
@@ -137,6 +139,7 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
     contestantId: contestant.id,
     outcome,
     tools: seen.tools,
+    ...(seen.failedAt.length > 0 ? { failedAt: seen.failedAt } : {}),
     cards,
     text,
     notice,

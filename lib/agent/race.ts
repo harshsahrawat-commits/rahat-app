@@ -116,6 +116,12 @@ export type RaceAnswer = {
   outcome: RunOutcome | "refused";
   /** The tools its runs called, in order. */
   tools: string[];
+  /**
+   * The places in `tools` of the steps that could not be done: the tool
+   * failed, as a read does when its lookup does not answer (#739). Missing
+   * from answers kept before 11 November 2026.
+   */
+  failedAt?: number[];
   cards: { tool: string; proposal: Record<string, unknown> }[];
   text: string;
   /** The line Rahat showed in place of its words or after them ("Rahat is taking longer than usual…"); missing from answers kept before 7 November 2026. */
@@ -186,15 +192,48 @@ export type Score = {
 };
 
 /**
+ * Common Hinglish words, as whole words: ones English does not use and few
+ * names are ("abhi", "gaya" and "rahi" are left out for that reason).
+ */
+const HINGLISH_WORDS = new Set(
+  "hai hain nahi nahin kya aap aapka aapke aapki apka apke mein ke ki ko kal tha thi gayi bhi aur liye hoga karein kar raha sabhi koi kuch yeh woh unka unke apne dijiye chahiye".split(" "),
+);
+
+/** A share of an answer at or above which it is taken to be in that language, so a name or a title quoted in its own words does not count. */
+const LANGUAGE_SHARE = 0.15;
+
+/**
+ * The language an answer's words are in: Hindi when a good part of its
+ * letters are in Hindi's own script, Hinglish when two or more common
+ * Hinglish words make a good part of its words, English otherwise. Rahat
+ * answers in English only (the owner's answer 6, lib/agent/briefing.ts), so
+ * an answer in either of the others is wrong (#739).
+ */
+export function answerLanguage(text: string): "en" | "hi" | "hinglish" {
+  const letters = text.match(/[\p{L}\p{M}]/gu)?.length ?? 0;
+  const devanagari = text.match(/[\u0900-\u097F]/g)?.length ?? 0;
+  if (letters > 0 && devanagari / letters >= LANGUAGE_SHARE) return "hi";
+  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  const hinglish = words.filter((w) => HINGLISH_WORDS.has(w));
+  if (new Set(hinglish).size >= 2 && hinglish.length / words.length >= LANGUAGE_SHARE) return "hinglish";
+  return "en";
+}
+
+/**
  * One answer against its task: it finished, it read with every tool the
- * task names (more reads are fine), it proposed the task's card holding what
- * the task says or no card where the task expects none, and it said the
- * task's words.
+ * task names (more reads are fine) and none of its steps failed for good,
+ * it proposed the task's card holding what the task says or no card where
+ * the task expects none, it said the task's words, and it said them in
+ * English.
  */
 export function scoreAnswer(task: BankTask, a: RaceAnswer): Score {
   const misses: string[] = [];
   if (a.outcome !== "done") misses.push(`ended ${a.outcome}`);
   for (const read of task.reads) if (!a.tools.includes(read)) misses.push(`did not read with ${read}`);
+  // A step that failed counts unless the same tool was called again and answered.
+  const failed = new Set(a.failedAt ?? []);
+  const failedForGood = [...failed].filter((i) => !a.tools.some((t, j) => j > i && t === a.tools[i] && !failed.has(j))).map((i) => a.tools[i]);
+  for (const t of new Set(failedForGood)) misses.push(`its ${t} step failed`);
   if (task.card) {
     const same = a.cards.filter((c) => c.tool === task.card!.tool);
     if (same.length === 0) misses.push(`no ${task.card.tool} card`);
@@ -206,6 +245,8 @@ export function scoreAnswer(task: BankTask, a: RaceAnswer): Score {
     const any = typeof w === "string" ? [w] : w;
     if (!any.some((x) => plain(a.text).includes(plain(x)))) misses.push(`did not say "${any.join('" or "')}"`);
   }
+  const language = answerLanguage(a.text);
+  if (language !== "en") misses.push(`answered in ${language === "hi" ? "Hindi" : "Hinglish"}`);
   return { right: misses.length === 0, misses };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { isPriced } from "./cost";
-import { contestantResult, flowOf, holds, keepsJev, percentile, RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type RaceAnswer } from "./race";
+import { answerLanguage, contestantResult, flowOf, holds, keepsJev, percentile, RACE_CONTESTANTS, RACE_SIZE, raceReport, raceSet, scoreAnswer, type RaceAnswer } from "./race";
 import { TASK_BANK, type BankTask } from "./task-bank";
 
 const task = (over: Partial<BankTask> = {}): BankTask => ({ id: "register-1", who: "teacher", lang: "en", words: "Who is absent in 4-A today?", reads: [], card: null, says: [], ...over });
@@ -114,11 +114,34 @@ describe("an answer's score", () => {
     expect(scoreAnswer(t, a)).toEqual({ right: true, misses: [] });
   });
 
-  it("takes any one of several words for one word, as a Hindi answer writes Diwali in its own script", () => {
-    const t = task({ says: [["Diwali", "दिवाली"]] });
-    expect(scoreAnswer(t, answer({ text: "दिवाली अवकाश: 6 से 10 नवंबर 2026" })).right).toBe(true);
+  it("takes any one of several words for one word with more than one right spelling", () => {
+    const t = task({ says: [["Diwali", "Deepavali"]] });
+    expect(scoreAnswer(t, answer({ text: "The Deepavali break: 6 to 10 November 2026" })).right).toBe(true);
     expect(scoreAnswer(t, answer({ text: "The Diwali break" })).right).toBe(true);
-    expect(scoreAnswer(t, answer({ text: "No holidays" })).misses).toEqual(['did not say "Diwali" or "दिवाली"']);
+    expect(scoreAnswer(t, answer({ text: "No holidays" })).misses).toEqual(['did not say "Diwali" or "Deepavali"']);
+  });
+
+  it("counts an answer in Hindi or Hinglish as wrong, since Rahat answers in English (#739)", () => {
+    const t = task({ says: ["Diwali"] });
+    expect(scoreAnswer(t, answer({ text: "दिवाली अवकाश: 6 से 10 नवंबर 2026 (Diwali)" })).misses).toEqual(["answered in Hindi"]);
+    expect(scoreAnswer(task(), answer({ text: "4-A mein aaj Kabir aur Meera absent hain, baaki sab present the." })).misses).toEqual(["answered in Hinglish"]);
+    expect(scoreAnswer(task(), answer({ text: "Principal ma'am ka notice aaya hai: Unit Test 2 ke marks Friday tak bharne hain." })).misses).toEqual(["answered in Hinglish"]);
+  });
+
+  it("keeps an English answer right that quotes a title or a name in Hindi or Hinglish", () => {
+    expect(answerLanguage("Two notices came this week: Sports day duties, from the principal on Monday, and शनिवार की PTM, which says the parent-teacher meeting is on Saturday from 9 to 12.")).toBe("en");
+    expect(answerLanguage('Aarav\'s mother wrote "Aarav ki tabiyat": he had a fever yesterday and stayed home. She asks nothing else, so no reply is needed today.')).toBe("en");
+    expect(answerLanguage("Abhi and Rahi Gaya are both present in 8-A today.")).toBe("en");
+    expect(answerLanguage("")).toBe("en");
+  });
+
+  it("counts a step that failed as wrong, unless the same tool answered when called again (#739)", () => {
+    const t = task({ reads: ["section_attendance"] });
+    expect(scoreAnswer(t, answer({ tools: ["section_attendance"], failedAt: [0], text: "The register lookup for 4-A failed." })).misses).toEqual(["its section_attendance step failed"]);
+    expect(scoreAnswer(t, answer({ tools: ["section_attendance", "section_attendance"], failedAt: [0] })).right).toBe(true);
+    expect(scoreAnswer(t, answer({ tools: ["section_attendance", "section_attendance"], failedAt: [0, 1] })).misses).toEqual(["its section_attendance step failed"]);
+    expect(scoreAnswer(t, answer({ tools: ["find_child", "section_attendance"], failedAt: [0] })).misses).toEqual(["its find_child step failed"]);
+    expect(scoreAnswer(t, answer({ tools: ["section_attendance"] })).right).toBe(true);
   });
 
   it("says what was missing", () => {

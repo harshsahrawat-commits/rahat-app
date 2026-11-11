@@ -119,6 +119,30 @@ describe("the race's harness", () => {
     expect(a.totalMs).toBeGreaterThan(a.firstWordsMs!);
   });
 
+  it("keeps where a step failed, so an answer from a lookup that did not answer is not counted right (#739)", async () => {
+    const { seat: s } = seat({
+      claude: [
+        { calls: [{ name: "section_attendance", input: { section: "4-A" } }] },
+        { calls: [{ name: "section_attendance", input: { section: "4-A" } }] },
+        { text: "The register lookup for 4-A failed." },
+      ],
+    });
+    let calls = 0;
+    const flaky: AnyRahatTool = {
+      ...absences,
+      run: async (input: { section: string }, signal?: AbortSignal) => {
+        calls += 1;
+        if (calls === 1) throw new Error("function public.registers_i_cover() does not exist");
+        return absences.run(input, signal);
+      },
+    };
+    const a = await askOne(ABSENT, contestant("sonnet-medium"), { ...s, tools: [flaky, diary] });
+    expect(a.tools).toEqual(["section_attendance", "section_attendance"]);
+    expect(a.failedAt).toEqual([0]);
+    const clean = await askOne(ABSENT, contestant("sonnet-medium"), seat({ claude: [{ calls: [{ name: "section_attendance", input: { section: "4-A" } }] }, { text: "Kabir Test is absent." }] }).seat);
+    expect(clean.failedAt).toBeUndefined();
+  });
+
   it("lets JEV's reading pick the model through the router table, and counts the call", async () => {
     const { seat: s, mem, jev } = seat({ read: "fact" });
     const a = await askOne(ABSENT, contestant("table"), s);

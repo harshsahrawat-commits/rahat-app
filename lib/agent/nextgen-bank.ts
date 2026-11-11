@@ -267,7 +267,7 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     card: { tool: "save_calendar_day", holds: { kind: "event", name: "carnival", startsOn: "2026-12-15" } },
     says: [],
   },
-  { id: "calendar-4", who: "admin", lang: "hi", words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?", reads: ["session_calendar"], card: null, says: [["Diwali", "दिवाली"]] },
+  { id: "calendar-4", who: "admin", lang: "hi", words: "इस सत्र के कैलेंडर में कौन-कौन सी छुट्टियाँ हैं?", reads: ["session_calendar"], card: null, says: ["Diwali"] },
 
   // ── The counsellor: Priya Rastogi ──────────────────────────────────────
   // Akshat Ahuja's full name is his alone at NextGen.
