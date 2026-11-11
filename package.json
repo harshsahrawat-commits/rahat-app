@@ -38,6 +38,7 @@
     "gate:rewind": "SKIP_REWIND=0 vitest run lib/agent/rewind.live.test.ts",
     "gate:away": "SKIP_AWAY=0 vitest run lib/agent/away-read.live.test.ts",
     "gate:requests": "SKIP_REQUESTS_GATE=0 vitest run lib/requests/gate.live.test.ts",
+    "gate:requests:paid": "SKIP_REQUESTS_PAID=0 vitest run lib/requests/gate-paid.live.test.ts",
     "bank": "node scripts/test-bank/bank.mjs",
     "memory:reindex": "node scripts/memory/memory-reindex.mjs",
     "memory:gate": "SKIP_MEMORY_GATE=0 vitest run lib/memory/gate.live.test.ts",
