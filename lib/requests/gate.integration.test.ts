@@ -46,6 +46,15 @@ dbDescribe("the requests gate on the seeded dev school", () => {
     db = new pg.Client({ connectionString: url });
     await db.connect();
     await db.query(SEED);
+    // NextGen's shape, which the seed lacks: a member of the support staff (a
+    // driver) on the kind that never signs in. The gate must leave them off
+    // Rahat, as the staff trigger insists.
+    await db.query(
+      `insert into staff (school_id, role, kind_id, full_name, joined_on)
+       select k.school_id, 'custom', k.id, 'Dinesh Driver Test', '2024-01-15'
+         from staff_kinds k join schools s on s.id = k.school_id
+        where s.slug = 'dev-school' and k.built_in_key = 'support'`,
+    );
   }, 300_000);
 
   afterAll(async () => {
