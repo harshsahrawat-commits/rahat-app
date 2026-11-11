@@ -29,7 +29,7 @@ vi.mock("@/lib/email/signing-code", () => ({ sendSigningCode: mockSend }));
 
 import { FAMILY_SIGNING_WORDS, SIGNING_WORDS } from "../words";
 import { finishFamilyCopy, requestFamilyCode, signFamilyCopy } from "./family";
-import { isPrefix, signaturesPageOf } from "./pdf";
+import { appendPages, appendStamp, isPrefix, signaturesPageOf } from "./pdf";
 
 const SCHOOL = "cccccccc-0000-4000-8000-000000000001";
 const NOTICE = "cccccccc-0000-4000-8000-0000000000e1";
@@ -279,7 +279,7 @@ describe("signing", () => {
     // The issued PDF never changes: the copy begins with it, then the certificate follows.
     expect(isPrefix(issued, signedBytes)).toBe(true);
     expect(isPrefix(signedBytes, finalBytes)).toBe(true);
-    expect(await signaturesPageOf(signedBytes)).toBe(2);
+    expect(await signaturesPageOf(signedBytes, "family")).toBe(2);
     expect(adminCall("complete_signed_copy")).toEqual({ p_copy: COPY, p_file: filed[1]!.p_file_id });
 
     const html = printed();
@@ -307,6 +307,22 @@ describe("signing", () => {
     // One signatures page, added by the first signature only.
     expect(printed().filter((h) => h.includes("first signature")).length).toBe(1);
     expect(printed().find((h) => h.includes("Certificate of completion"))).toContain("cannot prove that two people made them");
+  });
+
+  it("puts the family's stamp on a page of its own when staff signed the form in Rahat first, never on a staff signature", async () => {
+    // A form staff signed through Rahat: its own page, staff's signatures page with one stamp, and the certificate.
+    const staffSigned = await appendStamp(await pdf(1), await pdf(1, [250, 54]), { slot: 1, signaturesPage: await pdf(1) });
+    issued = await appendPages(staffSigned, await pdf(1));
+    stored.set(ISSUE_PATH, issued);
+    itemRow = item({ copy_id: COPY });
+    expect(await signFamilyCopy(parentDb() as never, signInput(), COULDNT)).toEqual({ ok: true, completed: true, warning: null });
+    const filed = mockAdminRpc.mock.calls.filter((c) => c[0] === "record_server_file").map((c) => c[1] as Row);
+    const signedBytes = stored.get(String(filed[0]!.p_storage_path))!;
+    expect(isPrefix(issued, signedBytes)).toBe(true);
+    // Staff's page stays the second; the family's is added after the staff certificate, as the fourth.
+    expect(await signaturesPageOf(signedBytes)).toBe(2);
+    expect(await signaturesPageOf(signedBytes, "family")).toBe(4);
+    expect(printed().filter((h) => h.includes("Parent or guardian")).length).toBeGreaterThan(0);
   });
 
   it("keeps the signature and asks for Finish when only the last step failed", async () => {

@@ -259,7 +259,9 @@ export async function signFamilyCopy(
     const stamp = await print(
       await stampHtml({ font, name: typedName, role: f.stampRole(answerWords), typedName, signedAt: new Date(), image: image?.dataAddress ?? null }),
     );
-    const needsPage = (await signaturesPageOf(latest)) === null;
+    // The family's own page: a form staff signed in Rahat already carries
+    // staff's signatures page, whose slots are theirs.
+    const needsPage = (await signaturesPageOf(latest, "family")) === null;
     const signaturesPage = needsPage
       ? await print(
           await signaturesPageHtml({
@@ -270,7 +272,7 @@ export async function signFamilyCopy(
           }),
         )
       : null;
-    const next = await appendStamp(latest, stamp, { slot, signaturesPage });
+    const next = await appendStamp(latest, stamp, { slot, signaturesPage, kind: "family" });
     const fileId = await fileServerPdf({
       schoolId: view.schoolId,
       userId: input.userId,

@@ -16,6 +16,9 @@
  * a signature place, or otherwise its numbered slot on the signatures page,
  * which the first such stamp adds once, after the document's own pages.
  * Rahat marks that page in its page dictionary so a later signature finds it.
+ * A family's signatures on their copy of an issued form get a page of their
+ * own, marked apart: the form may already carry staff's signatures page from
+ * its own signing, and a parent's stamp must never land on a staff signature.
  *
  * Through `@cantoo/pdf-lib` 2.11.1, the fork the documents plan chose for
  * this ("Making files"): `PDFDocument.load(bytes, { forIncrementalUpdate:
@@ -26,8 +29,18 @@
 
 import { PDFBool, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 
-/** The mark on the signatures page Rahat adds, so a later signature finds it. */
-const SIGNATURES_MARK = PDFName.of("RahatSignatures");
+/**
+ * Whose signatures page: staff's, on a document sent for signing, or a
+ * family's, on their signed copy of an issued form (which may already hold
+ * staff's page).
+ */
+export type SignaturesKind = "signing" | "family";
+
+/** The mark on each kind of signatures page Rahat adds, so a later signature finds it. */
+const SIGNATURES_MARKS: Record<SignaturesKind, PDFName> = {
+  signing: PDFName.of("RahatSignatures"),
+  family: PDFName.of("RahatFamilySignatures"),
+};
 
 /** A place on a page, in PDF points from the page's bottom left; pages count from 1. */
 export type StampBox = { page: number; x: number; y: number; w: number; h: number };
@@ -58,12 +71,13 @@ export function slotBox(slot: number, page: number): StampBox {
   return { page, x: s.margin, y: s.height - top - s.stampHeight, w: s.stampWidth, h: s.stampHeight };
 }
 
-/** The page number (from 1) of the signatures page Rahat added to these bytes, if any. */
-export async function signaturesPageOf(bytes: Uint8Array): Promise<number | null> {
+/** The page number (from 1) of the signatures page of this kind Rahat added to these bytes, if any. */
+export async function signaturesPageOf(bytes: Uint8Array, kind: SignaturesKind = "signing"): Promise<number | null> {
   const pdf = await PDFDocument.load(bytes);
+  const mark = SIGNATURES_MARKS[kind];
   const pages = pdf.getPages();
   for (let i = 0; i < pages.length; i++) {
-    if (pages[i]!.node.get(SIGNATURES_MARK) === PDFBool.True) return i + 1;
+    if (pages[i]!.node.get(mark) === PDFBool.True) return i + 1;
   }
   return null;
 }
@@ -72,24 +86,26 @@ export async function signaturesPageOf(bytes: Uint8Array): Promise<number | null
  * One signature appended: the stamp (a one-page PDF) drawn in the signer's
  * box, or, with no box, in its slot on the signatures page, which is copied
  * in from `signaturesPage` (a one-page PDF) the first time; signaturesPageOf()
- * says whether it is needed. Returns the new bytes, which begin with `latest`.
+ * says whether it is needed. `kind` says whose page (staff's by default).
+ * Returns the new bytes, which begin with `latest`.
  */
 export async function appendStamp(
   latest: Uint8Array,
   stamp: Uint8Array,
-  place: { box: StampBox } | { slot: number; signaturesPage: Uint8Array | null },
+  place: { box: StampBox } | { slot: number; signaturesPage: Uint8Array | null; kind?: SignaturesKind },
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(latest, { forIncrementalUpdate: true });
   let box: StampBox;
   if ("box" in place) {
     box = place.box;
   } else {
-    let pageNumber = pdf.getPages().findIndex((p) => p.node.get(SIGNATURES_MARK) === PDFBool.True) + 1;
+    const mark = SIGNATURES_MARKS[place.kind ?? "signing"];
+    let pageNumber = pdf.getPages().findIndex((p) => p.node.get(mark) === PDFBool.True) + 1;
     if (pageNumber === 0) {
       if (!place.signaturesPage) throw new Error("the signatures page is needed and was not given");
       const source = await PDFDocument.load(place.signaturesPage);
       const [copied] = await pdf.copyPages(source, [0]);
-      copied!.node.set(SIGNATURES_MARK, PDFBool.True);
+      copied!.node.set(mark, PDFBool.True);
       pdf.addPage(copied);
       pageNumber = pdf.getPageCount();
     }
