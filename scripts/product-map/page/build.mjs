@@ -154,6 +154,7 @@ const SHORT = {
   "/[school]/calendar/meeting/[meetingId]": "Change meeting",
   "/[school]/workspace": "Workspace",
   "/[school]/workspace/[documentId]": "A document",
+  "/[school]/signing/[signingId]": "Signing",
   "/parent/calendar": "Calendar (parent)",
   "/[school]/admin/documents/report-cards/[stage]": "A stage's report card",
   "/[school]/admin/documents/school-documents/[layoutId]": "One of the school's documents",

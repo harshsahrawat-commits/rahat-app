@@ -366,6 +366,16 @@ export type Colleague = { userId: string; name: string };
  * again when the share is made.
  */
 export async function shareCandidates(db: Db, c: { schoolId: string; userId: string; now?: Date }): Promise<Colleague[]> {
+  return (await currentStaff(db, c)).filter((x) => x.userId !== c.userId);
+}
+
+/**
+ * The school's current staff with a sign-in, the person included, by name:
+ * whom a document can be shared with (the person left out, above), and who
+ * can be asked to sign an issue (the signing tail's S2), which
+ * send_for_signing() checks again.
+ */
+export async function currentStaff(db: Db, c: { schoolId: string; now?: Date }): Promise<Colleague[]> {
   const today = todayInIndia(c.now);
   const rows =
     readData(
@@ -377,7 +387,7 @@ export async function shareCandidates(db: Db, c: { schoolId: string; userId: str
         .or(`left_on.is.null,left_on.gte.${today}`),
     ) ?? [];
   return rows
-    .filter((r) => r.user_id && r.user_id !== c.userId)
+    .filter((r) => r.user_id)
     .map((r) => ({ userId: r.user_id as string, name: nameOf(r) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
 }

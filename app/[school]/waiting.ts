@@ -101,6 +101,7 @@ import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
 import { cardsSentBackItem, cardsToIssueItem } from "@/lib/waiting/report-card-items";
+import { signingItem } from "@/lib/waiting/signing-items";
 import { rahatCardItem } from "@/lib/waiting/rahat-card-items";
 import { withPreparedReplies } from "@/lib/requests/prepared";
 import { withPreparedAnswers } from "@/lib/admissions/prepared-answers";
@@ -114,6 +115,7 @@ import { readSetupGaps } from "./admin/setup-gaps";
 import { readTestsToMark } from "./marks/waiting-reads";
 import { staffNotices } from "./notices/received";
 import { myIssueRequests, requestsToIssue } from "./workspace/request-reads";
+import { signingsWaitingForMe } from "./workspace/signing-reads";
 import { cardsSentBack, cardsToIssue } from "./report-cards/waiting-reads";
 import { staffReminders } from "./reminders";
 import { staffMeetingSlots } from "./meeting-slots";
@@ -135,7 +137,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -155,6 +157,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       console.error("[waiting] couldn't read the person's guesses; the plain order stands:", error);
       return NO_GUESSES;
     }),
+    signingsWaitingForMe(slug),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -163,6 +166,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     ...myRequestNews(slug, mine, today).waiting,
     ...cardsWaiting.map((c) => cardsToIssueItem(slug, c)),
     ...cardsBack.map((c) => cardsSentBackItem(slug, c)),
+    ...signings.map((s) => signingItem(slug, s)),
   ];
   // A reply Rahat prepared is one item with its conversation, and an answer it
   // drafted is counted on its window's questions, never one of their own (R12).

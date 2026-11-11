@@ -158,14 +158,14 @@ describe("the pages Quick links can name", () => {
     }
   });
 
-  it("are every page but Home, a page whose name is in the address, page not found, one Workspace document or meeting, and a page about two records", () => {
+  it("are every page but Home, a page whose name is in the address, page not found, one Workspace document, meeting or signing, and a page about two records", () => {
     // A visit to a document keeps no record of which document it was, so it cannot be pinned.
     const unpinnable = [...pages].filter((screen) => !canPin(screen, screen.includes("Id]") ? id(1) : null)).sort();
     // A report card stage's page, like an admin area, is named by the part of its address that changes; so is one
     // of the school's documents in School set-up ("Show Rahat your document"), and School set-up is not pinned.
     // A subject's or a test's page of how a Section is doing names the Section and the subject or test, and a
     // Quick link holds one record (hrefFor). Changing one meeting keeps no record of which meeting, as a document,
-    // and nor does one conversation in Messages.
+    // and nor does one conversation in Messages, or one document being signed, which is signed once and done.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -176,6 +176,7 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/messages/[requestId]",
+      "/signing/[signingId]",
       "/workspace/[documentId]",
     ]);
   });

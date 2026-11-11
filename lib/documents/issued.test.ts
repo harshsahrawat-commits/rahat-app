@@ -59,6 +59,26 @@ describe("readIssuesOf", () => {
   });
 });
 
+describe("readIssuesOf, for an issue sent for signing (the signing tail's S2b)", () => {
+  it("says where its signing stands and how many have signed", async () => {
+    let reads = 0;
+    const supabase = db({
+      "issued_documents.select": () => {
+        reads += 1;
+        return reads === 1 ? { data: [row(3, { printed_at: null }), row(1)] } : { data: [] };
+      },
+      "document_signings.select": { data: [{ id: id(900), issue_id: id(103), completed_at: null, withdrawn_at: null }] },
+      "document_signers.select": { data: [{ id: id(901), signing_id: id(900) }, { id: id(902), signing_id: id(900) }, { id: id(903), signing_id: id(900) }] },
+      "document_signatures.select": { data: [{ signer_id: id(901) }] },
+    });
+    const issues = await readIssuesOf(supabase as never, { schoolId: SCHOOL, documentId: DOC, userId: ME });
+    expect(issues.map((x) => [x.number, x.printed, x.signing])).toEqual([
+      ["DPS/CT/2026-27/0003", false, { id: id(900), status: "waiting", signed: 1, of: 3 }],
+      ["DPS/CT/2026-27/0001", true, null],
+    ]);
+  });
+});
+
 describe("readCorrecting", () => {
   const ask = (responses: MockResponses) => readCorrecting(db(responses) as never, { schoolId: SCHOOL, issueId: id(101) });
 
