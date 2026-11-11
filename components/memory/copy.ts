@@ -12,7 +12,7 @@ export const NOTES_COPY = {
   who: "Who reads it",
   private: "Only I see this",
   record: "For the record",
-  recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families never see it.`,
+  recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families don't see it unless you choose to tell them.`,
   recordHintApplication: "For the record: everyone who handles admissions reads it.",
   privateHint: "Only you read it, nobody else at the school.",
   by: "By",
@@ -28,7 +28,7 @@ export const NOTES_COPY = {
   saved: "Saved",
 
   onRecordHeading: "For the record",
-  onRecordLeadChild: (first: string) => `Read by the staff who teach or look after ${first}. Families never see these.`,
+  onRecordLeadChild: (first: string) => `Read by the staff who teach or look after ${first}. Families don't see these unless the writer chooses to tell them.`,
   onRecordLeadApplication: "Read by everyone who handles admissions.",
   yoursHeading: "Your notes",
   yoursLead: "Only you see these.",

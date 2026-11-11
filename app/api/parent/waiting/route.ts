@@ -15,6 +15,7 @@ import { INFO_DAYS } from "@/lib/waiting/information";
 import { familyMeetings, type ParentMeetingRow } from "@/lib/my-calendar/family";
 import { familyMe } from "@/lib/requests/family";
 import { readRequests, type RequestSummary } from "@/lib/requests/read";
+import { readToldToFamily, type ToldToFamily } from "@/lib/memory/tellings";
 
 export const runtime = "nodejs";
 
@@ -52,7 +53,10 @@ const KEYS_PER_READ = 50;
  * is_guardian_of() (migration 20261107150000); and the family's
  * conversations with the school, read from `requests` under row-level
  * security that shows a family only its own (migration 20261110150000;
- * lib/requests/news.ts says which wait for the family and which are news).
+ * lib/requests/news.ts says which wait for the family and which are news);
+ * and what the school told the family about a note on a child from
+ * `notes_told_to_my_family()`, gated by is_guardian_of() (migration
+ * 20261111040000).
  *
  * READING IT RECORDS THE VISIT, as the staff side's layout does: note_visit()
  * marks the parent as in Rahat at each of their children's schools now, and
@@ -96,7 +100,7 @@ export async function GET(req: Request) {
 
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
-  const [registers, visits, sent, shared, remarked, calendars, told, changed, issued, invited, conversations] = await Promise.all([
+  const [registers, visits, sent, shared, remarked, calendars, told, changed, issued, invited, conversations, noted] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     Promise.all(schools.map((s) => supabase.rpc("note_visit", { p_school_id: s }))),
     supabase.rpc("parent_notices"),
@@ -111,8 +115,12 @@ export async function GET(req: Request) {
       (list): { data: RequestSummary[]; error: null } => ({ data: list, error: null }),
       (error: unknown) => ({ data: [] as RequestSummary[], error }),
     ),
+    Promise.all(schools.map((s) => readToldToFamily(supabase, s))).then(
+      (lists): { data: ToldToFamily[]; error: null } => ({ data: lists.flat(), error: null }),
+      (error: unknown) => ({ data: [] as ToldToFamily[], error }),
+    ),
   ]);
-  const broken = [...registers, ...visits, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...issued, invited, conversations].find((r) => r.error);
+  const broken = [...registers, ...visits, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...issued, invited, conversations, noted].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -128,6 +136,7 @@ export async function GET(req: Request) {
   const remarks = new Map<string, RemarkMeeting[]>(children.map((c, i) => [c.id, toChildRemarks(remarked[i]!.data ?? []).meetings]));
   const changes = new Map<string, ChildChange[]>(children.map((c, i) => [c.id, toChildChanges(changed[i]!.data ?? [])]));
   const documents = new Map<string, ChildDocumentRow[]>(children.map((c, i) => [c.id, toChildDocuments(issued[i]!.data ?? []).documents]));
+  const toldOf = new Map<string, ToldToFamily[]>(children.map((c) => [c.id, noted.data.filter((t) => t.studentId === c.id)]));
 
   // One notice for the family, however many of the children it reached, named in the children's order.
   const notices = familyNotices(sent.data ?? [], new Map(children.map((c) => [c.id, c.fullName])));
@@ -150,7 +159,7 @@ export async function GET(req: Request) {
   // What the parent cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
-  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data);
+  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf);
   for (const school of schools) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
@@ -166,7 +175,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, now),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, now),
     newSince: Object.fromEntries(schools.map((s, i) => [s, visits[i]!.data ?? null])),
   });
 }

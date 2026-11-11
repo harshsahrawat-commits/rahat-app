@@ -60,6 +60,8 @@ import { ADD_CHART_TOOL, EDIT_CELLS_TOOL } from "./sheets";
 import { addChartRuntime, editCellsRuntime } from "./sheets-run";
 import { MESSAGE_TOOL, REPLY_TOOL } from "./requests";
 import { messageRuntime, replyRuntime } from "./requests-run";
+import { TELL_PARENT_TOOL } from "./tell-parent";
+import { tellParentRuntime } from "./tell-parent-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -194,5 +196,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === CHANGE_LAYOUT_TOOL) return changeLayoutRuntime();
   if (tool === MESSAGE_TOOL) return messageRuntime();
   if (tool === REPLY_TOOL) return replyRuntime();
+  if (tool === TELL_PARENT_TOOL) return tellParentRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }
