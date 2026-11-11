@@ -119,7 +119,8 @@ export function personNamed<T extends { name: string }>(all: readonly T[], asked
   const key = squash(asked);
   const exact = all.filter((p) => squash(p.name) === key);
   if (exact.length === 1) return exact[0]!;
-  const words = asked.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !TITLES.has(w));
+  // "ma'am" is one word, not "ma" and an "am" that fits nobody (#734).
+  const words = asked.normalize("NFC").toLowerCase().replace(/\bma['’]am\b/gu, "maam").split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !TITLES.has(w));
   if (words.length === 0) return [];
   const fits = all.filter((p) => {
     const own = p.name.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u);

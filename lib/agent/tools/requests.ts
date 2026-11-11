@@ -99,10 +99,12 @@ const personWords = (p: Pick<RequestPerson, "name" | "label">) => (p.label ? `${
 /** Words a "to" carries that name nobody: courtesy titles, small words, a possessive's "s". */
 const NOT_A_NAME = new Set(["the", "of", "to", "for", "and", "s", "mr", "mrs", "ms", "miss", "dr", "sir", "madam", "maam", "ma", "ji", "sri", "shri", "smt"]);
 
+// "ma'am" is one word, which would otherwise split at its apostrophe into "ma" and an "am" that fits nobody's name (#734).
 const tokens = (s: string) =>
   s
     .normalize("NFC")
     .toLowerCase()
+    .replace(/\bma['’]am\b/gu, "maam")
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
 
@@ -241,6 +243,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       "Proposes a message from this person to someone at the school as a card, with the words written for them: a colleague, the office, or a child's parents. It sends nothing: the person reads it on the card, edits it if they like, and presses Approve, Edit or Decline, and Approve sends it to the other person's Messages.",
       "Look first: before proposing one, look for the answer with your other tools in what this person may read (the calendars, notices, the register, a child's details, their documents and diary). When the answer is there, give it and propose nothing. Propose a message only for what the records don't hold, or when the person wants someone to do something or to be told something.",
       "Write it as the person would: in their voice, first person, short and polite, saying what they need and by when, with a title of a few words. Add no fact they did not give.",
+      "A word to one child's parents about that child (\"write to Aarav's parents that he left his water bottle in class\") is a message to them, not a notice.",
       'to is whom, in the person\'s words: a colleague\'s name ("Mr Verma"), a role ("Class teacher", "Hindi teacher"), "the office", or a child\'s parents ("Aarav\'s parents"). about names the child it is about, by name or admission number: needed for a child\'s parents, and for a child\'s teachers by their role; null otherwise.',
       "kind is question when they want an answer in words, task when they want something done (\"take 3-A's register today\"). neededBy is a day they must answer or do it by, only when the person gave one.",
       "When it answers with the people who fit, or the children a name fits, ask the person which they mean. Never write to a child.",
