@@ -32,8 +32,12 @@
  * - A text box or a picture's or chart's place still empty is left out, as
  *   PowerPoint leaves an empty placeholder out of a show.
  *
- * Pictures and charts come with the slides plan's pictures and charts.
- * Pure: the bytes are made from the deck alone.
+ * - A picture is the picture's own bytes, drawn whole in its place and never
+ *   stretched, with what it shows as its alternative text; a picture the
+ *   person may not read is left out, as the editor shows only its place.
+ *
+ * Charts come with the slides plan's charts. Pure: the bytes are made from
+ * the deck and the pictures handed in (./pictures-read.ts reads them).
  */
 
 import { strToU8, zipSync, type Zippable } from "fflate";
@@ -43,7 +47,7 @@ import { xmlSafe } from "@/lib/sheets/excel";
 import { CELL_PAD_X_PT, CELL_PAD_Y_PT, fitSize, fitTableSize, INDENT, INSET_X_PT, INSET_Y_PT, LINE_HEIGHT, lineCount, PARAGRAPH_GAP, SLIDE_H_PT, SLIDE_W_PT } from "./fit";
 import { LAYOUTS } from "./layouts";
 import { anchorOf, BRAND_NAME_SIZE, brandPlaces, isBoldRole, isHeading, themeLook, type SchoolBrand, type ThemeLook } from "./look";
-import type { Deck, Slide, TableBox, TextBox, Theme } from "./model";
+import type { Deck, PictureBox, Slide, TableBox, TextBox, Theme } from "./model";
 import { isTextEmpty, paragraphText, textParagraphs, type TextParagraph, type TextRun } from "./text";
 
 export const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -83,7 +87,12 @@ export type DeckFileLook = {
   headingColour: string | null;
   /** The school's name and logo (a picture's data address), for the school's own theme. */
   brand?: SchoolBrand | null;
+  /** The deck's pictures the person may see, by file id (./pictures-read.ts). */
+  pictures?: ReadonlyMap<string, DeckPicture>;
 };
+
+/** A picture on a slide, as the school's store keeps it: its bytes and kind. */
+export type DeckPicture = { bytes: Uint8Array; type: "image/png" | "image/jpeg" };
 
 /** The font the four plain themes draw in, whatever the school's: Carlito, so Calibri in the file, as the slide editor draws them. */
 export const PLAIN_THEME_FONT: DocumentFont = "carlito";
@@ -325,6 +334,16 @@ function tableShape(box: TableBox, id: number, look: ThemeLook, font: DocumentFo
   );
 }
 
+/** A picture on a slide: drawn whole in its place, in the middle, never stretched, as the slide draws it. */
+function pictureShape(box: PictureBox, size: { w: number; h: number }, id: number, rId: string): string {
+  const at = containedIn(box, size);
+  return (
+    `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Picture ${id}" descr="${esc(box.alt ?? "")}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>` +
+    `<p:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>` +
+    `<p:spPr>${frameXml("a", boxFrame(at))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`
+  );
+}
+
 /** Which of the master's layouts a slide uses: Title Slide for a title slide, Title Only when it has a title, Blank otherwise. */
 export function slideLayoutOf(slide: Slide): 1 | 2 | 3 {
   if (slide.layout === "title") return 1;
@@ -333,10 +352,24 @@ export function slideLayoutOf(slide: Slide): 1 | 2 | 3 {
 
 const GROUP = `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>`;
 
-/** One slide's part: its boxes in order, the last on top, empty places left out. */
-export function slideXml(slide: Slide, look: ThemeLook, font: DocumentFont): string {
+/**
+ * One slide's part: its boxes in order, the last on top, empty places left
+ * out, and the pictures it shows, each as a relationship to the file's part
+ * in ppt/media (`media` names that part for a file id with the picture's own
+ * size, read from its bytes, or gives null for a picture the person may not
+ * see). The size comes from the bytes rather than the box, so a picture is
+ * drawn whole as the PDF and the screen draw it (object-fit: contain) even
+ * for a box that never recorded it.
+ */
+export function slideXml(
+  slide: Slide,
+  look: ThemeLook,
+  font: DocumentFont,
+  media: (fileId: string) => { target: string; w: number; h: number } | null = () => null,
+): { xml: string; pictures: { rId: string; target: string }[] } {
   const layout = slideLayoutOf(slide);
   const shapes: string[] = [];
+  const pictures: { rId: string; target: string }[] = [];
   let id = 2;
   let title = false;
   let subtitle = false;
@@ -354,13 +387,22 @@ export function slideXml(slide: Slide, look: ThemeLook, font: DocumentFont): str
       shapes.push(textShape(box, id++, ph, look, font));
     } else if (box.kind === "table") {
       shapes.push(tableShape(box, id++, look, font));
+    } else if (box.kind === "picture" && box.file) {
+      const picture = media(box.file);
+      if (!picture) continue;
+      // rId1 is the slide's layout and rId2 its notes page.
+      const rId = `rIdPic${pictures.length + 1}`;
+      pictures.push({ rId, target: picture.target });
+      shapes.push(pictureShape(box, picture, id++, rId));
     }
-    // Pictures and charts come with the slides plan's pictures and charts; an empty place is left out.
+    // Charts come with the slides plan's charts; an empty place is left out.
   }
-  return (
-    `${XML_HEAD}<p:sld ${NS}${slide.hidden ? ` show="0"` : ""}><p:cSld><p:spTree>${GROUP}${shapes.join("")}</p:spTree></p:cSld>` +
-    `<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
-  );
+  return {
+    xml:
+      `${XML_HEAD}<p:sld ${NS}${slide.hidden ? ` show="0"` : ""}><p:cSld><p:spTree>${GROUP}${shapes.join("")}</p:spTree></p:cSld>` +
+      `<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`,
+    pictures,
+  };
 }
 
 /** Where a notes page puts the picture of its slide and the notes, as PowerPoint's own notes page. */
@@ -521,14 +563,33 @@ export function deckPowerPoint(deck: Deck, o: DeckFileLook & { title: string; no
   const overrides: string[] = [];
   const override = (part: string, type: string) => overrides.push(`<Override PartName="/${part}" ContentType="application/vnd.openxmlformats-officedocument.${type}"/>`);
 
+  // Each picture the deck shows, once, as its own part in ppt/media.
+  const media = new Map<string, { target: string; w: number; h: number }>();
+  const mediaOf = (fileId: string) => {
+    const known = media.get(fileId);
+    if (known) return known;
+    const picture = o.pictures?.get(fileId);
+    const size = picture ? pictureSize(picture.bytes) : null;
+    if (!picture || !size) return null;
+    const name = `picture${media.size + 1}.${picture.type === "image/png" ? "png" : "jpeg"}`;
+    files[`ppt/media/${name}`] = picture.bytes;
+    const part = { target: `../media/${name}`, ...size };
+    media.set(fileId, part);
+    return part;
+  };
+
   const slideRels: { id: string; type: string; target: string }[] = [];
   const slideIds: string[] = [];
   let notesCount = 0;
   deck.slides.forEach((slide, i) => {
     const n = i + 1;
-    put(`ppt/slides/slide${n}.xml`, slideXml(slide, look, font));
+    const part = slideXml(slide, look, font, mediaOf);
+    put(`ppt/slides/slide${n}.xml`, part.xml);
     override(`ppt/slides/slide${n}.xml`, "presentationml.slide+xml");
-    const rels = [{ id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${slideLayoutOf(slide)}.xml` }];
+    const rels = [
+      { id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${slideLayoutOf(slide)}.xml` },
+      ...part.pictures.map((p) => ({ id: p.rId, type: "image", target: p.target })),
+    ];
     if (slide.notes) {
       notesCount += 1;
       rels.push({ id: "rId2", type: "notesSlide", target: `../notesSlides/notesSlide${n}.xml` });

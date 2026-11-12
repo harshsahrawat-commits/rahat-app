@@ -3,7 +3,8 @@
  * Rahat, a Word file and plain text (the documents' core, pull request 5;
  * docs/documents-plan.md, decision 13). A Rahat sheet: an Excel file of every
  * tab and a CSV file of one (the sheet plan, pull request 5). A Rahat
- * presentation: a PowerPoint file (the slides plan, pull request 5). What each is
+ * presentation: a PowerPoint file and a PDF, one slide a page (the slides
+ * plan, pull request 5). What each is
  * called on screen lives in lib/documents/words.ts; this file says the
  * file's kind, its type and the name the computer saves it under.
  */
@@ -22,7 +23,7 @@ export type DownloadKind = keyof typeof DOWNLOAD_KINDS;
 /** What a Rahat document downloads as, what a Rahat sheet does and what a Rahat presentation does, in the menu's order. */
 export const DOCUMENT_DOWNLOADS = ["pdf", "docx", "txt"] as const satisfies readonly DownloadKind[];
 export const SHEET_DOWNLOADS = ["xlsx", "csv"] as const satisfies readonly DownloadKind[];
-export const SLIDES_DOWNLOADS = ["pptx"] as const satisfies readonly DownloadKind[];
+export const SLIDES_DOWNLOADS = ["pptx", "pdf"] as const satisfies readonly DownloadKind[];
 
 export function isSheetDownload(kind: DownloadKind): boolean {
   return (SHEET_DOWNLOADS as readonly DownloadKind[]).includes(kind);
