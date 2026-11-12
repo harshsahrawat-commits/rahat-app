@@ -31,6 +31,7 @@
 import { z } from "zod";
 import { checkSlideText } from "@/lib/documents/editor/slide-text";
 import { CHART_TYPES, MAX_CATEGORIES, MAX_CHART_TITLE, MAX_SERIES } from "@/lib/sheets/chart";
+import { NUMBER_FORMATS } from "@/lib/sheets/format";
 import { LAYOUT_IDS } from "./layouts";
 
 export const MAX_SLIDES = 100;
@@ -115,6 +116,8 @@ const chartData = z
           .object({
             name: z.string().max(100),
             values: z.array(z.number().refine(Number.isFinite).nullable()),
+            /** How the sheet wrote its numbers (85% stays 85%). */
+            format: z.enum(NUMBER_FORMATS).optional(),
           })
           .strict(),
       )

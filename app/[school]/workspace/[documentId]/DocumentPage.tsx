@@ -81,6 +81,8 @@ import {
   saveWorkspaceDocumentAsTemplate,
   unlockWorkspaceDocument,
   workspaceFileLink,
+  sheetChartsForSlides,
+  sheetsForSlides,
   workspaceNewest,
   workspaceVersion,
 } from "@/app/actions/documents";
@@ -202,6 +204,8 @@ export default function DocumentPage({
   // A deck's pictures are files in the school's store (./slide-pictures.ts); an older version only shows them.
   const slidePictures = useMemo(() => slidePicturesFor(school), [school]);
   const slidePicturesShown = useMemo(() => ({ links: slidePictures.links }), [slidePictures]);
+  // A chart on a slide is copied from one of the person's sheets (lib/slides/chart.ts).
+  const slideCharts = useMemo(() => ({ sheets: () => sheetsForSlides(school), charts: (documentId: string) => sheetChartsForSlides(school, { documentId }) }), [school]);
   const deleted = view.deletedAt !== null;
   const mayEdit = view.access === "own" || view.access === "edit";
   // A document waiting to be issued stays exactly as sent until it is taken back.
@@ -1049,6 +1053,7 @@ export default function DocumentPage({
                     headingColour={headingColour}
                     brand={slidesBrand}
                     pictures={mode === "editing" ? slidePictures : slidePicturesShown}
+                    charts={mode === "editing" ? slideCharts : null}
                     label={view.title}
                     onChange={saving.changed}
                     onReady={onSheetReady}
