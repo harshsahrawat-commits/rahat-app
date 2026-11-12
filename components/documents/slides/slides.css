@@ -1,0 +1,40 @@
+/*
+ * A slide's words, drawn the same way whether a box is being typed in
+ * (components/documents/editor/SlideText.tsx) or only shown (SlideView.tsx),
+ * and laid out by the rule lib/slides/fit.ts counts with: lines 1.2 times the
+ * size apart, 0.3 of the size between paragraphs and points, and each level
+ * of points set in by 1.2 times the size.
+ */
+
+.rahat-slide-doc {
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.rahat-slide-doc p {
+  margin: 0;
+}
+.rahat-slide-doc > * + *,
+.rahat-slide-doc li + li,
+.rahat-slide-doc li > ul,
+.rahat-slide-doc li > ol {
+  margin-top: 0.3em;
+}
+.rahat-slide-doc ul,
+.rahat-slide-doc ol {
+  margin-bottom: 0;
+  padding-left: 1.2em;
+}
+.rahat-slide-doc ul {
+  list-style: disc;
+}
+.rahat-slide-doc ul ul {
+  list-style: circle;
+}
+.rahat-slide-doc ol {
+  list-style: decimal;
+}
+.rahat-slide-doc li > p {
+  margin: 0;
+}

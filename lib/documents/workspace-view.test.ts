@@ -88,6 +88,8 @@ describe("a row of the list", () => {
   it("names a Rahat sheet as a sheet, so it is told apart from a document of the same name", () => {
     expect(rowFor(item({ kind: "sheet" }), "mine", NOW)).toMatchObject({ isSheet: true, isUpload: false, fileKind: "Sheet" });
     expect(rowFor(item(), "mine", NOW)).toMatchObject({ isSheet: false, fileKind: null });
+    expect(rowFor(item({ kind: "slides" }), "mine", NOW)).toMatchObject({ isSlides: true, isSheet: false, isUpload: false, fileKind: "Presentation" });
+    expect(rowFor(item(), "mine", NOW)).toMatchObject({ isSlides: false });
   });
 
   it("in Shared with me: whose it is and what the person may do, with no Share or Delete", () => {

@@ -2,7 +2,7 @@
  * The Workspace's operations (docs/documents-plan.md, section 3, step 2; the
  * documents' core brief, pull request 2): what the screens, and later the
  * Rahat bar, call to make, save, lock, share, comment on, delete and restore
- * a working document or sheet, and to record an upload.
+ * a working document, sheet or presentation, and to record an upload.
  *
  * The database holds every rule (migration 20261101200000_documents_core.sql):
  * who may open, edit or own a document, the lock, the version check, current
@@ -19,6 +19,9 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { copyTitle, type CommentAnchor, type ShareAccess } from "./rules";
 
 type Db = SupabaseClient<Database>;
+
+/** A file Rahat edits itself, as the Workspace keeps its kind. */
+export type RahatKind = "document" | "sheet" | "slides";
 
 /** Why the database refused, as a reason the caller words. */
 export type DocumentsRefusal =
@@ -38,6 +41,7 @@ export type DocumentsRefusal =
   | "not_admin"
   | "waiting"
   | "signing"
+  | "picture"
   | "try_again";
 
 export type DocumentsResult<T> = { ok: true; value: T } | { ok: false; refusal: DocumentsRefusal };
@@ -59,6 +63,7 @@ const HINTS: Record<string, DocumentsRefusal> = {
   documents_not_admin: "not_admin",
   documents_waiting: "waiting",
   documents_signing: "signing",
+  documents_picture: "picture",
 };
 
 type DbError = { code?: string; hint?: string | null; message?: string };
@@ -81,8 +86,11 @@ function refused<T>(error: DbError, where: string): DocumentsResult<T> {
 export type NewDocument = {
   schoolId: string;
   title: string;
-  /** A Rahat sheet (migration 20261110090000), which always comes with its body; a document when left out. */
-  kind?: "document" | "sheet";
+  /**
+   * A Rahat sheet (migration 20261110090000) or presentation (migration
+   * 20261112200000), which always comes with its body; a document when left out.
+   */
+  kind?: RahatKind;
   /** Rahat's own JSON; an empty document when left out. */
   body?: Json;
   /** A working template ("Save as template"). */
@@ -91,7 +99,7 @@ export type NewDocument = {
   fileId?: string;
 };
 
-/** A new Rahat document or sheet, with its first version, in the person's own Workspace. Answers its id. */
+/** A new Rahat document, sheet or presentation, with its first version, in the person's own Workspace. Answers its id. */
 export async function createDocument(db: Db, d: NewDocument): Promise<DocumentsResult<string>> {
   const { data, error } = await db.rpc("create_document", {
     p_school_id: d.schoolId,
@@ -178,12 +186,13 @@ export async function saveDocument(
 
 /**
  * The person's words, kept as a new document (or their cells as a new
- * sheet) in their own Workspace, when their save was refused because
- * someone saved first, or when they may only view. Answers the copy's id.
+ * sheet, or their slides as a new presentation) in their own Workspace,
+ * when their save was refused because someone saved first, or when they may
+ * only view. Answers the copy's id.
  */
 export async function saveAsCopy(
   db: Db,
-  c: { schoolId: string; title: string; body: Json; kind?: "document" | "sheet" },
+  c: { schoolId: string; title: string; body: Json; kind?: RahatKind },
 ): Promise<DocumentsResult<string>> {
   return createDocument(db, { schoolId: c.schoolId, kind: c.kind ?? "document", title: copyTitle(c.title), body: c.body });
 }

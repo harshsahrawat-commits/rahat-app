@@ -17,10 +17,12 @@
  * very schema the slide editor uses (checkSlideText).
  */
 
-import { getSchema, type AnyExtension } from "@tiptap/core";
+import { Extension, getSchema, type AnyExtension } from "@tiptap/core";
 import { Node as PmNode } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
+import { plainBody } from "./plain-body";
 
 /** The most characters a text box holds; a slide that needs more is two slides. */
 export const MAX_SLIDE_TEXT_CHARS = 3000;
@@ -42,6 +44,34 @@ export function slideTextExtensions(): AnyExtension[] {
     }),
     TextAlign.configure({ types: ["paragraph"], alignments: ["left", "center", "right"] }),
   ];
+}
+
+/**
+ * Keeps a text box within what a slide allows while it is typed in: a
+ * change that would take its words past MAX_SLIDE_TEXT_CHARS, or a list
+ * past the second level (Tab in a sub-point, or a deep list pasted in), is
+ * not made, so every save passes checkSlideText.
+ */
+export const SlideTextLimits = Extension.create({
+  name: "slideTextLimits",
+  addProseMirrorPlugins() {
+    return [slideTextLimitPlugin()];
+  },
+});
+
+/** The plugin behind SlideTextLimits: a change that would break a limit is not made. */
+export function slideTextLimitPlugin(): Plugin {
+  return new Plugin({ filterTransaction: (tr) => !tr.docChanged || slideTextFits(tr.doc) });
+}
+
+/** The slide editor's extensions: the slide's schema, kept within its limits as it is typed in. */
+export function slideTextEditorExtensions(): AnyExtension[] {
+  return [...slideTextExtensions(), SlideTextLimits];
+}
+
+/** Whether a text box's words are within a slide's limits: few enough characters, lists no deeper than two. */
+export function slideTextFits(node: PmNode): boolean {
+  return node.textContent.length <= MAX_SLIDE_TEXT_CHARS && blockProblem(node, 0) !== "deep";
 }
 
 let schema: ReturnType<typeof getSchema> | null = null;
@@ -78,7 +108,10 @@ export function checkSlideText(body: unknown): { ok: true; text: Record<string, 
   }
   if (node.textContent.length > MAX_SLIDE_TEXT_CHARS) return { ok: false, problem: "long" };
   const problem = blockProblem(node, 0);
-  return problem ? { ok: false, problem } : { ok: true, text: node.toJSON() as Record<string, unknown> };
+  // As plain objects: ProseMirror builds attributes with no prototype, which a
+  // server action's packing sends as a placeholder ("$T"), so a deck read back
+  // and saved again would be refused (plain-body.ts; the Mac check of #786).
+  return problem ? { ok: false, problem } : { ok: true, text: plainBody(node.toJSON()) as Record<string, unknown> };
 }
 
 /** The first thing wrong with a block or anything inside it: an attribute it may not hold, or a list too deep. */

@@ -58,6 +58,7 @@ async function sheetOnScreen(
   const view = await reads.document(ctx, id);
   if (!view || view.deletedAt) return { ok: false, output: { notProposed: "The person cannot open the sheet on their screen any more." }, line: "Can't open it" };
   if (view.kind === "document") return { ok: false, output: { notProposed: "The document on screen is not a sheet: change its words with edit_text." }, line: "Not a sheet" };
+  if (view.kind === "slides") return { ok: false, output: { notProposed: "The file on screen is a presentation, not a sheet. The person changes its slides on its page." }, line: "Not a sheet" };
   if (view.kind !== "sheet") return { ok: false, output: { notProposed: "An uploaded file is not changed in Rahat. Offer to make a Rahat sheet from its rows with create_file." }, line: "An uploaded file" };
   if (view.access === "view") return { ok: false, output: { notProposed: "The person may only read this sheet, so it is not changed." }, line: "Only for reading" };
   if (!view.lock?.byMe) {

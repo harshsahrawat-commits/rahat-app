@@ -25,6 +25,7 @@ import {
   createWorkspaceDocument,
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
+  createWorkspaceDeck,
   createWorkspaceSheet,
   deleteWorkspaceDocument,
   restoreWorkspaceDocument,
@@ -115,11 +116,12 @@ export default function WorkspaceList({
     setError(made.error);
   }
 
-  /** A new, empty sheet, opened at once. */
-  async function makeSheet() {
-    setMaking("sheet");
+  /** A new, empty sheet, or a presentation with its title slide, opened at once. */
+  async function makeSheet(kind: "sheet" | "slides" = "sheet") {
+    setMaking(kind);
     setError(null);
-    const made = await createWorkspaceSheet(school, { title: w.untitledSheet });
+    const made =
+      kind === "slides" ? await createWorkspaceDeck(school, { title: w.untitledPresentation }) : await createWorkspaceSheet(school, { title: w.untitledSheet });
     if (made.ok) {
       router.push(`/${school}/workspace/${made.value}`);
       return;
@@ -201,6 +203,10 @@ export default function WorkspaceList({
           <Button type="button" variant="secondary" busy={uploads.state.busy} className="gap-2" title={FILE_WORDS.uploadHint} onClick={() => picker.current?.click()}>
             <Upload aria-hidden="true" className="size-5" />
             {FILE_WORDS.upload}
+          </Button>
+          <Button type="button" variant="secondary" busy={making === "slides"} className="gap-2" onClick={() => void makeSheet("slides")}>
+            <Presentation aria-hidden="true" className="size-5" />
+            {w.newPresentation}
           </Button>
           <Button type="button" variant="secondary" busy={making === "sheet"} className="gap-2" onClick={() => void makeSheet()}>
             <FileSpreadsheet aria-hidden="true" className="size-5" />
@@ -343,6 +349,8 @@ export default function WorkspaceList({
                         <UploadIcon kind={r.fileKind} />
                       ) : r.isSheet ? (
                         <FileSpreadsheet aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
+                      ) : r.isSlides ? (
+                        <Presentation aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
                       ) : (
                         <FileText aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
                       )}

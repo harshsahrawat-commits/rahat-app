@@ -30,7 +30,9 @@ export type WorkspaceRow = {
   isUpload: boolean;
   /** A Rahat sheet (migration 20261110090000). */
   isSheet: boolean;
-  /** An upload's kind in words ("Excel file", "PDF"), "Sheet" for a Rahat sheet, or null for a Rahat document. */
+  /** A Rahat presentation (migration 20261112200000). */
+  isSlides: boolean;
+  /** An upload's kind in words ("Excel file", "PDF"), "Sheet" for a Rahat sheet, "Presentation" for a Rahat presentation, or null for a Rahat document. */
   fileKind: string | null;
   isTemplate: boolean;
   /** "Meena is editing", or null. */
@@ -103,7 +105,15 @@ export function rowFor(item: WorkspaceItem, tab: WorkspaceTab, now: Date = new D
     title: item.title,
     isUpload: item.kind === "upload",
     isSheet: item.kind === "sheet",
-    fileKind: item.kind === "upload" ? ((item.fileType ? KINDS[item.fileType] : undefined) ?? w.upload) : item.kind === "sheet" ? w.sheet : null,
+    isSlides: item.kind === "slides",
+    fileKind:
+      item.kind === "upload"
+        ? ((item.fileType ? KINDS[item.fileType] : undefined) ?? w.upload)
+        : item.kind === "sheet"
+          ? w.sheet
+          : item.kind === "slides"
+            ? w.presentation
+            : null,
     isTemplate: item.isTemplate,
     editing: tab === "deleted" ? null : editingWords(item.editingBy),
     when: tab === "deleted" && item.deletedAt ? whenInWords(item.deletedAt, now) : changed,

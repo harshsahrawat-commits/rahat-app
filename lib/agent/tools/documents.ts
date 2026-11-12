@@ -146,10 +146,11 @@ export function documentOnScreen(ctx: Pick<StaffToolContext, "slug" | "place">):
 const POINTED_AT: Record<WorkspaceKind, string> = {
   sheet: 'a column or row heading ("UT1"), a row by its place ("the first child") or a cell ("B7")',
   document: 'a heading, a paragraph by its place ("the second paragraph") or words written in it',
+  slides: 'a slide by its place ("the third slide"), a slide\'s title or words written on it',
   upload: "a heading, a column, a row or a paragraph by its place, or words written in it",
 };
 
-const ON_SCREEN_NOUN: Record<WorkspaceKind, string> = { sheet: "this sheet", document: "this document", upload: "this file" };
+const ON_SCREEN_NOUN: Record<WorkspaceKind, string> = { sheet: "this sheet", document: "this document", slides: "this presentation", upload: "this file" };
 
 /** Whether the person can change the document on screen now, as the screen note says it; nothing for an upload, which Rahat never changes. */
 function editingWords(o: DocumentOnScreen): string {
@@ -188,10 +189,11 @@ export function documentLink(ctx: Pick<StaffToolContext, "slug">, d: { id: strin
   return { href: `/${ctx.slug}/workspace/${d.id}`, title: `Open ${d.title}`.slice(0, 80) };
 }
 
-/** What a document is, as Rahat names it: a Rahat document or sheet, or an upload's kind ("Excel file"). */
+/** What a document is, as Rahat names it: a Rahat document, sheet or presentation, or an upload's kind ("Excel file"). */
 function kindWords(item: { kind: WorkspaceKind; fileType?: string | null }, file?: DocumentFile | null): string {
   if (item.kind === "document") return "Rahat document";
   if (item.kind === "sheet") return "Rahat sheet";
+  if (item.kind === "slides") return "Rahat presentation";
   const type = file?.contentType ?? item.fileType ?? null;
   return type ? fileKindWords(type) : "Uploaded file";
 }
@@ -495,6 +497,11 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
         };
       }
 
+      // A Rahat presentation: its slides are read once Rahat's slides tools come (the slides plan, pull request 6).
+      if (doc.kind === "slides") {
+        return { output: { document: about, notRead: "Rahat can't read a presentation's slides yet. The person can open it from its page." }, line: "A presentation", links: [link] };
+      }
+
       // An uploaded file.
       const kind = doc.file ? viewKindOf(doc.file.contentType) : "old";
       if (!doc.file || !readOnServer(kind)) {
@@ -609,6 +616,7 @@ export function documentTools(ctx: StaffToolContext, reads: DocumentReads = REAL
       const view = await reads.document(ctx, id);
       if (!view || view.deletedAt) return { output: { notProposed: "The person cannot open the document on their screen any more." }, line: "Can't open it" };
       if (view.kind === "sheet") return { output: { notProposed: "A sheet's cells are not changed with edit_text. The person changes them on the sheet's page." }, line: "A sheet" };
+      if (view.kind === "slides") return { output: { notProposed: "A presentation's slides are not changed with edit_text. The person changes them on the presentation's page." }, line: "A presentation" };
       if (view.kind !== "document") return { output: { notProposed: "An uploaded file is not changed in Rahat. Offer to make a Rahat document from its words with create_file." }, line: "An uploaded file" };
       if (view.access === "view") return { output: { notProposed: "The person may only read this document, so it is not changed." }, line: "Only for reading" };
       if (!view.lock?.byMe) {

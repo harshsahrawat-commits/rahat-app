@@ -19,12 +19,16 @@ type Db = SupabaseClient<Database>;
 
 export type Access = "own" | ShareAccess;
 
-/** What a Workspace file is: a Rahat document, a Rahat sheet (migration 20261110090000), or an uploaded file. */
-export type WorkspaceKind = "document" | "sheet" | "upload";
+/**
+ * What a Workspace file is: a Rahat document, a Rahat sheet (migration
+ * 20261110090000), a Rahat presentation (migration 20261112200000), or an
+ * uploaded file.
+ */
+export type WorkspaceKind = "document" | "sheet" | "slides" | "upload";
 
 /** A kind as the table keeps it; one this app does not know yet opens as a document, as before the sheet. */
 export function workspaceKind(raw: string): WorkspaceKind {
-  return raw === "upload" || raw === "sheet" ? raw : "document";
+  return raw === "upload" || raw === "sheet" || raw === "slides" ? raw : "document";
 }
 
 export type WorkspaceItem = {
@@ -293,7 +297,7 @@ export async function readDocument(
 export type DocumentOnScreen = {
   title: string;
   kind: WorkspaceKind;
-  /** An upload's kind of file, or null for a Rahat document or sheet. */
+  /** An upload's kind of file, or null for a Rahat document, sheet or presentation. */
   contentType: string | null;
   access: Access;
   /** Who holds the live lock: the person, a colleague, or nobody. */

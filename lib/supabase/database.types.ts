@@ -1670,6 +1670,44 @@ export type Database = {
           },
         ]
       }
+      // No grant to anyone: read and written only inside the documents
+      // functions (migration 20261112200000).
+      deck_pictures: {
+        Row: {
+          added_at: string
+          document_id: string
+          file_id: string
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          document_id: string
+          file_id: string
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          document_id?: string
+          file_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deck_pictures_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "deck_pictures_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       document_comments: {
         Row: {
           anchor: NonNullable<Json>
@@ -1934,28 +1972,34 @@ export type Database = {
       document_settings: {
         Row: {
           font: string
+          heading_colour: string | null
           letterhead: NonNullable<Json>
           logo_file_id: string | null
           number_prefix: string | null
           school_id: string
+          slides_template_id: string | null
           updated_at: string
           updated_by: string | null
         }
         Insert: {
           font?: string
+          heading_colour?: string | null
           letterhead?: NonNullable<Json>
           logo_file_id?: string | null
           number_prefix?: string | null
           school_id: string
+          slides_template_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           font?: string
+          heading_colour?: string | null
           letterhead?: NonNullable<Json>
           logo_file_id?: string | null
           number_prefix?: string | null
           school_id?: string
+          slides_template_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1973,6 +2017,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_settings_slides_template_fkey"
+            columns: ["slides_template_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -8485,6 +8536,13 @@ export type Database = {
         }
       }
       // Called only inside the documents functions (no grant to anyone).
+      // Called only inside the documents functions (no grant to anyone).
+      documents_is_slides_body: { Args: { p_body: Json }; Returns: boolean }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_keep_deck_pictures: {
+        Args: { p_body: Json; p_document: string; p_school_id: string }
+        Returns: undefined
+      }
       documents_kind_code: { Args: { p_kind: string }; Returns: string }
       // Called only inside the documents functions (no grant to anyone).
       documents_layout_body_ok: { Args: { p_body: Json; p_unplaced: Json }; Returns: boolean }
@@ -9742,6 +9800,10 @@ export type Database = {
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
+      school_slides_template: {
+        Args: { p_school_id: string }
+        Returns: { body: Json; document_id: string; title: string }[]
+      }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       section_label: {
         Args: { class_name: string; class_short_name: string; section_name: string }
@@ -9884,6 +9946,16 @@ export type Database = {
           p_model: string
           p_notice_id: string
         }
+        Returns: undefined
+      }
+      // Kept by hand as nullable: null clears the template (migration 20261112200000).
+      set_school_slides_template: {
+        Args: { p_document: string | null; p_school_id: string }
+        Returns: undefined
+      }
+      // Kept by hand as nullable: null clears the colour (migration 20261112200000).
+      set_slides_heading_colour: {
+        Args: { p_colour: string | null; p_school_id: string }
         Returns: undefined
       }
       share_document: {

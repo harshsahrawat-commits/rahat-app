@@ -1,0 +1,823 @@
+"use client";
+
+/**
+ * Rahat's slide editor (the slides plan, section 9 of docs/documents-plan.md,
+ * pull request 2; Harsh's answer to Q1 of 11 November 2026): what PowerPoint
+ * and Google Slides give, cut to version 1. The slides down the left, the
+ * slide being edited beside them, its speaker notes below. A slide starts
+ * from a layout, and every box on it can still be dragged and resized; no
+ * shapes, arrows or rotating.
+ *
+ * Slides are added in a layout, duplicated, hidden from a show, deleted (never
+ * the last) and reordered by dragging them in the list, or with Alt and the
+ * arrow keys. A box is selected with a click or Tab, typed in with a second
+ * click, a double click or Enter, moved by dragging or with the arrow keys
+ * (Shift for bigger steps), resized from its handles or with Alt and the
+ * arrow keys, restacked and deleted. Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy,
+ * cut, paste and duplicate the slide or the box in hand, also from one deck
+ * into another; Ctrl+Z and Ctrl+Y take back and bring back any change outside
+ * a box being typed in (lib/slides/edit.ts, each change a new deck).
+ *
+ * The editor holds no rules about who may edit, the lock or saving: the
+ * document page passes `editable`, hands `onChange` to the saving line, and
+ * reads the deck through the handle when it saves, as it does the document
+ * editor's and the sheet's. Pictures, tables, charts and choosing a theme
+ * come with the slides plan's pull request 3.
+ */
+
+import "./slides.css";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  BringToFront,
+  Copy,
+  Eye,
+  EyeOff,
+  LayoutTemplate,
+  MessageSquare,
+  Plus,
+  Redo2,
+  SendToBack,
+  Trash,
+  Type,
+  Undo2,
+} from "lucide-react";
+import SlideText, { SlideTextTools, type SlideTextEditor } from "@/components/documents/editor/SlideText";
+import { Divider, ICON, ToolButton } from "@/components/documents/editor/Toolbar";
+import {
+  addBox,
+  addSlide,
+  changeBox,
+  deleteBox,
+  deleteSlide,
+  duplicateSlide,
+  emptyDeck,
+  moveSlide,
+  pasteBoxes,
+  pasteSlides,
+  restackBox,
+  setHidden,
+  setLayout,
+  setNotes,
+} from "@/lib/slides/edit";
+import { moveArea, nudge, pictureRatio, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
+import { LAYOUTS, newSlide, type LayoutId } from "@/lib/slides/layouts";
+import { themeLook } from "@/lib/slides/look";
+import { checkDeck, MAX_BOXES, MAX_NOTES_CHARS, MAX_SLIDES, newSlideId, type Box, type Deck, type Slide } from "@/lib/slides/model";
+import { slideTitle, textFromLines } from "@/lib/slides/text";
+import { SLIDES_WORDS as w } from "@/lib/slides/words";
+import SlideView, { BoxContents, boxPlace, slideHeight, textStyle } from "./SlideView";
+
+/** What the document page asks of the slide editor, as of the document editor and the sheet. */
+export type SlidesHandle = {
+  /** The deck as it stands, to save it. */
+  getBody: () => Deck;
+  /** Shows another version (an older one, or a colleague's newest), leaving Undo empty. */
+  setBody: (body: unknown) => void;
+  /** Takes in a version saved already (Rahat's), as one step Undo takes back; false when it is not a deck. */
+  takeBody: (body: unknown) => boolean;
+  /** Holds the deck still while Rahat answers, or lets go. */
+  hold: (on: boolean) => void;
+  /** The slide in view, for a comment: its id as the anchor, and its number and title to show. */
+  selection: () => { block?: string; quote: string } | null;
+  focus: () => void;
+};
+
+type Props = {
+  /** The deck the editor opens with. Later changes come through setBody. */
+  body: unknown;
+  editable: boolean;
+  /** The presentation's title, so a screen reader names it. */
+  label: string;
+  /** The deck's font, as a CSS font list: the school's document font. */
+  font: string;
+  /** The school theme's heading colour (documents' settings), or null for Rahat's own. */
+  headingColour?: string | null;
+  /** Called after each change the person makes; the page reads the deck through the handle when it saves. */
+  onChange?: () => void;
+  onReady?: (handle: SlidesHandle) => void;
+  /** The slides an open comment is about, marked in the list. */
+  commented?: string[];
+};
+
+/** The layouts a new slide can take until pictures, tables and charts come (the slides plan, pull request 3). */
+const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "section", "blank"];
+const HISTORY = 100;
+const THUMB_W = 152;
+const MENU_W = 128;
+
+/** What Ctrl+C or Ctrl+X last took, kept while the tab is open so it pastes into another deck too. */
+let clipboard: { slides: Slide[] } | { boxes: Box[] } | null = null;
+
+const HANDLES: { h: Handle; at: CSSProperties; cursor: string }[] = [
+  { h: "nw", at: { left: 0, top: 0 }, cursor: "nwse-resize" },
+  { h: "n", at: { left: "50%", top: 0 }, cursor: "ns-resize" },
+  { h: "ne", at: { left: "100%", top: 0 }, cursor: "nesw-resize" },
+  { h: "e", at: { left: "100%", top: "50%" }, cursor: "ew-resize" },
+  { h: "se", at: { left: "100%", top: "100%" }, cursor: "nwse-resize" },
+  { h: "s", at: { left: "50%", top: "100%" }, cursor: "ns-resize" },
+  { h: "sw", at: { left: 0, top: "100%" }, cursor: "nesw-resize" },
+  { h: "w", at: { left: 0, top: "50%" }, cursor: "ew-resize" },
+];
+
+/** A slide's title: the words of its first title box, or null. */
+const isMod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey;
+const key = (e: KeyboardEvent) => e.key.toLowerCase();
+
+export default function SlidesEditor({ body, editable, label, font, headingColour = null, onChange, onReady, commented = [] }: Props) {
+  const ids = useId();
+  const [start] = useState(() => checkDeck(body));
+  const broken = !start.ok;
+  const [deck, setDeck] = useState<Deck>(() => (start.ok ? start.deck : emptyDeck()));
+  const deckNow = useRef(deck);
+  const past = useRef<Deck[]>([]);
+  const future = useRef<Deck[]>([]);
+  const mergeKey = useRef<string | null>(null);
+  const [, setHistoryTick] = useState(0);
+  const [currentId, setCurrentId] = useState(deck.slides[0]!.id);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [typing, setTyping] = useState<string | null>(null);
+  const typingTurn = useRef(0);
+  const [textEditor, setTextEditor] = useState<SlideTextEditor | null>(null);
+  const [held, setHeld] = useState(false);
+  const [menu, setMenu] = useState<"new" | "layout" | null>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
+  const draggedSlide = useRef<string | null>(null);
+  const changed = useRef(onChange);
+  changed.current = onChange;
+
+  const canChange = editable && !held && !broken;
+  const at = Math.max(0, deck.slides.findIndex((s) => s.id === currentId));
+  const slide = deck.slides[at]!;
+  const current = useRef(slide.id);
+  current.current = slide.id;
+  const look = useMemo(() => themeLook(deck.theme, headingColour), [deck.theme, headingColour]);
+  const commentedSet = useMemo(() => new Set(commented), [commented]);
+
+  const stage = useRef<HTMLDivElement>(null);
+  const stageFrame = useRef<HTMLDivElement>(null);
+  const thumbs = useRef(new Map<string, HTMLButtonElement | null>());
+  const [stageW, setStageW] = useState(640);
+  const stageH = slideHeight(stageW);
+  const scale = stageW / 960;
+
+  useEffect(() => {
+    const el = stageFrame.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => setStageW(Math.max(240, Math.floor(el.clientWidth)));
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  // A slide that is gone (taken back, or another version shown) gives way to the first.
+  useEffect(() => {
+    if (slide.id !== currentId) setCurrentId(slide.id);
+  }, [slide.id, currentId]);
+
+  // Not editing any more (done, let go, or Rahat answering): nothing selected, nothing typed in.
+  useEffect(() => {
+    if (canChange) return;
+    setSelected(null);
+    setTyping(null);
+    setMenu(null);
+  }, [canChange]);
+
+  const show = useCallback((next: Deck) => {
+    deckNow.current = next;
+    setDeck(next);
+  }, []);
+
+  /** A change the person made: one step for Undo (consecutive steps with the same merge key are one), then saved. */
+  const commit = useCallback(
+    (next: Deck, merge: string | null = null) => {
+      const now = deckNow.current;
+      if (next === now) return;
+      if (merge === null || merge !== mergeKey.current) {
+        past.current.push(now);
+        if (past.current.length > HISTORY) past.current.shift();
+      }
+      future.current = [];
+      mergeKey.current = merge;
+      show(next);
+      setHistoryTick((t) => t + 1);
+      changed.current?.();
+    },
+    [show],
+  );
+
+  const step = (from: RefObject<Deck[]>, to: RefObject<Deck[]>) => {
+    const deckThen = from.current.pop();
+    if (!deckThen) return;
+    to.current.push(deckNow.current);
+    mergeKey.current = null;
+    setTyping(null);
+    show(deckThen);
+    setHistoryTick((t) => t + 1);
+    changed.current?.();
+  };
+  const undo = () => step(past, future);
+  const redo = () => step(future, past);
+
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!onReady || announced.current) return;
+    announced.current = true;
+    onReady({
+      getBody: () => deckNow.current,
+      setBody: (b) => {
+        const checked = checkDeck(b);
+        if (!checked.ok) return;
+        setTyping(null);
+        past.current = [];
+        future.current = [];
+        mergeKey.current = null;
+        show(checked.deck);
+        setHistoryTick((t) => t + 1);
+      },
+      takeBody: (b) => {
+        const checked = checkDeck(b);
+        if (!checked.ok) return false;
+        setTyping(null);
+        past.current.push(deckNow.current);
+        future.current = [];
+        mergeKey.current = null;
+        show(checked.deck);
+        setHistoryTick((t) => t + 1);
+        return true;
+      },
+      hold: (on) => setHeld(on),
+      selection: () => {
+        const d = deckNow.current;
+        const i = d.slides.findIndex((s) => s.id === current.current);
+        if (i === -1) return null;
+        return { block: d.slides[i]!.id, quote: w.commentOn(i + 1, slideTitle(d.slides[i]!)) };
+      },
+      focus: () => stage.current?.focus(),
+    });
+  }, [onReady, show]);
+
+  // ─── Slides ────────────────────────────────────────────────────────────────
+
+  const go = (slideId: string, focusThumb = false) => {
+    setCurrentId(slideId);
+    setSelected(null);
+    setTyping(null);
+    if (focusThumb) requestAnimationFrame(() => thumbs.current.get(slideId)?.focus());
+  };
+
+  const focusStage = () => requestAnimationFrame(() => stage.current?.focus({ preventScroll: true }));
+
+  const newSlideIn = (layout: LayoutId) => {
+    setMenu(null);
+    focusStage();
+    const made = addSlide(deckNow.current, layout, current.current);
+    if (!made.slideId) return;
+    commit(made.deck);
+    go(made.slideId);
+  };
+
+  const duplicate = () => {
+    const made = duplicateSlide(deckNow.current, current.current);
+    if (!made.slideId) return;
+    commit(made.deck);
+    go(made.slideId);
+  };
+
+  const removeSlide = (slideId: string) => {
+    const d = deckNow.current;
+    const i = d.slides.findIndex((s) => s.id === slideId);
+    const next = deleteSlide(d, slideId);
+    if (next === d) return;
+    commit(next);
+    if (slideId === current.current) go(next.slides[Math.min(i, next.slides.length - 1)]!.id);
+  };
+
+  const move = (slideId: string, by: number) => {
+    const i = deckNow.current.slides.findIndex((s) => s.id === slideId);
+    commit(moveSlide(deckNow.current, slideId, i + by));
+  };
+
+  const paste = () => {
+    if (!clipboard) return;
+    if ("slides" in clipboard) {
+      const made = pasteSlides(deckNow.current, clipboard.slides, current.current);
+      if (!made.slideId) return;
+      commit(made.deck);
+      go(made.slideId);
+      return;
+    }
+    const made = pasteBoxes(deckNow.current, current.current, clipboard.boxes);
+    if (made.boxIds.length === 0) return;
+    commit(made.deck);
+    setSelected(made.boxIds[0]!);
+  };
+
+  const listKey = (e: KeyboardEvent<HTMLButtonElement>, i: number, s: Slide) => {
+    const d = deckNow.current;
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.altKey) {
+      e.preventDefault();
+      const to = d.slides[i + (e.key === "ArrowDown" ? 1 : -1)];
+      if (to) go(to.id, true);
+      return;
+    }
+    if (!canChange) return;
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.altKey) {
+      e.preventDefault();
+      move(s.id, e.key === "ArrowDown" ? 1 : -1);
+      requestAnimationFrame(() => thumbs.current.get(s.id)?.focus());
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      removeSlide(s.id);
+    } else if (isMod(e) && (key(e) === "c" || key(e) === "x")) {
+      e.preventDefault();
+      clipboard = { slides: [structuredClone(s)] };
+      if (key(e) === "x") removeSlide(s.id);
+    } else if (isMod(e) && key(e) === "v") {
+      e.preventDefault();
+      paste();
+    } else if (isMod(e) && key(e) === "d") {
+      e.preventDefault();
+      duplicate();
+    }
+  };
+
+  const dropSlide = () => {
+    const id = draggedSlide.current;
+    const to = dropAt;
+    draggedSlide.current = null;
+    setDropAt(null);
+    if (!id || to === null || !canChange) return;
+    const from = deckNow.current.slides.findIndex((s) => s.id === id);
+    if (from === -1) return;
+    commit(moveSlide(deckNow.current, id, from < to ? to - 1 : to));
+  };
+
+  // ─── Boxes ─────────────────────────────────────────────────────────────────
+
+  const startTyping = (boxId: string) => {
+    if (!canChange) return;
+    typingTurn.current += 1;
+    setSelected(boxId);
+    setTyping(boxId);
+    setMenu(null);
+  };
+
+  const stopTyping = () => {
+    setTyping(null);
+    focusStage();
+  };
+
+  const addTextBox = () => {
+    if (slide.boxes.length >= MAX_BOXES) return;
+    const box: Box = { id: newSlideId(), kind: "text", role: "body", size: 24, x: 30, y: 40, w: 40, h: 20, text: textFromLines([]) };
+    commit(addBox(deckNow.current, current.current, box));
+    startTyping(box.id);
+  };
+
+  const drag = useRef<{
+    boxId: string;
+    handle: Handle | null;
+    start: Area;
+    x0: number;
+    y0: number;
+    key: string;
+    moved: boolean;
+    wasSelected: boolean;
+    ratio?: number;
+  } | null>(null);
+  const drags = useRef(0);
+
+  const ratioOf = (box: Box) => (box.kind === "picture" && box.iw && box.ih ? pictureRatio(box.iw, box.ih) : undefined);
+
+  const pointerDown = (e: PointerEvent<HTMLElement>, box: Box, handle: Handle | null) => {
+    if (!canChange || e.button !== 0) return;
+    // A click in the words being typed places the cursor there.
+    if (typing === box.id && handle === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typing && typing !== box.id) setTyping(null);
+    drags.current += 1;
+    drag.current = {
+      boxId: box.id,
+      handle,
+      start: { x: box.x, y: box.y, w: box.w, h: box.h },
+      x0: e.clientX,
+      y0: e.clientY,
+      key: `drag-${drags.current}`,
+      moved: false,
+      wasSelected: selected === box.id,
+      ratio: ratioOf(box),
+    };
+    setSelected(box.id);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    stage.current?.focus({ preventScroll: true });
+  };
+
+  const pointerMove = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.abs(e.clientX - d.x0) < 3 && Math.abs(e.clientY - d.y0) < 3) return;
+    d.moved = true;
+    const dx = ((e.clientX - d.x0) / stageW) * 100;
+    const dy = ((e.clientY - d.y0) / stageH) * 100;
+    const area = d.handle ? resizeArea(d.start, d.handle, dx, dy, d.ratio) : moveArea(d.start, dx, dy);
+    commit(
+      changeBox(deckNow.current, current.current, d.boxId, (b) => ({ ...b, ...area })),
+      d.key,
+    );
+  };
+
+  const pointerUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.moved || d.handle || !d.wasSelected) return;
+    // A second click on a text box starts typing in it, as in PowerPoint.
+    const box = deckNow.current.slides.find((s) => s.id === current.current)?.boxes.find((b) => b.id === d.boxId);
+    if (box?.kind === "text") startTyping(box.id);
+  };
+
+  const stageKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    // The box being typed in keeps its own keys (Escape leaves it).
+    if (typing || !canChange) return;
+    const box = selected ? slide.boxes.find((b) => b.id === selected) : undefined;
+    if (isMod(e) && key(e) === "v") {
+      e.preventDefault();
+      paste();
+      return;
+    }
+    if (!box) return;
+    if (isMod(e) && (key(e) === "c" || key(e) === "x")) {
+      e.preventDefault();
+      clipboard = { boxes: [structuredClone(box)] };
+      if (key(e) === "x") {
+        commit(deleteBox(deckNow.current, current.current, box.id));
+        setSelected(null);
+      }
+    } else if (isMod(e) && key(e) === "d") {
+      e.preventDefault();
+      const made = pasteBoxes(deckNow.current, current.current, [box]);
+      if (made.boxIds.length === 0) return;
+      commit(made.deck);
+      setSelected(made.boxIds[0]!);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const { dx, dy } = nudge(e.key, e.shiftKey);
+      // Alt and an arrow moves the right or the bottom edge: wider or narrower, taller or shorter.
+      const area = e.altKey ? resizeArea(box, dx !== 0 ? "e" : "s", dx, dy, ratioOf(box)) : moveArea(box, dx, dy);
+      commit(
+        changeBox(deckNow.current, current.current, box.id, (b) => ({ ...b, x: area.x, y: area.y, w: area.w, h: area.h })),
+        `${e.altKey ? "size" : "nudge"}-${box.id}`,
+      );
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      commit(deleteBox(deckNow.current, current.current, box.id));
+      setSelected(null);
+    } else if (e.key === "Enter" && box.kind === "text") {
+      e.preventDefault();
+      startTyping(box.id);
+    } else if (e.key === "Escape") {
+      setSelected(null);
+    }
+  };
+
+  /** Ctrl+Z and Ctrl+Y anywhere in the editor but a box being typed in or the notes, which keep their own. */
+  const editorKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (typing || !canChange || e.defaultPrevented) return;
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+    if (isMod(e) && key(e) === "z") {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if (isMod(e) && key(e) === "y") {
+      e.preventDefault();
+      redo();
+    }
+  };
+
+  const restack = (to: "front" | "back") => {
+    if (!selected) return;
+    commit(restackBox(deckNow.current, current.current, selected, to));
+  };
+
+  const removeBox = () => {
+    if (!selected) return;
+    commit(deleteBox(deckNow.current, current.current, selected));
+    setSelected(null);
+  };
+
+  // A menu closes on a click outside it, or Escape.
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: globalThis.PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(null);
+    };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(null);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menu]);
+
+  const previews = useMemo(() => {
+    let n = 0;
+    return LAYOUT_CHOICES.map((layout) => ({ layout, slide: newSlide(layout, () => `preview-${(n += 1)}`) }));
+  }, []);
+
+  const selectedBox = selected ? slide.boxes.find((b) => b.id === selected) : undefined;
+  const tooManySlides = deck.slides.length >= MAX_SLIDES;
+  const tooManyBoxes = slide.boxes.length >= MAX_BOXES;
+
+  const layoutMenu = (pick: (layout: LayoutId) => void) => (
+    <div
+      role="menu"
+      aria-label={w.layoutsLabel}
+      className="absolute left-0 top-full z-20 mt-1 grid w-max grid-cols-3 gap-2 rounded-md border border-border bg-bg p-3 shadow-lg"
+    >
+      {previews.map(({ layout, slide: preview }) => (
+        <button
+          key={layout}
+          type="button"
+          role="menuitem"
+          onClick={() => pick(layout)}
+          className="flex cursor-pointer flex-col items-center gap-1 rounded-md p-1.5 text-[14px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <span className="block rounded-sm border border-border">
+            <SlideView slide={preview} look={look} width={MENU_W} font={font} hints />
+          </span>
+          {LAYOUTS[layout].name}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3" onKeyDown={editorKey}>
+      {broken ? (
+        <p role="alert" className="rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
+          {w.unreadable}
+        </p>
+      ) : null}
+
+      {editable && !broken ? (
+        <div className="flex flex-col gap-1 rounded-md border border-border bg-bg px-2 py-1" ref={menuRef}>
+          <div className="flex flex-wrap items-center gap-1">
+            <div className="relative">
+              <ToolButton
+                icon={<Plus {...ICON} />}
+                label={w.newSlide}
+                disabled={!canChange || tooManySlides}
+                active={menu === "new"}
+                onClick={() => setMenu(menu === "new" ? null : "new")}
+              />
+              {menu === "new" ? layoutMenu(newSlideIn) : null}
+            </div>
+            <div className="relative">
+              <ToolButton
+                icon={<LayoutTemplate {...ICON} />}
+                label={w.layout}
+                disabled={!canChange}
+                active={menu === "layout"}
+                onClick={() => setMenu(menu === "layout" ? null : "layout")}
+              />
+              {menu === "layout"
+                ? layoutMenu((layout) => {
+                    setMenu(null);
+                    setTyping(null);
+                    focusStage();
+                    commit(setLayout(deckNow.current, current.current, layout));
+                  })
+                : null}
+            </div>
+            <Divider />
+            <ToolButton icon={<Copy {...ICON} />} label={w.duplicate} disabled={!canChange || tooManySlides} onClick={duplicate} />
+            <ToolButton
+              icon={slide.hidden ? <Eye {...ICON} /> : <EyeOff {...ICON} />}
+              label={slide.hidden ? w.show : w.hide}
+              disabled={!canChange}
+              onClick={() => commit(setHidden(deckNow.current, current.current, !slide.hidden))}
+            />
+            <ToolButton icon={<ArrowUp {...ICON} />} label={w.moveUp} disabled={!canChange || at === 0} onClick={() => move(slide.id, -1)} />
+            <ToolButton
+              icon={<ArrowDown {...ICON} />}
+              label={w.moveDown}
+              disabled={!canChange || at === deck.slides.length - 1}
+              onClick={() => move(slide.id, 1)}
+            />
+            <ToolButton icon={<Trash {...ICON} />} label={w.deleteSlide} disabled={!canChange || deck.slides.length <= 1} onClick={() => removeSlide(slide.id)} />
+            <Divider />
+            <ToolButton icon={<Undo2 {...ICON} />} label={w.undo} disabled={!canChange || past.current.length === 0} onClick={undo} />
+            <ToolButton icon={<Redo2 {...ICON} />} label={w.redo} disabled={!canChange || future.current.length === 0} onClick={redo} />
+          </div>
+          <div className="flex min-h-[44px] flex-wrap items-center gap-1 border-t border-border pt-1">
+            <ToolButton icon={<Type {...ICON} />} label={w.textBox} disabled={!canChange || tooManyBoxes} onClick={addTextBox} />
+            {typing && textEditor ? (
+              <>
+                <Divider />
+                <SlideTextTools editor={textEditor} />
+              </>
+            ) : selectedBox && canChange ? (
+              <>
+                <Divider />
+                <ToolButton icon={<BringToFront {...ICON} />} label={w.front} onClick={() => restack("front")} />
+                <ToolButton icon={<SendToBack {...ICON} />} label={w.back} onClick={() => restack("back")} />
+                <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={removeBox} />
+              </>
+            ) : null}
+            {tooManySlides || tooManyBoxes ? (
+              <span className="ml-auto px-2 text-[14px] text-muted">{tooManySlides ? w.tooManySlides : w.tooManyBoxes}</span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 gap-4">
+        <nav aria-label={w.slidesLabel} className="max-h-[75vh] w-[12rem] shrink-0 overflow-y-auto pr-1">
+          <ol className="flex flex-col gap-2" onDragLeave={(e) => e.currentTarget === e.target && setDropAt(null)}>
+            {deck.slides.map((s, i) => {
+              const isCurrent = s.id === slide.id;
+              return (
+                <li
+                  key={s.id}
+                  className="relative"
+                  draggable={canChange}
+                  onDragStart={(e) => {
+                    draggedSlide.current = s.id;
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", s.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!draggedSlide.current) return;
+                    e.preventDefault();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setDropAt(e.clientY < r.top + r.height / 2 ? i : i + 1);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    dropSlide();
+                  }}
+                  onDragEnd={() => {
+                    draggedSlide.current = null;
+                    setDropAt(null);
+                  }}
+                >
+                  {dropAt === i ? <span aria-hidden="true" className="absolute -top-1.5 left-6 right-0 h-1 rounded bg-primary" /> : null}
+                  {dropAt === i + 1 && i === deck.slides.length - 1 ? (
+                    <span aria-hidden="true" className="absolute -bottom-1.5 left-6 right-0 h-1 rounded bg-primary" />
+                  ) : null}
+                  <button
+                    type="button"
+                    ref={(el) => {
+                      thumbs.current.set(s.id, el);
+                    }}
+                    aria-current={isCurrent ? "true" : undefined}
+                    aria-label={w.slideLabel(i + 1, slideTitle(s), s.hidden === true)}
+                    onClick={() => go(s.id)}
+                    onKeyDown={(e) => listKey(e, i, s)}
+                    className="flex w-full cursor-pointer items-start gap-1.5 rounded-md p-1 text-left focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <span aria-hidden="true" className="w-5 shrink-0 pt-0.5 text-right text-[13px] tabular-nums text-muted">
+                      {i + 1}
+                    </span>
+                    <span
+                      className={`relative block shrink-0 overflow-hidden rounded-sm border ${isCurrent ? "border-primary ring-2 ring-primary" : "border-border"}`}
+                    >
+                      <span className={s.hidden ? "block opacity-40" : "block"}>
+                        <SlideView slide={s} look={look} width={THUMB_W} font={font} />
+                      </span>
+                      {s.hidden ? (
+                        <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-bg/90 px-1 text-[12px] text-text">
+                          <EyeOff aria-hidden="true" className="size-3.5" />
+                          {w.hidden}
+                        </span>
+                      ) : null}
+                      {commentedSet.has(s.id) ? (
+                        <span className="absolute right-1 top-1 rounded bg-bg/90 p-0.5 text-primary" title={w.commented}>
+                          <MessageSquare aria-hidden="true" className="size-3.5" />
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div ref={stageFrame} className="w-full">
+            <div
+              ref={stage}
+              role="region"
+              tabIndex={0}
+              aria-label={`${label}. ${canChange ? w.stage(at + 1, deck.slides.length) : w.stageReading(at + 1, deck.slides.length)}`}
+              onKeyDown={stageKey}
+              onPointerDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                setSelected(null);
+                setTyping(null);
+              }}
+              onPointerMove={pointerMove}
+              onPointerUp={pointerUp}
+              onPointerCancel={() => {
+                drag.current = null;
+              }}
+              className="relative overflow-hidden rounded-sm border border-border shadow-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              style={{ width: stageW, height: stageH, background: look.background, fontFamily: font, touchAction: "none" }}
+            >
+              {slide.boxes.map((box) => {
+                const isSelected = canChange && selected === box.id;
+                const isTyping = typing === box.id && box.kind === "text";
+                return (
+                  <div
+                    key={box.id}
+                    style={{ ...boxPlace(box), cursor: canChange && !isTyping ? "move" : undefined }}
+                    className={
+                      isSelected
+                        ? "outline-2 outline-primary"
+                        : canChange
+                          ? "outline-1 outline-transparent hover:outline-dashed hover:outline-primary/60"
+                          : undefined
+                    }
+                    tabIndex={canChange ? 0 : -1}
+                    role="group"
+                    aria-label={w.box(box.kind === "text" ? box.role : box.kind)}
+                    onFocus={(e) => {
+                      if (canChange && !typing && e.target === e.currentTarget) setSelected(box.id);
+                    }}
+                    onPointerDown={(e) => pointerDown(e, box, null)}
+                    onDoubleClick={() => {
+                      if (box.kind === "text") startTyping(box.id);
+                    }}
+                  >
+                    {isTyping && box.kind === "text" ? (
+                      <SlideText
+                        key={`${box.id}-${typingTurn.current}`}
+                        text={box.text}
+                        label={`${w.box(box.role)}, ${w.stageReading(at + 1, deck.slides.length)}`}
+                        onChange={(text) =>
+                          commit(
+                            changeBox(deckNow.current, current.current, box.id, (b) => (b.kind === "text" ? { ...b, text } : b)),
+                            `text-${box.id}-${typingTurn.current}`,
+                          )
+                        }
+                        onEditor={setTextEditor}
+                        onLeave={stopTyping}
+                        className="rahat-slide-text"
+                        style={{ ...textStyle(box, look, scale), cursor: "text" }}
+                      />
+                    ) : (
+                      <BoxContents box={box} look={look} scale={scale} hints={canChange} />
+                    )}
+                    {isSelected && !isTyping
+                      ? HANDLES.map(({ h, at: place, cursor }) => (
+                          <span
+                            key={h}
+                            aria-hidden="true"
+                            title={w.resize}
+                            onPointerDown={(e) => pointerDown(e, box, h)}
+                            className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border-2 border-primary bg-white"
+                            style={{ ...place, cursor }}
+                          />
+                        ))
+                      : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${ids}-notes`} className="text-[15px] font-medium text-text">
+              {w.notes}
+            </label>
+            {canChange || slide.notes ? (
+              <textarea
+                id={`${ids}-notes`}
+                rows={3}
+                maxLength={MAX_NOTES_CHARS}
+                readOnly={!canChange}
+                value={slide.notes ?? ""}
+                placeholder={canChange ? w.notesHint : undefined}
+                onChange={(e) => commit(setNotes(deckNow.current, current.current, e.target.value), `notes-${current.current}`)}
+                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-[15px] leading-[1.5] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
+              />
+            ) : (
+              <p id={`${ids}-notes`} className="text-[15px] text-muted">
+                {w.noNotes}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

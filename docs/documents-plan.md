@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core is
 read_when: Building signing, requests, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, read docs/documents.md
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-11-12 at 3d1a5c8
+verified: 2026-11-12 at 7003a60
 ---
 # Capability 5: documents inside Rahat
 
@@ -721,8 +721,10 @@ day, each answered with the recommended choice):
 and resizing, text that fits its box and the slide and box changes
 ([lib/slides/](../lib/slides/model.ts)), built, with no screen; (2) the one
 database change, letting a Workspace file be `slides`, a deck's pictures
-read through the deck and kept by the clock, the school's heading colour,
-with New presentation and the deck page; (3) pictures, tables and charts on
+read through the deck and kept by the clock, the school's heading colour
+and its slide template (set by the admin or the principal, its screens with
+(7)), with New presentation and the deck page, built (`docs/documents.md`,
+"Slides"); (3) pictures, tables and charts on
 a slide, and the themes; (4) Present; (5) the PowerPoint and PDF downloads;
 (6) Rahat's slides tools in the bar; (7) a Rahat deck made from an uploaded
 PowerPoint. The gate's row is unchanged: the fixture's PTM deck made in the

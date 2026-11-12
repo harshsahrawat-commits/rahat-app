@@ -67,6 +67,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   }
   if (!view) return problem(words.gone, 404);
   if (view.kind === "upload") return problem(words.upload, 409);
+  if (view.kind === "slides") return problem(words.slides, 409);
   // A sheet downloads as Excel or CSV, and a document as a PDF, Word or text file.
   if (view.kind === "sheet" && !isSheetDownload(kind)) return problem(words.sheet, 409);
   if (view.kind !== "sheet" && isSheetDownload(kind)) return problem(words.document, 409);

@@ -132,6 +132,7 @@ export default async function WorkspaceDocumentPage({
         signingSuggestion={signingSuggestion}
         font={look.font}
         letterhead={look.letterhead}
+        headingColour={look.headingColour}
         issueStart={issueStart}
         issues={issues}
         request={request}
