@@ -3,9 +3,10 @@
  * slides' row of the gate): what Mrs Sharma, Class teacher of 4-A, shows
  * parents at Saturday's meeting, made of everything a deck holds in version
  * 1: a title slide, points and sub-points, numbered steps, two columns, a
- * table of Unit Test 2 marks, a section heading, Hindi words, bold, italic
- * and underlined words, speaker notes, a hidden slide, and places for a
- * picture and a chart still waiting to be filled. The downloads' tests read it
+ * table of Unit Test 2 marks, a chart of the month's attendance copied
+ * from a sheet, a section heading, Hindi words, bold, italic and underlined
+ * words, speaker notes, a hidden slide, and places for a picture and a chart
+ * still waiting to be filled. The downloads' tests read it
  * (pptx.test.ts, print.test.ts), and the gate's check opens its files in
  * PowerPoint, Google Slides and LibreOffice. All the people in it are made up.
  */
@@ -132,9 +133,31 @@ const slides: Slide[] = [
     ],
   },
   {
+    id: "attendance",
+    layout: "chart",
+    boxes: [
+      text("t", "title", 36, [5, 5, 90, 14], textFromLines(["Attendance this term"])),
+      {
+        id: "c",
+        kind: "chart",
+        x: 5,
+        y: 22,
+        w: 90,
+        h: 67,
+        chart: {
+          type: "column",
+          title: "Attendance by month",
+          categories: ["June", "July", "August", "September", "October"],
+          series: [{ name: "Class 4-A", values: [0.91, 0.94, 0.89, 0.95, 0.93], format: "percent" }],
+        },
+      },
+    ],
+    notes: "Attendance dipped in August with the rains.",
+  },
+  {
     id: "chart",
     layout: "chart",
-    boxes: [text("t", "title", 36, [5, 5, 90, 14], textFromLines(["Attendance by month"])), { id: "c", kind: "chart", x: 5, y: 22, w: 90, h: 67 }],
+    boxes: [text("t", "title", 36, [5, 5, 90, 14], textFromLines(["Children on each bus"])), { id: "c", kind: "chart", x: 5, y: 22, w: 90, h: 67 }],
     hidden: true,
   },
   {

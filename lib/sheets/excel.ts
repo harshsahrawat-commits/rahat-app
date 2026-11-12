@@ -296,19 +296,30 @@ function labelsXml(kind: "value" | "line" | "share"): string {
   );
 }
 
-function titleXml(text: string): string {
+function titleXml(text: string, look: ChartLook): string {
+  const sz = look.titleSize * 100;
   return (
-    `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1400" b="1">${fill(INK)}</a:defRPr></a:pPr>` +
-    `<a:r><a:rPr lang="en-IN" sz="1400" b="1">${fill(INK)}</a:rPr><a:t>${esc(text)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`
+    `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="1">${fill(look.ink)}</a:defRPr></a:pPr>` +
+    `<a:r><a:rPr lang="en-IN" sz="${sz}" b="1">${fill(look.ink)}</a:rPr><a:t>${esc(text)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`
   );
 }
+
+/**
+ * A chart's colours and type sizes: the sheet's own in an Excel file (ink on
+ * white, 10 point words, a 14 point title), and a slide's theme and sizes when
+ * a presentation's PowerPoint file carries the chart (lib/slides/pptx.ts);
+ * `paper` null leaves the chart see-through, on the slide's background, and
+ * `ring` is what a pie's slices are parted with.
+ */
+export type ChartLook = { ink: string; rule: string; paper: string | null; ring: string; textSize: number; titleSize: number };
+export const SHEET_CHART_LOOK: ChartLook = { ink: INK, rule: RULE, paper: "FFFFFF", ring: "FFFFFF", textSize: 10, titleSize: 14 };
 
 /**
  * One chart part: the chart's kind, its series tied to their cells with what
  * they show beside, its colours and labels, as the screen draws it
  * (components/documents/sheet/SheetChart.tsx).
  */
-export function chartXml(chart: Chart, tab: Tab, tabName: string, values: SheetValues): string {
+export function chartXml(chart: Pick<Chart, "type" | "range" | "title">, tab: Tab, tabName: string, values: SheetValues, look: ChartLook = SHEET_CHART_LOOK): string {
   const area: CellArea = parseAreaName(chart.range) ?? { top: 0, left: 0, bottom: 0, right: 0 };
   const layout = chartLayout(tab, values, area);
   const data = chartData(tab, values, area);
@@ -340,7 +351,7 @@ export function chartXml(chart: Chart, tab: Tab, tabName: string, values: SheetV
   const pie = chart.type === "pie";
   let plot: string;
   if (pie) {
-    plot = `<c:pieChart>${flag("varyColors", true)}${pieSeries(data, nameXml(0, layout.from), catXml, valXml(0, layout.from))}<c:firstSliceAng val="0"/></c:pieChart>`;
+    plot = `<c:pieChart>${flag("varyColors", true)}${pieSeries(data, nameXml(0, layout.from), catXml, valXml(0, layout.from), look.ring)}<c:firstSliceAng val="0"/></c:pieChart>`;
   } else {
     const series = Array.from({ length: seriesCount }, (_, s) => {
       const col = layout.from + s;
@@ -356,9 +367,9 @@ export function chartXml(chart: Chart, tab: Tab, tabName: string, values: SheetV
       return `<c:ser>${head}<c:spPr>${fill(colour)}</c:spPr>${flag("invertIfNegative", false)}${labelsXml("value")}${catXml}${valXml(s, col)}</c:ser>`;
     }).join("");
     const horizontal = chart.type === "bar";
-    const grid = `<c:majorGridlines><c:spPr><a:ln w="9525">${fill(RULE)}</a:ln></c:spPr></c:majorGridlines>`;
-    const axisText = `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1000">${fill(INK)}</a:defRPr></a:pPr><a:endParaRPr lang="en-IN"/></a:p></c:txPr>`;
-    const line = `<c:spPr><a:ln w="9525">${fill(RULE)}</a:ln></c:spPr>`;
+    const grid = `<c:majorGridlines><c:spPr><a:ln w="9525">${fill(look.rule)}</a:ln></c:spPr></c:majorGridlines>`;
+    const axisText = `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${look.textSize * 100}">${fill(look.ink)}</a:defRPr></a:pPr><a:endParaRPr lang="en-IN"/></a:p></c:txPr>`;
+    const line = `<c:spPr><a:ln w="9525">${fill(look.rule)}</a:ln></c:spPr>`;
     const kind =
       chart.type === "line"
         ? `<c:lineChart><c:grouping val="standard"/>${flag("varyColors", false)}${series}<c:marker val="1"/><c:axId val="1001"/><c:axId val="1002"/></c:lineChart>`
@@ -381,9 +392,9 @@ export function chartXml(chart: Chart, tab: Tab, tabName: string, values: SheetV
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
     `<c:date1904 val="0"/><c:lang val="en-IN"/>${flag("roundedCorners", false)}` +
-    `<c:chart>${title ? titleXml(title) : ""}${flag("autoTitleDeleted", !title)}<c:plotArea><c:layout/>${plot}</c:plotArea>${legend}${flag("plotVisOnly", true)}<c:dispBlanksAs val="gap"/></c:chart>` +
-    `<c:spPr>${fill("FFFFFF")}<a:ln w="9525">${fill(RULE)}</a:ln></c:spPr>` +
-    `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1000">${fill(INK)}</a:defRPr></a:pPr><a:endParaRPr lang="en-IN"/></a:p></c:txPr>` +
+    `<c:chart>${title ? titleXml(title, look) : ""}${flag("autoTitleDeleted", !title)}<c:plotArea><c:layout/>${plot}</c:plotArea>${legend}${flag("plotVisOnly", true)}<c:dispBlanksAs val="gap"/></c:chart>` +
+    (look.paper ? `<c:spPr>${fill(look.paper)}<a:ln w="9525">${fill(look.rule)}</a:ln></c:spPr>` : `<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>`) +
+    `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${look.textSize * 100}">${fill(look.ink)}</a:defRPr></a:pPr><a:endParaRPr lang="en-IN"/></a:p></c:txPr>` +
     `</c:chartSpace>`
   );
 }
@@ -394,11 +405,11 @@ export function chartXml(chart: Chart, tab: Tab, tabName: string, values: SheetV
  * "Other" (pieSlices), so the file draws those same slices, written out
  * rather than tied to the cells.
  */
-function pieSeries(data: ChartData, name: string, catXml: string, valXml: string): string {
+function pieSeries(data: ChartData, name: string, catXml: string, valXml: string, ring: string): string {
   const first = data.series[0]?.values ?? [];
   const positive = first.filter((v) => v !== null && v > 0).length;
   const head = `<c:idx val="0"/><c:order val="0"/>${name}`;
-  const sliceFill = (i: number, colour: string) => `<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/><c:spPr>${fill(colour)}<a:ln w="12700">${fill("FFFFFF")}</a:ln></c:spPr></c:dPt>`;
+  const sliceFill = (i: number, colour: string) => `<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/><c:spPr>${fill(colour)}<a:ln w="12700">${fill(ring)}</a:ln></c:spPr></c:dPt>`;
   if (positive > CHART_COLOURS.length) {
     const slices = pieSlices(data, sw.chartOther);
     return (

@@ -36,8 +36,11 @@
  *   stretched, with what it shows as its alternative text; a picture the
  *   person may not read is left out, as the editor shows only its place.
  *
- * Charts come with the slides plan's charts. Pure: the bytes are made from
- * the deck and the pictures handed in (./pictures-read.ts reads them).
+ * - A chart is PowerPoint's own chart, its numbers in a workbook inside the
+ *   file, so Edit Data opens them, in the slide's theme (./pptx-chart.ts).
+ *
+ * Made from the deck and the pictures handed in (./pictures-read.ts reads
+ * them); server only, as a chart's workbook is written with exceljs.
  */
 
 import { strToU8, zipSync, type Zippable } from "fflate";
@@ -47,7 +50,8 @@ import { xmlSafe } from "@/lib/sheets/excel";
 import { CELL_PAD_X_PT, CELL_PAD_Y_PT, fitSize, fitTableSize, INDENT, INSET_X_PT, INSET_Y_PT, LINE_HEIGHT, lineCount, PARAGRAPH_GAP, SLIDE_H_PT, SLIDE_W_PT } from "./fit";
 import { LAYOUTS } from "./layouts";
 import { anchorOf, BRAND_NAME_SIZE, brandPlaces, isBoldRole, isHeading, themeLook, type SchoolBrand, type ThemeLook } from "./look";
-import type { Deck, PictureBox, Slide, TableBox, TextBox, Theme } from "./model";
+import type { ChartBox, Deck, PictureBox, Slide, TableBox, TextBox, Theme } from "./model";
+import { chartParts } from "./pptx-chart";
 import { isTextEmpty, paragraphText, textParagraphs, type TextParagraph, type TextRun } from "./text";
 
 export const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -344,6 +348,17 @@ function pictureShape(box: PictureBox, size: { w: number; h: number }, id: numbe
   );
 }
 
+/** A chart as PowerPoint holds one on a slide: a frame at the box's place showing the chart part, named by its title for a screen reader. */
+function chartShape(box: ChartBox, id: number, rId: string): string {
+  const name = box.chart?.title ?? box.chart?.series[0]?.name ?? "Chart";
+  const f = boxFrame(box);
+  return (
+    `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Chart ${id}" descr="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +
+    `<p:xfrm><a:off x="${f.x}" y="${f.y}"/><a:ext cx="${f.cx}" cy="${f.cy}"/></p:xfrm>` +
+    `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="${rId}"/></a:graphicData></a:graphic></p:graphicFrame>`
+  );
+}
+
 /** Which of the master's layouts a slide uses: Title Slide for a title slide, Title Only when it has a title, Blank otherwise. */
 export function slideLayoutOf(slide: Slide): 1 | 2 | 3 {
   if (slide.layout === "title") return 1;
@@ -359,17 +374,19 @@ const GROUP = `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p
  * size, read from its bytes, or gives null for a picture the person may not
  * see). The size comes from the bytes rather than the box, so a picture is
  * drawn whole as the PDF and the screen draw it (object-fit: contain) even
- * for a box that never recorded it.
+ * for a box that never recorded it. Each chart it shows is a relationship to
+ * its chart part (`charts` names it, or gives null for a place still empty).
  */
 export function slideXml(
   slide: Slide,
   look: ThemeLook,
   font: DocumentFont,
   media: (fileId: string) => { target: string; w: number; h: number } | null = () => null,
-): { xml: string; pictures: { rId: string; target: string }[] } {
+  charts: (box: ChartBox) => string | null = () => null,
+): { xml: string; rels: { id: string; type: "image" | "chart"; target: string }[] } {
   const layout = slideLayoutOf(slide);
   const shapes: string[] = [];
-  const pictures: { rId: string; target: string }[] = [];
+  const rels: { id: string; type: "image" | "chart"; target: string }[] = [];
   let id = 2;
   let title = false;
   let subtitle = false;
@@ -391,17 +408,23 @@ export function slideXml(
       const picture = media(box.file);
       if (!picture) continue;
       // rId1 is the slide's layout and rId2 its notes page.
-      const rId = `rIdPic${pictures.length + 1}`;
-      pictures.push({ rId, target: picture.target });
+      const rId = `rIdPic${rels.filter((r) => r.type === "image").length + 1}`;
+      rels.push({ id: rId, type: "image", target: picture.target });
       shapes.push(pictureShape(box, picture, id++, rId));
+    } else if (box.kind === "chart") {
+      const target = charts(box);
+      if (!target) continue;
+      const rId = `rIdChart${rels.filter((r) => r.type === "chart").length + 1}`;
+      rels.push({ id: rId, type: "chart", target });
+      shapes.push(chartShape(box, id++, rId));
     }
-    // Charts come with the slides plan's charts; an empty place is left out.
+    // An empty place is left out.
   }
   return {
     xml:
       `${XML_HEAD}<p:sld ${NS}${slide.hidden ? ` show="0"` : ""}><p:cSld><p:spTree>${GROUP}${shapes.join("")}</p:spTree></p:cSld>` +
       `<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`,
-    pictures,
+    rels,
   };
 }
 
@@ -551,7 +574,7 @@ function notesMasterXml(): string {
 }
 
 /** The whole deck as the bytes of a .pptx file. */
-export function deckPowerPoint(deck: Deck, o: DeckFileLook & { title: string; now?: Date }): Uint8Array {
+export async function deckPowerPoint(deck: Deck, o: DeckFileLook & { title: string; now?: Date }): Promise<Uint8Array> {
   const look = themeLook(deck.theme, o.headingColour);
   const font = deckFont(deck.theme, o.font);
   const brand = deck.theme === "school" ? (o.brand ?? null) : null;
@@ -578,17 +601,32 @@ export function deckPowerPoint(deck: Deck, o: DeckFileLook & { title: string; no
     return part;
   };
 
+  // Each chart the deck shows, as its own part with its own workbook, numbered in the deck's order.
+  const chartTargets = new Map<ChartBox, string>();
+  for (const slide of deck.slides) {
+    for (const box of slide.boxes) {
+      if (box.kind !== "chart" || !box.chart) continue;
+      const n = chartTargets.size + 1;
+      const part = await chartParts(box.chart, look);
+      put(`ppt/charts/chart${n}.xml`, part.xml);
+      override(`ppt/charts/chart${n}.xml`, "drawingml.chart+xml");
+      files[`ppt/embeddings/Microsoft_Excel_Worksheet${n}.xlsx`] = part.workbook;
+      put(`ppt/charts/_rels/chart${n}.xml.rels`, relationships([{ id: "rId1", type: "package", target: `../embeddings/Microsoft_Excel_Worksheet${n}.xlsx` }]));
+      chartTargets.set(box, `../charts/chart${n}.xml`);
+    }
+  }
+
   const slideRels: { id: string; type: string; target: string }[] = [];
   const slideIds: string[] = [];
   let notesCount = 0;
   deck.slides.forEach((slide, i) => {
     const n = i + 1;
-    const part = slideXml(slide, look, font, mediaOf);
+    const part = slideXml(slide, look, font, mediaOf, (box) => chartTargets.get(box) ?? null);
     put(`ppt/slides/slide${n}.xml`, part.xml);
     override(`ppt/slides/slide${n}.xml`, "presentationml.slide+xml");
     const rels = [
       { id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${slideLayoutOf(slide)}.xml` },
-      ...part.pictures.map((p) => ({ id: p.rId, type: "image", target: p.target })),
+      ...part.rels,
     ];
     if (slide.notes) {
       notesCount += 1;
@@ -697,7 +735,8 @@ export function deckPowerPoint(deck: Deck, o: DeckFileLook & { title: string; no
   const types =
     `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
-    `<Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>${overrides.join("")}</Types>`;
+    `<Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>` +
+    `${chartTargets.size ? `<Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>` : ""}${overrides.join("")}</Types>`;
   // [Content_Types].xml first, as Office writes it.
   return zipSync({ "[Content_Types].xml": strToU8(types), ...files }, { level: 6 });
 }

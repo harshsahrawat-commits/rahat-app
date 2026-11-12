@@ -219,9 +219,9 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(mockReadPictures).toHaveBeenCalledWith({ tag: "rls" }, SCHOOL, [FILE]);
     const page = mockPrintPdf.mock.calls[0]![0] as string;
     expect(page).toContain("@page { size: 960pt 540pt; margin: 0; }");
-    // Seven of the eight slides: the hidden one is left out.
-    expect([...page.matchAll(/<section class="slide"/g)]).toHaveLength(7);
-    expect(page).not.toContain("Attendance by month");
+    // Eight of the nine slides: the hidden one is left out.
+    expect([...page.matchAll(/<section class="slide"/g)]).toHaveLength(8);
+    expect(page).not.toContain("Children on each bus");
 
     // A presentation whose every slide is hidden has nothing to print, and says so.
     mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { ...ptmDeck(), slides: ptmDeck().slides.map((s) => ({ ...s, hidden: true as const })) } }));
