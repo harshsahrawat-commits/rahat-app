@@ -138,7 +138,7 @@ The owner wants the whole build documented: the process, the code and the issues
 
 ## Claude Code and Codex
 
-The owner builds Rahat with both agents and moves to the other one when one reaches its usage limit. Each agent must be able to pick up where the other stopped.
+The owner built Rahat with both agents, moving to the other one when one reached its usage limit. From 13 November 2026, when the owner's ChatGPT subscription ends, Claude Code builds alone and a separate Claude Code session reviews ("How a change moves"). The rules below stay, with `.codex/` and `.github/workflows/claude-review.yml`, so that Codex can pick up where Claude Code stopped if it returns.
 
 - **Both agents follow this file.** Put rules here, not in one tool's own files; `CLAUDE.md` holds only the import and Claude-only notes.
 - **Approvals do not carry across tools.** A production approval or a "go ahead" given in one agent's session does not count in the other's. Ask again, naming the commit SHA as "How a change moves" requires.
