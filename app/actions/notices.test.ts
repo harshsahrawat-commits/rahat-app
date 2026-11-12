@@ -196,6 +196,41 @@ describe("a notice carrying an issued form (the signing tail's S4c)", () => {
   });
 });
 
+describe("a notice to staff carrying a template (the signing tail's S5)", () => {
+  const TEMPLATE = "00000000-0000-4000-8000-0000000000e1";
+  const toStaff = { ...input, audience: "staff", targets: [] };
+
+  it("sends through send_notice_carrying() with the template, and nothing of a form", async () => {
+    const supabase = asStaff({ "rpc.send_notice_carrying": { data: [{ notice_id: NOTICE, recipient_count: 12, no_sign_in_count: 0 }] } });
+    expect(await sendNotice("sunrise", KEY, toStaff, { templateId: TEMPLATE.toUpperCase() })).toEqual({ ok: true, id: NOTICE, recipients: 12, noSignIn: 0 });
+    const args = supabase.callsFor("rpc.send_notice_carrying")[0]?.args[0] as Record<string, unknown>;
+    expect(args).toMatchObject({ p_audience: "staff", p_template_id: TEMPLATE, p_due_on: "2026-11-14" });
+    expect(args).not.toHaveProperty("p_issue_id");
+    expect(args).not.toHaveProperty("p_families_sign");
+    expect(supabase.callsFor("rpc.send_notice")).toHaveLength(0);
+  });
+
+  it("refuses a template without a deadline, one sent to parents, and a malformed one, before asking who is asking", async () => {
+    expect(await sendNotice("sunrise", KEY, { ...toStaff, dueOn: "", leadDays: "" }, { templateId: TEMPLATE })).toEqual({
+      ok: false,
+      field: "dueOn",
+      error: "A notice with a template needs a deadline, so each person knows when to submit.",
+    });
+    expect(await sendNotice("sunrise", KEY, input, { templateId: TEMPLATE })).toMatchObject({ ok: false, field: "template" });
+    expect(await sendNotice("sunrise", KEY, toStaff, { templateId: "x" })).toMatchObject({ ok: false, field: "template" });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("says the database's refusal of the template beside the template", async () => {
+    asStaff({ "rpc.send_notice_carrying": { error: { code: "23514", hint: "notice_attachment", message: "refused" } } });
+    expect(await sendNotice("sunrise", KEY, toStaff, { templateId: TEMPLATE })).toEqual({
+      ok: false,
+      field: "template",
+      error: "That template can't go with this notice: it may have been deleted or unshared since. Choose it again.",
+    });
+  });
+});
+
 describe("JEV's level for a notice just sent (decision 6a)", () => {
   it("asks nothing and records nothing without a JEV key: the sender's choices stand", async () => {
     const supabase = asStaff({ "rpc.send_notice": { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 0 }] } });

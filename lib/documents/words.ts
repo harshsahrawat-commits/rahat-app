@@ -880,3 +880,49 @@ export const CHILD_SIGNED_WORDS = {
   answer: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
   download: "Download the signed copy",
 } as const;
+
+/** "Write a notice": the template a notice to staff carries (S5). */
+export const NOTICE_TEMPLATE_WORDS = {
+  heading: "Attach a template",
+  label: "A template from your Workspace",
+  hint: "Each person it reaches gets their own copy in their Workspace, writes in it, and submits it as a PDF that only you see. Your templates and those shared with you are listed; to use another document, open it and save it as a template.",
+  none: "No template",
+  sharedBy: (owner: string) => `shared by ${owner}`,
+  /** Added to "Send now"'s question. */
+  confirmCarries: (title: string) => `It carries the template "${title}": each person gets their own copy to fill in and submit.`,
+  errors: {
+    template: "That template can't go with this notice: it may have been deleted or unshared since. Choose it again.",
+    needsDeadline: "A notice with a template needs a deadline, so each person knows when to submit.",
+    toStaff: "Only a notice to staff carries a template.",
+  },
+} as const;
+
+/** A notice that carries a template, for a member of staff it reached: their own copy and their submission (S5). */
+export const MY_COPY_WORDS = {
+  heading: "Your copy",
+  hint: (sender: string) => `Write in your copy, then submit it. Rahat makes a PDF of it as last saved and sends it to ${sender} only.`,
+  open: "Open your copy",
+  submit: "Submit your copy",
+  submitting: "Making the PDF…",
+  submitted: (day: string) => `You submitted your copy on ${day}.`,
+  download: "Download what you submitted",
+  again: "Submit it again",
+  againHint: "The newest one you submit is the one that counts.",
+  errors: {
+    gone: "Your copy isn't in your Workspace any more, or the notice was withdrawn.",
+    deleted: "Your copy is in Deleted. Put it back, then submit it.",
+    failed: "Couldn't make the PDF of your copy. Try again in a moment.",
+    notYours: "This notice asks no copy of you.",
+  },
+} as const;
+
+/** A notice that carries a template, for its sender: who has submitted, with each file (S5). */
+export const SUBMISSIONS_WORDS = {
+  heading: "Submissions",
+  template: (title: string) => `Each person filled in their own copy of "${title}".`,
+  count: (done: number, total: number) => (done === 0 ? "Nobody has submitted yet." : `${done} of ${total} have submitted.`),
+  line: (day: string) => `Submitted ${day}`,
+  unnamed: "A colleague",
+  download: "Download",
+  hint: "Each person's newest submission is listed. Submitting marks the notice done for them, so the report counts it.",
+} as const;

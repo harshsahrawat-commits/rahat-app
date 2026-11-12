@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-12 at 69b5fde
+verified: 2026-11-12 at 8efea73
 ---
 # Requests: people reach each other through Rahat
 
@@ -373,7 +373,9 @@ sender, the principal and the admin get "18 of 23" from `notice_done_count()`,
 a number and nothing else (migration 20261111210000, #743); a family's row
 stays readable by those three, since for families the sender sees who is
 waiting (decision 11). Notices to parents are reminded too, as their own part
-below.
+below. A notice to staff can also carry a template each person fills in and
+submits as a PDF, which is their Done ([documents](documents.md), section 10,
+"Step 5").
 
 ### Asking one family
 
