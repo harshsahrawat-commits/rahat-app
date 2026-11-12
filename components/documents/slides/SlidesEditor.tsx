@@ -11,7 +11,9 @@
  * Slides are added in a layout, duplicated, hidden from a show, deleted (never
  * the last) and reordered by dragging them in the list, or with Alt and the
  * arrow keys. A box is selected with a click or Tab, typed in with a second
- * click, a double click or Enter, moved by dragging or with the arrow keys
+ * click, a double click or Enter (a table cell by cell: SlideTable.tsx, with
+ * its rows, columns and heading row changed from the toolbar), moved by
+ * dragging or with the arrow keys
  * (Shift for bigger steps), resized from its handles or with Alt and the
  * arrow keys, restacked and deleted. Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy,
  * cut, paste and duplicate the slide or the box in hand, also from one deck
@@ -21,8 +23,8 @@
  * The editor holds no rules about who may edit, the lock or saving: the
  * document page passes `editable`, hands `onChange` to the saving line, and
  * reads the deck through the handle when it saves, as it does the document
- * editor's and the sheet's. Pictures, tables, charts and choosing a theme
- * come with the slides plan's pull request 3.
+ * editor's and the sheet's. Pictures, charts and choosing a theme come with
+ * the slides plan's later pull requests.
  */
 
 import "./slides.css";
@@ -30,15 +32,21 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import {
   ArrowDown,
   ArrowUp,
+  BetweenHorizontalEnd,
+  BetweenVerticalEnd,
   BringToFront,
+  Columns3,
   Copy,
   Eye,
   EyeOff,
   LayoutTemplate,
   MessageSquare,
+  PanelTop,
   Plus,
   Redo2,
+  Rows3,
   SendToBack,
+  Table,
   Trash,
   Type,
   Undo2,
@@ -62,11 +70,25 @@ import {
   setNotes,
 } from "@/lib/slides/edit";
 import { moveArea, nudge, pictureRatio, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
-import { LAYOUTS, newSlide, type LayoutId } from "@/lib/slides/layouts";
+import { LAYOUTS, NEW_TABLE, newSlide, TABLE_SIZE, type LayoutId } from "@/lib/slides/layouts";
 import { themeLook } from "@/lib/slides/look";
-import { checkDeck, MAX_BOXES, MAX_NOTES_CHARS, MAX_SLIDES, newSlideId, type Box, type Deck, type Slide } from "@/lib/slides/model";
+import {
+  checkDeck,
+  MAX_BOXES,
+  MAX_NOTES_CHARS,
+  MAX_SLIDES,
+  MAX_TABLE_COLS,
+  MAX_TABLE_ROWS,
+  newSlideId,
+  type Box,
+  type Deck,
+  type Slide,
+  type TableBox,
+} from "@/lib/slides/model";
+import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "@/lib/slides/table";
 import { slideTitle, textFromLines } from "@/lib/slides/text";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
+import SlideTable, { cellUnder, type CellAt } from "./SlideTable";
 import SlideView, { BoxContents, boxPlace, slideHeight, textStyle } from "./SlideView";
 
 /** What the document page asks of the slide editor, as of the document editor and the sheet. */
@@ -101,8 +123,8 @@ type Props = {
   commented?: string[];
 };
 
-/** The layouts a new slide can take until pictures, tables and charts come (the slides plan, pull request 3). */
-const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "section", "blank"];
+/** The layouts a new slide can take until pictures and charts come (the slides plan's later pull requests). */
+const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "table", "section", "blank"];
 const HISTORY = 100;
 const THUMB_W = 152;
 const MENU_W = 128;
@@ -140,6 +162,10 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
   const [typing, setTyping] = useState<string | null>(null);
   const typingTurn = useRef(0);
   const [textEditor, setTextEditor] = useState<SlideTextEditor | null>(null);
+  // A table being typed in: the cell it opened in, the cell the cursor is in now, and a count that opens it again after its shape changes.
+  const [tableStart, setTableStart] = useState<CellAt>({ r: 0, c: 0 });
+  const [cellAt, setCellAt] = useState<CellAt | null>(null);
+  const [shapeTurn, setShapeTurn] = useState(0);
   const [held, setHeld] = useState(false);
   const [menu, setMenu] = useState<"new" | "layout" | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
@@ -357,12 +383,15 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
 
   // ─── Boxes ─────────────────────────────────────────────────────────────────
 
-  const startTyping = (boxId: string) => {
+  /** Starts typing in a text box, or in a table at a cell (the first if none). */
+  const startTyping = (boxId: string, cell: CellAt | null = null) => {
     if (!canChange) return;
     typingTurn.current += 1;
     setSelected(boxId);
     setTyping(boxId);
     setMenu(null);
+    setTableStart(cell ?? { r: 0, c: 0 });
+    setCellAt(cell ?? { r: 0, c: 0 });
   };
 
   const stopTyping = () => {
@@ -375,6 +404,36 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
     const box: Box = { id: newSlideId(), kind: "text", role: "body", size: 24, x: 30, y: 40, w: 40, h: 20, text: textFromLines([]) };
     commit(addBox(deckNow.current, current.current, box));
     startTyping(box.id);
+  };
+
+  const addTable = () => {
+    if (slide.boxes.length >= MAX_BOXES) return;
+    const box: Box = { id: newSlideId(), kind: "table", x: 10, y: 25, w: 80, h: 50, cells: NEW_TABLE.map((r) => [...r]), header: true, size: TABLE_SIZE };
+    commit(addBox(deckNow.current, current.current, box));
+    startTyping(box.id);
+  };
+
+  /** A change to a table on this slide, as the table stands now; the changed table, or null (and nothing recorded) when its limits refuse it. */
+  const changeTable = (boxId: string, change: (b: TableBox) => TableBox, merge: string | null = null): TableBox | null => {
+    const box = deckNow.current.slides.find((s) => s.id === current.current)?.boxes.find((b) => b.id === boxId);
+    if (box?.kind !== "table") return null;
+    const changed = change(box);
+    if (changed === box) return null;
+    commit(
+      changeBox(deckNow.current, current.current, boxId, () => changed),
+      merge,
+    );
+    return changed;
+  };
+
+  /** A row or a column added or deleted: a table being typed in opens again at the cell `to` names in the new table. */
+  const reshape = (boxId: string, change: (b: TableBox) => TableBox, to: (b: TableBox) => CellAt) => {
+    const changed = changeTable(boxId, change);
+    if (!changed || typing !== boxId) return;
+    const cell = to(changed);
+    setTableStart(cell);
+    setCellAt(cell);
+    setShapeTurn((t) => t + 1);
   };
 
   const drag = useRef<{
@@ -430,13 +489,14 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
     );
   };
 
-  const pointerUp = () => {
+  const pointerUp = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved || d.handle || !d.wasSelected) return;
-    // A second click on a text box starts typing in it, as in PowerPoint.
+    // A second click on a text box starts typing in it, as in PowerPoint; on a table, in the cell clicked.
     const box = deckNow.current.slides.find((s) => s.id === current.current)?.boxes.find((b) => b.id === d.boxId);
     if (box?.kind === "text") startTyping(box.id);
+    else if (box?.kind === "table") startTyping(box.id, cellUnder(document.elementFromPoint(e.clientX, e.clientY)));
   };
 
   const stageKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -475,7 +535,7 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
       e.preventDefault();
       commit(deleteBox(deckNow.current, current.current, box.id));
       setSelected(null);
-    } else if (e.key === "Enter" && box.kind === "text") {
+    } else if (e.key === "Enter" && (box.kind === "text" || box.kind === "table")) {
       e.preventDefault();
       startTyping(box.id);
     } else if (e.key === "Escape") {
@@ -533,6 +593,11 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
   }, []);
 
   const selectedBox = selected ? slide.boxes.find((b) => b.id === selected) : undefined;
+  const tableBox = selectedBox?.kind === "table" ? selectedBox : undefined;
+  // The cell the row and column buttons act on: the one being typed in, if any.
+  const tableCell = tableBox && typing === tableBox.id ? cellAt : null;
+  const tableRows = tableBox?.cells.length ?? 0;
+  const tableCols = tableBox?.cells[0]?.length ?? 0;
   const tooManySlides = deck.slides.length >= MAX_SLIDES;
   const tooManyBoxes = slide.boxes.length >= MAX_BOXES;
 
@@ -619,12 +684,60 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
           </div>
           <div className="flex min-h-[44px] flex-wrap items-center gap-1 border-t border-border pt-1">
             <ToolButton icon={<Type {...ICON} />} label={w.textBox} disabled={!canChange || tooManyBoxes} onClick={addTextBox} />
-            {typing && textEditor ? (
+            <ToolButton icon={<Table {...ICON} />} label={w.table} disabled={!canChange || tooManyBoxes} onClick={addTable} />
+            {tableBox && canChange ? (
+              <>
+                <Divider />
+                <ToolButton
+                  icon={<BetweenHorizontalEnd {...ICON} />}
+                  label={w.addRow}
+                  disabled={tableRows >= MAX_TABLE_ROWS}
+                  onClick={() => {
+                    const r = tableCell ? tableCell.r + 1 : tableRows;
+                    reshape(tableBox.id, (b) => addRow(b, r), () => ({ r, c: tableCell?.c ?? 0 }));
+                  }}
+                />
+                <ToolButton
+                  icon={<BetweenVerticalEnd {...ICON} />}
+                  label={w.addColumn}
+                  disabled={tableCols >= MAX_TABLE_COLS}
+                  onClick={() => {
+                    const c = tableCell ? tableCell.c + 1 : tableCols;
+                    reshape(tableBox.id, (b) => addColumn(b, c), () => ({ r: tableCell?.r ?? 0, c }));
+                  }}
+                />
+                <ToolButton
+                  icon={<Rows3 {...ICON} />}
+                  label={w.deleteRow}
+                  disabled={!tableCell || tableRows <= 1}
+                  onClick={() => {
+                    if (!tableCell) return;
+                    reshape(tableBox.id, (b) => deleteRow(b, tableCell.r), (b) => ({ r: Math.min(tableCell.r, b.cells.length - 1), c: tableCell.c }));
+                  }}
+                />
+                <ToolButton
+                  icon={<Columns3 {...ICON} />}
+                  label={w.deleteColumn}
+                  disabled={!tableCell || tableCols <= 1}
+                  onClick={() => {
+                    if (!tableCell) return;
+                    reshape(tableBox.id, (b) => deleteColumn(b, tableCell.c), (b) => ({ r: tableCell.r, c: Math.min(tableCell.c, (b.cells[0]?.length ?? 1) - 1) }));
+                  }}
+                />
+                <ToolButton
+                  icon={<PanelTop {...ICON} />}
+                  label={w.headingRow}
+                  active={tableBox.header}
+                  onClick={() => changeTable(tableBox.id, (b) => setHeader(b, !b.header))}
+                />
+              </>
+            ) : null}
+            {typing && textEditor && selectedBox?.kind === "text" ? (
               <>
                 <Divider />
                 <SlideTextTools editor={textEditor} />
               </>
-            ) : selectedBox && canChange ? (
+            ) : selectedBox && canChange && typing !== selectedBox.id ? (
               <>
                 <Divider />
                 <ToolButton icon={<BringToFront {...ICON} />} label={w.front} onClick={() => restack("front")} />
@@ -718,7 +831,7 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
               ref={stage}
               role="region"
               tabIndex={0}
-              aria-label={`${label}. ${canChange ? w.stage(at + 1, deck.slides.length) : w.stageReading(at + 1, deck.slides.length)}`}
+              aria-label={`${label.replace(/[\s.]+$/, "")}. ${canChange ? w.stage(at + 1, deck.slides.length) : w.stageReading(at + 1, deck.slides.length)}`}
               onKeyDown={stageKey}
               onPointerDown={(e) => {
                 if (e.target !== e.currentTarget) return;
@@ -735,7 +848,7 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
             >
               {slide.boxes.map((box) => {
                 const isSelected = canChange && selected === box.id;
-                const isTyping = typing === box.id && box.kind === "text";
+                const isTyping = typing === box.id && (box.kind === "text" || box.kind === "table");
                 return (
                   <div
                     key={box.id}
@@ -754,8 +867,9 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
                       if (canChange && !typing && e.target === e.currentTarget) setSelected(box.id);
                     }}
                     onPointerDown={(e) => pointerDown(e, box, null)}
-                    onDoubleClick={() => {
+                    onDoubleClick={(e) => {
                       if (box.kind === "text") startTyping(box.id);
+                      else if (box.kind === "table" && typing !== box.id) startTyping(box.id, cellUnder(document.elementFromPoint(e.clientX, e.clientY)));
                     }}
                   >
                     {isTyping && box.kind === "text" ? (
@@ -773,6 +887,27 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
                         onLeave={stopTyping}
                         className="rahat-slide-text"
                         style={{ ...textStyle(box, look, scale), cursor: "text" }}
+                      />
+                    ) : isTyping && box.kind === "table" ? (
+                      <SlideTable
+                        key={`${box.id}-${typingTurn.current}-${shapeTurn}`}
+                        box={box}
+                        look={look}
+                        scale={scale}
+                        label={`${w.box("table")}, ${w.stageReading(at + 1, deck.slides.length)}`}
+                        start={tableStart}
+                        onCell={(cell, words) =>
+                          changeTable(box.id, (b) => setCell(b, cell.r, cell.c, words), `cell-${box.id}-${cell.r}-${cell.c}-${typingTurn.current}`)
+                        }
+                        onAt={setCellAt}
+                        onPastEnd={() =>
+                          reshape(
+                            box.id,
+                            (b) => addRow(b, b.cells.length),
+                            (b) => ({ r: b.cells.length - 1, c: 0 }),
+                          )
+                        }
+                        onLeave={stopTyping}
                       />
                     ) : (
                       <BoxContents box={box} look={look} scale={scale} hints={canChange} />

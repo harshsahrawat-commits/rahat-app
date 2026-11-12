@@ -9,17 +9,20 @@
  * deck's own JSON here, without the editor, in the same shape the editor
  * draws them (slides.css).
  *
- * Pictures, tables and charts get their own drawing with the slides plan's
- * pull request 3; until then a table shows its cells and a picture or a chart
+ * A table is drawn as a grid of equal columns, its words at the size
+ * lib/slides/fit.ts works out for the whole table, each row as tall as its
+ * tallest cell and the rows sharing what room is left, its lines on the
+ * cells' edges as PowerPoint draws them. Pictures and charts get their own
+ * drawing with later pull requests of the slides plan; until then each shows
  * its place.
  */
 
 import "./slides.css";
 import { memo, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, ImageIcon } from "lucide-react";
-import { fitSize, INSET_X_PT, INSET_Y_PT, SLIDE_H_PT, SLIDE_W_PT } from "@/lib/slides/fit";
+import { CELL_PAD_X_PT, CELL_PAD_Y_PT, fitSize, fitTableSize, INSET_X_PT, INSET_Y_PT, SLIDE_H_PT, SLIDE_W_PT } from "@/lib/slides/fit";
 import { anchorOf, isBoldRole, isHeading, PLACE_HINTS, type ThemeLook } from "@/lib/slides/look";
-import type { Box, Slide, TextBox } from "@/lib/slides/model";
+import type { Box, Slide, TableBox, TextBox } from "@/lib/slides/model";
 import { isTextEmpty, textParagraphs } from "@/lib/slides/text";
 
 /** A slide's height for its width: 16:9. */
@@ -28,6 +31,41 @@ export const slideHeight = (width: number) => (width * 9) / 16;
 /** The size a text box's words are drawn at, in points, before the slide is scaled to the screen. */
 export function textBoxSize(box: TextBox): number {
   return fitSize(textParagraphs(box.text), { w: (box.w / 100) * SLIDE_W_PT, h: (box.h / 100) * SLIDE_H_PT }, box.size);
+}
+
+/** The size a table's words are drawn at, in points, before the slide is scaled to the screen. */
+export function tableBoxSize(box: TableBox): number {
+  return fitTableSize(box.cells, { w: (box.w / 100) * SLIDE_W_PT, h: (box.h / 100) * SLIDE_H_PT }, box.size);
+}
+
+/** A table's grid at a scale: equal columns, rows as tall as their words and sharing the room left over, its words' size and colour. */
+export function tableStyle(box: TableBox, look: ThemeLook, scale: number): CSSProperties {
+  return {
+    display: "grid",
+    gridTemplateColumns: `repeat(${box.cells[0]?.length ?? 1}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${box.cells.length}, auto)`,
+    width: "100%",
+    height: "100%",
+    fontSize: `${tableBoxSize(box) * scale}px`,
+    lineHeight: 1.2,
+    color: look.text,
+  };
+}
+
+/** One cell of a table at a scale: its padding, its lines drawn on its edges (they take no room, as in PowerPoint) and a heading's look. */
+export function cellStyle(box: TableBox, r: number, look: ThemeLook, scale: number): CSSProperties {
+  const line = Math.max(1, scale);
+  const heading = box.header && r === 0;
+  return {
+    padding: `${CELL_PAD_Y_PT * scale}px ${CELL_PAD_X_PT * scale}px`,
+    outline: `${line}px solid ${look.accent}`,
+    outlineOffset: `${-line / 2}px`,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    minWidth: 0,
+    fontWeight: heading ? 700 : 400,
+    color: heading ? look.heading : undefined,
+  };
 }
 
 /** Where a box sits on its slide, as a style. */
@@ -118,19 +156,15 @@ export function BoxContents({ box, look, scale, hints }: { box: Box; look: Theme
       );
     case "table":
       return (
-        <table className="h-full w-full border-collapse" style={{ fontSize: `${box.size * scale}px`, color: look.text, lineHeight: 1.2 }}>
-          <tbody>
-            {box.cells.map((row, r) => (
-              <tr key={r} style={box.header && r === 0 ? { fontWeight: 700, color: look.heading } : undefined}>
-                {row.map((cell, c) => (
-                  <td key={c} style={{ border: `${Math.max(1, scale)}px solid ${look.accent}`, padding: `${4 * scale}px ${6 * scale}px`, verticalAlign: "top" }}>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div style={tableStyle(box, look, scale)}>
+          {box.cells.flatMap((row, r) =>
+            row.map((cell, c) => (
+              <div key={`${r}-${c}`} data-cell={`${r}-${c}`} style={cellStyle(box, r, look, scale)}>
+                {cell}
+              </div>
+            )),
+          )}
+        </div>
       );
     case "picture":
     case "chart": {

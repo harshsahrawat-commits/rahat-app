@@ -146,3 +146,40 @@ export function fitSize(paragraphs: TextParagraph[], box: { w: number; h: number
   }
   return floor;
 }
+
+/** The space between a table cell's lines and its words, as PowerPoint's own table cells keep: 0.1 inch at the sides, 0.05 at the top and bottom. */
+export const CELL_PAD_X_PT = 7.2;
+export const CELL_PAD_Y_PT = 3.6;
+
+/**
+ * How tall a table's words are, in points, at a size, laid in a width: each
+ * row as tall as its tallest cell, the columns sharing the width equally, as
+ * a new PowerPoint table's do. A table's lines are drawn on the cells' edges
+ * and take no room, as in PowerPoint.
+ */
+export function tableHeight(cells: string[][], width: number, size: number): number {
+  const cols = cells[0]?.length ?? 1;
+  const inner = width / cols - 2 * CELL_PAD_X_PT;
+  let height = 0;
+  for (const row of cells) {
+    let lines = 1;
+    for (const cell of row) lines = Math.max(lines, lineCount(cell, inner, size));
+    height += lines * LINE_HEIGHT * size + 2 * CELL_PAD_Y_PT;
+  }
+  return height;
+}
+
+/**
+ * The size a table's words are drawn at, by the same rule as a text box's:
+ * its own size if every row fits inside the box (its width and height in
+ * points), else the largest smaller whole size that fits, down to
+ * MIN_FIT_SIZE (or the table's own size, if that is smaller still). Rows the
+ * words do not fill share the room left over equally.
+ */
+export function fitTableSize(cells: string[][], box: { w: number; h: number }, size: number): number {
+  const floor = Math.min(MIN_FIT_SIZE, size);
+  for (let s = size; s > floor; s -= 1) {
+    if (tableHeight(cells, box.w, s) <= box.h) return s;
+  }
+  return floor;
+}
