@@ -78,6 +78,52 @@ describe("GET /api/parent/children/[studentId]/documents", () => {
     expect(supabase.callsFor(RPC)[0]!.args[0]).toEqual({ p_student: STUDENT });
   });
 
+  it("adds the forms the family signed, finished copies only, with their answers and never where a file is kept", async () => {
+    const supabase = signedIn({
+      ...OWN,
+      [RPC]: { data: [] },
+      "rpc.child_signed_copies": {
+        data: [
+          {
+            copy_id: "c2",
+            issue_id: "i9",
+            issue_number: "DPS/CF/2026-27/0004",
+            issue_title: "Trip consent",
+            notice_id: "n2",
+            notice_title: "Zoo trip",
+            signatures_needed: 2,
+            signatures_done: 1,
+            answers: ["consent"],
+            completed_at: null,
+            storage_path: "s1/signing/c2/a.pdf",
+          },
+          {
+            copy_id: "c1",
+            issue_id: "i8",
+            issue_number: "DPS/CF/2026-27/0003",
+            issue_title: "Swimming consent",
+            notice_id: "n1",
+            notice_title: "Swimming",
+            signatures_needed: 2,
+            signatures_done: 2,
+            answers: ["consent", "no_consent"],
+            completed_at: "2026-11-12T05:00:00Z",
+            storage_path: "s1/signing/c1/b.pdf",
+          },
+        ],
+      },
+    });
+    const res = await call();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.documents).toEqual([]);
+    expect(body.signed).toEqual([
+      { id: "c1", number: "DPS/CF/2026-27/0003", title: "Swimming consent", completedAt: "2026-11-12T05:00:00Z", answers: ["consent", "no_consent"] },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("signing/");
+    expect(supabase.callsFor("rpc.child_signed_copies")[0]!.args[0]).toEqual({ p_student: STUDENT });
+  });
+
   it("answers a child who is not the caller's, and a malformed id, with the same 404", async () => {
     signedIn({ ...OWN, [RPC]: { data: [] } });
     const stranger = await call(OTHER);
@@ -93,5 +139,11 @@ describe("GET /api/parent/children/[studentId]/documents", () => {
     const res = await call();
     expect(res.status).toBe(502);
     expect((await res.json()).ok).toBe(false);
+  });
+
+  it("is a 502 when the signed forms can't be read", async () => {
+    signedIn({ ...OWN, [RPC]: { data: [] }, "rpc.child_signed_copies": { data: null, error: { message: "down" } } });
+    const res = await call();
+    expect(res.status).toBe(502);
   });
 });

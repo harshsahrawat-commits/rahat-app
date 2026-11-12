@@ -2,6 +2,7 @@ import type { DiaryRow } from "@/components/memory/my-memory";
 import type { FamilyCalendar } from "@/lib/calendar/parent";
 import type { ShownRange } from "@/lib/my-calendar/build";
 import type { FamilyDay } from "@/lib/my-calendar/family";
+import type { FamilyCarry } from "@/lib/documents/signing/family-items";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
@@ -164,7 +165,7 @@ export function fetchRemarks(studentId: string): Promise<Loaded<ChildRemarks>> {
 export function fetchDocuments(studentId: string): Promise<Loaded<ChildDocuments>> {
   return request(
     `/api/parent/children/${encodeURIComponent(studentId)}/documents`,
-    (b) => ({ documents: (b.documents ?? []) as ChildDocuments["documents"] }),
+    (b) => ({ documents: (b.documents ?? []) as ChildDocuments["documents"], signed: (b.signed ?? []) as ChildDocuments["signed"] }),
   );
 }
 
@@ -268,6 +269,48 @@ export function fetchNotices(): Promise<Loaded<FamilyNotice[]>> {
 /** One notice the school sent the family. 404s for anyone else's and for an id that never existed, identically. */
 export function fetchNotice(noticeId: string): Promise<Loaded<FamilyNotice>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => b.notice as FamilyNotice);
+}
+
+/** One notice with what it carries for each child it reached: a document, a form to sign, a file asked for (the signing tail's S4). */
+export type NoticePage = { notice: FamilyNotice; carries: FamilyCarry[] };
+
+export function fetchNoticePage(noticeId: string): Promise<Loaded<NoticePage>> {
+  return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => ({
+    notice: b.notice as FamilyNotice,
+    carries: (b.carries ?? []) as FamilyCarry[],
+  }));
+}
+
+/** Where the document a notice carries downloads, for one of the children it reached. */
+export function noticeDocumentHref(noticeId: string, studentId: string): string {
+  return `/api/parent/notices/${encodeURIComponent(noticeId)}/document?student=${encodeURIComponent(studentId)}`;
+}
+
+/** Where the family's signed copy of a form downloads. */
+export function signedCopyHref(studentId: string, copyId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/signed/${encodeURIComponent(copyId)}/pdf`;
+}
+
+/** A code to sign the form a notice carries, for one child, emailed to the address the parent signs in with; answers that address. */
+export function askSigningCode(noticeId: string, studentId: string): Promise<Loaded<{ email: string | null }>> {
+  return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/sign/code`, (b) => ({ email: typeof b.email === "string" ? b.email : null }), post({ studentId }));
+}
+
+/** One signature on the family's copy of the form: the answer, the typed name, the code, and whether to place their signature photo. */
+export function signForm(
+  noticeId: string,
+  input: { studentId: string; answer: "consent" | "no_consent"; typedName: string; code: string; useImage: boolean },
+): Promise<Loaded<{ completed: boolean; warning: string | null }>> {
+  return request(
+    `/api/parent/notices/${encodeURIComponent(noticeId)}/sign`,
+    (b) => ({ completed: b.completed === true, warning: typeof b.warning === "string" ? b.warning : null }),
+    post(input),
+  );
+}
+
+/** Finish the family's signed copy when every signature is in but the last step failed. */
+export function finishForm(noticeId: string, studentId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/sign/finish`, () => null, post({ studentId }));
 }
 
 /** Done, or "I know": the notice leaves the family's lists, for every child it reached. */

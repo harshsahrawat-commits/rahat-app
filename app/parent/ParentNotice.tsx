@@ -9,10 +9,13 @@ import { dayInWords } from "@/lib/school/dates";
 import { REPLY_LIMIT, sentInWords } from "@/lib/notices/compose";
 import { noticeKey, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
 import { REMINDER_WORDS } from "@/lib/notices/reminder";
-import { fetchNotice, markNoticeDone, replyToNotice } from "./parent-api";
+import type { FamilyCarry } from "@/lib/documents/signing/family-items";
+import { FAMILY_SIGNING_SCREEN_WORDS } from "@/lib/documents/words";
+import { fetchNotice, fetchNoticePage, markNoticeDone, replyToNotice, type NoticePage } from "./parent-api";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { useParentLists } from "./ParentLists";
+import NoticeCarries, { asksOfFamily } from "./NoticeCarries";
 
 const COPY = PARENT_NOTICE_COPY.page;
 
@@ -38,19 +41,24 @@ const PRESS =
  * sends one or replies close; then the reply, or that they closed. A
  * withdrawn notice says so, without its text. Nobody is told who has read it.
  *
+ * A notice can also carry an issued document, and ask each family to sign it
+ * (the signing tail's S4; NoticeCarries.tsx): then the document and a signing
+ * card sit under its words, and Done waits for the signature instead of a
+ * press, because the finished signed copy is what marks the family done.
+ *
  * Everything arrives through GET /api/parent/notices/[noticeId], like every
  * other parent page; an id that isn't the family's is answered in the
  * endpoint's own words. The page uses the whole screen (lib/page-frame.ts):
  * the words on the left, what it asks on the right.
  */
 export default function ParentNotice({ noticeId }: { noticeId: string }) {
-  const [notice, setNotice] = useState<Loaded<FamilyNotice> | null>(null);
+  const [page, setPage] = useState<Loaded<NoticePage> | null>(null);
 
   useEffect(() => {
     let live = true;
-    setNotice(null);
-    void fetchNotice(noticeId).then((result) => {
-      if (live) setNotice(result);
+    setPage(null);
+    void fetchNoticePage(noticeId).then((result) => {
+      if (live) setPage(result);
     });
     return () => {
       live = false;
@@ -63,27 +71,52 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
         {COPY.back}
       </Link>
 
-      {notice === null ? (
+      {page === null ? (
         <p role="status" aria-live="polite" className="mt-6 text-muted text-[18px]">
           {PARENT_COPY.loading}
         </p>
-      ) : !notice.ok ? (
+      ) : !page.ok ? (
         <div className="mt-6 max-w-[720px]">
           <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             {PARENT_COPY.failed.heading}
           </h1>
           {/* The endpoint's own words, unrewritten. */}
-          <p className="mt-4 text-muted text-[18px] leading-[1.6]">{notice.error}</p>
+          <p className="mt-4 text-muted text-[18px] leading-[1.6]">{page.error}</p>
         </div>
       ) : (
-        <Notice notice={notice.value} onChange={(n) => setNotice({ ok: true, value: n })} />
+        <Notice
+          notice={page.value.notice}
+          carries={page.value.carries}
+          onChange={(n) => setPage({ ok: true, value: { ...page.value, notice: n } })}
+          onPage={(p) => setPage({ ok: true, value: p })}
+        />
       )}
     </section>
   );
 }
 
-function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: FamilyNotice) => void }) {
+function Notice({
+  notice: n,
+  carries,
+  onChange,
+  onPage,
+}: {
+  notice: FamilyNotice;
+  carries: FamilyCarry[];
+  onChange: (n: FamilyNotice) => void;
+  onPage: (p: NoticePage) => void;
+}) {
+  const { drop } = useParentLists();
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
+
+  /** Read the notice again after a signing step; the family's last signature marks it done, so it leaves the lists. */
+  async function reload() {
+    const again = await fetchNoticePage(n.id);
+    if (!again.ok) return;
+    if (again.value.notice.doneAt && !n.doneAt) drop({ schoolId: n.schoolId, key: noticeKey(n.id) });
+    onPage(again.value);
+  }
+
   return (
     <>
       <h1 className="mt-6 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{n.title}</h1>
@@ -106,6 +139,7 @@ function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: F
           ) : (
             <p className="text-[18px] text-muted">{COPY.noText}</p>
           )}
+          {n.withdrawnAt ? null : <NoticeCarries notice={n} carries={carries} onChange={reload} />}
           {n.asksReply && !n.withdrawnAt ? <Reply notice={n} onChange={onChange} /> : null}
         </div>
 
@@ -125,7 +159,7 @@ function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: F
               {n.remindedAt && !n.doneAt && n.level !== "information" ? (
                 <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.families.received(n.senderName, dayOf(n.remindedAt))}</p>
               ) : null}
-              <DoneOrKnown notice={n} onChange={onChange} />
+              <DoneOrKnown notice={n} waits={asksOfFamily(carries)} onChange={onChange} />
             </div>
           </aside>
         )}
@@ -136,9 +170,11 @@ function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: F
 
 /**
  * Done or "I know" until a parent presses it, then the day they did; nothing
- * on a notice for information, or on one that asks for a reply.
+ * on a notice for information, or on one that asks for a reply. A notice that
+ * waits on the family's signature has no button: it says that signing is what
+ * makes it done.
  */
-function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: FamilyNotice) => void }) {
+function DoneOrKnown({ notice: n, waits, onChange }: { notice: FamilyNotice; waits: boolean; onChange: (n: FamilyNotice) => void }) {
   const { drop } = useParentLists();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +190,7 @@ function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: 
     );
   }
   if (n.level === "information") return null;
+  if (waits) return <p className="text-[15px] leading-[1.5] text-text">{FAMILY_SIGNING_SCREEN_WORDS.doneFollows}</p>;
 
   async function press() {
     setPending(true);
