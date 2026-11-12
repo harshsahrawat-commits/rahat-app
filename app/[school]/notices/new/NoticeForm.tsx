@@ -31,6 +31,10 @@
  * family signs it, once or twice (both parents); signing needs a deadline,
  * and the notice then waits for each family's signature instead of Done.
  *
+ * A FILE TO UPLOAD (S6): a notice to parents can name a file each family
+ * uploads, with or without a form; it needs a deadline, and the notice waits
+ * for each family's upload instead of Done.
+ *
  * A TEMPLATE TO FILL IN (S5): a notice to staff can attach one of the
  * sender's Workspace templates (lib/documents/notice-templates.ts); each
  * person it reaches gets their own copy and submits it as a PDF, which is
@@ -53,7 +57,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { sendNotice, type SendNoticeField } from "@/app/actions/notices";
 import type { AttachableTemplate } from "@/lib/documents/notice-templates";
 import type { AttachableForm } from "@/lib/documents/signing/notice-forms";
-import { NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
+import { ASKS_FILE_MAX } from "@/lib/documents/signing/notice-forms";
+import { NOTICE_FILE_WORDS, NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
 import { formatDate } from "@/lib/dates";
 import {
   audienceLabel,
@@ -85,8 +90,8 @@ export type NoticeDraft = {
   urgent: boolean;
   /** The withdrawn notice asked the family for a reply, which a notice no longer does: the form points to Messages. */
   asksReply: boolean;
-  /** The form the withdrawn notice carried, chosen again if it is still offered. */
-  carry?: { issueId: string; familiesSign: 1 | 2 | null } | null;
+  /** The form the withdrawn notice carried, chosen again if it is still offered, and the file it asked families for. */
+  carry?: { issueId: string | null; familiesSign: 1 | 2 | null; asksFile?: string | null } | null;
   /** The template the withdrawn notice carried, chosen again if it is still offered. */
   templateId?: string | null;
 };
@@ -144,6 +149,7 @@ export default function NoticeForm({
   const [formId, setFormId] = useState(draft?.carry?.issueId ?? "");
   const [signs, setSigns] = useState<"0" | "1" | "2">(draft?.carry?.familiesSign ? (String(draft.carry.familiesSign) as "1" | "2") : "0");
   const [templateId, setTemplateId] = useState(draft?.templateId ?? "");
+  const [asksFile, setAsksFile] = useState(draft?.carry?.asksFile ?? "");
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<SendNoticeField | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -220,7 +226,14 @@ export default function NoticeForm({
   /** The template the notice carries: only on a notice to staff. */
   const template = !parents && audience !== "" ? (templates.find((t) => t.id === templateId) ?? null) : null;
   const familiesSign: 1 | 2 | null = !attached || signs === "0" ? null : signs === "2" ? 2 : 1;
-  const carry = attached ? { issueId: attached.id, familiesSign } : template ? { templateId: template.id } : null;
+  /** The file each family uploads: only on a notice to parents. */
+  const asking = parents && audience !== "" ? asksFile.replace(/\s+/g, " ").trim() : "";
+  const carry =
+    attached || asking
+      ? { issueId: attached?.id ?? null, familiesSign, asksFile: asking || null }
+      : template
+        ? { templateId: template.id }
+        : null;
 
   function askToSend() {
     const checked = checkNotice(input(), today, copy.errors);
@@ -230,8 +243,14 @@ export default function NoticeForm({
       focusField(checked.field);
       return;
     }
-    if ((familiesSign || template) && !dueOn) {
-      setError(template ? NOTICE_TEMPLATE_WORDS.errors.needsDeadline : NOTICE_FORM_WORDS.errors.needsDeadline);
+    if ((familiesSign || template || asking) && !dueOn) {
+      setError(
+        template
+          ? NOTICE_TEMPLATE_WORDS.errors.needsDeadline
+          : familiesSign
+            ? NOTICE_FORM_WORDS.errors.needsDeadline
+            : NOTICE_FILE_WORDS.errors.needsDeadline,
+      );
       setField("dueOn");
       focusField("dueOn");
       return;
@@ -493,6 +512,28 @@ export default function NoticeForm({
           </div>
         ) : null}
 
+        {parents && audience !== "" ? (
+          <TextField
+            id="notice-asksFile"
+            label={
+              <>
+                {NOTICE_FILE_WORDS.label}
+                <span className="ml-2 text-[15px] font-normal text-muted">{copy.form.optional}</span>
+              </>
+            }
+            hint={NOTICE_FILE_WORDS.hint}
+            error={errorFor("asksFile")}
+            value={asksFile}
+            onChange={(e) => {
+              setAsksFile(e.target.value);
+              setConfirming(false);
+            }}
+            maxLength={ASKS_FILE_MAX}
+            readOnly={pending}
+            width={WIDTH.wide}
+          />
+        ) : null}
+
         {!parents && audience !== "" && templates.length > 0 ? (
           <div className="space-y-6">
             <h2 className={H2}>{NOTICE_TEMPLATE_WORDS.heading}</h2>
@@ -531,6 +572,7 @@ export default function NoticeForm({
                 {reach.state === "counted" ? copy.form.confirm(label, peopleCount(reach.count, parents)) : copy.form.confirmUncounted(label)}
               </p>
               {attached ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FORM_WORDS.confirmCarries(attached.number, familiesSign)}</p> : null}
+              {asking ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FILE_WORDS.confirmAsks(asking)}</p> : null}
               {template ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_TEMPLATE_WORDS.confirmCarries(template.title)}</p> : null}
               <p className="text-[15px] leading-[1.5] text-muted">{copy.form.confirmNote}</p>
               <div className="flex flex-wrap items-center gap-3">

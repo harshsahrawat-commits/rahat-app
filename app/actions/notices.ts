@@ -37,23 +37,26 @@ import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
 import { checkTemplateCarry, type TemplateCarry, type TemplateRefusal } from "@/lib/documents/notice-templates";
 import { checkCarry, type CarryRefusal, type NoticeCarry } from "@/lib/documents/signing/notice-forms";
-import { NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
+import { NOTICE_FILE_WORDS, NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
 const words = noticesCopy(DEFAULT_TERMS).errors;
 
-/** A field of the form, or "form" (the attached document) or "template" (the attached template). */
-export type SendNoticeField = NoticeField | "form" | "template";
+/** A field of the form, or "form" (the attached document), "asksFile" (the file families upload) or "template" (the attached template). */
+export type SendNoticeField = NoticeField | "form" | "asksFile" | "template";
 
 export type SendNoticeResult =
   | { ok: true; id: string; recipients: number; noSignIn: number }
   | { ok: false; error: string; field?: SendNoticeField };
 
-/** A refusal of the attached form, in words, beside the field at fault. */
+/** A refusal of the attached form or the file asked for, in words, beside the field at fault. */
 function carryRefusal(refusal: CarryRefusal): SendNoticeResult {
   if (refusal === "needsDeadline") return { ok: false, error: NOTICE_FORM_WORDS.errors.needsDeadline, field: "dueOn" };
+  if (refusal === "fileNeedsDeadline") return { ok: false, error: NOTICE_FILE_WORDS.errors.needsDeadline, field: "dueOn" };
+  if (refusal === "file") return { ok: false, error: NOTICE_FILE_WORDS.errors.file, field: "asksFile" };
+  if (refusal === "fileToFamilies") return { ok: false, error: NOTICE_FILE_WORDS.errors.toFamilies, field: "asksFile" };
   if (refusal === "toFamilies") return { ok: false, error: NOTICE_FORM_WORDS.errors.toFamilies, field: "form" };
   return { ok: false, error: NOTICE_FORM_WORDS.errors.form, field: "form" };
 }
@@ -70,7 +73,7 @@ export type WithdrawNoticeResult = { ok: true } | { ok: false; error: string };
 type DbError = { code?: string; hint?: string | null; message?: string };
 
 /** The database's refusals of a notice, in words, with the field at fault. */
-function sendRefusal(error: DbError, carrying: "form" | "template" | null): SendNoticeResult {
+function sendRefusal(error: DbError, carrying: "form" | "file" | "template" | null): SendNoticeResult {
   switch (error.hint) {
     case "notice_title":
       return { ok: false, error: words.titleTooLong, field: "title" };
@@ -92,7 +95,7 @@ function sendRefusal(error: DbError, carrying: "form" | "template" | null): Send
     case "notice_key_taken":
       return { ok: false, error: words.couldntSend };
     case "notice_attachment":
-      return carrying === "template" ? templateRefusal("template") : carryRefusal("form");
+      return carrying === "template" ? templateRefusal("template") : carryRefusal(carrying === "file" ? "file" : "form");
   }
   if (error.code === "42501") return { ok: false, error: words.notStaff };
   console.error("[notices] send_notice failed:", error);
@@ -103,8 +106,9 @@ function sendRefusal(error: DbError, carrying: "form" | "template" | null): Send
  * Sends a notice as the signed-in member of staff, to an audience they may
  * write to. `requestKey` is made once by the form, so a second press sends
  * nothing more. `carry`, on a notice to families, attaches an issued form,
- * with whether each family signs it once, twice, or only reads it (null); on
- * a notice to staff, a template from the sender's Workspace.
+ * with whether each family signs it once, twice, or only reads it (null),
+ * and/or names a file each family uploads; on a notice to staff, a template
+ * from the sender's Workspace.
  */
 export async function sendNotice(
   slug: string,
@@ -145,11 +149,12 @@ export async function sendNotice(
     : carried?.ok
       ? await supabase.rpc("send_notice_carrying", {
           ...args,
-          p_issue_id: carried.carry.issueId,
+          ...(carried.carry.issueId !== null ? { p_issue_id: carried.carry.issueId } : {}),
           ...(carried.carry.familiesSign !== null ? { p_families_sign: carried.carry.familiesSign } : {}),
+          ...(carried.carry.asksFile ? { p_asks_file: carried.carry.asksFile } : {}),
         })
       : await supabase.rpc("send_notice", args);
-  if (error) return sendRefusal(error, template ? "template" : carried ? "form" : null);
+  if (error) return sendRefusal(error, template ? "template" : carried?.ok ? (carried.carry.issueId === null ? "file" : "form") : null);
   const sent = data?.[0];
   if (!sent) return { ok: false, error: words.couldntSend };
 

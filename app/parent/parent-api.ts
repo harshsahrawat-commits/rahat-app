@@ -313,6 +313,48 @@ export function finishForm(noticeId: string, studentId: string): Promise<Loaded<
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/sign/finish`, () => null, post({ studentId }));
 }
 
+/** A one-time link to upload the file a notice asks the family for, for one child (S6). */
+export function askFileLink(
+  noticeId: string,
+  input: { studentId: string; type: string; size: number },
+): Promise<Loaded<{ fileId: string; url: string }>> {
+  return request(
+    `/api/parent/notices/${encodeURIComponent(noticeId)}/file/link`,
+    (b) => ({ fileId: String(b.fileId), url: String(b.url) }),
+    post(input),
+  );
+}
+
+/**
+ * Sends a file's bytes to the one-time upload address that link gave, as
+ * Supabase Storage's signed upload takes them: a PUT of the raw bytes with
+ * their type. The address is the token; the page holds no Supabase client.
+ */
+export async function sendFileBytes(url: string, file: Blob, type: string): Promise<Loaded<null>> {
+  try {
+    const response = await fetch(url, {
+      method: "PUT",
+      headers: { "content-type": type, "x-upsert": "false", "cache-control": "max-age=3600" },
+      body: file,
+      cache: "no-store",
+    });
+    return response.ok ? { ok: true, value: null } : { ok: false, error: UNREACHABLE };
+  } catch (e) {
+    console.error("[parent] sending a file failed:", e);
+    return { ok: false, error: UNREACHABLE };
+  }
+}
+
+/** Gives the file just sent with that link to the notice, for that child. */
+export function giveFile(noticeId: string, input: { studentId: string; fileId: string; type: string; name: string }): Promise<Loaded<null>> {
+  return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/file`, () => null, post(input));
+}
+
+/** Where the family's newest upload to a notice downloads, for one child. */
+export function familyUploadHref(noticeId: string, studentId: string): string {
+  return `/api/parent/notices/${encodeURIComponent(noticeId)}/file?student=${encodeURIComponent(studentId)}`;
+}
+
 /** Done, or "I know": the notice leaves the family's lists, for every child it reached. */
 export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));

@@ -21,6 +21,10 @@ import {
   noticeDocumentHref,
   signForm,
   signedCopyHref,
+  askFileLink,
+  sendFileBytes,
+  giveFile,
+  familyUploadHref,
 } from "./parent-api";
 
 /**
@@ -346,5 +350,39 @@ describe("a form the family signs (the signing tail's S4b)", () => {
     expect(await fetchDocuments(STUDENT)).toEqual({ ok: true, value: { documents: [], signed: [{ id: "c1" }] } });
     respond({ ok: true, documents: [] });
     expect(await fetchDocuments(STUDENT)).toEqual({ ok: true, value: { documents: [], signed: [] } });
+  });
+});
+
+describe("a file the family uploads (the signing tail's S6)", () => {
+  const STUDENT = "cccccccc-0000-4000-8000-0000000000a1";
+
+  it("asks a one-time link for one child's file, with what it is and its size", async () => {
+    respond({ ok: true, fileId: "f1", url: "https://store.test/up?token=t" });
+    const input = { studentId: STUDENT, type: "image/png", size: 2048 };
+    expect(await askFileLink("n1", input)).toEqual({ ok: true, value: { fileId: "f1", url: "https://store.test/up?token=t" } });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/file/link");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual(input);
+  });
+
+  it("sends the bytes to the link with a plain PUT of their type, never replacing a file, and says when it didn't arrive", async () => {
+    respond({});
+    const file = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
+    expect(await sendFileBytes("https://store.test/up?token=t", file, "image/png")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("https://store.test/up?token=t");
+    expect(lastInit().method).toBe("PUT");
+    expect(lastInit().headers).toMatchObject({ "content-type": "image/png", "x-upsert": "false" });
+    expect(lastInit().body).toBe(file);
+    respond({}, 400);
+    expect(await sendFileBytes("https://store.test/up?token=t", file, "image/png")).toEqual({ ok: false, error: UNREACHABLE });
+  });
+
+  it("gives the file to the notice for that child, and points its download at the endpoint", async () => {
+    respond({ ok: true });
+    const input = { studentId: STUDENT, fileId: "f1", type: "application/pdf", name: "scan.pdf" };
+    expect(await giveFile("n1", input)).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/file");
+    expect(JSON.parse(String(lastInit().body))).toEqual(input);
+    expect(familyUploadHref("n/1", STUDENT)).toBe(`/api/parent/notices/n%2F1/file?student=${STUDENT}`);
   });
 });

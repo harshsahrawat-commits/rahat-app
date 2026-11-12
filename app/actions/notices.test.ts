@@ -196,6 +196,31 @@ describe("a notice carrying an issued form (the signing tail's S4c)", () => {
   });
 });
 
+describe("a notice asking each family for a file (the signing tail's S6)", () => {
+  it("sends the file's words through send_notice_carrying(), with no form", async () => {
+    const supabase = asStaff({ "rpc.send_notice_carrying": { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 0 }] } });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: null, familiesSign: null, asksFile: " A photo of the Aadhaar card " })).toMatchObject({ ok: true });
+    const args = supabase.callsFor("rpc.send_notice_carrying")[0]?.args[0] as Record<string, unknown>;
+    expect(args.p_asks_file).toBe("A photo of the Aadhaar card");
+    expect(args).not.toHaveProperty("p_issue_id");
+    expect(args).not.toHaveProperty("p_families_sign");
+  });
+
+  it("refuses a file asked with no deadline beside the deadline, and says the database's refusal beside the file", async () => {
+    expect(await sendNotice("sunrise", KEY, { ...input, dueOn: "", leadDays: "" }, { issueId: null, familiesSign: null, asksFile: "A photo" })).toEqual({
+      ok: false,
+      field: "dueOn",
+      error: "A file families upload needs a deadline.",
+    });
+    asStaff({ "rpc.send_notice_carrying": { error: { code: "23514", hint: "notice_attachment", message: "refused" } } });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: null, familiesSign: null, asksFile: "A photo" })).toEqual({
+      ok: false,
+      field: "asksFile",
+      error: "Name the file in up to 120 characters.",
+    });
+  });
+});
+
 describe("a notice to staff carrying a template (the signing tail's S5)", () => {
   const TEMPLATE = "00000000-0000-4000-8000-0000000000e1";
   const toStaff = { ...input, audience: "staff", targets: [] };

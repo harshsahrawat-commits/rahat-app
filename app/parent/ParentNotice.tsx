@@ -174,7 +174,16 @@ function Notice({
  * waits on the family's signature has no button: it says that signing is what
  * makes it done.
  */
-function DoneOrKnown({ notice: n, waits, onChange }: { notice: FamilyNotice; waits: boolean; onChange: (n: FamilyNotice) => void }) {
+function DoneOrKnown({
+  notice: n,
+  waits,
+  onChange,
+}: {
+  notice: FamilyNotice;
+  /** What the notice's Done waits on, when it asks the family to sign or upload. */
+  waits: "sign" | "file" | "both" | null;
+  onChange: (n: FamilyNotice) => void;
+}) {
   const { drop } = useParentLists();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,7 +199,7 @@ function DoneOrKnown({ notice: n, waits, onChange }: { notice: FamilyNotice; wai
     );
   }
   if (n.level === "information") return null;
-  if (waits) return <p className="text-[15px] leading-[1.5] text-text">{FAMILY_SIGNING_SCREEN_WORDS.doneFollows}</p>;
+  if (waits) return <p className="text-[15px] leading-[1.5] text-text">{FAMILY_SIGNING_SCREEN_WORDS.doneFollows(waits)}</p>;
 
   async function press() {
     setPending(true);

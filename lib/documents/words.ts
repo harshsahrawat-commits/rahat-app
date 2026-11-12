@@ -813,7 +813,13 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   finishHint: "Every signature is in, but Rahat couldn't finish your signed copy. Press Finish to try again.",
   finish: "Finish",
   finishing: "Finishing…",
-  doneFollows: "This notice is done once the form is signed.",
+  /** What the notice's Done waits on: the form signed, the file uploaded, or both. */
+  doneFollows: (waits: "sign" | "file" | "both") =>
+    waits === "file"
+      ? "This notice is done once the file is uploaded."
+      : waits === "both"
+        ? "This notice is done once the form is signed and the file is uploaded."
+        : "This notice is done once the form is signed.",
   /** The child's Documents. */
   signedHeading: "Signed forms",
   signedLine: (number: string, day: string) => `${number} · Signed ${day}`,
@@ -925,4 +931,59 @@ export const SUBMISSIONS_WORDS = {
   unnamed: "A colleague",
   download: "Download",
   hint: "Each person's newest submission is listed. Submitting marks the notice done for them, so the report counts it.",
+} as const;
+
+/** "Write a notice": the file a notice to parents asks each family to upload (S6). */
+export const NOTICE_FILE_WORDS = {
+  label: "Ask each family for a file",
+  hint: "Name it so a parent knows what to send, like \"A photo of the child's Aadhaar card\". Each family uploads it by the deadline, and the notice waits for it instead of Done.",
+  /** Added to "Send now"'s question. */
+  confirmAsks: (what: string) => `It asks each family to upload "${what}".`,
+  errors: {
+    file: "Name the file in up to 120 characters.",
+    needsDeadline: "A file families upload needs a deadline.",
+    toFamilies: "Only a notice to parents asks families for a file.",
+  },
+} as const;
+
+/** The parent's notice page: the file the school asks the family to upload (S6). */
+export const FAMILY_FILE_WORDS = {
+  heading: (child: string | null) => (child ? `Upload for ${child}` : "Upload the file"),
+  asks: "The school asks for",
+  hint: "A photo (JPEG or PNG) or a PDF, up to 10 MB. The school's staff who look after your child see it.",
+  choose: "The file",
+  upload: "Upload",
+  uploading: "Uploading…",
+  uploadedOn: (day: string) => `Uploaded on ${day}.`,
+  download: "Download what you uploaded",
+  again: "Upload a different file",
+  againHint: "The school sees the newest one you upload.",
+  errors: {
+    type: "Choose a photo (JPEG or PNG) or a PDF.",
+    size: "That file is larger than 10 MB. Choose a smaller one, or take the photo again.",
+    notThat: "That file isn't the photo or PDF it says it is. Choose it again.",
+    notYours: "That notice asks no file of your family for that child.",
+    gone: "That notice was withdrawn, so it takes no file now.",
+  },
+} as const;
+
+/** The notice's page, for its sender: the files families uploaded (S6). */
+export const NOTICE_FAMILY_FILES_WORDS = {
+  heading: "Files from families",
+  asks: (what: string) => `Each family uploads "${what}".`,
+  count: (done: number, total: number) =>
+    done === 0 ? "No family has uploaded it yet." : `${done} of ${total} ${total === 1 ? "family has" : "families have"} uploaded it.`,
+  line: (day: string) => `Uploaded ${day}`,
+  unnamed: "A child",
+  download: "Download",
+  hint: "Each family's newest upload is listed. Uploading marks the notice done for them, unless they also have a form to sign.",
+} as const;
+
+/** The staff child page's Documents: files the family uploaded in answer to a notice (S6). */
+export const CHILD_FAMILY_FILES_WORDS = {
+  heading: "From the family",
+  hint: "Files the family uploaded because a notice asked for them.",
+  line: (what: string, day: string) => `${what} · Uploaded ${day}`,
+  notice: (title: string) => `For the notice "${title}"`,
+  download: "Download",
 } as const;

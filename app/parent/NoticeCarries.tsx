@@ -16,20 +16,39 @@
  * offers the family's signed copy. If every signature is in but Rahat couldn't
  * finish the copy, Finish tries that step again.
  *
+ * THE UPLOAD CARD (S6): where the notice names a file the school asks for,
+ * a card for each child it reached says what to send, takes a photo (JPEG or
+ * PNG) or a PDF of up to 10 MB straight to the parent's own folder through a
+ * one-time upload address (a plain PUT, so the page holds no Supabase client),
+ * and gives it to the notice; then it says when, offers the
+ * upload back, and takes a different one, the newest counting.
+ *
  * Everything goes through the parent endpoints (./parent-api.ts), like every
  * other parent page; the server does the signing (lib/documents/signing/
  * family.ts). After each step the page reads the notice again, so it always
  * says where the form stands.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChoiceGroup, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { FAMILY_FILE_ACCEPT, familyFileProblem, familyFileTypeOf } from "@/lib/documents/signing/family-file-rules";
 import { signState, type FamilyCarry } from "@/lib/documents/signing/family-items";
-import { FAMILY_SIGNING_SCREEN_WORDS as w, FAMILY_SIGNING_WORDS } from "@/lib/documents/words";
+import { FAMILY_FILE_WORDS as fw, FAMILY_SIGNING_SCREEN_WORDS as w, FAMILY_SIGNING_WORDS } from "@/lib/documents/words";
 import { sentInWords } from "@/lib/notices/compose";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import { PROSE } from "@/lib/page-frame";
-import { askSigningCode, finishForm, noticeDocumentHref, signForm, signedCopyHref } from "./parent-api";
+import {
+  askFileLink,
+  askSigningCode,
+  familyUploadHref,
+  finishForm,
+  giveFile,
+  noticeDocumentHref,
+  sendFileBytes,
+  signForm,
+  signedCopyHref,
+  UNREACHABLE,
+} from "./parent-api";
 
 const PRESS =
   "inline-flex shrink-0 items-center justify-center min-h-[44px] px-5 rounded-md bg-primary text-on-primary text-[15px] font-medium hover:bg-primary-hover cursor-pointer disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
@@ -42,8 +61,12 @@ const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.25]";
 /** The day of an ISO time in India, in words: "12 November 2026". */
 const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
 
-/** Whether a notice asks the family for something its Done waits on: a signature, or (S6) a file. */
-export const asksOfFamily = (carries: readonly FamilyCarry[]) => carries.some((c) => c.sign !== null || c.asksFile !== null);
+/** What a notice asks of the family that its Done waits on: a signature, a file (S6), both, or nothing. */
+export function asksOfFamily(carries: readonly FamilyCarry[]): "sign" | "file" | "both" | null {
+  const sign = carries.some((c) => c.sign !== null);
+  const file = carries.some((c) => c.asksFile !== null);
+  return sign && file ? "both" : sign ? "sign" : file ? "file" : null;
+}
 
 export default function NoticeCarries({
   notice,
@@ -57,6 +80,7 @@ export default function NoticeCarries({
 }) {
   const withDocument = carries.find((c) => c.document !== null);
   const signing = carries.filter((c) => c.sign !== null);
+  const asking = carries.filter((c) => c.asksFile !== null);
   const nameOf = (id: string) => notice.children.find((c) => c.id === id)?.name ?? null;
   return (
     <>
@@ -86,7 +110,119 @@ export default function NoticeCarries({
           onChange={onChange}
         />
       ))}
+      {asking.map((c) => (
+        <FileCard
+          key={`file-${c.studentId}`}
+          notice={notice}
+          carry={c}
+          childName={nameOf(c.studentId)}
+          showChild={asking.length > 1}
+          onChange={onChange}
+        />
+      ))}
     </>
+  );
+}
+
+function FileCard({
+  notice,
+  carry,
+  childName,
+  showChild,
+  onChange,
+}: {
+  notice: FamilyNotice;
+  carry: FamilyCarry;
+  childName: string | null;
+  showChild: boolean;
+  onChange: () => Promise<void>;
+}) {
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const given = carry.fileGivenAt;
+  // A withdrawn notice takes no file; one the family already answered keeps its upload to download.
+  if (notice.withdrawnAt !== null && !given) return null;
+  const open = notice.withdrawnAt === null;
+
+  async function send(file: File) {
+    const type = familyFileTypeOf(file);
+    const problem = familyFileProblem(type, file.size);
+    if (problem) {
+      setError(fw.errors[problem]);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const link = await askFileLink(notice.id, { studentId: carry.studentId, type: type!, size: file.size });
+      if (!link.ok) {
+        setError(link.error);
+        return;
+      }
+      const sent = await sendFileBytes(link.value.url, file, type!);
+      if (!sent.ok) {
+        setError(sent.error);
+        return;
+      }
+      const done = await giveFile(notice.id, { studentId: carry.studentId, fileId: link.value.fileId, type: type!, name: file.name });
+      if (!done.ok) {
+        setError(done.error);
+        return;
+      }
+      await onChange();
+    } catch {
+      setError(UNREACHABLE);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby={`${id}-heading`} className={FRAME}>
+      <h2 id={`${id}-heading`} className={H2}>
+        {fw.heading(showChild ? childName : null)}
+      </h2>
+      <div>
+        <p className="text-[15px] text-muted">{fw.asks}</p>
+        <p className="mt-1 text-[18px] leading-[1.4] text-text">{carry.asksFile}</p>
+      </div>
+      {given ? (
+        <>
+          <p className="text-[18px] leading-[1.5] text-text">{fw.uploadedOn(dayOf(given))}</p>
+          <a href={familyUploadHref(notice.id, carry.studentId)} className={LINK}>
+            {fw.download}
+          </a>
+        </>
+      ) : (
+        <p className="text-[15px] leading-[1.5] text-muted">{fw.hint}</p>
+      )}
+      {open ? (
+        <div className="space-y-2">
+          {given ? <p className="text-[15px] leading-[1.5] text-muted">{fw.againHint}</p> : null}
+          <label htmlFor={`${id}-file`} aria-disabled={busy || undefined} className={`${given ? QUIET_PRESS : PRESS} aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+            {busy ? fw.uploading : given ? fw.again : fw.upload}
+            <input
+              id={`${id}-file`}
+              type="file"
+              accept={FAMILY_FILE_ACCEPT}
+              disabled={busy}
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void send(file);
+              }}
+            />
+          </label>
+        </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-[15px] leading-[1.5] text-primary-hover">
+          {error}
+        </p>
+      ) : null}
+    </section>
   );
 }
 

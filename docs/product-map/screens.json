@@ -8022,6 +8022,7 @@
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
+    "Under 'Documents', 'From the family' when the child's family has uploaded a file a notice asked for and the person may read it: 'Files the family uploaded because a notice asked for them.', and each one as 'A photo of the child's Aadhaar card · Uploaded 13 November 2026' (the file's own name where the person may not read the notice), 'For the notice \"Class 4 trip\"' where they may, and 'Download'",
     "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download the signed copy' (the signing tail's S4c)"
    ],
    "actions": [
@@ -8071,7 +8072,7 @@
      "label": "Show it to the family, then Yes, show it (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:131"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:138"
     },
     {
      "label": "Record leaving (then 'Record it')",
@@ -8139,21 +8140,21 @@
      "label": "Download the issued PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:110",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:117",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:116",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:123",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
      "label": "Download the signed copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:161",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:168",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -8168,6 +8169,13 @@
      "to": "/[school]/messages/[requestId]",
      "when": "Each of the person's own conversations about the child, as asker or recipient, and the office's for its clerks",
      "at": "app/[school]/messages/ConversationRow.tsx:48"
+    },
+    {
+     "label": "Download (in 'From the family')",
+     "to": null,
+     "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:188",
+     "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
    "access": [
@@ -10781,6 +10789,7 @@
     "'Send' asks 'Send this to Parents of 8-B? It reaches 34 families today.' and 'Once it's sent, it can't be changed. You can withdraw it.', with 'Send now' and 'Go back'; errors in words beside their field",
     "The side menu, where 'Notices' is marked as the current place",
     "On a notice to parents, when the school has issued documents of its own: 'Attach a form' with 'A document the school issued' (optional; the school's own documents naming no child, printed and not replaced by a printed correction, newest first, each as 'Trip consent · DPS/CF/2026-27/0004 · issued 10 Nov 2026', or 'No document'), and once one is chosen 'Each family signs this': 'No, only to read', 'Yes, one signature' or 'Yes, two signatures (both parents)'. Signing needs a deadline ('A form families sign needs a deadline.'); Send now's question adds 'It carries DPS/CF/2026-27/0004, which each family signs once.'; after 'Withdraw and correct' the form it carried is chosen again while it is still offered (the signing tail's S4c)",
+    "On a notice to parents: 'Ask each family for a file' (optional), a line of up to 120 characters such as 'A photo of the child's Aadhaar card', with 'Name it so a parent knows what to send… Each family uploads it by the deadline, and the notice waits for it instead of Done.' It needs a deadline ('A file families upload needs a deadline.'), and Send now's question adds 'It asks each family to upload \"A photo of the child's Aadhaar card\".' Withdraw and correct fills it in again",
     "On a notice to staff, when the person keeps templates: 'Attach a template' with 'A template from your Workspace' (optional; their own templates, then those shared with them as 'Syllabus feedback · shared by Meera Iyer', or 'No template'). A template needs a deadline ('A notice with a template needs a deadline, so each person knows when to submit.'); Send now's question adds 'It carries the template \"Syllabus feedback\": each person gets their own copy to fill in and submit.'; after 'Withdraw and correct' the template is chosen again while it is still offered (the signing tail's S5)"
    ],
    "actions": [
@@ -10788,19 +10797,19 @@
      "label": "Send now",
      "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick and the deadline",
      "calls": "app/actions/notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:253"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:272"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:742"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:784"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families or staff the choice reaches today, before Send",
      "calls": "app/api/notices/reach",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:178"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:184"
     }
    ],
    "leadsTo": [
@@ -10814,20 +10823,20 @@
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:551"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:593"
     },
     {
      "label": "Send now",
      "to": "/[school]/notices/[noticeId]",
      "when": "Once the notice is sent",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:255",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:274",
      "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
     },
     {
      "label": "Ask in Messages",
      "to": "/[school]/messages/new",
      "when": "One child chosen whose parent is on Rahat",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:632",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:674",
      "toNote": "/[school]/messages/new?child=<the child>&from=notice, with the words typed so far"
     },
     {
@@ -10925,6 +10934,7 @@
     "For a notice to the parents of the whole school, opened from 'What's happening in school': the same, with 'This went to the parents of the whole school. It's here so you know what families were told.' and nothing to press",
     "A withdrawn notice, to those it reached: 'Withdrawn by Ritu Sharma on 30 October 2026. Its text is no longer shown.'",
     "On a notice to parents that carries an issued form, for its sender and the admin (the principal does not see it yet): 'The form' with its number and title and 'Download the issued form', then 'Families read and download it. Nobody signs it.' or 'Each family signs it once.'/'…twice, once for each parent.'; where families sign, 'Answers': '12 families have signed: 10 gave consent, 1 did not, 1 gave one of each.' (or 'No family has signed yet.'), how many have begun a two-signature form, and each family by the child's name with 'I give consent · Signed 12 November 2026' and 'Download the signed copy', or 'One signature of two is in'; the families still to sign are under 'Families who haven't done it' (the signing tail's S4c)",
+    "On a notice to parents that asks each family for a file, for its sender and the admin: 'Files from families' with 'Each family uploads \"A photo of the child's Aadhaar card\".', 'No family has uploaded it yet.' or '1 of 3 families have uploaded it.', then each family's newest upload by the child's name with the file's name and 'Uploaded 13 November 2026' and 'Download'; the families still to upload stay under 'Families who haven't done it'",
     "On a notice to staff that carries a template, for each person it reached, in place of Done whatever its level: 'Your copy' with 'Open your copy: Syllabus feedback', 'Write in your copy, then submit it. Rahat makes a PDF of it as last saved and sends it to Meera Iyer only.' and 'Submit your copy' ('Making the PDF…' while it prints); once submitted, 'You submitted your copy on 12 November 2026.', 'Download what you submitted' and 'Submit it again' ('The newest one you submit is the one that counts.'). For its sender, 'Submissions': 'Each person filled in their own copy of \"Syllabus feedback\".', '3 of 12 have submitted.' (or 'Nobody has submitted yet.'), and each person's newest submission by name with 'Submitted 12 November 2026' and 'Download' (the signing tail's S5)"
    ],
    "actions": [
@@ -10952,19 +10962,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:138"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:146"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:138"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:146"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:361"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:370"
     },
     {
      "label": "Withdraw",
@@ -10983,7 +10993,7 @@
      "label": "Reply to Ritu Sharma",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:327",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:336",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
@@ -11045,6 +11055,13 @@
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Download (in 'Files from families')",
+     "to": null,
+     "when": "The sender and the admin of a notice asking families for a file, beside each family that has uploaded it",
+     "at": "app/[school]/notices/[noticeId]/NoticeFamilyFiles.tsx:48",
+     "toNote": "that family's newest upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
    "access": [
@@ -11086,7 +11103,7 @@
      ],
      "result": "opens",
      "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:106",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:112",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -11100,7 +11117,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:106",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:112",
      "text": "if (!n && !reached) notFound();"
     }
    ],
@@ -13523,7 +13540,8 @@
     "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done'; without one: 'Press I know once you've read it. It counts for your whole family.' and 'I know' ('Saving…' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' or 'Seen on 30 October 2026.' A notice for information has nothing to press",
     "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending…'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done or I know",
     "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
-    "A notice that wasn't sent to one of their children, or an address that names none: 'Couldn't load' and 'That notice wasn't sent to your family.'"
+    "A notice that wasn't sent to one of their children, or an address that names none: 'Couldn't load' and 'That notice wasn't sent to your family.'",
+    "On a notice that asks the family for a file, a card for each child it reached, under the notice's words: 'Upload the file' ('Upload for Aarav Test' when it reached more than one child), 'The school asks for' and the school's words, 'A photo (JPEG or PNG) or a PDF, up to 10 MB. The school's staff who look after your child see it.' and 'Upload' ('Uploading…'). Once uploaded: 'Uploaded on 13 November 2026.', 'Download what you uploaded', 'The school sees the newest one you upload.' and 'Upload a different file'. In place of Done: 'This notice is done once the file is uploaded.' (or '…once the form is signed and the file is uploaded.'). Refusals in words, such as 'That file is larger than 10 MB. Choose a smaller one, or take the photo again.'"
    ],
    "actions": [
     {
@@ -13542,13 +13560,25 @@
      "label": "Done / I know",
      "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/notices/[noticeId]/done",
-     "at": "app/parent/ParentNotice.tsx:181"
+     "at": "app/parent/ParentNotice.tsx:190"
     },
     {
      "label": "Send reply",
      "does": "Sends the family's reply to the sender: the first reply counts for the family and marks the notice done for them, so it leaves 'Waiting for you' and the bell. Says the endpoint's words if it can't, for example 'Replies to this notice have closed.' or 'Your family has already replied.'",
      "calls": "app/api/parent/notices/[noticeId]/reply",
-     "at": "app/parent/ParentNotice.tsx:265"
+     "at": "app/parent/ParentNotice.tsx:274"
+    },
+    {
+     "label": "Upload (or 'Upload a different file')",
+     "does": "Asks for a one-time upload address for that child, sends the photo or PDF straight to the parent's own folder with it, then gives it to the notice: Rahat's server checks the bytes are the photo or PDF they claim to be and fingerprints them, and the notice is done for the family unless they also have a form to sign",
+     "calls": "app/api/parent/notices/[noticeId]/file/link",
+     "at": "app/parent/NoticeCarries.tsx:158"
+    },
+    {
+     "label": "(after the upload)",
+     "does": "Gives the file just sent to the notice for that child",
+     "calls": "app/api/parent/notices/[noticeId]/file",
+     "at": "app/parent/NoticeCarries.tsx:168"
     }
    ],
    "leadsTo": [
@@ -13575,6 +13605,13 @@
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "Download what you uploaded",
+     "to": null,
+     "when": "Once the family has uploaded the file a notice asked for",
+     "at": "app/parent/NoticeCarries.tsx:193",
+     "toNote": "the family's newest upload, through /api/parent/notices/<id>/file?student=, which reads the family's own rows"
     }
    ],
    "access": [
