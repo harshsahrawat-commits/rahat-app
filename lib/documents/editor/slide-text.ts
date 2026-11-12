@@ -22,6 +22,7 @@ import { Node as PmNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
+import { plainBody } from "./plain-body";
 
 /** The most characters a text box holds; a slide that needs more is two slides. */
 export const MAX_SLIDE_TEXT_CHARS = 3000;
@@ -107,7 +108,10 @@ export function checkSlideText(body: unknown): { ok: true; text: Record<string, 
   }
   if (node.textContent.length > MAX_SLIDE_TEXT_CHARS) return { ok: false, problem: "long" };
   const problem = blockProblem(node, 0);
-  return problem ? { ok: false, problem } : { ok: true, text: node.toJSON() as Record<string, unknown> };
+  // As plain objects: ProseMirror builds attributes with no prototype, which a
+  // server action's packing sends as a placeholder ("$T"), so a deck read back
+  // and saved again would be refused (plain-body.ts; the Mac check of #786).
+  return problem ? { ok: false, problem } : { ok: true, text: plainBody(node.toJSON()) as Record<string, unknown> };
 }
 
 /** The first thing wrong with a block or anything inside it: an attribute it may not hold, or a list too deep. */
