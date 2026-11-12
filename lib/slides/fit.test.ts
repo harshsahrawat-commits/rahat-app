@@ -17,14 +17,21 @@ describe("measuring words", () => {
     expect(textWidth("WW", 10)).toBe(20);
   });
 
-  it("breaks lines at spaces, breaks a long word at the edge and keeps line breaks", () => {
+  it("breaks lines at spaces, breaks a long word before the letter that would cross the edge, and keeps line breaks", () => {
     expect(lineCount("", 100, 10)).toBe(1);
     expect(lineCount("aaa aaa", 1000, 10)).toBe(1);
     // "aaa" is 16.92 points wide at 10 points, a space 2.78.
     expect(lineCount("aaa aaa", 20, 10)).toBe(2);
-    expect(lineCount("aaaaaaaaaa", 20, 10)).toBe(3);
+    // An "a" is 5.64 points wide: three fit in 20 points, never three and a half.
+    expect(lineCount("aaaaaaaaaa", 20, 10)).toBe(4);
+    // A "W" is as wide as the size: at 24 points, one fits in 36.
+    expect(lineCount("WWW", 36, 24)).toBe(3);
+    expect(lineCount("ab WWW", 36, 24)).toBe(4);
     expect(lineCount("a\nb", 1000, 10)).toBe(2);
     expect(lineCount("a", 0, 10)).toBe(Number.POSITIVE_INFINITY);
+    // Three lines of "W" don't fit in a box whose height holds two at 24 points, so the words shrink.
+    const www = [{ runs: [{ text: "WWW" }], align: "left" as const, list: null, level: 0 }];
+    expect(fitSize(www, { w: 50.4, h: 64.8 }, 24)).toBeLessThan(24);
   });
 
   it("adds a gap between paragraphs, and sets points in", () => {

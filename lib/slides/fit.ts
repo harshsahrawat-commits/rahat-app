@@ -77,8 +77,9 @@ export function textWidth(text: string, size: number): number {
 
 /**
  * How many lines a paragraph's words take in a width, at a size: broken at
- * spaces, a word longer than the line broken where it reaches the edge, and a
- * line break kept. An empty paragraph takes one line.
+ * spaces, a word longer than the line broken before the letter that would
+ * cross the edge (never through a letter), and a line break kept. An empty
+ * paragraph takes one line.
  */
 export function lineCount(text: string, width: number, size: number): number {
   if (width <= 0) return Number.POSITIVE_INFINITY;
@@ -98,10 +99,17 @@ export function lineCount(text: string, width: number, size: number): number {
         lines += 1;
         used = 0;
       }
-      // A word wider than a whole line breaks wherever it reaches the edge.
-      while (w > width) {
-        lines += 1;
-        w -= width;
+      // A word wider than a whole line breaks before the letter that would cross the edge.
+      if (w > width) {
+        w = 0;
+        for (const ch of word) {
+          const c = charWidth(ch) * (size / 1000);
+          if (w > 0 && w + c > width) {
+            lines += 1;
+            w = 0;
+          }
+          w += c;
+        }
       }
       used = w;
     }
