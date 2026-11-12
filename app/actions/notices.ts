@@ -24,7 +24,9 @@
  * A notice to families can carry an issued form, which each family signs
  * once or twice by the deadline, or only reads (the signing tail's S4c): then
  * it goes through send_notice_carrying (migration 20261111060000), the same
- * send with the attachment in the same transaction.
+ * send with the attachment in the same transaction. So does a notice to staff
+ * that carries a template, copied into each person's Workspace for them to
+ * fill in and submit (S5).
  */
 
 import { revalidatePath } from "next/cache";
@@ -33,16 +35,17 @@ import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
 import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
-import { checkCarry, type CarryRefusal } from "@/lib/documents/signing/notice-forms";
-import { NOTICE_FORM_WORDS } from "@/lib/documents/words";
+import { checkTemplateCarry, type TemplateCarry, type TemplateRefusal } from "@/lib/documents/notice-templates";
+import { checkCarry, type CarryRefusal, type NoticeCarry } from "@/lib/documents/signing/notice-forms";
+import { NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
 const words = noticesCopy(DEFAULT_TERMS).errors;
 
-/** A field of the form, or "form", the attached document. */
-export type SendNoticeField = NoticeField | "form";
+/** A field of the form, or "form" (the attached document) or "template" (the attached template). */
+export type SendNoticeField = NoticeField | "form" | "template";
 
 export type SendNoticeResult =
   | { ok: true; id: string; recipients: number; noSignIn: number }
@@ -55,12 +58,19 @@ function carryRefusal(refusal: CarryRefusal): SendNoticeResult {
   return { ok: false, error: NOTICE_FORM_WORDS.errors.form, field: "form" };
 }
 
+/** A refusal of the attached template, in words, beside the field at fault. */
+function templateRefusal(refusal: TemplateRefusal): SendNoticeResult {
+  if (refusal === "needsDeadline") return { ok: false, error: NOTICE_TEMPLATE_WORDS.errors.needsDeadline, field: "dueOn" };
+  if (refusal === "toStaff") return { ok: false, error: NOTICE_TEMPLATE_WORDS.errors.toStaff, field: "template" };
+  return { ok: false, error: NOTICE_TEMPLATE_WORDS.errors.template, field: "template" };
+}
+
 export type WithdrawNoticeResult = { ok: true } | { ok: false; error: string };
 
 type DbError = { code?: string; hint?: string | null; message?: string };
 
 /** The database's refusals of a notice, in words, with the field at fault. */
-function sendRefusal(error: DbError): SendNoticeResult {
+function sendRefusal(error: DbError, carrying: "form" | "template" | null): SendNoticeResult {
   switch (error.hint) {
     case "notice_title":
       return { ok: false, error: words.titleTooLong, field: "title" };
@@ -82,7 +92,7 @@ function sendRefusal(error: DbError): SendNoticeResult {
     case "notice_key_taken":
       return { ok: false, error: words.couldntSend };
     case "notice_attachment":
-      return carryRefusal("form");
+      return carrying === "template" ? templateRefusal("template") : carryRefusal("form");
   }
   if (error.code === "42501") return { ok: false, error: words.notStaff };
   console.error("[notices] send_notice failed:", error);
@@ -93,18 +103,22 @@ function sendRefusal(error: DbError): SendNoticeResult {
  * Sends a notice as the signed-in member of staff, to an audience they may
  * write to. `requestKey` is made once by the form, so a second press sends
  * nothing more. `carry`, on a notice to families, attaches an issued form,
- * with whether each family signs it once, twice, or only reads it (null).
+ * with whether each family signs it once, twice, or only reads it (null); on
+ * a notice to staff, a template from the sender's Workspace.
  */
 export async function sendNotice(
   slug: string,
   requestKey: string,
   input: NoticeInput,
-  carry: { issueId: string; familiesSign: 1 | 2 | null } | null = null,
+  carry: NoticeCarry | TemplateCarry | null = null,
 ): Promise<SendNoticeResult> {
   const checked = checkNotice(input, todayInIndia(), words);
   if (!checked.ok) return checked;
   if (!isUuid(requestKey)) return { ok: false, error: words.couldntSend };
-  const carried = carry === null ? null : checkCarry(carry, { audience: checked.notice.audience, dueOn: checked.notice.dueOn });
+  const where = { audience: checked.notice.audience, dueOn: checked.notice.dueOn };
+  const template = carry !== null && "templateId" in carry ? checkTemplateCarry(carry, where) : null;
+  if (template && !template.ok) return templateRefusal(template.refusal);
+  const carried = carry !== null && !template ? checkCarry(carry, where) : null;
   if (carried && !carried.ok) return carryRefusal(carried.refusal);
 
   const gate = await staffForAction(slug);
@@ -126,14 +140,16 @@ export async function sendNotice(
     p_urgent: n.urgent,
     p_asks_reply: n.asksReply,
   };
-  const { data, error } = carried?.ok
-    ? await supabase.rpc("send_notice_carrying", {
-        ...args,
-        p_issue_id: carried.carry.issueId,
-        ...(carried.carry.familiesSign !== null ? { p_families_sign: carried.carry.familiesSign } : {}),
-      })
-    : await supabase.rpc("send_notice", args);
-  if (error) return sendRefusal(error);
+  const { data, error } = template?.ok
+    ? await supabase.rpc("send_notice_carrying", { ...args, p_template_id: template.carry.templateId })
+    : carried?.ok
+      ? await supabase.rpc("send_notice_carrying", {
+          ...args,
+          p_issue_id: carried.carry.issueId,
+          ...(carried.carry.familiesSign !== null ? { p_families_sign: carried.carry.familiesSign } : {}),
+        })
+      : await supabase.rpc("send_notice", args);
+  if (error) return sendRefusal(error, template ? "template" : carried ? "form" : null);
   const sent = data?.[0];
   if (!sent) return { ok: false, error: words.couldntSend };
 
