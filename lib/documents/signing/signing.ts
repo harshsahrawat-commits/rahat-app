@@ -122,15 +122,15 @@ export async function readSigning(db: Db, signingId: string): Promise<SigningVie
   };
 }
 
-/** A file in the private bucket, read with the secret key. */
-async function download(path: string): Promise<Uint8Array> {
+/** A file in the private bucket, read with the secret key (family.ts reads with it too). */
+export async function download(path: string): Promise<Uint8Array> {
   const { data, error } = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(path);
   if (error || !data) throw error ?? new Error(`nothing at ${path}`);
   return new Uint8Array(await data.arrayBuffer());
 }
 
 /** Prints once, and once more if the first try fails (a cold Chromium can time out). */
-async function print(html: string): Promise<Uint8Array> {
+export async function print(html: string): Promise<Uint8Array> {
   try {
     return await printPdf(html);
   } catch (error) {
@@ -197,7 +197,8 @@ export async function requestSigningCode(
   return { ok: true };
 }
 
-const CODE_OUTCOMES: Record<string, string> = {
+/** A checked code's outcome in words (family.ts says them too). */
+export const CODE_OUTCOMES: Record<string, string> = {
   none: e.codeNone,
   used: e.codeUsed,
   expired: e.codeExpired,
@@ -206,7 +207,7 @@ const CODE_OUTCOMES: Record<string, string> = {
 };
 
 /** The signer's photo of their handwritten signature, as a data address, and its file; null when they have none. */
-async function signatureImage(db: Db, schoolId: string): Promise<{ fileId: string; dataAddress: string } | null> {
+export async function signatureImage(db: Db, schoolId: string): Promise<{ fileId: string; dataAddress: string } | null> {
   const row = readData(await db.rpc("my_signature_image", { p_school_id: schoolId }))?.[0];
   if (!row) return null;
   const type = /\.png$/i.test(row.storage_path) ? "image/png" : /\.jpe?g$/i.test(row.storage_path) ? "image/jpeg" : null;

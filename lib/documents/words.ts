@@ -725,3 +725,42 @@ export const SIGNING_SCREEN_WORDS = {
   itemOpenSign: "Open and sign",
   itemOpenComplete: "Open and complete",
 } as const;
+
+/**
+ * A family signing a form the school sent them (the signing tail's S4;
+ * docs/documents-plan.md, "Signing" and "Parents", decisions 9, 11 and 17):
+ * the exact words, the stamp, the signatures page and the certificate of
+ * completion on the family's signed copy, and what goes wrong in words. The
+ * code's own email and its refusals are SIGNING_WORDS'.
+ */
+export const FAMILY_SIGNING_WORDS = {
+  /** The role every family signature carries; record_signature() keeps the same words. */
+  role: "Parent or guardian",
+  answers: { consent: "I give consent", no_consent: "I do not give consent" } as Record<string, string>,
+  /** The exact words a parent agrees to, shown above the name box and kept on the certificate. */
+  agreed: (number: string, title: string, child: string, answer: string) =>
+    `I have read ${number}, "${title}", for ${child}. My answer: ${answer}.`,
+  /** The stamp's second part, after the typed name. */
+  stampRole: (answer: string) => `Parent or guardian · ${answer}`,
+  /** The signatures page: what it is for, and each place. */
+  signaturesOf: (title: string, child: string) => `${title}, for ${child}`,
+  place: (slot: number, of: number) => (of > 1 ? (slot === 1 ? "Parent or guardian, first signature" : "Parent or guardian, second signature") : "Parent or guardian"),
+  certificate: {
+    forChild: (child: string, place: string | null) => `For ${child}${place ? `, ${place}` : ""}.`,
+    from: (school: string) => `From ${school}.`,
+    sentBy: (name: string, when: string) => `Sent to the family by ${name} on ${when}.`,
+    /** Decision 17: two signatures from one family account. */
+    twoHands:
+      "This form asks for two signatures. Both were given from the family's one Rahat account: Rahat records two names and two stamps, and cannot prove that two people made them.",
+    howItWorks:
+      "Each signature was given by a parent signed in to Rahat, who read the form, saw the words above, chose an answer and typed their name and a fresh code Rahat emailed them. Each signature was added to the PDF the school issued, so those bytes begin this file unchanged.",
+  },
+  errors: {
+    notHere: "That form wasn't sent to your family.",
+    notOpen: "This form is signed already, or the school withdrew the notice, so there is nothing to sign.",
+    answer: "Choose your answer: I give consent, or I do not give consent.",
+    notSigned: "Rahat checked your code but couldn't add your signature just now. Ask for a new code and sign again.",
+    notFinished: "Every signature is in, but Rahat couldn't finish your signed copy just now. Press Finish to try again.",
+    notReady: "Your signed copy still waits for a signature.",
+  },
+} as const;

@@ -99,7 +99,51 @@ describe("GET /api/parent/notices/[noticeId]", () => {
         reply: null,
         remindedAt: null,
       },
+      carries: [],
     });
+  });
+
+  it("says what the notice asks of the family for each child, and never where a file is kept", async () => {
+    signedIn({
+      ...NAMES,
+      "rpc.parent_notices": { data: [row()] },
+      "rpc.family_notice_items": {
+        data: [
+          {
+            notice_id: NOTICE,
+            school_id: SCHOOL,
+            student_id: RIYA,
+            title: "Sports day on Saturday",
+            due_on: "2026-10-31",
+            withdrawn: false,
+            issue_id: "eeeeeeee-0000-4000-8000-0000000000f1",
+            issue_number: "DEV/CR/2026-27/0007",
+            issue_title: "Sports day consent",
+            issue_path: "SECRET-PATH/form.pdf",
+            families_sign: 1,
+            copy_id: null,
+            signatures_done: 0,
+            copy_path: null,
+            copy_completed_at: null,
+            asks_file: null,
+            file_given_at: null,
+            done_at: null,
+          },
+        ],
+      },
+    });
+    const res = await GET(req(), params(NOTICE));
+    const body = await res.json();
+    expect(body.carries).toEqual([
+      {
+        studentId: RIYA,
+        document: { issueId: "eeeeeeee-0000-4000-8000-0000000000f1", number: "DEV/CR/2026-27/0007", title: "Sports day consent" },
+        sign: { needed: 1, done: 0, copyId: null, completedAt: null },
+        asksFile: null,
+        fileGivenAt: null,
+      },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("SECRET-PATH");
   });
 
   it("answers a stranger's notice, a made-up id and a malformed one with the same 404", async () => {
@@ -118,7 +162,7 @@ describe("GET /api/parent/notices/[noticeId]", () => {
   });
 
   it("is a 502 when a read fails", async () => {
-    for (const broken of ["rpc.parent_notices", "students.select"]) {
+    for (const broken of ["rpc.parent_notices", "rpc.family_notice_items", "students.select"]) {
       signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, [broken]: { error: { message: "boom" } } });
       const res = await GET(req(), params(NOTICE));
       expect(res.status, broken).toBe(502);

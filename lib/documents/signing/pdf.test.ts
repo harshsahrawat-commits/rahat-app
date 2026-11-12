@@ -56,6 +56,25 @@ describe("appending signatures", () => {
     expect(pdf.getPages()[1]!.node.Resources()?.toString()).not.toBe(before);
   });
 
+  it("gives a family's signatures their own page after a form staff already signed, leaving staff's page untouched", async () => {
+    const sigPage = await onePage("Signatures");
+    const staffSigned = await appendStamp(await twoPages(), await onePage("Ritu Sharma", [250, 54]), { slot: 1, signaturesPage: sigPage });
+    const issued = await appendPages(staffSigned, await onePage("Certificate of completion"));
+    const staffPage = (await PDFDocument.load(issued)).getPages()[2]!.node.Resources()?.toString();
+
+    const family = await appendStamp(issued, await onePage("Priya Kumar", [250, 54]), { slot: 1, signaturesPage: await onePage("Family"), kind: "family" });
+    const second = await appendStamp(family, await onePage("Rakesh Kumar", [250, 54]), { slot: 2, signaturesPage: null, kind: "family" });
+    expect(isPrefix(issued, family)).toBe(true);
+    expect(isPrefix(family, second)).toBe(true);
+    expect(await signaturesPageOf(issued, "family")).toBeNull();
+    expect(await signaturesPageOf(second)).toBe(3);
+    expect(await signaturesPageOf(second, "family")).toBe(5);
+    const pdf = await PDFDocument.load(second);
+    expect(pdf.getPageCount()).toBe(5);
+    // Staff's page draws nothing new: both family stamps went on the family's page.
+    expect(pdf.getPages()[2]!.node.Resources()?.toString()).toBe(staffPage);
+  });
+
   it("refuses a box on a page the document doesn't have", async () => {
     await expect(appendStamp(await twoPages(), await onePage("x", [250, 54]), { box: { page: 5, x: 0, y: 0, w: 10, h: 10 } })).rejects.toThrow(
       "no page 5",
