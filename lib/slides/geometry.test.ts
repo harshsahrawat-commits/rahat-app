@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveArea, NEW_PICTURE_AREA, nudge, offsetCopy, pictureArea, pictureRatio, placedPicture, resizeArea } from "./geometry";
+import { clearOf, moveArea, NEW_PICTURE_AREA, nudge, offsetCopy, pictureArea, pictureRatio, placedPicture, resizeArea } from "./geometry";
 
 /** Moving and resizing a box, kept on its slide and to its smallest size. */
 
@@ -88,5 +88,24 @@ describe("a picture put into a place", () => {
   it("is never smaller than a box may be", () => {
     const thin = placedPicture(NEW_PICTURE_AREA, 10000, 1);
     expect(thin.h).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("a new box over one already there", () => {
+  it("lands a little down and to the right until no box has exactly its place and size (#796)", () => {
+    const middle = placedPicture(NEW_PICTURE_AREA, 1000, 1000);
+    // Nothing there yet: it keeps its place.
+    expect(clearOf(middle, [])).toEqual(middle);
+    // A picture of the same size already in the middle: the new one is set down and right.
+    expect(clearOf(middle, [middle])).toEqual(offsetCopy(middle));
+    // Two there already, the second set off from the first: the new one goes one step further.
+    expect(clearOf(middle, [middle, offsetCopy(middle)])).toEqual(offsetCopy(offsetCopy(middle)));
+    // A box in the same place but of another size does not count.
+    expect(clearOf(middle, [{ ...middle, w: middle.w + 1 }])).toEqual(middle);
+  });
+
+  it("stops at the slide's edge rather than leave it", () => {
+    const corner = { x: 70, y: 80, w: 30, h: 20 };
+    expect(clearOf(corner, [corner])).toEqual(corner);
   });
 });

@@ -5,8 +5,8 @@
  * corner of a picture keeping the picture's shape. A box always stays wholly
  * on its slide and never smaller than MIN_BOX_W by MIN_BOX_H, and places are
  * kept to two decimals of a hundredth of the slide, as the saved deck keeps
- * them (./model.ts). Also here: the arrow keys' nudge, and where a copy of a
- * box lands. Pure.
+ * them (./model.ts). Also here: the arrow keys' nudge, where a copy of a box
+ * lands, and where a new box lands clear of one already in its place. Pure.
  */
 
 import { MIN_BOX_H, MIN_BOX_W } from "./model";
@@ -78,6 +78,24 @@ export function nudge(key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown",
 /** Where a copy of a box lands: a little down and to the right, as PowerPoint puts a duplicate, kept on the slide. */
 export function offsetCopy<T extends Area>(box: T): T {
   return moveArea(box, 2, 2);
+}
+
+/**
+ * Where a new box lands when a box on the slide already has exactly that
+ * place and size: a little down and to the right, as PowerPoint and Google
+ * Slides place a box pasted over its twin, again until no box sits exactly
+ * there, so a second picture never hides the first (#796). Stops at the
+ * slide's edge.
+ */
+export function clearOf<T extends Area>(area: T, taken: readonly Area[]): T {
+  const twin = (a: Area) => taken.some((b) => b.x === a.x && b.y === a.y && b.w === a.w && b.h === a.h);
+  let a = area;
+  for (let n = 0; n < 50 && twin(a); n += 1) {
+    const next = offsetCopy(a);
+    if (next.x === a.x && next.y === a.y) break;
+    a = next;
+  }
+  return a;
 }
 
 /**
