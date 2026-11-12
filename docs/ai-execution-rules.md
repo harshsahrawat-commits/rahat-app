@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-11 at 5782a35
+verified: 2026-11-12 at 3d1a5c8
 ---
 # Choosing how Rahat uses AI
 
@@ -91,12 +91,11 @@ This document does not replace either.
   checked by the admin before use. The owner's decisions that
   bind AI there: a person's helper drafts and completes that person's own
   working file by itself, because writing into it changes no record;
-  submitting, issuing, sharing and signing are always the person's taps; and
-  PowerPoint files are exported through Claude's file skills via Anthropic's
-  API as a bounded call, with an honest message when the call fails. A
-  sheet's Excel file, charts included, is written by Rahat itself with no
-  model call (the owner, 9 November 2026; `docs/documents-plan.md`,
-  section 8).
+  submitting, issuing, sharing and signing are always the person's taps. A
+  sheet's Excel file, charts included, and a deck's PowerPoint file are
+  written by Rahat itself with no model call (the owner, 9 and 11 November
+  2026, in place of Claude's file skills; `docs/documents-plan.md`,
+  sections 8 and 9).
 - **The rule that AI follows the flow it serves is withdrawn** (the owner,
   21 October 2026, after it was read as a build order for the third time;
   it had been the bullet "AI goes where the flow earns it" in `AGENTS.md`).

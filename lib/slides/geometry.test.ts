@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { moveArea, nudge, offsetCopy, pictureArea, pictureRatio, resizeArea } from "./geometry";
+
+/** Moving and resizing a box, kept on its slide and to its smallest size. */
+
+const box = { x: 10, y: 10, w: 40, h: 30 };
+
+describe("moving a box", () => {
+  it("moves it, and stops it at the slide's edges", () => {
+    expect(moveArea(box, 5, -3)).toEqual({ x: 15, y: 7, w: 40, h: 30 });
+    expect(moveArea(box, 100, 100)).toEqual({ x: 60, y: 70, w: 40, h: 30 });
+    expect(moveArea(box, -50, -50)).toEqual({ x: 0, y: 0, w: 40, h: 30 });
+  });
+
+  it("keeps places to two decimals", () => {
+    expect(moveArea(box, 0.123456, 0)).toEqual({ x: 10.12, y: 10, w: 40, h: 30 });
+  });
+
+  it("nudges by one with an arrow key, five with Shift, and a copy lands a little down and right", () => {
+    expect(nudge("ArrowLeft", false)).toEqual({ dx: -1, dy: 0 });
+    expect(nudge("ArrowDown", true)).toEqual({ dx: 0, dy: 5 });
+    expect(offsetCopy(box)).toEqual({ x: 12, y: 12, w: 40, h: 30 });
+    expect(offsetCopy({ x: 70, y: 80, w: 30, h: 20 })).toEqual({ x: 70, y: 80, w: 30, h: 20 });
+  });
+});
+
+describe("resizing a box", () => {
+  it("moves only the dragged side, the other staying put", () => {
+    expect(resizeArea(box, "e", 10, 99)).toEqual({ x: 10, y: 10, w: 50, h: 30 });
+    expect(resizeArea(box, "w", -5, 0)).toEqual({ x: 5, y: 10, w: 45, h: 30 });
+    expect(resizeArea(box, "n", 0, 5)).toEqual({ x: 10, y: 15, w: 40, h: 25 });
+    expect(resizeArea(box, "se", 5, 5)).toEqual({ x: 10, y: 10, w: 45, h: 35 });
+  });
+
+  it("never makes a box smaller than its smallest size, or larger than the slide", () => {
+    expect(resizeArea(box, "e", -100, 0)).toEqual({ x: 10, y: 10, w: 3, h: 30 });
+    expect(resizeArea(box, "nw", 100, 100)).toEqual({ x: 47, y: 37, w: 3, h: 3 });
+    expect(resizeArea(box, "se", 500, 500)).toEqual({ x: 10, y: 10, w: 90, h: 90 });
+  });
+
+  it("keeps a picture's shape when a corner is dragged", () => {
+    const ratio = 2;
+    const pic = { x: 10, y: 10, w: 40, h: 20 };
+    const wider = resizeArea(pic, "se", 10, 0, ratio);
+    expect(wider).toEqual({ x: 10, y: 10, w: 50, h: 25 });
+    const fromTopLeft = resizeArea(pic, "nw", 0, -5, ratio);
+    expect(fromTopLeft).toEqual({ x: 0, y: 5, w: 50, h: 25 });
+    // Stopped at the slide's edge, still in shape.
+    const huge = resizeArea(pic, "se", 200, 0, ratio);
+    expect(huge.w / huge.h).toBeCloseTo(2);
+    expect(huge.x + huge.w).toBeLessThanOrEqual(100);
+    // A side handle stretches the frame, as in PowerPoint.
+    expect(resizeArea(pic, "e", 10, 0, ratio)).toEqual({ x: 10, y: 10, w: 50, h: 20 });
+  });
+});
+
+describe("a picture in its box", () => {
+  it("is drawn whole and centred, never stretched", () => {
+    // A 16:9 picture fills a box with the slide's own shape.
+    expect(pictureArea({ x: 0, y: 0, w: 100, h: 100 }, 1600, 900)).toEqual({ x: 0, y: 0, w: 100, h: 100 });
+    // A square picture in a slide-shaped box: full height, centred across.
+    const square = pictureArea({ x: 0, y: 0, w: 100, h: 100 }, 500, 500);
+    expect(square.h).toBe(100);
+    expect(square.w).toBeCloseTo(56.25);
+    expect(square.x).toBeCloseTo(21.875);
+    // A wide picture in a tall box: full width, centred down.
+    const wide = pictureArea({ x: 10, y: 10, w: 20, h: 80 }, 1000, 500);
+    expect(wide.w).toBe(20);
+    expect(wide.h).toBeCloseTo((20 / 2) * (16 / 9));
+    expect(pictureRatio(1600, 900)).toBeCloseTo(1);
+  });
+});
