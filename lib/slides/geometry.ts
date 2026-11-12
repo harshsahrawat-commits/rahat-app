@@ -101,3 +101,20 @@ export function pictureArea(box: Area, iw: number, ih: number): Area {
 export function pictureRatio(iw: number, ih: number): number {
   return (iw / ih) * (9 / 16);
 }
+
+/** Where a new picture goes when it has no place of its own: the middle of the slide, at most 60 hundredths across and 60 down. */
+export const NEW_PICTURE_AREA: Area = { x: 20, y: 20, w: 60, h: 60 };
+
+/**
+ * A picture put into a place (a layout's place for one, a picture it
+ * replaces, or NEW_PICTURE_AREA): as large as fits inside it, in the middle,
+ * never stretched (pictureArea), kept to two decimals and to the smallest
+ * size, and wholly on the slide.
+ */
+export function placedPicture(within: Area, iw: number, ih: number): Area {
+  const a = pictureArea(within, iw, ih);
+  const floor2 = (v: number) => Math.floor(v * 100 + 1e-6) / 100;
+  const w = Math.max(MIN_BOX_W, floor2(a.w));
+  const h = Math.max(MIN_BOX_H, floor2(a.h));
+  return { x: round2(clamp(a.x, 0, 100 - w)), y: round2(clamp(a.y, 0, 100 - h)), w, h };
+}
