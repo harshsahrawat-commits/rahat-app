@@ -107,7 +107,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
       // The school's own theme carries the letterhead's name and logo, as the deck's page draws them.
       const brand = { name: look.letterhead.name, logo: look.letterhead.logo };
       const d = { title: view.title, font: look.font, headingColour: look.headingColour, brand, pictures };
-      bytes = kind === "pptx" ? deckPowerPoint(deck, d) : await printPdf(await printableDeck(deck, d));
+      bytes = kind === "pptx" ? await deckPowerPoint(deck, d) : await printPdf(await printableDeck(deck, d));
       name = downloadName(view.title, kind);
     } else {
       bytes = await make(kind, { title: view.title, body: view.body, font: look.font, letterhead: look.letterhead });

@@ -32,7 +32,7 @@ const SCHOOL = themeLook("school", "#7A1F3D");
 describe("the page a presentation prints from", () => {
   it("prints the slides a show shows: the hidden one is left out", () => {
     const deck = ptmDeck();
-    expect(printedSlides(deck).map((s) => s.id)).toEqual(["cover", "term", "steps", "columns", "marks", "fair", "end"]);
+    expect(printedSlides(deck).map((s) => s.id)).toEqual(["cover", "term", "steps", "columns", "marks", "fair", "attendance", "end"]);
   });
 
   it("draws a text box's words as the slide does: points, numbers, marks, alignment and line breaks", () => {
@@ -134,8 +134,8 @@ describe("the page a presentation prints from", () => {
     expect(html).toContain("<title>PTM &lt;4-A&gt;</title>");
     expect(html).toContain('@font-face{font-family:"Rahat Doc Tinos"');
     expect(html).toContain('@font-face{font-family:"Rahat Doc Devanagari"');
-    expect((html.match(/<section class="slide"/g) ?? []).length).toBe(7);
-    expect(html).not.toContain("Attendance by month");
+    expect((html.match(/<section class="slide"/g) ?? []).length).toBe(8);
+    expect(html).not.toContain("Children on each bus");
     expect(html).not.toContain("Welcome the parents");
   });
 
@@ -193,13 +193,13 @@ afterAll(async () => {
 });
 
 describe.skipIf(!canPrint)("printing a presentation to PDF", () => {
-  it("prints the PTM deck to 7 slide-sized pages in Rahat's own embedded fonts, with every shown word", { timeout: 60_000 }, async () => {
+  it("prints the PTM deck to 8 slide-sized pages in Rahat's own embedded fonts, with every shown word", { timeout: 60_000 }, async () => {
     const deck = ptmDeck();
     const pdf = await printPdf(await printableDeck(deck, { ...(await look()), title: "PTM" }));
     const raw = latin1(pdf);
 
     expect(raw.startsWith("%PDF-")).toBe(true);
-    expect(pages(pdf)).toBe(7);
+    expect(pages(pdf)).toBe(8);
     // 13.333 by 7.5 inches is 960 by 540 points; Chromium may round a hair either way.
     const boxes = [...raw.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
     expect(boxes.length).toBeGreaterThan(0);
@@ -225,7 +225,9 @@ describe.skipIf(!canPrint)("printing a presentation to PDF", () => {
         }
       }
       expect(printed).toContain("DevPublicSchool");
-      expect(printed).not.toContain("Attendancebymonth");
+      // The chart is drawn, with its title, its months and each bar's value as the sheet wrote it.
+      for (const word of ["Attendancebymonth", "June", "October", "91%", "95%"]) expect(printed).toContain(word);
+      expect(printed).not.toContain("Childrenoneachbus");
       expect(printed).not.toContain("Welcometheparents");
     }
   });
@@ -239,7 +241,8 @@ describe.skipIf(!canPrint)("printing a presentation to PDF", () => {
     expect(page(1)).toContain("Parent-teacher meeting");
     expect(page(2)).toContain("This term in 4-A");
     expect(page(5)).toContain("Unit Test 2, out of 25");
-    expect(page(7)).toContain("Questions?");
+    expect(page(7)).toContain("Attendance this term");
+    expect(page(8)).toContain("Questions?");
     // The title sits in the middle of its box (8% to 92% across, 34% to 54% down), centred.
     const bbox = execFileSync("pdftotext", ["-f", "1", "-l", "1", "-bbox", path.join(dir, "out.pdf"), "-"], { encoding: "utf8" });
     const m = bbox.match(/xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">Parent-teacher</);
