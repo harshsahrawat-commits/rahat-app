@@ -182,7 +182,7 @@ describe("changing a deck", () => {
     );
     expect(done.ok).toBe(true);
     if (!done.ok) return;
-    expect(done.deck.slides.map((s) => s.id)).toEqual(["steps", "term", "columns", "marks", "fair", "chart", "end"]);
+    expect(done.deck.slides.map((s) => s.id)).toEqual(["steps", "term", "columns", "marks", "fair", "attendance", "chart", "end"]);
     expect(done.deck.slides.find((s) => s.id === "chart")!.hidden).toBeUndefined();
     expect(done.deck.slides.find((s) => s.id === "term")!.hidden).toBe(true);
   });

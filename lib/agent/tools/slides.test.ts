@@ -88,7 +88,7 @@ describe("edit_slides", () => {
           { ...parts, action: "add", slide: null, fingerprint: null, after: "#2", layout: "title-points", title: "Annual Day timings", points: ["Dance at 10 am"] },
           { ...parts, action: "change", slide: "#3", fingerprint: fp("steps"), after: null, title: "Today, in order" },
           { ...parts, action: "move", slide: "marks", fingerprint: null, after: "#1" },
-          { ...parts, action: "hide", slide: "#8", fingerprint: null, after: null },
+          { ...parts, action: "hide", slide: "#9", fingerprint: null, after: null },
         ],
       },
       undefined,
@@ -105,7 +105,7 @@ describe("edit_slides", () => {
       ["move", "marks", "cover"],
       ["hide", "end", null],
     ]);
-    expect(proposal.labels).toEqual(["Annual Day timings", "Slide 3, Today, step by step", "Slide 5, Unit Test 2, out of 25", "Slide 8, Questions?"]);
+    expect(proposal.labels).toEqual(["Annual Day timings", "Slide 3, Today, step by step", "Slide 5, Unit Test 2, out of 25", "Slide 9, Questions?"]);
   });
 
   it("never writes over a slide the person changed since Rahat read it, and says to read again", async () => {

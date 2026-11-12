@@ -38,7 +38,7 @@ const CHANGE: EditSlides = {
     { ...parts, action: "move", slide: "marks", fingerprint: null, after: "start" },
     { ...parts, action: "show", slide: "chart", fingerprint: null, after: null },
   ],
-  labels: ["Annual Day timings", "Slide 3, Today, step by step", "Slide 8, Questions?", "Slide 5, Unit Test 2, out of 25", "Slide 7, Attendance by month"],
+  labels: ["Annual Day timings", "Slide 3, Today, step by step", "Slide 9, Questions?", "Slide 5, Unit Test 2, out of 25", "Slide 8, Children on each bus"],
 };
 
 describe("a change to the slides on screen, on its card", () => {
@@ -47,7 +47,7 @@ describe("a change to the slides on screen, on its card", () => {
       "PTM, Class 4-A",
       "New slide: Annual Day timings",
       "Changes slide 3, Today, step by step",
-      "Hides slide 8, Questions?",
+      "Hides slide 9, Questions?",
       "Moves slide 5, Unit Test 2, out of 25",
       "and 1 more change",
       "Saved as a new version, on your page at once; the page's Undo takes it back too",
@@ -90,7 +90,8 @@ describe("changing the slides", () => {
       "Today, in order",
       "Going well, and to work on",
       "The science fair",
-      "Attendance by month",
+      "Attendance this term",
+      "Children on each bus",
       "Questions?",
     ]);
     expect(slides.at(-1)!.hidden).toBe(true);
@@ -104,7 +105,7 @@ describe("changing the slides", () => {
       told: {
         documentId: DOC,
         versionNo: 8,
-        count: 9,
+        count: 10,
         where: "On the person's page now.",
         slides: [
           { slide: 4, id: expect.any(String), layout: "title-points", fingerprint: slideFingerprint(slides[3]!) },
