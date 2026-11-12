@@ -47668,7 +47668,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1082",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1090",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"

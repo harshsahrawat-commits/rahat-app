@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { charWidth, fitSize, INSET_X_PT, lineCount, MIN_FIT_SIZE, SLIDE_H_PT, SLIDE_W_PT, textHeight, textWidth } from "./fit";
+import {
+  CELL_PAD_X_PT,
+  CELL_PAD_Y_PT,
+  charWidth,
+  fitSize,
+  fitTableSize,
+  INSET_X_PT,
+  lineCount,
+  MIN_FIT_SIZE,
+  SLIDE_H_PT,
+  SLIDE_W_PT,
+  tableHeight,
+  textHeight,
+  textWidth,
+} from "./fit";
 import { textFromLines, textParagraphs } from "./text";
 
 /** Text that shrinks to fit its box, worked out by rule so every screen and download agrees. */
@@ -77,5 +91,33 @@ describe("fitting words into a box", () => {
     const flood = textParagraphs(textFromLines(Array.from({ length: 80 }, () => "words words words words words words")));
     expect(fitSize(flood, box(30, 20), 24)).toBe(MIN_FIT_SIZE);
     expect(fitSize(flood, box(30, 20), 8)).toBe(8);
+  });
+});
+
+describe("fitting a table into its box", () => {
+  it("makes each row as tall as its tallest cell, the columns sharing the width", () => {
+    const row = 1.2 * 10 + 2 * CELL_PAD_Y_PT;
+    expect(tableHeight([["", ""], ["", ""]], 400, 10)).toBeCloseTo(2 * row);
+    // "aaa aaa" is 36.76 points wide at 10 points: one line in a 200-point column, two once each column's words have 30.
+    expect(tableHeight([["aaa aaa", "b"]], 400, 10)).toBeCloseTo(row);
+    expect(tableHeight([["aaa aaa", "b"]], 2 * (30 + 2 * CELL_PAD_X_PT), 10)).toBeCloseTo(row + 12);
+    expect(tableHeight([["a\nb\nc", ""]], 400, 10)).toBeCloseTo(row + 24);
+  });
+
+  it("keeps the table's size when its words fit, and shrinks a point at a time when they don't", () => {
+    const area = box(90, 67);
+    expect(fitTableSize([["Class", "Day"], ["4-A", "Saturday"]], area, 18)).toBe(18);
+    const full = Array.from({ length: 12 }, (_, r) => Array.from({ length: 4 }, (_, c) => `Row ${r + 1}, a longer cell ${c + 1} that wraps`));
+    const size = fitTableSize(full, area, 18);
+    expect(size).toBeLessThan(18);
+    expect(size).toBeGreaterThanOrEqual(MIN_FIT_SIZE);
+    expect(tableHeight(full, area.w, size)).toBeLessThanOrEqual(area.h);
+    expect(tableHeight(full, area.w, size + 1)).toBeGreaterThan(area.h);
+  });
+
+  it("stops at the smallest size and lets the rest run over", () => {
+    const flood = Array.from({ length: 20 }, () => ["words words words words words words words words words words"]);
+    expect(fitTableSize(flood, box(20, 20), 18)).toBe(MIN_FIT_SIZE);
+    expect(fitTableSize(flood, box(20, 20), 8)).toBe(8);
   });
 });

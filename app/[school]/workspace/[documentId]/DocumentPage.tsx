@@ -966,8 +966,16 @@ export default function DocumentPage({
       ) : null}
 
       {/* Split by the room the page has, not by the window's width: with Rahat's panel open on a laptop
-          the Comments move below the A4 page, which keeps a readable width (#674). */}
-      <div className="grid gap-6 @min-[60rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[70rem]:grid-cols-[minmax(0,1fr)_26rem]">
+          the Comments move below the A4 page, which keeps a readable width (#674). A presentation needs
+          more room beside its slides list, so on a laptop its Comments and Versions sit below the slide,
+          which is then about twice as wide (the slides plan, pull request 3). */}
+      <div
+        className={`grid gap-6 ${
+          isSlides
+            ? "@min-[84rem]:grid-cols-[minmax(0,1fr)_22rem]"
+            : "@min-[60rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[70rem]:grid-cols-[minmax(0,1fr)_26rem]"
+        }`}
+      >
         <div className="min-w-0">
           {isRahatFile ? (
             <>
