@@ -33,6 +33,11 @@
  * (SlidePictures). A chart is a copy of what one of the person's sheets'
  * charts shows, with Update from the sheet to copy it again (lib/slides/
  * chart.ts), drawn by the sheet's own chart drawing.
+ *
+ * Present (pull request 4), for whoever may open the deck, editing or not,
+ * shows it on the whole screen from the slide in view (Ctrl+Enter), or from
+ * the beginning (Ctrl+Shift+Enter), hidden slides skipped (SlideShow.tsx,
+ * lib/slides/show.ts); when it ends, the editor shows the slide it ended on.
  */
 
 import "./slides.css";
@@ -44,6 +49,7 @@ import {
   BetweenVerticalEnd,
   BarChart3,
   BringToFront,
+  ChevronDown,
   ChevronLeft,
   Columns3,
   Copy,
@@ -54,6 +60,7 @@ import {
   MessageSquare,
   Palette,
   PanelTop,
+  Play,
   Plus,
   Redo2,
   RefreshCw,
@@ -83,8 +90,9 @@ import {
   setLayout,
   setNotes,
   setTheme,
+  shownSlides,
 } from "@/lib/slides/edit";
-import { moveArea, NEW_CHART_AREA, NEW_PICTURE_AREA, nudge, pictureRatio, placedPicture, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
+import { clearOf, moveArea, NEW_CHART_AREA, NEW_PICTURE_AREA, nudge, pictureRatio, placedPicture, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
 import { LAYOUTS, NEW_TABLE, newSlide, TABLE_SIZE, type LayoutId } from "@/lib/slides/layouts";
 import { fontStack } from "@/lib/documents/fonts";
 import { THEME_NAMES, themeLook, type SchoolBrand } from "@/lib/slides/look";
@@ -105,11 +113,13 @@ import {
   type Slide,
   type TableBox,
 } from "@/lib/slides/model";
+import { presentKey, showStart, type ShowAt } from "@/lib/slides/show";
 import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "@/lib/slides/table";
 import { slideTitle, textFromLines } from "@/lib/slides/text";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
 import SheetChart from "@/components/documents/sheet/SheetChart";
 import { drawnChart, filledChart, sameChartSource, type SheetChartChoice } from "@/lib/slides/chart";
+import SlideShow from "./SlideShow";
 import SlideTable, { cellUnder, type CellAt } from "./SlideTable";
 import { prepareSlidePicture, SLIDE_PICTURE_TYPES } from "./picture";
 import SlideView, { BoxContents, boxPlace, BrandMarks, slideHeight, SlidePictures, textStyle, type PictureLinks } from "./SlideView";
@@ -224,6 +234,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [held, setHeld] = useState(false);
   const [menu, setMenu] = useState<"new" | "layout" | "theme" | "picture" | "chart" | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
+  /** Where Present started the show, while it is on. */
+  const [showing, setShowing] = useState<ShowAt | null>(null);
   const draggedSlide = useRef<string | null>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
@@ -401,6 +413,21 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
 
   const focusStage = () => requestAnimationFrame(() => stage.current?.focus({ preventScroll: true }));
 
+  /**
+   * Present: full screen is asked for here, while the press still counts as
+   * the person's own (browsers allow it only then), and the show is drawn
+   * over the page whether or not it is granted.
+   */
+  const present = (from: "here" | "start") => {
+    const start = showStart(deckNow.current, from === "here" ? current.current : null);
+    if (!start || broken) return;
+    setMenu(null);
+    setTyping(null);
+    const root = document.documentElement;
+    if (!document.fullscreenElement && typeof root.requestFullscreen === "function") void root.requestFullscreen().catch(() => {});
+    setShowing(start);
+  };
+
   const newSlideIn = (layout: LayoutId) => {
     setMenu(null);
     focusStage();
@@ -506,7 +533,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
 
   const addTextBox = () => {
     if (slide.boxes.length >= MAX_BOXES) return;
-    const box: Box = { id: newSlideId(), kind: "text", role: "body", size: 24, x: 30, y: 40, w: 40, h: 20, text: textFromLines([]) };
+    const box: Box = { id: newSlideId(), kind: "text", role: "body", size: 24, ...clearOf({ x: 30, y: 40, w: 40, h: 20 }, slide.boxes), text: textFromLines([]) };
     commit(addBox(deckNow.current, current.current, box));
     startTyping(box.id);
   };
@@ -544,7 +571,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       setSelected(place.id);
     } else {
       if (!onSlide || onSlide.boxes.length >= MAX_BOXES) return;
-      const box: Box = { id: newSlideId(), kind: "picture", ...placedPicture(NEW_PICTURE_AREA, size.iw, size.ih), file: fileId, ...size };
+      // Not exactly over a picture already there (#796).
+      const box: Box = { id: newSlideId(), kind: "picture", ...clearOf(placedPicture(NEW_PICTURE_AREA, size.iw, size.ih), onSlide.boxes), file: fileId, ...size };
       commit(addBox(deckNow.current, current.current, box));
       setSelected(box.id);
     }
@@ -606,13 +634,15 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [sheetList, setSheetList] = useState<null | "loading" | string | { documentId: string; title: string }[]>(null);
   const [sheetOpen, setSheetOpen] = useState<null | { documentId: string; title: string; charts: "loading" | string | SheetChartChoice[] }>(null);
   const [chartBusy, setChartBusy] = useState(false);
-  const [chartNote, setChartNote] = useState<{ problem: boolean; words: string } | null>(null);
+  // What Update from the sheet said, with the deck it said it of: Undo, Redo or any other change hides it (#796).
+  const [chartNote, setChartNoteFor] = useState<{ problem: boolean; words: string; deck: Deck } | null>(null);
+  const setChartNote = useCallback((note: { problem: boolean; words: string } | null) => setChartNoteFor(note && { ...note, deck: deckNow.current }), []);
   const chartsApi = useRef(charts);
   chartsApi.current = charts;
   const mayAddCharts = Boolean(charts);
 
   // What Update from the sheet said belongs to the chart it was about.
-  useEffect(() => setChartNote(null), [selected, currentId]);
+  useEffect(() => setChartNote(null), [selected, currentId, setChartNote]);
 
   const openCharts = (boxId: string | null) => {
     const api = chartsApi.current;
@@ -651,7 +681,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       setSelected(place.id);
     } else {
       if (!onSlide || onSlide.boxes.length >= MAX_BOXES) return;
-      const box: ChartBox = { id: newSlideId(), kind: "chart", ...NEW_CHART_AREA, chart: choice.chartData, from };
+      const box: ChartBox = { id: newSlideId(), kind: "chart", ...clearOf(NEW_CHART_AREA, onSlide.boxes), chart: choice.chartData, from };
       commit(addBox(deckNow.current, current.current, box));
       setSelected(box.id);
     }
@@ -697,7 +727,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
 
   const addTable = () => {
     if (slide.boxes.length >= MAX_BOXES) return;
-    const box: Box = { id: newSlideId(), kind: "table", x: 10, y: 25, w: 80, h: 50, cells: NEW_TABLE.map((r) => [...r]), header: true, size: TABLE_SIZE };
+    const box: Box = { id: newSlideId(), kind: "table", ...clearOf({ x: 10, y: 25, w: 80, h: 50 }, slide.boxes), cells: NEW_TABLE.map((r) => [...r]), header: true, size: TABLE_SIZE };
     commit(addBox(deckNow.current, current.current, box));
     startTyping(box.id);
   };
@@ -791,8 +821,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   };
 
   const stageKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    // The box being typed in keeps its own keys (Escape leaves it).
-    if (typing || !canChange) return;
+    // The box being typed in keeps its own keys (Escape leaves it); Ctrl+Enter is Present's.
+    if (typing || !canChange || presentKey(e)) return;
     const box = selected ? slide.boxes.find((b) => b.id === selected) : undefined;
     if (isMod(e) && key(e) === "v") {
       e.preventDefault();
@@ -840,11 +870,18 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     }
   };
 
-  /** Ctrl+Z and Ctrl+Y anywhere in the editor but a box being typed in or the notes, which keep their own. */
+  /** Ctrl+Z and Ctrl+Y anywhere in the editor but a box being typed in or the notes, which keep their own; Ctrl+Enter presents, editing or not. */
   const editorKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (typing || !canChange || e.defaultPrevented) return;
+    if (typing || e.defaultPrevented) return;
     const tag = (e.target as HTMLElement).tagName;
     if (tag === "TEXTAREA" || tag === "INPUT") return;
+    const from = presentKey(e);
+    if (from) {
+      e.preventDefault();
+      present(from);
+      return;
+    }
+    if (!canChange) return;
     if (isMod(e) && key(e) === "z") {
       e.preventDefault();
       if (e.shiftKey) redo();
@@ -900,6 +937,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const tableRows = tableBox?.cells.length ?? 0;
   const tableCols = tableBox?.cells[0]?.length ?? 0;
   const tooManySlides = deck.slides.length >= MAX_SLIDES;
+  const nothingShown = shownSlides(deck).length === 0;
   const tooManyBoxes = slide.boxes.length >= MAX_BOXES;
 
   const layoutMenu = (pick: (layout: LayoutId) => void) => (
@@ -1086,6 +1124,12 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
         </p>
       ) : null}
 
+      {!editable && !broken ? (
+        <div className="flex justify-end">
+          <PresentButton nothingShown={nothingShown} onPresent={present} />
+        </div>
+      ) : null}
+
       {editable && !broken ? (
         <div className="flex flex-col gap-1 rounded-md border border-border bg-bg px-2 py-1" ref={menuRef}>
           <div className="flex flex-wrap items-center gap-1">
@@ -1145,6 +1189,9 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
             <Divider />
             <ToolButton icon={<Undo2 {...ICON} />} label={w.undo} disabled={!canChange || past.current.length === 0} onClick={undo} />
             <ToolButton icon={<Redo2 {...ICON} />} label={w.redo} disabled={!canChange || future.current.length === 0} onClick={redo} />
+            <div className="ml-auto">
+              <PresentButton nothingShown={nothingShown} onPresent={present} />
+            </div>
           </div>
           <div className="flex min-h-[44px] flex-wrap items-center gap-1 border-t border-border pt-1">
             <ToolButton icon={<Type {...ICON} />} label={w.textBox} disabled={!canChange || tooManyBoxes} onClick={addTextBox} />
@@ -1298,7 +1345,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
               <span role="status" className="px-2 text-[14px] text-muted">
                 {w.updatingChart}
               </span>
-            ) : chartNote ? (
+            ) : chartNote && chartNote.deck === deck ? (
               <span role={chartNote.problem ? "alert" : "status"} className={`px-2 text-[14px] ${chartNote.problem ? "text-text" : "text-muted"}`}>
                 {chartNote.words}
               </span>
@@ -1515,6 +1562,90 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
         </div>
       </div>
     </div>
+    {showing ? (
+      <SlideShow
+        deck={deck}
+        start={showing}
+        look={look}
+        font={font}
+        brand={brand}
+        label={label}
+        onLeave={(slideId) => {
+          setShowing(null);
+          if (slideId && slideId !== current.current) go(slideId);
+        }}
+      />
+    ) : null}
     </SlidePictures.Provider>
+  );
+}
+
+/**
+ * Present, and beside it the choice of where the show starts, as Google
+ * Slides' Slideshow button has: from the slide in view (the button itself) or
+ * from the beginning. Hidden slides are skipped, so with every slide hidden
+ * there is nothing to present.
+ */
+function PresentButton({ nothingShown, onPresent }: { nothingShown: boolean; onPresent: (from: "here" | "start") => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  // The menu closes on a click outside it, or Escape.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: globalThis.PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const pick = (from: "here" | "start") => {
+    setOpen(false);
+    onPresent(from);
+  };
+  const BUTTON =
+    "inline-flex min-h-[44px] cursor-pointer items-center gap-1 px-2 text-[15px] text-text transition-colors duration-150 hover:bg-text/6 active:bg-text/12 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary";
+  const ITEM =
+    "flex min-h-[44px] cursor-pointer items-center rounded-md px-3 text-left text-[15px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary";
+  return (
+    <div ref={box} className="relative inline-flex rounded-md border border-border">
+      <button type="button" disabled={nothingShown} title={nothingShown ? w.allHidden : w.presentHint} onClick={() => onPresent("here")} className={`${BUTTON} rounded-l-md font-medium`}>
+        <Play {...ICON} aria-hidden="true" />
+        {w.present}
+      </button>
+      <button
+        type="button"
+        disabled={nothingShown}
+        aria-label={w.presentMenu}
+        title={w.presentMenu}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => setOpen(!open)}
+        className={`${BUTTON} rounded-r-md border-l border-border`}
+      >
+        <ChevronDown {...ICON} aria-hidden="true" />
+      </button>
+      {nothingShown ? <span className="sr-only">{w.allHidden}</span> : null}
+      {open ? (
+        <div id={menuId} role="menu" aria-label={w.presentMenu} className="absolute right-0 top-full z-20 mt-1 flex w-max flex-col gap-1 rounded-md border border-border bg-bg p-2 shadow-lg">
+          <button type="button" role="menuitem" onClick={() => pick("here")} className={ITEM}>
+            {w.presentHere}
+          </button>
+          <button type="button" role="menuitem" onClick={() => pick("start")} className={ITEM}>
+            {w.presentStart}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
