@@ -89,6 +89,7 @@ import { readDocumentLayout } from "@/lib/documents/layouts";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
 import { checkSheet, emptySheet } from "@/lib/sheets/model";
+import { sheetChartChoices, type SheetChartChoice } from "@/lib/slides/chart";
 import { checkDeck } from "@/lib/slides/model";
 import { emptyDeck } from "@/lib/slides/edit";
 
@@ -936,6 +937,54 @@ export async function workspacePictures(slug: string): Promise<{ ok: true; value
     ok: true,
     value: rows.flatMap((r) => (links.value[r.file_id] ? [{ fileId: r.file_id, title: r.title, url: links.value[r.file_id]! }] : [])),
   };
+}
+
+export type SheetForSlides = { documentId: string; title: string };
+
+/**
+ * The sheets the person may open, their own and those shared with them,
+ * newest first, to take a chart from for a slide (the slides plan, pull
+ * request 3). Their own reads decide what is listed.
+ */
+export async function sheetsForSlides(slug: string): Promise<{ ok: true; value: SheetForSlides[] } | Failure> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const docs = await g.actor.supabase
+    .from("workspace_documents")
+    .select("id, title")
+    .eq("school_id", g.actor.schoolId)
+    .eq("kind", "sheet")
+    .is("deleted_at", null)
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  if (docs.error) return failed("try_again");
+  return { ok: true, value: (docs.data ?? []).map((d) => ({ documentId: d.id, title: d.title })) };
+}
+
+/**
+ * What each chart of one sheet shows now, from its newest saved version, for
+ * a slide to keep a copy of (lib/slides/chart.ts): to add one, or for
+ * "Update from the sheet". Only a sheet the person may open answers.
+ */
+export async function sheetChartsForSlides(
+  slug: string,
+  input: { documentId: string },
+): Promise<{ ok: true; value: { title: string; charts: SheetChartChoice[] } } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+  let view: Awaited<ReturnType<typeof readDocument>>;
+  try {
+    view = await readDocument(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: input.documentId, userId });
+  } catch {
+    return failed("try_again");
+  }
+  if (!view || view.deletedAt || view.kind !== "sheet") return { ok: false, error: words.gone, reason: "not_found" };
+  const sheet = checkSheet(view.body ?? emptySheet());
+  if (!sheet.ok) return { ok: true, value: { title: view.title, charts: [] } };
+  return { ok: true, value: { title: view.title, charts: sheetChartChoices(sheet.sheet) } };
 }
 
 /**

@@ -25,6 +25,8 @@ const WORD_W = 8.2;
 const FIGURE_W = 8.6;
 const INK = "#2A1518";
 const SHEET = "#FFFFFF";
+/** What a point and a slice are ringed in to stand apart: the sheet's white, or a slide's background (lib/slides/chart.ts). */
+const PAPER = `var(--chart-paper, ${SHEET})`;
 /** The palette's light colours, which take ink rather than white on them. */
 const LIGHT = new Set(["#968A8C", "#EDA100", "#E87BA4", "#1BAF7A"]);
 
@@ -68,7 +70,7 @@ function useSize() {
   return { box, size };
 }
 
-export default function SheetChart({ chart, data }: { chart: Chart; data: ChartData }) {
+export default function SheetChart({ chart, data }: { chart: Pick<Chart, "type" | "title">; data: ChartData }) {
   const { box, size } = useSize();
   const pie = chart.type === "pie";
   const series = pie ? data.series.slice(0, 1) : data.series;
@@ -209,7 +211,7 @@ function ColumnOrLineChart({ data, width, height, text, line }: Draw & { line: b
                 {s.values.map((v, i) =>
                   v === null ? null : (
                     <g key={i}>
-                      <circle cx={xOf(i)} cy={y(v)} r={5} fill={s.colour} stroke={SHEET} strokeWidth={2}>
+                      <circle cx={xOf(i)} cy={y(v)} r={5} fill={s.colour} strokeWidth={2} style={{ stroke: PAPER }}>
                         <title>{`${data.categories[i]}, ${s.name}: ${text(si, i)}`}</title>
                       </circle>
                       {every || i === last ? (
@@ -347,7 +349,7 @@ function PieChart({ data, width, height }: Omit<Draw, "text">) {
                   <title>{label}</title>
                 </circle>
               ) : (
-                <path d={`M${cx},${cy}L${x1},${y1}A${r},${r} 0 ${big} 1 ${x2},${y2}Z`} fill={s.colour} stroke={SHEET} strokeWidth={2} strokeLinejoin="round">
+                <path d={`M${cx},${cy}L${x1},${y1}A${r},${r} 0 ${big} 1 ${x2},${y2}Z`} fill={s.colour} strokeWidth={2} strokeLinejoin="round" style={{ stroke: PAPER }}>
                   <title>{label}</title>
                 </path>
               )}

@@ -13,18 +13,20 @@
  * lib/slides/fit.ts works out for the whole table, each row as tall as its
  * tallest cell and the rows sharing what room is left, its lines on the
  * cells' edges as PowerPoint draws them. A picture is drawn whole, never
- * stretched, from a short-lived link to its file (SlidePictures); a chart gets
- * its own drawing with a later pull request of the slides plan, and until then
- * shows its place. A deck in the school's own theme also carries the school's logo
+ * stretched, from a short-lived link to its file (SlidePictures); a chart by
+ * the sheet's own drawing, from the numbers the deck keeps (lib/slides/
+ * chart.ts), in the theme's colours. A deck in the school's own theme also carries the school's logo
  * and name (BrandMarks, placed by brandPlaces in lib/slides/look.ts).
  */
 
 import "./slides.css";
-import { createContext, memo, useContext, type CSSProperties, type ReactNode } from "react";
+import { createContext, memo, useContext, useMemo, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, ImageIcon } from "lucide-react";
 import { CELL_PAD_X_PT, CELL_PAD_Y_PT, fitSize, fitTableSize, INSET_X_PT, INSET_Y_PT, SLIDE_H_PT, SLIDE_W_PT } from "@/lib/slides/fit";
 import { anchorOf, BRAND_NAME_SIZE, brandPlaces, isBoldRole, isHeading, PLACE_HINTS, type SchoolBrand, type ThemeLook } from "@/lib/slides/look";
-import type { Box, Slide, TableBox, TextBox } from "@/lib/slides/model";
+import SheetChart from "@/components/documents/sheet/SheetChart";
+import { drawnChart } from "@/lib/slides/chart";
+import type { Box, Slide, SlideChart, TableBox, TextBox } from "@/lib/slides/model";
 import { isTextEmpty, textParagraphs } from "@/lib/slides/text";
 
 /**
@@ -179,8 +181,33 @@ export function BoxContents({ box, look, scale, hints }: { box: Box; look: Theme
     case "picture":
       return <PictureContents box={box} look={look} scale={scale} />;
     case "chart":
-      return <PlaceContents kind="chart" words={box.chart?.title ?? "Chart"} look={look} scale={scale} />;
+      return box.chart ? <ChartContents box={box} chart={box.chart} look={look} scale={scale} /> : <PlaceContents kind="chart" words="Chart" look={look} scale={scale} />;
   }
+}
+
+/**
+ * A chart, drawn by the sheet's own drawing at the box's size in the slide's
+ * points and scaled with the slide, so its words keep their size on the slide
+ * as a text box's do, in the theme's colours.
+ */
+function ChartContents({ box, chart, look, scale }: { box: Extract<Box, { kind: "chart" }>; chart: SlideChart; look: ThemeLook; scale: number }) {
+  const data = useMemo(() => drawnChart(chart), [chart]);
+  const w = (box.w / 100) * SLIDE_W_PT;
+  const h = (box.h / 100) * SLIDE_H_PT;
+  const colours = {
+    "--color-text": look.text,
+    "--color-muted": `color-mix(in srgb, ${look.text} 78%, ${look.background})`,
+    "--color-border": `color-mix(in srgb, ${look.text} 18%, ${look.background})`,
+    "--color-edge": `color-mix(in srgb, ${look.text} 45%, ${look.background})`,
+    "--chart-paper": look.background,
+  } as CSSProperties;
+  return (
+    <div style={{ width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none" }}>
+      <div className="rahat-slide-chart" style={{ ...colours, width: w, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", color: look.text }}>
+        <SheetChart chart={chart} data={data} />
+      </div>
+    </div>
+  );
 }
 
 /** A place still waiting for its picture or chart, or one whose picture can't be shown. */

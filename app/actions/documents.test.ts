@@ -50,6 +50,8 @@ import {
   saveWorkspaceDocumentAsCopy,
   saveWorkspaceDocumentAsTemplate,
   shareWorkspaceDocument,
+  sheetChartsForSlides,
+  sheetsForSlides,
   slidePictureLinks,
   workspaceFileLink,
   workspacePictures,
@@ -488,6 +490,89 @@ describe("a slide's pictures", () => {
       ok: true,
       value: [{ fileId: id(20), title: "Sports day", url: `https://storage.test/${at(20)}` }],
     });
+  });
+});
+
+describe("a slide's charts", () => {
+  const SHEET_BODY = {
+    type: "sheet",
+    version: 1,
+    tabs: [
+      {
+        id: "t1",
+        name: "Unit Test 2",
+        rows: 100,
+        cols: 26,
+        cells: { A1: { v: "Name" }, B1: { v: "Maths" }, A2: { v: "Aarav" }, B2: { v: 18 }, A3: { v: "Diya" }, B3: { v: 20 } },
+        charts: [{ id: "c1", type: "column", range: "A1:B3", row: 5, col: 0, dx: 0, dy: 0, w: 480, h: 300 }],
+      },
+    ],
+  };
+  const sheet = (over: Record<string, unknown> = {}, body: unknown = SHEET_BODY) =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "Class 8-B marks",
+          kind: "sheet",
+          is_template: false,
+          owner_id: id(9),
+          version_no: 4,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: null,
+          ...over,
+        },
+      },
+      "rpc.document_access": { data: "view" },
+      "document_versions.select": { data: { body, saved_at: "2026-11-12T08:00:00Z", saved_by: id(9) } },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "staff.select": { data: [] },
+    });
+
+  it("lists the sheets the person may open, newest first", async () => {
+    const supabase = setup({ "workspace_documents.select": { data: [{ id: DOC, title: "Class 8-B marks" }] } });
+    expect(await sheetsForSlides("sunrise")).toEqual({ ok: true, value: [{ documentId: DOC, title: "Class 8-B marks" }] });
+    const calls = supabase.callsFor("workspace_documents");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["kind", "sheet"] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "is", args: ["deleted_at", null] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "order", args: ["updated_at", { ascending: false }] }));
+  });
+
+  it("answers what each chart of a sheet shared with the person shows now, from its newest version", async () => {
+    sheet();
+    expect(await sheetChartsForSlides("sunrise", { documentId: DOC })).toEqual({
+      ok: true,
+      value: {
+        title: "Class 8-B marks",
+        charts: [
+          {
+            tab: "t1",
+            tabName: "Unit Test 2",
+            chart: "c1",
+            chartData: { type: "column", categories: ["Aarav", "Diya"], series: [{ name: "Maths", values: [18, 20] }] },
+          },
+        ],
+      },
+    });
+  });
+
+  it("answers a document that isn't a sheet, a deleted sheet and one the person may not open as gone", async () => {
+    sheet({ kind: "document" });
+    expect(await sheetChartsForSlides("sunrise", { documentId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    sheet({ deleted_at: "2026-11-12T09:00:00Z" });
+    expect(await sheetChartsForSlides("sunrise", { documentId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    setup({ "workspace_documents.select": { data: null } });
+    expect(await sheetChartsForSlides("sunrise", { documentId: DOC })).toMatchObject({ ok: false, error: words.gone });
+    expect(await sheetChartsForSlides("sunrise", { documentId: "../x" })).toEqual({ ok: false, error: words.gone });
+  });
+
+  it("answers a sheet whose body it can't read as having no charts", async () => {
+    sheet({}, { type: "sheet", version: 9 });
+    expect(await sheetChartsForSlides("sunrise", { documentId: DOC })).toEqual({ ok: true, value: { title: "Class 8-B marks", charts: [] } });
   });
 });
 

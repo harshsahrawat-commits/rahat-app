@@ -104,6 +104,8 @@ export function pictureRatio(iw: number, ih: number): number {
 
 /** Where a new picture goes when it has no place of its own: the middle of the slide, at most 60 hundredths across and 60 down. */
 export const NEW_PICTURE_AREA: Area = { x: 20, y: 20, w: 60, h: 60 };
+/** Where a new chart goes on a slide: most of it, under a title's place. */
+export const NEW_CHART_AREA: Area = { x: 12.5, y: 20, w: 75, h: 72 };
 
 /**
  * A picture put into a place (a layout's place for one, a picture it
