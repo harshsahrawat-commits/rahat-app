@@ -808,3 +808,63 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   signedHint: "Forms the school asked your family to sign, with your signatures and the certificate Rahat adds.",
   answersLine: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
 } as const;
+
+/**
+ * "Write a notice": attaching an issued form to a notice to families, and
+ * whether each family signs it (the signing tail's S4c;
+ * lib/documents/signing/notice-forms.ts).
+ */
+export const NOTICE_FORM_WORDS = {
+  heading: "Attach a form",
+  label: "A document the school issued",
+  hint: "Families read and download it on the notice. The school's own documents are listed, the newest first; one about a single child stays on that child's page.",
+  none: "No document",
+  issuedOn: (day: string) => `issued ${day}`,
+  signLegend: "Each family signs this",
+  signHint: "Each family answers \"I give consent\" or \"I do not give consent\" by the deadline, and the notice waits for their signature instead of Done.",
+  signOptions: [
+    { value: "0", label: "No, only to read" },
+    { value: "1", label: "Yes, one signature" },
+    { value: "2", label: "Yes, two signatures (both parents)" },
+  ],
+  /** Added to "Send now"'s question. */
+  confirmCarries: (number: string, signs: 1 | 2 | null) =>
+    signs === null ? `It carries ${number}, to read.` : `It carries ${number}, which each family signs ${signs === 2 ? "twice, once for each parent" : "once"}.`,
+  errors: {
+    form: "That document can't go with this notice: it may have been corrected or withdrawn since. Choose it again.",
+    needsDeadline: "A form families sign needs a deadline.",
+    toFamilies: "Only a notice to parents carries a form.",
+  },
+} as const;
+
+/** The notice's page, for its sender: how the families' signatures on its form stand (S4c). */
+export const NOTICE_CONSENTS_WORDS = {
+  heading: "The form",
+  carries: (number: string, title: string) => `${number}, "${title}"`,
+  download: "Download the issued form",
+  toRead: "Families read and download it. Nobody signs it.",
+  asks: (signs: 1 | 2) => (signs === 2 ? "Each family signs it twice, once for each parent." : "Each family signs it once."),
+  answersHeading: "Answers",
+  tally: (signed: number, consent: number, noConsent: number, mixed: number) => {
+    if (signed === 0) return "No family has signed yet.";
+    const parts = [`${consent} gave consent`, `${noConsent} did not`];
+    if (mixed > 0) parts.push(`${mixed} gave one of each`);
+    return `${signed} ${signed === 1 ? "family has" : "families have"} signed: ${parts.join(", ")}.`;
+  },
+  started: (n: number) => `${n} ${n === 1 ? "family has" : "families have"} begun: one signature of two is in.`,
+  unnamed: "A child",
+  waiting: (done: number, needed: number) => (done >= needed ? "Signed. Rahat is still finishing the family's copy" : "One signature of two is in"),
+  signedOn: (day: string) => `Signed ${day}`,
+  downloadCopy: "Signed copy",
+  /** Where the families still to sign are listed. */
+  waitingHint: "The families still to sign are under \"Families who haven't done it\".",
+} as const;
+
+/** The staff child page: the forms the child's family signed (S4c). */
+export const CHILD_SIGNED_WORDS = {
+  heading: "Signed forms",
+  hint: "Forms the school asked the family to sign, with their answers and the certificate Rahat adds.",
+  line: (number: string, day: string) => `${number} · Signed ${day}`,
+  answer: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
+  download: "Download the signed copy",
+} as const;

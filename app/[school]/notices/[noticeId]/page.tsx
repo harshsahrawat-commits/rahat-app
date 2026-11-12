@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
+import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
+import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
 import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
 import { onRahatCount, WAITING_FAMILIES_WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
@@ -18,6 +20,7 @@ import { readSectionLabel } from "../../marks/results";
 import { readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
 import WaitingFamilies from "../WaitingFamilies";
+import NoticeConsents from "./NoticeConsents";
 import NoticeDone from "./NoticeDone";
 import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
@@ -55,6 +58,11 @@ export const metadata = { title: "Notice — Rahat" };
  * deadline has one "Remind the 5 who haven't", never who
  * (lib/notices/reminder.ts); once pressed, the sender's page says when, and
  * so does the page of each person it reached who has not pressed Done.
+ *
+ * A FORM TO SIGN (the signing tail's S4c): a notice to parents that carries an
+ * issued form shows it, to download, and, where each family signs it, how
+ * many have signed and each family's answers with their signed copy
+ * (NoticeConsents.tsx).
  *
  * A FAMILY'S DEADLINE ITEM (decisions 11 and 19): a notice to parents that
  * asks something by a day names, for its sender, the principal and the
@@ -94,7 +102,10 @@ export default async function NoticePage({
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
   // A family's deadline item: the families not done, as far as this person may read them.
   const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
-  const waiting = familyItem ? await readWaitingFamilies(actor, n.id) : [];
+  const [waiting, consents] = await Promise.all([
+    familyItem ? readWaitingFamilies(actor, n.id) : Promise.resolve([]),
+    n.toParents ? readNoticeConsents(actor.supabase, n.id, (ids) => childNames(actor, ids)) : Promise.resolve(null),
+  ]);
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
   const remindable = remindableCount({ ...n, familiesOnRahat: reachable });
@@ -141,6 +152,7 @@ export default async function NoticePage({
             <p className="text-[18px] text-muted">{copy.page.noText}</p>
           )}
           {n.asksReply && (n.reply || !n.withdrawnAt) ? <TheirReply notice={n} copy={copy} /> : null}
+          {consents ? <NoticeConsents consents={consents} schoolId={actor.schoolId} /> : null}
           {familyItem ? <WaitingOnFamilies school={school} waiting={waiting} grouped={n.audience !== "child" && n.audience !== "section"} canMessage={n.mine} /> : null}
         </div>
 
@@ -182,6 +194,13 @@ export default async function NoticePage({
 }
 
 type Copy = ReturnType<typeof noticesCopy>;
+
+/** The names of the children whose families' signed copies the person read: every member of staff finds every child by name (students_select_staff). */
+async function childNames(actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>, studentIds: string[]): Promise<Map<string, string>> {
+  if (studentIds.length === 0) return new Map();
+  const rows = readData(await actor.supabase.from("students").select("id, full_name").eq("school_id", actor.schoolId).in("id", studentIds)) ?? [];
+  return new Map(rows.map((r) => [r.id, r.full_name]));
+}
 
 /**
  * The families a notice to parents with a deadline is still waiting on

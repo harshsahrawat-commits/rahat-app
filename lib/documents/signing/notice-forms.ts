@@ -1,0 +1,191 @@
+/**
+ * A form a notice to families carries, for the staff who send it (the
+ * signing tail's S4c; docs/documents-plan.md, "Signing" and "Parents",
+ * decisions 9, 11 and 17): which issued documents "Write a notice" offers to
+ * attach, the check of what the sender chose, and, on the notice's page, how
+ * the families' signatures stand.
+ *
+ * Offered: the school's own documents, those naming no child (a trip consent
+ * for Class 4, a circular), printed and not replaced by a printed
+ * correction, newest first. A document about one child is that child's
+ * family's and stays on the child's page. send_notice_carrying() (migration
+ * 20261111060000) checks the same again and refuses anything else, so the
+ * list is a convenience, never the rule.
+ *
+ * The consents: the notice's attachment, its families' signed copies and
+ * each signature's answer are read with the sender's own client, so row
+ * rules decide (signed_copy_readable(): the notice's sender, the admin, whoever
+ * may read the child or issued the form); the children's names too, which
+ * every member of staff finds (students_select_staff, migration
+ * 20261003230000).
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { readData } from "@/lib/supabase/read-guard";
+
+type Db = SupabaseClient<Database>;
+
+/** An issued document "Write a notice" offers to attach. */
+export type AttachableForm = { id: string; number: string; title: string; issuedOn: string };
+
+/** How many the list offers: the newest, which is what a sender attaches. */
+export const ATTACHABLE_LIMIT = 60;
+
+/** The school's own printed documents that no printed correction replaced, newest first. */
+export async function readAttachableForms(db: Db, schoolId: string): Promise<AttachableForm[]> {
+  const rows =
+    readData(
+      await db
+        .from("issued_documents")
+        .select("id, number, title, issued_on")
+        .eq("school_id", schoolId)
+        .is("student_id", null)
+        .not("pdf_file_id", "is", null)
+        .order("issued_at", { ascending: false })
+        .order("number", { ascending: false })
+        .limit(ATTACHABLE_LIMIT),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const replaced = new Set(
+    (
+      readData(
+        await db
+          .from("issued_documents")
+          .select("replaces_id")
+          .eq("school_id", schoolId)
+          .in(
+            "replaces_id",
+            rows.map((r) => r.id),
+          )
+          .not("pdf_file_id", "is", null),
+      ) ?? []
+    ).map((r) => r.replaces_id),
+  );
+  return rows.filter((r) => !replaced.has(r.id)).map((r) => ({ id: r.id, number: r.number, title: r.title, issuedOn: r.issued_on }));
+}
+
+/** What the sender chose to attach: the document, and whether each family signs it once, twice, or only reads it. */
+export type NoticeCarry = { issueId: string; familiesSign: 1 | 2 | null };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FAMILY_AUDIENCES = new Set(["school", "classes", "section", "group", "child"]);
+
+export type CarryRefusal = "form" | "needsDeadline" | "toFamilies";
+
+/**
+ * The attachment checked before anything is sent, so a refusal arrives
+ * beside its field: a document id, one or two signatures or none, a notice to
+ * families, and a deadline when families sign.
+ */
+export function checkCarry(carry: unknown, notice: { audience: string; dueOn: string | null }): { ok: true; carry: NoticeCarry } | { ok: false; refusal: CarryRefusal } {
+  if (!carry || typeof carry !== "object") return { ok: false, refusal: "form" };
+  const { issueId, familiesSign } = carry as Record<string, unknown>;
+  if (typeof issueId !== "string" || !UUID.test(issueId)) return { ok: false, refusal: "form" };
+  if (familiesSign !== null && familiesSign !== 1 && familiesSign !== 2) return { ok: false, refusal: "form" };
+  if (!FAMILY_AUDIENCES.has(notice.audience)) return { ok: false, refusal: "toFamilies" };
+  if (familiesSign !== null && !notice.dueOn) return { ok: false, refusal: "needsDeadline" };
+  return { ok: true, carry: { issueId: issueId.toLowerCase(), familiesSign } };
+}
+
+/** One family's signed copy, as the notice's sender sees it. */
+export type FamilyConsent = {
+  copyId: string;
+  studentId: string;
+  /** The child's name; null when Rahat couldn't name them. */
+  name: string | null;
+  needed: 1 | 2;
+  /** Each signature's answer, in order: "consent" or "no_consent". */
+  answers: string[];
+  /** When the copy was finished, or null while a signature is still to give (or the last step failed). */
+  completedAt: string | null;
+};
+
+/** The form a notice carries and how its families' signatures stand; null for a notice that carries none. */
+export type NoticeConsents = {
+  issue: { id: string; number: string; title: string } | null;
+  /** Null when the families only read it. */
+  familiesSign: 1 | 2 | null;
+  copies: FamilyConsent[];
+};
+
+/** The tallies the sender's panel leads with: finished copies, by their answers. */
+export function consentTally(copies: readonly FamilyConsent[]): { signed: number; consent: number; noConsent: number; mixed: number; started: number } {
+  let consent = 0;
+  let noConsent = 0;
+  let mixed = 0;
+  let started = 0;
+  for (const c of copies) {
+    if (!c.completedAt) {
+      // Begun: one signature of two in. A copy whose signatures are all in but not yet finished counts in neither.
+      if (c.answers.length < c.needed) started += 1;
+      continue;
+    }
+    const yes = c.answers.filter((a) => a === "consent").length;
+    if (yes === c.answers.length) consent += 1;
+    else if (yes === 0) noConsent += 1;
+    else mixed += 1;
+  }
+  return { signed: consent + noConsent + mixed, consent, noConsent, mixed, started };
+}
+
+/**
+ * The notice's form and its families' signed copies, as the person may read
+ * them; `names` names the children those rows showed (Rahat's own key, passed
+ * in so this stays testable). A notice carrying nothing answers null.
+ */
+export async function readNoticeConsents(
+  db: Db,
+  noticeId: string,
+  names: (studentIds: string[]) => Promise<Map<string, string>>,
+): Promise<NoticeConsents | null> {
+  const attachment = readData(await db.from("notice_attachments").select("issue_id, families_sign").eq("notice_id", noticeId).maybeSingle());
+  if (!attachment?.issue_id) return null;
+  const [issue, copies] = await Promise.all([
+    db.from("issued_documents").select("id, number, title").eq("id", attachment.issue_id).maybeSingle(),
+    db
+      .from("signed_copies")
+      .select("id, student_id, signatures_needed, completed_at, started_at")
+      .eq("notice_id", noticeId)
+      .order("started_at", { ascending: true }),
+  ]);
+  const issueRow = readData(issue);
+  const copyRows = readData(copies) ?? [];
+  const familiesSign: 1 | 2 | null = attachment.families_sign === 1 || attachment.families_sign === 2 ? attachment.families_sign : null;
+  const base = { issue: issueRow ? { id: issueRow.id, number: issueRow.number, title: issueRow.title } : null, familiesSign };
+  if (copyRows.length === 0) return { ...base, copies: [] };
+
+  const [signatures, named] = await Promise.all([
+    db
+      .from("document_signatures")
+      .select("copy_id, copy_slot, answer")
+      .in(
+        "copy_id",
+        copyRows.map((c) => c.id),
+      )
+      .order("copy_slot", { ascending: true }),
+    names([...new Set(copyRows.map((c) => c.student_id))]),
+  ]);
+  const answersOf = new Map<string, string[]>();
+  for (const s of readData(signatures) ?? []) {
+    if (!s.copy_id || !s.answer) continue;
+    answersOf.set(s.copy_id, [...(answersOf.get(s.copy_id) ?? []), s.answer]);
+  }
+  const listed = copyRows.map(
+    (c): FamilyConsent => ({
+      copyId: c.id,
+      studentId: c.student_id,
+      name: named.get(c.student_id) ?? null,
+      needed: c.signatures_needed === 2 ? 2 : 1,
+      answers: answersOf.get(c.id) ?? [],
+      completedAt: c.completed_at,
+    }),
+  );
+  // Finished ones first, newest first; then those still waiting, by name.
+  listed.sort((a, b) => {
+    if (a.completedAt && b.completedAt) return b.completedAt.localeCompare(a.completedAt);
+    if (a.completedAt || b.completedAt) return a.completedAt ? -1 : 1;
+    return (a.name ?? "").localeCompare(b.name ?? "");
+  });
+  return { ...base, copies: listed };
+}

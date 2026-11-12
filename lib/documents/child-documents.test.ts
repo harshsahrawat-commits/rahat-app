@@ -6,8 +6,9 @@ import { readChildDocuments } from "./child-documents";
  * A child's issued documents as the staff side's child page reads them, with
  * Supabase mocked: only printed issues, the newest first with each replaced
  * copy under its correction, "you" for the reader, and a failed read thrown
- * rather than shown as nothing issued. Who may read each is row-level
- * security's answer, proven in the tenant-isolation suite.
+ * rather than shown as nothing issued; beside them, the family's finished
+ * signed copies. Who may read each is row-level security's answer, proven in
+ * the tenant-isolation suite.
  */
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -35,6 +36,7 @@ const db = (responses: MockResponses) =>
     responses: {
       "staff.select": { data: [{ user_id: ANITA, full_name: "Anita Rao", email: "anita@x.test" }] },
       "rpc.documents_may_issue": { data: true },
+      "rpc.child_signed_copies": { data: [] },
       ...responses,
     },
   });
@@ -77,7 +79,39 @@ describe("readChildDocuments", () => {
     expect(await readChildDocuments(db({ "issued_documents.select": { data: [] }, "rpc.documents_may_issue": { data: false } }) as never, where)).toEqual({
       documents: [],
       mayIssue: false,
+      signed: [],
     });
+  });
+
+  it("lists the family's finished signed copies, with their answers, and leaves out one still waiting for a signature", async () => {
+    const copy = (n: number, extra: Record<string, unknown> = {}) => ({
+      copy_id: id(200 + n),
+      issue_id: id(300),
+      issue_number: "DPS/CF/2026-27/0004",
+      issue_title: "Trip consent",
+      notice_id: id(400),
+      notice_title: "Class 4 trip",
+      signatures_needed: 2,
+      signatures_done: 2,
+      answers: ["consent", "no_consent"],
+      completed_at: "2026-11-12T06:00:00Z",
+      storage_path: `s/signing/${n}.pdf`,
+      ...extra,
+    });
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": { data: [copy(1), copy(2, { signatures_done: 1, answers: ["consent"], completed_at: null })] },
+    });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.signed).toEqual([
+      { id: id(201), number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-12T06:00:00Z", answers: ["consent", "no_consent"] },
+    ]);
+    expect(supabase.callsFor("rpc.child_signed_copies")[0]!.args[0]).toEqual({ p_student: CHILD });
+  });
+
+  it("throws a failed read of the signed copies too", async () => {
+    const supabase = db({ "issued_documents.select": { data: [] }, "rpc.child_signed_copies": { data: null, error: { code: "XX000", message: "boom" } } });
+    await expect(readChildDocuments(supabase as never, where)).rejects.toThrow();
   });
 
   it("throws a failed read rather than showing a child with nothing issued", async () => {
