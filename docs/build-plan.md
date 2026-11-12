@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-11 at a3eb7df
+verified: 2026-11-12 at 3d1a5c8
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -311,7 +311,8 @@ builds, with what changed on 25 October.
   budget line.
 
 The build order (one database change in flight at a time; each pull request on
-a fresh branch, Codex's review, both checks green, merged by its thread):
+a fresh branch, a review by a session that did not write it, both checks green,
+merged by its thread):
 
 | # | Pull request | Database |
 | --- | --- | --- |
@@ -530,11 +531,14 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
   waits its turn; the other lane carries on with work that needs none. Each
   migration still reaches the hosted database one exact commit at a time, as
   section 5 says.
-- **The other agent reviews.** Every pull request gets the other agent's
-  review under `AGENTS.md`'s rules: Codex's automatic review on GitHub for what
-  Claude Code builds, and Claude's review for what Codex builds. A Claude Code
-  thread merges its own pull request once Codex's review of the head commit is
-  clean and both checks are green, with no "merge" from the owner (`CLAUDE.md`,
+- **Someone who did not write it reviews.** Every pull request gets a review
+  under `AGENTS.md`'s rules from a reviewer that wrote none of it: the
+  project's reviewer thread, a separate Claude Code session, for what Claude
+  Code builds (in place of Codex's automatic review, which stops when the
+  owner's ChatGPT subscription ends on 13 November 2026; the owner, 12 November
+  2026), and Claude's review for what Codex builds. A Claude Code thread merges
+  its own pull request once the review of the head commit is clean and both
+  checks are green, with no "merge" from the owner (`CLAUDE.md`,
   "Claude Code projects", the owner, 29 October 2026).
 - **One Claude Code project per build step**, with a thread for each lane.
 

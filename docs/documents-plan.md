@@ -372,7 +372,8 @@ sheet, then slides, all in version 1, and each file kind is built together
 with its export: PDF and Word with the document, Excel with the sheet,
 PowerPoint with the slides (the owner, 21 October 2026). Every pull
 request follows the rule in `AGENTS.md` ("How a change moves"): the builder
-labels it `built-by-claude` or `built-by-codex`, the other agent reviews it,
+labels it `built-by-claude` or `built-by-codex`, a reviewer that did not write
+it reviews it,
 and the builder merges only a clean review. What step 1 must fix so that steps
 4 and 6 never touch the same file: the tables' columns, the schema and its
 ids, the tool shapes, the template field format, the adapter interface and the
