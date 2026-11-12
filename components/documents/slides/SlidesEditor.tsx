@@ -23,8 +23,10 @@
  * The editor holds no rules about who may edit, the lock or saving: the
  * document page passes `editable`, hands `onChange` to the saving line, and
  * reads the deck through the handle when it saves, as it does the document
- * editor's and the sheet's. Pictures, charts and choosing a theme come with
- * the slides plan's later pull requests.
+ * editor's and the sheet's. Theme puts the deck into the school's own theme
+ * (the school's logo and name from its letterhead, its documents' font and
+ * the admin's heading colour) or one of the four plain ones, in Calibri's
+ * twin. Pictures and charts come with the slides plan's later pull requests.
  */
 
 import "./slides.css";
@@ -41,6 +43,7 @@ import {
   EyeOff,
   LayoutTemplate,
   MessageSquare,
+  Palette,
   PanelTop,
   Plus,
   Redo2,
@@ -68,10 +71,12 @@ import {
   setHidden,
   setLayout,
   setNotes,
+  setTheme,
 } from "@/lib/slides/edit";
 import { moveArea, nudge, pictureRatio, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
 import { LAYOUTS, NEW_TABLE, newSlide, TABLE_SIZE, type LayoutId } from "@/lib/slides/layouts";
-import { themeLook } from "@/lib/slides/look";
+import { fontStack } from "@/lib/documents/fonts";
+import { THEME_NAMES, themeLook, type SchoolBrand } from "@/lib/slides/look";
 import {
   checkDeck,
   MAX_BOXES,
@@ -80,6 +85,7 @@ import {
   MAX_TABLE_COLS,
   MAX_TABLE_ROWS,
   newSlideId,
+  THEMES,
   type Box,
   type Deck,
   type Slide,
@@ -89,7 +95,7 @@ import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "
 import { slideTitle, textFromLines } from "@/lib/slides/text";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
 import SlideTable, { cellUnder, type CellAt } from "./SlideTable";
-import SlideView, { BoxContents, boxPlace, slideHeight, textStyle } from "./SlideView";
+import SlideView, { BoxContents, boxPlace, BrandMarks, slideHeight, textStyle } from "./SlideView";
 
 /** What the document page asks of the slide editor, as of the document editor and the sheet. */
 export type SlidesHandle = {
@@ -112,10 +118,12 @@ type Props = {
   editable: boolean;
   /** The presentation's title, so a screen reader names it. */
   label: string;
-  /** The deck's font, as a CSS font list: the school's document font. */
+  /** The school's documents' font, as a CSS font list, for the school's own theme; the plain themes use Calibri's twin. */
   font: string;
   /** The school theme's heading colour (documents' settings), or null for Rahat's own. */
   headingColour?: string | null;
+  /** The school's name and logo from its letterhead, which the school's own theme carries on its slides. */
+  brand?: SchoolBrand | null;
   /** Called after each change the person makes; the page reads the deck through the handle when it saves. */
   onChange?: () => void;
   onReady?: (handle: SlidesHandle) => void;
@@ -126,6 +134,8 @@ type Props = {
 /** The layouts a new slide can take until pictures and charts come (the slides plan's later pull requests). */
 const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "table", "section", "blank"];
 const HISTORY = 100;
+/** The plain themes' font: Calibri where the computer has it, Rahat's twin of it otherwise (docs/documents-plan.md, section 9). */
+const PLAIN_FONT = fontStack("carlito");
 const THUMB_W = 152;
 const MENU_W = 128;
 
@@ -147,7 +157,7 @@ const HANDLES: { h: Handle; at: CSSProperties; cursor: string }[] = [
 const isMod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey;
 const key = (e: KeyboardEvent) => e.key.toLowerCase();
 
-export default function SlidesEditor({ body, editable, label, font, headingColour = null, onChange, onReady, commented = [] }: Props) {
+export default function SlidesEditor({ body, editable, label, font: schoolFont, headingColour = null, brand: schoolBrand = null, onChange, onReady, commented = [] }: Props) {
   const ids = useId();
   const [start] = useState(() => checkDeck(body));
   const broken = !start.ok;
@@ -167,7 +177,7 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
   const [cellAt, setCellAt] = useState<CellAt | null>(null);
   const [shapeTurn, setShapeTurn] = useState(0);
   const [held, setHeld] = useState(false);
-  const [menu, setMenu] = useState<"new" | "layout" | null>(null);
+  const [menu, setMenu] = useState<"new" | "layout" | "theme" | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const draggedSlide = useRef<string | null>(null);
   const changed = useRef(onChange);
@@ -179,6 +189,9 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
   const current = useRef(slide.id);
   current.current = slide.id;
   const look = useMemo(() => themeLook(deck.theme, headingColour), [deck.theme, headingColour]);
+  const isSchool = deck.theme === "school";
+  const font = isSchool ? schoolFont : PLAIN_FONT;
+  const brand = isSchool ? schoolBrand : null;
   const commentedSet = useMemo(() => new Set(commented), [commented]);
 
   const stage = useRef<HTMLDivElement>(null);
@@ -616,9 +629,47 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
           className="flex cursor-pointer flex-col items-center gap-1 rounded-md p-1.5 text-[14px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span className="block rounded-sm border border-border">
-            <SlideView slide={preview} look={look} width={MENU_W} font={font} hints />
+            <SlideView slide={preview} look={look} width={MENU_W} font={font} brand={brand} hints />
           </span>
           {LAYOUTS[layout].name}
+        </button>
+      ))}
+    </div>
+  );
+
+  // Each theme shown on the slide in hand, as Google Slides' theme panel does.
+  const themeMenu = (
+    <div
+      role="menu"
+      aria-label={w.themesLabel}
+      className="absolute left-0 top-full z-20 mt-1 grid w-max grid-cols-3 gap-2 rounded-md border border-border bg-bg p-3 shadow-lg"
+    >
+      {THEMES.map((theme) => (
+        <button
+          key={theme}
+          type="button"
+          role="menuitemradio"
+          aria-checked={deck.theme === theme}
+          onClick={() => {
+            setMenu(null);
+            focusStage();
+            commit(setTheme(deckNow.current, theme));
+          }}
+          className={`flex cursor-pointer flex-col items-center gap-1 rounded-md p-1.5 text-[14px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary ${
+            deck.theme === theme ? "bg-primary-tint font-medium" : ""
+          }`}
+        >
+          <span className="block rounded-sm border border-border">
+            <SlideView
+              slide={slide}
+              look={themeLook(theme, headingColour)}
+              width={MENU_W}
+              font={theme === "school" ? schoolFont : PLAIN_FONT}
+              brand={theme === "school" ? schoolBrand : null}
+              hints
+            />
+          </span>
+          {THEME_NAMES[theme]}
         </button>
       ))}
     </div>
@@ -661,6 +712,16 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
                     commit(setLayout(deckNow.current, current.current, layout));
                   })
                 : null}
+            </div>
+            <div className="relative">
+              <ToolButton
+                icon={<Palette {...ICON} />}
+                label={w.theme}
+                disabled={!canChange}
+                active={menu === "theme"}
+                onClick={() => setMenu(menu === "theme" ? null : "theme")}
+              />
+              {menu === "theme" ? themeMenu : null}
             </div>
             <Divider />
             <ToolButton icon={<Copy {...ICON} />} label={w.duplicate} disabled={!canChange || tooManySlides} onClick={duplicate} />
@@ -804,7 +865,7 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
                       className={`relative block shrink-0 overflow-hidden rounded-sm border ${isCurrent ? "border-primary ring-2 ring-primary" : "border-border"}`}
                     >
                       <span className={s.hidden ? "block opacity-40" : "block"}>
-                        <SlideView slide={s} look={look} width={THUMB_W} font={font} />
+                        <SlideView slide={s} look={look} width={THUMB_W} font={font} brand={brand} />
                       </span>
                       {s.hidden ? (
                         <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-bg/90 px-1 text-[12px] text-text">
@@ -846,6 +907,7 @@ export default function SlidesEditor({ body, editable, label, font, headingColou
               className="relative overflow-hidden rounded-sm border border-border shadow-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               style={{ width: stageW, height: stageH, background: look.background, fontFamily: font, touchAction: "none" }}
             >
+              {brand ? <BrandMarks slide={slide} brand={brand} look={look} scale={scale} /> : null}
               {slide.boxes.map((box) => {
                 const isSelected = canChange && selected === box.id;
                 const isTyping = typing === box.id && (box.kind === "text" || box.kind === "table");

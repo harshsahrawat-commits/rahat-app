@@ -17,6 +17,8 @@ export const SLIDES_WORDS = {
   newSlide: "New slide",
   layout: "Layout",
   layoutsLabel: "Choose a layout",
+  theme: "Theme",
+  themesLabel: "Choose a theme",
   duplicate: "Duplicate",
   hide: "Hide slide",
   show: "Show slide",

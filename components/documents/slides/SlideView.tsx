@@ -14,14 +14,15 @@
  * tallest cell and the rows sharing what room is left, its lines on the
  * cells' edges as PowerPoint draws them. Pictures and charts get their own
  * drawing with later pull requests of the slides plan; until then each shows
- * its place.
+ * its place. A deck in the school's own theme also carries the school's logo
+ * and name (BrandMarks, placed by brandPlaces in lib/slides/look.ts).
  */
 
 import "./slides.css";
 import { memo, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, ImageIcon } from "lucide-react";
 import { CELL_PAD_X_PT, CELL_PAD_Y_PT, fitSize, fitTableSize, INSET_X_PT, INSET_Y_PT, SLIDE_H_PT, SLIDE_W_PT } from "@/lib/slides/fit";
-import { anchorOf, isBoldRole, isHeading, PLACE_HINTS, type ThemeLook } from "@/lib/slides/look";
+import { anchorOf, BRAND_NAME_SIZE, brandPlaces, isBoldRole, isHeading, PLACE_HINTS, type SchoolBrand, type ThemeLook } from "@/lib/slides/look";
 import type { Box, Slide, TableBox, TextBox } from "@/lib/slides/model";
 import { isTextEmpty, textParagraphs } from "@/lib/slides/text";
 
@@ -69,7 +70,7 @@ export function cellStyle(box: TableBox, r: number, look: ThemeLook, scale: numb
 }
 
 /** Where a box sits on its slide, as a style. */
-export function boxPlace(box: Box): CSSProperties {
+export function boxPlace(box: Pick<Box, "x" | "y" | "w" | "h">): CSSProperties {
   return { position: "absolute", left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` };
 }
 
@@ -183,6 +184,50 @@ export function BoxContents({ box, look, scale, hints }: { box: Box; look: Theme
   }
 }
 
+/** The school's logo and name where the school's own theme puts them (brandPlaces), under the slide's boxes. */
+export function BrandMarks({ slide, brand, look, scale }: { slide: Slide; brand: SchoolBrand; look: ThemeLook; scale: number }) {
+  const places = brandPlaces(slide.layout, brand);
+  return (
+    <>
+      {places.logo && brand.logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- the school's logo as a data address (lib/documents/look-read.ts), not the image optimiser
+        <img
+          src={brand.logo}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          style={{
+            ...boxPlace(places.logo),
+            objectFit: "contain",
+            objectPosition: places.logo.corner ? "right bottom" : "center",
+            pointerEvents: "none",
+          }}
+        />
+      ) : null}
+      {places.name ? (
+        <div
+          aria-hidden="true"
+          style={{
+            ...boxPlace(places.name),
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: `${BRAND_NAME_SIZE * scale}px`,
+            lineHeight: 1.2,
+            color: look.heading,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            pointerEvents: "none",
+          }}
+        >
+          {brand.name}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /** A whole slide at a width in pixels, in its theme and the deck's font. */
 function SlideViewInner({
   slide,
@@ -190,6 +235,7 @@ function SlideViewInner({
   width,
   font,
   hints = false,
+  brand = null,
   label,
 }: {
   slide: Slide;
@@ -197,6 +243,8 @@ function SlideViewInner({
   width: number;
   font: string;
   hints?: boolean;
+  /** The school's marks, for a deck in the school's own theme; null in a plain one. */
+  brand?: SchoolBrand | null;
   /** What a screen reader says the slide is; a picture of a slide in a list is left unnamed. */
   label?: string;
 }) {
@@ -209,6 +257,7 @@ function SlideViewInner({
       className="relative overflow-hidden"
       style={{ width, height: slideHeight(width), background: look.background, fontFamily: font }}
     >
+      {brand ? <BrandMarks slide={slide} brand={brand} look={look} scale={scale} /> : null}
       {slide.boxes.map((box) => (
         <div key={box.id} style={boxPlace(box)}>
           <BoxContents box={box} look={look} scale={scale} hints={hints} />

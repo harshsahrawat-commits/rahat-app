@@ -20,6 +20,10 @@
  * logos are in the school's logos folder, where every page finds them
  * (lib/documents/look-read.ts): the board's logo sits inside the letterhead,
  * which the database does not look into.
+ *
+ * The school's own slide theme's title colour is saved on its own, through
+ * set_slides_heading_colour() (migration 20261112200000), as the admin: a
+ * colour written #RRGGBB, or none for Rahat's navy (lib/slides/look.ts).
  */
 
 import { revalidatePath } from "next/cache";
@@ -30,6 +34,7 @@ import { recordEvent } from "@/lib/events";
 import { isDocumentFont } from "@/lib/documents/fonts";
 import { logoPictures } from "@/lib/documents/look-read";
 import { checkLetterhead, letterheadJson, normalisePrefix, PREFIX_PATTERN, type LetterheadInput } from "@/lib/documents/look";
+import { HEADING_COLOUR } from "@/lib/slides/look";
 import { prepareLogo } from "@/lib/documents/logo";
 import { storeLogo } from "@/lib/documents/logo-store";
 import type { SetupResult } from "@/lib/school/setup-result";
@@ -141,6 +146,44 @@ export async function saveDocumentLook(slug: string, input: DocumentLookInput): 
     entityId: actor.schoolId,
     action: "document_settings.updated",
     payload: { preset: letterhead.value.preset, font: input.font, prefix: prefix || null, logo: logoFileId !== null },
+  });
+  revalidatePath(`/${actor.slug}/admin`, "layout");
+  revalidatePath(`/${actor.slug}/workspace`, "layout");
+  return { ok: true };
+}
+
+/** Saves the colour of titles in the school's own slide theme, or none for Rahat's navy. */
+export async function saveSlidesHeadingColour(slug: string, input: { colour: unknown }): Promise<DocumentLookResult> {
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return { ok: false, error: gate.error };
+  const { actor } = gate;
+  const {
+    data: { user },
+  } = await actor.supabase.auth.getUser();
+  if (!user) return { ok: false, error: ADMIN_COPY.refusals.signIn };
+
+  const colour = typeof input.colour === "string" ? input.colour.toUpperCase() : input.colour;
+  if (colour !== null && !(typeof colour === "string" && HEADING_COLOUR.test(colour))) {
+    return { ok: false, error: words.slides.error };
+  }
+  const { error } = await actor.supabase.rpc("set_slides_heading_colour", {
+    p_school_id: actor.schoolId,
+    // None is Rahat's navy.
+    p_colour: colour,
+  });
+  if (error) {
+    if (error.hint === "documents_not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    if (error.hint === "documents_settings") return { ok: false, error: words.slides.error };
+    return failed("saving the slides' title colour", error);
+  }
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document_settings",
+    entityId: actor.schoolId,
+    action: "document_settings.slides_heading_colour",
+    payload: { colour },
   });
   revalidatePath(`/${actor.slug}/admin`, "layout");
   revalidatePath(`/${actor.slug}/workspace`, "layout");
