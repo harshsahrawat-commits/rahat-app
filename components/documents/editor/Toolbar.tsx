@@ -50,7 +50,7 @@ const ALIGNS: { value: Align; label: string }[] = [
   { value: "justify", label: "Justify" },
 ];
 
-function ToolButton({
+export function ToolButton({
   icon,
   label,
   onClick,
@@ -83,9 +83,9 @@ function ToolButton({
   );
 }
 
-const Divider = () => <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-border" />;
+export const Divider = () => <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-border" />;
 
-const ICON = { size: 20, strokeWidth: 2 } as const;
+export const ICON = { size: 20, strokeWidth: 2 } as const;
 
 /** The toolbar; `extra` is a page's own control at the end of the first row (a report card's Put a record here). */
 export default function Toolbar({ editor, extra }: { editor: Editor; extra?: ReactNode }) {

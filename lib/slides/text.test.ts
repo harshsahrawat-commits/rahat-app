@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkSlideText } from "@/lib/documents/editor/slide-text";
-import { isTextEmpty, textFromLines, textParagraphs, textPlain } from "./text";
+import type { Slide } from "./model";
+import { isTextEmpty, slideTitle, textFromLines, textParagraphs, textPlain } from "./text";
 
 /** A text box's words as plain paragraphs, and words made from plain lines. */
 
@@ -66,5 +67,23 @@ describe("a text box's words", () => {
       ["Annual Day", 1],
     ]);
     expect(checkSlideText(textFromLines([], { points: "number" })).ok).toBe(true);
+  });
+});
+
+describe("a slide's title", () => {
+  const box = (role: "title" | "body", lines: string[]) => ({ id: role, kind: "text" as const, role, x: 0, y: 0, w: 50, h: 20, size: 40, text: textFromLines(lines) });
+  const slide = (boxes: Slide["boxes"]): Slide => ({ id: "s", layout: "title-points", boxes });
+
+  it("is its title box's words on one line", () => {
+    expect(slideTitle(slide([box("body", ["Points first"]), box("title", ["Annual", "  Day "])]))).toBe("Annual Day");
+  });
+
+  it("is null when the slide has no title box, or an empty one", () => {
+    expect(slideTitle(slide([box("body", ["Only words"])]))).toBeNull();
+    expect(slideTitle(slide([box("title", [])]))).toBeNull();
+  });
+
+  it("is cut at 80 characters", () => {
+    expect(slideTitle(slide([box("title", ["x".repeat(120)])]))).toBe("x".repeat(80));
   });
 });

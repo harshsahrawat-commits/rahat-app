@@ -11,6 +11,8 @@
  * lines (textFromLines). Pure.
  */
 
+import type { Slide } from "./model";
+
 export type TextRun = { text: string; b?: true; i?: true; u?: true };
 
 export type TextParagraph = {
@@ -145,4 +147,11 @@ export function textFromLines(lines: string[], o: { points?: "bullet" | "number"
       },
     ],
   };
+}
+
+/** A slide's title, as the slides list, a screen reader and a comment name it: its title box's words, at most 80 characters, or null. */
+export function slideTitle(slide: Slide): string | null {
+  const box = slide.boxes.find((b) => b.kind === "text" && b.role === "title");
+  const words = box && box.kind === "text" ? textPlain(box.text).replace(/\s+/g, " ").trim() : "";
+  return words ? words.slice(0, 80) : null;
 }

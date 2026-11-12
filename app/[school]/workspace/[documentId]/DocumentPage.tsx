@@ -37,6 +37,13 @@
  * issued or kept as a template, and downloads as an Excel file or a CSV
  * file of the tab in view rather than a PDF or Word file.
  *
+ * A Rahat presentation (the slides plan, pull request 2) opens the same way
+ * too: the slide editor (components/documents/slides/SlidesEditor.tsx) in
+ * place of the page, with the lock, saving as they type, Versions, comments
+ * on the slide in view, sharing and Save as a copy. Like a sheet it is never
+ * issued or kept as a template; its PowerPoint and PDF downloads come with
+ * the slides plan's pull request 5.
+ *
  * Every rule (who may edit, the lock, the version check) is the database's;
  * the page only asks and says what came back, through
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
@@ -81,10 +88,11 @@ import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import { sendBackIssueRequest, takeBackIssueRequest } from "@/app/actions/issue-requests";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
 import SheetGrid, { type SheetHandle } from "@/components/documents/sheet/SheetGrid";
+import SlidesEditor, { type SlidesHandle } from "@/components/documents/slides/SlidesEditor";
 import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/SavingStatus";
 import { useDocumentSaving } from "@/components/documents/editor/useDocumentSaving";
 import Button from "@/components/ui/Button";
-import type { DocumentFont } from "@/lib/documents/fonts";
+import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
 import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from "@/lib/documents/rahat-writes";
@@ -146,6 +154,7 @@ export default function DocumentPage({
   signingSuggestion = null,
   font,
   letterhead,
+  headingColour = null,
   issueStart,
   issues,
   request,
@@ -165,6 +174,8 @@ export default function DocumentPage({
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
+  /** The heading colour of the school's own slide theme, or null for Rahat's own. */
+  headingColour?: string | null;
   /** What Issue starts from; null for an upload or a deleted document. */
   issueStart: IssueStart | null;
   /** What has been issued from this document, newest first. */
@@ -180,10 +191,11 @@ export default function DocumentPage({
   const documentId = view.id;
   const isDocument = view.kind === "document";
   const isSheet = view.kind === "sheet";
-  // A Rahat document or sheet: edited in Rahat, under the lock, with Versions.
-  const isRahatFile = isDocument || isSheet;
+  const isSlides = view.kind === "slides";
+  // A Rahat document, sheet or presentation: edited in Rahat, under the lock, with Versions.
+  const isRahatFile = isDocument || isSheet || isSlides;
   // What the page falls back to when the editor or grid has nothing to give.
-  const blank = isSheet ? view.body : EMPTY_BODY;
+  const blank = isSheet || isSlides ? view.body : EMPTY_BODY;
   const deleted = view.deletedAt !== null;
   const mayEdit = view.access === "own" || view.access === "edit";
   // A document waiting to be issued stays exactly as sent until it is taken back.
@@ -529,12 +541,12 @@ export default function DocumentPage({
     setReady(true);
   }, []);
 
-  const onSheetReady = useCallback((h: SheetHandle) => {
+  const onSheetReady = useCallback((h: SheetHandle | SlidesHandle) => {
     handle.current = h;
     setReady(true);
   }, []);
 
-  // The cells each open comment is about, marked on the sheet.
+  // The cells each open comment is about, marked on the sheet; for a presentation, the slides.
   const commentedCells = useMemo(
     () => view.comments.filter((c) => c.parentId === null && !c.resolved && c.anchor.block).map((c) => c.anchor.block as string),
     [view.comments],
@@ -636,7 +648,7 @@ export default function DocumentPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isRahatFile && !deleted ? (
+          {isRahatFile && !isSlides && !deleted ? (
             <DownloadMenu
               schoolId={view.schoolId}
               documentId={documentId}
@@ -981,6 +993,15 @@ export default function DocumentPage({
                       editable={false}
                       label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
                     />
+                  ) : isSlides ? (
+                    <SlidesEditor
+                      key={looking.entry.versionNo}
+                      body={looking.body}
+                      editable={false}
+                      font={fontStack(font)}
+                      headingColour={headingColour}
+                      label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
+                    />
                   ) : (
                     <RahatEditor
                       key={looking.entry.versionNo}
@@ -999,6 +1020,17 @@ export default function DocumentPage({
                   <SheetGrid
                     body={view.body}
                     editable={mode === "editing"}
+                    label={view.title}
+                    onChange={saving.changed}
+                    onReady={onSheetReady}
+                    commented={commentedCells}
+                  />
+                ) : isSlides ? (
+                  <SlidesEditor
+                    body={view.body}
+                    editable={mode === "editing"}
+                    font={fontStack(font)}
+                    headingColour={headingColour}
                     label={view.title}
                     onChange={saving.changed}
                     onReady={onSheetReady}
@@ -1078,7 +1110,7 @@ export default function DocumentPage({
             canResolveAny={mayEdit}
             selection={() => handle.current?.selection() ?? null}
             versions={isRahatFile ? versions : null}
-            sheet={isSheet}
+            kind={isSheet ? "sheet" : isSlides ? "slides" : "document"}
             onScreen={onScreen}
             lookingAt={looking?.entry.versionNo ?? null}
             editing={mode === "editing"}

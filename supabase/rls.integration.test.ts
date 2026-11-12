@@ -19600,7 +19600,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(CREATE, [S1, "sheet", "Marks", json(DOC)])).toBe("documents_body");
         expect(await hintFrom(CREATE, [S1, "sheet", "Marks", json([1, 2])])).toBe("documents_body");
         expect(await hintFrom(CREATE, [S1, "document", "Circular", json(SHEET)])).toBe("documents_body");
-        expect(await hintFrom(CREATE, [S1, "slides", "Deck", json(SHEET)])).toBe("documents_kind");
+        // A presentation is a kind since 20261112200000, and takes only a presentation's JSON.
+        expect(await hintFrom(CREATE, [S1, "slides", "Deck", json(SHEET)])).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "poster", "Deck", json(SHEET)])).toBe("documents_kind");
         // A document still starts empty when no body is sent, as before.
         const doc = await make("document", null);
         expect(one(await client.query<{ kind: string; version_no: number }>("select kind, version_no from workspace_documents where id = $1", [doc]))).toEqual({
@@ -19652,6 +19654,247 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const can = async (role: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'documents_is_sheet_body(jsonb)', 'execute') as ok", [role])).ok;
       for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role), role).toBe(false);
+    });
+  });
+
+  describe("a Workspace file may be a presentation, with its pictures, the school's heading colour and slide template (20261112200000)", () => {
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    const DOC = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "PTM on Saturday." }] }] };
+    const SHEET = { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Sheet 1", rows: 100, cols: 26, cells: {} }] };
+    const TITLE = { id: "b1", kind: "text", role: "title", size: 48, x: 8, y: 34, w: 84, h: 20, text: { type: "doc", content: [{ type: "paragraph" }] } };
+    /** A deck of one slide, with a picture of each file named. */
+    const deck = (...pictures: string[]) => ({
+      type: "slides",
+      version: 1,
+      theme: "school",
+      slides: [
+        {
+          id: "s1",
+          layout: "picture-words",
+          boxes: [TITLE, ...pictures.map((file, k) => ({ id: `p${k}`, kind: "picture", x: 5, y: 22, w: 40, h: 60, file, iw: 800, ih: 600 }))],
+        },
+      ],
+    });
+    const CREATE = "select create_document($1, $2, $3, $4::jsonb) as id";
+    const SAVE = "select save_document($1, $2, $3::jsonb, $4) as n";
+    const json = (body: unknown) => (body === null ? null : JSON.stringify(body));
+    /** Inside inTx, signed in: a new file of the kind asked in the person's own Workspace. */
+    const make = async (kind: string, body: unknown) => one(await client.query<{ id: string }>(CREATE, [S1, kind, "PTM for 3-A", json(body)])).id;
+    /** On the owner connection inside inTx: a picture arrived in a person's upload folder; recorded later as them. */
+    async function arrived(uid: string, ext: string, mimetype: string): Promise<string> {
+      const id = randomUUID();
+      await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2::jsonb)", [
+        `${S1}/uploads/${uid}/${id}.${ext}`,
+        JSON.stringify({ mimetype, size: 40000 }),
+      ]);
+      return id;
+    }
+    /** Inside inTx, signed in: whether the files table rule lets the person read a file. */
+    const sees = async (file: string) => (await client.query("select id from files where id = $1", [file])).rowCount === 1;
+
+    it("a presentation starts from a presentation's JSON, is locked and saved as a document is, and each kind keeps its own JSON", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const slides = await make("slides", deck());
+        const first = one(
+          await client.query<{ kind: string; version_no: number; body: unknown }>(
+            `select d.kind, d.version_no, v.body from workspace_documents d
+               join document_versions v on v.document_id = d.id and v.version_no = d.version_no
+              where d.id = $1`,
+            [slides],
+          ),
+        );
+        expect(first).toEqual({ kind: "slides", version_no: 1, body: deck() });
+        for (const body of [null, DOC, SHEET, [1, 2]]) expect(await hintFrom(CREATE, [S1, "slides", "Deck", json(body)]), JSON.stringify(body)).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "document", "Circular", json(deck())])).toBe("documents_body");
+        expect(await hintFrom(CREATE, [S1, "sheet", "Marks", json(deck())])).toBe("documents_body");
+
+        const doc = await make("document", DOC);
+        const sheet = await make("sheet", SHEET);
+        const save = (file: string, seen: number, body: unknown) => hintFrom(SAVE, [file, seen, json(body), null]);
+        expect(await save(slides, 1, deck())).toBe("documents_not_locked");
+        expect(await hintFrom("select lock_document($1)", [slides])).toBe("no error");
+        expect(one(await client.query<{ n: number }>(SAVE, [slides, 1, json({ ...deck(), theme: "night" }), null])).n).toBe(2);
+        for (const body of [DOC, SHEET, [1, 2]]) expect(await save(slides, 2, body), JSON.stringify(body)).toBe("documents_body");
+        expect(await save(slides, 1, deck())).toBe("documents_stale");
+        for (const file of [doc, sheet]) {
+          expect(await hintFrom("select lock_document($1)", [file])).toBe("no error");
+          expect(await save(file, 1, deck())).toBe("documents_body");
+        }
+        // Someone it is shared with to edit takes the lock in turn; a viewer never does.
+        await client.query("select share_document($1, $2, 'edit')", [slides, TSEC]);
+        await client.query("select share_document($1, $2, 'view')", [slides, CNS]);
+        await as(TSEC);
+        expect(await hintFrom("select lock_document($1)", [slides])).toBe("documents_locked");
+        await as(CNS);
+        expect(await hintFrom("select lock_document($1)", [slides])).toBe("documents_no_access");
+        // A presentation is never sent to be issued, and only the school's staff make one.
+        await as(TPRI);
+        expect(await hintFrom("select send_document_to_be_issued($1, 'letter', null, 'PTM', null)", [slides])).toBe("documents_kind");
+        for (const uid of [GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(CREATE, [S1, "slides", "Deck", json(deck())]), uid).toBe("documents_not_staff");
+        }
+      });
+    });
+
+    it("a deck shows only pictures its maker may read, keeps them with every version, lets whoever may open it read them, and the clock keeps them while the deck exists", async () => {
+      await inTx(async (as) => {
+        const png = await arrived(TPRI, "png", "image/png");
+        const pdf = await arrived(TPRI, "pdf", "application/pdf");
+        const theirs = await arrived(TSEC, "jpg", "image/jpeg");
+        await as(TPRI);
+        await client.query("select record_upload($1, $2, 'fair.png', $3)", [S1, png, sha("png")]);
+        await client.query("select record_upload($1, $2, 'scan.pdf', $3)", [S1, pdf, sha("pdf")]);
+        await as(TSEC);
+        await client.query("select record_upload($1, $2, 'sports.jpg', $3)", [S1, theirs, sha("jpg")]);
+
+        await as(TPRI);
+        // Someone else's picture, a file that is not a picture, a file that doesn't exist and an id that is not one are refused.
+        for (const file of [theirs, pdf, randomUUID(), "not-an-id"]) expect(await hintFrom(CREATE, [S1, "slides", "Deck", json(deck(file))]), file).toBe("documents_picture");
+        const slides = await make("slides", deck(png));
+        // The deck's own list of pictures is the documents functions' alone.
+        expect((await attempt("select * from deck_pictures"))?.code).toBe("42501");
+        for (const [sql, params] of [
+          ["insert into deck_pictures (document_id, file_id, school_id) values ($1, $2, $3)", [slides, theirs, S1]],
+          ["delete from deck_pictures where document_id = $1", [slides]],
+        ] as const) {
+          expect((await attempt(sql, [...params]))?.code, sql).toBe("42501");
+        }
+        expect(await hintFrom("select lock_document($1)", [slides])).toBe("no error");
+        expect(await hintFrom(SAVE, [slides, 1, json(deck(png, theirs)), null])).toBe("documents_picture");
+
+        // Whoever may open the deck reads its pictures; nobody else does.
+        await as(CNS);
+        expect(await sees(png)).toBe(false);
+        await as(TPRI);
+        await client.query("select share_document($1, $2, 'view')", [slides, CNS]);
+        // The picture taken off the slide stays the deck's, for its earlier version.
+        expect(one(await client.query<{ n: number }>(SAVE, [slides, 1, json(deck()), null])).n).toBe(2);
+        await as(CNS);
+        expect(await sees(png)).toBe(true);
+        expect(await sees(pdf)).toBe(false);
+        // Save as a copy: the copy keeps the picture, so it stays readable once the share ends.
+        const copy = await make("slides", deck(png));
+        await as(TPRI);
+        await client.query("select unshare_document($1, $2)", [slides, CNS]);
+        await as(CNS);
+        expect(await sees(png)).toBe(true);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from workspace_documents where id = $1", [slides])).n).toBe(0);
+        for (const uid of [TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await sees(png), uid).toBe(false);
+        }
+
+        // The clock keeps a deck's pictures while any deck has them, and claims them once none does.
+        await as(null);
+        await client.query("update files set uploaded_at = now() - interval '40 days' where id in ($1, $2)", [png, pdf]);
+        const claimed = async () =>
+          (await client.query<{ file_id: string }>("select file_id from documents_claim_unused_uploads()")).rows.map((r) => r.file_id).filter((f) => f === png || f === pdf);
+        expect(one(await client.query<{ b: boolean }>("select documents_file_in_use($1) as b", [png])).b).toBe(true);
+        expect(await claimed()).toEqual([pdf]);
+        await client.query("update workspace_documents set deleted_at = now() - interval '31 days', deleted_by = owner_id where id in ($1, $2)", [slides, copy]);
+        expect(one(await client.query<{ n: number }>("select documents_purge_deleted() as n")).n).toBe(2);
+        expect((await client.query("select 1 from deck_pictures where file_id = $1", [png])).rowCount).toBe(0);
+        expect((await claimed()).sort()).toEqual([pdf, png].sort());
+      });
+    });
+
+    it("the admin picks the school theme's heading colour; the admin or the principal sets the school's slide template, which the school's staff start from", async () => {
+      await inTx(async (as) => {
+        const COLOUR = "select set_slides_heading_colour($1, $2)";
+        await as(ADM);
+        expect(await hintFrom(COLOUR, [S1, "#7A1F3D"])).toBe("no error");
+        expect(await hintFrom(COLOUR, [S1, "#7a1f3d"])).toBe("documents_settings");
+        expect(await hintFrom(COLOUR, [S1, "wine"])).toBe("documents_settings");
+        expect(await hintFrom(COLOUR, [S2, "#7A1F3D"])).toBe("documents_not_admin");
+        for (const uid of [TPRI, P1]) {
+          await as(uid);
+          expect(await hintFrom(COLOUR, [S1, "#000000"]), uid).toBe("documents_not_admin");
+          expect(one(await client.query<{ c: string }>("select heading_colour as c from document_settings where school_id = $1", [S1])).c).toBe("#7A1F3D");
+        }
+        await as(ADM);
+        expect(await hintFrom(COLOUR, [S1, null])).toBe("no error");
+
+        const png = await (async () => {
+          await as(null);
+          return arrived(P1, "png", "image/png");
+        })();
+        await as(P1);
+        await client.query("select record_upload($1, $2, 'crest.png', $3)", [S1, png, sha("crest")]);
+        const template = await make("slides", deck(png));
+        const doc = await make("document", DOC);
+        const SET = "select set_school_slides_template($1, $2)";
+        const TEMPLATE = "select document_id, title, body from school_slides_template($1)";
+        expect(await hintFrom(SET, [S1, doc])).toBe("documents_kind");
+        await as(TPRI);
+        const tpriDeck = await make("slides", deck());
+        expect(await hintFrom(SET, [S1, tpriDeck])).toBe("documents_not_admin");
+        await as(P1);
+        expect(await hintFrom(SET, [S1, tpriDeck])).toBe("documents_kind");
+        expect(await hintFrom(SET, [S1, template])).toBe("no error");
+
+        // The school's staff read it and its pictures, and start a deck from it.
+        await as(TSEC);
+        expect(one(await client.query<{ document_id: string; body: unknown }>(TEMPLATE, [S1]))).toMatchObject({ document_id: template, body: deck(png) });
+        expect(await sees(png)).toBe(true);
+        expect(await hintFrom(CREATE, [S1, "slides", "From the template", json(deck(png))])).toBe("no error");
+        // It is not shared with them: it stays out of their Workspace.
+        expect((await client.query("select id from workspace_documents where id = $1", [template])).rowCount).toBe(0);
+        for (const uid of [GPAR, P2]) {
+          await as(uid);
+          expect((await client.query(TEMPLATE, [S1])).rowCount, uid).toBe(0);
+          expect(await sees(png), uid).toBe(false);
+        }
+        // The admin may set one too, from their own decks; a deleted template is offered to nobody.
+        await as(ADM);
+        const admDeck = await make("slides", deck());
+        expect(await hintFrom(SET, [S1, admDeck])).toBe("no error");
+        expect(await hintFrom(SET, [S1, template])).toBe("documents_kind");
+        await client.query("select delete_document($1)", [admDeck]);
+        await as(TSEC);
+        expect((await client.query(TEMPLATE, [S1])).rowCount).toBe(0);
+        await as(ADM);
+        expect(await hintFrom(SET, [S1, null])).toBe("no error");
+      });
+    });
+
+    it("the principal reads what a notice carries, as they read every notice (#780)", async () => {
+      await inTx(async (as) => {
+        const notice = await insId(
+          `insert into notices (school_id, sender_staff_id, sender_name, request_key, audience, student_id, audience_label,
+                                title, level, recipient_count)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'Teacher', gen_random_uuid(), 'child', $3, 'One child',
+                   'Aadhaar card', 'information', 1)
+           returning id`,
+          [S1, TPRI, s.stuPriA],
+        );
+        await client.query("insert into notice_attachments (notice_id, school_id, asks_file) values ($1, $2, 'A photo of the Aadhaar card')", [notice, S1]);
+        const read = async () => (await client.query("select 1 from notice_attachments where notice_id = $1", [notice])).rowCount;
+        for (const uid of [TPRI, P1, ADM]) {
+          await as(uid);
+          expect(await read(), uid).toBe(1);
+        }
+        for (const uid of [TSEC, CNS, P2, GPAR2]) {
+          await as(uid);
+          expect(await read(), uid).toBe(0);
+        }
+      });
+    });
+
+    it("the new functions are signed-in only, and its helpers no one's", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["set_slides_heading_colour(uuid,text)", "set_school_slides_template(uuid,uuid)", "school_slides_template(uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["documents_is_slides_body(jsonb)", "documents_keep_deck_pictures(uuid,uuid,jsonb)"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      const is = async (body: unknown) => one(await client.query<{ b: boolean }>("select documents_is_slides_body($1::jsonb) as b", [json(body)])).b;
+      expect(await is(deck())).toBe(true);
+      for (const other of [DOC, SHEET, null, [1, 2], "slides", { type: "Slides" }, { kind: "slides" }]) expect(await is(other), JSON.stringify(other)).toBe(false);
     });
   });
 

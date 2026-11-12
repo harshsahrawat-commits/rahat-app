@@ -33,6 +33,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClien
 
 import {
   commentOnWorkspaceDocument,
+  createWorkspaceDeck,
   createWorkspaceDocument,
   createWorkspaceSheet,
   deleteWorkspaceDocument,
@@ -205,6 +206,56 @@ describe("a Rahat sheet", () => {
     const supabase = setup({ "workspace_documents.select": { data: { title: "Marks" } }, "rpc.create_document": { data: id(8) } });
     expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: SHEET })).toEqual({ ok: true, value: id(8) });
     expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_kind: "sheet", p_title: "Marks (copy)", p_body: SHEET });
+  });
+});
+
+describe("a Rahat presentation", () => {
+  const text = (words: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: words }] }] });
+  const DECK = {
+    type: "slides",
+    version: 1,
+    theme: "school",
+    slides: [{ id: "s1", layout: "title", boxes: [{ id: "b1", kind: "text", role: "title", size: 48, x: 8, y: 34, w: 84, h: 20, text: text("PTM, Class 4-A") }] }],
+  };
+  /** DECK as the slide editor's schema writes it, which is what is saved. */
+  const DECK_SAVED = {
+    ...DECK,
+    slides: [{ ...DECK.slides[0]!, boxes: [{ ...DECK.slides[0]!.boxes[0]!, text: { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: null }, content: [{ type: "text", text: "PTM, Class 4-A" }] }] } }] }],
+  };
+
+  it("makes a new presentation, one title slide in the school's theme, with its title trimmed", async () => {
+    expect(await createWorkspaceDeck("sunrise", { title: " " })).toEqual({ ok: false, error: words.title });
+    const supabase = setup({ "rpc.create_document": { data: DOC } });
+    expect(await createWorkspaceDeck("sunrise", { title: " PTM, 4-A " })).toEqual({ ok: true, value: DOC });
+    const args = supabase.callsFor("rpc.create_document")[0]!.args[0] as { p_kind: string; p_title: string; p_body: { type: string; theme: string; slides: { layout: string }[] } };
+    expect([args.p_kind, args.p_title, args.p_body.type, args.p_body.theme]).toEqual(["slides", "PTM, 4-A", "slides", "school"]);
+    expect(args.p_body.slides.map((s) => s.layout)).toEqual(["title"]);
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ action: "document.created", payload: { slides: true } });
+  });
+
+  it("saves a deck as the slide editor writes it, and refuses one that isn't a deck's shape before asking anyone", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 3 } });
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: DECK })).toEqual({ ok: true, value: 3 });
+    expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toEqual({ p_document: DOC, p_seen_version: 2, p_body: DECK_SAVED });
+    vi.clearAllMocks();
+    const box = DECK.slides[0]!.boxes[0]!;
+    const bad = [
+      { ...DECK, slides: [] },
+      { ...DECK, theme: "neon" },
+      { ...DECK, slides: [{ ...DECK.slides[0]!, boxes: [{ ...box, x: 90 }] }] },
+      { ...DECK, slides: [{ ...DECK.slides[0]!, boxes: [{ ...box, text: { type: "doc", content: [{ type: "heading", attrs: { level: 1 } }] } }] }] },
+      { ...DECK, slides: [{ ...DECK.slides[0]!, boxes: [{ ...box, onclick: "x" }] }] },
+    ];
+    for (const body of bad) expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body })).toEqual({ ok: false, error: words.deckBody });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps a deck as a copy that is a presentation, and words a picture the database refuses", async () => {
+    const supabase = setup({ "workspace_documents.select": { data: { title: "PTM" } }, "rpc.create_document": { data: id(8) } });
+    expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: DECK })).toEqual({ ok: true, value: id(8) });
+    expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_kind: "slides", p_title: "PTM (copy)", p_body: DECK_SAVED });
+    setup({ "rpc.save_document": { error: { hint: "documents_picture", code: "42501" } } });
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: DECK })).toEqual({ ok: false, error: words.refusals.picture, reason: "picture" });
   });
 });
 

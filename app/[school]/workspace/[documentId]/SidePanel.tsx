@@ -50,8 +50,8 @@ export type SidePanelProps = {
   onLook: (version: VersionEntry) => void;
   /** Saves the version on screen with this name; answers whether it saved. */
   nameVersion: (name: string) => Promise<boolean>;
-  /** A Rahat sheet: a comment is about the cells selected, not words. */
-  sheet?: boolean;
+  /** A Rahat sheet, whose comment is about the cells selected, or a presentation, whose comment is about the slide in view; a document's is about words. */
+  kind?: "document" | "sheet" | "slides";
 };
 
 export default function SidePanel(props: SidePanelProps) {
@@ -90,7 +90,7 @@ export default function SidePanel(props: SidePanelProps) {
 
 // ─── Comments ───────────────────────────────────────────────────────────────
 
-function Comments({ school, documentId, me, comments, canComment, canResolveAny, selection, sheet = false }: SidePanelProps) {
+function Comments({ school, documentId, me, comments, canComment, canResolveAny, selection, kind = "document" }: SidePanelProps) {
   const ids = useId();
   const [text, setText] = useState("");
   const [anchor, setAnchor] = useState<{ block?: string; quote: string } | null>(null);
@@ -178,7 +178,7 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
                   setAnchor(null);
                 }}
               >
-                {sheet ? w.wholeSheet : w.wholeDocument}
+                {kind === "sheet" ? w.wholeSheet : kind === "slides" ? w.wholePresentation : w.wholeDocument}
               </button>
             </div>
           ) : null}
@@ -187,7 +187,7 @@ function Comments({ school, documentId, me, comments, canComment, canResolveAny,
             rows={3}
             maxLength={COMMENT_MAX}
             value={text}
-            placeholder={sheet ? w.commentHintSheet : w.commentHint}
+            placeholder={kind === "sheet" ? w.commentHintSheet : kind === "slides" ? w.commentHintSlides : w.commentHint}
             // The words selected in the page stay selected when the field takes the focus. Words no
             // longer selected are not kept, and words set aside for the whole document stay set aside.
             onFocus={() => {
@@ -318,7 +318,7 @@ function Versions({
   editing,
   onLook,
   nameVersion,
-  sheet = false,
+  kind = "document",
 }: SidePanelProps & { versions: VersionEntry[] }) {
   const ids = useId();
   const [list, setList] = useState(versions);
@@ -342,7 +342,7 @@ function Versions({
 
   return (
     <>
-      <p className="text-[15px] leading-[1.5] text-muted">{sheet ? w.versionsIntroSheet : w.versionsIntro}</p>
+      <p className="text-[15px] leading-[1.5] text-muted">{kind === "sheet" ? w.versionsIntroSheet : kind === "slides" ? w.versionsIntroSlides : w.versionsIntro}</p>
       {editing ? (
         <form
           className="flex flex-col gap-2"

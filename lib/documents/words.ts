@@ -26,6 +26,8 @@ export const DOCUMENTS_WORDS = {
   body: "This document couldn't be read. Reload the page and try again.",
   /** A sheet's cells that fail the check before saving (lib/sheets/model.ts). */
   sheetBody: "This sheet couldn't be read. Reload the page and try again.",
+  /** A presentation's slides that fail the check before saving (lib/slides/model.ts). */
+  deckBody: "This presentation couldn't be read. Reload the page and try again.",
   picture: "A picture in this document isn't one Rahat can keep. Remove it, then add it again with Picture.",
   person: "Pick a colleague from the list.",
   access: "Choose whether they can view or edit.",
@@ -82,6 +84,7 @@ export const DOCUMENTS_WORDS = {
     not_admin: "Only the school's admin can do this.",
     waiting: "This document is waiting to be issued, so it can't be changed. Take it back to change it.",
     signing: "This document was sent for signing, so it can't be changed while signatures are collected. To change it, withdraw the signing and send the new version.",
+    picture: "A picture on these slides isn't one you can open. Remove it, then add it again from your computer or your Workspace.",
     try_again: COULDNT_REACH,
   } satisfies Record<DocumentsRefusal, string>,
 } as const;
@@ -103,6 +106,10 @@ export const WORKSPACE_WORDS = {
   newSheet: "New sheet",
   untitledSheet: "Untitled sheet",
   sheet: "Sheet",
+  /** A Rahat presentation (migration 20261112200000): the button, a new one's name, and its row's label. */
+  newPresentation: "New presentation",
+  untitledPresentation: "Untitled presentation",
+  presentation: "Presentation",
   tabs: { mine: "My documents", shared: "Shared with me", deleted: "Deleted" },
   tabsLabel: "Which documents",
   find: "Find a document by its name",
@@ -111,7 +118,7 @@ export const WORKSPACE_WORDS = {
   template: "Template",
   notShared: "Not shared",
   none: {
-    mine: "No documents yet. New document starts one on an A4 page, and New sheet a grid like Excel's; Upload files brings in your PDF, Word, Excel and PowerPoint files.",
+    mine: "No documents yet. New document starts one on an A4 page, New sheet a grid like Excel's, and New presentation slides like PowerPoint's; Upload files brings in your PDF, Word, Excel and PowerPoint files.",
     shared: "Nothing shared with you yet. When a colleague shares a document with you, it appears here.",
     deleted: `Nothing deleted in the last ${DELETED_DAYS} days.`,
     found: "No document has that in its name.",
@@ -185,6 +192,7 @@ export const WORKSPACE_WORDS = {
   versions: "Versions",
   versionsIntro: "Rahat keeps a version each time the document is saved. Name one to find it again.",
   versionsIntroSheet: "Rahat keeps a version each time the sheet is saved. Name one to find it again.",
+  versionsIntroSlides: "Rahat keeps a version each time the presentation is saved. Name one to find it again.",
   nameVersion: "Name this version",
   nameVersionLabel: "A name for this version",
   onScreen: "On screen",
@@ -204,6 +212,8 @@ export const WORKSPACE_WORDS = {
   commentHint: "Select words in the page to comment on them, or write about the whole document.",
   wholeSheet: "Comment on the whole sheet instead",
   commentHintSheet: "Select cells to comment on them, or write about the whole sheet.",
+  wholePresentation: "Comment on the whole presentation instead",
+  commentHintSlides: "Your comment is about the slide in view, or the whole presentation.",
   comment: "Comment",
   reply: "Reply",
   replyLabel: "Your reply",
@@ -245,6 +255,8 @@ export const DOWNLOAD_WORDS = {
   upload: "An uploaded file is kept as it is. Open the file to read or save it.",
   sheet: "A sheet downloads as an Excel or CSV file.",
   document: "A document downloads as a PDF, Word or text file.",
+  /** Until a presentation's PowerPoint and PDF downloads come (the slides plan, pull request 5). */
+  slides: "A presentation can't be downloaded yet. Its PowerPoint and PDF downloads are coming soon.",
   deleted: "This document is in the Deleted list. Put it back to download it.",
   tooMany: "Too many downloads at once. Wait a moment, then try again.",
   failed: "Rahat could not make the file just now. Try again in a moment.",

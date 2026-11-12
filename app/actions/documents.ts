@@ -5,7 +5,8 @@
  * core brief, pull request 2): a member of staff makes a Rahat document
  * (blank, from a template, or from one of the school's documents in use,
  * filled in for a child they choose: the owner's answer 2a of 3 November
- * 2026) or a Rahat sheet (the sheet plan, pull request 2), saves it under
+ * 2026), a Rahat sheet (the sheet plan, pull request 2) or a Rahat
+ * presentation (the slides plan, pull request 2), saves it under
  * the lock with the version check, shares it by name, comments,
  * deletes and restores it, uploads files into their Workspace and opens them;
  * the admin hands a leaver's documents to a successor. The Workspace and the
@@ -51,6 +52,7 @@ import {
   unshareDocument,
   type DocumentsRefusal,
   type DocumentsResult,
+  type RahatKind,
 } from "@/lib/documents/operations";
 import {
   BODY_MAX_BYTES,
@@ -87,6 +89,8 @@ import { readDocumentLayout } from "@/lib/documents/layouts";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
 import { checkSheet, emptySheet } from "@/lib/sheets/model";
+import { checkDeck } from "@/lib/slides/model";
+import { emptyDeck } from "@/lib/slides/edit";
 
 const words = DOCUMENTS_WORDS;
 
@@ -123,14 +127,21 @@ function answer<T>(result: DocumentsResult<T>): { ok: true; value: T } | Failure
  * A body the person sent, as the editor's own schema writes it, or why not:
  * only Rahat's blocks, marks and attributes are ever saved
  * (lib/documents/editor/schema.ts). A sheet's cells are checked as the
- * sheet's own shape (lib/sheets/model.ts); the database keeps each kind's
- * body with its own kind (migration 20261110090000).
+ * sheet's own shape (lib/sheets/model.ts), and a presentation's slides as
+ * the deck's (lib/slides/model.ts, every text box by the slide editor's own
+ * schema); the database keeps each kind's body with its own kind
+ * (migrations 20261110090000 and 20261112200000).
  */
-function bodyToSave(body: unknown): { ok: true; body: Json; kind: "document" | "sheet" } | Failure {
+function bodyToSave(body: unknown): { ok: true; body: Json; kind: RahatKind } | Failure {
   if (isSheetJson(body)) {
     const sheet = checkSheet(body);
     if (!sheet.ok || !fitsBody(sheet.sheet)) return { ok: false, error: words.sheetBody };
     return { ok: true, body: sheet.sheet as Json, kind: "sheet" };
+  }
+  if (bodyType(body) === "slides") {
+    const deck = checkDeck(body);
+    if (!deck.ok || !fitsBody(deck.deck)) return { ok: false, error: words.deckBody };
+    return { ok: true, body: deck.deck as Json, kind: "slides" };
   }
   if (!isDocumentBody(body)) return { ok: false, error: words.body };
   const checked = checkDocumentBody(body);
@@ -140,7 +151,12 @@ function bodyToSave(body: unknown): { ok: true; body: Json; kind: "document" | "
 
 /** Whether a body says it is a sheet's, as the database tells them apart (documents_is_sheet_body()). */
 function isSheetJson(body: unknown): boolean {
-  return typeof body === "object" && body !== null && !Array.isArray(body) && (body as { type?: unknown }).type === "sheet";
+  return bodyType(body) === "sheet";
+}
+
+/** The kind a body says it is ("doc", "sheet", "slides"), as the database reads it. */
+function bodyType(body: unknown): unknown {
+  return typeof body === "object" && body !== null && !Array.isArray(body) ? (body as { type?: unknown }).type : undefined;
 }
 
 /** Whether a body is no larger than a version holds. */
@@ -191,6 +207,22 @@ export async function createWorkspaceSheet(slug: string, input: { title: string 
   const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, kind: "sheet", title, body: emptySheet() as Json }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { sheet: true });
+  refreshWorkspace();
+  return made;
+}
+
+/**
+ * A new Rahat presentation, one title slide in the school's own theme, in
+ * the person's own Workspace (the slides plan, pull request 2).
+ */
+export async function createWorkspaceDeck(slug: string, input: { title: string }): Promise<{ ok: true; value: string } | Failure> {
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, kind: "slides", title, body: emptyDeck() as Json }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { slides: true });
   refreshWorkspace();
   return made;
 }

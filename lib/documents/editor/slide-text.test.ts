@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { checkSlideText, MAX_SLIDE_TEXT_CHARS, slideTextSchema } from "./slide-text";
+import { Node as PmNode } from "@tiptap/pm/model";
+import { EditorState } from "@tiptap/pm/state";
+import { checkSlideText, MAX_SLIDE_TEXT_CHARS, slideTextEditorExtensions, slideTextFits, slideTextLimitPlugin, slideTextSchema } from "./slide-text";
 
 /**
  * A slide's text box words: paragraphs and two levels of points, bold,
@@ -45,5 +47,19 @@ describe("a slide's text box", () => {
   it("holds at most its limit of characters", () => {
     expect(checkSlideText(doc(p("a".repeat(MAX_SLIDE_TEXT_CHARS)))).ok).toBe(true);
     expect(checkSlideText(doc(p("a".repeat(MAX_SLIDE_TEXT_CHARS + 1))))).toEqual({ ok: false, problem: "long" });
+  });
+
+  it("is kept within its limits while it is typed in, so every save passes the check", () => {
+    const node = (body: unknown) => PmNode.fromJSON(slideTextSchema(), body as Record<string, unknown>);
+    expect(slideTextFits(node(doc(list("bulletList", [p("1"), list("bulletList", [p("2")])]))))).toBe(true);
+    expect(slideTextFits(node(doc(list("bulletList", [p("1"), list("bulletList", [p("2"), list("bulletList", [p("3")])])]))))).toBe(false);
+    expect(slideTextFits(node(doc(p("a".repeat(MAX_SLIDE_TEXT_CHARS + 1)))))).toBe(false);
+
+    let state = EditorState.create({ doc: node(doc(p("a".repeat(MAX_SLIDE_TEXT_CHARS - 2)))), plugins: [slideTextLimitPlugin()] });
+    state = state.apply(state.tr.insertText("bc", 1));
+    expect(state.doc.textContent).toHaveLength(MAX_SLIDE_TEXT_CHARS);
+    state = state.apply(state.tr.insertText("d", 1));
+    expect(state.doc.textContent).toHaveLength(MAX_SLIDE_TEXT_CHARS);
+    expect(slideTextEditorExtensions().map((e) => e.name)).toContain("slideTextLimits");
   });
 });

@@ -17,8 +17,9 @@
  * very schema the slide editor uses (checkSlideText).
  */
 
-import { getSchema, type AnyExtension } from "@tiptap/core";
+import { Extension, getSchema, type AnyExtension } from "@tiptap/core";
 import { Node as PmNode } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 
@@ -42,6 +43,34 @@ export function slideTextExtensions(): AnyExtension[] {
     }),
     TextAlign.configure({ types: ["paragraph"], alignments: ["left", "center", "right"] }),
   ];
+}
+
+/**
+ * Keeps a text box within what a slide allows while it is typed in: a
+ * change that would take its words past MAX_SLIDE_TEXT_CHARS, or a list
+ * past the second level (Tab in a sub-point, or a deep list pasted in), is
+ * not made, so every save passes checkSlideText.
+ */
+export const SlideTextLimits = Extension.create({
+  name: "slideTextLimits",
+  addProseMirrorPlugins() {
+    return [slideTextLimitPlugin()];
+  },
+});
+
+/** The plugin behind SlideTextLimits: a change that would break a limit is not made. */
+export function slideTextLimitPlugin(): Plugin {
+  return new Plugin({ filterTransaction: (tr) => !tr.docChanged || slideTextFits(tr.doc) });
+}
+
+/** The slide editor's extensions: the slide's schema, kept within its limits as it is typed in. */
+export function slideTextEditorExtensions(): AnyExtension[] {
+  return [...slideTextExtensions(), SlideTextLimits];
+}
+
+/** Whether a text box's words are within a slide's limits: few enough characters, lists no deeper than two. */
+export function slideTextFits(node: PmNode): boolean {
+  return node.textContent.length <= MAX_SLIDE_TEXT_CHARS && blockProblem(node, 0) !== "deep";
 }
 
 let schema: ReturnType<typeof getSchema> | null = null;

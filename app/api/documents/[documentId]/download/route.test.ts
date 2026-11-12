@@ -126,7 +126,7 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(await text.text()).toBe("Dev Public School\nSector 4, Rohini, Delhi\n\nPTM on 14 November\n");
   });
 
-  it("answers 404 for a document the person may not open, and sends an upload, a sheet or a deleted one back in words", async () => {
+  it("answers 404 for a document the person may not open, and sends an upload, a sheet, a presentation or a deleted one back in words", async () => {
     signedIn();
     mockReadDocument.mockResolvedValue(null);
     const gone = await call(`school=${SCHOOL}&as=pdf`);
@@ -139,6 +139,10 @@ describe("GET /api/documents/[documentId]/download", () => {
     const sheet = await call(`school=${SCHOOL}&as=docx`);
     expect(sheet.status).toBe(409);
     expect((await sheet.json()).error).toBe("A sheet downloads as an Excel or CSV file.");
+    mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { type: "slides", version: 1, theme: "school", slides: [] } }));
+    const deck = await call(`school=${SCHOOL}&as=pdf`);
+    expect(deck.status).toBe(409);
+    expect((await deck.json()).error).toBe("A presentation can't be downloaded yet. Its PowerPoint and PDF downloads are coming soon.");
     mockReadDocument.mockResolvedValue(view());
     const doc = await call(`school=${SCHOOL}&as=xlsx`);
     expect(doc.status).toBe(409);

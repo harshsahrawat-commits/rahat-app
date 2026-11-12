@@ -1,7 +1,9 @@
 /**
  * The school's look, read for a page or a download (the documents' core,
- * pull request 7): the document font, the letterhead with its logos, and the
- * issue number's prefix, from document_settings (lib/documents/look.ts).
+ * pull request 7): the document font, the letterhead with its logos, the
+ * issue number's prefix, and the heading colour of the school's own slide
+ * theme (migration 20261112200000), from document_settings
+ * (lib/documents/look.ts).
  *
  * The settings row and the school's name are read through the person's own
  * client, so the database decides who may read them (the school's staff).
@@ -42,6 +44,8 @@ export type DocumentLook = {
   schoolName: string;
   /** Both logos as pictures, for the settings page, which shows the board's logo in every layout. */
   logos: { logo: string | null; boardLogo: string | null };
+  /** The school slide theme's heading colour (#RRGGBB), or null for Rahat's own (lib/slides/look.ts). */
+  headingColour: string | null;
 };
 
 /** How a logo is kept (lib/documents/logo.ts): the ending of its name in the logos folder, and its kind. */
@@ -102,7 +106,7 @@ export async function logoPictures(schoolId: string, ids: string[]): Promise<Map
  */
 export async function readDocumentLook(db: Db, schoolId: string, o: { bothLogos?: boolean } = {}): Promise<DocumentLook> {
   const [settingsRes, schoolRes] = await Promise.all([
-    db.from("document_settings").select("font, number_prefix, logo_file_id, letterhead").eq("school_id", schoolId).maybeSingle(),
+    db.from("document_settings").select("font, number_prefix, logo_file_id, letterhead, heading_colour").eq("school_id", schoolId).maybeSingle(),
     db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
   ]);
   const row = readData(settingsRes);
@@ -123,5 +127,6 @@ export async function readDocumentLook(db: Db, schoolId: string, o: { bothLogos?
     logoFileId,
     schoolName,
     logos: { logo, boardLogo },
+    headingColour: row?.heading_colour ?? null,
   };
 }
