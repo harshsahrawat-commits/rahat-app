@@ -25,6 +25,12 @@
  * levelFromSender), and, while JEV decides the level once the notice is sent
  * (`rahatReads`), that Rahat reads the words then and can change it.
  *
+ * A FORM TO SIGN (the signing tail's S4c): a notice to parents can attach one
+ * of the school's issued documents (lib/documents/signing/notice-forms.ts),
+ * which families read and download on the notice, and choose whether each
+ * family signs it, once or twice (both parents); signing needs a deadline,
+ * and the notice then waits for each family's signature instead of Done.
+ *
  * SENDING ASKS ONCE: Send shows whom it goes to and how many, and "Send now"
  * sends it. A notice is never edited, only withdrawn (Q4), so the question is
  * worth its one extra press. The form's request key is made once, so a
@@ -39,7 +45,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { sendNotice } from "@/app/actions/notices";
+import { sendNotice, type SendNoticeField } from "@/app/actions/notices";
+import type { AttachableForm } from "@/lib/documents/signing/notice-forms";
+import { NOTICE_FORM_WORDS } from "@/lib/documents/words";
+import { formatDate } from "@/lib/dates";
 import {
   audienceLabel,
   checkNotice,
@@ -50,7 +59,6 @@ import {
   NOTICE_LIMITS,
   type AudienceKind,
   type NoticeAudience,
-  type NoticeField,
 } from "@/lib/notices/compose";
 import { levelFromSender } from "@/lib/notices/level";
 import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, noticeAskHref, packNoticeAsk } from "@/lib/requests/notice-ask";
@@ -71,6 +79,8 @@ export type NoticeDraft = {
   urgent: boolean;
   /** The withdrawn notice asked the family for a reply, which a notice no longer does: the form points to Messages. */
   asksReply: boolean;
+  /** The form the withdrawn notice carried, chosen again if it is still offered. */
+  carry?: { issueId: string; familiesSign: 1 | 2 | null } | null;
 };
 
 type Child = { id: string; name: string; admissionNo?: string | null; place?: string | null };
@@ -91,6 +101,7 @@ export default function NoticeForm({
   today,
   draft,
   rahatReads,
+  forms = [],
 }: {
   school: string;
   schoolId: string;
@@ -100,6 +111,8 @@ export default function NoticeForm({
   draft: NoticeDraft | null;
   /** JEV decides the level when the notice is sent (a JEV key is set), so the level shown here can change. */
   rahatReads: boolean;
+  /** The school's issued documents a notice to parents may carry, newest first. */
+  forms?: AttachableForm[];
 }) {
   const copy = noticesCopy(terms);
   const [pending, startTransition] = useTransition();
@@ -117,8 +130,10 @@ export default function NoticeForm({
   const [dueOn, setDueOn] = useState(draft?.dueOn ?? "");
   const [leadDays, setLeadDays] = useState(draft?.leadDays ?? "");
   const [urgent, setUrgent] = useState(draft?.urgent ?? false);
+  const [formId, setFormId] = useState(draft?.carry?.issueId ?? "");
+  const [signs, setSigns] = useState<"0" | "1" | "2">(draft?.carry?.familiesSign ? (String(draft.carry.familiesSign) as "1" | "2") : "0");
   const [error, setError] = useState<string | null>(null);
-  const [field, setField] = useState<NoticeField | null>(null);
+  const [field, setField] = useState<SendNoticeField | null>(null);
   const [confirming, setConfirming] = useState(false);
   const confirmRef = useRef<HTMLParagraphElement | null>(null);
 
@@ -179,7 +194,7 @@ export default function NoticeForm({
     setConfirming(false);
   }
 
-  function focusField(f: NoticeField) {
+  function focusField(f: SendNoticeField) {
     const id = f === "audience" ? "notice-audience" : f === "targets" ? "notice-targets" : `notice-${f}`;
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
@@ -188,12 +203,22 @@ export default function NoticeForm({
     return { audience, targets: chosen, title, body, dueOn, leadDays: dueOn ? leadDays : "", urgent };
   }
 
+  /** The form the notice carries: only on a notice to parents, with how many times each family signs it. */
+  const attached = parents && audience !== "" ? (forms.find((f) => f.id === formId) ?? null) : null;
+  const carry = attached ? { issueId: attached.id, familiesSign: signs === "0" ? null : signs === "2" ? (2 as const) : (1 as const) } : null;
+
   function askToSend() {
     const checked = checkNotice(input(), today, copy.errors);
     if (!checked.ok) {
       setError(checked.error);
       setField(checked.field);
       focusField(checked.field);
+      return;
+    }
+    if (carry?.familiesSign && !dueOn) {
+      setError(NOTICE_FORM_WORDS.errors.needsDeadline);
+      setField("dueOn");
+      focusField("dueOn");
       return;
     }
     if (reach.state === "counted" && reach.count === 0) {
@@ -210,7 +235,7 @@ export default function NoticeForm({
 
   function send() {
     startTransition(async () => {
-      const result = await sendNotice(school, requestKey, input());
+      const result = await sendNotice(school, requestKey, input(), carry);
       if (result.ok) {
         window.location.assign(`/${school}/notices/${result.id}?sent=${result.recipients}`);
         return;
@@ -223,7 +248,7 @@ export default function NoticeForm({
   }
 
   const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: false });
-  const errorFor = (f: NoticeField) => (field === f ? error : null);
+  const errorFor = (f: SendNoticeField) => (field === f ? error : null);
   // A refusal is said beside its field when the field is on the page, and
   // under the buttons otherwise (the whole school has no "which" to mark).
   const besideField = field !== null && (field !== "targets" || (audience !== "" && targetsFor(audience) !== "none"));
@@ -407,12 +432,59 @@ export default function NoticeForm({
           </label>
         </div>
 
+        {parents && audience !== "" && forms.length > 0 ? (
+          <div className="space-y-6">
+            <h2 className={H2}>{NOTICE_FORM_WORDS.heading}</h2>
+            <SelectField
+              id="notice-form"
+              label={
+                <>
+                  {NOTICE_FORM_WORDS.label}
+                  <span className="ml-2 text-[15px] font-normal text-muted">{copy.form.optional}</span>
+                </>
+              }
+              hint={NOTICE_FORM_WORDS.hint}
+              error={errorFor("form")}
+              value={formId}
+              onChange={(e) => {
+                setFormId(e.target.value);
+                setConfirming(false);
+              }}
+              disabled={pending}
+              width={WIDTH.wide}
+            >
+              <option value="">{NOTICE_FORM_WORDS.none}</option>
+              {forms.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.title} · {f.number} · {NOTICE_FORM_WORDS.issuedOn(formatDate(f.issuedOn))}
+                </option>
+              ))}
+            </SelectField>
+            {attached ? (
+              <ChoiceGroup
+                name="notice-families-sign"
+                legend={NOTICE_FORM_WORDS.signLegend}
+                hint={NOTICE_FORM_WORDS.signHint}
+                options={NOTICE_FORM_WORDS.signOptions}
+                value={signs}
+                onChange={(v) => {
+                  setSigns(v === "1" || v === "2" ? v : "0");
+                  setConfirming(false);
+                }}
+                readOnly={pending}
+                layout="column"
+              />
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="space-y-4">
           {confirming && label ? (
             <div className={`${PANEL} max-w-[44rem] space-y-4`}>
               <p ref={confirmRef} tabIndex={-1} className="text-[18px] leading-[1.5] text-text focus:outline-none">
                 {reach.state === "counted" ? copy.form.confirm(label, peopleCount(reach.count, parents)) : copy.form.confirmUncounted(label)}
               </p>
+              {attached ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FORM_WORDS.confirmCarries(attached.number, carry!.familiesSign)}</p> : null}
               <p className="text-[15px] leading-[1.5] text-muted">{copy.form.confirmNote}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <PrimaryButton type="submit" busy={pending}>

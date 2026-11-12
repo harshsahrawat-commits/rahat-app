@@ -12,6 +12,11 @@
  * it on a copy still standing, which opens the document it was issued from
  * with that copy named, so its next Issue replaces it (part c, second half).
  *
+ * Below them, the forms the child's family signed (the signing tail's S4c;
+ * decision 9): each finished signed copy the person may read, with the
+ * family's answers and the day it was signed, to download with Rahat's
+ * certificate of completion at its end.
+ *
  * The part is left out when the person may read nothing here (the page
  * decides), so it never says "nothing issued" to someone who simply cannot
  * see the child's documents.
@@ -21,11 +26,18 @@ import { useState } from "react";
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import Button from "@/components/ui/Button";
 import type { ChildDocument } from "@/lib/documents/child-documents";
-import { CHILD_DOCUMENTS_WORDS as w, ISSUE_WORDS } from "@/lib/documents/words";
+import { CHILD_DOCUMENTS_WORDS as w, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
+import type { SignedCopyRow } from "@/lib/parent/documents";
 import { dayInWords } from "@/lib/school/dates";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const QUIET = "inline-flex min-h-[40px] items-center rounded-md px-2 text-[15px] text-muted hover:text-text";
+
+/** The day a copy was signed, in India, in words: "12 November 2026". */
+function signedOn(iso: string): string {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  return dayInWords(day) ?? day;
+}
 
 export default function ChildDocuments({
   school,
@@ -33,6 +45,7 @@ export default function ChildDocuments({
   studentId,
   first,
   documents,
+  signed,
   mayIssue,
 }: {
   school: string;
@@ -40,6 +53,7 @@ export default function ChildDocuments({
   studentId: string;
   first: string;
   documents: ChildDocument[];
+  signed: SignedCopyRow[];
   mayIssue: boolean;
 }) {
   const [asking, setAsking] = useState<string | null>(null);
@@ -128,6 +142,30 @@ export default function ChildDocuments({
           </ul>
         </>
       )}
+      {signed.length > 0 ? (
+        <>
+          <h3 className="mt-8 font-heading font-semibold text-text text-[20px] leading-[1.3]">{CHILD_SIGNED_WORDS.heading}</h3>
+          <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{CHILD_SIGNED_WORDS.hint}</p>
+          <ul className="mt-4 divide-y divide-border border-y border-border">
+            {signed.map((copy) => (
+              <li key={copy.id} className="flex flex-wrap items-start gap-x-6 gap-y-2 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[18px] leading-[1.4] text-text">{copy.title}</p>
+                  <p className="mt-1 text-[15px] text-muted tabular-nums">{CHILD_SIGNED_WORDS.line(copy.number, signedOn(copy.completedAt))}</p>
+                  {copy.answers.length > 0 ? (
+                    <p className="mt-0.5 text-[15px] text-text">
+                      {CHILD_SIGNED_WORDS.answer(copy.answers.map((a) => FAMILY_SIGNING_WORDS.answers[a] ?? a))}
+                    </p>
+                  ) : null}
+                </div>
+                <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
+                  {CHILD_SIGNED_WORDS.download}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {problem ? (
         <p role="alert" className="mt-3 rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
           {problem}

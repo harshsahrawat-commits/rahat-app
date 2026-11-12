@@ -8021,7 +8021,8 @@
     "'—' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
-    "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'"
+    "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
+    "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download the signed copy' (the signing tail's S4c)"
    ],
    "actions": [
     {
@@ -8070,7 +8071,7 @@
      "label": "Show it to the family, then Yes, show it (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:117"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:131"
     },
     {
      "label": "Record leaving (then 'Record it')",
@@ -8138,15 +8139,22 @@
      "label": "Download the issued PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:96",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:110",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:102",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:116",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
+    },
+    {
+     "label": "Download the signed copy (in 'Signed forms')",
+     "to": null,
+     "when": "Each finished copy of a form the child's family signed, for whoever may read it",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:161",
+     "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
      "label": "Write about [first name] (in 'Conversations')",
@@ -10771,26 +10779,27 @@
     "'Title', 'The notice', 'Deadline' (optional), 'About how many days does this take?' once there is a deadline, and 'Urgent', with where it will land: 'It goes to their \"For your information\"…', '…their \"Waiting for you\"…', or '…top of their \"Waiting for you\", marked Urgent…'",
     "With one child chosen under 'One child's parents': 'Need an answer from the family?' and 'A notice can't be answered. Ask Aarav Test's parents in Messages instead: every parent of Aarav Test on Rahat can read it and answer, and you can write back.', with 'Ask in Messages' and, once something is typed, 'What you've written here goes with you.'; 'Aarav Test's parents aren't on Rahat yet, so they can't answer in Messages.' and no button when no parent of the child is on Rahat; after 'Withdraw and correct' of a notice that asked for a reply, 'The notice you withdrew asked the family for a reply. To ask them now, write to them in Messages.' (requests, R10's second part; it replaced the 'Ask for a reply' tick)",
     "'Send' asks 'Send this to Parents of 8-B? It reaches 34 families today.' and 'Once it's sent, it can't be changed. You can withdraw it.', with 'Send now' and 'Go back'; errors in words beside their field",
-    "The side menu, where 'Notices' is marked as the current place"
+    "The side menu, where 'Notices' is marked as the current place",
+    "On a notice to parents, when the school has issued documents of its own: 'Attach a form' with 'A document the school issued' (optional; the school's own documents naming no child, printed and not replaced by a printed correction, newest first, each as 'Trip consent · DPS/CF/2026-27/0004 · issued 10 Nov 2026', or 'No document'), and once one is chosen 'Each family signs this': 'No, only to read', 'Yes, one signature' or 'Yes, two signatures (both parents)'. Signing needs a deadline ('A form families sign needs a deadline.'); Send now's question adds 'It carries DPS/CF/2026-27/0004, which each family signs once.'; after 'Withdraw and correct' the form it carried is chosen again while it is still offered (the signing tail's S4c)"
    ],
    "actions": [
     {
      "label": "Send now",
      "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick and the deadline",
      "calls": "app/actions/notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:213"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:238"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:623"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:695"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families or staff the choice reaches today, before Send",
      "calls": "app/api/notices/reach",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:151"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:166"
     }
    ],
    "leadsTo": [
@@ -10798,26 +10807,26 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/page.tsx:61"
+     "at": "app/[school]/notices/new/page.tsx:69"
     },
     {
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:432"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:504"
     },
     {
      "label": "Send now",
      "to": "/[school]/notices/[noticeId]",
      "when": "Once the notice is sent",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:215",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:240",
      "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
     },
     {
      "label": "Ask in Messages",
      "to": "/[school]/messages/new",
      "when": "One child chosen whose parent is on Rahat",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:513",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:585",
      "toNote": "/[school]/messages/new?child=<the child>&from=notice, with the words typed so far"
     },
     {
@@ -10876,7 +10885,7 @@
      ],
      "result": "opens",
      "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
-     "at": "app/[school]/notices/new/page.tsx:48",
+     "at": "app/[school]/notices/new/page.tsx:52",
      "text": "if (kinds.length === 0) {"
     },
     {
@@ -10886,7 +10895,7 @@
      ],
      "result": "refused",
      "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/notices/new/page.tsx:50",
+     "at": "app/[school]/notices/new/page.tsx:54",
      "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
     }
    ],
@@ -10913,7 +10922,8 @@
     "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff · 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs them' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline, or 'I know' with 'Press I know once you've read it…' without one (none for information); once pressed, 'You marked it done on 30 October 2026.' or 'You said you know it on 30 October 2026.'",
     "For a member of staff a notice from another member of staff reached (requests, R10): 'Reply to Ritu Sharma', with 'Only Ritu Sharma reads your reply. Nobody else this notice reached sees it.'; while they haven't pressed Done on a reminded one, 'Ritu Sharma reminded everyone who hadn't done it on 12 November 2026.'",
     "For a notice to the parents of the whole school, opened from 'What's happening in school': the same, with 'This went to the parents of the whole school. It's here so you know what families were told.' and nothing to press",
-    "A withdrawn notice, to those it reached: 'Withdrawn by Ritu Sharma on 30 October 2026. Its text is no longer shown.'"
+    "A withdrawn notice, to those it reached: 'Withdrawn by Ritu Sharma on 30 October 2026. Its text is no longer shown.'",
+    "On a notice to parents that carries an issued form, for its sender and the admin (the principal does not see it yet): 'The form' with its number and title and 'Download the issued form', then 'Families read and download it. Nobody signs it.' or 'Each family signs it once.'/'…twice, once for each parent.'; where families sign, 'Answers': '12 families have signed: 10 gave consent, 1 did not, 1 gave one of each.' (or 'No family has signed yet.'), how many have begun a two-signature form, and each family by the child's name with 'I give consent · Signed 12 November 2026' and 'Download the signed copy', or 'One signature of two is in'; the families still to sign are under 'Families who haven't done it' (the signing tail's S4c)"
    ],
    "actions": [
     {
@@ -10934,19 +10944,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:111"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:122"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:111"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:122"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:283"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:302"
     },
     {
      "label": "Withdraw",
@@ -10965,7 +10975,7 @@
      "label": "Reply to Ritu Sharma",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:263",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:282",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
@@ -10986,6 +10996,20 @@
      "when": "The sender of a notice to parents with a deadline, beside each family not done that has a parent on Rahat",
      "at": "app/[school]/notices/WaitingFamilies.tsx:50",
      "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
+    },
+    {
+     "label": "Download the issued form (in 'The form')",
+     "to": null,
+     "when": "The sender and the admin, on a notice to parents that carries an issued form",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:35",
+     "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
+    },
+    {
+     "label": "Download the signed copy (in 'The form')",
+     "to": null,
+     "when": "The sender and the admin, beside each family that finished signing the form",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:58",
+     "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
      "label": "Back to your home page",
@@ -11033,7 +11057,7 @@
      ],
      "result": "opens",
      "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:94",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -11047,7 +11071,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:94",
      "text": "if (!n && !reached) notFound();"
     }
    ],
