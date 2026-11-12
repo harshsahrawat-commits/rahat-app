@@ -1,6 +1,6 @@
 /**
  * What a notice carries for one family, child by child (the signing tail's
- * S4 and S6; docs/documents-plan.md, "Parents", decisions 11, 17 and 20), as
+ * S4 and S6; docs/documents.md, section 4, "What a notice carries"), as
  * family_notice_items() (migration 20261111060000) reads it for a confirmed
  * parent: the issued document it carries, whether the family signs it once
  * or twice and how far they are, and the file it asks them to upload.

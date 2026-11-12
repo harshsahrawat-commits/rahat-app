@@ -87,6 +87,7 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
         <Notice
           notice={page.value.notice}
           carries={page.value.carries}
+          photo={page.value.photo}
           onChange={(n) => setPage({ ok: true, value: { ...page.value, notice: n } })}
           onPage={(p) => setPage({ ok: true, value: p })}
         />
@@ -98,11 +99,13 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
 function Notice({
   notice: n,
   carries,
+  photo,
   onChange,
   onPage,
 }: {
   notice: FamilyNotice;
   carries: FamilyCarry[];
+  photo: boolean;
   onChange: (n: FamilyNotice) => void;
   onPage: (p: NoticePage) => void;
 }) {
@@ -139,7 +142,7 @@ function Notice({
           ) : (
             <p className="text-[18px] text-muted">{COPY.noText}</p>
           )}
-          {n.withdrawnAt ? null : <NoticeCarries notice={n} carries={carries} onChange={reload} />}
+          {n.withdrawnAt ? null : <NoticeCarries notice={n} carries={carries} photo={photo} onChange={reload} />}
           {n.asksReply && !n.withdrawnAt ? <Reply notice={n} onChange={onChange} /> : null}
         </div>
 

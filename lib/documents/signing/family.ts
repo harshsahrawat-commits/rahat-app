@@ -1,7 +1,7 @@
 /**
  * A family signs a form the school sent them, on the server (the signing
- * tail's S4; docs/documents-plan.md, "Signing" and "Parents", decisions 9,
- * 11 and 17). A notice to parents with a deadline carries an issued form and
+ * tail's S4; docs/documents.md, section 4, "Signing" and "A form families
+ * sign"). A notice to parents with a deadline carries an issued form and
  * "Each family signs this", once or twice (send_notice_carrying(), migration
  * 20261111060000). For each child it reached, a confirmed parent:
  *   1. asks for a code: their family's signed copy is started

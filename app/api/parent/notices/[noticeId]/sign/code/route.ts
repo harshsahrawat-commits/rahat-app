@@ -11,8 +11,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 /**
  * POST /api/parent/notices/[noticeId]/sign/code — body { studentId }. A
  * parent asks for the six-digit code to sign the form the notice carries, for
- * one of their children (the signing tail's S4; docs/documents-plan.md,
- * "Signing"): their family's signed copy is started and the code is emailed to
+ * one of their children (the signing tail's S4; docs/documents.md, section
+ * 4, "A form families sign"): their family's signed copy is started and the code is emailed to
  * the address they sign in with (lib/documents/signing/family.ts,
  * requestFamilyCode). The answer never carries the code.
  */

@@ -13,8 +13,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 20 });
  * POST /api/parent/notices/[noticeId]/sign — body { studentId, answer
  * ("consent" or "no_consent"), typedName, code, useImage }. One parent's
  * signature on their family's copy of the form the notice carries, for one
- * child (the signing tail's S4; docs/documents-plan.md, "Signing", decisions
- * 9 and 17): the code is checked, the stamp appended to the copy's newest
+ * child (the signing tail's S4; docs/documents.md, section 4, "A form
+ * families sign"): the code is checked, the stamp appended to the copy's newest
  * bytes and the signature recorded with the exact words, the answer, the IP
  * address and the device; the last signature the form asks for finishes the
  * copy (lib/documents/signing/family.ts, signFamilyCopy). "I do not give

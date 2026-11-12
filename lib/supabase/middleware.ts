@@ -46,7 +46,7 @@ function isPublicPath(path: string): boolean {
     isUnderPath(path, "/apply") ||
     // The check page for an issued document, opened from the QR along the
     // bottom of its pages: anyone, a bank or another school, may check it
-    // (docs/documents-plan.md, decision 9's verification page).
+    // (docs/documents.md, section 4, "The check page").
     isUnderPath(path, "/check") ||
     isUnderPath(path, "/auth") ||
     isUnderPath(path, "/api")

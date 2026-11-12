@@ -1,6 +1,6 @@
 /**
- * The code to sign a document (the signing tail's S2; docs/documents-plan.md,
- * "Signing"): emailed to the address the signer signs in with, when they ask
+ * The code to sign a document (the signing tail's S2; docs/documents.md,
+ * section 4, "Signing"): emailed to the address the signer signs in with, when they ask
  * for it on the signing page. It carries no link, like every email Rahat
  * sends, and names what it signs, so a code someone didn't ask for is
  * recognised. Pure builder plus a best-effort sender.

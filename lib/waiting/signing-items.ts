@@ -1,6 +1,6 @@
 /**
  * Signing, in "Waiting for you" (the signing tail's S2b;
- * docs/documents-plan.md, "Signing"): for a signer whose turn it is, "Sign:
+ * docs/documents.md, section 4, "Signing"): for a signer whose turn it is, "Sign:
  * Transfer certificate, Aarav Kumar", as which role and sent by whom; for the
  * issuer, once everyone has signed and their tap completes it, "Complete:
  * …". Each opens the signing's page (signings_waiting_for_me(), migration

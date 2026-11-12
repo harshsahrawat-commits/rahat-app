@@ -2,7 +2,7 @@
 
 /**
  * What a notice carries for the family, on its page (the signing tail's S4b;
- * docs/documents-plan.md, "Signing" and "Parents", decisions 9, 11 and 17):
+ * docs/documents.md, section 4, "Signing" and "What a notice carries"):
  * the issued document, to read and download as the school printed it, and,
  * where the school asks each family to sign it, a signing card for each child
  * it reached.
@@ -12,7 +12,10 @@
  * form), sees the exact words they agree to, types their name, asks Rahat to
  * email a six-digit code to the address they sign in with, and signs with it.
  * A form that asks for two signatures is signed twice from the family's one
- * account, one parent after the other. Once signed, the card says when and
+ * account, one parent after the other. A parent who keeps a photo of their
+ * signature under My details (S6) can place it, with the time printed under
+ * it; on a two-signature form it starts unticked, since the account's photo
+ * belongs on its holder's own signature only. Once signed, the card says when and
  * offers the family's signed copy. If every signature is in but Rahat couldn't
  * finish the copy, Finish tries that step again.
  *
@@ -71,10 +74,13 @@ export function asksOfFamily(carries: readonly FamilyCarry[]): "sign" | "file" |
 export default function NoticeCarries({
   notice,
   carries,
+  photo,
   onChange,
 }: {
   notice: FamilyNotice;
   carries: readonly FamilyCarry[];
+  /** Whether the parent keeps a photo of their signature at the notice's school (My details). */
+  photo: boolean;
   /** Read the notice again after a step. */
   onChange: () => Promise<void>;
 }) {
@@ -107,6 +113,7 @@ export default function NoticeCarries({
           carry={c}
           childName={nameOf(c.studentId)}
           showChild={signing.length > 1}
+          photo={photo}
           onChange={onChange}
         />
       ))}
@@ -231,19 +238,25 @@ function SignCard({
   carry,
   childName,
   showChild,
+  photo,
   onChange,
 }: {
   notice: FamilyNotice;
   carry: FamilyCarry;
   childName: string | null;
   showChild: boolean;
+  photo: boolean;
   onChange: () => Promise<void>;
 }) {
   const sign = carry.sign!;
+  // One family account gives both signatures of a two-signature form, so the
+  // photo starts unticked there: it belongs on the signed-in parent's own only.
+  const photoFirst = sign.needed === 1;
   const state = signState(carry, notice.withdrawnAt !== null);
   const headingId = `sign-${carry.studentId}`;
   const [answer, setAnswer] = useState<"" | "consent" | "no_consent">("");
   const [typedName, setTypedName] = useState("");
+  const [useImage, setUseImage] = useState(photoFirst);
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<{ email: string | null } | null>(null);
   const [busy, setBusy] = useState<"code" | "sign" | "finish" | null>(null);
@@ -319,7 +332,7 @@ function SignCard({
     setBusy("sign");
     setError(null);
     setNews(null);
-    const signed = await signForm(notice.id, { studentId: carry.studentId, answer, typedName, code, useImage: false });
+    const signed = await signForm(notice.id, { studentId: carry.studentId, answer, typedName, code, useImage: photo && useImage });
     if (!signed.ok) {
       setError(signed.error);
       setBusy(null);
@@ -328,6 +341,7 @@ function SignCard({
     // The second parent starts afresh: their own answer, name and code.
     setAnswer("");
     setTypedName("");
+    setUseImage(photoFirst);
     setCode("");
     setSentTo(null);
     if (signed.value.warning) setError(signed.value.warning);
@@ -381,6 +395,21 @@ function SignCard({
         readOnly={busy !== null}
         width={WIDTH.name}
       />
+      {photo ? (
+        <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1 text-[15px] leading-[1.45] text-text">
+          <input
+            type="checkbox"
+            checked={useImage}
+            onChange={(e) => setUseImage(e.target.checked)}
+            disabled={busy !== null}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          />
+          <span className="min-w-0">
+            {w.usePhoto}
+            <span className="mt-0.5 block text-[14px] text-muted">{sign.needed === 2 ? w.usePhotoOwn : w.usePhotoHint}</span>
+          </span>
+        </label>
+      ) : null}
 
       <div className="space-y-3">
         <button type="button" disabled={busy !== null} onClick={() => void askCode()} className={QUIET_PRESS}>

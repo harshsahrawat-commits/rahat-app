@@ -1,6 +1,6 @@
 /**
  * What staff read of families' uploads (the signing tail's S6;
- * docs/documents-plan.md, "Parents" and decision 20): on a notice's page, the
+ * docs/documents.md, section 4, "A file families upload"): on a notice's page, the
  * file it asks each family for and each family's newest upload; on a child's
  * page, the files the child's family uploaded in answer to notices, "from the
  * family".
