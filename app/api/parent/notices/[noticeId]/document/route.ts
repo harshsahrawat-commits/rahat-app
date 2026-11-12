@@ -16,7 +16,8 @@ const NOT_HERE = "That document wasn't sent to your family.";
 /**
  * GET /api/parent/notices/[noticeId]/document?student=<id> — the issued
  * document a notice carries to the family, as a PDF, exactly as the school
- * printed it (the signing tail's S4; docs/documents-plan.md, "Parents"): the
+ * printed it (the signing tail's S4; docs/documents.md, section 4, "A form
+ * families sign"): the
  * form a parent reads before signing it. The family's own read decides:
  * family_notice_items() (migration 20261111060000) lists the notice only for
  * a confirmed parent of a child it reached, with where the document's file is

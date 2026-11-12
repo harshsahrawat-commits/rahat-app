@@ -271,13 +271,19 @@ export function fetchNotice(noticeId: string): Promise<Loaded<FamilyNotice>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => b.notice as FamilyNotice);
 }
 
-/** One notice with what it carries for each child it reached: a document, a form to sign, a file asked for (the signing tail's S4). */
-export type NoticePage = { notice: FamilyNotice; carries: FamilyCarry[] };
+/**
+ * One notice with what it carries for each child it reached: a document, a
+ * form to sign, a file asked for (the signing tail's S4 and S6); and, when it
+ * carries a form to sign, whether the parent keeps a photo of their signature
+ * at its school (My details).
+ */
+export type NoticePage = { notice: FamilyNotice; carries: FamilyCarry[]; photo: boolean };
 
 export function fetchNoticePage(noticeId: string): Promise<Loaded<NoticePage>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => ({
     notice: b.notice as FamilyNotice,
     carries: (b.carries ?? []) as FamilyCarry[],
+    photo: b.photo === true,
   }));
 }
 
@@ -353,6 +359,24 @@ export function giveFile(noticeId: string, input: { studentId: string; fileId: s
 /** Where the family's newest upload to a notice downloads, for one child. */
 export function familyUploadHref(noticeId: string, studentId: string): string {
   return `/api/parent/notices/${encodeURIComponent(noticeId)}/file?student=${encodeURIComponent(studentId)}`;
+}
+
+/** The parent's photo of their handwritten signature at one of their children's schools (S6); url is a ten-minute link, null when they keep none. */
+export type SignaturePhotoAt = { schoolId: string; schoolName: string; url: string | null };
+
+/** The parent's signature photo at each school their children are at, for My details. */
+export function fetchSignaturePhotos(): Promise<Loaded<SignaturePhotoAt[]>> {
+  return request("/api/parent/signature", (b) => (Array.isArray(b.schools) ? b.schools : []) as SignaturePhotoAt[]);
+}
+
+/** A one-time link to upload a photo of the parent's signature at one school; the bytes then go with sendFileBytes. */
+export function askPhotoLink(input: { schoolId: string; type: string; size: number }): Promise<Loaded<{ fileId: string; url: string }>> {
+  return request("/api/parent/signature/link", (b) => ({ fileId: String(b.fileId), url: String(b.url) }), post(input));
+}
+
+/** Keeps the photo just sent with that link as the parent's signature at that school. */
+export function keepSignaturePhoto(input: { schoolId: string; fileId: string; type: string }): Promise<Loaded<null>> {
+  return request("/api/parent/signature", () => null, post(input));
 }
 
 /** Done, or "I know": the notice leaves the family's lists, for every child it reached. */

@@ -26,7 +26,9 @@ const NOT_YOURS = "That notice wasn't sent to your family.";
  * lib/documents/signing/family-items.ts): the issued document it carries,
  * whether the family signs it and how far they are, and the file it asks
  * for. Empty for a notice that carries nothing. Where any file is kept is
- * never in the answer.
+ * never in the answer. And `photo`: while a form is still to sign, whether
+ * the parent keeps a photo of their signature at the notice's school (My
+ * details), so the signing card can offer to place it.
  *
  * Read through `parent_notices()`, which gives the caller only the notices
  * that reached a child they have confirmed (migration 20261029180000), so a
@@ -75,7 +77,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ noticeId
   if (!notice) {
     return json({ ok: false, error: NOT_YOURS }, 404);
   }
-  return json({ ok: true, notice, carries: notice.withdrawnAt ? [] : familyCarries(items.data ?? [], notice.id) });
+  const carries = notice.withdrawnAt ? [] : familyCarries(items.data ?? [], notice.id);
+  const photo = carries.some((c) => c.sign && !c.sign.completedAt) ? await keepsPhoto(session.supabase, notice.schoolId) : false;
+  return json({ ok: true, notice, carries, photo });
+}
+
+type Client = NonNullable<Awaited<ReturnType<typeof resolveApiSession>>>["supabase"];
+
+/**
+ * Whether the parent keeps a photo of their signature at the school, by their
+ * own read (my_signature_image()). Placing it is optional, so a failed read
+ * offers nothing rather than losing the notice: the typed name still signs.
+ */
+async function keepsPhoto(db: Client, schoolId: string): Promise<boolean> {
+  const { data, error } = await db.rpc("my_signature_image", { p_school_id: schoolId });
+  if (error) {
+    console.error("[parent/notices/:id] reading the signature photo failed:", error);
+    return false;
+  }
+  return (data ?? []).length > 0;
 }
 
 /** A read failed: never the parent's fault, so the rate slot goes back. */

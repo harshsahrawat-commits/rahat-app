@@ -1,6 +1,6 @@
 /**
  * A photo of a person's handwritten signature (the signing tail's S2;
- * docs/documents-plan.md, "Signing"): kept under My details, and placed on
+ * docs/documents.md, section 4, "Your signature"): kept under My details, and placed on
  * a document they sign in Rahat when they choose it, with the time printed
  * under it. A PNG or JPEG of up to 5 MB, as save_signature_image() takes it
  * (migration 20261111060000). Shared by the screen, which says what is wrong

@@ -422,8 +422,8 @@ export const CHILD_DOCUMENTS_WORDS = {
 } as const;
 
 /**
- * The public check page for an issued document (app/check; docs/documents-plan.md,
- * decision 9's verification page): only the school, the kind, the number,
+ * The public check page for an issued document (app/check; docs/documents.md,
+ * section 4, "The check page"): only the school, the kind, the number,
  * the date and whether it is still valid. Never anything about the child.
  */
 /** The longest note a sender or an issuer writes on a request to issue (the database keeps the same limit). */
@@ -577,8 +577,8 @@ export const SIGNER_ROLE_MAX = 60;
 export const SIGNERS_MAX = 10;
 
 /**
- * Signing a document (the signing tail's S2; docs/documents-plan.md,
- * "Signing", decision 9): the words a signer agrees to, the stamp, the
+ * Signing a document (the signing tail's S2; docs/documents.md, section 4,
+ * "Signing"): the words a signer agrees to, the stamp, the
  * signatures page, the certificate of completion, the emailed code and the
  * refusals. Rahat never calls its signature equivalent to a handwritten one
  * or to Aadhaar eSign (decision 9), so nothing here says so.
@@ -740,7 +740,7 @@ export const SIGNING_SCREEN_WORDS = {
 
 /**
  * A family signing a form the school sent them (the signing tail's S4;
- * docs/documents-plan.md, "Signing" and "Parents", decisions 9, 11 and 17):
+ * docs/documents.md, section 4, "Signing" and "A form families sign"):
  * the exact words, the stamp, the signatures page and the certificate of
  * completion on the family's signed copy, and what goes wrong in words. The
  * code's own email and its refusals are SIGNING_WORDS'.
@@ -800,6 +800,9 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   agreeIntro: "By signing you agree to these words, which Rahat keeps with your signature:",
   typedName: "Type your name",
   typedNameHint: "As you sign it. Rahat prints it as your signature.",
+  usePhoto: "Place my photo of my handwritten signature",
+  usePhotoHint: "From My details. The time is printed under it.",
+  usePhotoOwn: "From My details, and only on your own signature: the other parent's shows the name they type.",
   emailCode: "Email me a code",
   emailAgain: "Email me a new code",
   codeSent: (email: string | null) =>
@@ -986,4 +989,14 @@ export const CHILD_FAMILY_FILES_WORDS = {
   line: (what: string, day: string) => `${what} · Uploaded ${day}`,
   notice: (title: string) => `For the notice "${title}"`,
   download: "Download",
+} as const;
+
+/** "Your signature" under a parent's My details (S6): the photo kept at each of their children's schools. */
+export const FAMILY_SIGNATURE_PHOTO_WORDS = {
+  atSchool: (school: string) => `Your signature at ${school}`,
+  hint: "A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.",
+  noSchool: "Once you confirm a child, you can keep a photo of your signature here for their school.",
+  errors: {
+    notYours: "Rahat keeps a signature only for a school your children are at.",
+  },
 } as const;

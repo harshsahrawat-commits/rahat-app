@@ -1,6 +1,6 @@
 /**
  * Signing an issued document, on the server (the signing tail's S2;
- * docs/documents-plan.md, "Signing", decision 9). After the issuer sends it
+ * docs/documents.md, section 4, "Signing"). After the issuer sends it
  * (numberSendAndPrint() in ../issuing.ts), each signer in turn:
  *   1. asks for a code: Rahat makes six digits, keeps only their hash
  *      (signing_code_make(), the secret key, which checks it is their turn

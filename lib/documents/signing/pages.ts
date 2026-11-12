@@ -1,6 +1,6 @@
 /**
  * What Rahat prints onto a signed document (the signing tail's S2;
- * docs/documents-plan.md, "Signing"): a signer's stamp, the signatures page
+ * docs/documents.md, section 4, "Signing"): a signer's stamp, the signatures page
  * the first stamp without a box adds, and the certificate of completion.
  * Each is a small page of HTML printed by the same Chromium and in the same
  * fixed-weight fonts as the document (print/pdf.ts, print/print-fonts.ts),

@@ -399,7 +399,8 @@ function signingRefusal(error: { hint?: string | null; code?: string }): string 
 }
 
 /**
- * Send for signing (the signing tail's S2; docs/documents-plan.md, "Signing"):
+ * Send for signing (the signing tail's S2; docs/documents.md, section 4,
+ * "Send for signing"):
  * numbered and dated as Issue does (start_issue(), as the person); sent with
  * its signers in order (send_for_signing(), as the person, which decides who
  * may and checks every signer); printed once with the header, number, date and

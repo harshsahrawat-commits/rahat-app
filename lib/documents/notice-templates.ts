@@ -1,6 +1,6 @@
 /**
- * An instruction with a template (the signing tail's S5; docs/documents-plan.md,
- * "An instruction with a template"): a notice to staff that carries one of
+ * An instruction with a template (the signing tail's S5; docs/documents.md,
+ * section 4, "An instruction with a template"): a notice to staff that carries one of
  * the sender's Workspace templates. When it is sent, send_notice_carrying()
  * (migration 20261111060000) copies the template into the Workspace of each
  * member of staff it reached (notice_copies). Each of them writes in their

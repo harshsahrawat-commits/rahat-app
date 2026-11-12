@@ -2,7 +2,7 @@
 
 /**
  * Signing an issued document, for staff (the signing tail's S2;
- * docs/documents-plan.md, "Signing", decisions 8 and 9): the issuer sends a
+ * docs/documents.md, section 4, "Signing"): the issuer sends a
  * Workspace document for signing instead of issuing it at once; each signer
  * asks for an emailed code and signs in turn; the issuer taps to complete,
  * where their own signature doesn't, or withdraws.

@@ -11,8 +11,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 /**
  * POST /api/parent/notices/[noticeId]/file/link — body { studentId, type,
  * size }. A one-time link to upload the file a notice asks the family for, for
- * one of their children (the signing tail's S6; docs/documents-plan.md,
- * "Parents"): a photo (JPEG or PNG) or a PDF of up to 10 MB, sent straight to
+ * one of their children (the signing tail's S6; docs/documents.md, section
+ * 4, "A file families upload"): a photo (JPEG or PNG) or a PDF of up to 10 MB, sent straight to
  * the parent's own folder with it, then given with POST ../file. The parent's
  * own read decides whether the notice asks it of them
  * (lib/documents/signing/family-files.ts).

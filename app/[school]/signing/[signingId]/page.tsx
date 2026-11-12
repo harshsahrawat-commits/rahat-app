@@ -1,6 +1,6 @@
 /**
- * One document being signed (the signing tail's S2; docs/documents-plan.md,
- * "Signing", decisions 8 and 9): the PDF as it stands, with each signature
+ * One document being signed (the signing tail's S2; docs/documents.md,
+ * section 4, "Signing"): the PDF as it stands, with each signature
  * given so far appended, and beside it who signs in what order and where
  * each stands. The signer whose turn it is signs here with their typed name
  * and a six-digit code Rahat emails them, with their photo of their
