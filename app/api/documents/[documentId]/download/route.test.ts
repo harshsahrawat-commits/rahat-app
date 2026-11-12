@@ -9,16 +9,18 @@ import { unzipSync, strFromU8 } from "fflate";
  * tenant-isolation suite.
  */
 
-const { mockResolveApiSession, mockReadDocument, mockReadLook, mockPrintPdf } = vi.hoisted(() => ({
+const { mockResolveApiSession, mockReadDocument, mockReadLook, mockPrintPdf, mockReadPictures } = vi.hoisted(() => ({
   mockResolveApiSession: vi.fn(),
   mockReadDocument: vi.fn(),
   mockReadLook: vi.fn(),
   mockPrintPdf: vi.fn(),
+  mockReadPictures: vi.fn(),
 }));
 vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
 vi.mock("@/lib/documents/reads", () => ({ readDocument: mockReadDocument }));
 vi.mock("@/lib/documents/look-read", () => ({ readDocumentLook: mockReadLook }));
 vi.mock("@/lib/documents/print/pdf", () => ({ printPdf: mockPrintPdf }));
+vi.mock("@/lib/slides/pictures-read", () => ({ readDeckPictures: mockReadPictures }));
 
 import { GET } from "./route";
 import { ptmDeck } from "@/lib/slides/fixtures";
@@ -59,6 +61,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockReadLook.mockResolvedValue({ font: "tinos", letterhead: LETTERHEAD });
   mockPrintPdf.mockResolvedValue(new TextEncoder().encode("%PDF-1.4 made up"));
+  mockReadPictures.mockResolvedValue(new Map());
 });
 
 describe("GET /api/documents/[documentId]/download", () => {
@@ -141,9 +144,9 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(sheet.status).toBe(409);
     expect((await sheet.json()).error).toBe("A sheet downloads as an Excel or CSV file.");
     mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { type: "slides", version: 1, theme: "school", slides: [] } }));
-    const deck = await call(`school=${SCHOOL}&as=pdf`);
+    const deck = await call(`school=${SCHOOL}&as=docx`);
     expect(deck.status).toBe(409);
-    expect((await deck.json()).error).toBe("A presentation downloads as a PowerPoint file.");
+    expect((await deck.json()).error).toBe("A presentation downloads as a PowerPoint file or a PDF.");
     mockReadDocument.mockResolvedValue(view());
     for (const as of ["xlsx", "pptx"]) {
       const doc = await call(`school=${SCHOOL}&as=${as}`);
@@ -199,6 +202,36 @@ describe("GET /api/documents/[documentId]/download", () => {
 
     // A saved presentation that no longer passes its check is never made into a file.
     mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { type: "slides", version: 1, theme: "school", slides: [] } }));
+    expect((await call(`school=${SCHOOL}&as=pptx`)).status).toBe(502);
+  });
+
+  it("prints a presentation's shown slides to a PDF, with the pictures the person may see read through their own client", async () => {
+    signedIn();
+    mockReadLook.mockResolvedValue({ font: "carlito", letterhead: LETTERHEAD, headingColour: null });
+    const FILE = "aaaaaaaa-0000-4000-8000-0000000000f1";
+    const body = ptmDeck();
+    body.slides[5]!.boxes[1] = { id: "p", kind: "picture", x: 5, y: 22, w: 43.5, h: 67, file: FILE, iw: 4, ih: 3 };
+    mockReadDocument.mockResolvedValue(view({ kind: "slides", title: "PTM: 4-A", body }));
+    const res = await call(`school=${SCHOOL}&as=pdf`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/pdf");
+    expect(res.headers.get("Content-Disposition")).toContain('filename="PTM 4-A.pdf"');
+    expect(mockReadPictures).toHaveBeenCalledWith({ tag: "rls" }, SCHOOL, [FILE]);
+    const page = mockPrintPdf.mock.calls[0]![0] as string;
+    expect(page).toContain("@page { size: 960pt 540pt; margin: 0; }");
+    // Seven of the eight slides: the hidden one is left out.
+    expect([...page.matchAll(/<section class="slide"/g)]).toHaveLength(7);
+    expect(page).not.toContain("Attendance by month");
+
+    // A presentation whose every slide is hidden has nothing to print, and says so.
+    mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { ...ptmDeck(), slides: ptmDeck().slides.map((s) => ({ ...s, hidden: true as const })) } }));
+    const none = await call(`school=${SCHOOL}&as=pdf`);
+    expect(none.status).toBe(409);
+    expect((await none.json()).error).toBe("Every slide in this presentation is hidden. Show a slide to download it as a PDF.");
+
+    // A picture that cannot be fetched is an error, never a file quietly made without it.
+    mockReadDocument.mockResolvedValue(view({ kind: "slides", body }));
+    mockReadPictures.mockRejectedValueOnce(new Error("storage down"));
     expect((await call(`school=${SCHOOL}&as=pptx`)).status).toBe(502);
   });
 

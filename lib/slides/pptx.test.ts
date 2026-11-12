@@ -233,6 +233,33 @@ describe("the PowerPoint file", () => {
     expect(nameOnly["ppt/slideLayouts/slideLayout2.xml"]).not.toContain("School");
   });
 
+  it("carries each picture the person may see, once, drawn whole in its place, and leaves out one they may not", async () => {
+    const FILE = "aaaaaaaa-0000-4000-8000-0000000000f1";
+    const HIDDEN = "aaaaaaaa-0000-4000-8000-0000000000f2";
+    const jpeg = new Uint8Array(await sharp({ create: { width: 1600, height: 1200, channels: 3, background: "#2A78D6" } }).jpeg().toBuffer());
+    const deck = ptmDeck();
+    deck.slides[5]!.boxes[1] = { id: "p", kind: "picture", x: 5, y: 22, w: 43.5, h: 67, file: FILE, iw: 1600, ih: 1200, alt: "Diya's water filter" };
+    deck.slides[3]!.boxes.push({ id: "p2", kind: "picture", x: 60, y: 60, w: 20, h: 20, file: FILE, iw: 1600, ih: 1200 });
+    deck.slides[2]!.boxes.push({ id: "p3", kind: "picture", x: 60, y: 60, w: 20, h: 20, file: HIDDEN, iw: 10, ih: 10 });
+    const p = parts(deck, { ...LOOK, pictures: new Map([[FILE, { bytes: jpeg, type: "image/jpeg" as const }]]) });
+    expect(Object.keys(p).filter((n) => n.startsWith("ppt/media/picture"))).toEqual(["ppt/media/picture1.jpeg"]);
+    const fair = slide(p, 6);
+    expect(fair).toContain('name="Picture 3" descr="Diya&apos;s water filter"'.replace("&apos;", "'"));
+    expect(fair).toContain('<a:blip r:embed="rIdPic1"/>');
+    expect(p["ppt/slides/_rels/slide6.xml.rels"]).toContain('Id="rIdPic1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/picture1.jpeg"');
+    // A 4:3 photo in a taller place fills its width and sits in the middle, up and down.
+    const at = boxFrame(containedIn({ x: 5, y: 22, w: 43.5, h: 67 }, { w: 1600, h: 1200 }));
+    expect(fair).toContain(`<a:off x="${at.x}" y="${at.y}"/><a:ext cx="${at.cx}" cy="${at.cy}"/>`);
+    expect(at.cx).toBe(boxFrame({ x: 5, y: 22, w: 43.5, h: 67 }).cx);
+    // The same picture on another slide points at the same part, drawn whole by its own size.
+    expect(p["ppt/slides/_rels/slide4.xml.rels"]).toContain("../media/picture1.jpeg");
+    const small = boxFrame(containedIn({ x: 60, y: 60, w: 20, h: 20 }, { w: 1600, h: 1200 }));
+    expect(slide(p, 4)).toContain(`<a:off x="${small.x}" y="${small.y}"/><a:ext cx="${small.cx}" cy="${small.cy}"/>`);
+    // A picture the person may not see is not there, and nor is its relationship.
+    expect(slide(p, 3)).not.toContain("<p:pic>");
+    expect(p["ppt/slides/_rels/slide3.xml.rels"]).not.toContain("image");
+  });
+
   it("reads a logo's size from its own header, and takes nothing that is not a PNG or a JPEG", async () => {
     const jpeg = await sharp({ create: { width: 30, height: 70, channels: 3, background: "#fff" } }).jpeg().toBuffer();
     expect(pictureSize(new Uint8Array(jpeg))).toEqual({ w: 30, h: 70 });

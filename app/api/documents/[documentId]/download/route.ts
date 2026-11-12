@@ -13,8 +13,10 @@ import { isUuid } from "@/lib/school/sessions";
 import { tabCsv } from "@/lib/sheets/csv";
 import { sheetExcel } from "@/lib/sheets/excel";
 import { checkSheet } from "@/lib/sheets/model";
-import { checkDeck } from "@/lib/slides/model";
+import { checkDeck, deckPictureFiles } from "@/lib/slides/model";
+import { readDeckPictures } from "@/lib/slides/pictures-read";
 import { deckPowerPoint } from "@/lib/slides/pptx";
+import { printableDeck, printedSlides } from "@/lib/slides/print";
 
 export const runtime = "nodejs";
 // A cold function unpacks Chromium (about three seconds) before the first print.
@@ -31,9 +33,11 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * sheet's as an Excel file of every tab, charts included, or a CSV file of
  * the tab in view (the sheet plan, pull request 5; lib/sheets/excel.ts and
  * lib/sheets/csv.ts). A tab no longer in the sheet gives its first tab.
- * &as=pptx — a Rahat presentation's as a PowerPoint file, in its theme, with
- * the school's logo and name in the school's own theme (the slides plan,
- * pull request 5; lib/slides/pptx.ts).
+ * &as=pptx|pdf — a Rahat presentation's as a PowerPoint file, or as a PDF of
+ * its shown slides one a page, in its theme, with its pictures and the
+ * school's logo and name in the school's own theme (the slides plan, pull
+ * request 5; lib/slides/pptx.ts, lib/slides/print.ts). The pictures are read
+ * through the caller's own client too (lib/slides/pictures-read.ts).
  *
  * A read, so a route and not a server action, as /api/notices/reach is. The
  * document is read through the caller's own client, so the database decides
@@ -95,9 +99,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
     } else if (view.kind === "slides") {
       const checked = checkDeck(view.body);
       if (!checked.ok) throw new Error(`the saved presentation did not pass its check (${checked.problem})`);
+      const deck = checked.deck;
+      // A PDF prints the slides a show would show, as PowerPoint's own PDF does.
+      const printed = kind === "pdf" ? { ...deck, slides: printedSlides(deck) } : deck;
+      if (printed.slides.length === 0) return problem(words.allHidden, 409);
+      const pictures = await readDeckPictures(session.supabase, school, deckPictureFiles(printed));
       // The school's own theme carries the letterhead's name and logo, as the deck's page draws them.
       const brand = { name: look.letterhead.name, logo: look.letterhead.logo };
-      bytes = deckPowerPoint(checked.deck, { title: view.title, font: look.font, headingColour: look.headingColour, brand });
+      const d = { title: view.title, font: look.font, headingColour: look.headingColour, brand, pictures };
+      bytes = kind === "pptx" ? deckPowerPoint(deck, d) : await printPdf(await printableDeck(deck, d));
       name = downloadName(view.title, kind);
     } else {
       bytes = await make(kind, { title: view.title, body: view.body, font: look.font, letterhead: look.letterhead });
