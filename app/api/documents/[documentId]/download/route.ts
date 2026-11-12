@@ -3,7 +3,7 @@ import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { readDocument } from "@/lib/documents/reads";
-import { attachmentHeader, DOWNLOAD_KINDS, downloadName, isDownloadKind, isSheetDownload, type DownloadKind } from "@/lib/documents/print/downloads";
+import { attachmentHeader, DOWNLOAD_KINDS, downloadName, downloadsFor, isDownloadKind, type DownloadKind } from "@/lib/documents/print/downloads";
 import { printablePage } from "@/lib/documents/print/page";
 import { printPdf } from "@/lib/documents/print/pdf";
 import { documentPlainText } from "@/lib/documents/print/text";
@@ -13,6 +13,8 @@ import { isUuid } from "@/lib/school/sessions";
 import { tabCsv } from "@/lib/sheets/csv";
 import { sheetExcel } from "@/lib/sheets/excel";
 import { checkSheet } from "@/lib/sheets/model";
+import { checkDeck } from "@/lib/slides/model";
+import { deckPowerPoint } from "@/lib/slides/pptx";
 
 export const runtime = "nodejs";
 // A cold function unpacks Chromium (about three seconds) before the first print.
@@ -29,6 +31,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * sheet's as an Excel file of every tab, charts included, or a CSV file of
  * the tab in view (the sheet plan, pull request 5; lib/sheets/excel.ts and
  * lib/sheets/csv.ts). A tab no longer in the sheet gives its first tab.
+ * &as=pptx — a Rahat presentation's as a PowerPoint file, in its theme, with
+ * the school's logo and name in the school's own theme (the slides plan,
+ * pull request 5; lib/slides/pptx.ts).
  *
  * A read, so a route and not a server action, as /api/notices/reach is. The
  * document is read through the caller's own client, so the database decides
@@ -67,10 +72,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   }
   if (!view) return problem(words.gone, 404);
   if (view.kind === "upload") return problem(words.upload, 409);
-  if (view.kind === "slides") return problem(words.slides, 409);
-  // A sheet downloads as Excel or CSV, and a document as a PDF, Word or text file.
-  if (view.kind === "sheet" && !isSheetDownload(kind)) return problem(words.sheet, 409);
-  if (view.kind !== "sheet" && isSheetDownload(kind)) return problem(words.document, 409);
+  // A sheet downloads as Excel or CSV, a presentation as PowerPoint, and a document as a PDF, Word or text file.
+  if (!downloadsFor(view.kind).includes(kind)) return problem(view.kind === "sheet" ? words.sheet : view.kind === "slides" ? words.slides : words.document, 409);
   if (view.deletedAt) return problem(words.deleted, 409);
 
   try {
@@ -89,6 +92,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
         // Named as Google Sheets names one tab's CSV: the sheet's title, then the tab's.
         name = downloadName(`${view.title} - ${tab.name}`, kind);
       }
+    } else if (view.kind === "slides") {
+      const checked = checkDeck(view.body);
+      if (!checked.ok) throw new Error(`the saved presentation did not pass its check (${checked.problem})`);
+      // The school's own theme carries the letterhead's name and logo, as the deck's page draws them.
+      const brand = { name: look.letterhead.name, logo: look.letterhead.logo };
+      bytes = deckPowerPoint(checked.deck, { title: view.title, font: look.font, headingColour: look.headingColour, brand });
+      name = downloadName(view.title, kind);
     } else {
       bytes = await make(kind, { title: view.title, body: view.body, font: look.font, letterhead: look.letterhead });
       name = downloadName(view.title, kind);

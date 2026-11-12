@@ -1,7 +1,7 @@
 // The download kinds' file names and the header that saves them (downloads.ts).
 
 import { describe, expect, it } from "vitest";
-import { attachmentHeader, DOCUMENT_DOWNLOADS, downloadName, isDownloadKind, isSheetDownload, nameFromHeader, SHEET_DOWNLOADS } from "./downloads";
+import { attachmentHeader, DOCUMENT_DOWNLOADS, downloadName, downloadsFor, isDownloadKind, isSheetDownload, nameFromHeader, SHEET_DOWNLOADS, SLIDES_DOWNLOADS } from "./downloads";
 
 describe("the file's name", () => {
   it("is the document's title without the characters a computer refuses in a name, with its extension", () => {
@@ -22,8 +22,13 @@ describe("the file's name", () => {
     expect(nameFromHeader(null)).toBeNull();
   });
 
-  it("knows only a document's three kinds and a sheet's two", () => {
-    expect(["pdf", "docx", "txt", "xlsx", "csv"].every(isDownloadKind)).toBe(true);
+  it("knows only a document's three kinds, a sheet's two and a presentation's", () => {
+    expect(["pdf", "docx", "txt", "xlsx", "csv", "pptx"].every(isDownloadKind)).toBe(true);
+    expect(downloadName("PTM: 4-A", "pptx")).toBe("PTM 4-A.pptx");
+    expect(downloadsFor("document")).toEqual(DOCUMENT_DOWNLOADS);
+    expect(downloadsFor("sheet")).toEqual(SHEET_DOWNLOADS);
+    expect(downloadsFor("slides")).toEqual(SLIDES_DOWNLOADS);
+    expect(downloadsFor("upload")).toEqual([]);
     expect(DOCUMENT_DOWNLOADS.some(isSheetDownload)).toBe(false);
     expect(SHEET_DOWNLOADS.every(isSheetDownload)).toBe(true);
     expect(isDownloadKind("exe")).toBe(false);

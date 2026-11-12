@@ -104,7 +104,7 @@ import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/read
 import type { SigningSuggestion } from "@/lib/admissions/leaving";
 import type { RequestState } from "@/lib/documents/requests";
 import { EMPTY_BODY, TITLE_MAX } from "@/lib/documents/rules";
-import { DOCUMENT_DOWNLOADS, SHEET_DOWNLOADS } from "@/lib/documents/print/downloads";
+import { downloadsFor } from "@/lib/documents/print/downloads";
 import {
   FILE_WORDS,
   inSentence,
@@ -658,11 +658,11 @@ export default function DocumentPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isRahatFile && !isSlides && !deleted ? (
+          {isRahatFile && !deleted ? (
             <DownloadMenu
               schoolId={view.schoolId}
               documentId={documentId}
-              kinds={isSheet ? SHEET_DOWNLOADS : DOCUMENT_DOWNLOADS}
+              kinds={downloadsFor(view.kind)}
               tabInView={() => handle.current?.tabInView?.()}
               saveFirst={() => (mode === "editing" ? saving.saveNow() : Promise.resolve())}
               onProblem={setProblem}
