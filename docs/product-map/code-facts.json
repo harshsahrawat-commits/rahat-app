@@ -38228,6 +38228,26 @@
      ]
     },
     {
+     "kind": "link",
+     "written": "/api/issued/${issue.id}/pdf?school=${schoolId}",
+     "pattern": "/api/issued/*/pdf",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:35",
+     "from": "screen",
+     "targets": [
+      "/[school]/[...rest]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/api/signed/${c.copyId}/pdf?school=${schoolId}",
+     "pattern": "/api/signed/*/pdf",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:58",
+     "from": "screen",
+     "targets": [
+      "/[school]/[...rest]"
+     ]
+    },
+    {
      "kind": "assign",
      "written": "/${school}/notices/${encodeURIComponent(noticeId)}",
      "pattern": "/*/notices/*",
@@ -38243,7 +38263,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:283",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:302",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -38262,7 +38282,7 @@
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:111",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:122",
      "from": "screen"
     },
     {
@@ -38614,17 +38634,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:79",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:87",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:94",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:78",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:86",
      "from": "screen"
     },
     {
@@ -38860,7 +38880,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:432",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:504",
      "from": "screen",
      "targets": [
       "/[school]/notices",
@@ -38871,7 +38891,7 @@
      "kind": "assign",
      "written": "/${school}/notices/${result.id}?sent=${result.recipients}",
      "pattern": "/*/notices/*",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:215",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:240",
      "from": "screen",
      "targets": [
       "/[school]/notices/[noticeId]",
@@ -38882,14 +38902,14 @@
     {
      "kind": "assign",
      "computed": "noticeAskHref(school, child.id)",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:513",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:585",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "app/[school]/notices/new/page.tsx:61",
+     "at": "app/[school]/notices/new/page.tsx:69",
      "from": "screen",
      "targets": [
       "/[school]/notices",
@@ -39240,12 +39260,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/new/page.tsx:42",
+     "at": "app/[school]/notices/new/page.tsx:46",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/new/page.tsx:41",
+     "at": "app/[school]/notices/new/page.tsx:45",
      "from": "screen"
     },
     {
@@ -39407,7 +39427,12 @@
    "actions": [
     {
      "action": "notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:42",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:48",
+     "from": "screen"
+    },
+    {
+     "action": "notices.SendNoticeField",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:48",
      "from": "screen"
     },
     {
@@ -39444,7 +39469,7 @@
    "api": [
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:623",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:695",
      "from": "screen"
     },
     {
@@ -45657,7 +45682,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:96",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:110",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -45667,10 +45692,20 @@
      "kind": "link",
      "written": "/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:102",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:116",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/api/signed/${copy.id}/pdf?school=${schoolId}",
+     "pattern": "/api/signed/*/pdf",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:161",
+     "from": "screen",
+     "targets": [
+      "/[school]/[...rest]"
      ]
     },
     {
@@ -46219,7 +46254,7 @@
    "actions": [
     {
      "action": "issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:21",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:26",
      "from": "screen"
     },
     {

@@ -146,6 +146,56 @@ describe("sending a notice", () => {
   });
 });
 
+describe("a notice carrying an issued form (the signing tail's S4c)", () => {
+  const ISSUE = "00000000-0000-4000-8000-0000000000f1";
+
+  it("sends through send_notice_carrying() with the form and how many times each family signs", async () => {
+    const supabase = asStaff({ "rpc.send_notice_carrying": { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 0 }] } });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: ISSUE.toUpperCase(), familiesSign: 2 })).toEqual({ ok: true, id: NOTICE, recipients: 34, noSignIn: 0 });
+    expect(supabase.callsFor("rpc.send_notice")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.send_notice_carrying")[0]?.args[0]).toMatchObject({
+      p_school_id: SCHOOL,
+      p_request_key: KEY,
+      p_audience: "section",
+      p_due_on: "2026-11-14",
+      p_issue_id: ISSUE,
+      p_families_sign: 2,
+    });
+  });
+
+  it("leaves out the signatures for a form families only read", async () => {
+    const supabase = asStaff({ "rpc.send_notice_carrying": { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 0 }] } });
+    await sendNotice("sunrise", KEY, { ...input, dueOn: "", leadDays: "" }, { issueId: ISSUE, familiesSign: null });
+    const args = supabase.callsFor("rpc.send_notice_carrying")[0]?.args[0] as Record<string, unknown>;
+    expect(args.p_issue_id).toBe(ISSUE);
+    expect(args).not.toHaveProperty("p_families_sign");
+  });
+
+  it("refuses a form families sign without a deadline, one sent to staff, and a malformed one, before asking who is asking", async () => {
+    expect(await sendNotice("sunrise", KEY, { ...input, dueOn: "", leadDays: "" }, { issueId: ISSUE, familiesSign: 1 })).toEqual({
+      ok: false,
+      field: "dueOn",
+      error: "A form families sign needs a deadline.",
+    });
+    expect(await sendNotice("sunrise", KEY, { ...input, audience: "staff", targets: [] }, { issueId: ISSUE, familiesSign: null })).toMatchObject({
+      ok: false,
+      field: "form",
+    });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: "x", familiesSign: 1 })).toMatchObject({ ok: false, field: "form" });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: ISSUE, familiesSign: 3 as never })).toMatchObject({ ok: false, field: "form" });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("says the database's refusal of the form beside the form", async () => {
+    asStaff({ "rpc.send_notice_carrying": { error: { code: "23514", hint: "notice_attachment", message: "refused" } } });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: ISSUE, familiesSign: 1 })).toEqual({
+      ok: false,
+      field: "form",
+      error: "That document can't go with this notice: it may have been corrected or withdrawn since. Choose it again.",
+    });
+  });
+});
+
 describe("JEV's level for a notice just sent (decision 6a)", () => {
   it("asks nothing and records nothing without a JEV key: the sender's choices stand", async () => {
     const supabase = asStaff({ "rpc.send_notice": { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 0 }] } });

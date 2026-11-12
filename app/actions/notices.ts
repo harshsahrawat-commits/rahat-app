@@ -20,6 +20,11 @@
  * The school comes from the address (#34). A second press of Send, or a retry
  * after a dropped answer, carries the same request key, and the database
  * returns the notice the first press made instead of sending it twice.
+ *
+ * A notice to families can carry an issued form, which each family signs
+ * once or twice by the deadline, or only reads (the signing tail's S4c): then
+ * it goes through send_notice_carrying (migration 20261111060000), the same
+ * send with the attachment in the same transaction.
  */
 
 import { revalidatePath } from "next/cache";
@@ -28,15 +33,27 @@ import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
 import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
+import { checkCarry, type CarryRefusal } from "@/lib/documents/signing/notice-forms";
+import { NOTICE_FORM_WORDS } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
 const words = noticesCopy(DEFAULT_TERMS).errors;
 
+/** A field of the form, or "form", the attached document. */
+export type SendNoticeField = NoticeField | "form";
+
 export type SendNoticeResult =
   | { ok: true; id: string; recipients: number; noSignIn: number }
-  | { ok: false; error: string; field?: NoticeField };
+  | { ok: false; error: string; field?: SendNoticeField };
+
+/** A refusal of the attached form, in words, beside the field at fault. */
+function carryRefusal(refusal: CarryRefusal): SendNoticeResult {
+  if (refusal === "needsDeadline") return { ok: false, error: NOTICE_FORM_WORDS.errors.needsDeadline, field: "dueOn" };
+  if (refusal === "toFamilies") return { ok: false, error: NOTICE_FORM_WORDS.errors.toFamilies, field: "form" };
+  return { ok: false, error: NOTICE_FORM_WORDS.errors.form, field: "form" };
+}
 
 export type WithdrawNoticeResult = { ok: true } | { ok: false; error: string };
 
@@ -64,6 +81,8 @@ function sendRefusal(error: DbError): SendNoticeResult {
       return { ok: false, error: words.notStaff };
     case "notice_key_taken":
       return { ok: false, error: words.couldntSend };
+    case "notice_attachment":
+      return carryRefusal("form");
   }
   if (error.code === "42501") return { ok: false, error: words.notStaff };
   console.error("[notices] send_notice failed:", error);
@@ -73,12 +92,20 @@ function sendRefusal(error: DbError): SendNoticeResult {
 /**
  * Sends a notice as the signed-in member of staff, to an audience they may
  * write to. `requestKey` is made once by the form, so a second press sends
- * nothing more.
+ * nothing more. `carry`, on a notice to families, attaches an issued form,
+ * with whether each family signs it once, twice, or only reads it (null).
  */
-export async function sendNotice(slug: string, requestKey: string, input: NoticeInput): Promise<SendNoticeResult> {
+export async function sendNotice(
+  slug: string,
+  requestKey: string,
+  input: NoticeInput,
+  carry: { issueId: string; familiesSign: 1 | 2 | null } | null = null,
+): Promise<SendNoticeResult> {
   const checked = checkNotice(input, todayInIndia(), words);
   if (!checked.ok) return checked;
   if (!isUuid(requestKey)) return { ok: false, error: words.couldntSend };
+  const carried = carry === null ? null : checkCarry(carry, { audience: checked.notice.audience, dueOn: checked.notice.dueOn });
+  if (carried && !carried.ok) return carryRefusal(carried.refusal);
 
   const gate = await staffForAction(slug);
   if (!gate.ok) {
@@ -87,7 +114,7 @@ export async function sendNotice(slug: string, requestKey: string, input: Notice
   const { supabase, schoolId } = gate.actor;
   const n = checked.notice;
 
-  const { data, error } = await supabase.rpc("send_notice", {
+  const args = {
     p_school_id: schoolId,
     p_request_key: requestKey,
     p_audience: n.audience,
@@ -98,7 +125,14 @@ export async function sendNotice(slug: string, requestKey: string, input: Notice
     ...(n.leadDays !== null ? { p_lead_days: n.leadDays } : {}),
     p_urgent: n.urgent,
     p_asks_reply: n.asksReply,
-  });
+  };
+  const { data, error } = carried?.ok
+    ? await supabase.rpc("send_notice_carrying", {
+        ...args,
+        p_issue_id: carried.carry.issueId,
+        ...(carried.carry.familiesSign !== null ? { p_families_sign: carried.carry.familiesSign } : {}),
+      })
+    : await supabase.rpc("send_notice", args);
   if (error) return sendRefusal(error);
   const sent = data?.[0];
   if (!sent) return { ok: false, error: words.couldntSend };

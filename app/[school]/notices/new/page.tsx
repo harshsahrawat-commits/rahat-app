@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
 import { todayInIndia } from "@/lib/attendance/register";
+import { readAttachableForms } from "@/lib/documents/signing/notice-forms";
 import { jevKey } from "@/lib/jev/system-one";
-import { noticesCopy } from "@/lib/notices/compose";
+import { noticesCopy, reachesParents } from "@/lib/notices/compose";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { refusalWords } from "@/lib/school/refusal";
 import { isUuid } from "@/lib/school/sessions";
@@ -24,7 +25,10 @@ export const metadata = { title: "Write a notice — Rahat" };
  * an optional deadline, with "About how many days does this take?" once
  * there is one; and Urgent. A notice is never edited after it is sent: "Withdraw
  * and correct" on a notice's page withdraws it and opens this form filled in
- * again (?from=<the withdrawn notice>).
+ * again (?from=<the withdrawn notice>). A notice to parents can carry one of
+ * the school's issued documents, which each family signs once or twice, or
+ * only reads (the signing tail's S4c); a correction chooses it again while
+ * it is still offered.
  *
  * For whoever may write a notice to anyone; everyone else is told who the
  * page is for (#228). The school is the one in the address (#34).
@@ -53,7 +57,11 @@ export default async function WriteNoticePage({
   const terms = termsFor(settings);
   const copy = noticesCopy(terms);
   const today = todayInIndia();
-  const draft = typeof from === "string" && isUuid(from) && user ? await correcting(actor, from, user.id, today) : null;
+  const [draft, forms] = await Promise.all([
+    typeof from === "string" && isUuid(from) && user ? correcting(actor, from, user.id, today) : null,
+    // Only someone who may write to parents is offered a form to attach.
+    kinds.some((k) => reachesParents(k.audience)) ? readAttachableForms(actor.supabase, actor.schoolId) : [],
+  ]);
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -73,6 +81,7 @@ export default async function WriteNoticePage({
         today={today}
         draft={draft}
         rahatReads={jevKey() !== null}
+        forms={forms}
       />
     </section>
   );
@@ -94,6 +103,13 @@ async function correcting(actor: NonNullable<Awaited<ReturnType<typeof staffForP
     child = row ? { id: row.id, name: row.full_name } : null;
   }
   const due = n.dueOn && n.dueOn >= today ? n.dueOn : "";
+  // The form it carried, if any: its sender reads the attachment (notices_i_sent).
+  const attachment = readData(
+    await actor.supabase.from("notice_attachments").select("issue_id, families_sign").eq("notice_id", n.id).maybeSingle(),
+  );
+  const carry = attachment?.issue_id
+    ? { issueId: attachment.issue_id, familiesSign: attachment.families_sign === 1 || attachment.families_sign === 2 ? (attachment.families_sign as 1 | 2) : null }
+    : null;
   return {
     audience: n.audience,
     targets: n.targets,
@@ -104,5 +120,6 @@ async function correcting(actor: NonNullable<Awaited<ReturnType<typeof staffForP
     leadDays: due && n.leadDays ? String(n.leadDays) : "",
     urgent: n.urgent,
     asksReply: n.asksReply,
+    carry,
   };
 }

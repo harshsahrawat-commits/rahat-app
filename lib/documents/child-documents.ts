@@ -12,11 +12,18 @@
  * so the page shows "couldn't load" rather than a child with nothing issued.
  * An issue still being printed, or whose printing failed, is not listed: it
  * was never issued.
+ *
+ * Beside them, the forms the child's family signed (the signing tail's S4c;
+ * decision 9): each finished signed copy the person may read
+ * (child_signed_copies(), migration 20261111060000, which asks
+ * signed_copy_readable() of each), with the family's answers, to download
+ * from /api/signed/<copy>/pdf.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { toSignedCopies, type SignedCopyRow } from "@/lib/parent/documents";
 import { correctionsTogether } from "./corrections";
 import { namesFor } from "./reads";
 
@@ -43,6 +50,8 @@ export type ChildDocuments = {
   documents: ChildDocument[];
   /** Whether the person may issue for this child, so may show a document to the family. */
   mayIssue: boolean;
+  /** The family's finished signed copies the person may read, newest first. */
+  signed: SignedCopyRow[];
 };
 
 /** One child's issued documents, as the person may read them. */
@@ -50,7 +59,7 @@ export async function readChildDocuments(
   db: Db,
   r: { schoolId: string; studentId: string; userId: string },
 ): Promise<ChildDocuments> {
-  const [issued, may] = await Promise.all([
+  const [issued, may, signedCopies] = await Promise.all([
     db
       .from("issued_documents")
       .select("id, kind, number, title, issued_on, issued_by, family_visible_from, source_document_id, replaces_id")
@@ -60,10 +69,12 @@ export async function readChildDocuments(
       .order("issued_at", { ascending: false })
       .order("number", { ascending: false }),
     db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
+    db.rpc("child_signed_copies", { p_student: r.studentId }),
   ]);
   const rows = readData(issued) ?? [];
   const mayIssue = readData(may) === true;
-  if (rows.length === 0) return { documents: [], mayIssue };
+  const signed = toSignedCopies(readData(signedCopies) ?? []);
+  if (rows.length === 0) return { documents: [], mayIssue, signed };
 
   const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
   const numberOf = new Map(rows.map((x) => [x.id, x.number]));
@@ -71,6 +82,7 @@ export async function readChildDocuments(
   const correctionOf = new Map(rows.filter((x) => x.replaces_id !== null).map((x) => [x.replaces_id as string, x.number]));
   return {
     mayIssue,
+    signed,
     documents: correctionsTogether(
       rows.map((x) => ({
         id: x.id,
