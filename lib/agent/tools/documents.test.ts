@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { DocumentOnScreen, DocumentView, Workspace, WorkspaceItem } from "@/lib/documents/reads";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { blockFingerprint } from "@/lib/documents/editor/blocks";
+import { ptmDeck } from "@/lib/slides/fixtures";
+import { checkDeck, type Deck } from "@/lib/slides/model";
+import { slideTitle } from "@/lib/slides/text";
 import {
   blocksFrom,
   DATA_NOTE,
@@ -12,6 +15,7 @@ import {
   screenNote,
   screenWords,
   SHEET_DATA_NOTE,
+  SLIDES_DATA_NOTE,
   type DocumentReads,
   type UploadReading,
 } from "./documents";
@@ -22,6 +26,7 @@ const CIRCULAR_ID = "dddddddd-0000-4000-8000-0000000000c1";
 const SHEET_ID = "dddddddd-0000-4000-8000-0000000000c2";
 const PDF_ID = "dddddddd-0000-4000-8000-0000000000c3";
 const MARKS_ID = "dddddddd-0000-4000-8000-0000000000c6";
+const DECK_ID = "dddddddd-0000-4000-8000-0000000000c7";
 
 const ctx = (place: string | null = null): StaffToolContext => ({
   db: {} as ServerSupabase,
@@ -134,6 +139,7 @@ const VIEWS: Record<string, DocumentView> = {
   }),
   [PDF_ID]: view(PDF_ID, { title: "Old circular", kind: "upload", body: null, lock: null, file: { id: "file-2", name: "old.pdf", contentType: "application/pdf", sizeBytes: 9000 } }),
   [MARKS_ID]: view(MARKS_ID, { title: "Unit test 2 marks", kind: "sheet", body: MARKS_SHEET }),
+  [DECK_ID]: view(DECK_ID, { title: "PTM, Class 4-A", kind: "slides", body: ptmDeck() as unknown as DocumentView["body"] }),
 };
 
 function reads(o: { upload?: UploadReading } = {}) {
@@ -345,6 +351,24 @@ describe("read_file", () => {
     expect((nowhere.output as { notFound: string }).notFound).toMatch(/No cell "t9!A1"/);
   });
 
+  it("reads a Rahat presentation slide by slide, each with its id, layout and fingerprint, its words as lines, as data", async () => {
+    const r = reads();
+    const done = await tools(r).readFile.run({ file: DECK_ID, from: null }, undefined);
+    const output = done.output as { document: unknown; look: string; count: number; slides: { slide: number; id: string; layout: string; fingerprint: string; boxes: unknown[]; notes?: string; hidden?: true }[]; goesOn?: string; note: string };
+    expect(output).toMatchObject({ document: expect.objectContaining({ id: DECK_ID, kind: "Rahat presentation", editingNow: "you" }), look: "school", count: 8, note: SLIDES_DATA_NOTE });
+    expect(output.goesOn).toBeUndefined();
+    expect(output.slides.map((s) => s.id)).toEqual(["cover", "term", "steps", "columns", "marks", "fair", "chart", "end"]);
+    expect(output.slides[1]).toMatchObject({ slide: 2, layout: "title-points", fingerprint: expect.stringMatching(/^[a-z0-9]+$/), notes: expect.stringContaining("improved most") });
+    expect(output.slides[1]!.boxes[1]).toEqual({ kind: "words", lines: ["- Unit Test 2 results are in", "  - Class average 78 out of 100", "  - Every child passed Maths", "- Attendance this month: 94 out of 100", "- Annual Day on 12 December"] });
+    expect(output.slides[6]!.hidden).toBe(true);
+    expect(done.line).toBe("Read PTM, Class 4-A");
+    expect(done.links).toEqual([{ href: `/dev-school/workspace/${DECK_ID}`, title: "Open PTM, Class 4-A" }]);
+    const rest = await tools(r).readFile.run({ file: DECK_ID, from: "#7" }, undefined);
+    expect((rest.output as { slides: { id: string }[] }).slides.map((s) => s.id)).toEqual(["chart", "end"]);
+    const nowhere = await tools(r).readFile.run({ file: DECK_ID, from: "nothing" }, undefined);
+    expect((nowhere.output as { notFound: string }).notFound).toMatch(/No slide "nothing"/);
+  });
+
   it("says why an upload could not be read", async () => {
     const done = await tools(reads({ upload: { ok: false, why: "too_large" } })).readFile.run({ file: SHEET_ID, from: null }, undefined);
     expect((done.output as { notRead: string }).notRead).toContain("too large");
@@ -448,6 +472,55 @@ describe("create_file", () => {
     expect(tab.charts).toMatchObject([{ type: "bar", range: "A1:C3", title: "Unit Test 2" }]);
   });
 
+  it("makes a presentation at once from Rahat's outline, in the school's own look unless asked", async () => {
+    const r = reads();
+    const none = { template: null, words: null, tabs: null, charts: null };
+    const blank = { subtitle: null, points: null, points2: null, table: null, chart: null, notes: null };
+    const done = await tools(r).createFile.run(
+      {
+        kind: "slides",
+        title: " PTM, Class 4-A ",
+        ...none,
+        theme: null,
+        slides: [
+          { ...blank, layout: "title", title: "Parent-teacher meeting", subtitle: "Saturday 14 November 2026" },
+          { ...blank, layout: "title-points", title: "This term", points: ["Unit Test 2 results are in", "  Class average 78"], notes: "Thank the parents." },
+          { ...blank, layout: "chart", title: "Attendance", chart: { type: "line", title: null, categories: ["Sep", "Oct"], series: [{ name: "4-A", values: [93, 95] }] } },
+        ],
+      },
+      undefined,
+    );
+    expect(done.output).toEqual({ waiting: expect.any(String) });
+    expect(done.line).toBe("Presentation to make");
+    expect(r.workspace).not.toHaveBeenCalled();
+    expect(done.card).toMatchObject({ tool: "create_file", title: "Make a presentation", cannotUndo: false, setAtOnce: true });
+    const proposal = done.card!.proposal as { kind: string; title: string; deck: Deck };
+    expect(proposal).toMatchObject({ kind: "slides", title: "PTM, Class 4-A", templateId: null, templateTitle: null, words: null });
+    expect(checkDeck(proposal.deck).ok).toBe(true);
+    expect(proposal.deck.theme).toBe("school");
+    expect(proposal.deck.slides.map((s) => slideTitle(s))).toEqual(["Parent-teacher meeting", "This term", "Attendance"]);
+    expect(proposal.deck.slides[1]!.notes).toBe("Thank the parents.");
+    const night = await tools(r).createFile.run({ kind: "slides", title: "Quiz", ...none, theme: "night", slides: [{ ...blank, layout: "title", title: "Quiz" }] }, undefined);
+    expect((night.card!.proposal as { deck: Deck }).deck.theme).toBe("night");
+  });
+
+  it("makes no presentation from a template, Markdown or a sheet's tabs, nor one past its limits, nor slides in a document, and says why", async () => {
+    const t = tools();
+    const slide = { layout: "title-points", title: "This term", subtitle: null, points: ["One"], points2: null, table: null, chart: null, notes: null };
+    const fromWords = await t.createFile.run({ kind: "slides", title: "PTM", template: null, words: "# Hello", tabs: null, charts: null, theme: null, slides: [slide] }, undefined);
+    expect((fromWords.output as { notProposed: string }).notProposed).toMatch(/made from its slides/);
+    const none = await t.createFile.run({ kind: "slides", title: "PTM", template: null, words: null, tabs: null, charts: null, theme: null, slides: null }, undefined);
+    expect((none.output as { notProposed: string }).notProposed).toMatch(/1 to 40 slides/);
+    const pie = await t.createFile.run(
+      { kind: "slides", title: "PTM", template: null, words: null, tabs: null, charts: null, theme: null, slides: [slide, { ...slide, layout: "chart", chart: { type: "pie", title: null, categories: ["A"], series: [{ name: "x", values: [1] }, { name: "y", values: [2] }] } }] },
+      undefined,
+    );
+    expect((pie.output as { notProposed: string }).notProposed).toMatch(/^Slide 2's chart can't be drawn/);
+    const docWithSlides = await t.createFile.run({ kind: "document", title: "PTM", template: null, words: "Hello", tabs: null, charts: null, theme: null, slides: [slide] }, undefined);
+    expect((docWithSlides.output as { notProposed: string }).notProposed).toMatch(/Slides and a theme are a presentation's/);
+    for (const done of [fromWords, none, pie, docWithSlides]) expect(done.card).toBeUndefined();
+  });
+
   it("makes no sheet from a template, Markdown, a chart of no numbers or a tab named twice, and says why", async () => {
     const t = tools();
     const rows = { name: "Marks", rows: [["Name", "UT1"], ["Aarav", "18"]], headings: true };
@@ -519,6 +592,8 @@ describe("edit_text", () => {
     expect((upload.output as { notProposed: string }).notProposed).toMatch(/uploaded file/);
     const sheet = await tools(reads(), `/dev-school/workspace/${MARKS_ID}`).editText.run({ operation: "append", target: null, fingerprint: null, words: NEW }, undefined);
     expect((sheet.output as { notProposed: string }).notProposed).toMatch(/sheet's cells are not changed with edit_text/);
+    const deck = await tools(reads(), `/dev-school/workspace/${DECK_ID}`).editText.run({ operation: "append", target: null, fingerprint: null, words: NEW }, undefined);
+    expect((deck.output as { notProposed: string }).notProposed).toBe("A presentation's slides are not changed with edit_text: change them with edit_slides.");
     const notEditing = { ...reads(), document: vi.fn(async () => view(CIRCULAR_ID, { lock: null })) };
     expect(((await tools(notEditing, onScreen).editText.run({ operation: "append", target: null, fingerprint: null, words: NEW }, undefined)).output as { notProposed: string }).notProposed).toMatch(/press Edit/);
     const colleague = { ...reads(), document: vi.fn(async () => view(CIRCULAR_ID, { lock: { byMe: false, name: "Ritu Sharma", until: "2026-11-09T05:02:00Z" } })) };

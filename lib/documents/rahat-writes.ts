@@ -7,7 +7,10 @@
  *
  * The same holds for a sheet the person is editing, while Rahat types into
  * its cells or adds a chart (lib/agent/tools/sheets.ts, edit_cells and
- * add_chart; components/documents/sheet/SheetGrid.tsx holds its cells still).
+ * add_chart; components/documents/sheet/SheetGrid.tsx holds its cells still),
+ * and for a presentation, while Rahat changes its slides (lib/agent/tools/
+ * slides.ts, edit_slides; components/documents/slides/SlidesEditor.tsx holds
+ * its slides still).
  *
  * Rahat's change is made on the server, to the newest saved version, and
  * saved as the next one under the person's own lock. So before a question
@@ -34,8 +37,8 @@ export const RAHAT_WROTE = "rahat:wrote";
 /** How long the bar waits for the page to save before it gives up asking. */
 export const SAVE_WAIT_MS = 8_000;
 
-/** The changes whose card, once done or undone, changed the document on the page: a Workspace document or sheet, or a layout's draft in School set-up. */
-export const PAGE_CHANGING_TOOLS: ReadonlySet<string> = new Set(["edit_text", "edit_cells", "add_chart", "change_layout"]);
+/** The changes whose card, once done or undone, changed the document on the page: a Workspace document, sheet or presentation, or a layout's draft in School set-up. */
+export const PAGE_CHANGING_TOOLS: ReadonlySet<string> = new Set(["edit_text", "edit_cells", "add_chart", "edit_slides", "change_layout"]);
 
 /** What the page adds to the event: its save, for the bar to wait on; it answers false when it could not save. */
 export type WritingDetail = { waits: Promise<unknown>[] };

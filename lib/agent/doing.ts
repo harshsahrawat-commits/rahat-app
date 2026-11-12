@@ -107,13 +107,15 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(file) ? "Reading the document…" : `Reading "${file}"…`;
   },
   create_file: (i) => {
-    const sheet = value(i, "kind") === "sheet";
-    if (value(i, "title")) return sheet ? `Making the sheet "${value(i, "title")}"…` : `Writing "${value(i, "title")}"…`;
-    return sheet ? "Making your sheet…" : "Writing your document…";
+    const kind = value(i, "kind");
+    const what = kind === "sheet" ? "sheet" : kind === "slides" ? "presentation" : null;
+    if (value(i, "title")) return what ? `Making the ${what} "${value(i, "title")}"…` : `Writing "${value(i, "title")}"…`;
+    return what ? `Making your ${what}…` : "Writing your document…";
   },
   edit_text: () => "Changing the document on your screen…",
   edit_cells: () => "Changing the sheet on your screen…",
   add_chart: () => "Adding the chart to the sheet on your screen…",
+  edit_slides: () => "Changing the slides on your screen…",
   read_layout: () => "Reading the layout on your screen…",
   change_layout: () => "Changing the draft on your screen…",
 

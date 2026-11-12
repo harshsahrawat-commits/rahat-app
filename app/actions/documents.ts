@@ -252,6 +252,29 @@ export async function makeWorkspaceSheet(slug: string, input: { title: string; b
 }
 
 /**
+ * A new Rahat presentation with the slides Rahat wrote, in the person's own
+ * Workspace, shared with nobody (the slides plan, pull request 6; lib/agent/
+ * changes/documents-run.ts), as makeWorkspaceSheet() makes a sheet: the deck
+ * is checked by its own shape and size (every text box by the slide editor's
+ * schema), as a save is, and made without a tap, with Undo on its card for
+ * 30 minutes. Answers the new presentation's id.
+ */
+export async function makeWorkspaceDeck(slug: string, input: { title: string; body: unknown }): Promise<{ ok: true; value: string } | Failure> {
+  const title = cleanText(input?.title, TITLE_MAX);
+  if (!title) return { ok: false, error: words.title };
+  const checked = bodyToSave(input?.body);
+  if (!checked.ok) return checked;
+  if (checked.kind !== "slides") return { ok: false, error: words.deckBody };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, kind: "slides", title, body: checked.body }));
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { slides: true, by_rahat: true });
+  refreshWorkspace();
+  return made;
+}
+
+/**
  * Save as a template: the document as last saved, kept as a working template
  * in the person's own Workspace, marked Template there, for New document to
  * offer (the owner's answer 3a, 2 November 2026). Anyone who may open a

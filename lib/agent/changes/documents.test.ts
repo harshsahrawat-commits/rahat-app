@@ -3,6 +3,8 @@ import type { ServerSupabase } from "../tools/context";
 import { blockFingerprint, documentBlocks } from "@/lib/documents/editor/blocks";
 import { createFileChange, createSummary, editSummary, editTextChange, firstWords, type CreateFile, type EditText } from "./documents";
 import { createFileRuntime, EDIT_REFUSED, editTextRuntime, type CreateFileActions, type EditTextActions } from "./documents-run";
+import type { Deck } from "@/lib/slides/model";
+import { deckFromOutline } from "@/lib/slides/rahat";
 import { sheetFromRows } from "@/lib/sheets/rahat";
 
 // The real actions sit behind the secret key's server-only module; the tests hand theirs in.
@@ -59,10 +61,11 @@ function actions(over: Partial<CreateFileActions> = {}) {
   return {
     make: vi.fn(async () => ({ ok: true as const, value: DOC })),
     makeSheet: vi.fn(async () => ({ ok: true as const, value: DOC })),
+    makeDeck: vi.fn(async () => ({ ok: true as const, value: DOC })),
     remove: vi.fn(async () => ({ ok: true as const })),
     read: vi.fn(async () => ({ title: "PTM circular, 14 November", versionNo: 1, deletedAt: null, editing: false, shared: false })),
     ...over,
-  } as unknown as CreateFileActions & { make: ReturnType<typeof vi.fn>; makeSheet: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; read: ReturnType<typeof vi.fn> };
+  } as unknown as CreateFileActions & { make: ReturnType<typeof vi.fn>; makeSheet: ReturnType<typeof vi.fn>; makeDeck: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; read: ReturnType<typeof vi.fn> };
 }
 
 describe("making the document", () => {
@@ -153,6 +156,46 @@ describe("a sheet Rahat makes", () => {
       undoWith: { documentId: DOC },
       told: { documentId: DOC, title: "Unit Test 2, 4-A", kind: "Rahat sheet" },
       link: { href: `/dev-school/workspace/${DOC}`, title: "Open Unit Test 2, 4-A" },
+    });
+  });
+});
+
+describe("a presentation Rahat made", () => {
+  const outline = { subtitle: null, points: null, points2: null, table: null, chart: null, notes: null };
+  const made = deckFromOutline("school", [
+    { ...outline, layout: "title", title: "Parent-teacher meeting" },
+    { ...outline, layout: "title-points", title: "This term", points: ["Unit Test 2 results are in"] },
+  ]);
+  const DECK = (made as { ok: true; deck: Deck }).deck;
+  const DECK_CARD = { kind: "slides" as const, title: "PTM, Class 4-A", templateId: null, templateTitle: null, words: null, deck: DECK };
+
+  it("reads on its card how many slides, how it starts and its look", () => {
+    expect(createFileChange.lines(DECK_CARD)).toEqual(["PTM, Class 4-A", "2 slides", "Starts: Parent-teacher meeting", "Look: The school's own", "In My documents, where only you can open it until you share it"]);
+    expect(createFileChange.lines({ ...DECK_CARD, deck: { ...DECK, theme: "night", slides: [DECK.slides[1]!] } }).slice(1, 4)).toEqual(["One slide, Title and points", "Starts: This term", "Look: Night"]);
+    expect(createSummary({ title: "PTM, Class 4-A", kind: "slides" })).toBe("Made a presentation in My documents: PTM, Class 4-A");
+  });
+
+  it("keeps a presentation's slides apart from a document's words and a sheet's cells on the card", () => {
+    expect(createFileChange.schema.safeParse(DECK_CARD).success).toBe(true);
+    expect(createFileChange.schema.safeParse({ ...DECK_CARD, deck: undefined }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...DECK_CARD, words: "Hello" }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...DECK_CARD, sheet: MARKS.sheet }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...DECK_CARD, deck: { type: "slides", version: 1, theme: "school", slides: [] } }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...PTM, deck: DECK }).success).toBe(false);
+    expect(createFileChange.schema.safeParse({ ...SHEET_CARD, deck: DECK }).success).toBe(false);
+  });
+
+  it("makes exactly the card's presentation, and tells Rahat its id with a button to it", async () => {
+    const a = actions();
+    const done = await createFileRuntime(a).carryOut(DECK_CARD, ctx);
+    expect(a.make).not.toHaveBeenCalled();
+    expect(a.makeSheet).not.toHaveBeenCalled();
+    expect(a.makeDeck).toHaveBeenCalledWith("dev-school", { title: "PTM, Class 4-A", body: DECK });
+    expect(done).toMatchObject({
+      ok: true,
+      summary: "Made a presentation in My documents: PTM, Class 4-A",
+      told: { documentId: DOC, title: "PTM, Class 4-A", kind: "Rahat presentation" },
+      link: { href: `/dev-school/workspace/${DOC}`, title: "Open PTM, Class 4-A" },
     });
   });
 });
