@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-11 at 67c5722
+verified: 2026-11-12 at 69b5fde
 ---
 # Requests: people reach each other through Rahat
 
@@ -487,8 +487,16 @@ question that waits for them, the newest first, up to three a visit
 sign-in, in a chat named "Reply to Sunita Mehta: Hindi test chapters", kept as
 prepared on arrival, and handed only the tools that read and the reply card:
 it reads the conversation, looks up what it asks in what the person may read,
-and proposes "Reply to Sunita Mehta" from what it found, or proposes nothing
-and says what the person will need. Its key is the conversation, the person
+and proposes "Reply to Sunita Mehta" from what it found. When the reply needs
+something the reads didn't find, a fact the records don't hold or the
+person's own decision, it still drafts the reply around it, with each missing
+piece left as a blank in square brackets ("Friday's test covers [which
+chapters]", "[Yes, I can / Sorry, I can't] send 4-A's diaries by Friday"),
+and the card shows its one line under the draft ("Rahat's note: your records
+don't say which chapters Friday's test covers"). Send waits until every blank
+is filled in through Edit, and the server refuses a reply with a blank in it
+too (`lib/agent/changes/requests.ts`, `blanksIn`; the owner, 11 November
+2026, #727). Its key is the conversation, the person
 and its last message, so each message is prepared once, and a new message from
 the asker is prepared again. Something to do is answered by its buttons, so
 only questions get one; an office question is prepared for the clerk who took
@@ -923,10 +931,6 @@ counters run from day one, read on the Rahat team's side only.
   `/api/parent/requests` are the ones those apps will share.
 - **The parent's quiet-hours line** uses Rahat's own hours, 9 pm to 6 am, not
   the school's, until a parent can read the school's setting (#707).
-- **When Rahat can't prepare a reply**, on arrival or while a teacher is
-  away, the conversation page says nothing, and its reason is only in the
-  person's Chats (#727). Whether it should draft something for them to finish
-  is part of the same product call.
 - **Production prepares nothing ahead** until the signing key is set up there
   (the Rahat bar's step 18b), and production holds no school yet.
 
@@ -1079,7 +1083,8 @@ build.
 9. A cover request could go to a colleague who can't open that register
    (#718); fixed by R8's one-day register.
 10. When Rahat can't prepare a reply, on arrival or while a teacher is away,
-    the conversation page says nothing (#727); open, a product call.
+    the conversation page says nothing (#727); fixed: Rahat drafts the reply
+    around a blank, with its note under the draft (section 4).
 11. Rahat told a parent a notice waited for "your Done", a button's name
     (#730); fixed by #731.
 12. Rahat's bar got three of the race's ten newest questions wrong: a notice

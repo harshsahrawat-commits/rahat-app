@@ -32,7 +32,7 @@ import { actionsFor, authorOf, closingLine, isYourTurn, MESSAGES_WORDS, withWhom
 import { readConversation, readRequestPeople, readRequests, type Conversation, type RequestPerson, type RequestSummary } from "@/lib/requests/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { CARD_WAITING } from "../cards";
-import { MESSAGE_TOOL, MessageDraft, messageTitle, REPLY_TOOL, ReplyDraft, replyTitle } from "../changes/requests";
+import { MESSAGE_TOOL, MessageDraft, messageTitle, REPLY_NEEDS_MAX, REPLY_TOOL, ReplyDraft, replyTitle } from "../changes/requests";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -314,23 +314,31 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
     },
   };
 
-  const draftReply: RahatTool<{ id: string; body: string }> = {
+  const draftReply: RahatTool<{ id: string; body: string; needs?: string }> = {
     name: REPLY_TOOL,
     does: "draft",
     description:
-      "Proposes this person's reply on one of their open conversations as a card, by the id my_messages gave, with the words written for them from what they said: in their voice, first person, short and polite, answering what was asked; read_message first to see it. Add no fact they did not give. When Rahat prepares a reply by itself (a note says so), the facts come only from what your reads found. It sends nothing: the person reads it on the card, edits it if they like, and Approve sends it to the other side.",
+      "Proposes this person's reply on one of their open conversations as a card, by the id my_messages gave, with the words written for them from what they said: in their voice, first person, short and polite, answering what was asked; read_message first to see it. Add no fact they did not give. When Rahat prepares a reply by itself (a note says so), the facts come only from what your reads found, and a piece they didn't find (a fact the records don't hold, or the person's own decision) is left as a blank in square brackets for the person to fill in, with needs saying why. It sends nothing: the person reads it on the card, edits it if they like, and Approve sends it to the other side; a reply with a blank still in it can't be sent.",
     input: z.object({
       id: z.guid().describe("The conversation's id, from my_messages"),
       body: z.string().trim().min(1).max(REQUEST_LIMITS.body).describe("The reply"),
+      needs: z
+        .string()
+        .trim()
+        .min(1)
+        .max(REPLY_NEEDS_MAX)
+        .regex(/^[^\r\n]*$/)
+        .optional()
+        .describe("Only when the reply has a blank in square brackets: one line, addressed to this person, on what they need to fill in and why, such as \"Your records don't say which chapters Friday's test covers.\""),
     }),
-    async run({ id, body }) {
+    async run({ id, body, needs }) {
       const staffId = await reads.me(ctx);
       if (!staffId) return notStaff;
       const found = await reads.conversation(ctx, id, staffId);
       if (!found) return { output: { notProposed: "No conversation of this person's has that id." }, line: "No such conversation" };
       const r = found.request;
       if (!actionsFor(r).reply) return { output: { notProposed: `That conversation is closed (${STATE_WORDS[r.state].toLowerCase()}), so nobody can write on it again.` }, line: "Closed" };
-      const proposal = { requestId: r.id, to: otherSide(r), title: r.title, body };
+      const proposal = { requestId: r.id, to: otherSide(r), title: r.title, body, ...(needs ? { needs } : {}) };
       const checked = ReplyDraft.safeParse(proposal);
       if (!checked.success) return { output: { notProposed: "This reply could not be put on a card." }, line: "Nothing to propose" };
       return {

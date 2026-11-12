@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ChangeContext } from "./carry-out";
-import { messageChange, messageSummary, replyChange, replySummary } from "./requests";
+import { blanksIn, messageChange, messageSummary, replyChange, replySummary } from "./requests";
+import { editedVersion, fieldsOf } from "./spec";
 import { messageRuntime, replyRuntime, type MessageActions } from "./requests-run";
 import type { ServerSupabase } from "../tools/context";
 
@@ -102,5 +103,26 @@ describe("Approve on a reply", () => {
     expect(done).toMatchObject({ ok: true, summary: 'Replied to Ritu Sharma on "Take 4-A\'s register"' });
     const closed = await replyRuntime(actions({ reply: vi.fn(async () => ({ ok: false as const, error: "That conversation is closed." })) })).carryOut(REPLY, ctx);
     expect(closed).toEqual({ ok: false, reason: "refused", words: "Rahat couldn't send it: That conversation is closed." });
+  });
+
+  it("shows Rahat's note under a reply drafted around a blank, and holds Send until the blank is filled in (#727)", async () => {
+    const drafted = { ...REPLY, body: "Friday's test covers [which chapters].", needs: "Your records don't say which chapters Friday's test covers." };
+    const parsed = replyChange.schema.parse(drafted);
+    expect(replyChange.lines(parsed)).toEqual(['On "Take 4-A\'s register"', "Friday's test covers [which chapters].", "Rahat's note: Your records don't say which chapters Friday's test covers."]);
+    expect(blanksIn(parsed.body)).toEqual(["[which chapters]"]);
+    expect(replyChange.ready?.(parsed)).toBe("Fill in [which chapters] before you send it. Press Edit to change the words.");
+    expect(fieldsOf(replyChange, drafted)).toEqual([{ key: "body", label: "Your reply", kind: "long", hint: "Replace each part in square brackets with your answer." }]);
+    // The card never sends a blank, and nor does Approve on the server.
+    const a = actions();
+    expect(await replyRuntime(a).carryOut(drafted, ctx)).toEqual({ ok: false, reason: "not_valid", words: "Fill in [which chapters] before you send it. Press Edit to change the words." });
+    expect(a.reply).not.toHaveBeenCalled();
+    // Filled in through Edit, it is ready, and the note still says why it was left.
+    const filled = editedVersion(replyChange, drafted, { body: "Friday's test covers chapters 4 and 5." });
+    expect(filled).toMatchObject({ body: "Friday's test covers chapters 4 and 5.", needs: drafted.needs });
+    expect(replyChange.ready?.(replyChange.schema.parse(filled))).toBeNull();
+    expect((await replyRuntime(a).carryOut(filled!, ctx)).ok).toBe(true);
+    // A reply the person dictated has no note and is ready at once.
+    expect(replyChange.ready?.(replyChange.schema.parse(REPLY))).toBeNull();
+    expect(fieldsOf(replyChange, REPLY)).toEqual([{ key: "body", label: "Your reply", kind: "long" }]);
   });
 });

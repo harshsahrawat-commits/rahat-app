@@ -179,6 +179,20 @@ describe("draft_reply", () => {
     });
   });
 
+  it("keeps Rahat's note on a reply drafted around a blank (#727)", async () => {
+    const done = await tool("draft_reply", reads()).run(
+      { id: REQ, body: "[Yes, I can / Sorry, I can't] take 4-A's register today.", needs: "Only you can say whether you're free in period 3." },
+      undefined,
+    );
+    expect(done.card?.proposal).toEqual({
+      requestId: REQ,
+      to: "Ritu Sharma",
+      title: "Take 4-A's register today?",
+      body: "[Yes, I can / Sorry, I can't] take 4-A's register today.",
+      needs: "Only you can say whether you're free in period 3.",
+    });
+  });
+
   it("replies to the office on a request the person sent it, and to nobody on a closed one", async () => {
     const toOffice = reads({
       conversation: vi.fn(async () => conversation({ side: "asker", askerStaffId: ME, askerName: "Tarun Rao", recipient: { kind: "office", staffId: null, studentId: null, name: "The office", label: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" } })),
