@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { readMyCopy, readNoticeTemplate, STAFF_AUDIENCES, type MyCopy, type NoticeTemplate } from "@/lib/documents/notice-templates";
+import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads";
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
 import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
@@ -22,6 +23,7 @@ import { readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
 import WaitingFamilies from "../WaitingFamilies";
 import NoticeConsents from "./NoticeConsents";
+import NoticeFamilyFiles from "./NoticeFamilyFiles";
 import NoticeCopy from "./NoticeCopy";
 import NoticeSubmissions from "./NoticeSubmissions";
 import NoticeDone from "./NoticeDone";
@@ -71,6 +73,10 @@ export const maxDuration = 120;
  * many have signed and each family's answers with their signed copy
  * (NoticeConsents.tsx).
  *
+ * A FILE TO UPLOAD (S6): a notice to parents that asks each family for a
+ * file shows its sender and the admin how many have uploaded it and each
+ * family's newest upload (NoticeFamilyFiles.tsx).
+ *
  * A TEMPLATE TO FILL IN (S5): a notice to staff that carries a template
  * gives each person it reached a link to their own copy and "Submit your
  * copy" in place of Done (NoticeCopy.tsx), and its sender who has submitted,
@@ -116,11 +122,13 @@ export default async function NoticePage({
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
   // A family's deadline item: the families not done, as far as this person may read them.
   const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
-  const [waiting, consents, template] = await Promise.all([
+  const [waiting, consents, template, familyFiles] = await Promise.all([
     familyItem ? readWaitingFamilies(actor, n.id) : Promise.resolve([]),
     n.toParents ? readNoticeConsents(actor.supabase, n.id, (ids) => childNames(actor, ids)) : Promise.resolve(null),
     // The submissions are its sender's (notice_files_given()).
     n.mine && !n.toParents ? readNoticeTemplate(actor.supabase, n.id) : Promise.resolve<NoticeTemplate | null>(null),
+    // Its sender and the admin read what it carries (notice_attachments_read).
+    n.toParents ? readNoticeFamilyFiles(actor.supabase, n.id) : Promise.resolve(null),
   ]);
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
@@ -169,6 +177,7 @@ export default async function NoticePage({
           )}
           {n.asksReply && (n.reply || !n.withdrawnAt) ? <TheirReply notice={n} copy={copy} /> : null}
           {consents ? <NoticeConsents consents={consents} schoolId={actor.schoolId} /> : null}
+          {familyFiles ? <NoticeFamilyFiles files={familyFiles} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
           {template ? <NoticeSubmissions template={template} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
           {familyItem ? <WaitingOnFamilies school={school} waiting={waiting} grouped={n.audience !== "child" && n.audience !== "section"} canMessage={n.mine} /> : null}
         </div>

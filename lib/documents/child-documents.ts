@@ -18,6 +18,11 @@
  * (child_signed_copies(), migration 20261111060000, which asks
  * signed_copy_readable() of each), with the family's answers, to download
  * from /api/signed/<copy>/pdf.
+ *
+ * And the files the child's family uploaded in answer to notices (S6), "from
+ * the family", each family's newest upload to each notice
+ * (./signing/family-file-reads.ts), to download from
+ * /api/notices/<notice>/files/<row>.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,6 +30,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { toSignedCopies, type SignedCopyRow } from "@/lib/parent/documents";
 import { correctionsTogether } from "./corrections";
+import { readChildFamilyFiles, type ChildFamilyFile } from "./signing/family-file-reads";
 import { namesFor } from "./reads";
 
 type Db = SupabaseClient<Database>;
@@ -52,6 +58,8 @@ export type ChildDocuments = {
   mayIssue: boolean;
   /** The family's finished signed copies the person may read, newest first. */
   signed: SignedCopyRow[];
+  /** The files the family uploaded in answer to notices, newest first. */
+  family: ChildFamilyFile[];
 };
 
 /** One child's issued documents, as the person may read them. */
@@ -59,7 +67,7 @@ export async function readChildDocuments(
   db: Db,
   r: { schoolId: string; studentId: string; userId: string },
 ): Promise<ChildDocuments> {
-  const [issued, may, signedCopies] = await Promise.all([
+  const [issued, may, signedCopies, family] = await Promise.all([
     db
       .from("issued_documents")
       .select("id, kind, number, title, issued_on, issued_by, family_visible_from, source_document_id, replaces_id")
@@ -70,11 +78,12 @@ export async function readChildDocuments(
       .order("number", { ascending: false }),
     db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
     db.rpc("child_signed_copies", { p_student: r.studentId }),
+    readChildFamilyFiles(db, r.studentId),
   ]);
   const rows = readData(issued) ?? [];
   const mayIssue = readData(may) === true;
   const signed = toSignedCopies(readData(signedCopies) ?? []);
-  if (rows.length === 0) return { documents: [], mayIssue, signed };
+  if (rows.length === 0) return { documents: [], mayIssue, signed, family };
 
   const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
   const numberOf = new Map(rows.map((x) => [x.id, x.number]));
@@ -83,6 +92,7 @@ export async function readChildDocuments(
   return {
     mayIssue,
     signed,
+    family,
     documents: correctionsTogether(
       rows.map((x) => ({
         id: x.id,

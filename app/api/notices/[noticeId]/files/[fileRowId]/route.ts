@@ -14,13 +14,15 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
  * GET /api/notices/<notice>/files/<row>?school=<id> — a file given in answer
- * to a notice, for staff (the signing tail's S5): a colleague's submission
- * of their copy of the template, for the notice's sender; or the person's own
- * submission, for its giver.
+ * to a notice, for staff (the signing tail's S5 and S6): a colleague's
+ * submission of their copy of the template, for the notice's sender; the
+ * person's own submission, for its giver; or a family's upload, for the
+ * notice's sender and the staff who may read the child.
  *
  * Both reads are the caller's own, so the database decides who may have it:
  * notice_files_given() (migration 20261111060000) lists the notice's files,
- * with where each is kept, for its sender; otherwise the person's own row of
+ * with where each is kept, for its sender, and a family's upload also for
+ * the admin, the principal and staff who may read the child; otherwise the person's own row of
  * notice_files and its file's row (file_readable(): their own upload) name
  * it. Only then is the file fetched from the private bucket with the secret
  * key. A file the person may not read and a malformed id get the same
@@ -57,11 +59,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ noticeId
   return new Response(await got.data.arrayBuffer(), {
     status: 200,
     headers: {
-      "Content-Type": "application/pdf",
+      "Content-Type": typeOf(found.path),
       "Content-Disposition": attachmentHeader(found.name),
       "Cache-Control": "private, no-store",
     },
   });
+}
+
+/** The type a kept file is served as, from the ending of its stored name: a family's photo or PDF, or a submitted PDF. */
+function typeOf(path: string): string {
+  const ending = path.match(/\.([a-z0-9]{1,5})$/)?.[1];
+  return ending === "png" ? "image/png" : ending === "jpg" ? "image/jpeg" : ending === "pdf" ? "application/pdf" : "application/octet-stream";
 }
 
 type Client = NonNullable<Awaited<ReturnType<typeof resolveApiSession>>>["supabase"];

@@ -429,7 +429,7 @@ export default async function StudentRecordPage({
           />
         ) : null}
 
-        {sees.details || isAdmin || issued.documents.length > 0 || issued.signed.length > 0 ? (
+        {sees.details || isAdmin || issued.documents.length > 0 || issued.signed.length > 0 || issued.family.length > 0 ? (
           <ChildDocuments
             school={school}
             schoolId={schoolId}
@@ -437,6 +437,7 @@ export default async function StudentRecordPage({
             first={first}
             documents={issued.documents}
             signed={issued.signed}
+            family={issued.family}
             mayIssue={issued.mayIssue}
           />
         ) : null}

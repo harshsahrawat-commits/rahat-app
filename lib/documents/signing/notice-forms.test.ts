@@ -48,8 +48,8 @@ describe("checkCarry", () => {
   const toFamilies = { audience: "classes", dueOn: "2026-11-20" };
 
   it("takes a document to read or to sign once or twice, on a notice to families", () => {
-    expect(checkCarry({ issueId: ISSUE.toUpperCase(), familiesSign: 2 }, toFamilies)).toEqual({ ok: true, carry: { issueId: ISSUE, familiesSign: 2 } });
-    expect(checkCarry({ issueId: ISSUE, familiesSign: null }, { audience: "school", dueOn: null })).toEqual({ ok: true, carry: { issueId: ISSUE, familiesSign: null } });
+    expect(checkCarry({ issueId: ISSUE.toUpperCase(), familiesSign: 2 }, toFamilies)).toEqual({ ok: true, carry: { issueId: ISSUE, familiesSign: 2, asksFile: null } });
+    expect(checkCarry({ issueId: ISSUE, familiesSign: null }, { audience: "school", dueOn: null })).toEqual({ ok: true, carry: { issueId: ISSUE, familiesSign: null, asksFile: null } });
   });
 
   it("refuses a malformed choice, a notice to staff, and signing without a deadline", () => {
@@ -58,6 +58,25 @@ describe("checkCarry", () => {
     expect(checkCarry({ issueId: ISSUE, familiesSign: 3 }, toFamilies)).toEqual({ ok: false, refusal: "form" });
     expect(checkCarry({ issueId: ISSUE, familiesSign: 1 }, { audience: "staff", dueOn: "2026-11-20" })).toEqual({ ok: false, refusal: "toFamilies" });
     expect(checkCarry({ issueId: ISSUE, familiesSign: 1 }, { audience: "child", dueOn: null })).toEqual({ ok: false, refusal: "needsDeadline" });
+  });
+
+  it("takes a file each family uploads, alone or beside a form, its words tidied (S6)", () => {
+    expect(checkCarry({ issueId: null, familiesSign: null, asksFile: "  A photo of the\n Aadhaar card " }, toFamilies)).toEqual({
+      ok: true,
+      carry: { issueId: null, familiesSign: null, asksFile: "A photo of the Aadhaar card" },
+    });
+    expect(checkCarry({ issueId: ISSUE, familiesSign: 1, asksFile: "The medical form" }, toFamilies)).toEqual({
+      ok: true,
+      carry: { issueId: ISSUE, familiesSign: 1, asksFile: "The medical form" },
+    });
+  });
+
+  it("refuses a file named too long, one with no deadline, one asked of staff, and a carry with nothing in it", () => {
+    expect(checkCarry({ issueId: null, familiesSign: null, asksFile: "x".repeat(121) }, toFamilies)).toEqual({ ok: false, refusal: "file" });
+    expect(checkCarry({ issueId: null, familiesSign: null, asksFile: "A photo" }, { audience: "section", dueOn: null })).toEqual({ ok: false, refusal: "fileNeedsDeadline" });
+    expect(checkCarry({ issueId: null, familiesSign: null, asksFile: "A photo" }, { audience: "staff", dueOn: "2026-11-20" })).toEqual({ ok: false, refusal: "fileToFamilies" });
+    expect(checkCarry({ issueId: null, familiesSign: null, asksFile: "   " }, toFamilies)).toEqual({ ok: false, refusal: "form" });
+    expect(checkCarry({ issueId: null, familiesSign: 1, asksFile: "A photo" }, toFamilies)).toEqual({ ok: false, refusal: "form" });
   });
 });
 

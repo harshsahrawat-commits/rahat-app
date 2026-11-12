@@ -107,13 +107,22 @@ async function correcting(actor: NonNullable<Awaited<ReturnType<typeof staffForP
     child = row ? { id: row.id, name: row.full_name } : null;
   }
   const due = n.dueOn && n.dueOn >= today ? n.dueOn : "";
-  // The form it carried, if any: its sender reads the attachment (notices_i_sent).
+  // The form it carried and the file it asked for, if any: its sender reads the attachment (notices_i_sent).
   const attachment = readData(
-    await actor.supabase.from("notice_attachments").select("issue_id, families_sign, template_document_id").eq("notice_id", n.id).maybeSingle(),
+    await actor.supabase
+      .from("notice_attachments")
+      .select("issue_id, families_sign, template_document_id, asks_file")
+      .eq("notice_id", n.id)
+      .maybeSingle(),
   );
-  const carry = attachment?.issue_id
-    ? { issueId: attachment.issue_id, familiesSign: attachment.families_sign === 1 || attachment.families_sign === 2 ? (attachment.families_sign as 1 | 2) : null }
-    : null;
+  const carry =
+    attachment?.issue_id || attachment?.asks_file
+      ? {
+          issueId: attachment.issue_id,
+          familiesSign: attachment.families_sign === 1 || attachment.families_sign === 2 ? (attachment.families_sign as 1 | 2) : null,
+          asksFile: attachment.asks_file,
+        }
+      : null;
   return {
     audience: n.audience,
     targets: n.targets,
