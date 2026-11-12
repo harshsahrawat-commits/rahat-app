@@ -829,6 +829,116 @@ export async function recordWorkspaceUploads(
 }
 
 /**
+ * Records a picture the person sent for a slide (the slides plan, pull
+ * request 3), as recordWorkspaceUploads records an upload, but puts nothing
+ * in their Workspace: the picture is the deck's, which keeps the file's id,
+ * and save_document() notes it in deck_pictures so whoever may open the deck
+ * sees it and the clock keeps it while the deck exists. Answers the file's id
+ * and a ten-minute link to show it at once.
+ */
+export async function recordSlidePicture(
+  slug: string,
+  input: { fileId: string; type: string; name: string },
+): Promise<{ ok: true; value: { fileId: string; url: string } } | Failure> {
+  if (!isUuid(input?.fileId) || !isUploadType(input?.type) || !String(input.type).startsWith("image/")) return { ok: false, error: words.uploadArrived };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const userId = await userIdOf(g.actor);
+  if (!userId) return { ok: false, error: words.signIn };
+
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    console.error("[documents] admin client unavailable:", e);
+    return { ok: false, error: words.unavailable };
+  }
+  const path = uploadPath(g.actor.schoolId, userId, input.fileId, input.type as UploadType);
+  const got = await admin.storage.from(WORKSPACE_BUCKET).download(path);
+  if (got.error || !got.data) return { ok: false, error: words.uploadArrived };
+  const sha256 = createHash("sha256")
+    .update(Buffer.from(await got.data.arrayBuffer()))
+    .digest("hex");
+  const recorded = await recordUpload(g.actor.supabase, { schoolId: g.actor.schoolId, fileId: input.fileId, originalName: cleanFileName(input.name), sha256 });
+  if (!recorded.ok) return failed(recorded.refusal);
+  const signed = await admin.storage.from(WORKSPACE_BUCKET).createSignedUrl(path, FILE_LINK_SECONDS);
+  if (signed.error || !signed.data) {
+    console.error("[documents] couldn't make a picture's link:", signed.error);
+    return failed("try_again");
+  }
+  return { ok: true, value: { fileId: input.fileId, url: signed.data.signedUrl } };
+}
+
+/** The most pictures one call makes links for: a deck's slides rarely show more. */
+const PICTURE_LINKS_MAX = 100;
+
+/**
+ * Ten-minute links to the pictures a deck shows, by file id, for the slide
+ * editor to draw them. The person's own read of each file's row decides, as
+ * for workspaceFileLink (file_readable(): their own upload, or a picture of a
+ * deck they may open); a picture they may not read is left out, and the
+ * editor shows its place instead.
+ */
+export async function slidePictureLinks(slug: string, input: { fileIds: string[] }): Promise<{ ok: true; value: Record<string, string> } | Failure> {
+  const ids = [...new Set((Array.isArray(input?.fileIds) ? input.fileIds : []).filter(isUuid))].slice(0, PICTURE_LINKS_MAX);
+  if (ids.length === 0) return { ok: true, value: {} };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const files = await g.actor.supabase.from("files").select("id, storage_path, content_type").in("id", ids).eq("school_id", g.actor.schoolId);
+  if (files.error) return failed("try_again");
+  const pictures = (files.data ?? []).filter((f) => f.content_type.startsWith("image/"));
+  if (pictures.length === 0) return { ok: true, value: {} };
+  try {
+    const signed = await createAdminClient()
+      .storage.from(WORKSPACE_BUCKET)
+      .createSignedUrls(
+        pictures.map((f) => f.storage_path),
+        FILE_LINK_SECONDS,
+      );
+    if (signed.error || !signed.data) throw signed.error ?? new Error("no links");
+    const byPath = new Map(signed.data.map((l) => [l.path, l.signedUrl]));
+    const value: Record<string, string> = {};
+    for (const f of pictures) {
+      const url = byPath.get(f.storage_path);
+      if (url) value[f.id] = url;
+    }
+    return { ok: true, value };
+  } catch (e) {
+    console.error("[documents] couldn't make pictures' links:", e);
+    return failed("try_again");
+  }
+}
+
+export type WorkspacePicture = { fileId: string; title: string; url: string };
+
+/**
+ * The pictures in the person's Workspace, their own uploads and those shared
+ * with them, newest first, each with a ten-minute link, to put one on a
+ * slide. The person's own reads decide what is listed.
+ */
+export async function workspacePictures(slug: string): Promise<{ ok: true; value: WorkspacePicture[] } | Failure> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const docs = await g.actor.supabase
+    .from("workspace_documents")
+    .select("title, file_id")
+    .eq("school_id", g.actor.schoolId)
+    .eq("kind", "upload")
+    .is("deleted_at", null)
+    .order("updated_at", { ascending: false })
+    .limit(200);
+  if (docs.error) return failed("try_again");
+  const rows = (docs.data ?? []).filter((d): d is { title: string; file_id: string } => typeof d.file_id === "string");
+  if (rows.length === 0) return { ok: true, value: [] };
+  const links = await slidePictureLinks(slug, { fileIds: rows.map((r) => r.file_id).slice(0, PICTURE_LINKS_MAX) });
+  if (!links.ok) return links;
+  return {
+    ok: true,
+    value: rows.flatMap((r) => (links.value[r.file_id] ? [{ fileId: r.file_id, title: r.title, url: links.value[r.file_id]! }] : [])),
+  };
+}
+
+/**
  * A ten-minute link to a stored file the person may read: their own upload,
  * a file in a document they may open, the school's logo, or an issued PDF
  * they may read. The person's own read of the file's row decides
