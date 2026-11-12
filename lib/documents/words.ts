@@ -247,6 +247,7 @@ export const DOWNLOAD_WORDS = {
     txt: { label: "Plain text", note: "The words only" },
     xlsx: { label: "Excel", note: "Every tab, with formulas and charts" },
     csv: { label: "CSV", note: "This tab's cells, as they show" },
+    pptx: { label: "PowerPoint", note: "To edit or present on a computer" },
   } satisfies Record<DownloadKind, { label: string; note: string }>,
   newest: "The newest saved version.",
   preparing: "Preparing the file…",
@@ -255,8 +256,7 @@ export const DOWNLOAD_WORDS = {
   upload: "An uploaded file is kept as it is. Open the file to read or save it.",
   sheet: "A sheet downloads as an Excel or CSV file.",
   document: "A document downloads as a PDF, Word or text file.",
-  /** Until a presentation's PowerPoint and PDF downloads come (the slides plan, pull request 5). */
-  slides: "A presentation can't be downloaded yet. Its PowerPoint and PDF downloads are coming soon.",
+  slides: "A presentation downloads as a PowerPoint file.",
   deleted: "This document is in the Deleted list. Put it back to download it.",
   tooMany: "Too many downloads at once. Wait a moment, then try again.",
   failed: "Rahat could not make the file just now. Try again in a moment.",

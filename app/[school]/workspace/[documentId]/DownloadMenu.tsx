@@ -4,6 +4,7 @@
  * The document page's Download menu (the documents' core, pull request 5):
  * the newest saved version as a PDF, a Word file or plain text, or for a
  * sheet as an Excel file or a CSV file of the tab in view (the sheet plan,
+ * pull request 5), for a presentation as a PowerPoint file (the slides plan,
  * pull request 5), made by app/api/documents/[documentId]/download. Whoever
  * is editing has their last words saved first, so the file holds what is on
  * their screen. A refusal is shown on the page as the route words it.
@@ -25,7 +26,7 @@ export default function DownloadMenu({
 }: {
   schoolId: string;
   documentId: string;
-  /** What the file downloads as: a document's three kinds, unless a sheet's are given. */
+  /** What the file downloads as: a document's three kinds, unless a sheet's or a presentation's are given. */
   kinds?: readonly DownloadKind[];
   /** A sheet's tab in view, whose cells a CSV holds. */
   tabInView?: () => string | undefined;

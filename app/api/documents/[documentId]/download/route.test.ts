@@ -21,6 +21,7 @@ vi.mock("@/lib/documents/look-read", () => ({ readDocumentLook: mockReadLook }))
 vi.mock("@/lib/documents/print/pdf", () => ({ printPdf: mockPrintPdf }));
 
 import { GET } from "./route";
+import { ptmDeck } from "@/lib/slides/fixtures";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const DOC = "aaaaaaaa-0000-4000-8000-0000000000d1";
@@ -142,11 +143,15 @@ describe("GET /api/documents/[documentId]/download", () => {
     mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { type: "slides", version: 1, theme: "school", slides: [] } }));
     const deck = await call(`school=${SCHOOL}&as=pdf`);
     expect(deck.status).toBe(409);
-    expect((await deck.json()).error).toBe("A presentation can't be downloaded yet. Its PowerPoint and PDF downloads are coming soon.");
+    expect((await deck.json()).error).toBe("A presentation downloads as a PowerPoint file.");
     mockReadDocument.mockResolvedValue(view());
-    const doc = await call(`school=${SCHOOL}&as=xlsx`);
-    expect(doc.status).toBe(409);
-    expect((await doc.json()).error).toBe("A document downloads as a PDF, Word or text file.");
+    for (const as of ["xlsx", "pptx"]) {
+      const doc = await call(`school=${SCHOOL}&as=${as}`);
+      expect(doc.status).toBe(409);
+      expect((await doc.json()).error).toBe("A document downloads as a PDF, Word or text file.");
+    }
+    mockReadDocument.mockResolvedValue(view({ kind: "sheet", body: SHEET }));
+    expect((await (await call(`school=${SCHOOL}&as=pptx`)).json()).error).toBe("A sheet downloads as an Excel or CSV file.");
     mockReadDocument.mockResolvedValue(view({ deletedAt: "2026-11-01T10:00:00Z" }));
     const deleted = await call(`school=${SCHOOL}&as=txt`);
     expect(deleted.status).toBe(409);
@@ -174,6 +179,27 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(first.headers.get("Content-Disposition")).toContain('filename="Unit Test 2 4-A - Marks.csv"');
     expect(await first.text()).toBe("Name,Marks\r\nAarav,82\r\nDiya,91\r\n");
     expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+
+  it("makes a presentation's PowerPoint file in its theme and the school's font, named after it, never cached", async () => {
+    signedIn();
+    mockReadLook.mockResolvedValue({ font: "carlito", letterhead: LETTERHEAD, headingColour: "#7A1F3D" });
+    mockReadDocument.mockResolvedValue(view({ kind: "slides", title: "PTM: 4-A", body: ptmDeck() }));
+    const res = await call(`school=${SCHOOL}&as=pptx`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.presentationml.presentation");
+    expect(res.headers.get("Content-Disposition")).toContain('filename="PTM 4-A.pptx"');
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    const parts = unzipSync(new Uint8Array(await res.arrayBuffer()));
+    const cover = strFromU8(parts["ppt/slides/slide1.xml"]!);
+    expect(cover).toContain("Parent-teacher meeting: Class 4-A");
+    expect(cover).toContain('<a:srgbClr val="7A1F3D"/>');
+    expect(cover).toContain('<a:latin typeface="Calibri"/>');
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+
+    // A saved presentation that no longer passes its check is never made into a file.
+    mockReadDocument.mockResolvedValue(view({ kind: "slides", body: { type: "slides", version: 1, theme: "school", slides: [] } }));
+    expect((await call(`school=${SCHOOL}&as=pptx`)).status).toBe(502);
   });
 
   it("says so in words when the read or the printing fails", async () => {
