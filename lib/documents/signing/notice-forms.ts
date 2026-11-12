@@ -66,26 +66,44 @@ export async function readAttachableForms(db: Db, schoolId: string): Promise<Att
 }
 
 /** What the sender chose to attach: the document, and whether each family signs it once, twice, or only reads it. */
-export type NoticeCarry = { issueId: string; familiesSign: 1 | 2 | null };
+/**
+ * What a notice to families carries: an issued document, with whether each
+ * family signs it once, twice or only reads it; the file each family is asked
+ * to upload (S6); or both.
+ */
+export type NoticeCarry = { issueId: string | null; familiesSign: 1 | 2 | null; asksFile?: string | null };
+
+/** The longest description of the file families are asked for, as send_notice_carrying() allows. */
+export const ASKS_FILE_MAX = 120;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FAMILY_AUDIENCES = new Set(["school", "classes", "section", "group", "child"]);
 
-export type CarryRefusal = "form" | "needsDeadline" | "toFamilies";
+export type CarryRefusal = "form" | "needsDeadline" | "toFamilies" | "file" | "fileNeedsDeadline" | "fileToFamilies";
 
 /**
- * The attachment checked before anything is sent, so a refusal arrives
- * beside its field: a document id, one or two signatures or none, a notice to
- * families, and a deadline when families sign.
+ * What the notice carries, checked before anything is sent, so a refusal
+ * arrives beside its field: a document id or none, one or two signatures or
+ * none (only with a document), a file named in up to 120 characters or none,
+ * at least one of the two, a notice to families, and a deadline when families
+ * sign or upload.
  */
 export function checkCarry(carry: unknown, notice: { audience: string; dueOn: string | null }): { ok: true; carry: NoticeCarry } | { ok: false; refusal: CarryRefusal } {
   if (!carry || typeof carry !== "object") return { ok: false, refusal: "form" };
-  const { issueId, familiesSign } = carry as Record<string, unknown>;
-  if (typeof issueId !== "string" || !UUID.test(issueId)) return { ok: false, refusal: "form" };
-  if (familiesSign !== null && familiesSign !== 1 && familiesSign !== 2) return { ok: false, refusal: "form" };
-  if (!FAMILY_AUDIENCES.has(notice.audience)) return { ok: false, refusal: "toFamilies" };
-  if (familiesSign !== null && !notice.dueOn) return { ok: false, refusal: "needsDeadline" };
-  return { ok: true, carry: { issueId: issueId.toLowerCase(), familiesSign } };
+  const { issueId, familiesSign, asksFile } = carry as Record<string, unknown>;
+  if (issueId !== null && issueId !== undefined && (typeof issueId !== "string" || !UUID.test(issueId))) return { ok: false, refusal: "form" };
+  const issue = typeof issueId === "string" ? issueId.toLowerCase() : null;
+  if (familiesSign !== null && familiesSign !== undefined && familiesSign !== 1 && familiesSign !== 2) return { ok: false, refusal: "form" };
+  const signs = familiesSign === 1 || familiesSign === 2 ? familiesSign : null;
+  if (signs !== null && issue === null) return { ok: false, refusal: "form" };
+  if (asksFile !== null && asksFile !== undefined && typeof asksFile !== "string") return { ok: false, refusal: "file" };
+  const ask = typeof asksFile === "string" ? asksFile.replace(/\s+/g, " ").trim() : "";
+  if (ask.length > ASKS_FILE_MAX) return { ok: false, refusal: "file" };
+  if (issue === null && ask === "") return { ok: false, refusal: "form" };
+  if (!FAMILY_AUDIENCES.has(notice.audience)) return { ok: false, refusal: issue === null ? "fileToFamilies" : "toFamilies" };
+  if (signs !== null && !notice.dueOn) return { ok: false, refusal: "needsDeadline" };
+  if (ask !== "" && !notice.dueOn) return { ok: false, refusal: "fileNeedsDeadline" };
+  return { ok: true, carry: { issueId: issue, familiesSign: signs, asksFile: ask === "" ? null : ask } };
 }
 
 /** One family's signed copy, as the notice's sender sees it. */

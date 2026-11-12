@@ -12,6 +12,9 @@
  * it on a copy still standing, which opens the document it was issued from
  * with that copy named, so its next Issue replaces it (part c, second half).
  *
+ * Then the files the family uploaded because a notice asked for them (S6),
+ * "From the family", to download.
+ *
  * Below them, the forms the child's family signed (the signing tail's S4c;
  * decision 9): each finished signed copy the person may read, with the
  * family's answers and the day it was signed, to download with Rahat's
@@ -26,7 +29,8 @@ import { useState } from "react";
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import Button from "@/components/ui/Button";
 import type { ChildDocument } from "@/lib/documents/child-documents";
-import { CHILD_DOCUMENTS_WORDS as w, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
+import { CHILD_DOCUMENTS_WORDS as w, CHILD_FAMILY_FILES_WORDS, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
+import type { ChildFamilyFile } from "@/lib/documents/signing/family-file-reads";
 import type { SignedCopyRow } from "@/lib/parent/documents";
 import { dayInWords } from "@/lib/school/dates";
 
@@ -46,6 +50,7 @@ export default function ChildDocuments({
   first,
   documents,
   signed,
+  family,
   mayIssue,
 }: {
   school: string;
@@ -54,6 +59,8 @@ export default function ChildDocuments({
   first: string;
   documents: ChildDocument[];
   signed: SignedCopyRow[];
+  /** Files the family uploaded in answer to notices (S6). */
+  family: ChildFamilyFile[];
   mayIssue: boolean;
 }) {
   const [asking, setAsking] = useState<string | null>(null);
@@ -160,6 +167,29 @@ export default function ChildDocuments({
                 </div>
                 <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
                   {CHILD_SIGNED_WORDS.download}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {family.length > 0 ? (
+        <>
+          <h3 className="mt-8 font-heading font-semibold text-text text-[20px] leading-[1.3]">{CHILD_FAMILY_FILES_WORDS.heading}</h3>
+          <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{CHILD_FAMILY_FILES_WORDS.hint}</p>
+          <ul className="mt-4 divide-y divide-border border-y border-border">
+            {family.map((f) => (
+              <li key={f.rowId} className="flex flex-wrap items-start gap-x-6 gap-y-2 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[18px] leading-[1.4] text-text">{CHILD_FAMILY_FILES_WORDS.line(f.asksFile ?? f.fileName, signedOn(f.givenAt))}</p>
+                  {f.noticeTitle ? <p className="mt-1 text-[15px] text-muted">{CHILD_FAMILY_FILES_WORDS.notice(f.noticeTitle)}</p> : null}
+                </div>
+                <a
+                  href={`/api/notices/${f.noticeId}/files/${f.rowId}?school=${schoolId}`}
+                  aria-label={`${CHILD_FAMILY_FILES_WORDS.download}: ${f.asksFile ?? f.fileName}`}
+                  className={`${QUIET} underline underline-offset-4`}
+                >
+                  {CHILD_FAMILY_FILES_WORDS.download}
                 </a>
               </li>
             ))}

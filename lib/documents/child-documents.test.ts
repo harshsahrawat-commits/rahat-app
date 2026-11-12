@@ -80,6 +80,7 @@ describe("readChildDocuments", () => {
       documents: [],
       mayIssue: false,
       signed: [],
+      family: [],
     });
   });
 
