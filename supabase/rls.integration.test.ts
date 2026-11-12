@@ -21736,6 +21736,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         await as(TSEC);
         expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount).toBe(0);
+        // On the child's page, the same people see what the upload answered: the
+        // notice's title and what it asked for, though a teacher of the child may
+        // read neither the notice nor what it carries (#791).
+        await as(TPRI);
+        expect((await client.query("select 1 from notices where id = $1", [notice])).rowCount).toBe(0);
+        expect((await client.query("select 1 from notice_attachments where notice_id = $1", [notice])).rowCount).toBe(0);
+        for (const uid of [P1, ADM, TPRI]) {
+          await as(uid);
+          expect(
+            (await client.query("select notice_id, file_row_id, original_name, notice_title, asks_file from child_family_files($1)", [s.stuPriA])).rows,
+            uid,
+          ).toEqual([
+            {
+              notice_id: notice,
+              file_row_id: expect.any(String),
+              original_name: "aadhaar.jpg",
+              notice_title: "Trip to the science centre",
+              asks_file: "A photo of the Aadhaar card",
+            },
+          ]);
+        }
+        for (const uid of [TSEC, GPAR, GPAR2, P2]) {
+          await as(uid);
+          expect((await client.query("select 1 from child_family_files($1)", [s.stuPriA])).rowCount, uid).toBe(0);
+        }
 
         // A signature image: a PNG or JPEG the person uploaded, read by them alone.
         await as(null);

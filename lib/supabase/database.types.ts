@@ -8344,6 +8344,18 @@ export type Database = {
           student_id: string
         }[]
       }
+      child_family_files: {
+        Args: { p_student: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          asks_file: string | null
+          file_row_id: string
+          given_at: string
+          notice_id: string
+          notice_title: string
+          original_name: string
+        }[]
+      }
       child_never_placed: { Args: { p_student: string }; Returns: boolean }
       child_signed_copies: {
         Args: { p_student: string }
