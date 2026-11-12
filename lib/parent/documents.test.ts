@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toChildDocuments } from "./documents";
+import { toChildDocuments, toSignedCopies } from "./documents";
 
 /** A child's documents as the parent endpoint sends them: field by field, never the file's place in the bucket. */
 
@@ -34,6 +34,7 @@ describe("toChildDocuments", () => {
           term: null,
         },
       ],
+      signed: [],
     });
     expect(JSON.stringify(out)).not.toContain("issued/i1.pdf");
   });
@@ -49,5 +50,31 @@ describe("toChildDocuments", () => {
       ["i1", null, "DPS/CT/2026-27/0003"],
       ["i2", null, null],
     ]);
+  });
+});
+
+describe("toSignedCopies", () => {
+  const copy = (o: Partial<Parameters<typeof toSignedCopies>[0][number]> = {}) => ({
+    copy_id: "c1",
+    issue_id: "i1",
+    issue_number: "DPS/CF/2026-27/0001",
+    issue_title: "Trip consent",
+    notice_id: "n1",
+    notice_title: "Zoo trip",
+    signatures_needed: 1,
+    signatures_done: 1,
+    answers: ["no_consent"],
+    completed_at: "2026-11-12T05:00:00Z",
+    storage_path: "school/signing/c1/x.pdf",
+    ...o,
+  });
+
+  it("lists finished copies with their answers, never one still waiting or where a file is kept", () => {
+    const out = toSignedCopies([copy(), copy({ copy_id: "c2", completed_at: null }), copy({ copy_id: "c3", storage_path: null }), copy({ copy_id: "c4", answers: null })]);
+    expect(out).toEqual([
+      { id: "c1", number: "DPS/CF/2026-27/0001", title: "Trip consent", completedAt: "2026-11-12T05:00:00Z", answers: ["no_consent"] },
+      { id: "c4", number: "DPS/CF/2026-27/0001", title: "Trip consent", completedAt: "2026-11-12T05:00:00Z", answers: [] },
+    ]);
+    expect(JSON.stringify(out)).not.toContain("signing/");
   });
 });

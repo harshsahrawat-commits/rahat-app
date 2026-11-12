@@ -11,16 +11,21 @@
  * correction's number and still there to download (the owner's answer of
  * 3 November 2026, "Both, old one marked replaced").
  *
- * Built field by field from `parent_child_documents()`, so a function that
- * grows a column never widens what a family is sent; the file's place in the
- * bucket stays on the server, which hands the PDF over itself
- * (./[issueId]/pdf).
+ * Beside them, the forms the family signed for the child (the signing tail's
+ * S4b; decision 9): each finished signed copy, with the answers given, to
+ * download from ../signed/[copyId]/pdf.
+ *
+ * Built field by field from `parent_child_documents()` and
+ * `child_signed_copies()`, so a function that grows a column never widens
+ * what a family is sent; the file's place in the bucket stays on the server,
+ * which hands the PDF over itself (./[issueId]/pdf).
  */
 
 import type { Database } from "@/lib/supabase/database.types";
 import { correctionsTogether } from "@/lib/documents/corrections";
 
 type DocumentsRpcRow = Database["public"]["Functions"]["parent_child_documents"]["Returns"][number];
+type SignedRpcRow = Database["public"]["Functions"]["child_signed_copies"]["Returns"][number];
 
 /** One issued document, as a family sees it. */
 export type ChildDocumentRow = {
@@ -39,13 +44,28 @@ export type ChildDocumentRow = {
   term: string | null;
 };
 
+/** A form the family signed for the child, once their signed copy is finished. */
+export type SignedCopyRow = {
+  /** The signed copy's id, for its download. */
+  id: string;
+  number: string;
+  title: string;
+  /** When the copy was finished, an ISO time. */
+  completedAt: string;
+  /** Each signature's answer, in order: "consent" or "no_consent". */
+  answers: string[];
+};
+
 export type ChildDocuments = {
   /** Newest first, each replaced copy right below its correction. */
   documents: ChildDocumentRow[];
+  /** Finished signed copies, newest first. */
+  signed: SignedCopyRow[];
 };
 
-export function toChildDocuments(rows: readonly DocumentsRpcRow[]): ChildDocuments {
+export function toChildDocuments(rows: readonly DocumentsRpcRow[], signedRows: readonly SignedRpcRow[] = []): ChildDocuments {
   return {
+    signed: toSignedCopies(signedRows),
     documents: correctionsTogether(
       rows.map((r) => ({
         id: r.id,
@@ -60,4 +80,17 @@ export function toChildDocuments(rows: readonly DocumentsRpcRow[]): ChildDocumen
       })),
     ),
   };
+}
+
+/** Only finished copies with their bytes kept: one still waiting for a signature is on its notice, not here. */
+export function toSignedCopies(rows: readonly SignedRpcRow[]): SignedCopyRow[] {
+  return rows
+    .filter((r): r is SignedRpcRow & { completed_at: string } => r.completed_at !== null && r.storage_path !== null)
+    .map((r) => ({
+      id: r.copy_id,
+      number: r.issue_number,
+      title: r.issue_title,
+      completedAt: r.completed_at,
+      answers: (r.answers ?? []).filter((a): a is string => typeof a === "string"),
+    }));
 }

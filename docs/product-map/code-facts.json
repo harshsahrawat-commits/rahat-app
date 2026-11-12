@@ -52650,7 +52650,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentNotice.tsx:62",
+     "at": "app/parent/ParentNotice.tsx:70",
      "from": "screen",
      "targets": [
       "/parent"

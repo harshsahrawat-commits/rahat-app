@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { correctionLine, documentLine, type ChildDocumentRow } from "./documents-view";
+import { answersLine, correctionLine, documentLine, signedLine, type ChildDocumentRow, type SignedCopyRow } from "./documents-view";
 
 /** What a family reads under each of their child's documents. */
 
@@ -25,5 +25,27 @@ describe("a document's lines on the child's page", () => {
     expect(correctionLine(doc({ replacedBy: "DPS/CT/2026-27/0002" }))).toBe("Replaced by DPS/CT/2026-27/0002. Use the newer copy.");
     expect(correctionLine(doc({ replaces: "DPS/CT/2026-27/0001", number: "DPS/CT/2026-27/0002" }))).toBe("Corrects DPS/CT/2026-27/0001.");
     expect(correctionLine(doc())).toBeNull();
+  });
+});
+
+describe("a signed form's lines", () => {
+  const copy = (o: Partial<SignedCopyRow> = {}): SignedCopyRow => ({
+    id: "c1",
+    number: "DPS/CF/2026-27/0004",
+    title: "Trip consent",
+    completedAt: "2026-11-11T20:00:00Z",
+    answers: ["consent"],
+    ...o,
+  });
+
+  it("says the day it was signed in India, not in UTC", () => {
+    // 8 pm UTC on 11 November is 1:30 am on 12 November in India.
+    expect(signedLine(copy())).toBe("DPS/CF/2026-27/0004 · Signed 12 Nov 2026");
+  });
+
+  it("gives one answer, or both answers of a two-signature form in order", () => {
+    expect(answersLine(copy())).toBe("Answer: I give consent");
+    expect(answersLine(copy({ answers: ["consent", "no_consent"] }))).toBe("Answers: I give consent; I do not give consent");
+    expect(answersLine(copy({ answers: [] }))).toBeNull();
   });
 });
