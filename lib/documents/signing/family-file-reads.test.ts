@@ -1,8 +1,8 @@
 // What staff read of families' uploads (the signing tail's S6), with Supabase
 // mocked: a notice's ask and each family's newest upload, and a child's files
-// "from the family", one per notice, labelled only where the person may read
-// the notice. Who may read each file is notice_files_given()'s answer,
-// proven in the tenant-isolation suite.
+// "from the family", one per notice, each with its notice's title and what it
+// asked for. Who may read each file is notice_files_given()'s and
+// child_family_files()'s answer, proven in the tenant-isolation suite.
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
@@ -49,29 +49,33 @@ describe("readNoticeFamilyFiles", () => {
 });
 
 describe("readChildFamilyFiles", () => {
-  it("lists one upload per notice, the newest, labelled where the person may read the notice", async () => {
+  it("lists each notice's newest upload with the notice's title and what it asked for, as child_family_files() answers them", async () => {
     const OTHER = id(5);
+    const row = (notice: string, n: number, at: string, title: string, asks: string | null) => ({
+      notice_id: notice,
+      file_row_id: id(n),
+      original_name: `file-${n}.png`,
+      given_at: at,
+      notice_title: title,
+      asks_file: asks,
+    });
     const supabase = db({
-      "notice_files.select": { data: [{ notice_id: NOTICE }, { notice_id: OTHER }, { notice_id: NOTICE }] },
-      "rpc.notice_files_given": (chain) => {
-        const notice = (chain[0]!.args[0] as { p_notice: string }).p_notice;
-        return notice === NOTICE
-          ? { data: [given(3, AARAV, "2026-11-12T09:00:00Z"), given(2, DIYA, "2026-11-12T08:30:00Z"), given(1, AARAV, "2026-11-12T07:00:00Z")] }
-          : { data: [given(4, AARAV, "2026-11-13T09:00:00Z")] };
+      "rpc.child_family_files": {
+        data: [row(OTHER, 4, "2026-11-13T09:00:00Z", "Bus pass", null), row(NOTICE, 3, "2026-11-12T09:00:00Z", "Aadhaar photo", "A photo of the child's Aadhaar card")],
       },
-      "notices.select": { data: [{ id: NOTICE, title: "Class 4 trip" }] },
-      "notice_attachments.select": { data: [{ notice_id: NOTICE, asks_file: "A photo of the Aadhaar card" }] },
     });
     expect(await readChildFamilyFiles(supabase as never, AARAV)).toEqual([
-      { noticeId: OTHER, rowId: id(4), fileName: "file-4.png", givenAt: "2026-11-13T09:00:00Z", noticeTitle: null, asksFile: null },
-      { noticeId: NOTICE, rowId: id(3), fileName: "file-3.png", givenAt: "2026-11-12T09:00:00Z", noticeTitle: "Class 4 trip", asksFile: "A photo of the Aadhaar card" },
+      { noticeId: OTHER, rowId: id(4), fileName: "file-4.png", givenAt: "2026-11-13T09:00:00Z", noticeTitle: "Bus pass", asksFile: null },
+      { noticeId: NOTICE, rowId: id(3), fileName: "file-3.png", givenAt: "2026-11-12T09:00:00Z", noticeTitle: "Aadhaar photo", asksFile: "A photo of the child's Aadhaar card" },
     ]);
+    expect(supabase.callsFor("rpc.child_family_files")[0]!.args[0]).toEqual({ p_student: AARAV });
+    // The notice and its attachment are not read as the person: a Class teacher may read neither (#791).
+    expect(supabase.callsFor("notices")).toHaveLength(0);
+    expect(supabase.callsFor("notice_attachments")).toHaveLength(0);
   });
 
-  it("reads nothing more when the family gave no file, and throws a failed read", async () => {
-    const none = db({ "notice_files.select": { data: [] } });
-    expect(await readChildFamilyFiles(none as never, AARAV)).toEqual([]);
-    expect(none.callsFor("rpc.notice_files_given")).toHaveLength(0);
-    await expect(readChildFamilyFiles(db({ "notice_files.select": { error: { code: "XX000", message: "down" } } }) as never, AARAV)).rejects.toThrow();
+  it("answers nothing when the family gave no file, and throws a failed read", async () => {
+    expect(await readChildFamilyFiles(db({ "rpc.child_family_files": { data: [] } }) as never, AARAV)).toEqual([]);
+    await expect(readChildFamilyFiles(db({ "rpc.child_family_files": { error: { code: "XX000", message: "down" } } }) as never, AARAV)).rejects.toThrow();
   });
 });

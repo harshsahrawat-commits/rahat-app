@@ -7,9 +7,12 @@
  *
  * Every read is the person's own. notice_files_given() (migration
  * 20261111060000) answers a notice's files to its sender, and a family's
- * upload also to the admin, the principal and staff who may read the child;
- * the notice's title and what it asked for come from rows the person may
- * read, and stay unnamed where they may not.
+ * upload also to the admin, the principal and staff who may read the child.
+ * On a notice's page what it asked for comes from the attachment the person
+ * may read; on a child's page child_family_files() (migration 20261112230000)
+ * answers, to the same people, each upload with its notice's title and what
+ * it asked for, so a Class teacher who neither sent nor received the notice
+ * still sees what the file is (#791).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -63,41 +66,24 @@ export type ChildFamilyFile = {
   rowId: string;
   fileName: string;
   givenAt: string;
-  /** The notice's title and what it asked for, where the person may read them. */
-  noticeTitle: string | null;
+  /** The notice's title. */
+  noticeTitle: string;
+  /** What the notice asked for, or null when it no longer names it. */
   asksFile: string | null;
 };
 
 /**
  * The files a child's family uploaded in answer to notices, newest first, one
- * per notice (the newest), as the person may read them.
+ * per notice (the newest), for whoever may read them.
  */
 export async function readChildFamilyFiles(db: Db, studentId: string): Promise<ChildFamilyFile[]> {
-  const rows =
-    readData(
-      await db.from("notice_files").select("notice_id").eq("student_id", studentId).order("given_at", { ascending: false }),
-    ) ?? [];
-  const noticeIds = [...new Set(rows.map((r) => r.notice_id))];
-  if (noticeIds.length === 0) return [];
-  const [given, titles, asks] = await Promise.all([
-    Promise.all(noticeIds.map(async (id) => ({ id, rows: readData(await db.rpc("notice_files_given", { p_notice: id })) ?? [] }))),
-    db.from("notices").select("id, title").in("id", noticeIds),
-    db.from("notice_attachments").select("notice_id, asks_file").in("notice_id", noticeIds),
-  ]);
-  const titleOf = new Map((readData(titles) ?? []).map((t) => [t.id, t.title]));
-  const askOf = new Map((readData(asks) ?? []).map((a) => [a.notice_id, a.asks_file]));
-  const out: ChildFamilyFile[] = [];
-  for (const { id, rows: fileRows } of given) {
-    const newest = fileRows.find((r) => r.student_id === studentId);
-    if (!newest) continue;
-    out.push({
-      noticeId: id,
-      rowId: newest.file_row_id,
-      fileName: newest.original_name,
-      givenAt: newest.given_at,
-      noticeTitle: titleOf.get(id) ?? null,
-      asksFile: askOf.get(id) ?? null,
-    });
-  }
-  return out.sort((a, b) => b.givenAt.localeCompare(a.givenAt));
+  const rows = readData(await db.rpc("child_family_files", { p_student: studentId })) ?? [];
+  return rows.map((r) => ({
+    noticeId: r.notice_id,
+    rowId: r.file_row_id,
+    fileName: r.original_name,
+    givenAt: r.given_at,
+    noticeTitle: r.notice_title,
+    asksFile: r.asks_file,
+  }));
 }
