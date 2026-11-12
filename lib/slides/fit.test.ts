@@ -27,11 +27,15 @@ describe("measuring words", () => {
     // A "W" is as wide as the size: at 24 points, one fits in 36.
     expect(lineCount("WWW", 36, 24)).toBe(3);
     expect(lineCount("ab WWW", 36, 24)).toBe(4);
+    // A letter wider than the whole line can't be laid out at that size.
+    expect(lineCount("W", 14.4, 24)).toBe(Number.POSITIVE_INFINITY);
     expect(lineCount("a\nb", 1000, 10)).toBe(2);
     expect(lineCount("a", 0, 10)).toBe(Number.POSITIVE_INFINITY);
     // Three lines of "W" don't fit in a box whose height holds two at 24 points, so the words shrink.
     const www = [{ runs: [{ text: "WWW" }], align: "left" as const, list: null, level: 0 }];
     expect(fitSize(www, { w: 50.4, h: 64.8 }, 24)).toBeLessThan(24);
+    // A box at its narrowest leaves 14.4 points for a "W": the words shrink to 14 points.
+    expect(fitSize([{ ...www[0]!, runs: [{ text: "W" }] }], { w: 28.8, h: 108 }, 24)).toBe(14);
   });
 
   it("adds a gap between paragraphs, and sets points in", () => {
