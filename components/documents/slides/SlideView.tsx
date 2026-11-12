@@ -12,19 +12,28 @@
  * A table is drawn as a grid of equal columns, its words at the size
  * lib/slides/fit.ts works out for the whole table, each row as tall as its
  * tallest cell and the rows sharing what room is left, its lines on the
- * cells' edges as PowerPoint draws them. Pictures and charts get their own
- * drawing with later pull requests of the slides plan; until then each shows
- * its place. A deck in the school's own theme also carries the school's logo
+ * cells' edges as PowerPoint draws them. A picture is drawn whole, never
+ * stretched, from a short-lived link to its file (SlidePictures); a chart gets
+ * its own drawing with a later pull request of the slides plan, and until then
+ * shows its place. A deck in the school's own theme also carries the school's logo
  * and name (BrandMarks, placed by brandPlaces in lib/slides/look.ts).
  */
 
 import "./slides.css";
-import { memo, type CSSProperties, type ReactNode } from "react";
+import { createContext, memo, useContext, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, ImageIcon } from "lucide-react";
 import { CELL_PAD_X_PT, CELL_PAD_Y_PT, fitSize, fitTableSize, INSET_X_PT, INSET_Y_PT, SLIDE_H_PT, SLIDE_W_PT } from "@/lib/slides/fit";
 import { anchorOf, BRAND_NAME_SIZE, brandPlaces, isBoldRole, isHeading, PLACE_HINTS, type SchoolBrand, type ThemeLook } from "@/lib/slides/look";
 import type { Box, Slide, TableBox, TextBox } from "@/lib/slides/model";
 import { isTextEmpty, textParagraphs } from "@/lib/slides/text";
+
+/**
+ * The links to a deck's pictures, which are files in the school's store: the
+ * slide editor fetches them after the person's own read (slidePictureLinks)
+ * and hands them down here, and asks again for one whose link has run out.
+ */
+export type PictureLinks = { src: (fileId: string) => string | null; expired: (fileId: string) => void };
+export const SlidePictures = createContext<PictureLinks>({ src: () => null, expired: () => {} });
 
 /** A slide's height for its width: 16:9. */
 export const slideHeight = (width: number) => (width * 9) / 16;
@@ -168,20 +177,42 @@ export function BoxContents({ box, look, scale, hints }: { box: Box; look: Theme
         </div>
       );
     case "picture":
-    case "chart": {
-      const Icon = box.kind === "picture" ? ImageIcon : BarChart3;
-      const words = box.kind === "picture" ? (box.alt ?? "Picture") : (box.chart?.title ?? "Chart");
-      return (
-        <div
-          className="flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden text-center"
-          style={{ border: `${Math.max(1, scale * 1.5)}px dashed ${look.hint}`, color: look.hint, fontSize: `${Math.max(10, 18 * scale)}px` }}
-        >
-          <Icon aria-hidden="true" style={{ width: 48 * scale, height: 48 * scale }} />
-          {scale > 0.3 ? <span>{words}</span> : null}
-        </div>
-      );
-    }
+      return <PictureContents box={box} look={look} scale={scale} />;
+    case "chart":
+      return <PlaceContents kind="chart" words={box.chart?.title ?? "Chart"} look={look} scale={scale} />;
   }
+}
+
+/** A place still waiting for its picture or chart, or one whose picture can't be shown. */
+function PlaceContents({ kind, words, look, scale }: { kind: "picture" | "chart"; words: string; look: ThemeLook; scale: number }) {
+  const Icon = kind === "picture" ? ImageIcon : BarChart3;
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden text-center"
+      style={{ border: `${Math.max(1, scale * 1.5)}px dashed ${look.hint}`, color: look.hint, fontSize: `${Math.max(10, 18 * scale)}px` }}
+    >
+      <Icon aria-hidden="true" style={{ width: 48 * scale, height: 48 * scale }} />
+      {scale > 0.3 ? <span>{words}</span> : null}
+    </div>
+  );
+}
+
+/** A picture, whole and never stretched, from its file's link; its place until the link comes. */
+function PictureContents({ box, look, scale }: { box: Extract<Box, { kind: "picture" }>; look: ThemeLook; scale: number }) {
+  const links = useContext(SlidePictures);
+  const src = box.file ? links.src(box.file) : null;
+  if (!box.file || !src) return <PlaceContents kind="picture" words={box.alt ?? "Picture"} look={look} scale={scale} />;
+  const file = box.file;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a short-lived link to the school's own file, not the image optimiser
+    <img
+      src={src}
+      alt={box.alt ?? ""}
+      draggable={false}
+      onError={() => links.expired(file)}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", pointerEvents: "none" }}
+    />
+  );
 }
 
 /** The school's logo and name where the school's own theme puts them (brandPlaces), under the slide's boxes. */

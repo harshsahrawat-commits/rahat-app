@@ -120,6 +120,7 @@ import FileView from "./FileView";
 import IssuePanel from "./IssuePanel";
 import ShareDialog from "./ShareDialog";
 import SidePanel from "./SidePanel";
+import { slidePicturesFor } from "./slide-pictures";
 
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
@@ -198,6 +199,9 @@ export default function DocumentPage({
   const blank = isSheet || isSlides ? view.body : EMPTY_BODY;
   // The school's own slide theme carries the letterhead's name and logo (lib/slides/look.ts, brandPlaces).
   const slidesBrand = useMemo(() => ({ name: letterhead.name, logo: letterhead.logo }), [letterhead.name, letterhead.logo]);
+  // A deck's pictures are files in the school's store (./slide-pictures.ts); an older version only shows them.
+  const slidePictures = useMemo(() => slidePicturesFor(school), [school]);
+  const slidePicturesShown = useMemo(() => ({ links: slidePictures.links }), [slidePictures]);
   const deleted = view.deletedAt !== null;
   const mayEdit = view.access === "own" || view.access === "edit";
   // A document waiting to be issued stays exactly as sent until it is taken back.
@@ -1011,6 +1015,7 @@ export default function DocumentPage({
                       font={fontStack(font)}
                       headingColour={headingColour}
                       brand={slidesBrand}
+                      pictures={slidePicturesShown}
                       label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
                     />
                   ) : (
@@ -1043,6 +1048,7 @@ export default function DocumentPage({
                     font={fontStack(font)}
                     headingColour={headingColour}
                     brand={slidesBrand}
+                    pictures={mode === "editing" ? slidePictures : slidePicturesShown}
                     label={view.title}
                     onChange={saving.changed}
                     onReady={onSheetReady}

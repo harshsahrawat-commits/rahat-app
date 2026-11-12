@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveArea, nudge, offsetCopy, pictureArea, pictureRatio, resizeArea } from "./geometry";
+import { moveArea, NEW_PICTURE_AREA, nudge, offsetCopy, pictureArea, pictureRatio, placedPicture, resizeArea } from "./geometry";
 
 /** Moving and resizing a box, kept on its slide and to its smallest size. */
 
@@ -68,5 +68,25 @@ describe("a picture in its box", () => {
     expect(wide.w).toBe(20);
     expect(wide.h).toBeCloseTo((20 / 2) * (16 / 9));
     expect(pictureRatio(1600, 900)).toBeCloseTo(1);
+  });
+});
+
+describe("a picture put into a place", () => {
+  it("is as large as fits, in the middle, never stretched, kept to two decimals and on the slide", () => {
+    // A square picture in the middle of the slide: 60 down is 33.75 across.
+    expect(placedPicture(NEW_PICTURE_AREA, 1000, 1000)).toEqual({ x: 33.13, y: 20, w: 33.75, h: 60 });
+    // A 16:9 photo fills the width of a 16:9 place.
+    expect(placedPicture({ x: 0, y: 0, w: 100, h: 100 }, 1920, 1080)).toEqual({ x: 0, y: 0, w: 100, h: 100 });
+    // A wide banner in "Picture and words"'s place keeps its shape.
+    const a = placedPicture({ x: 5, y: 22, w: 43.5, h: 67 }, 1200, 200);
+    expect(a.w).toBe(43.5);
+    expect(a.x + a.w).toBeLessThanOrEqual(100);
+    expect(Math.abs(a.w / a.h - pictureRatio(1200, 200))).toBeLessThan(0.05);
+    for (const v of Object.values(a)) expect(Math.round(v * 100) / 100).toBe(v);
+  });
+
+  it("is never smaller than a box may be", () => {
+    const thin = placedPicture(NEW_PICTURE_AREA, 10000, 1);
+    expect(thin.h).toBeGreaterThanOrEqual(3);
   });
 });

@@ -44,12 +44,15 @@ import {
   makeDocumentFromUpload,
   makeSheetFromUpload,
   workspaceChildSearch,
+  recordSlidePicture,
   recordWorkspaceUploads,
   saveWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
   saveWorkspaceDocumentAsTemplate,
   shareWorkspaceDocument,
+  slidePictureLinks,
   workspaceFileLink,
+  workspacePictures,
   workspaceUploadLinks,
 } from "./documents";
 
@@ -403,6 +406,88 @@ describe("workspaceFileLink", () => {
     const { bucket } = storage();
     expect(await workspaceFileLink("sunrise", { fileId: id(20) })).toEqual({ ok: false, error: words.fileGone });
     expect(bucket.createSignedUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("a slide's pictures", () => {
+  const PNG = "image/png";
+  const at = (n: number, ext = "png") => `${SCHOOL}/uploads/${USER}/${id(n)}.${ext}`;
+
+  it("records a picture sent for a slide from its stored bytes, keeps it out of the Workspace, and answers a link to show it", async () => {
+    const supabase = setup({ "rpc.record_upload": { data: id(20) } });
+    const { bucket } = storage();
+    expect(await recordSlidePicture("sunrise", { fileId: id(20), type: PNG, name: "School logo.png" })).toEqual({
+      ok: true,
+      value: { fileId: id(20), url: "https://storage.test/x" },
+    });
+    expect(bucket.download).toHaveBeenCalledWith(at(20));
+    expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
+      p_school_id: SCHOOL,
+      p_file_id: id(20),
+      p_original_name: "School logo.png",
+      p_sha256: createHash("sha256").update("hello").digest("hex"),
+    });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+    expect(bucket.createSignedUrl).toHaveBeenCalledWith(at(20), 600);
+  });
+
+  it("refuses a file that is not a picture, a file id it never offered, and a picture that didn't arrive", async () => {
+    setup();
+    const { bucket } = storage({ download: vi.fn(async () => ({ data: null, error: { message: "not found" } })) });
+    expect(await recordSlidePicture("sunrise", { fileId: id(20), type: PDF, name: "a.pdf" })).toEqual({ ok: false, error: words.uploadArrived });
+    expect(await recordSlidePicture("sunrise", { fileId: "../x", type: PNG, name: "a.png" })).toEqual({ ok: false, error: words.uploadArrived });
+    expect(bucket.download).not.toHaveBeenCalled();
+    expect(await recordSlidePicture("sunrise", { fileId: id(20), type: PNG, name: "a.png" })).toEqual({ ok: false, error: words.uploadArrived });
+  });
+
+  it("makes links only for the pictures the person's own read finds, by file id", async () => {
+    const supabase = setup({
+      "files.select": {
+        data: [
+          { id: id(20), storage_path: at(20), content_type: PNG },
+          { id: id(21), storage_path: at(21, "pdf"), content_type: PDF },
+        ],
+      },
+    });
+    const createSignedUrls = vi.fn(async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `https://storage.test/${path}`, error: null })), error: null }));
+    storage({ createSignedUrls });
+    expect(await slidePictureLinks("sunrise", { fileIds: [id(20), id(21), id(22), id(20), "../x"] })).toEqual({
+      ok: true,
+      value: { [id(20)]: `https://storage.test/${at(20)}` },
+    });
+    expect(supabase.callsFor("files").find((c) => c.method === "in")!.args).toEqual(["id", [id(20), id(21), id(22)]]);
+    expect(createSignedUrls).toHaveBeenCalledWith([at(20)], 600);
+  });
+
+  it("asks no one when there is nothing to link, and answers a failed read as try again", async () => {
+    expect(await slidePictureLinks("sunrise", { fileIds: [] })).toEqual({ ok: true, value: {} });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    setup({ "files.select": { error: { message: "boom" } } });
+    expect(await slidePictureLinks("sunrise", { fileIds: [id(20)] })).toMatchObject({ ok: false, error: words.refusals.try_again });
+  });
+
+  it("lists the pictures in the person's Workspace, newest first, leaving out what isn't a picture", async () => {
+    setup({
+      "workspace_documents.select": {
+        data: [
+          { title: "Sports day", file_id: id(20) },
+          { title: "Old circular", file_id: id(21) },
+        ],
+      },
+      "files.select": {
+        data: [
+          { id: id(20), storage_path: at(20), content_type: PNG },
+          { id: id(21), storage_path: at(21, "pdf"), content_type: PDF },
+        ],
+      },
+    });
+    storage({
+      createSignedUrls: vi.fn(async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `https://storage.test/${path}`, error: null })), error: null })),
+    });
+    expect(await workspacePictures("sunrise")).toEqual({
+      ok: true,
+      value: [{ fileId: id(20), title: "Sports day", url: `https://storage.test/${at(20)}` }],
+    });
   });
 });
 

@@ -26,7 +26,11 @@
  * editor's and the sheet's. Theme puts the deck into the school's own theme
  * (the school's logo and name from its letterhead, its documents' font and
  * the admin's heading colour) or one of the four plain ones, in Calibri's
- * twin. Pictures and charts come with the slides plan's later pull requests.
+ * twin. Picture puts a picture on the slide, or into a place waiting for
+ * one, from the computer (resized, then kept as a file in the school's store:
+ * picture.ts) or from the person's Workspace; the deck keeps the file's id,
+ * and the editor draws it from a short-lived link the page fetches for it
+ * (SlidePictures). Charts come with the slides plan's later pull request.
  */
 
 import "./slides.css";
@@ -41,6 +45,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  ImageIcon,
   LayoutTemplate,
   MessageSquare,
   Palette,
@@ -73,14 +78,16 @@ import {
   setNotes,
   setTheme,
 } from "@/lib/slides/edit";
-import { moveArea, nudge, pictureRatio, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
+import { moveArea, NEW_PICTURE_AREA, nudge, pictureRatio, placedPicture, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
 import { LAYOUTS, NEW_TABLE, newSlide, TABLE_SIZE, type LayoutId } from "@/lib/slides/layouts";
 import { fontStack } from "@/lib/documents/fonts";
 import { THEME_NAMES, themeLook, type SchoolBrand } from "@/lib/slides/look";
 import {
   checkDeck,
+  deckPictureFiles,
   MAX_BOXES,
   MAX_NOTES_CHARS,
+  MAX_ALT_CHARS,
   MAX_SLIDES,
   MAX_TABLE_COLS,
   MAX_TABLE_ROWS,
@@ -95,7 +102,20 @@ import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "
 import { slideTitle, textFromLines } from "@/lib/slides/text";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
 import SlideTable, { cellUnder, type CellAt } from "./SlideTable";
-import SlideView, { BoxContents, boxPlace, BrandMarks, slideHeight, textStyle } from "./SlideView";
+import { prepareSlidePicture, SLIDE_PICTURE_TYPES } from "./picture";
+import SlideView, { BoxContents, boxPlace, BrandMarks, slideHeight, SlidePictures, textStyle, type PictureLinks } from "./SlideView";
+
+/**
+ * How the slide editor reaches the school's store for a deck's pictures, which
+ * the document page wires to its server actions: links to show pictures the
+ * person may read, and, while editing, sending a picture from the computer
+ * and listing the pictures in their Workspace.
+ */
+export type SlidePicturesApi = {
+  links: (fileIds: string[]) => Promise<Record<string, string>>;
+  add?: (picture: { blob: Blob; type: "image/png" | "image/jpeg"; name: string }) => Promise<{ ok: true; fileId: string; url: string } | { ok: false; error: string }>;
+  workspace?: () => Promise<{ ok: true; value: { fileId: string; title: string; url: string }[] } | { ok: false; error: string }>;
+};
 
 /** What the document page asks of the slide editor, as of the document editor and the sheet. */
 export type SlidesHandle = {
@@ -129,10 +149,14 @@ type Props = {
   onReady?: (handle: SlidesHandle) => void;
   /** The slides an open comment is about, marked in the list. */
   commented?: string[];
+  /** The deck's pictures in the school's store; without it pictures show as their places. */
+  pictures?: SlidePicturesApi | null;
 };
 
-/** The layouts a new slide can take until pictures and charts come (the slides plan's later pull requests). */
-const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "table", "section", "blank"];
+/** The layouts a new slide can take until charts come (the slides plan's later pull request). */
+const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "picture-words", "table", "section", "blank"];
+/** A picture's link lasts ten minutes (FILE_LINK_SECONDS); the editor asks for fresh ones before then. */
+const LINKS_REFRESH_MS = 8 * 60_000;
 const HISTORY = 100;
 /** The plain themes' font: Calibri where the computer has it, Rahat's twin of it otherwise (docs/documents-plan.md, section 9). */
 const PLAIN_FONT = fontStack("carlito");
@@ -157,7 +181,7 @@ const HANDLES: { h: Handle; at: CSSProperties; cursor: string }[] = [
 const isMod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey;
 const key = (e: KeyboardEvent) => e.key.toLowerCase();
 
-export default function SlidesEditor({ body, editable, label, font: schoolFont, headingColour = null, brand: schoolBrand = null, onChange, onReady, commented = [] }: Props) {
+export default function SlidesEditor({ body, editable, label, font: schoolFont, headingColour = null, brand: schoolBrand = null, onChange, onReady, commented = [], pictures = null }: Props) {
   const ids = useId();
   const [start] = useState(() => checkDeck(body));
   const broken = !start.ok;
@@ -177,7 +201,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [cellAt, setCellAt] = useState<CellAt | null>(null);
   const [shapeTurn, setShapeTurn] = useState(0);
   const [held, setHeld] = useState(false);
-  const [menu, setMenu] = useState<"new" | "layout" | "theme" | null>(null);
+  const [menu, setMenu] = useState<"new" | "layout" | "theme" | "picture" | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const draggedSlide = useRef<string | null>(null);
   const changed = useRef(onChange);
@@ -192,6 +216,53 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const isSchool = deck.theme === "school";
   const font = isSchool ? schoolFont : PLAIN_FONT;
   const brand = isSchool ? schoolBrand : null;
+
+  // ─── Pictures' links ─────────────────────────────────────────────────────────
+
+  const [links, setLinks] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const asked = useRef(new Set<string>());
+  const picturesApi = useRef(pictures);
+  picturesApi.current = pictures;
+  const pictureKey = useMemo(() => deckPictureFiles(deck).join(","), [deck]);
+
+  const fetchLinks = useCallback((ids: string[]) => {
+    const api = picturesApi.current;
+    if (!api || ids.length === 0) return;
+    for (const id of ids) asked.current.add(id);
+    api.links(ids).then(
+      (got) =>
+        setLinks((now) => {
+          const next = new Map(now);
+          for (const [id, url] of Object.entries(got)) next.set(id, url);
+          return next;
+        }),
+      () => {
+        for (const id of ids) asked.current.delete(id);
+      },
+    );
+  }, []);
+
+  // Links for the pictures new to the deck, and fresh ones for all of them before the old run out.
+  useEffect(() => {
+    const ids = pictureKey ? pictureKey.split(",") : [];
+    fetchLinks(ids.filter((id) => !asked.current.has(id)));
+    const timer = setInterval(() => fetchLinks(ids), LINKS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [pictureKey, fetchLinks]);
+
+  const lastExpired = useRef(new Map<string, number>());
+  const pictureLinks = useMemo<PictureLinks>(
+    () => ({
+      src: (id) => links.get(id) ?? null,
+      expired: (id) => {
+        // A picture that truly can't be shown is asked for again once a minute at most.
+        if (Date.now() - (lastExpired.current.get(id) ?? 0) < 60_000) return;
+        lastExpired.current.set(id, Date.now());
+        fetchLinks([id]);
+      },
+    }),
+    [links, fetchLinks],
+  );
   const commentedSet = useMemo(() => new Set(commented), [commented]);
 
   const stage = useRef<HTMLDivElement>(null);
@@ -419,6 +490,94 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     startTyping(box.id);
   };
 
+  // ─── Pictures ──────────────────────────────────────────────────────────────
+
+  /** The picture box being filled or replaced from the Picture menu, or null for a new picture. */
+  const [pictureFor, setPictureFor] = useState<string | null>(null);
+  const [pictureBusy, setPictureBusy] = useState(false);
+  const [pictureProblem, setPictureProblem] = useState<string | null>(null);
+  const [workspaceList, setWorkspaceList] = useState<null | "loading" | string | { fileId: string; title: string; url: string }[]>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canChangeNow = useRef(canChange);
+  canChangeNow.current = canChange;
+  const mayAddPictures = Boolean(pictures?.add);
+
+  const openPictures = (boxId: string | null) => {
+    if (!canChange || !mayAddPictures) return;
+    setPictureFor(boxId);
+    setPictureProblem(null);
+    setWorkspaceList(null);
+    setMenu("picture");
+  };
+
+  /** Puts a picture the person may read into the box it was for, keeping that place, or onto the slide as a new box. */
+  const placePicture = (target: string | null, fileId: string, url: string, width: number, height: number) => {
+    if (!canChangeNow.current) return;
+    setLinks((now) => new Map(now).set(fileId, url));
+    asked.current.add(fileId);
+    const size = { iw: Math.min(10000, Math.max(1, Math.round(width))), ih: Math.min(10000, Math.max(1, Math.round(height))) };
+    const onSlide = deckNow.current.slides.find((s) => s.id === current.current);
+    const place = target ? onSlide?.boxes.find((b) => b.id === target && b.kind === "picture") : undefined;
+    if (place) {
+      commit(changeBox(deckNow.current, current.current, place.id, () => ({ id: place.id, kind: "picture", ...placedPicture(place, size.iw, size.ih), file: fileId, ...size })));
+      setSelected(place.id);
+    } else {
+      if (!onSlide || onSlide.boxes.length >= MAX_BOXES) return;
+      const box: Box = { id: newSlideId(), kind: "picture", ...placedPicture(NEW_PICTURE_AREA, size.iw, size.ih), file: fileId, ...size };
+      commit(addBox(deckNow.current, current.current, box));
+      setSelected(box.id);
+    }
+    focusStage();
+  };
+
+  const fromComputer = async (file: File | undefined, target: string | null) => {
+    const api = picturesApi.current;
+    if (!file || !api?.add) return;
+    setMenu(null);
+    setPictureProblem(null);
+    setPictureBusy(true);
+    try {
+      const ready = await prepareSlidePicture(file);
+      if (!ready.ok) {
+        setPictureProblem(ready.problem === "type" ? w.pictureType : w.pictureUnreadable);
+        return;
+      }
+      const sent = await api.add({ blob: ready.blob, type: ready.type, name: file.name });
+      if (!sent.ok) {
+        setPictureProblem(sent.error);
+        return;
+      }
+      placePicture(target, sent.fileId, sent.url, ready.width, ready.height);
+    } finally {
+      setPictureBusy(false);
+    }
+  };
+
+  const showWorkspace = async () => {
+    const api = picturesApi.current;
+    if (!api?.workspace) return;
+    setWorkspaceList("loading");
+    const got = await api.workspace();
+    setWorkspaceList(got.ok ? got.value : got.error);
+  };
+
+  const fromWorkspace = async (picture: { fileId: string; url: string }, target: string | null) => {
+    setMenu(null);
+    setPictureProblem(null);
+    setPictureBusy(true);
+    try {
+      // Its own size in pixels, so it is drawn whole.
+      const img = new Image();
+      img.src = picture.url;
+      await img.decode();
+      placePicture(target, picture.fileId, picture.url, img.naturalWidth, img.naturalHeight);
+    } catch {
+      setPictureProblem(w.pictureUnreadable);
+    } finally {
+      setPictureBusy(false);
+    }
+  };
+
   const addTable = () => {
     if (slide.boxes.length >= MAX_BOXES) return;
     const box: Box = { id: newSlideId(), kind: "table", x: 10, y: 25, w: 80, h: 50, cells: NEW_TABLE.map((r) => [...r]), header: true, size: TABLE_SIZE };
@@ -510,6 +669,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     const box = deckNow.current.slides.find((s) => s.id === current.current)?.boxes.find((b) => b.id === d.boxId);
     if (box?.kind === "text") startTyping(box.id);
     else if (box?.kind === "table") startTyping(box.id, cellUnder(document.elementFromPoint(e.clientX, e.clientY)));
+    else if (box?.kind === "picture" && !box.file) openPictures(box.id);
   };
 
   const stageKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -551,6 +711,9 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     } else if (e.key === "Enter" && (box.kind === "text" || box.kind === "table")) {
       e.preventDefault();
       startTyping(box.id);
+    } else if (e.key === "Enter" && box.kind === "picture" && !box.file) {
+      e.preventDefault();
+      openPictures(box.id);
     } else if (e.key === "Escape") {
       setSelected(null);
     }
@@ -606,6 +769,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   }, []);
 
   const selectedBox = selected ? slide.boxes.find((b) => b.id === selected) : undefined;
+  /** An empty picture place selected: Picture fills it rather than adding a new box. */
+  const emptyPlace = canChange && selectedBox?.kind === "picture" && !selectedBox.file ? selectedBox.id : null;
   const tableBox = selectedBox?.kind === "table" ? selectedBox : undefined;
   // The cell the row and column buttons act on: the one being typed in, if any.
   const tableCell = tableBox && typing === tableBox.id ? cellAt : null;
@@ -634,6 +799,52 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
           {LAYOUTS[layout].name}
         </button>
       ))}
+    </div>
+  );
+
+  const MENU_ITEM =
+    "flex min-h-[44px] cursor-pointer items-center rounded-md px-3 text-left text-[15px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary";
+  const pictureMenu = (
+    <div
+      role="menu"
+      aria-label={w.picturesLabel}
+      className="absolute left-0 top-full z-20 mt-1 flex w-max max-w-[34rem] flex-col gap-1 rounded-md border border-border bg-bg p-2 shadow-lg"
+    >
+      <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => fileInput.current?.click()}>
+        {w.fromComputer}
+      </button>
+      {pictures?.workspace ? (
+        <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => void showWorkspace()}>
+          {w.fromWorkspace}
+        </button>
+      ) : null}
+      {workspaceList === "loading" ? (
+        <p role="status" className="px-3 py-2 text-[14px] text-muted">
+          {w.loadingPictures}
+        </p>
+      ) : typeof workspaceList === "string" ? (
+        <p role="alert" className="px-3 py-2 text-[14px] text-text">
+          {workspaceList}
+        </p>
+      ) : workspaceList && workspaceList.length === 0 ? (
+        <p className="max-w-[28rem] px-3 py-2 text-[14px] text-muted">{w.noWorkspacePictures}</p>
+      ) : workspaceList ? (
+        <div role="group" aria-label={w.workspacePicturesLabel} className="grid max-h-[22rem] grid-cols-3 gap-2 overflow-y-auto p-1">
+          {workspaceList.map((p) => (
+            <button
+              key={p.fileId}
+              type="button"
+              role="menuitem"
+              onClick={() => void fromWorkspace(p, pictureFor)}
+              className="flex w-36 cursor-pointer flex-col items-center gap-1 rounded-md p-1.5 text-[13px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived link to the school's own file */}
+              <img src={p.url} alt="" className="h-20 w-32 rounded-sm border border-border object-contain" />
+              <span className="w-full truncate text-center">{p.title}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 
@@ -676,6 +887,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   );
 
   return (
+    <SlidePictures.Provider value={pictureLinks}>
     <div className="flex flex-col gap-3" onKeyDown={editorKey}>
       {broken ? (
         <p role="alert" className="rounded-md bg-error px-4 py-3 text-[15px] text-on-error">
@@ -746,6 +958,28 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
           <div className="flex min-h-[44px] flex-wrap items-center gap-1 border-t border-border pt-1">
             <ToolButton icon={<Type {...ICON} />} label={w.textBox} disabled={!canChange || tooManyBoxes} onClick={addTextBox} />
             <ToolButton icon={<Table {...ICON} />} label={w.table} disabled={!canChange || tooManyBoxes} onClick={addTable} />
+            {mayAddPictures ? (
+              <div className="relative">
+                <ToolButton
+                  icon={<ImageIcon {...ICON} />}
+                  label={w.picture}
+                  disabled={!canChange || (tooManyBoxes && !emptyPlace) || pictureBusy}
+                  active={menu === "picture" && pictureFor === emptyPlace}
+                  onClick={() => (menu === "picture" && pictureFor === emptyPlace ? setMenu(null) : openPictures(emptyPlace))}
+                />
+                {menu === "picture" && pictureFor === emptyPlace ? pictureMenu : null}
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept={SLIDE_PICTURE_TYPES.join(",")}
+                  className="hidden"
+                  onChange={(e) => {
+                    void fromComputer(e.target.files?.[0], pictureFor);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            ) : null}
             {tableBox && canChange ? (
               <>
                 <Divider />
@@ -801,10 +1035,53 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
             ) : selectedBox && canChange && typing !== selectedBox.id ? (
               <>
                 <Divider />
+                {selectedBox.kind === "picture" && selectedBox.file && mayAddPictures ? (
+                  <>
+                    <div className="relative">
+                      <ToolButton
+                        icon={<ImageIcon {...ICON} />}
+                        label={w.replacePicture}
+                        disabled={pictureBusy}
+                        active={menu === "picture" && pictureFor === selectedBox.id}
+                        onClick={() => (menu === "picture" && pictureFor === selectedBox.id ? setMenu(null) : openPictures(selectedBox.id))}
+                      />
+                      {menu === "picture" && pictureFor === selectedBox.id ? pictureMenu : null}
+                    </div>
+                    <input
+                      type="text"
+                      aria-label={w.altLabel}
+                      placeholder={`${w.altLabel}: ${w.altHint.toLowerCase()}`}
+                      maxLength={MAX_ALT_CHARS}
+                      value={selectedBox.alt ?? ""}
+                      onChange={(e) => {
+                        const alt = e.target.value;
+                        commit(
+                          changeBox(deckNow.current, current.current, selectedBox.id, (b) => {
+                            if (b.kind !== "picture") return b;
+                            const rest = { ...b };
+                            delete rest.alt;
+                            return alt.trim() ? { ...rest, alt } : rest;
+                          }),
+                          `alt-${selectedBox.id}`,
+                        );
+                      }}
+                      className="min-h-[44px] w-[18rem] rounded-md border border-border bg-bg px-3 text-[15px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                    />
+                  </>
+                ) : null}
                 <ToolButton icon={<BringToFront {...ICON} />} label={w.front} onClick={() => restack("front")} />
                 <ToolButton icon={<SendToBack {...ICON} />} label={w.back} onClick={() => restack("back")} />
                 <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={removeBox} />
               </>
+            ) : null}
+            {pictureBusy ? (
+              <span role="status" className="px-2 text-[14px] text-muted">
+                {w.addingPicture}
+              </span>
+            ) : pictureProblem ? (
+              <span role="alert" className="px-2 text-[14px] text-text">
+                {pictureProblem}
+              </span>
             ) : null}
             {tooManySlides || tooManyBoxes ? (
               <span className="ml-auto px-2 text-[14px] text-muted">{tooManySlides ? w.tooManySlides : w.tooManyBoxes}</span>
@@ -932,6 +1209,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                     onDoubleClick={(e) => {
                       if (box.kind === "text") startTyping(box.id);
                       else if (box.kind === "table" && typing !== box.id) startTyping(box.id, cellUnder(document.elementFromPoint(e.clientX, e.clientY)));
+                      else if (box.kind === "picture") openPictures(box.id);
                     }}
                   >
                     {isTyping && box.kind === "text" ? (
@@ -1016,5 +1294,6 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
         </div>
       </div>
     </div>
+    </SlidePictures.Provider>
   );
 }

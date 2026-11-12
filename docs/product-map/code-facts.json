@@ -47678,7 +47678,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:581",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:585",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -47688,7 +47688,7 @@
      "kind": "link",
      "written": "/${school}/signing/${collecting.signing.id}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:882",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:886",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -47698,7 +47698,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:901",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:905",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -47708,7 +47708,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:933",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:937",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -47718,7 +47718,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:945",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:949",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -47728,7 +47728,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1094",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1100",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -48416,6 +48416,26 @@
     {
      "action": "documents.workspaceVersions",
      "at": "app/[school]/workspace/[documentId]/SidePanel.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "documents.recordSlidePicture",
+     "at": "app/[school]/workspace/[documentId]/slide-pictures.ts:13",
+     "from": "screen"
+    },
+    {
+     "action": "documents.slidePictureLinks",
+     "at": "app/[school]/workspace/[documentId]/slide-pictures.ts:13",
+     "from": "screen"
+    },
+    {
+     "action": "documents.workspacePictures",
+     "at": "app/[school]/workspace/[documentId]/slide-pictures.ts:13",
+     "from": "screen"
+    },
+    {
+     "action": "documents.workspaceUploadLinks",
+     "at": "app/[school]/workspace/[documentId]/slide-pictures.ts:13",
      "from": "screen"
     },
     {
