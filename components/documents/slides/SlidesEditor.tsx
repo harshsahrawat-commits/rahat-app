@@ -109,7 +109,7 @@ import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "
 import { slideTitle, textFromLines } from "@/lib/slides/text";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
 import SheetChart from "@/components/documents/sheet/SheetChart";
-import { drawnChart, filledChart, type SheetChartChoice } from "@/lib/slides/chart";
+import { drawnChart, filledChart, sameChartSource, type SheetChartChoice } from "@/lib/slides/chart";
 import SlideTable, { cellUnder, type CellAt } from "./SlideTable";
 import { prepareSlidePicture, SLIDE_PICTURE_TYPES } from "./picture";
 import SlideView, { BoxContents, boxPlace, BrandMarks, slideHeight, SlidePictures, textStyle, type PictureLinks } from "./SlideView";
@@ -678,8 +678,10 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
         setChartNote({ problem: true, words: w.chartGone });
         return;
       }
+      // The deck may have moved on while the sheet was read (Undo, or another chart put in the
+      // same box): only the chart still copied from the same place takes the new numbers.
       const now = deckNow.current.slides.find((s) => s.id === slideId)?.boxes.find((b) => b.id === boxId);
-      if (!canChangeNow.current || now?.kind !== "chart") return;
+      if (!canChangeNow.current || now?.kind !== "chart" || !sameChartSource(now.from, from)) return;
       if (JSON.stringify(now.chart) === JSON.stringify(choice.chartData)) {
         setChartNote({ problem: false, words: w.chartSame });
         return;

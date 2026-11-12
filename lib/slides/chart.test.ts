@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHART_COLOURS } from "@/lib/sheets/chart";
 import { checkSheet, type Sheet } from "@/lib/sheets/model";
-import { drawnChart, filledChart, sheetChartChoices, slideChartOf } from "./chart";
+import { drawnChart, filledChart, sameChartSource, sheetChartChoices, slideChartOf } from "./chart";
 import { checkDeck, type ChartBox } from "./model";
 import { emptyDeck, addBox } from "./edit";
 
@@ -107,5 +107,14 @@ describe("a sheet's chart copied onto a slide", () => {
       formats: [undefined, undefined],
     });
     expect(drawnChart({ type: "line", categories: ["a"], series: [{ name: "s", values: [null] }] }).problem).toBe("no_numbers");
+  });
+
+  it("knows a chart box still copied from the same sheet's chart, so a late update never lands on another", () => {
+    const from = { document: "d1", tab: "t1", chart: "c1" };
+    expect(sameChartSource({ ...from }, from)).toBe(true);
+    expect(sameChartSource(undefined, from)).toBe(false);
+    expect(sameChartSource({ ...from, chart: "c2" }, from)).toBe(false);
+    expect(sameChartSource({ ...from, tab: "t2" }, from)).toBe(false);
+    expect(sameChartSource({ ...from, document: "d2" }, from)).toBe(false);
   });
 });

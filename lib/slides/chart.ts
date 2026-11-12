@@ -76,3 +76,8 @@ export function drawnChart(chart: SlideChart): ChartData {
 export function filledChart(box: ChartBox, from: { document: string; tab: string; chart: string }, chart: SlideChart): ChartBox {
   return { id: box.id, kind: "chart", x: box.x, y: box.y, w: box.w, h: box.h, chart, from };
 }
+
+/** Whether a chart box is still copied from the same sheet's chart: Update from the sheet keeps its numbers only for that box. */
+export function sameChartSource(a: ChartBox["from"], b: { document: string; tab: string; chart: string }): boolean {
+  return !!a && a.document === b.document && a.tab === b.tab && a.chart === b.chart;
+}
