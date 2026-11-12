@@ -27,7 +27,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped } from "fflate";
 import { cellName, columnName, parseAreaName, type CellArea } from "./address";
 import { calculate, type SheetValues } from "./calc";
-import { CHART_COLOURS, chartData, chartLayout, pieSlices, type Chart, type ChartData } from "./chart";
+import { axisSteps, CHART_COLOURS, chartData, chartLayout, pieSlices, type Chart, type ChartData } from "./chart";
 import type { NumberFormat } from "./format";
 import { parseFormula, tabPrefix, walk, writeFormula, type Node } from "./formula";
 import { FUNCTIONS } from "./functions";
@@ -309,10 +309,14 @@ function titleXml(text: string, look: ChartLook): string {
  * white, 10 point words, a 14 point title), and a slide's theme and sizes when
  * a presentation's PowerPoint file carries the chart (lib/slides/pptx.ts);
  * `paper` null leaves the chart see-through, on the slide's background, and
- * `ring` is what a pie's slices are parted with.
+ * `ring` is what a pie's slices are parted with. `scale` writes the value
+ * axis's top, bottom and step as the screen picks them (axisSteps), so a
+ * slide's chart reads 0 to 100 in 25s in Google Slides and PowerPoint as it
+ * does on the slide, where each app would otherwise pick its own (0 to 120);
+ * the Excel download leaves the scale to Excel, as it always has.
  */
-export type ChartLook = { ink: string; rule: string; paper: string | null; ring: string; textSize: number; titleSize: number };
-export const SHEET_CHART_LOOK: ChartLook = { ink: INK, rule: RULE, paper: "FFFFFF", ring: "FFFFFF", textSize: 10, titleSize: 14 };
+export type ChartLook = { ink: string; rule: string; paper: string | null; ring: string; textSize: number; titleSize: number; scale: boolean };
+export const SHEET_CHART_LOOK: ChartLook = { ink: INK, rule: RULE, paper: "FFFFFF", ring: "FFFFFF", textSize: 10, titleSize: 14, scale: false };
 
 /**
  * One chart part: the chart's kind, its series tied to their cells with what
@@ -370,6 +374,19 @@ export function chartXml(chart: Pick<Chart, "type" | "range" | "title">, tab: Ta
     const grid = `<c:majorGridlines><c:spPr><a:ln w="9525">${fill(look.rule)}</a:ln></c:spPr></c:majorGridlines>`;
     const axisText = `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${look.textSize * 100}">${fill(look.ink)}</a:defRPr></a:pPr><a:endParaRPr lang="en-IN"/></a:p></c:txPr>`;
     const line = `<c:spPr><a:ln w="9525">${fill(look.rule)}</a:ln></c:spPr>`;
+    // The screen's own scale (SheetChart.tsx, range()), from every series' numbers and 0.
+    let low = 0;
+    let high = 0;
+    for (const sr of has ? data.series : []) {
+      for (const v of sr.values) {
+        if (v === null) continue;
+        low = Math.min(low, v);
+        high = Math.max(high, v);
+      }
+    }
+    const steps = look.scale && has ? axisSteps(low, high, 4) : null;
+    const scaling = steps ? `<c:max val="${steps.max}"/><c:min val="${steps.min}"/>` : "";
+    const unit = steps ? `<c:majorUnit val="${steps.step}"/>` : "";
     const kind =
       chart.type === "line"
         ? `<c:lineChart><c:grouping val="standard"/>${flag("varyColors", false)}${series}<c:marker val="1"/><c:axId val="1001"/><c:axId val="1002"/></c:lineChart>`
@@ -380,9 +397,9 @@ export function chartXml(chart: Pick<Chart, "type" | "range" | "title">, tab: Ta
       `<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="${horizontal ? "maxMin" : "minMax"}"/></c:scaling>${flag("delete", false)}<c:axPos val="${horizontal ? "l" : "b"}"/>` +
       `<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>${line}${axisText}` +
       `<c:crossAx val="1002"/><c:crosses val="autoZero"/>${flag("auto", true)}<c:lblAlgn val="ctr"/><c:lblOffset val="100"/>${flag("noMultiLvlLbl", false)}</c:catAx>` +
-      `<c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling>${flag("delete", false)}<c:axPos val="${horizontal ? "b" : "l"}"/>${grid}` +
+      `<c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/>${scaling}</c:scaling>${flag("delete", false)}<c:axPos val="${horizontal ? "b" : "l"}"/>${grid}` +
       `<c:numFmt formatCode="${esc(formatOf(0))}" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${axisText}` +
-      `<c:crossAx val="1001"/><c:crosses val="${horizontal ? "max" : "autoZero"}"/><c:crossBetween val="between"/></c:valAx>`;
+      `<c:crossAx val="1001"/><c:crosses val="${horizontal ? "max" : "autoZero"}"/><c:crossBetween val="between"/>${unit}</c:valAx>`;
   }
 
   // One series needs no legend: the title names it, or its own name stands in for one, as on the screen.
