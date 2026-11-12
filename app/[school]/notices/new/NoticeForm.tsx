@@ -31,6 +31,11 @@
  * family signs it, once or twice (both parents); signing needs a deadline,
  * and the notice then waits for each family's signature instead of Done.
  *
+ * A TEMPLATE TO FILL IN (S5): a notice to staff can attach one of the
+ * sender's Workspace templates (lib/documents/notice-templates.ts); each
+ * person it reaches gets their own copy and submits it as a PDF, which is
+ * their Done, so it needs a deadline.
+ *
  * SENDING ASKS ONCE: Send shows whom it goes to and how many, and "Send now"
  * sends it. A notice is never edited, only withdrawn (Q4), so the question is
  * worth its one extra press. The form's request key is made once, so a
@@ -46,8 +51,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { sendNotice, type SendNoticeField } from "@/app/actions/notices";
+import type { AttachableTemplate } from "@/lib/documents/notice-templates";
 import type { AttachableForm } from "@/lib/documents/signing/notice-forms";
-import { NOTICE_FORM_WORDS } from "@/lib/documents/words";
+import { NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
 import { formatDate } from "@/lib/dates";
 import {
   audienceLabel,
@@ -81,6 +87,8 @@ export type NoticeDraft = {
   asksReply: boolean;
   /** The form the withdrawn notice carried, chosen again if it is still offered. */
   carry?: { issueId: string; familiesSign: 1 | 2 | null } | null;
+  /** The template the withdrawn notice carried, chosen again if it is still offered. */
+  templateId?: string | null;
 };
 
 type Child = { id: string; name: string; admissionNo?: string | null; place?: string | null };
@@ -102,6 +110,7 @@ export default function NoticeForm({
   draft,
   rahatReads,
   forms = [],
+  templates = [],
 }: {
   school: string;
   schoolId: string;
@@ -113,6 +122,8 @@ export default function NoticeForm({
   rahatReads: boolean;
   /** The school's issued documents a notice to parents may carry, newest first. */
   forms?: AttachableForm[];
+  /** The sender's Workspace templates a notice to staff may carry. */
+  templates?: AttachableTemplate[];
 }) {
   const copy = noticesCopy(terms);
   const [pending, startTransition] = useTransition();
@@ -132,6 +143,7 @@ export default function NoticeForm({
   const [urgent, setUrgent] = useState(draft?.urgent ?? false);
   const [formId, setFormId] = useState(draft?.carry?.issueId ?? "");
   const [signs, setSigns] = useState<"0" | "1" | "2">(draft?.carry?.familiesSign ? (String(draft.carry.familiesSign) as "1" | "2") : "0");
+  const [templateId, setTemplateId] = useState(draft?.templateId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<SendNoticeField | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -205,7 +217,10 @@ export default function NoticeForm({
 
   /** The form the notice carries: only on a notice to parents, with how many times each family signs it. */
   const attached = parents && audience !== "" ? (forms.find((f) => f.id === formId) ?? null) : null;
-  const carry = attached ? { issueId: attached.id, familiesSign: signs === "0" ? null : signs === "2" ? (2 as const) : (1 as const) } : null;
+  /** The template the notice carries: only on a notice to staff. */
+  const template = !parents && audience !== "" ? (templates.find((t) => t.id === templateId) ?? null) : null;
+  const familiesSign: 1 | 2 | null = !attached || signs === "0" ? null : signs === "2" ? 2 : 1;
+  const carry = attached ? { issueId: attached.id, familiesSign } : template ? { templateId: template.id } : null;
 
   function askToSend() {
     const checked = checkNotice(input(), today, copy.errors);
@@ -215,8 +230,8 @@ export default function NoticeForm({
       focusField(checked.field);
       return;
     }
-    if (carry?.familiesSign && !dueOn) {
-      setError(NOTICE_FORM_WORDS.errors.needsDeadline);
+    if ((familiesSign || template) && !dueOn) {
+      setError(template ? NOTICE_TEMPLATE_WORDS.errors.needsDeadline : NOTICE_FORM_WORDS.errors.needsDeadline);
       setField("dueOn");
       focusField("dueOn");
       return;
@@ -478,13 +493,45 @@ export default function NoticeForm({
           </div>
         ) : null}
 
+        {!parents && audience !== "" && templates.length > 0 ? (
+          <div className="space-y-6">
+            <h2 className={H2}>{NOTICE_TEMPLATE_WORDS.heading}</h2>
+            <SelectField
+              id="notice-template"
+              label={
+                <>
+                  {NOTICE_TEMPLATE_WORDS.label}
+                  <span className="ml-2 text-[15px] font-normal text-muted">{copy.form.optional}</span>
+                </>
+              }
+              hint={NOTICE_TEMPLATE_WORDS.hint}
+              error={errorFor("template")}
+              value={templateId}
+              onChange={(e) => {
+                setTemplateId(e.target.value);
+                setConfirming(false);
+              }}
+              disabled={pending}
+              width={WIDTH.wide}
+            >
+              <option value="">{NOTICE_TEMPLATE_WORDS.none}</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.owner ? `${t.title} · ${NOTICE_TEMPLATE_WORDS.sharedBy(t.owner)}` : t.title}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        ) : null}
+
         <div className="space-y-4">
           {confirming && label ? (
             <div className={`${PANEL} max-w-[44rem] space-y-4`}>
               <p ref={confirmRef} tabIndex={-1} className="text-[18px] leading-[1.5] text-text focus:outline-none">
                 {reach.state === "counted" ? copy.form.confirm(label, peopleCount(reach.count, parents)) : copy.form.confirmUncounted(label)}
               </p>
-              {attached ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FORM_WORDS.confirmCarries(attached.number, carry!.familiesSign)}</p> : null}
+              {attached ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FORM_WORDS.confirmCarries(attached.number, familiesSign)}</p> : null}
+              {template ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_TEMPLATE_WORDS.confirmCarries(template.title)}</p> : null}
               <p className="text-[15px] leading-[1.5] text-muted">{copy.form.confirmNote}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <PrimaryButton type="submit" busy={pending}>
