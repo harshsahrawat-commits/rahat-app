@@ -53247,7 +53247,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/me/page.tsx:18",
+     "at": "app/parent/me/page.tsx:21",
      "from": "screen",
      "targets": [
       "/parent"

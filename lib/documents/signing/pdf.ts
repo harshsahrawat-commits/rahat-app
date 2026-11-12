@@ -1,7 +1,7 @@
 /**
  * Each signature, and at the end the certificate page, appended to a signed
- * document's PDF as an incremental update (docs/documents-plan.md,
- * "Signing", decision 9; the signing tail's S2): the bytes are loaded for an
+ * document's PDF as an incremental update (docs/documents.md, section 4,
+ * "Signing"; the signing tail's S2): the bytes are loaded for an
  * incremental update and saved, so the new file is the old one, byte for
  * byte, with only the change written after it. The bytes every signer saw,
  * printed once when the issuer sent it, therefore stay the start of the

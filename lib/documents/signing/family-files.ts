@@ -1,7 +1,7 @@
 /**
  * A family's upload in answer to a notice that names the file (the signing
- * tail's S6; docs/documents-plan.md, "Parents" and decision 20: parents upload
- * only what the school asks for). A confirmed parent asks for a one-time link,
+ * tail's S6; docs/documents.md, section 4, "A file families upload": parents
+ * upload only what the school asks for). A confirmed parent asks for a one-time link,
  * their browser or phone sends the file straight to their own folder of
  * workspace-files with it, and Rahat's server then reads the stored bytes,
  * checks they are the photo or PDF they claim to be, fingerprints them, has

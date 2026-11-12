@@ -100,11 +100,13 @@ describe("GET /api/parent/notices/[noticeId]", () => {
         remindedAt: null,
       },
       carries: [],
+      photo: false,
     });
   });
 
   it("says what the notice asks of the family for each child, and never where a file is kept", async () => {
-    signedIn({
+    const supabase = signedIn({
+      "rpc.my_signature_image": { data: [{ file_id: "eeeeeeee-0000-4000-8000-0000000000f9", storage_path: "SECRET-PATH/sig.png", saved_at: "2026-11-01T00:00:00Z" }] },
       ...NAMES,
       "rpc.parent_notices": { data: [row()] },
       "rpc.family_notice_items": {
@@ -144,6 +146,30 @@ describe("GET /api/parent/notices/[noticeId]", () => {
       },
     ]);
     expect(JSON.stringify(body)).not.toContain("SECRET-PATH");
+    // A form still to sign: whether the parent keeps a signature photo at the school, so the card can offer it.
+    expect(body.photo).toBe(true);
+    expect(supabase.callsFor("rpc.my_signature_image")[0]!.args[0]).toEqual({ p_school_id: SCHOOL });
+  });
+
+  it("offers no photo when the parent keeps none, or the read of it fails, and asks nothing when there is no form to sign", async () => {
+    const items = (over: Record<string, unknown> = {}) => ({
+      data: [
+        {
+          notice_id: NOTICE, school_id: SCHOOL, student_id: RIYA, title: "Sports day on Saturday", due_on: "2026-10-31", withdrawn: false,
+          issue_id: null, issue_number: null, issue_title: null, issue_path: null, families_sign: 1, copy_id: null, signatures_done: 0,
+          copy_path: null, copy_completed_at: null, asks_file: null, file_given_at: null, done_at: null, ...over,
+        },
+      ],
+    });
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, "rpc.family_notice_items": items(), "rpc.my_signature_image": { data: [] } });
+    expect((await (await GET(req(), params(NOTICE))).json()).photo).toBe(false);
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, "rpc.family_notice_items": items(), "rpc.my_signature_image": { error: { code: "XX000", message: "down" } } });
+    const failed = await GET(req(), params(NOTICE));
+    expect(failed.status).toBe(200);
+    expect((await failed.json()).photo).toBe(false);
+    const asked = signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, "rpc.family_notice_items": items({ families_sign: null, asks_file: "A photo" }) });
+    expect((await (await GET(req(), params(NOTICE))).json()).photo).toBe(false);
+    expect(asked.callsFor("rpc.my_signature_image")).toHaveLength(0);
   });
 
   it("answers a stranger's notice, a made-up id and a malformed one with the same 404", async () => {

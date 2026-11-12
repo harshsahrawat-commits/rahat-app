@@ -25,6 +25,9 @@ import {
   sendFileBytes,
   giveFile,
   familyUploadHref,
+  fetchSignaturePhotos,
+  askPhotoLink,
+  keepSignaturePhoto,
 } from "./parent-api";
 
 /**
@@ -302,11 +305,11 @@ describe("a form the family signs (the signing tail's S4b)", () => {
 
   it("reads the notice with what it carries for each child, and an empty list when the endpoint sends none", async () => {
     const carry = { studentId: STUDENT, document: { issueId: "i1", number: "DPS/CF/2026-27/0001", title: "Trip consent" }, sign: null, asksFile: null, fileGivenAt: null };
-    respond({ ok: true, notice: { id: "n1" }, carries: [carry] });
-    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [carry] } });
+    respond({ ok: true, notice: { id: "n1" }, carries: [carry], photo: true });
+    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [carry], photo: true } });
     expect(calls[0]!.url).toBe("/api/parent/notices/n1");
     respond({ ok: true, notice: { id: "n1" } });
-    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [] } });
+    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [], photo: false } });
   });
 
   it("asks a code for one child's copy, and passes on the address it went to", async () => {
@@ -384,5 +387,28 @@ describe("a file the family uploads (the signing tail's S6)", () => {
     expect(calls[0]!.url).toBe("/api/parent/notices/n1/file");
     expect(JSON.parse(String(lastInit().body))).toEqual(input);
     expect(familyUploadHref("n/1", STUDENT)).toBe(`/api/parent/notices/n%2F1/file?student=${STUDENT}`);
+  });
+});
+
+describe("the parent's signature photo (the signing tail's S6)", () => {
+  const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+
+  it("reads the photo kept at each of the family's schools, and none when the endpoint sends none", async () => {
+    respond({ ok: true, schools: [{ schoolId: SCHOOL, schoolName: "Sunrise School", url: null }] });
+    expect(await fetchSignaturePhotos()).toEqual({ ok: true, value: [{ schoolId: SCHOOL, schoolName: "Sunrise School", url: null }] });
+    expect(calls[0]!.url).toBe("/api/parent/signature");
+    respond({ ok: true });
+    expect(await fetchSignaturePhotos()).toEqual({ ok: true, value: [] });
+  });
+
+  it("asks a link for one school's photo, then keeps the photo sent with it", async () => {
+    respond({ ok: true, fileId: "f1", url: "https://store.test/up?token=t" });
+    expect(await askPhotoLink({ schoolId: SCHOOL, type: "image/jpeg", size: 4096 })).toEqual({ ok: true, value: { fileId: "f1", url: "https://store.test/up?token=t" } });
+    expect(calls[0]!.url).toBe("/api/parent/signature/link");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: SCHOOL, type: "image/jpeg", size: 4096 });
+    respond({ ok: false, error: "That file isn't a PNG or JPEG photo." }, 409);
+    expect(await keepSignaturePhoto({ schoolId: SCHOOL, fileId: "f1", type: "image/jpeg" })).toEqual({ ok: false, error: "That file isn't a PNG or JPEG photo." });
+    expect(calls[1]!.url).toBe("/api/parent/signature");
+    expect(lastInit().method).toBe("POST");
   });
 });

@@ -12858,11 +12858,12 @@
    "route": "/parent/me",
    "name": "My details (parent side)",
    "area": "Parents",
-   "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address). A parent's name and phone are the school's record.",
+   "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address), and a photo of their handwritten signature for each school their children are at. A parent's name and phone are the school's record.",
    "shows": [
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'Your school keeps your name and phone number. To change them, ask the school.'",
-    "'Your sign-in email', as on the staff side"
+    "'Your sign-in email', as on the staff side",
+    "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose a photo' or 'Replace the photo' ('Saving the photo…'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
    ],
    "actions": [
     {
@@ -12876,6 +12877,24 @@
      "does": "Checks the code; the sign-in takes the new address; a notice goes to the old address",
      "calls": "app/actions/my-details.confirmEmailChange",
      "at": "components/app/MyDetailsForm.tsx:123"
+    },
+    {
+     "label": "(page opens, the signature)",
+     "does": "Reads the parent's signature photo at each school their children are at, each shown through a ten-minute link",
+     "calls": "app/api/parent/signature",
+     "at": "app/parent/me/SignaturePhotos.tsx:42"
+    },
+    {
+     "label": "Choose a photo / Replace the photo",
+     "does": "Asks for a one-time upload address at that school, sends the PNG or JPEG (up to 5 MB) straight to the parent's own folder with it, then keeps it: Rahat's server checks the bytes are a photo and fingerprints them, and the newest is the one placed from then on",
+     "calls": "app/api/parent/signature/link",
+     "at": "app/parent/me/SignaturePhotos.tsx:102"
+    },
+    {
+     "label": "(after the photo is sent)",
+     "does": "Keeps the photo just sent as the parent's signature at that school",
+     "calls": "app/api/parent/signature",
+     "at": "app/parent/me/SignaturePhotos.tsx:106"
     }
    ],
    "leadsTo": [
@@ -12883,7 +12902,7 @@
      "label": "← Back to your home",
      "to": "/parent",
      "when": null,
-     "at": "app/parent/me/page.tsx:23"
+     "at": "app/parent/me/page.tsx:26"
     }
    ],
    "access": [
@@ -13541,7 +13560,8 @@
     "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending…'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done or I know",
     "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
     "A notice that wasn't sent to one of their children, or an address that names none: 'Couldn't load' and 'That notice wasn't sent to your family.'",
-    "On a notice that asks the family for a file, a card for each child it reached, under the notice's words: 'Upload the file' ('Upload for Aarav Test' when it reached more than one child), 'The school asks for' and the school's words, 'A photo (JPEG or PNG) or a PDF, up to 10 MB. The school's staff who look after your child see it.' and 'Upload' ('Uploading…'). Once uploaded: 'Uploaded on 13 November 2026.', 'Download what you uploaded', 'The school sees the newest one you upload.' and 'Upload a different file'. In place of Done: 'This notice is done once the file is uploaded.' (or '…once the form is signed and the file is uploaded.'). Refusals in words, such as 'That file is larger than 10 MB. Choose a smaller one, or take the photo again.'"
+    "On a notice that asks the family for a file, a card for each child it reached, under the notice's words: 'Upload the file' ('Upload for Aarav Test' when it reached more than one child), 'The school asks for' and the school's words, 'A photo (JPEG or PNG) or a PDF, up to 10 MB. The school's staff who look after your child see it.' and 'Upload' ('Uploading…'). Once uploaded: 'Uploaded on 13 November 2026.', 'Download what you uploaded', 'The school sees the newest one you upload.' and 'Upload a different file'. In place of Done: 'This notice is done once the file is uploaded.' (or '…once the form is signed and the file is uploaded.'). Refusals in words, such as 'That file is larger than 10 MB. Choose a smaller one, or take the photo again.'",
+    "On a notice that carries a form each family signs, a card for each child it reached: 'Sign the form' ('Sign for Aarav Test' when it reached more than one child), the answer 'I give consent' or 'I do not give consent', the exact words agreed, 'Type your name', and where the parent keeps a photo of their signature under My details, 'Place my photo of my handwritten signature' with 'From My details. The time is printed under it.' (ticked to begin with; on a two-signature form unticked, with 'From My details, and only on your own signature: the other parent's shows the name they type.'), then 'Email me a code', the code and 'Sign'"
    ],
    "actions": [
     {
@@ -13560,25 +13580,37 @@
      "label": "Done / I know",
      "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/notices/[noticeId]/done",
-     "at": "app/parent/ParentNotice.tsx:190"
+     "at": "app/parent/ParentNotice.tsx:193"
     },
     {
      "label": "Send reply",
      "does": "Sends the family's reply to the sender: the first reply counts for the family and marks the notice done for them, so it leaves 'Waiting for you' and the bell. Says the endpoint's words if it can't, for example 'Replies to this notice have closed.' or 'Your family has already replied.'",
      "calls": "app/api/parent/notices/[noticeId]/reply",
-     "at": "app/parent/ParentNotice.tsx:274"
+     "at": "app/parent/ParentNotice.tsx:277"
     },
     {
      "label": "Upload (or 'Upload a different file')",
      "does": "Asks for a one-time upload address for that child, sends the photo or PDF straight to the parent's own folder with it, then gives it to the notice: Rahat's server checks the bytes are the photo or PDF they claim to be and fingerprints them, and the notice is done for the family unless they also have a form to sign",
      "calls": "app/api/parent/notices/[noticeId]/file/link",
-     "at": "app/parent/NoticeCarries.tsx:158"
+     "at": "app/parent/NoticeCarries.tsx:165"
     },
     {
      "label": "(after the upload)",
      "does": "Gives the file just sent to the notice for that child",
      "calls": "app/api/parent/notices/[noticeId]/file",
-     "at": "app/parent/NoticeCarries.tsx:168"
+     "at": "app/parent/NoticeCarries.tsx:175"
+    },
+    {
+     "label": "Email me a code",
+     "does": "Starts the family's signed copy for that child and emails a six-digit code to the address the parent signs in with",
+     "calls": "app/api/parent/notices/[noticeId]/sign/code",
+     "at": "app/parent/NoticeCarries.tsx:415"
+    },
+    {
+     "label": "Sign",
+     "does": "Checks the code and appends the parent's stamp, with their answer and, when ticked, their signature photo, to the family's copy; the last signature finishes the copy and marks the family done",
+     "calls": "app/api/parent/notices/[noticeId]/sign",
+     "at": "app/parent/NoticeCarries.tsx:438"
     }
    ],
    "leadsTo": [
@@ -13610,7 +13642,7 @@
      "label": "Download what you uploaded",
      "to": null,
      "when": "Once the family has uploaded the file a notice asked for",
-     "at": "app/parent/NoticeCarries.tsx:193",
+     "at": "app/parent/NoticeCarries.tsx:200",
      "toNote": "the family's newest upload, through /api/parent/notices/<id>/file?student=, which reads the family's own rows"
     }
    ],

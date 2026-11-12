@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-11 at 5782a35
+verified: 2026-11-12 at b46e10c
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -405,8 +405,8 @@ Built since this document was written: the agent for every user, as
 [the Rahat bar](rahat-bar.md) (planned 16 October 2026), with its tools; product memory, as
 [memory](memory.md) (section 10); an interface that learns each person's habits, as
 [habits](habits.md) (planned 20 October 2026); the core of documents worked on inside Rahat
-(each person's Workspace, the school's templates and issuing: [documents](documents.md)), whose
-signing is still in the [documents plan](documents-plan.md) (21 October 2026); Rahat's
+(each person's Workspace, the school's templates and issuing: [documents](documents.md)), and
+its signing (planned 21 October 2026, built 11 to 13 November 2026, the same document); Rahat's
 clock, a background job that runs every hour for memory's copies, habits' nightly summary,
 the Workspace's 30 days and Rahat's own records, and every five minutes for the scheduled
 tasks of a person who has let Rahat work while they are away

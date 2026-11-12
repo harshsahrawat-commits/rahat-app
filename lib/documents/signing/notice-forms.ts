@@ -1,7 +1,7 @@
 /**
  * A form a notice to families carries, for the staff who send it (the
- * signing tail's S4c; docs/documents-plan.md, "Signing" and "Parents",
- * decisions 9, 11 and 17): which issued documents "Write a notice" offers to
+ * signing tail's S4c; docs/documents.md, section 4, "A form families
+ * sign"): which issued documents "Write a notice" offers to
  * attach, the check of what the sender chose, and, on the notice's page, how
  * the families' signatures stand.
  *

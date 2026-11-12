@@ -1,6 +1,6 @@
 /**
  * The public check of an issued document (the documents' core, pull request
- * 10, part a; docs/documents-plan.md, decision 9's verification page): for a
+ * 10, part a; docs/documents.md, section 4, "The check page"): for a
  * code from the strip along the bottom of an issued document, the school, the
  * kind, the number, the date, and whether it is still valid or a correction
  * replaced it. Nothing about the child, ever.

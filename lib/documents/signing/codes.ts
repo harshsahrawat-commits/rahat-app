@@ -1,7 +1,7 @@
 /**
  * The six-digit code a signer types (the signing tail's S2;
- * docs/documents-plan.md, "Signing": "a fresh six-digit code Rahat emails
- * them"). Rahat's server makes it, emails it and hands the database only its
+ * docs/documents.md, section 4, "Signing": "a fresh six-digit code Rahat
+ * emails them"). Rahat's server makes it, emails it and hands the database only its
  * hash, sha256 of "<code id>:<code>", so a code is tied to its own row and the
  * database never holds the digits (signing_code_make() in
  * 20261111060000_signing_documents.sql, which checks the same way).

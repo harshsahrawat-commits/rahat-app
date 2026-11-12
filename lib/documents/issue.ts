@@ -1,6 +1,6 @@
 /**
  * Issue (the documents' core, pull request 10, part a; docs/documents-plan.md,
- * decisions 8 and 9): the rules plain enough for the browser and the server
+ * decision 8, and docs/documents.md, section 4): the rules plain enough for the browser and the server
  * alike. Which kinds a Workspace document can be issued as, which of them are
  * about a child, the check code's shape, and the page Issue prints: the
  * number and date filled in, and the school's letterhead at the top when the
