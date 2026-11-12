@@ -21,12 +21,13 @@
  * nothing, as it shows in a show. Speaker notes go in the PowerPoint file,
  * not the PDF. A picture is drawn whole from its own bytes, put inside the
  * page (./pictures-read.ts reads them); one the person may not see is left
- * out. Charts come with the slides plan's charts. Pure but for reading the
- * font files.
+ * out. A chart is drawn from the numbers the deck keeps, by the sheet's own
+ * drawing's rules (./chart-print.ts). Pure but for reading the font files.
  */
 
 import { printStack } from "@/lib/documents/fonts";
 import { printFontFaces } from "@/lib/documents/print/print-fonts";
+import { CHART_CSS, chartHtml } from "./chart-print";
 import { CELL_PAD_X_PT, CELL_PAD_Y_PT, INSET_X_PT, INSET_Y_PT, LINE_HEIGHT, SLIDE_H_PT, SLIDE_W_PT } from "./fit";
 import { anchorOf, BRAND_NAME_SIZE, brandPlaces, isBoldRole, isHeading, themeLook, type SchoolBrand, type ThemeLook } from "./look";
 import type { Box, Deck, Slide, TableBox, TextBox } from "./model";
@@ -72,7 +73,7 @@ ul, ol { margin: 0; padding: 0; }
 .brand-name { display: flex; align-items: center; justify-content: center; font-size: ${BRAND_NAME_SIZE}pt; line-height: ${LINE_HEIGHT}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-logo { object-fit: contain; }
 .picture { display: block; width: 100%; height: 100%; object-fit: contain; }
-`;
+${CHART_CSS}`;
 }
 
 const place = (b: { x: number; y: number; w: number; h: number }) => `left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%;`;
@@ -154,8 +155,7 @@ function boxHtml(box: Box, look: ThemeLook, pictures: ReadonlyMap<string, string
     const src = box.file ? pictures.get(box.file) : undefined;
     return src ? `<div class="box" style="${place(box)}"><img class="picture" alt="${escape(box.alt ?? "")}" src="${src}"></div>` : "";
   }
-  // Charts come with the slides plan's charts.
-  return "";
+  return box.chart ? `<div class="box" style="${place(box)}">${chartHtml(box.chart, (box.w / 100) * SLIDE_W_PT, (box.h / 100) * SLIDE_H_PT, look)}</div>` : "";
 }
 
 /** The school's logo and name where the school's own theme puts them, under the slide's boxes (BrandMarks in SlideView.tsx). */
