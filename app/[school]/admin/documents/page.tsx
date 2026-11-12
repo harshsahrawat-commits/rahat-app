@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { dayInWords, readReportCardLayouts, readSchoolDocuments } from "@/lib/documents/layouts";
+import { fontStack } from "@/lib/documents/fonts";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { PROSE } from "@/lib/page-frame";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { documentsCopy } from "./copy";
 import LookManager from "./LookManager";
+import SlidesLook from "./SlidesLook";
 import ReportCards, { type StageCard } from "./ReportCards";
 import SchoolDocuments, { type SchoolDocumentCard } from "./SchoolDocuments";
 
@@ -17,7 +19,9 @@ import SchoolDocuments, { type SchoolDocumentCard } from "./SchoolDocuments";
 // documents and the prefix of its issue numbers, with a page beside them
 // that shows the result as it is typed; and, below, the report card layout
 // each stage uses (pull request 7, part 2); and the school's other documents
-// it has shown Rahat ("Show Rahat your document"). This server page only
+// it has shown Rahat ("Show Rahat your document"); between them, the colour
+// of titles in the school's own slide theme (the slides plan, pull request
+// 3). This server page only
 // reads; the client components save through app/actions/setup-documents.ts,
 // app/actions/setup-layouts.ts and app/actions/setup-examples.ts.
 export async function generateMetadata({
@@ -94,6 +98,12 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
         schoolName={look.schoolName}
         sessionName={session?.name ?? null}
         prefixFixed={readCount(issuedRes) > 0}
+      />
+      <SlidesLook
+        school={found.slug}
+        saved={look.headingColour}
+        brand={{ name: look.letterhead.name, logo: look.letterhead.logo }}
+        font={fontStack(look.font)}
       />
       <ReportCards school={found.slug} stages={stages} />
       <SchoolDocuments school={found.slug} documents={documents} />

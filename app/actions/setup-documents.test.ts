@@ -25,7 +25,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin.current }));
 
-import { saveDocumentLook, uploadDocumentLogo } from "./setup-documents";
+import { saveDocumentLook, saveSlidesHeadingColour, uploadDocumentLogo } from "./setup-documents";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const STAFF = "staff-admin";
@@ -222,6 +222,46 @@ describe("saveDocumentLook", () => {
     expect(await saveDocumentLook("sunrise", look())).toEqual({ ok: false, error: "Only your school's admin can change this." });
     setup({ "rpc.set_document_settings": { data: null, error: { code: "08006", message: "down" } } });
     expect(await saveDocumentLook("sunrise", look())).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveSlidesHeadingColour", () => {
+  const COLOUR_ERROR = "Choose one of the colours, or another colour.";
+
+  it("saves the colour of titles in the school's own slide theme, in capitals, or none for Rahat's navy", async () => {
+    let supabase = setup({ "rpc.set_slides_heading_colour": { data: null, error: null } });
+    expect(await saveSlidesHeadingColour("sunrise", { colour: "#7a1f2b" })).toEqual({ ok: true });
+    expect(supabase.calls.find((c) => c.table === "rpc.set_slides_heading_colour")!.args[0]).toEqual({ p_school_id: SCHOOL, p_colour: "#7A1F2B" });
+    expect(mockRecordEvent).toHaveBeenCalledWith(supabase, {
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "document_settings",
+      entityId: SCHOOL,
+      action: "document_settings.slides_heading_colour",
+      payload: { colour: "#7A1F2B" },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/workspace", "layout");
+    supabase = setup({ "rpc.set_slides_heading_colour": { data: null, error: null } });
+    expect(await saveSlidesHeadingColour("sunrise", { colour: null })).toEqual({ ok: true });
+    expect(supabase.calls.find((c) => c.table === "rpc.set_slides_heading_colour")!.args[0]).toEqual({ p_school_id: SCHOOL, p_colour: null });
+  });
+
+  it("refuses anything but a colour written #RRGGBB before sending it", async () => {
+    const supabase = setup();
+    for (const colour of ["red", "#7A1F2", "#7A1F2BFF", 7, undefined]) {
+      expect(await saveSlidesHeadingColour("sunrise", { colour })).toEqual({ ok: false, error: COLOUR_ERROR });
+    }
+    expect(supabase.callsFor("rpc.set_slides_heading_colour")).toEqual([]);
+  });
+
+  it("is the admin's alone, and puts the database's refusals into words", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin can change this." });
+    expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ "rpc.set_slides_heading_colour": { data: null, error: { code: "42501", hint: "documents_not_admin" } } });
+    expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ "rpc.set_slides_heading_colour": { data: null, error: { code: "08006", message: "down" } } });
+    expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: TRY_AGAIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

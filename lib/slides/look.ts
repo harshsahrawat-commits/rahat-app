@@ -9,6 +9,7 @@
  * so a deck looks the same everywhere. Pure.
  */
 
+import type { LayoutId } from "./layouts";
 import type { TextRole, Theme } from "./model";
 
 export type ThemeLook = {
@@ -74,3 +75,33 @@ export const PLACE_HINTS: Record<TextRole, string> = {
   subtitle: "Click to add a subtitle",
   body: "Click to add words",
 };
+
+/** The school's own theme's marks, from the letterhead the admin set up for documents: the school's name and its logo (a picture's address), if it has one. */
+export type SchoolBrand = { name: string; logo: string | null };
+
+type Place = { x: number; y: number; w: number; h: number };
+
+/** The size, in points, of the school's name on a title slide. */
+export const BRAND_NAME_SIZE = 20;
+
+/**
+ * Where the school's own theme draws the school's marks on a slide, in
+ * hundredths of the slide (the owner's answer to Q2 of 11 November 2026: on
+ * the title slide, and small in a corner of the others): on a slide that
+ * started as a title slide, the logo above the title and the school's name
+ * near the foot; on every other slide, the logo small in the bottom right
+ * corner the layouts leave clear (./layouts.ts). They sit under the slide's
+ * boxes and are not boxes themselves, so nobody moves or deletes them on one
+ * slide: a deck in a plain theme has none. A school with no logo gets only
+ * its name, on the title slide. Pure: the editor, a show and the downloads
+ * place them alike.
+ */
+export function brandPlaces(layout: LayoutId, brand: SchoolBrand): { logo: (Place & { corner: boolean }) | null; name: Place | null } {
+  if (layout === "title") {
+    return {
+      logo: brand.logo ? { x: 40, y: 7, w: 20, h: 22, corner: false } : null,
+      name: brand.name.trim() ? { x: 8, y: 80, w: 84, h: 8 } : null,
+    };
+  }
+  return { logo: brand.logo ? { x: 91, y: 90.5, w: 7, h: 7.5, corner: true } : null, name: null };
+}

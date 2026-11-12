@@ -196,6 +196,8 @@ export default function DocumentPage({
   const isRahatFile = isDocument || isSheet || isSlides;
   // What the page falls back to when the editor or grid has nothing to give.
   const blank = isSheet || isSlides ? view.body : EMPTY_BODY;
+  // The school's own slide theme carries the letterhead's name and logo (lib/slides/look.ts, brandPlaces).
+  const slidesBrand = useMemo(() => ({ name: letterhead.name, logo: letterhead.logo }), [letterhead.name, letterhead.logo]);
   const deleted = view.deletedAt !== null;
   const mayEdit = view.access === "own" || view.access === "edit";
   // A document waiting to be issued stays exactly as sent until it is taken back.
@@ -1008,6 +1010,7 @@ export default function DocumentPage({
                       editable={false}
                       font={fontStack(font)}
                       headingColour={headingColour}
+                      brand={slidesBrand}
                       label={`${view.title}, ${w.lookingAt(whenInWords(looking.entry.savedAt), looking.entry.name)}`}
                     />
                   ) : (
@@ -1039,6 +1042,7 @@ export default function DocumentPage({
                     editable={mode === "editing"}
                     font={fontStack(font)}
                     headingColour={headingColour}
+                    brand={slidesBrand}
                     label={view.title}
                     onChange={saving.changed}
                     onReady={onSheetReady}
