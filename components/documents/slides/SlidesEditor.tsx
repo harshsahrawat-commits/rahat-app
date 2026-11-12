@@ -30,7 +30,9 @@
  * one, from the computer (resized, then kept as a file in the school's store:
  * picture.ts) or from the person's Workspace; the deck keeps the file's id,
  * and the editor draws it from a short-lived link the page fetches for it
- * (SlidePictures). Charts come with the slides plan's later pull request.
+ * (SlidePictures). A chart is a copy of what one of the person's sheets'
+ * charts shows, with Update from the sheet to copy it again (lib/slides/
+ * chart.ts), drawn by the sheet's own chart drawing.
  */
 
 import "./slides.css";
@@ -40,7 +42,9 @@ import {
   ArrowUp,
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
+  BarChart3,
   BringToFront,
+  ChevronLeft,
   Columns3,
   Copy,
   Eye,
@@ -52,8 +56,10 @@ import {
   PanelTop,
   Plus,
   Redo2,
+  RefreshCw,
   Rows3,
   SendToBack,
+  Sheet,
   Table,
   Trash,
   Type,
@@ -78,7 +84,7 @@ import {
   setNotes,
   setTheme,
 } from "@/lib/slides/edit";
-import { moveArea, NEW_PICTURE_AREA, nudge, pictureRatio, placedPicture, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
+import { moveArea, NEW_CHART_AREA, NEW_PICTURE_AREA, nudge, pictureRatio, placedPicture, resizeArea, type Area, type Handle } from "@/lib/slides/geometry";
 import { LAYOUTS, NEW_TABLE, newSlide, TABLE_SIZE, type LayoutId } from "@/lib/slides/layouts";
 import { fontStack } from "@/lib/documents/fonts";
 import { THEME_NAMES, themeLook, type SchoolBrand } from "@/lib/slides/look";
@@ -94,6 +100,7 @@ import {
   newSlideId,
   THEMES,
   type Box,
+  type ChartBox,
   type Deck,
   type Slide,
   type TableBox,
@@ -101,6 +108,8 @@ import {
 import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "@/lib/slides/table";
 import { slideTitle, textFromLines } from "@/lib/slides/text";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
+import SheetChart from "@/components/documents/sheet/SheetChart";
+import { drawnChart, filledChart, sameChartSource, type SheetChartChoice } from "@/lib/slides/chart";
 import SlideTable, { cellUnder, type CellAt } from "./SlideTable";
 import { prepareSlidePicture, SLIDE_PICTURE_TYPES } from "./picture";
 import SlideView, { BoxContents, boxPlace, BrandMarks, slideHeight, SlidePictures, textStyle, type PictureLinks } from "./SlideView";
@@ -115,6 +124,16 @@ export type SlidePicturesApi = {
   links: (fileIds: string[]) => Promise<Record<string, string>>;
   add?: (picture: { blob: Blob; type: "image/png" | "image/jpeg"; name: string }) => Promise<{ ok: true; fileId: string; url: string } | { ok: false; error: string }>;
   workspace?: () => Promise<{ ok: true; value: { fileId: string; title: string; url: string }[] } | { ok: false; error: string }>;
+};
+
+/**
+ * How the slide editor reaches the person's sheets for a chart, which the
+ * document page wires to its server actions: the sheets they may open, and
+ * what each chart of one shows now (lib/slides/chart.ts).
+ */
+export type SlideChartsApi = {
+  sheets: () => Promise<{ ok: true; value: { documentId: string; title: string }[] } | { ok: false; error: string }>;
+  charts: (documentId: string) => Promise<{ ok: true; value: { title: string; charts: SheetChartChoice[] } } | { ok: false; error: string }>;
 };
 
 /** What the document page asks of the slide editor, as of the document editor and the sheet. */
@@ -151,10 +170,12 @@ type Props = {
   commented?: string[];
   /** The deck's pictures in the school's store; without it pictures show as their places. */
   pictures?: SlidePicturesApi | null;
+  /** The person's sheets, to add a chart from while editing; without it Chart is not offered. */
+  charts?: SlideChartsApi | null;
 };
 
-/** The layouts a new slide can take until charts come (the slides plan's later pull request). */
-const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "picture-words", "table", "section", "blank"];
+/** The layouts a new slide can take, in the order PowerPoint lists its own. */
+const LAYOUT_CHOICES: LayoutId[] = ["title", "title-points", "two-columns", "picture-words", "table", "chart", "section", "blank"];
 /** A picture's link lasts ten minutes (FILE_LINK_SECONDS); the editor asks for fresh ones before then. */
 const LINKS_REFRESH_MS = 8 * 60_000;
 const HISTORY = 100;
@@ -181,7 +202,7 @@ const HANDLES: { h: Handle; at: CSSProperties; cursor: string }[] = [
 const isMod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey;
 const key = (e: KeyboardEvent) => e.key.toLowerCase();
 
-export default function SlidesEditor({ body, editable, label, font: schoolFont, headingColour = null, brand: schoolBrand = null, onChange, onReady, commented = [], pictures = null }: Props) {
+export default function SlidesEditor({ body, editable, label, font: schoolFont, headingColour = null, brand: schoolBrand = null, onChange, onReady, commented = [], pictures = null, charts = null }: Props) {
   const ids = useId();
   const [start] = useState(() => checkDeck(body));
   const broken = !start.ok;
@@ -201,7 +222,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [cellAt, setCellAt] = useState<CellAt | null>(null);
   const [shapeTurn, setShapeTurn] = useState(0);
   const [held, setHeld] = useState(false);
-  const [menu, setMenu] = useState<"new" | "layout" | "theme" | "picture" | null>(null);
+  const [menu, setMenu] = useState<"new" | "layout" | "theme" | "picture" | "chart" | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const draggedSlide = useRef<string | null>(null);
   const changed = useRef(onChange);
@@ -578,6 +599,102 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     }
   };
 
+  // ─── Charts ────────────────────────────────────────────────────────────────
+
+  /** The chart box being filled from the Chart menu, or null for a new chart. */
+  const [chartFor, setChartFor] = useState<string | null>(null);
+  const [sheetList, setSheetList] = useState<null | "loading" | string | { documentId: string; title: string }[]>(null);
+  const [sheetOpen, setSheetOpen] = useState<null | { documentId: string; title: string; charts: "loading" | string | SheetChartChoice[] }>(null);
+  const [chartBusy, setChartBusy] = useState(false);
+  const [chartNote, setChartNote] = useState<{ problem: boolean; words: string } | null>(null);
+  const chartsApi = useRef(charts);
+  chartsApi.current = charts;
+  const mayAddCharts = Boolean(charts);
+
+  // What Update from the sheet said belongs to the chart it was about.
+  useEffect(() => setChartNote(null), [selected, currentId]);
+
+  const openCharts = (boxId: string | null) => {
+    const api = chartsApi.current;
+    if (!canChange || !api) return;
+    setChartFor(boxId);
+    setChartNote(null);
+    setSheetOpen(null);
+    setSheetList("loading");
+    setMenu("chart");
+    api.sheets().then(
+      (got) => setSheetList(got.ok ? got.value : got.error),
+      () => setSheetList(w.chartGone),
+    );
+  };
+
+  const openSheet = (sheet: { documentId: string; title: string }) => {
+    const api = chartsApi.current;
+    if (!api) return;
+    setSheetOpen({ ...sheet, charts: "loading" });
+    const settle = (charts: string | SheetChartChoice[]) => setSheetOpen((now) => (now?.documentId === sheet.documentId ? { ...now, charts } : now));
+    api.charts(sheet.documentId).then(
+      (got) => settle(got.ok ? got.value.charts : got.error),
+      () => settle(w.chartGone),
+    );
+  };
+
+  /** Puts a copy of a sheet's chart into the chart place it was for, keeping that place, or onto the slide as a new box. */
+  const placeChart = (target: string | null, documentId: string, choice: SheetChartChoice) => {
+    if (!canChangeNow.current) return;
+    setMenu(null);
+    const from = { document: documentId, tab: choice.tab, chart: choice.chart };
+    const onSlide = deckNow.current.slides.find((s) => s.id === current.current);
+    const place = target ? onSlide?.boxes.find((b) => b.id === target) : undefined;
+    if (place?.kind === "chart") {
+      commit(changeBox(deckNow.current, current.current, place.id, () => filledChart(place, from, choice.chartData)));
+      setSelected(place.id);
+    } else {
+      if (!onSlide || onSlide.boxes.length >= MAX_BOXES) return;
+      const box: ChartBox = { id: newSlideId(), kind: "chart", ...NEW_CHART_AREA, chart: choice.chartData, from };
+      commit(addBox(deckNow.current, current.current, box));
+      setSelected(box.id);
+    }
+    focusStage();
+  };
+
+  /** Update from the sheet: the chart's numbers copied again from the sheet's newest version, one step for Undo. */
+  const updateChart = async (boxId: string) => {
+    const api = chartsApi.current;
+    const slideId = current.current;
+    const box = deckNow.current.slides.find((s) => s.id === slideId)?.boxes.find((b) => b.id === boxId);
+    if (!api || box?.kind !== "chart" || !box.from) return;
+    const from = box.from;
+    setChartBusy(true);
+    setChartNote(null);
+    try {
+      const got = await api.charts(from.document);
+      if (!got.ok) {
+        setChartNote({ problem: true, words: got.error });
+        return;
+      }
+      const choice = got.value.charts.find((c) => c.tab === from.tab && c.chart === from.chart);
+      if (!choice) {
+        setChartNote({ problem: true, words: w.chartGone });
+        return;
+      }
+      // The deck may have moved on while the sheet was read (Undo, or another chart put in the
+      // same box): only the chart still copied from the same place takes the new numbers.
+      const now = deckNow.current.slides.find((s) => s.id === slideId)?.boxes.find((b) => b.id === boxId);
+      if (!canChangeNow.current || now?.kind !== "chart" || !sameChartSource(now.from, from)) return;
+      if (JSON.stringify(now.chart) === JSON.stringify(choice.chartData)) {
+        setChartNote({ problem: false, words: w.chartSame });
+        return;
+      }
+      commit(changeBox(deckNow.current, slideId, boxId, () => filledChart(now, from, choice.chartData)));
+      setChartNote({ problem: false, words: w.chartUpdated });
+    } catch {
+      setChartNote({ problem: true, words: w.chartGone });
+    } finally {
+      setChartBusy(false);
+    }
+  };
+
   const addTable = () => {
     if (slide.boxes.length >= MAX_BOXES) return;
     const box: Box = { id: newSlideId(), kind: "table", x: 10, y: 25, w: 80, h: 50, cells: NEW_TABLE.map((r) => [...r]), header: true, size: TABLE_SIZE };
@@ -670,6 +787,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     if (box?.kind === "text") startTyping(box.id);
     else if (box?.kind === "table") startTyping(box.id, cellUnder(document.elementFromPoint(e.clientX, e.clientY)));
     else if (box?.kind === "picture" && !box.file) openPictures(box.id);
+    else if (box?.kind === "chart" && !box.chart) openCharts(box.id);
   };
 
   const stageKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -714,6 +832,9 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     } else if (e.key === "Enter" && box.kind === "picture" && !box.file) {
       e.preventDefault();
       openPictures(box.id);
+    } else if (e.key === "Enter" && box.kind === "chart" && !box.chart) {
+      e.preventDefault();
+      openCharts(box.id);
     } else if (e.key === "Escape") {
       setSelected(null);
     }
@@ -771,6 +892,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const selectedBox = selected ? slide.boxes.find((b) => b.id === selected) : undefined;
   /** An empty picture place selected: Picture fills it rather than adding a new box. */
   const emptyPlace = canChange && selectedBox?.kind === "picture" && !selectedBox.file ? selectedBox.id : null;
+  /** An empty chart place selected: Chart fills it. */
+  const emptyChartPlace = canChange && selectedBox?.kind === "chart" && !selectedBox.chart ? selectedBox.id : null;
   const tableBox = selectedBox?.kind === "table" ? selectedBox : undefined;
   // The cell the row and column buttons act on: the one being typed in, if any.
   const tableCell = tableBox && typing === tableBox.id ? cellAt : null;
@@ -841,6 +964,74 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
               {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived link to the school's own file */}
               <img src={p.url} alt="" className="h-20 w-32 rounded-sm border border-border object-contain" />
               <span className="w-full truncate text-center">{p.title}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+
+  // The person's sheets, then the charts of the one chosen, each drawn as it will look.
+  const chartMenu = (
+    <div
+      role="menu"
+      aria-label={w.chartsLabel}
+      className="absolute left-0 top-full z-20 mt-1 flex w-max max-w-[40rem] flex-col gap-1 rounded-md border border-border bg-bg p-2 shadow-lg"
+    >
+      {sheetOpen ? (
+        <>
+          <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => setSheetOpen(null)}>
+            <ChevronLeft {...ICON} aria-hidden="true" className="mr-1.5" />
+            {w.backToSheets}
+          </button>
+          {sheetOpen.charts === "loading" ? (
+            <p role="status" className="px-3 py-2 text-[14px] text-muted">
+              {w.loadingCharts}
+            </p>
+          ) : typeof sheetOpen.charts === "string" ? (
+            <p role="alert" className="max-w-[28rem] px-3 py-2 text-[14px] text-text">
+              {sheetOpen.charts}
+            </p>
+          ) : sheetOpen.charts.length === 0 ? (
+            <p className="max-w-[28rem] px-3 py-2 text-[14px] text-muted">{w.noCharts}</p>
+          ) : (
+            <div role="group" aria-label={w.chartsOf(sheetOpen.title)} className="grid max-h-[26rem] grid-cols-2 gap-2 overflow-y-auto p-1">
+              {sheetOpen.charts.map((c) => {
+                const open = sheetOpen;
+                return (
+                  <button
+                    key={`${c.tab}-${c.chart}`}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => placeChart(chartFor, open.documentId, c)}
+                    className="flex w-64 cursor-pointer flex-col gap-1 rounded-md p-1.5 text-left text-[13px] text-text hover:bg-text/6 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <span aria-hidden="true" className="block h-40 w-full overflow-hidden rounded-sm border border-border bg-white">
+                      <SheetChart chart={c.chartData} data={drawnChart(c.chartData)} />
+                    </span>
+                    <span className="w-full truncate">{w.chartChoice(c.chartData.title ?? c.chartData.series[0]?.name ?? w.chart, c.tabName)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : sheetList === "loading" ? (
+        <p role="status" className="px-3 py-2 text-[14px] text-muted">
+          {w.loadingSheets}
+        </p>
+      ) : typeof sheetList === "string" ? (
+        <p role="alert" className="max-w-[28rem] px-3 py-2 text-[14px] text-text">
+          {sheetList}
+        </p>
+      ) : sheetList && sheetList.length === 0 ? (
+        <p className="max-w-[28rem] px-3 py-2 text-[14px] text-muted">{w.noSheets}</p>
+      ) : sheetList ? (
+        <div role="group" aria-label={w.sheetsLabel} className="flex max-h-[22rem] min-w-[18rem] flex-col overflow-y-auto">
+          {sheetList.map((sheet) => (
+            <button key={sheet.documentId} type="button" role="menuitem" className={MENU_ITEM} onClick={() => openSheet(sheet)}>
+              <Sheet {...ICON} aria-hidden="true" className="mr-2 shrink-0" />
+              <span className="truncate">{sheet.title}</span>
             </button>
           ))}
         </div>
@@ -980,6 +1171,18 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                 />
               </div>
             ) : null}
+            {mayAddCharts ? (
+              <div className="relative">
+                <ToolButton
+                  icon={<BarChart3 {...ICON} />}
+                  label={w.chart}
+                  disabled={!canChange || (tooManyBoxes && !emptyChartPlace)}
+                  active={menu === "chart" && chartFor === emptyChartPlace}
+                  onClick={() => (menu === "chart" && chartFor === emptyChartPlace ? setMenu(null) : openCharts(emptyChartPlace))}
+                />
+                {menu === "chart" && chartFor === emptyChartPlace ? chartMenu : null}
+              </div>
+            ) : null}
             {tableBox && canChange ? (
               <>
                 <Divider />
@@ -1069,6 +1272,14 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                     />
                   </>
                 ) : null}
+                {selectedBox.kind === "chart" && selectedBox.chart ? (
+                  <div className="relative">
+                    {selectedBox.from && mayAddCharts ? (
+                      <ToolButton icon={<RefreshCw {...ICON} />} label={w.updateFromSheet} disabled={chartBusy} onClick={() => void updateChart(selectedBox.id)} />
+                    ) : null}
+                    {menu === "chart" && chartFor === selectedBox.id ? chartMenu : null}
+                  </div>
+                ) : null}
                 <ToolButton icon={<BringToFront {...ICON} />} label={w.front} onClick={() => restack("front")} />
                 <ToolButton icon={<SendToBack {...ICON} />} label={w.back} onClick={() => restack("back")} />
                 <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={removeBox} />
@@ -1081,6 +1292,15 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
             ) : pictureProblem ? (
               <span role="alert" className="px-2 text-[14px] text-text">
                 {pictureProblem}
+              </span>
+            ) : null}
+            {chartBusy ? (
+              <span role="status" className="px-2 text-[14px] text-muted">
+                {w.updatingChart}
+              </span>
+            ) : chartNote ? (
+              <span role={chartNote.problem ? "alert" : "status"} className={`px-2 text-[14px] ${chartNote.problem ? "text-text" : "text-muted"}`}>
+                {chartNote.words}
               </span>
             ) : null}
             {tooManySlides || tooManyBoxes ? (
@@ -1210,6 +1430,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                       if (box.kind === "text") startTyping(box.id);
                       else if (box.kind === "table" && typing !== box.id) startTyping(box.id, cellUnder(document.elementFromPoint(e.clientX, e.clientY)));
                       else if (box.kind === "picture") openPictures(box.id);
+                      else if (box.kind === "chart") openCharts(box.id);
                     }}
                   >
                     {isTyping && box.kind === "text" ? (

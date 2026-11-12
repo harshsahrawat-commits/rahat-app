@@ -38,3 +38,11 @@
 .rahat-slide-doc li > p {
   margin: 0;
 }
+
+/*
+ * A chart on a slide is the sheet's own drawing (SheetChart.tsx) in the
+ * slide's font: its title keeps the slide's font rather than the page's.
+ */
+.rahat-slide-chart .font-heading {
+  font-family: inherit;
+}

@@ -151,7 +151,7 @@ export default function SheetCharts({
             className={`absolute z-[8] overflow-hidden rounded-md border bg-sheet shadow-sm focus:outline-none ${on ? "border-primary outline outline-2 outline-primary" : "border-border"} ${editable ? "cursor-move" : ""}`}
             style={{ left: now.x, top: now.y, width: now.w, height: now.h }}
           >
-            <SheetChart chart={{ ...chart, w: now.w, h: now.h }} data={placed.data} />
+            <SheetChart chart={chart} data={placed.data} />
             {on ? (
               <span
                 aria-label={sw.chartResize}

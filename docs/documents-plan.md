@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building "send for review", requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides, the Rahat bar's document tools and "send for review" are built, the gate's checks have run, and a living document describes them
-verified: 2026-11-12 at 183378c
+verified: 2026-11-12 at c2d9a91
 ---
 # Capability 5: documents inside Rahat
 
@@ -654,7 +654,7 @@ read through the deck and kept by the clock, the school's heading colour
 and its slide template (set by the admin or the principal, its screens with
 (7)), with New presentation and the deck page, built (`docs/documents.md`,
 "Slides"); (3) pictures, tables and charts on
-a slide, and the themes, in small pull requests: tables, themes and pictures built, charts to come; (4) Present; (5) the PowerPoint and PDF downloads;
+a slide, and the themes, built in four small pull requests; (4) Present; (5) the PowerPoint and PDF downloads;
 (6) Rahat's slides tools in the bar; (7) a Rahat deck made from an uploaded
 PowerPoint. The gate's row is unchanged: the fixture's PTM deck made in the
 editor, downloaded and opened in PowerPoint, Google Slides and LibreOffice,
