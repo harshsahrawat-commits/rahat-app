@@ -66,10 +66,28 @@ describe("a slide's chart as a sheet", () => {
   });
 });
 
+describe("a chart's scale on a slide", () => {
+  it("writes the slide's own scale, so every app draws 0 to 100 in 25s as the slide does", async () => {
+    const marks: SlideChart = { type: "column", title: "Marks in the unit test", categories: ["Aarav", "Diya", "Kabir", "Meera"], series: [{ name: "Marks", values: [78, 85, 99, 91] }] };
+    const { xml } = await chartParts(marks, themeLook("paper"));
+    expect(xml).toContain('<c:scaling><c:orientation val="minMax"/><c:max val="100"/><c:min val="0"/></c:scaling>');
+    expect(xml).toContain('<c:crossBetween val="between"/><c:majorUnit val="25"/></c:valAx>');
+  });
+
+  it("goes below 0 with the numbers, and gives a pie no axis", async () => {
+    const { xml } = await chartParts({ type: "line", categories: ["June", "July"], series: [{ name: "Change", values: [-12, 30] }] }, themeLook("paper"));
+    expect(xml).toContain('<c:max val="40"/><c:min val="-20"/>');
+    expect(xml).toContain('<c:majorUnit val="20"/>');
+    const pie = await chartParts(CHARTS["one category"]!, themeLook("paper"));
+    expect(pie.xml).not.toContain("<c:max ");
+    expect(pie.xml).not.toContain("<c:majorUnit");
+  });
+});
+
 describe("a chart's colours on a slide", () => {
   it("mixes the theme's text into its background as CSS's color-mix does", () => {
     expect(mixColour("#000000", "#FFFFFF", 0.5)).toBe("808080");
     expect(mixColour("#1F2937", "#FFFFFF", 0.18)).toBe("D7D8DB");
-    expect(slideChartLook(themeLook("night"))).toEqual({ ink: "D1D5DB", rule: mixColour("#D1D5DB", "#111827", 0.18), paper: null, ring: "111827", textSize: 14, titleSize: 16 });
+    expect(slideChartLook(themeLook("night"))).toEqual({ ink: "D1D5DB", rule: mixColour("#D1D5DB", "#111827", 0.18), paper: null, ring: "111827", textSize: 14, titleSize: 16, scale: true });
   });
 });
