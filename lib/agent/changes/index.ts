@@ -30,6 +30,7 @@ import { MEETING_CHANGES } from "./meetings";
 import { createFileChange, editTextChange } from "./documents";
 import { changeLayoutChange } from "./layouts";
 import { addChartChange, editCellsChange } from "./sheets";
+import { editSlidesChange } from "./slides";
 import { messageChange, replyChange } from "./requests";
 import { tellParentChange } from "./tell-parent";
 import type { AnyChangeSpec } from "./spec";
@@ -71,6 +72,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   editTextChange,
   editCellsChange,
   addChartChange,
+  editSlidesChange,
   changeLayoutChange,
   messageChange,
   replyChange,

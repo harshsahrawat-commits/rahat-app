@@ -58,6 +58,8 @@ import { CHANGE_LAYOUT_TOOL } from "./layouts";
 import { changeLayoutRuntime } from "./layouts-run";
 import { ADD_CHART_TOOL, EDIT_CELLS_TOOL } from "./sheets";
 import { addChartRuntime, editCellsRuntime } from "./sheets-run";
+import { EDIT_SLIDES_TOOL } from "./slides";
+import { editSlidesRuntime } from "./slides-run";
 import { MESSAGE_TOOL, REPLY_TOOL } from "./requests";
 import { messageRuntime, replyRuntime } from "./requests-run";
 import { TELL_PARENT_TOOL } from "./tell-parent";
@@ -193,6 +195,7 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === EDIT_TEXT_TOOL) return editTextRuntime();
   if (tool === EDIT_CELLS_TOOL) return editCellsRuntime();
   if (tool === ADD_CHART_TOOL) return addChartRuntime();
+  if (tool === EDIT_SLIDES_TOOL) return editSlidesRuntime();
   if (tool === CHANGE_LAYOUT_TOOL) return changeLayoutRuntime();
   if (tool === MESSAGE_TOOL) return messageRuntime();
   if (tool === REPLY_TOOL) return replyRuntime();

@@ -17,6 +17,11 @@
  * sheetFromRows), made and checked before the card, so the card holds
  * exactly the sheet that is made.
  *
+ * "Make a presentation for the PTM" makes a Rahat presentation the same way
+ * (the slides plan, pull request 6): its slides as Rahat outlined them
+ * (lib/slides/rahat.ts, deckFromOutline), in the school's own look unless
+ * the person asked for another, made and checked before the card.
+ *
  * A change to the document the person is editing on screen (edit_text):
  * "Change the meeting time to 11 am" replaces the block that says it, puts
  * new blocks after one, or adds them at the end (lib/documents/editor/
@@ -35,6 +40,10 @@ import { TITLE_MAX } from "@/lib/documents/rules";
 import { cellName } from "@/lib/sheets/address";
 import { inputFromCell } from "@/lib/sheets/input";
 import { checkSheet, type Sheet } from "@/lib/sheets/model";
+import { LAYOUTS } from "@/lib/slides/layouts";
+import { THEME_NAMES } from "@/lib/slides/look";
+import { checkDeck, type Deck } from "@/lib/slides/model";
+import { slideTitle } from "@/lib/slides/text";
 import type { ChangeSpec } from "./spec";
 
 export const CREATE_FILE_TOOL = "create_file";
@@ -42,8 +51,8 @@ export const EDIT_TEXT_TOOL = "edit_text";
 
 export const CreateFile = z
   .object({
-    /** A Rahat document or a Rahat sheet; a card made before sheets has none, and is a document. */
-    kind: z.enum(["document", "sheet"]).optional(),
+    /** A Rahat document, sheet or presentation; a card made before sheets has none, and is a document. */
+    kind: z.enum(["document", "sheet", "slides"]).optional(),
     title: z.string().trim().min(1).max(TITLE_MAX),
     /** One of the person's working templates, or one shared with them, to start from; null for a blank page. */
     templateId: z.uuid().nullable(),
@@ -53,9 +62,15 @@ export const CreateFile = z
     words: z.string().max(MARKDOWN_MAX).nullable(),
     /** A sheet's tabs, cells and charts, as lib/sheets/rahat.ts made them from Rahat's rows; only for a sheet. */
     sheet: z.custom<Sheet>((v) => checkSheet(v).ok, "a sheet as Rahat keeps it").optional(),
+    /** A presentation's slides, as lib/slides/rahat.ts made them from Rahat's outline; only for a presentation. */
+    deck: z.custom<Deck>((v) => checkDeck(v).ok, "a presentation as Rahat keeps it").optional(),
   })
-  // A sheet holds its own cells, never a template's or a document's words; a document holds no sheet.
-  .refine((p) => (p.kind === "sheet" ? p.sheet !== undefined && p.templateId === null && p.words === null : p.sheet === undefined), "a document's words, or a sheet's cells");
+  // A sheet holds its own cells and a presentation its own slides, never a template's or a document's words; a document holds neither.
+  .refine((p) => {
+    if (p.kind === "sheet") return p.sheet !== undefined && p.deck === undefined && p.templateId === null && p.words === null;
+    if (p.kind === "slides") return p.deck !== undefined && p.sheet === undefined && p.templateId === null && p.words === null;
+    return p.sheet === undefined && p.deck === undefined;
+  }, "a document's words, a sheet's cells or a presentation's slides");
 export type CreateFile = z.infer<typeof CreateFile>;
 
 /** The first words Rahat wrote, as plain words on one line, for the card. */
@@ -78,7 +93,7 @@ export function firstWords(markdown: string, room = 120): string {
 /** What "What Rahat did for you" and the card say once it is made. */
 export function createSummary(p: Pick<CreateFile, "title" | "kind">): string {
   const title = p.title.replace(/\s+/g, " ").trim();
-  const lead = `Made a ${p.kind === "sheet" ? "sheet" : "document"} in My documents: `;
+  const lead = `Made a ${p.kind === "sheet" ? "sheet" : p.kind === "slides" ? "presentation" : "document"} in My documents: `;
   const room = 300 - lead.length;
   return `${lead}${title.length <= room ? title : `${title.slice(0, room - 1).trimEnd()}…`}`;
 }
@@ -107,8 +122,21 @@ function sheetLines(sheet: Sheet): string[] {
   ].filter((l): l is string => l !== null);
 }
 
+/** The card's lines for a new presentation: its slides, how it starts, and its look. */
+function deckLines(deck: Deck): string[] {
+  const n = deck.slides.length;
+  const first = deck.slides.map((s) => slideTitle(s)).find((t) => t !== null) ?? null;
+  return [
+    n === 1 ? `One slide, ${LAYOUTS[deck.slides[0]!.layout].name}` : `${n} slides`,
+    first ? `Starts: ${first}` : null,
+    `Look: ${THEME_NAMES[deck.theme]}`,
+  ].filter((l): l is string => l !== null);
+}
+
 /** A new sheet's card is titled for what it makes; createFileChange.title is a document's. */
 export const CREATE_SHEET_TITLE = "Make a sheet";
+/** A new presentation's card, likewise. */
+export const CREATE_DECK_TITLE = "Make a presentation";
 
 export const createFileChange: ChangeSpec<CreateFile> = {
   tool: CREATE_FILE_TOOL,
@@ -119,7 +147,9 @@ export const createFileChange: ChangeSpec<CreateFile> = {
       p.title,
       ...(p.kind === "sheet" && p.sheet
         ? sheetLines(p.sheet)
-        : [p.templateTitle ? `From the template "${p.templateTitle}"` : "On a blank page", p.words && firstWords(p.words) ? `Starts: ${firstWords(p.words)}` : null]),
+        : p.kind === "slides" && p.deck
+          ? deckLines(p.deck)
+          : [p.templateTitle ? `From the template "${p.templateTitle}"` : "On a blank page", p.words && firstWords(p.words) ? `Starts: ${firstWords(p.words)}` : null]),
       "In My documents, where only you can open it until you share it",
     ].filter((l): l is string => l !== null),
   fields: [{ key: "title", label: "Name", kind: "text" }],
