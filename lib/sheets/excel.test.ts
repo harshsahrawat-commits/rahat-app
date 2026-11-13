@@ -232,6 +232,9 @@ describe("a chart in the file", () => {
     expect(xml).toContain('<c:showVal val="1"/>');
     expect(xml).toContain('<c:legendPos val="t"/>');
     expect(xml).toContain('<c:roundedCorners val="0"/>');
+    // An Excel file leaves the scale to Excel; only a slide's chart writes its own (lib/slides/pptx-chart.ts).
+    expect(xml).toContain('<c:scaling><c:orientation val="minMax"/></c:scaling>');
+    expect(xml).not.toContain("<c:majorUnit");
   });
 
   it("titles a one-series chart with its series' name, with no legend", () => {

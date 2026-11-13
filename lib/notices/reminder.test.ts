@@ -32,6 +32,14 @@ describe("Remind the 5 who haven't", () => {
     expect(remindableCount(notice({ done: 23 }))).toBe(0);
   });
 
+  // Found in the browser check of the signing tail (12 November 2026, #792).
+  it("says who hasn't when one is left, and who haven't for more", () => {
+    expect(REMINDER_WORDS.button(5)).toBe("Remind the 5 who haven't");
+    expect(REMINDER_WORDS.button(1)).toBe("Remind the 1 who hasn't");
+    expect(REMINDER_WORDS.ask(5)).toMatch(/^Remind the 5 who haven't done it yet\?/);
+    expect(REMINDER_WORDS.ask(1)).toMatch(/^Remind the 1 who hasn't done it yet\?/);
+  });
+
   it("has words for every refusal the database gives", () => {
     for (const hint of ["notice_not_yours", "notice_withdrawn", "notice_not_to_staff", "notice_no_deadline", "notice_reminded", "notice_all_done", "notice_none_on_rahat"]) {
       expect(REMINDER_REFUSALS[hint], hint).toBeTruthy();

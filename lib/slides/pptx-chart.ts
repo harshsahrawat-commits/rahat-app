@@ -15,7 +15,9 @@
  * slide's theme (its words in the theme's text colour, its lines that colour
  * mixed into the background, as SlideView.tsx mixes them) and no paper of
  * its own, so it sits on the slide's background, with the slide's 14 point
- * words and a 16 point title. Server only, as sheetExcel loads exceljs.
+ * words and a 16 point title, and the slide's own value axis written in, so
+ * Google Slides and PowerPoint draw the scale the slide draws. Server only, as
+ * sheetExcel loads exceljs.
  */
 
 import { columnName, parseAreaName } from "@/lib/sheets/address";
@@ -75,6 +77,7 @@ export function slideChartLook(look: ThemeLook): ChartLook {
     ring: look.background.slice(1).toUpperCase(),
     textSize: 14,
     titleSize: 16,
+    scale: true,
   };
 }
 

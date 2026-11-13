@@ -110,6 +110,7 @@ database). A throwaway container works:
 ## Where things are
 
 - [`docs/operations.md`](docs/operations.md): the runbooks for production, Vercel, backups, the wipe and more.
+- [`docs/code-review.md`](docs/code-review.md): the instructions the cloud review task follows, and how the reviewer is tested.
 - [`docs/rahat-product-architecture.md`](docs/rahat-product-architecture.md): what Rahat is, and where school differences live.
 - [`docs/school-architecture.md`](docs/school-architecture.md): how Rahat models a school, and the rebuild's steps.
 - [`docs/school-configuration-model.md`](docs/school-configuration-model.md): what CBSE requires and what a school chooses.
