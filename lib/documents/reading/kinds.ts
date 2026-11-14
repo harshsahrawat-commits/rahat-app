@@ -49,6 +49,8 @@ export const WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordproc
 /** An Excel (.xlsx) or CSV file becomes a Rahat sheet (lib/sheets/import.ts); the older .xls does not. */
 export const EXCEL_UPLOAD_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const CSV_TYPE = "text/csv";
+/** A PowerPoint file (.pptx) becomes a Rahat presentation (lib/slides/import.ts); the older .ppt does not. */
+export const POWERPOINT_UPLOAD_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 export function isSheetUpload(contentType: string): boolean {
   return contentType === EXCEL_UPLOAD_TYPE || contentType === CSV_TYPE;
 }

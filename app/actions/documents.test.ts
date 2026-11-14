@@ -4,6 +4,10 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
 import { documentWord } from "@/lib/documents/print/word";
 import { sheetExcel } from "@/lib/sheets/excel";
+import sharp from "sharp";
+import { deckPowerPoint } from "@/lib/slides/pptx";
+import { ptmDeck } from "@/lib/slides/fixtures";
+import type { Deck } from "@/lib/slides/model";
 
 /**
  * The Workspace on the staff side, with Supabase, "who is asking" and the
@@ -42,6 +46,7 @@ import {
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
   makeDocumentFromUpload,
+  makeDeckFromUpload,
   makeSheetFromUpload,
   workspaceChildSearch,
   recordSlidePicture,
@@ -780,6 +785,129 @@ describe("makeSheetFromUpload", () => {
     const supabase = upload();
     storage({ download: vi.fn(async () => ({ data: new Blob(["not an Excel file"]), error: null })) });
     expect(await makeSheetFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+});
+
+describe("makeDeckFromUpload", () => {
+  const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+  const PICTURE = id(40);
+  const upload = (contentType = PPTX, access = "own", over: Record<string, unknown> = {}) =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "PTM slides",
+          kind: "upload",
+          is_template: false,
+          owner_id: USER,
+          version_no: 0,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: id(20),
+        },
+      },
+      "rpc.document_access": { data: access },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "files.select": { data: { id: id(20), original_name: "PTM slides.pptx", content_type: contentType, size_bytes: 90000, storage_path: `${SCHOOL}/uploads/${USER}/${id(20)}.pptx` } },
+      "staff.select": { data: [] },
+      "rpc.record_upload": { data: id(41) },
+      "rpc.create_document": { data: id(32) },
+      ...over,
+    });
+  /** The fixture's PTM deck as Rahat's own PowerPoint download, its science fair slide with a picture. */
+  const powerPointFile = async () => {
+    const deck = ptmDeck();
+    const withPicture: Deck = {
+      ...deck,
+      slides: deck.slides.map((s) => (s.id === "fair" ? { ...s, boxes: s.boxes.map((b) => (b.kind === "picture" ? { ...b, file: PICTURE, iw: 40, ih: 30 } : b)) } : s)),
+    };
+    const png = new Uint8Array(await sharp({ create: { width: 40, height: 30, channels: 3, background: "#0a0" } }).png().toBuffer());
+    const bytes = await deckPowerPoint(withPicture, {
+      font: "carlito",
+      headingColour: null,
+      brand: { name: "Sunrise School", logo: null },
+      title: "PTM slides",
+      pictures: new Map([[PICTURE, { bytes: png, type: "image/png" as const }]]),
+    });
+    return new Blob([new Uint8Array(bytes)]);
+  };
+  type Made = { p_body: Deck } & Record<string, unknown>;
+
+  it("reads the person's own PowerPoint upload, keeps its picture as their upload, and saves a new presentation with the original beside it", async () => {
+    const supabase = upload();
+    const file = await powerPointFile();
+    const upload_ = vi.fn(async () => ({ data: {}, error: null }));
+    const { bucket } = storage({ download: vi.fn(async () => ({ data: file, error: null })), upload: upload_ });
+    const result = await makeDeckFromUpload("sunrise", { documentId: DOC });
+    expect(result).toMatchObject({ ok: true, value: { documentId: id(32), report: { picturesLeftOut: 0, slidesLeftOut: 0 } } });
+    expect(bucket.download).toHaveBeenCalledWith(`${SCHOOL}/uploads/${USER}/${id(20)}.pptx`);
+
+    // The picture: kept once in the person's own folder, recorded with the fingerprint of the bytes kept.
+    expect(upload_).toHaveBeenCalledTimes(1);
+    const [path, kept, options] = upload_.mock.calls[0] as unknown as [string, Uint8Array, { contentType: string }];
+    const fileId = path.match(new RegExp(`^${SCHOOL}/uploads/${USER}/([0-9a-f-]{36})\\.jpg$`))?.[1];
+    expect(fileId).toBeTruthy();
+    // An opaque picture is kept as a JPEG (lib/slides/import-pictures.ts).
+    expect(options).toMatchObject({ contentType: "image/jpeg" });
+    expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
+      p_school_id: SCHOOL,
+      p_file_id: fileId,
+      p_original_name: "PTM slides picture 1.jpg",
+      p_sha256: createHash("sha256").update(kept).digest("hex"),
+    });
+
+    // The presentation: a deck in the school's look, made from the upload, the picture on its slide.
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Made;
+    expect(made).toMatchObject({ p_school_id: SCHOOL, p_kind: "slides", p_title: "PTM slides", p_file_id: id(20), p_is_template: false });
+    expect(made.p_body.theme).toBe("school");
+    expect(made.p_body.slides).toHaveLength(ptmDeck().slides.length);
+    const fair = made.p_body.slides.find((s) => s.boxes.some((b) => b.kind === "picture"));
+    expect(fair?.boxes.find((b) => b.kind === "picture")).toMatchObject({ file: fileId, iw: 40, ih: 30 });
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves out a picture that could not be kept, says so, and still makes the presentation", async () => {
+    const supabase = upload();
+    const file = await powerPointFile();
+    storage({ download: vi.fn(async () => ({ data: file, error: null })), upload: vi.fn(async () => ({ data: null, error: { message: "storage down" } })) });
+    expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toMatchObject({ ok: true, value: { documentId: id(32), report: { picturesLeftOut: 1 } } });
+    expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Made;
+    expect(made.p_body.slides.flatMap((s) => s.boxes).some((b) => b.kind === "picture" && "file" in b && b.file)).toBe(false);
+  });
+
+  it("takes a kept picture back out of the store when its record fails, so no bytes stay with no record", async () => {
+    const supabase = upload(PPTX, "own", { "rpc.record_upload": { error: { hint: "documents_file" } } });
+    const file = await powerPointFile();
+    const upload_ = vi.fn(async () => ({ data: {}, error: null }));
+    const remove = vi.fn(async () => ({ data: [], error: null }));
+    storage({ download: vi.fn(async () => ({ data: file, error: null })), upload: upload_, remove });
+    expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toMatchObject({ ok: true, value: { documentId: id(32), report: { picturesLeftOut: 1 } } });
+    const [path] = upload_.mock.calls[0] as unknown as [string];
+    expect(remove).toHaveBeenCalledWith([path]);
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Made;
+    expect(made.p_body.slides.flatMap((s) => s.boxes).some((b) => b.kind === "picture" && "file" in b && b.file)).toBe(false);
+  });
+
+  it("refuses a file that is not a PowerPoint upload, or one a colleague shared, before fetching anything", async () => {
+    upload("application/vnd.ms-powerpoint");
+    const { bucket } = storage();
+    expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.notPowerPoint });
+    upload(PPTX, "view");
+    expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.notYourUpload });
+    expect(bucket.download).not.toHaveBeenCalled();
+  });
+
+  it("says in words when the file cannot be read as a PowerPoint file, keeping nothing", async () => {
+    const supabase = upload();
+    const upload_ = vi.fn();
+    storage({ download: vi.fn(async () => ({ data: new Blob(["not a PowerPoint file"]), error: null })), upload: upload_ });
+    expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+    expect(upload_).not.toHaveBeenCalled();
     expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 });
