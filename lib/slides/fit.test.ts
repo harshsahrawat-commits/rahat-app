@@ -46,6 +46,23 @@ describe("measuring words", () => {
     expect(textWidth("क्\u200dष", 10)).toBeCloseTo(textWidth("क्ष", 10));
   });
 
+  it("counts the wider shapes the Hindi font draws: र with a vowel sign below it, and a vowel sign with no letter on a dotted circle", () => {
+    // Noto Sans Devanagari draws रू as one shape 0.841 of the size wide, against र 0.441: counted 0.868, the wider of रू and ऱू.
+    expect(textWidth("रू", 1000)).toBe(868);
+    expect(textWidth("गुरु", 1000)).toBe(617 + 441 + 205);
+    expect(textWidth("रुपये", 10)).toBeCloseTo(textWidth("रपये", 10) + 2.05);
+    // रूप is drawn 14.56 points wide at 10 points, so it takes two lines in 14 points, never one.
+    expect(lineCount("रूप", 14, 10)).toBe(2);
+    // A vowel sign on its own, as on a slide listing the matras, or after a vowel letter (अा typed for आ), sits on a dotted circle.
+    expect(textWidth("ु", 1000)).toBe(charWidth("\u25cc"));
+    expect(textWidth("ा ि", 1000)).toBe(294 + 278 + 294 + 2 * charWidth("\u25cc"));
+    expect(textWidth("अा", 1000)).toBe(852 + 294 + charWidth("\u25cc"));
+    // A sign typed after its letter takes only its own width.
+    expect(textWidth("किं", 1000)).toBe(830 + 294);
+    expect(textWidth("क़ि", 1000)).toBe(830 + 294);
+    expect(textWidth("क्षि", 1000)).toBe(830 + 629 + 294);
+  });
+
   it("never breaks a long Hindi word between a letter and its vowel sign, or inside a conjunct", () => {
     // At 10 points क is 8.30 points wide and ि 2.94. In 17 points "ककिककि" takes four lines, as a browser lays it: क | कि क | कि | ...
     // Broken between a letter and its vowel sign it would wrongly count three.

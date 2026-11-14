@@ -12,9 +12,9 @@
  * is careful rather than exact: each character is counted at the widest it is
  * in any of the four fonts a deck may use (Carlito, Arimo, Tinos and Caladea,
  * Rahat's twins of Calibri, Arial, Times New Roman and Cambria: decision 12),
- * bold or not, and a Hindi letter at its widest in Noto Sans Devanagari, so
- * the words always fit on screen, at worst a point smaller than they would
- * need to be.
+ * bold or not, and a Hindi letter at its widest in Noto Sans Devanagari
+ * with the wider shapes that font draws for some letter groups, so the words
+ * always fit on screen, at worst a point smaller than they would need to be.
  *
  * Sizes are in points on a 16:9 slide 960 points wide and 540 high, which is
  * PowerPoint's own widescreen slide (13.333 by 7.5 inches), so a size here is
@@ -121,10 +121,116 @@ export function charWidth(ch: string): number {
   return 1000;
 }
 
-/** How wide a run of characters is, in points, at a size. */
+/**
+ * The part a Hindi character plays in a letter group: a consonant (C), a
+ * vowel letter (V), the nukta (N), the virama (H), a vowel sign (M), ँ ं or ः
+ * (T), a Vedic accent (A), a joiner (J), or a stand-in that a sign may sit on,
+ * the space that does not break and the dotted circle (P). Anything else ends
+ * the group (X).
+ */
+type Part = "C" | "V" | "N" | "H" | "M" | "T" | "A" | "J" | "P" | "X";
+
+function partOf(code: number): Part {
+  if ((code >= 0x915 && code <= 0x939) || (code >= 0x958 && code <= 0x95f) || (code >= 0x978 && code <= 0x97f)) return "C";
+  if ((code >= 0x904 && code <= 0x914) || code === 0x960 || code === 0x961 || (code >= 0x972 && code <= 0x977)) return "V";
+  if (code === 0x93c) return "N";
+  if (code === 0x94d) return "H";
+  if (code === 0x93a || code === 0x93b || (code >= 0x93e && code <= 0x94f) || (code >= 0x955 && code <= 0x957) || code === 0x962 || code === 0x963) return "M";
+  if (code >= 0x900 && code <= 0x903) return "T";
+  if (code >= 0x951 && code <= 0x954) return "A";
+  if (code === 0x200c || code === 0x200d) return "J";
+  if (code === 0xa0 || code === 0x25cc) return "P";
+  return "X";
+}
+
+/**
+ * Where a letter group stands after each character: nothing to sit on yet,
+ * a consonant (or a stand-in), a consonant with its nukta (क़), a consonant
+ * and the virama, a vowel letter, a vowel sign, ँ ं or ः, or an accent.
+ */
+type Stage = "none" | "cons" | "nukta" | "half" | "vowel" | "sign" | "tail" | "accent";
+
+/** The consonants that carry their nukta already: ऩ ऱ ऴ and क़ to य़. */
+const WITH_NUKTA = (code: number) => code === 0x929 || code === 0x931 || code === 0x934 || (code >= 0x958 && code <= 0x95f);
+
+/**
+ * The signs that may follow each stage. Any other, as the font shapes it
+ * (HarfBuzz, the shaper browsers use), has no letter to sit on and is drawn
+ * on a dotted circle of its own: a vowel sign alone on a slide listing the
+ * matras, a vowel sign after a vowel letter (अा for आ), or after ं.
+ */
+const FOLLOWS: Record<Stage, string> = {
+  none: "",
+  cons: "NHMTA",
+  nukta: "HMTA",
+  half: "NTA",
+  vowel: "NHTA",
+  sign: "NHMTA",
+  tail: "TA",
+  accent: "NHA",
+};
+
+/**
+ * Noto Sans Devanagari draws र and ऱ with a vowel sign below them as one
+ * shape wider than its parts (रु, रू, रृ), and ह and श with ृ a little wider:
+ * the extra width, in thousandths of the size, the widest HarfBuzz measured
+ * in regular and bold on 14 November 2026 (रू 841 against र 441).
+ */
+const JOINED_BELOW_RA: Record<number, number> = { 0x941: 205, 0x942: 427, 0x943: 488, 0x944: 488, 0x962: 318, 0x963: 318 };
+const JOINED_BELOW: Record<number, Record<number, number>> = {
+  0x930: JOINED_BELOW_RA,
+  0x931: JOINED_BELOW_RA,
+  0x936: { 0x943: 20, 0x944: 20 },
+  0x939: { 0x943: 20, 0x944: 20 },
+};
+
+/**
+ * How wide a run of characters is, in points, at a size: each character at
+ * its own width, plus what Hindi shaping adds, a dotted circle under a sign
+ * with no letter to sit on and the wider shapes in JOINED_BELOW.
+ */
 export function textWidth(text: string, size: number): number {
   let units = 0;
-  for (const ch of text) units += charWidth(ch);
+  let stage: Stage = "none";
+  let base = 0;
+  let joined = false;
+  let joiner = false;
+  for (const ch of text) {
+    units += charWidth(ch);
+    const code = ch.codePointAt(0) ?? 0;
+    const part = partOf(code);
+    if (part === "J") {
+      joiner = true;
+      continue;
+    }
+    const after = joiner;
+    joiner = false;
+    if (part === "C" || part === "P" || part === "V" || part === "X") {
+      stage = part === "V" ? "vowel" : part === "X" ? "none" : WITH_NUKTA(code) ? "nukta" : "cons";
+      base = part === "C" ? code : 0;
+      joined = false;
+      continue;
+    }
+    // A sign with nothing it may follow is drawn on a dotted circle, which then carries it.
+    if (!FOLLOWS[stage].includes(part) || (after && (part === "N" || part === "A"))) {
+      units += charWidth("\u25cc");
+      stage = "cons";
+      base = 0;
+      joined = false;
+    }
+    if (part === "M" && (stage === "cons" || stage === "nukta" || stage === "sign") && !joined) {
+      const extra = JOINED_BELOW[base]?.[code];
+      if (extra !== undefined) {
+        units += extra;
+        joined = true;
+      }
+    }
+    if (part === "N" && stage === "cons") stage = "nukta";
+    else if (part === "H") stage = "half";
+    else if (part === "M") stage = "sign";
+    else if (part === "T") stage = "tail";
+    else if (part === "A") stage = "accent";
+  }
   return (units * size) / 1000;
 }
 
