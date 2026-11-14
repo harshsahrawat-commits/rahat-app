@@ -2,7 +2,7 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, what happens when Claude does not answer, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-12 at 08c14c9
+verified: 2026-11-14 at f209cef
 ---
 # The Rahat bar
 
@@ -230,7 +230,7 @@ The gate measures Rahat before the first school, against the owner's pass marks 
 ## 10. Not built yet
 
 - **Reminders beyond the web app**: a phone notification once the iOS and Android apps exist, and telling schools about the word "remind" when they start (decision 23). Each reminder already shows on the person's own calendar inside Rahat, at every time it goes off (`docs/my-calendar.md`).
-- **Voice**: holding the key opens the bar listening and releasing it shows the words to correct before sending. Its own later step: the microphone allowed for Rahat's own pages (`next.config.ts` blocks it today), a speech service chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later, with the four services of the voice plan in the project files (`step-1/voice-plan.md`; #423). Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
+- **Voice**: holding the key opens the bar listening and releasing it shows the words to correct before sending. Its own later step: the microphone allowed for Rahat's own pages (`next.config.ts` blocks it today), Sarvam's Saaras v4 as the speech service, checked by the voice trial first, each person's list of names sent with each recording, and a bank of spoken requests; English first and Hindi later ([Rahat's voice](voice.md); the voice plan in the project files, `step-6/voice-plan.md`). Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
 - **The key's trial**: ⌘K and Ctrl+K checked on Windows and Mac laptops in Chrome.
 - **Moving or withdrawing a child, fees, leave and the timetable**: no screen does them, so Rahat has no tool for them.
 - **A backup model**: none since 10 November 2026; the owner will come back to it (section 3).

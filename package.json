@@ -42,7 +42,10 @@
     "bank": "node scripts/test-bank/bank.mjs",
     "memory:reindex": "node scripts/memory/memory-reindex.mjs",
     "memory:gate": "SKIP_MEMORY_GATE=0 vitest run lib/memory/gate.live.test.ts",
-    "memory:gate:reads": "SKIP_MEMORY_GATE=0 MEMORY_GATE_READS=1 vitest run lib/memory/gate.live.test.ts"
+    "memory:gate:reads": "SKIP_MEMORY_GATE=0 MEMORY_GATE_READS=1 vitest run lib/memory/gate.live.test.ts",
+    "speech:record": "node scripts/speech/record.mjs",
+    "speech:check": "SKIP_SPEECH_CHECK=0 vitest run lib/speech/check.live.test.ts",
+    "speech:trial": "SKIP_SPEECH_TRIAL=0 vitest run lib/speech/trial.live.test.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.96",
