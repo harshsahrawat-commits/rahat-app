@@ -15738,8 +15738,8 @@
     "A deleted document: 'This document is in the Deleted list. Put it back to edit it.' with 'Put it back' for the owner.",
     "'Download' beside Share on a Rahat document opens 'PDF' (To print or send), 'Word' (To edit on a computer) and 'Plain text' (The words only), under 'The newest saved version.'; 'Preparing the file…' while it is made, then the file is saved under the document's name; a refusal is said in words on the page",
     "'Save as a template' on a Rahat document that is not one, for anyone who can open it: then 'Saved as a template in My documents. New document offers it to start from.' with 'Open the template'. A template's own page says 'This is a template. New document offers it to start from, and a change here changes the template.'",
-    "An uploaded file: its name and 'PDF, 240 KB' with 'Open the file' (a new tab) and 'Save a copy' (saved under its own name), then the file inside the page: a PDF page after page at the column's width ('Annual Day.pdf, Page 2 of 7'; the first 100 pages, then 'Showing the first 100 of 140 pages. Open the file for the rest.'); a picture as it is; a Word file on the A4 page as it reads in Rahat, under 'How this Word file reads in Rahat. Open the file to see it exactly as Word shows it.' and, when pictures could not be kept, '1 picture in the file couldn't be shown here; it is still in the file.'; an Excel or CSV file as a table with column letters and row numbers, a button per sheet, and 'Showing the first 500 of 3,500 rows. Open the file for all of them.'; a PowerPoint file as 'Slide 1', 'Slide 2'… with each title and its words under 'The words on each slide. Open the file to see the slides as they look.'; a text file as its words. The older Word, Excel and PowerPoint formats say 'Rahat can't show this older kind of file. Open the file to read it on your computer.', and a damaged file 'Rahat couldn't read this file. …' with 'Try again'",
-    "On the person's own uploaded Word file: 'Make a Rahat document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open the original'",
+    "An uploaded file: its name and 'PDF, 240 KB' with 'Open the file' (a new tab for a PDF, a picture or a text file; any other kind saved under its own name) and 'Save a copy' (saved under its own name), then the file inside the page: a PDF page after page at the column's width ('Annual Day.pdf, Page 2 of 7'; the first 100 pages, then 'Showing the first 100 of 140 pages. Open the file for the rest.'); a picture as it is; a Word file on the A4 page as it reads in Rahat, under 'How this Word file reads in Rahat. Open the file to see it exactly as Word shows it.' and, when pictures could not be kept, '1 picture in the file couldn't be shown here; it is still in the file.'; an Excel or CSV file as a table with column letters and row numbers, a button per sheet, and 'Showing the first 500 of 3,500 rows. Open the file for all of them.'; a PowerPoint file as 'Slide 1', 'Slide 2'… with each title and its words under 'The words on each slide. Open the file to see the slides as they look.'; a text file as its words. The older Word, Excel and PowerPoint formats say 'Rahat can't show this older kind of file. Open the file to read it on your computer.', and a damaged file 'Rahat couldn't read this file. …' with 'Try again'",
+    "On the person's own uploaded Word file: 'Make a Rahat document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open the original', which goes to the upload's own page ('Save the original', saving the file under its own name, for a colleague who may open only the document)",
     "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. …'",
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Yes, issue it'",
     "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Replaced by NGPS/CT/2026-27/0002.' on a copy a printed correction replaced, 'Download the issued PDF', and for the issuer 'Correct it' on a copy not replaced yet, and 'Show it to the family' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('You can issue once it is set in School set-up › Documents, the school admin's page.'), no current session, newest changes that couldn't be saved, someone else editing, nothing on the page, or 'Rahat numbered it … but couldn't print it, so nothing was issued.'",
@@ -15753,7 +15753,7 @@
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:349"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:354"
     },
     {
      "label": "Typing",
@@ -15771,31 +15771,31 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:324"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:329"
     },
     {
      "label": "Save as a copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:421"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:426"
     },
     {
      "label": "Save as a template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:431"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:436"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:631"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:640"
     },
     {
      "label": "Put it back",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:483"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:488"
     },
     {
      "label": "Download, then PDF, Word or Plain text (a sheet: Excel or CSV; a presentation has none yet)",
@@ -15805,27 +15805,27 @@
     },
     {
      "label": "Open the file, Save a copy",
-     "does": "Opens an uploaded file through a ten-minute link in a new tab, or saves it under its own name; a PDF or a picture is shown on the page from the same kind of link",
+     "does": "Opens an uploaded PDF, picture or text file through a ten-minute link in a new tab, and saves any other kind (Word, Excel, PowerPoint), or a copy, under its own name; a PDF or a picture is shown on the page from the same kind of link",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:94"
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:101"
     },
     {
      "label": "Showing an uploaded file",
      "does": "Reads a Word, Excel, CSV, PowerPoint or text file on Rahat's server and shows it on the page; nothing is stored and no model is called",
      "calls": "app/api/documents/[documentId]/preview",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:76"
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:78"
     },
     {
      "label": "Make a Rahat document",
      "does": "The person who uploaded a Word file makes a Rahat document from it, with the file kept beside it, and opens it",
      "calls": "app/actions/documents.makeDocumentFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:116"
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:123"
     },
     {
-     "label": "Open the original",
-     "does": "On a document made from an uploaded Word file, opens that file through a ten-minute link, in a new tab",
+     "label": "Save the original",
+     "does": "On a document, sheet or presentation made from an upload whose own page the person may not open (a colleague's file), saves that file under its own name through a ten-minute link",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:492"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:497"
     },
     {
      "label": "Comment, Send reply",
@@ -15843,13 +15843,13 @@
      "label": "Versions, Look at it",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:466"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:471"
     },
     {
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1082"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1098"
     },
     {
      "label": "Share, access, Remove",
@@ -15885,19 +15885,19 @@
      "label": "Show it to the family, then Yes, show it",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:553"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:562"
     },
     {
      "label": "Correct it",
      "does": "For the issuer, on an issued copy no printed correction has replaced: names it, so the next Issue offers to replace it; editing starts when the person may edit, and Cancel forgets it",
      "calls": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:885"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:901"
     },
     {
      "label": "Save a copy to correct",
      "does": "For an issuer correcting a document they may only read: keeps the words as '<name> (copy)' in their own Workspace; Open the copy opens it with the copy being corrected still named",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:421"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:426"
     },
     {
      "label": "Send to be issued, then Send it",
@@ -15909,13 +15909,13 @@
      "label": "Take it back, then Yes, take it back",
      "does": "The sender, or the document's owner, closes the request while it waits, and editing starts again",
      "calls": "app/actions/issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:520"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:529"
     },
     {
      "label": "Send back, then Send it back",
      "does": "Whoever may issue it returns a waiting document to its sender with a note saying what to change; it can be changed again",
      "calls": "app/actions/issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:533"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:542"
     },
     {
      "label": "Send for signing, then Yes, send it",
@@ -15929,27 +15929,34 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:566"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:575"
     },
     {
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy, or Save a copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:947",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:963",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:925",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:941",
      "toNote": "/[school]/workspace/<the template's id>"
+    },
+    {
+     "label": "Open the original",
+     "to": "/[school]/workspace/[documentId]",
+     "when": "On a document, sheet or presentation made from an upload the person may open",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:689",
+     "toNote": "/[school]/workspace/<the upload's id>, its own page with Open the file and Save a copy"
     },
     {
      "label": "Make a Rahat document",
      "to": "/[school]/workspace/[documentId]",
      "when": "On the person's own uploaded Word file",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:118",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:125",
      "toNote": "/[school]/workspace/<the new document's id>"
     },
     {
@@ -15974,20 +15981,20 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:951",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:967",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Open the signing",
      "to": "/[school]/signing/[signingId]",
      "when": "While an issue made from the document collects signatures",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:932"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:948"
     },
     {
      "label": "Send for signing, then Yes, send it",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1145"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1161"
     }
    ],
    "access": [

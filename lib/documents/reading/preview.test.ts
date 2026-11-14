@@ -5,7 +5,7 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { UPLOAD_TYPES } from "../rules";
-import { TEXT_CHARS, readOnServer, viewKindOf } from "./kinds";
+import { TEXT_CHARS, browserShows, readOnServer, viewKindOf } from "./kinds";
 import { previewOf, readText } from "./preview";
 
 describe("viewKindOf", () => {
@@ -14,6 +14,11 @@ describe("viewKindOf", () => {
     expect(kinds).toEqual({ pdf: "pdf", jpg: "picture", png: "picture", webp: "picture", docx: "word", doc: "old", xlsx: "sheet", xls: "old", pptx: "slides", ppt: "old", txt: "text", csv: "sheet" });
     expect(viewKindOf("application/zip")).toBe("old");
     expect(["pdf", "picture", "old"].some((k) => readOnServer(k as never))).toBe(false);
+  });
+
+  it("opens only a PDF, a picture or a text file in a tab of its own, and saves every other kind under its name (#813)", () => {
+    const shown = Object.fromEntries(Object.keys(UPLOAD_TYPES).map((t) => [UPLOAD_TYPES[t as keyof typeof UPLOAD_TYPES], browserShows(viewKindOf(t))]));
+    expect(shown).toEqual({ pdf: true, jpg: true, png: true, webp: true, docx: false, doc: false, xlsx: false, xls: false, pptx: false, ppt: false, txt: true, csv: false });
   });
 });
 

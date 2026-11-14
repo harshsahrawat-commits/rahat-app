@@ -222,6 +222,29 @@ export type DocumentView = {
   comments: DocumentComment[];
 };
 
+/**
+ * The Workspace upload a Rahat document, sheet or presentation was made from,
+ * for its page's Open the original (#813): the upload holding the same file
+ * that the person may open (row-level security answers only those), one still
+ * in the Workspace before one in Deleted, the oldest first. Null when none is
+ * theirs to open, such as a colleague's file shared only as the document made
+ * from it; the page then saves the file under its own name instead.
+ */
+export async function readOriginalUpload(db: Db, r: { schoolId: string; fileId: string }): Promise<string | null> {
+  const rows = readData(
+    await db
+      .from("workspace_documents")
+      .select("id")
+      .eq("school_id", r.schoolId)
+      .eq("file_id", r.fileId)
+      .eq("kind", "upload")
+      .order("deleted_at", { ascending: true, nullsFirst: true })
+      .order("created_at", { ascending: true })
+      .limit(1),
+  ) as { id: string }[] | null;
+  return rows?.[0]?.id ?? null;
+}
+
 /** One document as the person may open it, or null when they may not (or it is gone). */
 export async function readDocument(
   db: Db,

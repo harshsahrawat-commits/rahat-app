@@ -38,6 +38,16 @@ export function viewKindOf(contentType: string): ViewKind {
   return Object.prototype.hasOwnProperty.call(VIEW_KINDS, contentType) ? VIEW_KINDS[contentType as UploadType] : "old";
 }
 
+/**
+ * The kinds a browser shows in a tab of its own: a PDF, a picture and a text
+ * file. Any other file (Word, Excel, CSV, PowerPoint and the older formats)
+ * would only download from a new tab under its storage name and leave the tab
+ * empty, so it is saved under its own name instead (#813).
+ */
+export function browserShows(kind: ViewKind): boolean {
+  return kind === "pdf" || kind === "picture" || kind === "text";
+}
+
 /** The kinds the server reads; a PDF and a picture the browser shows itself. */
 export function readOnServer(kind: ViewKind): kind is "word" | "sheet" | "slides" | "text" {
   return kind === "word" || kind === "sheet" || kind === "slides" || kind === "text";
