@@ -116,15 +116,27 @@ export const BAR_VOICE_WORDS = {
 /** How long the bar's key is held before Rahat listens: a quick press opens the bar to type, as it always has. */
 export const HOLD_TO_SPEAK_MS = 400;
 
+/**
+ * A Mac sends no K let go while ⌘ is down, but a held K repeats: there a hold
+ * counts only once K repeats, and ends when ⌘ is let go or K stops repeating
+ * for this long (slow repeat settings repeat about every two seconds at most).
+ */
+export const MAC_REPEAT_GAP_MS = 2_000;
+
 /** Whether letting go of this key ends a hold of the bar's key: the K, or ⌘ on a Mac and Ctrl elsewhere (a Mac sends no K let go while ⌘ is down). */
 export function endsHold(e: { key: string }, mac: boolean): boolean {
   return e.key.toLowerCase() === "k" || e.key === (mac ? "Meta" : "Control");
 }
 
-/** A field's words with spoken words added after them, a space between, no longer than the field takes. */
-export function addSpoken(text: string, words: string, max: number = MAX_WORDS): string {
+/**
+ * A field's words with spoken words added after them, a space between, no
+ * longer than the field takes. `replace` when the field's words are all
+ * selected (the question just sent): spoken words take their place, as typing
+ * would.
+ */
+export function addSpoken(text: string, words: string, max: number = MAX_WORDS, replace = false): string {
   const said = words.replace(/\s+/g, " ").trim();
   if (said === "") return text;
-  const before = text.replace(/\s+$/, "");
+  const before = replace ? "" : text.replace(/\s+$/, "");
   return (before === "" ? said : `${before} ${said}`).slice(0, max);
 }

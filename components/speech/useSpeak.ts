@@ -52,8 +52,10 @@ export type SpeakOptions = {
 export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   const [state, setState] = useState<SpeakState>("off");
   const [problem, setProblem] = useState<string | null>(null);
-  /** Pieces sent and not yet answered. */
+  /** Pieces sent and not yet answered whose words the page still wants (not dropped by `cancel`). */
   const [inFlight, setInFlight] = useState(0);
+  /** Pieces on their way, by the start they belong to. */
+  const onTheirWay = useRef(new Map<number, number>());
   const listening = useRef<Listening | null>(null);
   /** Moves on at every start and stop, so a start that finishes after Stop is undone, and an old answer stops nothing. */
   const attempt = useRef(0);
@@ -63,6 +65,21 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   /** Answers to starts up to this one are dropped: `cancel` was pressed after them. */
   const droppedUpTo = useRef(0);
   const open = useRef(true);
+  /** Counts the pieces whose words the page still wants, so a cancelled start's pieces never show as "writing". */
+  const recount = useCallback(() => {
+    let n = 0;
+    for (const [start, count] of onTheirWay.current) if (start > droppedUpTo.current) n += count;
+    setInFlight(n);
+  }, []);
+  const piece = useCallback(
+    (start: number, change: 1 | -1) => {
+      const n = (onTheirWay.current.get(start) ?? 0) + change;
+      if (n > 0) onTheirWay.current.set(start, n);
+      else onTheirWay.current.delete(start);
+      recount();
+    },
+    [recount],
+  );
   const address = useRef<{ schoolId: string; side: SpeechSide; names: string[] }>({ schoolId, side, names: [] });
   const wordsTo = useRef(onWords);
 
@@ -110,7 +127,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
         if (answer.stop && listeningNow) halt(false);
       } finally {
         // Counted down only once the words are with the page, so `writing` never ends before they arrive.
-        setInFlight((n) => n - 1);
+        piece(mine, -1);
       }
     });
     try {
@@ -118,7 +135,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
         onPiece: (pcm) => {
           // The last piece of a page being closed is not sent: no one would see its words.
           if (!open.current) return;
-          setInFlight((n) => n + 1);
+          piece(mine, 1);
           deliver(sendPiece(pcm, { ...address.current, place: currentPlace() }));
         },
         onStopped: (why) => {
@@ -142,7 +159,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
       setState("off");
       setProblem(error instanceof ListenProblem ? error.message : SPEAK_WORDS.cantListen);
     }
-  }, [halt]);
+  }, [halt, piece]);
 
   useEffect(() => {
     open.current = true;
@@ -159,7 +176,8 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   const cancel = useCallback(() => {
     droppedUpTo.current = attempt.current;
     halt(false);
-  }, [halt]);
+    recount();
+  }, [halt, recount]);
   const clearProblem = useCallback(() => setProblem(null), []);
 
   return { state, problem, writing: inFlight > 0, start, stop, cancel, clearProblem };

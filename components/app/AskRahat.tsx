@@ -59,7 +59,7 @@ import { usePathname } from "next/navigation";
 import { Mic, MessageCircleQuestionMark, MessagesSquare, PanelRight, Square, X } from "lucide-react";
 import { SPEAK_BUTTON_WORDS } from "@/components/speech/SpeakButton";
 import { useSpeak, type SpeakState } from "@/components/speech/useSpeak";
-import { addSpoken, BAR_VOICE_WORDS, BAR_WORDS, CHATS_WORDS, endsHold, HOLD_TO_SPEAK_MS, keyName, MAX_WORDS, opensBar } from "@/lib/agent/bar-words";
+import { addSpoken, BAR_VOICE_WORDS, BAR_WORDS, CHATS_WORDS, endsHold, HOLD_TO_SPEAK_MS, keyName, MAC_REPEAT_GAP_MS, MAX_WORDS, opensBar } from "@/lib/agent/bar-words";
 import type { SpeechSide } from "@/lib/speech/hear";
 import { turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
 import { CardsContext } from "./rahat-card";
@@ -252,11 +252,21 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   // Speaking: the words go to the field in front of the person, the panel's
   // while it is open. Closing the bar cancels (forget, below), which drops
   // words still on their way, so they never fill a field the person has left.
+  // Words fill a field whose words are all selected (the question just sent)
+  // afresh, as typing would. Once the field is full, more words are not for
+  // it, so talk in the room stops the listening after its quiet minute
+  // instead of running on.
   const voiceOn = voice !== null;
   const onWords = useCallback((words: string) => {
-    if (panelOpen.current) setReply((now) => addSpoken(now, words));
-    else setDraft((now) => addSpoken(now, words));
-    return true;
+    const field = panelOpen.current ? panelInput.current : barInput.current;
+    const length = field?.value.length ?? 0;
+    const replace = field !== null && length > 0 && field.selectionStart === 0 && field.selectionEnd === length;
+    // The next piece goes after these words.
+    if (replace && field) field.setSelectionRange(length, length);
+    const put = (now: string) => addSpoken(now, words, MAX_WORDS, replace);
+    if (panelOpen.current) setReply(put);
+    else setDraft(put);
+    return (replace ? 0 : length) + words.trim().length < MAX_WORDS;
   }, []);
   const speak = useSpeak({ schoolId: voice?.schoolId ?? "", side: voice?.side ?? "staff", names: NO_NAMES, onWords });
   const { start: startSpeaking, stop: stopSpeaking, cancel: cancelSpeaking, clearProblem } = speak;
@@ -265,6 +275,13 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   // A hold of the bar's key: the wait before listening, and whether it is listening.
   const holdWait = useRef<number | null>(null);
   const holding = useRef(false);
+  // On a Mac: when K last repeated, whether the wait is over and the hold
+  // waits for K to repeat, and the check that K still repeats.
+  const lastRepeat = useRef(0);
+  const awaitingRepeat = useRef(false);
+  const repeatWatch = useRef<number | null>(null);
+  // A hold just ended with K still down (Ctrl let go first): its repeats are not typing.
+  const swallowK = useRef(false);
   const [held, setHeld] = useState(false);
   // Said when a hold ended while the browser was still opening the microphone (first use asks for it).
   const [holdNote, setHoldNote] = useState<string | null>(null);
@@ -278,6 +295,10 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   const dropHold = useCallback(() => {
     if (holdWait.current !== null) window.clearTimeout(holdWait.current);
     holdWait.current = null;
+    if (repeatWatch.current !== null) window.clearInterval(repeatWatch.current);
+    repeatWatch.current = null;
+    awaitingRepeat.current = false;
+    lastRepeat.current = 0;
     holding.current = false;
     setHeld(false);
   }, []);
@@ -369,14 +390,30 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
 
   // A press of the key opens the bar; held on where the server can hear, it
   // listens until the key is let go, and the words wait in the field. A Mac
-  // sends no K let go while ⌘ is down, so there the hold lasts until ⌘ is let
-  // go; any other key during the wait (⌘V to paste) means typing, not a hold.
+  // sends no K let go while ⌘ is down, but a held K repeats: there the hold
+  // starts once K repeats (a quick ⌘K with ⌘ held longer is a press), and
+  // lasts until ⌘ is let go or K stops repeating. Any other key during the
+  // wait (⌘V to paste) means typing, not a hold.
   useEffect(() => {
     if (mac === null) return;
+    const beginHold = () => {
+      awaitingRepeat.current = false;
+      // The bar was closed during the wait: nothing to listen for.
+      if (!dialog.current?.open && !panelOpen.current) return;
+      holding.current = true;
+      setHeld(true);
+      listen();
+      if (mac) {
+        repeatWatch.current = window.setInterval(() => {
+          if (Date.now() - lastRepeat.current > MAC_REPEAT_GAP_MS) endHold();
+        }, 250);
+      }
+    };
     const endHold = () => {
       const wasHolding = holding.current;
       dropHold();
       if (!wasHolding) return;
+      swallowK.current = true;
       if (speakState.current === "starting") setHoldNote(BAR_VOICE_WORDS.allowThenHold(keyName(mac)));
       stopSpeaking();
       const field = panelOpen.current ? panelInput.current : barInput.current;
@@ -385,25 +422,33 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
     };
     const onKey = (e: KeyboardEvent) => {
       if (!opensBar(e, mac)) {
-        if (holdWait.current !== null && e.key !== (mac ? "Meta" : "Control")) dropHold();
+        if (swallowK.current && e.repeat && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          return;
+        }
+        if (!e.repeat) swallowK.current = false;
+        if ((holdWait.current !== null || awaitingRepeat.current) && e.key !== (mac ? "Meta" : "Control")) dropHold();
         return;
       }
       e.preventDefault();
-      // Held, the key repeats: the bar is already open.
-      if (e.repeat) return;
+      // Held, the key repeats: the bar is already open. On a Mac the repeat is what shows a hold.
+      if (e.repeat) {
+        lastRepeat.current = Date.now();
+        if (mac && awaitingRepeat.current) beginHold();
+        return;
+      }
+      swallowK.current = false;
       open();
       // Already listening (the microphone button): the key only opens the bar.
-      if (!voiceOn || holdWait.current !== null || holding.current || speakState.current !== "off") return;
+      if (!voiceOn || holdWait.current !== null || awaitingRepeat.current || holding.current || speakState.current !== "off") return;
       holdWait.current = window.setTimeout(() => {
         holdWait.current = null;
-        // The bar was closed during the wait: nothing to listen for.
-        if (!dialog.current?.open && !panelOpen.current) return;
-        holding.current = true;
-        setHeld(true);
-        listen();
+        if (mac && lastRepeat.current === 0) awaitingRepeat.current = true;
+        else beginHold();
       }, HOLD_TO_SPEAK_MS);
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k") swallowK.current = false;
       if (endsHold(e, mac)) endHold();
     };
     window.addEventListener("keydown", onKey);
@@ -488,8 +533,10 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   // stops listening and waits: the person checks the words first.
   const stillHearing = () => {
     if (!voiceOn || (speakState.current === "off" && !speak.writing)) return false;
+    // A microphone still opening has heard nothing yet: it closes and the typed words go.
+    const nothingHeard = speakState.current === "starting" && !speak.writing;
     stopSpeaking();
-    return true;
+    return !nothingHeard;
   };
   const voiceProblem = speak.problem ?? holdNote;
   const voiceShows = voiceOn && (speak.state !== "off" || speak.writing || voiceProblem !== null);

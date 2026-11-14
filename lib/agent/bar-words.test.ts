@@ -64,5 +64,8 @@ describe("speaking to the bar", () => {
     expect(addSpoken("Open marks", "   ")).toBe("Open marks");
     expect(addSpoken("a".repeat(MAX_WORDS - 2), "bcd")).toHaveLength(MAX_WORDS);
     expect(addSpoken("abc", "def", 5)).toBe("abc d");
+    // The question just sent, all selected: spoken words take its place, as typing would.
+    expect(addSpoken("How many were absent?", "Open 8-B's register", MAX_WORDS, true)).toBe("Open 8-B's register");
+    expect(addSpoken("How many were absent?", "  ", MAX_WORDS, true)).toBe("How many were absent?");
   });
 });
