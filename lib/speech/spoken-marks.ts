@@ -88,7 +88,10 @@ export type Dictation = {
   open: boolean;
   /** The child of a refused mark still showing ("Sakshi fifty-five"), so "no, fifty" goes to her. */
   openChild: string | null;
-  /** True when the stretch before ended on a mark, so a "no" or "sorry" opening this one takes it back. */
+  /**
+   * True when the stretch before ended on a mark or on words Rahat could not
+   * place, so a "no" or "sorry" opening this one takes it back.
+   */
   lastWasMark: boolean;
   /**
    * The child whose mark was just taken back: a bare mark straight after the
@@ -545,8 +548,9 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   const nameWords = new Set(children.flatMap((c) => nameWordsOf(c.name)));
   const entries: SpokenEntry[] = [];
   let d = dictation;
-  // Whether the latest thing heard, here or in the stretch before, was a mark:
-  // a "no" or "sorry" straight after one takes it back.
+  // Whether the latest thing heard, here or in the stretch before, was a mark
+  // or words that could not be placed: a "no" or "sorry" straight after
+  // either takes it back.
   let afterAMark = d.lastWasMark;
   let name: string[] = [];
   let rollNo: number | null = null;
@@ -559,7 +563,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   const unclear = (said: string) => {
     entries.push({ kind: "unclear", heard: said });
     d = { ...d, open: true, openChild: null, redo: null };
-    afterAMark = false;
+    afterAMark = true;
   };
 
   const takeBack = (said: string) => {

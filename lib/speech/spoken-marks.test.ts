@@ -299,6 +299,17 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
     expect(inOrder("scratch that 12", ROLL, unclear.dictation)).toEqual(["undo -", "unclear"]);
   });
 
+  it("takes back words it could not place on 'no' or 'sorry', and asks about the mark after them", () => {
+    const sheet: SheetChild[] = [...ROLL, { studentId: "aarav-k", name: "Aarav Kumar", rollNo: "7" }, { studentId: "aarav-s", name: "Aarav Singh", rollNo: "8" }];
+    // Two corrections in a row of a mark for one of two Aaravs: Aadhya at the place gets nothing.
+    expect(inOrder("roll order Aarav forty, no, forty two, no, forty three", sheet, NEW_DICTATION, 50)).toEqual(["roll order", "unclear"]);
+    const first = readSpokenMarks("roll order Aarav forty, no, forty two", sheet, 50);
+    expect(inOrder("no, forty three", sheet, first.dictation, 50)).toEqual(["undo -", "unclear"]);
+    // "nil, fifteen" could not be placed; "no, sixteen" corrects it, so Bikash at the place gets nothing.
+    expect(inOrder("roll order eighteen, nil, fifteen, no, sixteen")).toEqual(["roll order", "aadhya 18*", "unclear"]);
+    expect(inOrder("roll order eighteen, nil, fifteen, sorry, sixteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "bikash 12*"]);
+  });
+
   it("reads digits after 'point' as one decimal part, so the next child's mark is not swallowed", () => {
     expect(inOrder("roll order 42 point 5 18 20", ROLL, NEW_DICTATION, 50)).toEqual(["roll order", "aadhya 42.5*", "bikash 18*", "dhruv 20*"]);
     expect(inOrder("roll order 12 point 25 8")).toEqual(["roll order", "aadhya 12.25*", "bikash 8*"]);
