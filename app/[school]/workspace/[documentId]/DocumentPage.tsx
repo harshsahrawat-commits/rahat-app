@@ -616,8 +616,11 @@ export default function DocumentPage({
         {w.back}
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
+      {/* The buttons keep their place beside the title whatever the line under it says: the title's side takes the
+          room that is left and wraps its own words, so a long "Made from …" line or a change of saving words never
+          moves the buttons to a row of their own and the page below them up or down (issue #814). */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           {renaming ? (
             <form
               className="flex flex-wrap items-center gap-2"
@@ -680,7 +683,7 @@ export default function DocumentPage({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-[60%] shrink-0 flex-wrap items-center justify-end gap-2">
           {isRahatFile && !deleted ? (
             <DownloadMenu
               schoolId={view.schoolId}
