@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+import { NEW_REGISTER_DICTATION, readSpokenRegister, statusSaved, type RegisterChild, type RegisterDictation, type SpokenCall } from "./spoken-register";
+
+// The same hard Section the spoken-marks reader is tested on: two Aaravs, a
+// surname two children share, names with several spellings, Riya beside Diya.
+const REGISTER: RegisterChild[] = [
+  { studentId: "aarav-s", name: "Aarav Sharma", rollNo: "3" },
+  { studentId: "harsh", name: "Harsh Verma", rollNo: "8" },
+  { studentId: "lakshmi", name: "Lakshmi Venkataraman", rollNo: "11" },
+  { studentId: "mohammed", name: "Mohammed Faiz", rollNo: "12" },
+  { studentId: "priya-s", name: "Priya Sharma", rollNo: "14" },
+  { studentId: "aarav-g", name: "Aarav Gupta", rollNo: "17" },
+  { studentId: "riya", name: "Riya Kaur", rollNo: "19" },
+  { studentId: "diya", name: "Diya Nair", rollNo: "20" },
+  { studentId: "sakshi", name: "Sakshi Iyer", rollNo: "21" },
+  { studentId: "siddharth", name: "Siddharth Rao", rollNo: "07" },
+];
+
+function short(c: SpokenCall): string {
+  if (c.kind === "status") {
+    const who = c.match.kind === "one" ? c.match.studentId : c.match.kind === "several" ? `which of ${c.match.studentIds.join("/")}` : "nobody";
+    return `${who}: ${c.status}${c.byCorrection ? " (corrected)" : ""}`;
+  }
+  if (c.kind === "undo") return `undo ${c.studentIds.join("+") || "nothing"}${c.clearsQuestion ? " and the question" : ""}`;
+  return c.kind;
+}
+
+const said = (transcript: string, d: RegisterDictation = NEW_REGISTER_DICTATION) => readSpokenRegister(transcript, REGISTER, d).calls.map(short);
+
+describe("attendance spoken over a register", () => {
+  it("reads a name and a status at a time, with or without commas", () => {
+    expect(said("Harsh present, Sakshi absent, Riya on leave, Diya medical leave")).toEqual([
+      "harsh: present",
+      "sakshi: absent",
+      "riya: approved_leave",
+      "diya: medical_leave",
+    ]);
+    expect(said("harsh present sakshi absent riya on leave diya sick")).toEqual(["harsh: present", "sakshi: absent", "riya: approved_leave", "diya: medical_leave"]);
+  });
+
+  it("reads the four statuses as a teacher says them", () => {
+    expect(said("Harsh is present")).toEqual(["harsh: present"]);
+    expect(said("Harsh is not present")).toEqual(["harsh: absent"]);
+    expect(said("Harsh was absent today")).toEqual(["harsh: absent"]);
+    expect(said("Harsh is on approved leave. Sakshi, leave.")).toEqual(["harsh: approved_leave", "sakshi: approved_leave"]);
+    expect(said("Harsh is on medical leave, Sakshi sick leave, Riya is on sick leave")).toEqual(["harsh: medical_leave", "sakshi: medical_leave", "riya: medical_leave"]);
+  });
+
+  it("matches names as the spoken-marks reader does: spellings, surname first, a near miss only when one child fits", () => {
+    expect(said("Laxmi present, Sharma Priya absent, Sidharth Rao present, Mohammad present")).toEqual([
+      "lakshmi: present",
+      "priya-s: absent",
+      "siddharth: present",
+      "mohammed: present",
+    ]);
+  });
+
+  it("never guesses a child: two Aaravs, a name not on the register, or a near miss shared by two are asked about", () => {
+    expect(said("Aarav present")).toEqual(["which of aarav-s/aarav-g: present"]);
+    expect(said("Sharma absent")).toEqual(["which of aarav-s/priya-s: absent"]);
+    expect(said("Rohan absent")).toEqual(["nobody: absent"]);
+    expect(said("Aarav Gupta present")).toEqual(["aarav-g: present"]);
+    // Riya and Diya are one letter apart and too short for a near miss: Ria is nobody's.
+    expect(said("Ria absent")).toEqual(["nobody: absent"]);
+  });
+
+  it("names a child by roll number, as a register is often called", () => {
+    expect(said("Roll number 8 present, roll 21 absent")).toEqual(["harsh: present", "sakshi: absent"]);
+    expect(said("8 present, 21 absent, seven present")).toEqual(["harsh: present", "sakshi: absent", "siddharth: present"]);
+    expect(said("Aarav 17 absent")).toEqual(["aarav-g: absent"]);
+    // A roll number no child has, or one that does not fit the name said, marks nobody.
+    expect(said("roll number 40 present")).toEqual(["nobody: present"]);
+    expect(said("Aarav 8 absent")).toEqual(["nobody: absent"]);
+  });
+
+  it("marks each child called by number before one status", () => {
+    expect(said("17, 21 absent")).toEqual(["aarav-g: absent", "sakshi: absent"]);
+    expect(said("roll number 8, 19, 20 present")).toEqual(["harsh: present", "riya: present", "diya: present"]);
+    expect(said("roll 8, roll 21 absent")).toEqual(["harsh: absent", "sakshi: absent"]);
+  });
+
+  it("reads 'No. 8' as a roll number, not as a correction", () => {
+    expect(said("Sakshi present. No. 8 absent")).toEqual(["sakshi: present", "harsh: absent"]);
+    expect(said("Number 8 present")).toEqual(["harsh: present"]);
+  });
+
+  it("leaves out how long a status holds, so the next child is still read", () => {
+    expect(said("Riya on leave for two days, Sakshi present")).toEqual(["riya: approved_leave", "sakshi: present"]);
+    expect(said("Riya absent since Monday Sakshi present")).toEqual(["riya: absent", "sakshi: present"]);
+    expect(said("Riya on leave till next week, Harsh present")).toEqual(["riya: approved_leave", "harsh: present"]);
+    // Words after a status that are not a time are a name, never swallowed.
+    expect(said("Riya absent for Sakshi present")).toEqual(["riya: absent", "nobody: present"]);
+  });
+
+  it("marks each child named together, and asks about any it cannot place", () => {
+    expect(said("Harsh and Sakshi absent")).toEqual(["harsh: absent", "sakshi: absent"]);
+    expect(said("Harsh and Aarav absent")).toEqual(["harsh: absent", "which of aarav-s/aarav-g: absent"]);
+    // A comma inside a name does not split it: "Sharma, Priya" is one child.
+    expect(said("Sharma, Priya absent")).toEqual(["priya-s: absent"]);
+  });
+
+  it("never marks a whole class at once (docs/school-architecture.md: a teacher calls each child's name)", () => {
+    expect(said("All present")).toEqual(["everyone"]);
+    expect(said("everyone is present")).toEqual(["everyone"]);
+    expect(said("Sakshi absent, the rest are present")).toEqual(["sakshi: absent", "everyone"]);
+    expect(said("Harsh and all others present")).toEqual(["harsh: present", "everyone"]);
+    const read = readSpokenRegister("all present", REGISTER);
+    expect(read.dictation.saved).toEqual([]);
+    expect(read.dictation.open).toBe(true);
+  });
+
+  it("marks nobody for a status said with no name", () => {
+    expect(said("present")).toEqual(["unclear"]);
+    expect(said("Harsh present, present")).toEqual(["harsh: present", "unclear"]);
+  });
+
+  it("takes back what was just heard: 'no', 'sorry', 'undo', 'scratch that'", () => {
+    expect(said("Harsh absent, no, present")).toEqual(["harsh: absent", "undo harsh", "harsh: present (corrected)"]);
+    expect(said("Diya absent, sorry, Riya absent")).toEqual(["diya: absent", "undo diya", "riya: absent"]);
+    expect(said("Harsh absent undo")).toEqual(["harsh: absent", "undo harsh"]);
+    expect(said("Harsh and Sakshi absent, scratch that")).toEqual(["harsh: absent", "sakshi: absent", "undo harsh+sakshi"]);
+    // Nothing saved yet: nothing to take back.
+    expect(said("undo")).toEqual(["undo nothing"]);
+  });
+
+  it("leaves out 'no', 'sorry' and 'wrong' that follow no status", () => {
+    expect(said("Sorry, Riya absent")).toEqual(["riya: absent"]);
+    expect(said("No, Riya absent")).toEqual(["riya: absent"]);
+    expect(said("Harsh absent, no, sorry, Riya absent")).toEqual(["harsh: absent", "undo harsh", "riya: absent"]);
+  });
+
+  it("drops a question it just asked when taken back, and asks again rather than guess after it", () => {
+    // "Aarav absent" with two Aaravs was never saved: the "no" drops it, and the bare status after names nobody.
+    expect(said("Aarav absent, no, present")).toEqual(["unclear"]);
+    expect(said("Aarav absent, no, Aarav Gupta present")).toEqual(["aarav-g: present"]);
+    // Taken back with a child it could place: neither is saved, and a later "undo" does not reach for it.
+    const read = readSpokenRegister("Sakshi present, Harsh and Aarav absent, no", REGISTER);
+    expect(read.calls.map(short)).toEqual(["sakshi: present"]);
+    expect(read.dictation.saved).toEqual([["sakshi"]]);
+    expect(said("undo", read.dictation)).toEqual(["undo sakshi"]);
+    expect(said("Harsh and all present, undo")).toEqual([]);
+  });
+
+  it("carries a dictation from one stretch to the next", () => {
+    const first = readSpokenRegister("Harsh absent", REGISTER);
+    expect(first.dictation.saved).toEqual([["harsh"]]);
+    expect(first.dictation.lastWasCall).toBe(true);
+    // "No" opening the next stretch takes back the last status of the one before.
+    expect(said("no, present", first.dictation)).toEqual(["undo harsh", "harsh: present (corrected)"]);
+    // A question still showing from the stretch before is what "undo" clears.
+    const asked = readSpokenRegister("Aarav present", REGISTER);
+    expect(said("undo", asked.dictation)).toEqual(["undo nothing and the question"]);
+  });
+
+  it("takes back every child named together, also when the question came last or in the stretch before", () => {
+    // In one stretch: the child it placed is dropped with the question, so neither reaches the screen.
+    const read = readSpokenRegister("Aarav and Harsh absent, no", REGISTER);
+    expect(read.calls).toEqual([]);
+    expect(read.dictation.saved).toEqual([]);
+    expect(said("all and Harsh present, undo")).toEqual([]);
+    // In the stretch before: "no" takes Harsh back and clears the question about Aarav.
+    const before = readSpokenRegister("Harsh and Aarav absent", REGISTER);
+    expect(before.dictation.saved).toEqual([["harsh"]]);
+    expect(said("no", before.dictation)).toEqual(["undo harsh and the question"]);
+    const after = readSpokenRegister("no", REGISTER, before.dictation).dictation;
+    expect(after.saved).toEqual([]);
+    expect(said("undo", after)).toEqual(["undo nothing"]);
+  });
+
+  it("goes back one thing at a time, leaving an earlier question showing until its turn", () => {
+    // Rohan is dropped; the question about Aarav is the latest thing again, so the next "undo" clears it, not Harsh.
+    const read = readSpokenRegister("Harsh present, Aarav present, Rohan absent, no", REGISTER);
+    expect(read.calls.map(short)).toEqual(["harsh: present", "which of aarav-s/aarav-g: present"]);
+    expect(read.dictation.open).toBe(true);
+    expect(said("undo", read.dictation)).toEqual(["undo nothing and the question"]);
+    // In one stretch, each "undo" reaches one further back: Sakshi, then the question about Aarav, then Harsh.
+    // Dropping the question drops what came after it too (Sakshi and her undo), as none of it reached the screen.
+    expect(said("Harsh present, Aarav present, Sakshi absent, undo, undo, undo")).toEqual(["harsh: present", "undo harsh"]);
+    expect(said("Harsh present, Aarav present, Sakshi absent, undo, undo")).toEqual(["harsh: present"]);
+    // A status taken back leaves the question asked before it showing.
+    const asked = readSpokenRegister("Aarav present, Harsh absent, undo", REGISTER);
+    expect(asked.calls.map(short)).toEqual(["which of aarav-s/aarav-g: present", "harsh: absent", "undo harsh"]);
+    expect(asked.dictation.open).toBe(true);
+  });
+
+  it("leaves a name with no status yet for the next stretch", () => {
+    const read = readSpokenRegister("Harsh present, Sakshi", REGISTER);
+    expect(read.calls.map(short)).toEqual(["harsh: present"]);
+    expect(read.leftover).toBe("sakshi");
+    expect(readSpokenRegister("Harsh and Riya", REGISTER).leftover).toBe("harsh and riya");
+    expect(readSpokenRegister("roll number 8", REGISTER).leftover).toBe("roll number 8");
+    // A stretch that ends on "and" keeps it, so the next name is a second child.
+    const joined = readSpokenRegister("Harsh and", REGISTER);
+    expect(joined.leftover).toBe("harsh and");
+    expect(said(`${joined.leftover} Sakshi absent`, joined.dictation)).toEqual(["harsh: absent", "sakshi: absent"]);
+    expect(said(`${read.leftover} absent`, read.dictation)).toEqual(["sakshi: absent"]);
+  });
+
+  it("counts a child chosen from 'Which Aarav?' for undo", () => {
+    const asked = readSpokenRegister("Aarav present", REGISTER);
+    const chosen = statusSaved(asked.dictation, "aarav-g");
+    expect(chosen.open).toBe(false);
+    expect(said("undo", chosen)).toEqual(["undo aarav-g"]);
+  });
+
+  it("keeps the words as heard for each child", () => {
+    const calls = readSpokenRegister("Roll number 8 is present, Harsh and Sakshi absent", REGISTER).calls;
+    expect(calls.map((c) => c.heard)).toEqual(["roll number 8 present", "harsh absent", "sakshi absent"]);
+  });
+});
