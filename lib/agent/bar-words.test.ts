@@ -34,7 +34,7 @@ describe("the key that opens the Rahat bar", () => {
 
 describe("the bar's words", () => {
   it("call Rahat by its name, never an agent, an assistant, a bot or AI", () => {
-    const all = JSON.stringify(BAR_WORDS) + BAR_WORDS.opening("Notices") + JSON.stringify(BAR_VOICE_WORDS) + BAR_VOICE_WORDS.holding("⌘K");
+    const all = JSON.stringify(BAR_WORDS) + BAR_WORDS.opening("Notices") + JSON.stringify(BAR_VOICE_WORDS) + BAR_VOICE_WORDS.holding("⌘K") + BAR_VOICE_WORDS.allowThenHold("⌘K");
     expect(all).not.toMatch(/\b(agent|assistant|bot|AI|chatbot)\b/i);
     expect(BAR_WORDS.box).toBe("Ask Rahat about your classes, your children or the school");
   });

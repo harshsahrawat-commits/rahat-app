@@ -106,10 +106,11 @@ export const keyName = (mac: boolean) => (mac ? "⌘K" : "Ctrl K");
 export const BAR_VOICE_WORDS = {
   /** The microphone button's name, beside the box and in the bar. */
   speak: "Speak to Rahat",
-  stop: "Stop listening",
   listening: "Listening. Your words appear here to check before you send them.",
   holding: (key: string) => `Listening while you hold ${key}. Let go, then check your words.`,
   writing: "Writing down what you said…",
+  /** A hold ended while the browser was still opening the microphone: the first time, it asks first. */
+  allowThenHold: (key: string) => `Allow the microphone if your browser asks, then hold ${key} again.`,
 } as const;
 
 /** How long the bar's key is held before Rahat listens: a quick press opens the bar to type, as it always has. */

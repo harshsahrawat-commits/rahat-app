@@ -12,10 +12,11 @@
  * by itself when carrying on cannot help (signed out, not this school's, voice
  * not switched on), after a minute of quiet, and when the page closes.
  *
- * `writing` is true while a piece already sent has not come back, so a page
- * that shows the words for checking (the bar) can say they are still coming
- * after Stop. `cancel` stops without sending what was said since the last
- * pause, for a page being closed by the person.
+ * `writing` is true while a piece already sent has not had its words handed
+ * to the page, so a page that shows the words for checking (the bar) can say
+ * they are still coming after Stop. `cancel` stops and drops every word not
+ * yet handed over, from this listening and any before it, for a field the
+ * person has closed: words still on their way never reach the next one.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -59,6 +60,8 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   /** The latest start: an answer from an earlier one shows no problem, which would belong to a session already over. */
   const latest = useRef(0);
   const busy = useRef(false);
+  /** Answers to starts up to this one are dropped: `cancel` was pressed after them. */
+  const droppedUpTo = useRef(0);
   const open = useRef(true);
   const address = useRef<{ schoolId: string; side: SpeechSide; names: string[] }>({ schoolId, side, names: [] });
   const wordsTo = useRef(onWords);
@@ -91,29 +94,32 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
     setProblem(null);
     setState("starting");
     const deliver = inOrder<PieceAnswer>((answer) => {
-      if (!open.current) return;
-      const listeningNow = attempt.current === mine;
-      if (answer.ok) {
-        const used = answer.words.trim() !== "" && wordsTo.current(answer.words);
-        if (listeningNow) {
-          // Heard again: a "say it again" from an earlier piece no longer applies.
-          setProblem(null);
-          if (used) listening.current?.used();
+      try {
+        if (!open.current || mine <= droppedUpTo.current) return;
+        const listeningNow = attempt.current === mine;
+        if (answer.ok) {
+          const used = answer.words.trim() !== "" && wordsTo.current(answer.words);
+          if (listeningNow) {
+            // Heard again: a "say it again" from an earlier piece no longer applies.
+            setProblem(null);
+            if (used) listening.current?.used();
+          }
+          return;
         }
-        return;
+        if (latest.current === mine) setProblem(answer.error);
+        if (answer.stop && listeningNow) halt(false);
+      } finally {
+        // Counted down only once the words are with the page, so `writing` never ends before they arrive.
+        setInFlight((n) => n - 1);
       }
-      if (latest.current === mine) setProblem(answer.error);
-      if (answer.stop && listeningNow) halt(false);
     });
     try {
       const l = await startListening({
         onPiece: (pcm) => {
           // The last piece of a page being closed is not sent: no one would see its words.
           if (!open.current) return;
-          const answer = sendPiece(pcm, { ...address.current, place: currentPlace() });
           setInFlight((n) => n + 1);
-          void answer.finally(() => setInFlight((n) => n - 1));
-          deliver(answer);
+          deliver(sendPiece(pcm, { ...address.current, place: currentPlace() }));
         },
         onStopped: (why) => {
           if (attempt.current !== mine || !open.current) return;
@@ -149,8 +155,12 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
     };
   }, []);
 
-  /** Stop without sending what was said since the last pause. */
-  const cancel = useCallback(() => halt(false), [halt]);
+  /** Stop without sending what was said since the last pause, and drop the words of pieces still on their way. */
+  const cancel = useCallback(() => {
+    droppedUpTo.current = attempt.current;
+    halt(false);
+  }, [halt]);
+  const clearProblem = useCallback(() => setProblem(null), []);
 
-  return { state, problem, writing: inFlight > 0, start, stop, cancel, clearProblem: () => setProblem(null) };
+  return { state, problem, writing: inFlight > 0, start, stop, cancel, clearProblem };
 }
