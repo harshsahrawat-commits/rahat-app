@@ -130,7 +130,7 @@ called Coordinator or a test called PT-3 are configuration
 
 | Who | Today | Planned |
 | --- | --- | --- |
-| The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `AGENTS.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
+| The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `CLAUDE.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7) | Activates onboarding proposals; manages every configuration row in the catalogue |
 | Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | None now: asking a colleague through Rahat is built ([requests](communication.md)) |
 | Parents | Read what the school has shared about their child (details, attendance, results, remarks and documents), the notices sent to them and the school's and their family's calendars; keep their own diary; confirm pending details; ask Rahat about their own children ([the Rahat bar](rahat-bar.md)) | Correct their child's details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)) |
@@ -334,7 +334,7 @@ one for each school's shared notes, both named on the server from the row
   preference into a shared rule ([rules](ai-execution-rules.md#memory-and-improvement)).
 - A remembered statement never replaces a record and never decides access.
 - The product's memory is separate from the developer memory the coding agents use
-  (`AGENTS.md`, "Supermemory is the shared memory").
+  (`CLAUDE.md`, "Supermemory is the shared memory").
 - The scopes are derived on the server from the signed-in person, never sent by the browser
   ([plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)).
 

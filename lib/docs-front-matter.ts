@@ -15,7 +15,7 @@
  *     ---
  *
  * A plan adds `delete_when`, the condition that finishes it. The rules are in
- * AGENTS.md, "Documenting the work"; `lib/docs-front-matter.test.ts` runs this
+ * CLAUDE.md, "Documenting the work"; `lib/docs-front-matter.test.ts` runs this
  * checker over every tracked docs/ file, so `npm test` fails on a missing or
  * malformed header.
  *

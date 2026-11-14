@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-12 at 3d1a5c8
+verified: 2026-11-14 at 2dd2d8f
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -148,7 +148,7 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
 | 8 | When a member of staff leaves | The rules already in the plans stand (memory decision 3, the helper's never-list and away switch, requests decision 14 and their re-routing on the handover date, the habits default, documents decision 19). Added: chats with Rahat and personal skills go with the diary; scheduled tasks and the cards still waiting for the person stop and are cancelled after the last day; notices they sent stay as sent; open deadline items pass, like requests, to whoever takes the responsibility. A grace period of about seven days after the last day, in which the personal pieces (diary and its Supermemory copy, habit summary, chats, skills) are hidden from everyone and the admin can restore them, never read them, in case the leaving date was wrong; then they are removed for good | `memory.md`, `habits.md`, `rahat-bar.md` |
 | 9 | Which Supermemory account | The existing account, now on Supermemory's Scale plan through its startup programme (about $600 of credit a month for three months), holds school memory too, kept apart so it can be split out later. Guard rails in section 4.5 | `memory.md` |
 | 10 | Pieces built once | Seven, in section 4.2 | All five |
-| 11 | Build order and the first step | Section 6 and section 7, agreed on 26 October 2026. Claude Code runs both lanes for now; the owner decides later whether Codex takes one (section 6.1) | This file |
+| 11 | Build order and the first step | Section 6 and section 7, agreed on 26 October 2026. Claude Code runs both lanes (section 6.1) | This file |
 
 ## 4. Everything to build
 
@@ -467,7 +467,7 @@ new member of staff or parent adds a space.
   (one per capability and two for the helper, one for the access fix, one for
   the loader, and each flow's own). Each touches the same shared files (the tenant-isolation suite, the
   checksum manifest, the generated types) and reaches the hosted database in
-  order, one exact commit at a time (`AGENTS.md`, "How a change moves"). While
+  order, one exact commit at a time (`CLAUDE.md`, "How a change moves"). While
   production holds no real school data, a Claude Code thread applies it itself
   on the owner's standing approval, after testing its reverse (`CLAUDE.md`,
   "Claude Code projects", the owner, 29 October 2026). So migrations queue across all lanes; everything without a
@@ -487,7 +487,7 @@ new member of staff or parent adds a space.
   build, then promotion.
 - **Never down in school time.** Releases ship overnight in Indian time (the
   owner's standing rule; each plan's finish step).
-- **Every library through Context7** before it is used, as `AGENTS.md` says.
+- **Every library through Context7** before it is used, as `CLAUDE.md` says.
 - **Every version does less and does it perfectly.** A piece that fails its
   gate is cut from the version, as each plan's cut rule says.
 
@@ -516,9 +516,8 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
 
 - **Two lanes, one builder each.** Each lane has one builder at a time. Two
   lanes share no files, so one builder's work never overwrites the other's.
-- **Claude Code builds both lanes for now.** Each lane is a thread of its own
-  in Claude Code. The owner decides later, around three quarters of a week's
-  Claude Code usage, whether Codex takes over a lane (the owner, 26 October
+- **Claude Code builds both lanes.** Each lane is a thread of its own in
+  Claude Code (the owner, 26 October 2026; Claude Code alone since 13 November
   2026).
 - **Each lane on its own branch, in its own worktree, with its own small pull
   request.** A worktree is "a separate working directory with its own files and
@@ -532,11 +531,9 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
   migration still reaches the hosted database one exact commit at a time, as
   section 5 says.
 - **Someone who did not write it reviews.** Every pull request gets a review
-  under `AGENTS.md`'s rules from a reviewer that wrote none of it: the
-  project's reviewer thread, a separate Claude Code session, for what Claude
-  Code builds (in place of Codex's automatic review, which stops when the
-  owner's ChatGPT subscription ends on 13 November 2026; the owner, 12 November
-  2026), and Claude's review for what Codex builds. A Claude Code thread merges
+  under `CLAUDE.md`'s rules from a reviewer that wrote none of it: the
+  project's reviewer thread, replaced regularly (`docs/code-review.md`; the
+  owner, 12 and 14 November 2026). A Claude Code thread merges
   its own pull request once the review of the head commit is clean and both
   checks are green, with no "merge" from the owner (`CLAUDE.md`,
   "Claude Code projects", the owner, 29 October 2026).

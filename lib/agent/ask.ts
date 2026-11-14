@@ -3,7 +3,7 @@
  * asked inside a member of staff's visit. The Rahat bar's route
  * (app/api/rahat/route.ts) calls staffAsker and then ask(input, deps).
  *
- * Who is asking comes from the person's sign-in, re-read here (AGENTS.md,
+ * Who is asking comes from the person's sign-in, re-read here (CLAUDE.md,
  * "Server actions re-fetch the user"), and the school from the address; the
  * briefing is read under that same sign-in, so Rahat is told only what the
  * person may see. The records are written with the service role, which

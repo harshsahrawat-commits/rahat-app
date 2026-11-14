@@ -91,7 +91,7 @@ def report(plan):
     reserve = plan["calendar"]["excluded_exam_and_event_hours_budget"]
     # The header every docs/ file carries (lib/docs-front-matter.ts). A run is a
     # fresh check of the arithmetic, so it stamps today's date and the commit it
-    # was checked against: on a branch, the base commit on main (AGENTS.md,
+    # was checked against: on a branch, the base commit on main (CLAUDE.md,
     # "Documenting the work"), which equals HEAD when run on main itself.
     def git(*args):
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()

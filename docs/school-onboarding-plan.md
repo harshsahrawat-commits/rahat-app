@@ -33,7 +33,7 @@ the same day), beside the unchanged version 1.
 in English; Hindi is built only if a government or Hindi-medium school later
 needs it, and Hindi and Sanskrit remain subjects a school teaches.
 
-[AGENTS.md](../AGENTS.md) governs delivery and production operations.
+[CLAUDE.md](../CLAUDE.md) governs delivery and production operations.
 [school-architecture.md](school-architecture.md) governs the school model;
 [ai-execution-rules.md](ai-execution-rules.md) governs AI execution and memory.
 This checklist expands the remaining work without discarding either guide or
@@ -507,7 +507,7 @@ separate platform to build.
   unresolved items and whether the final review is understandable.
 - [ ] Re-run the supported flows against the contrasting configuration so the
   rehearsal establishes configurability as well as NextGen correctness.
-- [ ] Deliver each implementation through GitHub Flow and the checks in AGENTS.md;
+- [ ] Deliver each implementation through GitHub Flow and the checks in CLAUDE.md;
   new schemas need grants/RLS coverage and the required migration verification.
 - [x] Hosted cleanup: the test-era data was wiped on 30 September 2026 by the reviewed
   script `scripts/wipe-school-data.mjs` at e8a220d, with the founder's approval

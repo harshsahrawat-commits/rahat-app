@@ -1,7 +1,7 @@
 /**
  * What the two card routes share (app/api/rahat/card and
  * app/api/rahat/undo): reading the tap from the request, re-reading who is
- * tapping (AGENTS.md, "Server actions re-fetch the user") in the school of
+ * tapping (CLAUDE.md, "Server actions re-fetch the user") in the school of
  * the address, and the person's deps for ./card-decide.ts.
  */
 
