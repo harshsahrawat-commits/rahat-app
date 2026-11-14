@@ -15,20 +15,32 @@
  * Preeti and Priti), and a near miss of one letter is accepted only on longer
  * names and only when exactly one child fits.
  *
+ * Roll order (the owner's answer 3c, 14 November 2026): names always work,
+ * and after the teacher says "roll order" a bare mark ("eighteen", "absent")
+ * fills the next child in the sheet's order who has no mark yet. Saying a
+ * name moves the place to the child after that one, so a skipped paper is
+ * caught at the next name. Roll order never changes a mark already entered:
+ * only a name, or a roll number, does that.
+ *
  * Pure: no Supabase, no React.
  */
 
 import { parseMark, type ParsedMark } from "@/lib/marks/sheet";
 
-/** A row of the mark sheet, as `SheetRow` carries it. */
-export type SheetChild = { studentId: string; name: string; rollNo: string | null };
+/**
+ * A row of the mark sheet, as `SheetRow` carries it, in the sheet's order
+ * (by roll number). `hasMark` says whether the row already holds a mark or
+ * absent, so roll order starts at, and moves on to, the children still
+ * without one.
+ */
+export type SheetChild = { studentId: string; name: string; rollNo: string | null; hasMark?: boolean };
 
 /** Which child a spoken name points to. */
 export type ChildMatch = { kind: "one"; studentId: string } | { kind: "several"; studentIds: string[] } | { kind: "none" };
 
 type MarkProblem = Extract<ParsedMark, { ok: false }>["why"];
 
-/** One thing the teacher said: a mark for a child, "undo", or words Rahat could not place. */
+/** One thing the teacher said: a mark for a child, "undo", "roll order", or words Rahat could not place. */
 export type SpokenEntry =
   | {
       kind: "mark";
@@ -39,9 +51,41 @@ export type SpokenEntry =
       mark: string;
       /** Why the mark would be refused if typed; null when it would be saved. */
       problem: MarkProblem | null;
+      /** True when no name was said and roll order chose the child. */
+      byRollOrder?: boolean;
     }
-  | { kind: "undo"; heard: string }
+  | {
+      kind: "undo";
+      heard: string;
+      /**
+       * The child whose mark to take back, or null when the latest thing was
+       * a question or a refusal still showing (the screen clears it) or
+       * nothing has been saved in this dictation.
+       */
+      studentId: string | null;
+    }
+  | { kind: "roll order"; heard: string }
   | { kind: "unclear"; heard: string };
+
+/**
+ * Where a dictation stands between one stretch of speech and the next. The
+ * screen keeps it and passes it back with the next stretch; it starts as
+ * `NEW_DICTATION`.
+ */
+export type Dictation = {
+  /** On once the teacher says "roll order". */
+  rollOrder: boolean;
+  /** The child a bare mark fills while roll order is on; null when it is off or every child has a mark. */
+  next: string | null;
+  /** The marks this dictation saved and that still stand, newest last, with the place before each (for "undo"). */
+  saved: { studentId: string; nextBefore: string | null }[];
+  /** True while the latest mark heard was not saved: a "Which Aarav?" question or a refusal is showing. */
+  open: boolean;
+  /** True when the stretch before ended on a mark, so a "no" or "sorry" opening this one takes it back. */
+  lastWasMark: boolean;
+};
+
+export const NEW_DICTATION: Dictation = { rollOrder: false, next: null, saved: [], open: false, lastWasMark: false };
 
 export type SpokenReading = {
   entries: SpokenEntry[];
@@ -51,6 +95,8 @@ export type SpokenReading = {
    * mark, so the screen puts this in front of the next stretch.
    */
   leftover: string;
+  /** Where the dictation stands after this stretch, for the next one. */
+  dictation: Dictation;
 };
 
 const UNITS: Record<string, number> = {
@@ -94,7 +140,9 @@ const TENS: Record<string, number> = {
 };
 
 // Words a teacher says around a name and a mark that are part of neither.
-const FILLER = new Set(["and", "a", "got", "gets", "has", "have", "scored", "scores", "is", "was", "marks", "mark", "next", "then", "um", "uh", "okay", "ok", "so", "now", "the"]);
+// "no" and "sorry" that do not follow a mark ("no, Riya forty" at the start of
+// a dictation) are neither a name nor a correction.
+const FILLER = new Set(["and", "a", "got", "gets", "has", "have", "scored", "scores", "is", "was", "marks", "mark", "next", "then", "um", "uh", "umm", "okay", "ok", "so", "now", "the", "no", "sorry"]);
 
 function lookup(table: Record<string, number>, word: string | undefined): number | undefined {
   return word !== undefined && Object.hasOwn(table, word) ? table[word] : undefined;
@@ -309,13 +357,67 @@ export function matchChild(spoken: { words: string[]; rollNo: number | null }, c
   return near.length === 1 ? result(near) : near.length > 1 ? { kind: "several", studentIds: near.map((c) => c.studentId) } : { kind: "none" };
 }
 
-/** The marks in a stretch of speech, each with the child it points to and whether it would be saved. */
-export function readSpokenMarks(transcript: string, children: SheetChild[], maxMarks: number): SpokenReading {
+
+/** A mark the sheet would save: one child, and nothing the sheet would refuse. */
+function wouldSave(e: SpokenEntry | undefined): e is Extract<SpokenEntry, { kind: "mark" }> & { match: { kind: "one"; studentId: string } } {
+  return e?.kind === "mark" && e.match.kind === "one" && e.problem === null;
+}
+
+/** Whether a child has a mark, counting the marks this dictation saved. */
+function hasMarkNow(child: SheetChild, d: Dictation): boolean {
+  return child.hasMark === true || d.saved.some((s) => s.studentId === child.studentId);
+}
+
+/** The first child at or after a position in the sheet's order with no mark yet, or null. */
+function nextWithoutMark(children: SheetChild[], from: number, d: Dictation): string | null {
+  for (let k = Math.max(0, from); k < children.length; k++) {
+    if (!hasMarkNow(children[k], d)) return children[k].studentId;
+  }
+  return null;
+}
+
+/**
+ * The dictation once a mark for this child is saved: kept for "undo", and,
+ * with roll order on, the place moves to the next child after this one with
+ * no mark. The screen calls it too when it saves a mark from the teacher's
+ * answer to "Which Aarav?", so "undo" and the place stay right.
+ */
+export function markSaved(d: Dictation, children: SheetChild[], studentId: string): Dictation {
+  const after: Dictation = { ...d, saved: [...d.saved, { studentId, nextBefore: d.next }], open: false };
+  if (!d.rollOrder) return after;
+  const at = children.findIndex((c) => c.studentId === studentId);
+  return { ...after, next: nextWithoutMark(children, at + 1, after) };
+}
+
+/** "roll order", "roll number order", "roll number wise" (and "role", as speech services often write it): how many words, or 0. */
+function rollOrderAt(ws: string[], i: number): number {
+  if (ws[i] !== "roll" && ws[i] !== "role") return 0;
+  const end = (w: string | undefined) => w === "order" || w === "wise";
+  if (end(ws[i + 1])) return 2;
+  if ((ws[i + 1] === "number" || ws[i + 1] === "no" || ws[i + 1] === "numbers") && end(ws[i + 2])) return 3;
+  return 0;
+}
+
+/** Whether a mark starts at position i: a number, "absent", or "full marks". */
+function markAt(ws: string[], i: number): boolean {
+  return ws[i] === "absent" || ws[i] === "absentee" || (ws[i] === "full" && ws[i + 1] === "marks") || numberAt(ws, i) !== null;
+}
+
+/**
+ * The marks in a stretch of speech, each with the child it points to and
+ * whether it would be saved, and where the dictation stands afterwards.
+ * `children` are the sheet's rows in its order.
+ */
+export function readSpokenMarks(transcript: string, children: SheetChild[], maxMarks: number, dictation: Dictation = NEW_DICTATION): SpokenReading {
   const ws = words(transcript);
   // A word that is a child's name is read as a name when a child is due, even
   // if it is also a number: Neel sounds like "nil".
   const nameWords = new Set(children.flatMap((c) => c.name.split(/\s+/).map(nameKey)).filter(Boolean));
   const entries: SpokenEntry[] = [];
+  let d = dictation;
+  // Whether the latest thing heard, here or in the stretch before, was a mark:
+  // a "no" or "sorry" straight after one takes it back.
+  let afterAMark = d.lastWasMark;
   let name: string[] = [];
   let rollNo: number | null = null;
   let heard: string[] = [];
@@ -325,24 +427,56 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     heard = [];
   };
 
+  const takeBack = (said: string) => {
+    afterAMark = false;
+    const last = entries.at(-1);
+    if (last?.kind === "mark" && !wouldSave(last)) {
+      // Heard in this same stretch and never saved: drop it, nothing to take back.
+      entries.pop();
+      d = { ...d, open: false };
+      return;
+    }
+    if (d.open) {
+      entries.push({ kind: "undo", heard: said, studentId: null });
+      d = { ...d, open: false };
+      return;
+    }
+    const undone = d.saved.at(-1);
+    entries.push({ kind: "undo", heard: said, studentId: undone?.studentId ?? null });
+    if (!undone) return;
+    // The place goes back to where it was before that mark.
+    d = { ...d, saved: d.saved.slice(0, -1), next: d.rollOrder ? (undone.nextBefore ?? d.next) : d.next };
+  };
+
   let i = 0;
   while (i < ws.length) {
     const undo = undoAt(ws, i);
     if (undo > 0) {
-      entries.push({ kind: "undo", heard: ws.slice(i, i + undo).join(" ") });
+      takeBack(ws.slice(i, i + undo).join(" "));
       reset();
       i += undo;
       continue;
     }
 
     // "Diya forty, no, Riya forty": a "no" straight after a mark takes it back.
-    if ((ws[i] === "no" || ws[i] === "sorry") && name.length === 0 && rollNo === null && entries.at(-1)?.kind === "mark") {
-      entries.push({ kind: "undo", heard: ws[i] });
+    if ((ws[i] === "no" || ws[i] === "sorry") && name.length === 0 && rollNo === null && afterAMark) {
+      takeBack(ws[i]);
       i++;
       continue;
     }
 
-    if (ws[i] === "roll") {
+    const order = rollOrderAt(ws, i);
+    if (order > 0) {
+      // Words before it ("in", "let's go by") belong to the phrase, not to a name.
+      entries.push({ kind: "roll order", heard: [...heard, ...ws.slice(i, i + order)].join(" ") });
+      d = { ...d, rollOrder: true, next: nextWithoutMark(children, 0, d) };
+      afterAMark = false;
+      reset();
+      i += order;
+      continue;
+    }
+
+    if (ws[i] === "roll" || ws[i] === "role") {
       const at = ws[i + 1] === "number" || ws[i + 1] === "no" ? i + 2 : i + 1;
       const n = numberAt(ws, at);
       if (n && Number.isInteger(n.value)) {
@@ -353,7 +487,10 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
       }
     }
 
-    if (name.length === 0 && rollNo === null && !/^\d/.test(ws[i]) && nameWords.has(nameKey(ws[i]))) {
+    // In roll order a word that is both a name and a number ("nil", with a
+    // Neel in the Section) is the name only when a mark follows it.
+    const nameDue = name.length === 0 && rollNo === null && !/^\d/.test(ws[i]) && nameWords.has(nameKey(ws[i]));
+    if (nameDue && !(d.rollOrder && numberAt(ws, i) !== null && !markAt(ws, i + 1))) {
       name.push(ws[i]);
       heard.push(ws[i]);
       i++;
@@ -366,18 +503,24 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     if (absent || full || n) {
       const end = absent ? i + 1 : full ? i + 2 : n!.end;
       const said = [...heard, ...ws.slice(i, end)].join(" ");
-      if (name.length === 0 && rollNo === null) {
+      const named = name.length > 0 || rollNo !== null;
+      if (!named && !(d.rollOrder && d.next !== null)) {
         entries.push({ kind: "unclear", heard: said });
+        afterAMark = false;
       } else {
         const mark = absent ? "absent" : full ? String(maxMarks) : n!.text;
         const parsed = absent ? null : parseMark(mark, maxMarks);
-        entries.push({
+        const entry: SpokenEntry = {
           kind: "mark",
           heard: said,
-          match: matchChild({ words: name, rollNo }, children),
+          match: named ? matchChild({ words: name, rollNo }, children) : { kind: "one", studentId: d.next! },
           mark,
           problem: parsed && !parsed.ok ? parsed.why : null,
-        });
+          ...(named ? {} : { byRollOrder: true }),
+        };
+        entries.push(entry);
+        d = wouldSave(entry) ? markSaved(d, children, entry.match.studentId) : { ...d, open: true };
+        afterAMark = true;
       }
       reset();
       i = full || absent ? end : afterMark(ws, end);
@@ -390,5 +533,5 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     i++;
   }
 
-  return { entries, leftover: name.length > 0 || rollNo !== null ? heard.join(" ") : "" };
+  return { entries, leftover: name.length > 0 || rollNo !== null ? heard.join(" ") : "", dictation: { ...d, lastWasMark: afterAMark } };
 }

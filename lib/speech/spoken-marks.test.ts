@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchChild, nameKey, readSpokenMarks, type SheetChild, type SpokenEntry } from "./spoken-marks";
+import { markSaved, matchChild, nameKey, NEW_DICTATION, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
 
 // A Section with the names that make spoken marks hard: two Aaravs, a surname
 // shared by two children, names with several common spellings, and two short
@@ -168,5 +168,121 @@ describe("the spoken trial's mark list, transcribed word for word", () => {
     const filled = entries.map((e) => (e.kind === "mark" && e.match.kind === "one" && e.problem === null ? `${e.match.studentId} ${e.mark}` : JSON.stringify(e)));
     expect(filled).toEqual(marks.map((m, i) => `roll-${i + 1} ${m}`));
     expect(leftover).toBe("");
+  });
+});
+
+// A Section in the sheet's own order (by roll number), as the screen passes it.
+const ROLL: SheetChild[] = [
+  { studentId: "aadhya", name: "Aadhya Menon", rollNo: "1" },
+  { studentId: "bikash", name: "Bikash Gogoi", rollNo: "2" },
+  { studentId: "dhruv", name: "Dhruv Shah", rollNo: "3" },
+  { studentId: "ishaan", name: "Ishaan Malhotra", rollNo: "4" },
+  { studentId: "neel", name: "Neel Joshi", rollNo: "5" },
+  { studentId: "riya", name: "Riya Kaur", rollNo: "6" },
+];
+
+/** Each entry for short expectations: "child mark" (with "*" when roll order chose the child), "undo child", or its kind. */
+function inOrder(transcript: string, sheet: SheetChild[] = ROLL, dictation: Dictation = NEW_DICTATION, max = 25): string[] {
+  return readSpokenMarks(transcript, sheet, max, dictation).entries.map((e) => {
+    if (e.kind === "undo") return `undo ${e.studentId ?? "-"}`;
+    if (e.kind !== "mark") return e.kind;
+    const who = e.match.kind === "one" ? e.match.studentId : e.match.kind;
+    return `${who} ${e.mark}${e.byRollOrder ? "*" : ""}${e.problem ? ` (${e.problem})` : ""}`;
+  });
+}
+
+describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
+  it("after 'roll order', bare marks fill the children in the sheet's order", () => {
+    expect(inOrder("Roll order. Eighteen, fifteen, absent, twenty-two and a half.")).toEqual([
+      "roll order",
+      "aadhya 18*",
+      "bikash 15*",
+      "dhruv absent*",
+      "ishaan 22.5*",
+    ]);
+  });
+
+  it("hears it however it is said, including 'role', as speech services often write it", () => {
+    expect(inOrder("let's go in role order 18")).toEqual(["roll order", "aadhya 18*"]);
+    expect(inOrder("roll number wise 18")).toEqual(["roll order", "aadhya 18*"]);
+    expect(inOrder("by roll number order 18")).toEqual(["roll order", "aadhya 18*"]);
+  });
+
+  it("without 'roll order' a bare mark is still unclear, never a mark", () => {
+    expect(inOrder("18 15")).toEqual(["unclear", "unclear"]);
+  });
+
+  it("starts at the first child without a mark, and never changes a mark already entered", () => {
+    const sheet = ROLL.map((c) => (c.studentId === "aadhya" || c.studentId === "dhruv" ? { ...c, hasMark: true } : c));
+    expect(inOrder("roll order 18 15 20", sheet)).toEqual(["roll order", "bikash 18*", "ishaan 15*", "neel 20*"]);
+  });
+
+  it("a name always works and moves the place to the child after it", () => {
+    expect(inOrder("roll order 18 Ishaan twenty 12")).toEqual(["roll order", "aadhya 18*", "ishaan 20", "neel 12*"]);
+    // Going back to correct an earlier child leaves the place where it was: the children between already have marks.
+    expect(inOrder("roll order 18 15 10 Aadhya 19 11")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "dhruv 10*", "aadhya 19", "ishaan 11*"]);
+  });
+
+  it("a roll number moves the place too", () => {
+    expect(inOrder("roll order roll 4 twenty 12")).toEqual(["roll order", "ishaan 20", "neel 12*"]);
+  });
+
+  it("a refused mark fills nothing and keeps the place", () => {
+    expect(inOrder("roll order 18 27 15")).toEqual(["roll order", "aadhya 18*", "bikash 27* (over_max)", "bikash 15*"]);
+  });
+
+  it("'undo' takes back the last mark and puts the place back on that child", () => {
+    expect(inOrder("roll order 18 15 undo 16 20")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "undo bikash", "bikash 16*", "dhruv 20*"]);
+    expect(inOrder("roll order 18 Ishaan 20 scratch that 15")).toEqual(["roll order", "aadhya 18*", "ishaan 20", "undo ishaan", "bikash 15*"]);
+  });
+
+  it("is unclear once every child has a mark", () => {
+    expect(inOrder("roll order 1 2 3 4 5 6 7")).toEqual(["roll order", "aadhya 1*", "bikash 2*", "dhruv 3*", "ishaan 4*", "neel 5*", "riya 6*", "unclear"]);
+  });
+
+  it("carries on from one stretch of speech to the next", () => {
+    const first = readSpokenMarks("roll order eighteen", ROLL, 25);
+    expect(first.dictation.next).toBe("bikash");
+    expect(inOrder("fifteen", ROLL, first.dictation)).toEqual(["bikash 15*"]);
+  });
+
+  it("reads 'nil' as Neel only when a mark follows it", () => {
+    expect(inOrder("roll order Neel twelve 10")).toEqual(["roll order", "neel 12", "riya 10*"]);
+    expect(inOrder("roll order eighteen nil")).toEqual(["roll order", "aadhya 18*", "bikash 0*"]);
+  });
+
+  it("moves the place when the screen saves a mark from the teacher's answer to a question", () => {
+    const started = readSpokenMarks("roll order", ROLL, 25).dictation;
+    const answered = markSaved(started, ROLL, "dhruv");
+    expect(answered.next).toBe("ishaan");
+    expect(inOrder("14", ROLL, answered)).toEqual(["ishaan 14*"]);
+    expect(inOrder("undo", ROLL, answered)).toEqual(["undo dhruv"]);
+  });
+});
+
+describe("taking a mark back", () => {
+  it("drops a mark heard in the same breath that was never saved, instead of taking back an earlier one", () => {
+    // Diya is not on this sheet, so "Diya forty" saved nothing; "no" must not undo Viraj.
+    expect(said("Viraj 30, Diya forty, no, Riya forty")).toEqual(["viraj: 30", "riya: 40"]);
+    expect(said("Viraj 30, Aarav 42 scratch that")).toEqual(["viraj: 30"]);
+  });
+
+  it("clears a question still showing from the stretch before, rather than a saved mark", () => {
+    const asked = readSpokenMarks("Viraj 30, Aarav 42", SHEET, 50);
+    expect(asked.dictation.open).toBe(true);
+    const next = readSpokenMarks("scratch that", SHEET, 50, asked.dictation);
+    expect(next.entries).toEqual([{ kind: "undo", heard: "scratch that", studentId: null }]);
+    expect(readSpokenMarks("undo", SHEET, 50, next.dictation).entries).toEqual([{ kind: "undo", heard: "undo", studentId: "viraj" }]);
+  });
+
+  it("takes back a mark from the stretch before when the next one opens with 'no'", () => {
+    const first = readSpokenMarks("Viraj forty", SHEET, 50);
+    expect(readSpokenMarks("no, Riya forty", SHEET, 50, first.dictation).entries.map((e) => e.kind)).toEqual(["undo", "mark"]);
+    // A "no" with no mark before it is neither a correction nor part of a name.
+    expect(said("no, Riya forty")).toEqual(["riya: 40"]);
+  });
+
+  it("says there is nothing to take back when nothing was saved", () => {
+    expect(readSpokenMarks("undo", SHEET, 50).entries).toEqual([{ kind: "undo", heard: "undo", studentId: null }]);
   });
 });
