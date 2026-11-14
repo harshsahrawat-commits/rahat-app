@@ -78,6 +78,10 @@ describe("scoring words", () => {
     // A Section, a test and an ordinal, however the service joins or spells them.
     expect(normalWords("Show me 6-C, from UT-1 on the eighth")).toEqual(normalWords("show me 6C from UT 1 on the 8th"));
     expect(normalWords("Open 8 B's register")).toEqual(["open", "8b", "register"]);
+    // Spelt out, as a service may write them: still one word each.
+    expect(normalWords("Show me six C.")).toEqual(["show", "me", "6c"]);
+    expect(normalWords("eight B's UT one and UT two")).toEqual(normalWords("8-B UT-1 and UT-2"));
+    expect(normalWords("eight B's UT one and UT two")).toEqual(["8b", "ut1", "and", "ut2"]);
   });
 
   it("counts words added, dropped or changed", () => {

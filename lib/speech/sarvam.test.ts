@@ -89,6 +89,10 @@ class FakeSocket extends EventTarget {
   reply(message: object) {
     this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
   }
+  /** What Node's WebSocket does when the handshake fails: "error" alone, no "close", still connecting. */
+  failHandshake() {
+    this.dispatchEvent(new Event("error"));
+  }
   hangUp(code: number, reason = "") {
     this.readyState = 3;
     this.dispatchEvent(Object.assign(new Event("close"), { code, reason }));
@@ -102,8 +106,8 @@ class FakeSocket extends EventTarget {
   }
 }
 
-function service() {
-  return sarvamService({ apiKey: "test-key", model: "saaras:v4", WebSocketImpl: FakeSocket as unknown as typeof WebSocket });
+function service(openTimeoutMs?: number) {
+  return sarvamService({ apiKey: "test-key", model: "saaras:v4", openTimeoutMs, WebSocketImpl: FakeSocket as unknown as typeof WebSocket });
 }
 
 describe("a conversation with Sarvam", () => {
@@ -155,6 +159,19 @@ describe("a conversation with Sarvam", () => {
     const waiting = other.finish(5000);
     FakeSocket.last.hangUp(1003);
     await expect(waiting).rejects.toMatchObject({ code: 1003 });
+  });
+
+  it("fails to open, rather than waiting for ever, when the handshake fails with only an error", async () => {
+    const opening = service().listen({ names: [], language: "en-IN" }, () => {}, () => {});
+    FakeSocket.last.failHandshake();
+    await expect(opening).rejects.toMatchObject({ code: "unreachable", fatal: true });
+    expect(FakeSocket.last.closedWith).toBe(1000);
+  });
+
+  it("fails to open when Sarvam does not take the connection in time", async () => {
+    const opening = service(20).listen({ names: [], language: "en-IN" }, () => {}, () => {});
+    await expect(opening).rejects.toMatchObject({ code: "timeout", message: "Sarvam did not take the connection within 0 seconds." });
+    expect(FakeSocket.last.closedWith).toBe(1000);
   });
 
   it("gives up waiting after the time allowed", async () => {

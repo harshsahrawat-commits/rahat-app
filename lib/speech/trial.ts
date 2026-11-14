@@ -130,23 +130,32 @@ export function normalWords(text: string): string[] {
     .toLowerCase()
     .replace(/n['’]t\b/g, " not")
     .replace(/['’]s\b/g, "")
-    .replace(/\b(\d{1,2})\s*[-‐‑–]?\s*([a-z])\b/g, "$1$2")
-    .replace(/\b(ut)\s*[-‐‑–]?\s*(\d)\b/g, "$1$2")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
     .filter(Boolean);
-  const out: string[] = [];
+  // Numbers first, so "eight B" and "UT one" are joined below just as "8-B" and "UT-1" are.
+  const numbers: string[] = [];
   for (let k = 0; k < raw.length; k++) {
     const w = raw[k];
     if (Object.hasOwn(TENS_WORDS, w)) {
       const unit = NUMBER_WORDS[raw[k + 1]];
       if (unit !== undefined && unit > 0 && unit < 10) {
-        out.push(String(TENS_WORDS[w] + unit));
+        numbers.push(String(TENS_WORDS[w] + unit));
         k++;
-      } else out.push(String(TENS_WORDS[w]));
-    } else if (Object.hasOwn(NUMBER_WORDS, w)) out.push(String(NUMBER_WORDS[w]));
-    else if (Object.hasOwn(ORDINALS, w)) out.push(ORDINALS[w]);
-    else out.push(w);
+      } else numbers.push(String(TENS_WORDS[w]));
+    } else if (Object.hasOwn(NUMBER_WORDS, w)) numbers.push(String(NUMBER_WORDS[w]));
+    else if (Object.hasOwn(ORDINALS, w)) numbers.push(ORDINALS[w]);
+    else numbers.push(w);
+  }
+  const out: string[] = [];
+  for (let k = 0; k < numbers.length; k++) {
+    const w = numbers[k];
+    const next = numbers[k + 1];
+    const joins = next !== undefined && ((/^\d{1,2}$/.test(w) && /^[a-z]$/.test(next)) || (w === "ut" && /^\d$/.test(next)));
+    if (joins) {
+      out.push(w + next);
+      k++;
+    } else out.push(w);
   }
   return out;
 }

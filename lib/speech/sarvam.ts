@@ -116,6 +116,8 @@ export function sarvamCloseMessage(code: number, reason: string): string {
 type SarvamOptions = {
   apiKey: string;
   model: string;
+  /** How long to wait for Sarvam to take the connection; 10 seconds unless a test says otherwise. */
+  openTimeoutMs?: number;
   /** Tests pass a stand-in for the global WebSocket. */
   WebSocketImpl?: typeof WebSocket;
 };
@@ -134,14 +136,40 @@ export function sarvamService(options: SarvamOptions): SpeechService {
       ws.binaryType = "arraybuffer";
 
       let opened = false;
+      let failedToOpen = false;
       let ending: { resolve: (r: { billedSeconds: number | null }) => void; reject: (e: SpeechError) => void } | null = null;
       let billedSeconds: number | null = null;
       let ended = false;
 
       return new Promise<Listening>((resolveOpen, rejectOpen) => {
+        const failToOpen = (error: SpeechError) => {
+          if (opened || failedToOpen) return;
+          failedToOpen = true;
+          clearTimeout(openTimer);
+          rejectOpen(error);
+          if (ws.readyState === ws.CONNECTING || ws.readyState === ws.OPEN) ws.close(1000);
+        };
+        const openTimeoutMs = options.openTimeoutMs ?? 10_000;
+        const openTimer = setTimeout(
+          () => failToOpen(new SpeechError(`Sarvam did not take the connection within ${Math.round(openTimeoutMs / 1000)} seconds.`, true, "timeout")),
+          openTimeoutMs,
+        );
+
         ws.addEventListener("open", () => {
+          if (failedToOpen) {
+            ws.close(1000);
+            return;
+          }
           opened = true;
+          clearTimeout(openTimer);
           resolveOpen(listening);
+        });
+
+        // Node's WebSocket (undici) fires only "error", never "close", when the
+        // handshake fails: a refused connection, a host that does not resolve, an
+        // HTTP refusal of the upgrade. After it opens, an error is followed by a close.
+        ws.addEventListener("error", () => {
+          if (!opened) failToOpen(new SpeechError("Rahat could not reach Sarvam's live connection.", true, "unreachable"));
         });
 
         ws.addEventListener("message", (e: MessageEvent) => {
@@ -171,7 +199,7 @@ export function sarvamService(options: SarvamOptions): SpeechService {
 
         ws.addEventListener("close", (e: CloseEvent) => {
           if (!opened) {
-            rejectOpen(new SpeechError(sarvamCloseMessage(e.code, e.reason), true, e.code));
+            failToOpen(new SpeechError(sarvamCloseMessage(e.code, e.reason), true, e.code));
             return;
           }
           if (ended) return;
