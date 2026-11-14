@@ -203,6 +203,35 @@ export async function renameDocument(db: Db, documentId: string, title: string):
   return { ok: true, value: null };
 }
 
+// ─── The school's slide template ────────────────────────────────────────────
+
+export type SchoolSlidesTemplate = { documentId: string; title: string; body: Json };
+
+/**
+ * The school's slide template as its staff start from it
+ * (school_slides_template(), migration 20261112200000): the presentation's id,
+ * title and newest version, or null when there is none or it is in the
+ * Deleted list.
+ */
+export async function schoolSlidesTemplate(db: Db, schoolId: string): Promise<DocumentsResult<SchoolSlidesTemplate | null>> {
+  const { data, error } = await db.rpc("school_slides_template", { p_school_id: schoolId });
+  if (error) return refused(error, "school_slides_template");
+  const row = data?.[0];
+  return { ok: true, value: row ? { documentId: row.document_id, title: row.title, body: row.body } : null };
+}
+
+/**
+ * The admin or the principal makes one of their own presentations the
+ * school's slide template, or clears it with null
+ * (set_school_slides_template(), migration 20261112200000). Anyone else, or a
+ * presentation that is not their own, is refused by the database.
+ */
+export async function setSchoolSlidesTemplate(db: Db, t: { schoolId: string; documentId: string | null }): Promise<DocumentsResult<null>> {
+  const { error } = await db.rpc("set_school_slides_template", { p_school_id: t.schoolId, p_document: t.documentId });
+  if (error) return refused(error, "set_school_slides_template");
+  return { ok: true, value: null };
+}
+
 // ─── Sharing and comments ───────────────────────────────────────────────────
 
 /** The owner shares by name, to view or to edit, with one of the school's current staff. */

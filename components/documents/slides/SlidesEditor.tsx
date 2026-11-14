@@ -1193,7 +1193,9 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
               <PresentButton nothingShown={nothingShown} onPresent={present} />
             </div>
           </div>
-          <div className="flex min-h-[44px] flex-wrap items-center gap-1 border-t border-border pt-1">
+          {/* Room for two rows of tools, the most a selection brings at desktop widths, so the
+              slide below never moves when a text box or a table is chosen (#801). */}
+          <div className="flex min-h-[97px] flex-wrap content-start items-center gap-1 border-t border-border pt-1">
             <ToolButton icon={<Type {...ICON} />} label={w.textBox} disabled={!canChange || tooManyBoxes} onClick={addTextBox} />
             <ToolButton icon={<Table {...ICON} />} label={w.table} disabled={!canChange || tooManyBoxes} onClick={addTable} />
             {mayAddPictures ? (

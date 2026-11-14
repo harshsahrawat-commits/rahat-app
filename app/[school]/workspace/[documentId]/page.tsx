@@ -36,7 +36,8 @@ import { notFound } from "next/navigation";
 import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
-import { currentStaff, listVersions, readDocument } from "@/lib/documents/reads";
+import { currentStaff, listVersions, readDocument, readSlidesTemplateId } from "@/lib/documents/reads";
+import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
 import { isUuid } from "@/lib/school/sessions";
@@ -85,8 +86,10 @@ export default async function WorkspaceDocumentPage({
       ? readCorrecting(actor.supabase, { schoolId: actor.schoolId, issueId: correct.toLowerCase() })
       : Promise.resolve(null),
   ]);
-  // The school's current staff: whom the owner shares with, and whom the issuer asks to sign.
-  const [staff, started, issues] = await Promise.all([
+  // The school's current staff: whom the owner shares with, and whom the issuer asks to sign. And for
+  // a presentation, which deck is the school's slide template (the slides plan, pull request 7).
+  const isLiveDeck = view.kind === "slides" && !view.deletedAt;
+  const [staff, started, issues, templateId] = await Promise.all([
     (isOwner || isDocument) && !view.deletedAt ? currentStaff(actor.supabase, { schoolId: actor.schoolId }) : Promise.resolve([]),
     isDocument && !view.deletedAt
       ? readIssueStart(actor.supabase, {
@@ -96,11 +99,17 @@ export default async function WorkspaceDocumentPage({
         })
       : Promise.resolve(null),
     isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
+    isLiveDeck ? readSlidesTemplateId(actor.supabase, actor.schoolId) : Promise.resolve(null),
   ]);
   // A correction starts as the kind of the copy it replaces, when the document carries none of its own.
   const issueStart =
     started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
   const candidates = isOwner ? staff.filter((x) => x.userId !== user.id) : [];
+  // Whether this presentation is the school's slide template, and whether its owner may make it so
+  // (the admin or the principal; the database decides).
+  const slidesTemplate = isLiveDeck
+    ? { isThis: templateId === view.id, mayChoose: isOwner && (isAdminRole(actor.role) || actor.role === "principal") }
+    : null;
   // A certificate about a child who has left starts as their transfer certificate (S3): its Issue
   // panel opens with the Class teacher, the person who prepared it and the principal as signers.
   const leaver =
@@ -139,6 +148,7 @@ export default async function WorkspaceDocumentPage({
         openShare={isOwner && !view.deletedAt && share === "1"}
         openIssue={issue === "1"}
         correcting={correcting}
+        slidesTemplate={slidesTemplate}
       />
     </section>
   );

@@ -25,7 +25,8 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin.current }));
 
-import { saveDocumentLook, saveSlidesHeadingColour, uploadDocumentLogo } from "./setup-documents";
+import { clearSchoolSlidesTemplate, saveDocumentLook, saveSlidesHeadingColour, uploadDocumentLogo } from "./setup-documents";
+import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const STAFF = "staff-admin";
@@ -262,6 +263,47 @@ describe("saveSlidesHeadingColour", () => {
     expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: "Only your school's admin can change this." });
     setup({ "rpc.set_slides_heading_colour": { data: null, error: { code: "08006", message: "down" } } });
     expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearSchoolSlidesTemplate", () => {
+  const DECK = "00000000-0000-4000-8000-000000000050";
+  const OTHER = "00000000-0000-4000-8000-000000000051";
+  const current = (id: string | null) => ({ "document_settings.select": { data: id ? { slides_template_id: id } : null, error: null } });
+
+  it("stops using the school's slide template, whoever made it, and says so in the ledger", async () => {
+    const supabase = setup({ ...current(DECK), "rpc.set_school_slides_template": { data: null, error: null } });
+    expect(await clearSchoolSlidesTemplate("sunrise", DECK)).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.set_school_slides_template")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_document: null });
+    expect(mockRecordEvent).toHaveBeenCalledWith(supabase, {
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "document_settings",
+      entityId: SCHOOL,
+      action: "document_settings.slides_template_cleared",
+      payload: { document_id: DECK },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/workspace", "layout");
+  });
+
+  it("leaves a newer choice alone: the page's template must still be the school's", async () => {
+    let supabase = setup({ ...current(OTHER), "rpc.set_school_slides_template": { data: null, error: null } });
+    expect(await clearSchoolSlidesTemplate("sunrise", DECK)).toEqual({ ok: false, error: documentsCopy().slides.templateChanged });
+    expect(supabase.callsFor("rpc.set_school_slides_template")).toEqual([]);
+    supabase = setup({ ...current(null), "rpc.set_school_slides_template": { data: null, error: null } });
+    expect(await clearSchoolSlidesTemplate("sunrise", DECK)).toEqual({ ok: false, error: documentsCopy().slides.templateChanged });
+    expect(supabase.callsFor("rpc.set_school_slides_template")).toEqual([]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("is the admin's alone here, and puts the database's refusals into words", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin can change this." });
+    expect(await clearSchoolSlidesTemplate("sunrise", DECK)).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ ...current(DECK), "rpc.set_school_slides_template": { data: null, error: { code: "42501", hint: "documents_not_admin" } } });
+    expect(await clearSchoolSlidesTemplate("sunrise", DECK)).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ ...current(DECK), "rpc.set_school_slides_template": { data: null, error: { code: "08006", message: "down" } } });
+    expect(await clearSchoolSlidesTemplate("sunrise", DECK)).toEqual({ ok: false, error: TRY_AGAIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

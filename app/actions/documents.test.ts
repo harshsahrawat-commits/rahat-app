@@ -45,6 +45,7 @@ import {
   lockWorkspaceDocument,
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
+  createWorkspaceDeckFromSchoolTemplate,
   makeDocumentFromUpload,
   makeDeckFromUpload,
   makeSheetFromUpload,
@@ -54,6 +55,7 @@ import {
   saveWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
   saveWorkspaceDocumentAsTemplate,
+  setSchoolSlidesTemplateTo,
   shareWorkspaceDocument,
   sheetChartsForSlides,
   sheetsForSlides,
@@ -909,6 +911,67 @@ describe("makeDeckFromUpload", () => {
     expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
     expect(upload_).not.toHaveBeenCalled();
     expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+});
+
+describe("the school's slide template", () => {
+  const TEMPLATE = id(50);
+  const SHEET = id(51);
+  // The fixture's deck, its attendance chart copied from the principal's own sheet.
+  const deck = (): Deck => {
+    const d = ptmDeck();
+    const slides = d.slides.filter((s) => s.boxes.every((b) => b.kind !== "picture" || "file" in b));
+    return {
+      ...d,
+      slides: slides.map((s) => ({ ...s, boxes: s.boxes.map((b) => (b.kind === "chart" && b.chart ? { ...b, from: { document: SHEET, tab: "t1", chart: "c1" } } : b)) })),
+    };
+  };
+
+  it("starts a new presentation from a copy of the template's newest version, under its title, in the person's own Workspace", async () => {
+    const supabase = setup({
+      "rpc.school_slides_template": { data: [{ document_id: TEMPLATE, title: "Dev School slides", body: deck() }] },
+      "rpc.create_document": { data: id(33) },
+    });
+    expect(await createWorkspaceDeckFromSchoolTemplate("sunrise")).toEqual({ ok: true, value: id(33) });
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as { p_body: Deck } & Record<string, unknown>;
+    expect(made).toMatchObject({ p_school_id: SCHOOL, p_kind: "slides", p_title: "Dev School slides" });
+    expect(made.p_body.slides.map((s) => s.id)).toEqual(deck().slides.map((s) => s.id));
+    // A chart keeps its numbers, not the link to a sheet the member of staff can't open.
+    const charts = made.p_body.slides.flatMap((s) => s.boxes).filter((b) => b.kind === "chart" && b.chart);
+    expect(charts.length).toBeGreaterThan(0);
+    expect(charts.every((b) => b.kind === "chart" && b.from === undefined)).toBe(true);
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ action: "document.created", payload: { slides: true, from_school_template: TEMPLATE } });
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in words when the template is gone, or is not a presentation, and makes nothing", async () => {
+    let supabase = setup({ "rpc.school_slides_template": { data: [] } });
+    expect(await createWorkspaceDeckFromSchoolTemplate("sunrise")).toEqual({ ok: false, error: words.noSlidesTemplate });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+    supabase = setup({ "rpc.school_slides_template": { data: [{ document_id: TEMPLATE, title: "Odd", body: { type: "doc", content: [] } }] } });
+    expect(await createWorkspaceDeckFromSchoolTemplate("sunrise")).toEqual({ ok: false, error: words.noSlidesTemplate });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+
+  it("makes one of the person's presentations the template, and puts the database's refusals into words", async () => {
+    const supabase = setup({ "rpc.set_school_slides_template": { data: null } });
+    expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: true })).toEqual({ ok: true, value: null });
+    expect(supabase.callsFor("rpc.set_school_slides_template")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_document: DOC });
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ action: "document.slides_template_set", entity_id: DOC });
+    setup({ "rpc.set_school_slides_template": { error: { code: "42501", hint: "documents_not_admin" } } });
+    expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: true })).toEqual({ ok: false, error: words.slidesTemplateNotAllowed, reason: "not_admin" });
+    setup({ "rpc.set_school_slides_template": { error: { code: "23514", hint: "documents_kind" } } });
+    expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: true })).toEqual({ ok: false, error: words.slidesTemplateNotYours, reason: "kind" });
+    expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: "../x", on: true })).toEqual({ ok: false, error: words.gone });
+  });
+
+  it("stops using it only while it is still this presentation, so a newer choice stays", async () => {
+    let supabase = setup({ "document_settings.select": { data: { slides_template_id: DOC } }, "rpc.set_school_slides_template": { data: null } });
+    expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: false })).toEqual({ ok: true, value: null });
+    expect(supabase.callsFor("rpc.set_school_slides_template")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_document: null });
+    supabase = setup({ "document_settings.select": { data: { slides_template_id: TEMPLATE } }, "rpc.set_school_slides_template": { data: null } });
+    expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: false })).toEqual({ ok: true, value: null });
+    expect(supabase.callsFor("rpc.set_school_slides_template")).toHaveLength(0);
   });
 });
 

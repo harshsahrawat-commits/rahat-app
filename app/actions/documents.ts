@@ -42,11 +42,14 @@ import {
   handOverDocuments,
   lockDocument,
   recordUpload,
+  refusalFor,
   renameDocument,
   resolveComment,
   restoreDocument,
   saveAsCopy,
   saveDocument,
+  schoolSlidesTemplate,
+  setSchoolSlidesTemplate,
   shareDocument,
   unlockDocument,
   unshareDocument,
@@ -90,7 +93,7 @@ import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
 import { checkSheet, emptySheet } from "@/lib/sheets/model";
 import { sheetChartChoices, type SheetChartChoice } from "@/lib/slides/chart";
-import { checkDeck } from "@/lib/slides/model";
+import { checkDeck, type Deck } from "@/lib/slides/model";
 import { emptyDeck } from "@/lib/slides/edit";
 import { deckFromPowerPoint, withPictures, type DeckImportReport } from "@/lib/slides/import";
 import { slidePictureFile } from "@/lib/slides/import-pictures";
@@ -228,6 +231,84 @@ export async function createWorkspaceDeck(slug: string, input: { title: string }
   await ledger(g.actor, made.value, "document.created", { slides: true });
   refreshWorkspace();
   return made;
+}
+
+/**
+ * A copy of the school's slide template keeps its charts' numbers but not
+ * which sheet each came from: that sheet is the admin's or the principal's
+ * own, which the member of staff starting from the template usually cannot
+ * open, so "Update from the sheet" would only ever refuse them.
+ */
+function withoutChartLinks(deck: Deck): Deck {
+  return {
+    ...deck,
+    slides: deck.slides.map((s) => ({
+      ...s,
+      boxes: s.boxes.map((b) => {
+        if (b.kind !== "chart" || !b.from) return b;
+        const rest = { ...b };
+        delete rest.from;
+        return rest;
+      }),
+    })),
+  };
+}
+
+/**
+ * New presentation › The school's slide template (the slides plan, pull
+ * request 7): a copy of the template's newest version, under its title, in
+ * the person's own Workspace, shared with nobody. school_slides_template()
+ * hands it to the school's current staff alone, and its pictures are ones
+ * they may all read (file_readable()), so create_document() keeps them as the
+ * new presentation's. A template deleted meanwhile is answered in words.
+ */
+export async function createWorkspaceDeckFromSchoolTemplate(slug: string): Promise<{ ok: true; value: string } | Failure> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  const template = answer(await schoolSlidesTemplate(g.actor.supabase, g.actor.schoolId));
+  if (!template.ok) return template;
+  if (!template.value) return { ok: false, error: words.noSlidesTemplate };
+  const checked = bodyToSave(template.value.body);
+  if (!checked.ok || checked.kind !== "slides") return { ok: false, error: words.noSlidesTemplate };
+  const made = answer(
+    await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, kind: "slides", title: template.value.title, body: withoutChartLinks(checked.body as Deck) as Json }),
+  );
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", { slides: true, from_school_template: template.value.documentId });
+  refreshWorkspace();
+  return made;
+}
+
+/**
+ * The admin or the principal makes one of their own presentations the
+ * school's slide template, or stops using it as the template (the slides
+ * plan, pull request 7; set_school_slides_template(), migration
+ * 20261112200000, refuses anyone else and anything but their own deck).
+ * Stopping clears the template only while it is still this presentation, as
+ * read just before, so a colleague's choice made since the page opened is not
+ * undone from it.
+ */
+export async function setSchoolSlidesTemplateTo(slug: string, input: { documentId: string; on: boolean }): Promise<{ ok: true; value: null } | Failure> {
+  if (!isUuid(input?.documentId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  if (!input.on) {
+    const now = await g.actor.supabase.from("document_settings").select("slides_template_id").eq("school_id", g.actor.schoolId).maybeSingle();
+    if (now.error) return failed(refusalFor(now.error, "reading the slide template"));
+    if (now.data?.slides_template_id !== input.documentId) return { ok: true, value: null };
+  }
+  const set = await setSchoolSlidesTemplate(g.actor.supabase, { schoolId: g.actor.schoolId, documentId: input.on ? input.documentId : null });
+  if (!set.ok) {
+    if (set.refusal === "not_admin") return { ok: false, error: words.slidesTemplateNotAllowed, reason: "not_admin" };
+    if (set.refusal === "kind") return { ok: false, error: words.slidesTemplateNotYours, reason: "kind" };
+    return failed(set.refusal);
+  }
+  await ledger(g.actor, input.documentId, input.on ? "document.slides_template_set" : "document.slides_template_cleared");
+  refreshWorkspace();
+  revalidatePath("/[school]/admin", "layout");
+  return { ok: true, value: null };
 }
 
 /**

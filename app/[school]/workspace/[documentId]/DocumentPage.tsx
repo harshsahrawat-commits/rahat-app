@@ -79,6 +79,7 @@ import {
   restoreWorkspaceDocument,
   saveWorkspaceDocumentAsCopy,
   saveWorkspaceDocumentAsTemplate,
+  setSchoolSlidesTemplateTo,
   unlockWorkspaceDocument,
   workspaceFileLink,
   sheetChartsForSlides,
@@ -164,6 +165,7 @@ export default function DocumentPage({
   openShare,
   openIssue,
   correcting,
+  slidesTemplate = null,
 }: {
   school: string;
   me: string;
@@ -190,6 +192,11 @@ export default function DocumentPage({
   openIssue: boolean;
   /** The issued copy "Correct it" named (?correct=), while it can still be replaced. */
   correcting: Replaceable | null;
+  /**
+   * A presentation and the school's slide template (the slides plan, pull request 7): whether it
+   * is the template, and whether its owner, the admin or the principal, may make it so or stop.
+   */
+  slidesTemplate?: { isThis: boolean; mayChoose: boolean } | null;
 }) {
   const documentId = view.id;
   const isDocument = view.kind === "document";
@@ -228,6 +235,10 @@ export default function DocumentPage({
   const [news, setNews] = useState<string | null>(null);
   const [copyId, setCopyId] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [schoolTemplate, setSchoolTemplate] = useState(slidesTemplate?.isThis === true);
+  // The server's answer wins when it changes, after Put it back or a colleague's choice.
+  const serverSaysTemplate = slidesTemplate?.isThis === true;
+  useEffect(() => setSchoolTemplate(serverSaysTemplate), [serverSaysTemplate]);
   const [busy, setBusy] = useState<string | null>(null);
   const [looking, setLooking] = useState<{ entry: VersionEntry; body: unknown } | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -420,6 +431,18 @@ export default function DocumentPage({
       const made = await saveWorkspaceDocumentAsTemplate(school, { documentId });
       if (made.ok) setTemplateId(made.value);
       else setProblem(made.error);
+    });
+
+  /**
+   * The school's slide template: what is on screen is saved first, since staff start from its
+   * newest version; or it stops being the template, and staff no longer see it under New presentation.
+   */
+  const chooseSchoolTemplate = (on: boolean) =>
+    run("school-template", async () => {
+      if (on && mode === "editing" && !(await saving.saveNow())) return;
+      const done = await setSchoolSlidesTemplateTo(school, { documentId, on });
+      if (done.ok) setSchoolTemplate(on);
+      else setProblem(done.error);
     });
 
   /** After the person's words are kept as a copy: the newest version in place of them. */
@@ -673,6 +696,11 @@ export default function DocumentPage({
               {w.saveAsTemplate}
             </Button>
           ) : null}
+          {slidesTemplate?.mayChoose && !schoolTemplate && !deleted && mode !== "stopped" ? (
+            <Button type="button" variant="secondary" busy={busy === "school-template"} title={w.makeSlidesTemplateHint} onClick={() => chooseSchoolTemplate(true)}>
+              {w.makeSlidesTemplate}
+            </Button>
+          ) : null}
           {view.access === "own" && !deleted ? (
             <Button type="button" variant="secondary" onClick={() => setShareOpen(true)}>
               {w.share}
@@ -858,6 +886,17 @@ export default function DocumentPage({
       {view.isTemplate && !deleted ? (
         <div className={`${BANNER} bg-surface text-text`}>
           <p>{w.templateBanner}</p>
+        </div>
+      ) : null}
+
+      {schoolTemplate && isSlides && !deleted ? (
+        <div className={`${BANNER} bg-surface text-text`}>
+          <p className="min-w-0 flex-1">{w.slidesTemplateBanner}</p>
+          {slidesTemplate?.mayChoose ? (
+            <Button type="button" variant="secondary" busy={busy === "school-template"} onClick={() => chooseSchoolTemplate(false)}>
+              {w.stopSlidesTemplate}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

@@ -21,7 +21,8 @@ import SchoolDocuments, { type SchoolDocumentCard } from "./SchoolDocuments";
 // each stage uses (pull request 7, part 2); and the school's other documents
 // it has shown Rahat ("Show Rahat your document"); between them, the colour
 // of titles in the school's own slide theme (the slides plan, pull request
-// 3). This server page only
+// 3) and which presentation is the school's slide template (pull request 7).
+// This server page only
 // reads; the client components save through app/actions/setup-documents.ts,
 // app/actions/setup-layouts.ts and app/actions/setup-examples.ts.
 export async function generateMetadata({
@@ -41,14 +42,17 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
   const copy = documentsCopy();
   const supabase = await createClient();
 
-  const [look, layouts, docs, schoolRes, issuedRes] = await Promise.all([
+  const [look, layouts, docs, schoolRes, issuedRes, templateRes] = await Promise.all([
     readDocumentLook(supabase, found.id, { bothLogos: true }),
     readReportCardLayouts(supabase, found.id),
     readSchoolDocuments(supabase, found.id),
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     // Once anything is issued, the prefix stays (set_document_settings() refuses a new one).
     supabase.from("issued_documents").select("id", { count: "exact", head: true }).eq("school_id", found.id),
+    // The school's slide template, by its title (the slides plan, pull request 7).
+    supabase.rpc("school_slides_template", { p_school_id: found.id }).select("document_id, title"),
   ]);
+  const template = readData(templateRes)?.[0] ?? null;
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const session = currentId
     ? readData(await supabase.from("academic_sessions").select("name").eq("id", currentId).maybeSingle())
@@ -104,6 +108,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ scho
         saved={look.headingColour}
         brand={{ name: look.letterhead.name, logo: look.letterhead.logo }}
         font={fontStack(look.font)}
+        template={template ? { documentId: template.document_id, title: template.title } : null}
       />
       <ReportCards school={found.slug} stages={stages} />
       <SchoolDocuments school={found.slug} documents={documents} />
