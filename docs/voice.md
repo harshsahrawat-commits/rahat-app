@@ -104,8 +104,8 @@ while it is open, for them to check and change; when the first words of a listen
 still holds the last question asked, exactly as it went (left selected, so typing replaces it), they take its place,
 as typing would, also while its answer is still coming; words typed into the field meanwhile keep it; nothing
 is asked until they send it, and sending while Rahat is still listening, or still writing down the last words,
-stops listening and waits for the words instead ("Writing down what you said…"), except while the microphone is
-still opening, when the typed words go. Once the field is full, more words are not for it, so talk in the room ends
+stops listening and, when words are still to come, waits for them instead ("Writing down what you said…"); when
+none are (a pause, or a microphone still opening, which has heard nothing), the typed words go. Once the field is full, more words are not for it, so talk in the room ends
 the listening after its quiet minute. The bar sends Sarvam no names of its own ("Rahat" is always among them).
 Closing the bar stops listening and drops words still on their way, so they do not fill a field the person has left
 and are no longer waited for. Rahat never answers aloud: the answer comes as it does for a typed question.
@@ -118,9 +118,11 @@ note, with the child's name). What she says is added at the end of what the box 
 on in a new line she has started; nothing in the box is read or changed, and nothing is saved until she saves.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being
 written down. Save again once they are in the box."), so a remark is never saved without the end of what was said;
-while the microphone is still opening, nothing has been heard and the save goes ahead. A box that cannot take all
+when nothing is on its way (a pause, or a microphone still opening), the save goes ahead. While a save runs, Speak
+ignores presses, as the page's other buttons do. The note's box is drawn only while the note is open, so closing it
+any way stops listening and drops words still on their way. A box that cannot take all
 the words takes the whole words that fit, never half a word, and stops listening ("The box is full, so Rahat
-stopped listening."), dropping words still on their way. Cancel on a note drops them too. Opening the microphone
+stopped listening."), dropping words still on their way; changing the box takes that line away. Opening the microphone
 for a box stops Speak marks if it was listening, as any second Speak control does.
 
 **Spoken requests to the bar.** When the words spoken in the bar are sent, they are read as a typed question is

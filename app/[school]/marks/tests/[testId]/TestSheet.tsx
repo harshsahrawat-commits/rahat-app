@@ -422,9 +422,6 @@ function Note({
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const wasOpen = useRef(false);
-  // Speak into the note: the child's name sent so it is spelled as the register spells it.
-  const names = useMemo(() => [row.name], [row.name]);
-  const spoken = useSpeakIntoBox({ voice: open ? voice : null, names, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft });
 
   // Into the box when it opens; back to the button that opened it when it closes.
   useEffect(() => {
@@ -435,12 +432,9 @@ function Note({
 
   // A note sits beside a mark: there is nothing to note before the child has one.
   const canNote = editable && (row.mark.kind !== "none" || row.note !== null);
-  const fieldId = `mark-note-${row.studentId}`;
 
   function save() {
     if (pending) return;
-    // Words still being written down go in first; she saves again once they are there.
-    if (spoken.stillHearing()) return;
     setError(null);
     startTransition(async () => {
       const result = await saveMarkNote(slug, { testId, studentId: row.studentId, note: draft });
@@ -492,54 +486,96 @@ function Note({
   return (
     <>
       {nameLine}
-      <form
-        className="mt-2 flex flex-wrap items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <label htmlFor={fieldId} className="sr-only">
-          {N.label(row.name)}
-        </label>
-        <input
-          ref={input}
-          id={fieldId}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          maxLength={FIELD_LIMITS.notes}
-          placeholder={N.placeholder}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={`${fieldId}-hint${error ? ` ${fieldId}-error` : ""}`}
-          className={`min-h-[44px] w-full max-w-[28rem] rounded-md border bg-bg px-3 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-            error ? "border-primary-hover" : "border-edge"
-          }`}
-        />
-        <PrimaryButton type="submit" busy={pending}>
-          {pending ? N.saving : N.save}
-        </PrimaryButton>
-        <TextButton
-          type="button"
-          onClick={() => {
-            // A closed note takes no more words: listening stops and words on their way are dropped.
-            spoken.speak.cancel();
-            setOpen(false);
-          }}
-        >
-          {N.cancel}
-        </TextButton>
-        <div className="w-full">
-          <SpeakIntoBox box={spoken} />
-        </div>
-        <p id={`${fieldId}-hint`} className="w-full text-[15px] text-muted">
-          {N.hint}
-        </p>
-        {error ? (
-          <p id={`${fieldId}-error`} role="alert" className="w-full text-[15px] text-primary-hover">
-            {error}
-          </p>
-        ) : null}
-      </form>
+      <NoteForm
+        row={row}
+        voice={voice}
+        input={input}
+        draft={draft}
+        setDraft={setDraft}
+        pending={pending}
+        error={error}
+        onSave={save}
+        onCancel={() => setOpen(false)}
+      />
     </>
+  );
+}
+
+/**
+ * The open note's box. It is drawn only while the note is open, so its
+ * microphone (Speak, voice V5) lives only as long: closing the note any way,
+ * a save included, stops listening and drops words still on their way.
+ */
+function NoteForm({
+  row,
+  voice,
+  input,
+  draft,
+  setDraft,
+  pending,
+  error,
+  onSave,
+  onCancel,
+}: {
+  row: SheetRow;
+  voice: { schoolId: string } | null;
+  input: React.RefObject<HTMLInputElement | null>;
+  draft: string;
+  setDraft: React.Dispatch<React.SetStateAction<string>>;
+  pending: boolean;
+  error: string | null;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const N = COPY.sheet.note;
+  const fieldId = `mark-note-${row.studentId}`;
+  // The child's name is sent so Sarvam spells it as the register spells it.
+  const names = useMemo(() => [row.name], [row.name]);
+  const spoken = useSpeakIntoBox({ voice, names, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft, busy: pending });
+
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        // Words still being written down go in first; she saves again once they are there.
+        if (spoken.stillHearing()) return;
+        onSave();
+      }}
+    >
+      <label htmlFor={fieldId} className="sr-only">
+        {N.label(row.name)}
+      </label>
+      <input
+        ref={input}
+        id={fieldId}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        maxLength={FIELD_LIMITS.notes}
+        placeholder={N.placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${fieldId}-hint${error ? ` ${fieldId}-error` : ""}`}
+        className={`min-h-[44px] w-full max-w-[28rem] rounded-md border bg-bg px-3 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+          error ? "border-primary-hover" : "border-edge"
+        }`}
+      />
+      <PrimaryButton type="submit" busy={pending}>
+        {pending ? N.saving : N.save}
+      </PrimaryButton>
+      <TextButton type="button" onClick={onCancel}>
+        {N.cancel}
+      </TextButton>
+      <div className="w-full">
+        <SpeakIntoBox box={spoken} />
+      </div>
+      <p id={`${fieldId}-hint`} className="w-full text-[15px] text-muted">
+        {N.hint}
+      </p>
+      {error ? (
+        <p id={`${fieldId}-error`} role="alert" className="w-full text-[15px] text-primary-hover">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }

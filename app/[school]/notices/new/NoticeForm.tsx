@@ -150,7 +150,14 @@ export default function NoticeForm({
   const [child, setChild] = useState<Child | null>(startKind?.audience === "child" ? (draft?.child ?? null) : null);
   const [title, setTitle] = useState(draft?.title ?? "");
   const [body, setBody] = useState(draft?.body ?? "");
-  const spoken = useSpeakIntoBox({ voice: voiceOn ? { schoolId } : null, names: NO_NAMES, max: NOTICE_LIMITS.body, value: body, onChange: setBody });
+  const spoken = useSpeakIntoBox({
+    voice: voiceOn ? { schoolId } : null,
+    names: NO_NAMES,
+    max: NOTICE_LIMITS.body,
+    value: body,
+    onChange: setBody,
+    busy: pending,
+  });
   const [dueOn, setDueOn] = useState(draft?.dueOn ?? "");
   const [leadDays, setLeadDays] = useState(draft?.leadDays ?? "");
   const [urgent, setUrgent] = useState(draft?.urgent ?? false);

@@ -54,7 +54,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
   const [body, setBody] = useState(remark?.body ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const spoken = useSpeakIntoBox({ voice, names, max: REMARK_MAX, value: body, onChange: setBody });
+  const spoken = useSpeakIntoBox({ voice, names, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
 
   function save() {
     if (pending) return;

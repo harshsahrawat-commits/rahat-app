@@ -10,7 +10,8 @@
  *
  * Saving waits for words still on their way: the page asks `stillHearing()`
  * first, which stops listening, and saves only once the words are in the box,
- * so a remark is never saved without the end of what was said.
+ * so a remark is never saved without the end of what was said. While a save
+ * runs, Speak ignores presses.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -34,24 +35,29 @@ type Options = {
   /** How much the box takes. */
   max: number;
   value: string;
-  onChange: (text: string) => void;
+  /** The box's setter; spoken words are added to what it holds at that moment, keys just typed included. */
+  onChange: (update: (now: string) => string) => void;
+  /** A save is running: Speak ignores presses, as the page's other buttons do (#121). */
+  busy?: boolean;
 };
 
-export function useSpeakIntoBox({ voice, names, max, value, onChange }: Options) {
-  // What the box holds, kept current between pieces that come back before the page draws again.
+export function useSpeakIntoBox({ voice, names, max, value, onChange, busy = false }: Options) {
+  // What the box holds with the words already added, kept between pieces that come back before the page draws again.
   const latest = useRef(value);
-  useEffect(() => {
-    latest.current = value;
-  }, [value]);
   const [full, setFull] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    // The person changed the box themselves: whatever "full" said may no longer be true.
+    if (value !== latest.current) setFull(false);
+    latest.current = value;
+  }, [value]);
   const cancelRef = useRef<() => void>(() => {});
   const onWords = useCallback(
     (words: string) => {
       const put = addToBox(latest.current, words, max);
       if (put.added) {
         latest.current = put.text;
-        onChange(put.text);
+        onChange((now) => addToBox(now, words, max).text);
       }
       if (put.full) {
         setFull(true);
@@ -66,8 +72,14 @@ export function useSpeakIntoBox({ voice, names, max, value, onChange }: Options)
   useEffect(() => {
     cancelRef.current = speak.cancel;
   }, [speak.cancel]);
-  const { start: startSpeaking, stop, state, writing } = speak;
+  const { start: startSpeaking, finish, writing } = speak;
+  const busyNow = useRef(busy);
+  useEffect(() => {
+    busyNow.current = busy;
+  }, [busy]);
   const start = useCallback(async () => {
+    // Words said while a save runs would miss it.
+    if (busyNow.current) return;
     setFull(false);
     setWaiting(false);
     await startSpeaking();
@@ -76,16 +88,12 @@ export function useSpeakIntoBox({ voice, names, max, value, onChange }: Options)
   useEffect(() => {
     if (!writing) setWaiting(false);
   }, [writing]);
-  /** True when words may still come: listening stops, and the page saves later. */
+  /** True when words are still to come: listening stops, and the page saves once they are in. */
   const stillHearing = useCallback(() => {
-    if (state === "off" && !writing) return false;
-    // A microphone still opening has heard nothing: it closes and the save goes ahead.
-    const nothingHeard = state === "starting" && !writing;
-    stop();
-    if (nothingHeard) return false;
+    if (!finish()) return false;
     setWaiting(true);
     return true;
-  }, [state, writing, stop]);
+  }, [finish]);
   return { on: voice !== null, speak: { ...speak, start }, full, waiting, stillHearing };
 }
 
