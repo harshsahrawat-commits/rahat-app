@@ -92,11 +92,11 @@ describe("app/[school]/layout — habits' recorder", () => {
 });
 
 describe("app/[school]/layout — the Ask Rahat box", () => {
-  it("draws the box across the top of the page, above it in the main column, only after the check that the person is staff here", () => {
+  it("draws the box across the top of the page, above it in the main column, only after the check that the person is staff here, with its microphone only where the server can hear", () => {
     const check = layout.indexOf("if (!found)");
     const box = layout.indexOf("<AskRahat");
     expect(box).toBeGreaterThan(check);
-    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?(<div className="sticky top-0 z-20 print:hidden">[\s\S]*?<\/div>\s*)?(\{\}\s*)?<AskRahat ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\} chats=\{`\/\$\{school\}\/chats`\} \/>\s*\{children\}/);
+    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">\s*(\{\}\s*)?(<div className="sticky top-0 z-20 print:hidden">[\s\S]*?<\/div>\s*)?(\{\}\s*)?<AskRahat\s+ask=\{\{ endpoint: "\/api\/rahat", body: \{ school \} \}\}\s+chats=\{`\/\$\{school\}\/chats`\}\s+voice=\{speechIsOn\(\) \? \{ schoolId: found\.id, side: "staff" \} : null\}\s*\/>\s*\{children\}/);
   });
 
   it("draws the person's due reminders above the box, only after the check that the person is staff here", () => {
