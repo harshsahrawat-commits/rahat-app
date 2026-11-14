@@ -12,8 +12,9 @@
  * is careful rather than exact: each character is counted at the widest it is
  * in any of the four fonts a deck may use (Carlito, Arimo, Tinos and Caladea,
  * Rahat's twins of Calibri, Arial, Times New Roman and Cambria: decision 12),
- * bold or not, so the words always fit on screen, at worst a point smaller
- * than they would need to be.
+ * bold or not, and a Hindi letter at its widest in Noto Sans Devanagari, so
+ * the words always fit on screen, at worst a point smaller than they would
+ * need to be.
  *
  * Sizes are in points on a 16:9 slide 960 points wide and 540 high, which is
  * PowerPoint's own widescreen slide (13.333 by 7.5 inches), so a size here is
@@ -50,8 +51,62 @@ const ASCII_WIDTHS = [
   505, 389, 592, 556, 333, 564, 611, 556, 611, 556, 335, 611, 611, 308, 333, 589, 311, 891, 611, 611, 611, 611, 454, 556, 365, 611, 556, 779, 556, 556, 500,
   480, 475, 480, 712,
 ];
-/** A few characters teachers type often, measured the same way. */
-const OTHER_WIDTHS: Record<string, number> = { "₹": 556, "–": 556, "—": 1001, "‘": 333, "’": 333, "“": 556, "”": 556, "•": 498, "…": 1000 };
+/**
+ * Accented Latin letters and symbols, U+00A0 (a space that does not break) to
+ * U+024F (½, ©, é, Æ, ā and the rest), measured the same way on 14 November
+ * 2026 (issue #808): some are much wider than any plain letter.
+ */
+const LATIN_WIDTHS = [
+  278, 389, 556, 619, 587, 657, 498, 556, 415, 851, 441, 556, 675, 340, 851, 552, 400, 592, 437, 437, 333, 605, 598, 333, 333, 437, 436, 556, 949, 934,
+  972, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 389, 389, 389, 389, 722, 722, 778, 778, 778, 778, 778, 675, 778, 722, 722, 722,
+  722, 722, 667, 677, 564, 564, 564, 564, 564, 564, 889, 556, 556, 556, 556, 556, 308, 308, 308, 311, 611, 611, 611, 611, 611, 611, 611, 592, 611, 611,
+  611, 611, 611, 556, 611, 556, 722, 564, 722, 564, 722, 564, 722, 556, 722, 556, 722, 556, 722, 556, 722, 749, 722, 611, 667, 556, 667, 556, 667, 556,
+  667, 556, 667, 556, 778, 611, 778, 611, 778, 611, 778, 611, 778, 611, 778, 611, 389, 308, 389, 308, 389, 308, 389, 314, 389, 308, 823, 617, 556, 333,
+  778, 589, 598, 667, 311, 667, 311, 667, 521, 667, 479, 667, 342, 722, 611, 722, 611, 722, 611, 729, 784, 611, 778, 611, 778, 611, 778, 611, 1000, 944,
+  722, 454, 722, 454, 722, 454, 667, 556, 667, 556, 667, 556, 667, 556, 667, 347, 667, 531, 667, 365, 722, 611, 722, 611, 722, 611, 722, 611, 722, 611,
+  722, 611, 1000, 779, 722, 556, 722, 667, 500, 667, 500, 667, 500, 333, 611, 836, 719, 611, 719, 611, 722, 722, 556, 722, 837, 719, 611, 610, 667, 778,
+  643, 667, 597, 778, 722, 934, 307, 389, 778, 556, 313, 556, 992, 722, 611, 778, 857, 711, 1056, 771, 782, 611, 667, 667, 556, 654, 513, 366, 667, 347,
+  667, 854, 724, 802, 722, 791, 556, 667, 500, 611, 611, 545, 545, 556, 556, 497, 579, 617, 280, 498, 587, 389, 1389, 1222, 1111, 1167, 1000, 611, 1278, 1055,
+  889, 722, 556, 389, 278, 778, 611, 722, 611, 722, 611, 722, 611, 722, 611, 722, 611, 556, 722, 556, 722, 556, 1000, 889, 778, 611, 778, 611, 778, 556,
+  778, 611, 778, 611, 611, 545, 333, 1389, 1222, 1111, 778, 611, 1035, 690, 722, 611, 722, 564, 1000, 889, 778, 611, 722, 556, 722, 556, 667, 556, 667, 556,
+  389, 278, 389, 278, 778, 611, 778, 611, 722, 444, 722, 444, 722, 611, 722, 611, 667, 556, 667, 365, 618, 520, 778, 611, 743, 837, 676, 631, 667, 500,
+  722, 556, 667, 556, 778, 611, 778, 611, 778, 611, 778, 611, 722, 556, 499, 833, 509, 333, 954, 954, 722, 722, 556, 667, 667, 556, 500, 645, 484, 722,
+  722, 725, 667, 556, 556, 333, 825, 611, 722, 444, 722, 556,
+];
+/**
+ * Hindi, U+0900 to U+097F: the widest each is in Noto Sans Devanagari,
+ * regular and bold (Rahat's Hindi font in every theme, fonts/documents/),
+ * measured the same way on 14 November 2026 (issue #808). A vowel sign drawn
+ * above or below its letter takes no room (0); the widest letters are more
+ * than the size itself (आ 1146).
+ */
+const DEVANAGARI_WIDTHS = [
+  0, 0, 0, 217, 852, 852, 1146, 521, 521, 585, 828, 929, 759, 607, 607, 607, 607, 1146, 1146, 1146, 1146, 830, 876, 617, 648, 682, 693, 758, 786, 812,
+  835, 538, 611, 570, 603, 804, 620, 711, 562, 689, 615, 615, 615, 831, 619, 781, 652, 635, 441, 441, 738, 810, 810, 604, 759, 629, 738, 566, 0, 294,
+  0, 529, 294, 294, 294, 0, 0, 0, 0, 0, 0, 0, 0, 294, 294, 294, 294, 0, 311, 294, 1025, 0, 0, 0, 0, 0, 0, 0, 830, 876,
+  617, 786, 570, 603, 831, 635, 929, 759, 0, 0, 403, 644, 560, 560, 560, 560, 560, 560, 560, 560, 560, 560, 447, 333, 852, 852, 1146, 1146, 852, 852,
+  604, 786, 635, 618, 786, 503, 571, 619,
+];
+/**
+ * A few characters teachers type often, measured the same way, and the
+ * joiners a Hindi keyboard puts between letters, which take no room; the
+ * dotted circle stands where a vowel sign has no letter to sit on.
+ */
+const OTHER_WIDTHS: Record<string, number> = {
+  "₹": 556,
+  "–": 556,
+  "—": 1001,
+  "‘": 333,
+  "’": 333,
+  "“": 556,
+  "”": 556,
+  "•": 498,
+  "…": 1000,
+  "\u200b": 0,
+  "\u200c": 0,
+  "\u200d": 0,
+  "\u25cc": 594,
+};
 
 /** A character's width in thousandths of the size, counted on the careful side. */
 export function charWidth(ch: string): number {
@@ -61,10 +116,8 @@ export function charWidth(ch: string): number {
   if (known !== undefined) return known;
   // Accents that sit on the letter before them take no room of their own.
   if (code >= 0x300 && code <= 0x36f) return 0;
-  // Hindi: Noto Sans Devanagari's letters are at most about 0.68 of the size wide, and many vowel signs take none.
-  if (code >= 0x900 && code <= 0x97f) return 600;
-  // Accented Latin letters.
-  if (code >= 0xa0 && code <= 0x24f) return 722;
+  if (code >= 0x900 && code <= 0x97f) return DEVANAGARI_WIDTHS[code - 0x900]!;
+  if (code >= 0xa0 && code <= 0x24f) return LATIN_WIDTHS[code - 0xa0]!;
   return 1000;
 }
 
@@ -76,11 +129,21 @@ export function textWidth(text: string, size: number): number {
 }
 
 /**
+ * A word's letters as a browser keeps them together when it breaks a long
+ * word: a letter with the marks and vowel signs on it, and a Hindi conjunct
+ * (letters joined by the virama, ्) as one. Rahat keeps a conjunct whole even
+ * where a browser might break it, which can only count a line more, never one
+ * fewer.
+ */
+const CLUSTER = /(?:[^\p{M}\u200C\u200D]\p{M}*?\u094D[\u200C\u200D]?)*[^\p{M}\u200C\u200D][\p{M}\u200C\u200D]*|[\p{M}\u200C\u200D]+/gu;
+
+/**
  * How many lines a paragraph's words take in a width, at a size: broken at
  * spaces, a word longer than the line broken before the letter that would
- * cross the edge (never through a letter), and a line break kept. An empty
- * paragraph takes one line. A letter wider than the whole line can't be laid
- * out at all: that is endless lines, so the words shrink until it fits.
+ * cross the edge (never inside a letter with its vowel signs, or inside a
+ * Hindi conjunct), and a line break kept. An empty paragraph takes one line.
+ * A letter wider than the whole line can't be laid out at all: that is
+ * endless lines, so the words shrink until it fits.
  */
 export function lineCount(text: string, width: number, size: number): number {
   if (width <= 0) return Number.POSITIVE_INFINITY;
@@ -103,8 +166,8 @@ export function lineCount(text: string, width: number, size: number): number {
       // A word wider than a whole line breaks before the letter that would cross the edge.
       if (w > width) {
         w = 0;
-        for (const ch of word) {
-          const c = charWidth(ch) * (size / 1000);
+        for (const [letter] of word.matchAll(CLUSTER)) {
+          const c = textWidth(letter, size);
           if (c > width) return Number.POSITIVE_INFINITY;
           if (w > 0 && w + c > width) {
             lines += 1;

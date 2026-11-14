@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building "send for review", requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides, the Rahat bar's document tools and "send for review" are built, the gate's checks have run, and a living document describes them
-verified: 2026-11-14 at efe407a
+verified: 2026-11-14 at 6f1198e
 ---
 # Capability 5: documents inside Rahat
 
@@ -292,12 +292,13 @@ nothing from capabilities 1 to 4 and waits for no missing flow. The owner's
 intent is that nothing is bolted on and each flow is designed to work by hand
 first, a design principle and not a build order: here a person writes a
 document, shares it by name and issues it with a tap with no model, and the
-helper's drafting, the field proposal and the file-skills exports sit on that
-path.
+helper's drafting and the field proposal sit on that path; every file a
+person downloads (PDF, Word, plain text, Excel, CSV and PowerPoint) is written
+by Rahat itself, with no model (decision 13).
 
 | Step | What is built | How | Pull requests |
 | --- | --- | --- | --- |
-| 1. Interfaces | One migration: the file table and bucket (a fingerprint, versions as rows); the document table (Rahat's JSON, a row per saved version); the share table and the lock; the two template tables; the issued-document table and hashed verification codes; the signing tables; row rules and tenant-isolation tests; the parked `documents` tables renamed out of the way, or capability 5's tables named apart, and where `consents.evidence_document_id` points (#210). Plus the document schema (block kinds, ids, fingerprints), the helper's four tool shapes, the font build (the fixed-weight twins and the two Hindi faces), the fidelity fixture (seven documents: a two-page report card, a transfer certificate, a three-page circular, a landscape timetable, a twelve-page handbook extract, a marks register `.xlsx`, a PTM deck `.pptx`; plus an old Word file with headings, lists and a simple table, to import) and the adapter interface for Claude's file skills | One pull request, alone, first | 1 |
+| 1. Interfaces | One migration: the file table and bucket (a fingerprint, versions as rows); the document table (Rahat's JSON, a row per saved version); the share table and the lock; the two template tables; the issued-document table and hashed verification codes; the signing tables; row rules and tenant-isolation tests; the parked `documents` tables renamed out of the way, or capability 5's tables named apart, and where `consents.evidence_document_id` points (#210). Plus the document schema (block kinds, ids, fingerprints), the helper's four tool shapes, the font build (the fixed-weight twins and the two Hindi faces), the fidelity fixture (seven documents: a two-page report card, a transfer certificate, a three-page circular, a landscape timetable, a twelve-page handbook extract, a marks register `.xlsx`, a PTM deck `.pptx`; plus an old Word file with headings, lists and a simple table, to import) and the adapter interface for Claude's file skills (since replaced: Rahat writes every file itself, decision 13) | One pull request, alone, first | 1 |
 | 2. Operations | Create, save a version, lock, take over, share, comment; delete a working file (hidden, kept thirty days, its stored versions untouched) and restore it from Deleted; render the JSON to HTML (Tiptap's static renderer); print once to PDF and freeze; issue, supersede, verify; send for signing, which puts on the header, number and date and freezes the PDF; sign (a fresh code, a stamp with the date and time, each signature and the certificate page as incremental updates), the last signature or the issuer's tap completing the issue; Word and plain-text (`.txt`) export; view uploads; make a Rahat document from an uploaded `.docx` (text, headings, lists and simple tables kept, the original beside it); fill a template from records; propose fields from an uploaded format; the server actions and parent routes | One pull request, alone, second; no screen | 1 |
 | 3. The editor | Tiptap's core with Rahat's schema, the A4 page, the toolbar with words, field chips, the signature place, tables with merged cells, images, paste from Word and Google Docs, comments, versions, undo; Hindi typing | One pull request, alone; the one piece that cannot be split | 1 |
 | 4. Side by side | Six worktrees across Claude Code and Codex, sharing no files beyond step 1's shapes: (a) issuing, the verification page, signing; (b) templates: official layouts in School set-up, working templates, field proposal, fill-in; (c) the PDF, Word and plain-text exports and the fidelity bank; (d) uploads, the viewer and making a Rahat document from an uploaded Word file; (e) the helper's document tools and the chart tool, against capability 2's registry; (f) the sheet, with its Excel export (written by Rahat itself since the owner's answer of 9 November 2026, section 8), tested once the sheet exists | Parallel | 6 |
@@ -473,8 +474,7 @@ capabilities for the session that puts the five plans together.
    transfer certificates for the withdrawal screen, circulars for notices, fee
    receipts for fees, timetables for the timetable.
 7. The zero-data-retention agreement with Anthropic, planned after the demo
-   video, and the file-skills exports that send a document to Anthropic's
-   sandbox.
+   video.
 8. The blob's name: capability 2's "Your agent" must change; the Workspace's
    own words are settled. **Settled:** the Rahat bar, called Rahat.
 9. Whether capability 5's per-person state (pins, the Deleted list) shares
@@ -625,7 +625,8 @@ day, each answered with the recommended choice):
   words ([fit.ts](../lib/slides/fit.ts)) rather than by measuring a screen,
   so the editor, a show, the PDF and the PowerPoint file break the words in
   the same places. Each character counts at its widest in Rahat's four
-  document fonts, so the words always fit on screen.
+  document fonts, and a Hindi one at its widest in Noto Sans Devanagari, so
+  the words always fit on screen.
 - **Moving and resizing** ([geometry.ts](../lib/slides/geometry.ts)): a box
   stays wholly on its slide and at least 3 hundredths of the slide each way;
   a picture's corner keeps its shape, and a picture is drawn whole in its
