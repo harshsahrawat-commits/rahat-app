@@ -1,0 +1,96 @@
+// The voice trial's recording page: its pure pieces, and the local server
+// started for real on a spare port with a throwaway folder, so a person's
+// recordings land where the trial looks for them and nowhere else.
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import microphone from "@/lib/speech/microphone.json";
+import { MICROPHONE } from "@/lib/speech/microphone";
+import { TRIAL } from "@/lib/speech/trial";
+import { encodeWav, isWav, pageHtml, REGIONS, speakerFolder } from "./record-page.mjs";
+
+describe("the recording page's pieces", () => {
+  it("makes a safe folder name from the label and where the speaker grew up", () => {
+    expect(speakerFolder("Harsh", "North")).toBe("harsh-north");
+    expect(speakerFolder("  Maa ", "Outside India")).toBe("maa-outside-india");
+    expect(speakerFolder("../../etc/passwd", "South")).toBe("etc-passwd-south");
+    expect(() => speakerFolder("  ", "North")).toThrow("Type a short label");
+    expect(() => speakerFolder("Harsh", "Mars")).toThrow("Pick where you grew up");
+    expect(REGIONS).toContain("Northeast");
+  });
+
+  it("knows a WAV file from anything else", () => {
+    expect(isWav(encodeWav(new Int16Array(10), 16000))).toBe(true);
+    expect(isWav(new TextEncoder().encode("not audio at all, no".repeat(4)))).toBe(false);
+  });
+
+  it("asks for the microphone exactly as Rahat does, and shows every line", () => {
+    const html = pageHtml({ scripts: TRIAL, microphone, folder: "/tmp/x" });
+    expect(html).toContain(JSON.stringify(MICROPHONE));
+    for (const l of TRIAL.lines) expect(html).toContain(JSON.stringify(l.text).slice(1, -1).replace(/</g, "\\u003c"));
+    // The page names no capability Rahat does not have.
+    expect(html).not.toMatch(/\bAI\b/);
+  });
+});
+
+const PORT = 33000 + Math.floor(Math.random() * 2000);
+const DIR = mkdtempSync(join(tmpdir(), "rahat-voice-trial-"));
+let server: ChildProcess;
+
+function call(method: string, path: string, body?: Uint8Array | string, host = `localhost:${PORT}`): Promise<{ status: number; json: Record<string, unknown> }> {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port: PORT, method, path, headers: { host } }, (res) => {
+      const parts: Buffer[] = [];
+      res.on("data", (c: Buffer) => parts.push(c));
+      res.on("end", () => {
+        const text = Buffer.concat(parts).toString("utf8");
+        resolve({ status: res.statusCode ?? 0, json: res.headers["content-type"]?.includes("json") ? JSON.parse(text) : { html: text } });
+      });
+    });
+    req.on("error", reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+describe("the recording server", () => {
+  beforeAll(async () => {
+    server = spawn(process.execPath, ["scripts/speech/record.mjs"], { env: { ...process.env, SPEECH_RECORD_PORT: String(PORT), SPEECH_TRIAL_DIR: DIR } });
+    await new Promise<void>((resolve, reject) => {
+      server.stdout!.on("data", (c: Buffer) => c.toString().includes("Recording page:") && resolve());
+      server.on("exit", (code) => reject(new Error(`record.mjs exited with ${code}`)));
+    });
+  });
+  afterAll(() => {
+    server.kill();
+    rmSync(DIR, { recursive: true, force: true });
+  });
+
+  it("serves the page only to a page opened as localhost", async () => {
+    expect((await call("GET", "/")).json.html).toContain("Rahat voice trial");
+    expect((await call("GET", "/", undefined, "evil.example")).status).toBe(403);
+  });
+
+  it("saves each line a speaker reads in that speaker's folder, and says which are done", async () => {
+    const q = "label=Harsh&region=North";
+    expect((await call("POST", "/api/line?" + q + "&line=marks-1", encodeWav(new Int16Array(16000), 16000))).json.error).toBe("Press Start first.");
+    expect((await call("POST", "/api/speaker", JSON.stringify({ label: "Harsh", region: "North" }))).json).toEqual({ folder: "harsh-north" });
+    expect(JSON.parse(readFileSync(join(DIR, "harsh-north", "speaker.json"), "utf8"))).toMatchObject({ label: "Harsh", region: "North", sampleRate: 16000 });
+
+    expect((await call("POST", "/api/line?" + q + "&line=marks-1", encodeWav(new Int16Array(16000), 16000))).json).toEqual({ saved: "marks-1" });
+    expect(isWav(readFileSync(join(DIR, "harsh-north", "marks-1.wav")))).toBe(true);
+    expect((await call("GET", "/api/progress?" + q)).json).toEqual({ folder: "harsh-north", saved: ["marks-1"] });
+  });
+
+  it("refuses a line not in the scripts, and anything that is not a recording", async () => {
+    const q = "label=Harsh&region=North";
+    await call("POST", "/api/speaker", JSON.stringify({ label: "Harsh", region: "North" }));
+    expect((await call("POST", "/api/line?" + q + "&line=../../x", encodeWav(new Int16Array(10), 16000))).status).toBe(400);
+    expect((await call("POST", "/api/line?" + q + "&line=marks-2", "x".repeat(100))).json.error).toBe("That was not a recording.");
+    expect(existsSync(join(DIR, "harsh-north", "marks-2.wav"))).toBe(false);
+  });
+});

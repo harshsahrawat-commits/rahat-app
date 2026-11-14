@@ -1,0 +1,1005 @@
+{
+  "about": "The voice trial's scripts (docs/voice.md): what each person reads on the recording page (npm run speech:record) and what the trial (npm run speech:trial) expects Rahat to save. Written 30 October 2026 (project files, step-1/voice-work/trial-scripts.md); one line is one recording.",
+  "sheet": {
+    "title": "8-B, Mathematics, Unit Test 2",
+    "maxMarks": 50,
+    "children": [
+      {
+        "roll": "1",
+        "name": "Aadhya Menon"
+      },
+      {
+        "roll": "2",
+        "name": "Aarav Sharma"
+      },
+      {
+        "roll": "3",
+        "name": "Aarav Gupta"
+      },
+      {
+        "roll": "4",
+        "name": "Aditya Deshpande"
+      },
+      {
+        "roll": "5",
+        "name": "Ananya Chatterjee"
+      },
+      {
+        "roll": "6",
+        "name": "Anjali Nair"
+      },
+      {
+        "roll": "7",
+        "name": "Bikash Gogoi"
+      },
+      {
+        "roll": "8",
+        "name": "Dhruv Shah"
+      },
+      {
+        "roll": "9",
+        "name": "Diya Mukherjee"
+      },
+      {
+        "roll": "10",
+        "name": "Gurpreet Kaur"
+      },
+      {
+        "roll": "11",
+        "name": "Harjot Singh"
+      },
+      {
+        "roll": "12",
+        "name": "Harsh Verma"
+      },
+      {
+        "roll": "13",
+        "name": "Hetvi Patel"
+      },
+      {
+        "roll": "14",
+        "name": "Ishaan Malhotra"
+      },
+      {
+        "roll": "15",
+        "name": "Ishita Bose"
+      },
+      {
+        "roll": "16",
+        "name": "Joel D'Souza"
+      },
+      {
+        "roll": "17",
+        "name": "Karthikeyan Subramanian"
+      },
+      {
+        "roll": "18",
+        "name": "Kavin Raj"
+      },
+      {
+        "roll": "19",
+        "name": "Khushi Agarwal"
+      },
+      {
+        "roll": "20",
+        "name": "Lakshmi Venkataraman"
+      },
+      {
+        "roll": "21",
+        "name": "Lalremruata Hmar"
+      },
+      {
+        "roll": "22",
+        "name": "Mohammed Faiz"
+      },
+      {
+        "roll": "23",
+        "name": "Neel Joshi"
+      },
+      {
+        "roll": "24",
+        "name": "Nikhil Kumar"
+      },
+      {
+        "roll": "25",
+        "name": "Prajwal Gowda"
+      },
+      {
+        "roll": "26",
+        "name": "Priya Sharma"
+      },
+      {
+        "roll": "27",
+        "name": "Riya Kaur"
+      },
+      {
+        "roll": "28",
+        "name": "Sai Kulkarni"
+      },
+      {
+        "roll": "29",
+        "name": "Sakshi Iyer"
+      },
+      {
+        "roll": "30",
+        "name": "Siddharth Rao"
+      },
+      {
+        "roll": "31",
+        "name": "Souvik Banerjee"
+      },
+      {
+        "roll": "32",
+        "name": "Sri Harsha Reddy"
+      },
+      {
+        "roll": "33",
+        "name": "Subhashree Mohanty"
+      },
+      {
+        "roll": "34",
+        "name": "Tanvi Pillai"
+      },
+      {
+        "roll": "35",
+        "name": "Tenzin Dolma"
+      },
+      {
+        "roll": "36",
+        "name": "Vaishnavi Krishnan"
+      },
+      {
+        "roll": "37",
+        "name": "Varun Thakur"
+      },
+      {
+        "roll": "38",
+        "name": "Viraj Singh"
+      },
+      {
+        "roll": "39",
+        "name": "Yash Bhatia"
+      },
+      {
+        "roll": "40",
+        "name": "Zoya Khan"
+      }
+    ]
+  },
+  "parts": {
+    "marks": {
+      "title": "The mark list",
+      "intro": "Read each line the way you would read marks aloud to someone typing them in. Small umms are fine."
+    },
+    "hard": {
+      "title": "A few hard cases",
+      "intro": "Read these exactly as written, corrections and all."
+    },
+    "hinglish": {
+      "title": "Five lines in Hinglish",
+      "intro": "Read these as you would naturally say them. They are kept for later and not sent anywhere in this trial."
+    },
+    "remarks": {
+      "title": "Remarks",
+      "intro": "Read each sentence as a teacher dictating a remark."
+    },
+    "requests": {
+      "title": "Asking Rahat",
+      "intro": "Say each line to Rahat as a request, the way you would ask a colleague."
+    },
+    "noisy": {
+      "title": "The mark list again, with noise",
+      "intro": "Switch on a fan or the TV, at the level of a staff room, then read the mark list once more."
+    }
+  },
+  "lines": [
+    {
+      "id": "marks-1",
+      "part": "marks",
+      "text": "Aadhya forty-two. Aarav Sharma thirty-eight. Aarav Gupta forty-one and a half. Aditya twenty-nine. Ananya forty-seven.",
+      "expect": [
+        {
+          "roll": "1",
+          "mark": "42"
+        },
+        {
+          "roll": "2",
+          "mark": "38"
+        },
+        {
+          "roll": "3",
+          "mark": "41.5"
+        },
+        {
+          "roll": "4",
+          "mark": "29"
+        },
+        {
+          "roll": "5",
+          "mark": "47"
+        }
+      ]
+    },
+    {
+      "id": "marks-2",
+      "part": "marks",
+      "text": "Anjali fifty, full marks. Bikash absent. Dhruv thirty-three. Diya forty-four. Gurpreet thirty-nine.",
+      "expect": [
+        {
+          "roll": "6",
+          "mark": "50"
+        },
+        {
+          "roll": "7",
+          "mark": "absent"
+        },
+        {
+          "roll": "8",
+          "mark": "33"
+        },
+        {
+          "roll": "9",
+          "mark": "44"
+        },
+        {
+          "roll": "10",
+          "mark": "39"
+        }
+      ]
+    },
+    {
+      "id": "marks-3",
+      "part": "marks",
+      "text": "Harjot twenty-six. Harsh forty-three. Hetvi thirty-five point five. Ishaan forty. Ishita forty-one.",
+      "expect": [
+        {
+          "roll": "11",
+          "mark": "26"
+        },
+        {
+          "roll": "12",
+          "mark": "43"
+        },
+        {
+          "roll": "13",
+          "mark": "35.5"
+        },
+        {
+          "roll": "14",
+          "mark": "40"
+        },
+        {
+          "roll": "15",
+          "mark": "41"
+        }
+      ]
+    },
+    {
+      "id": "marks-4",
+      "part": "marks",
+      "text": "Joel thirty-seven. Karthikeyan forty-eight. Kavin nineteen. Khushi forty-five. Lakshmi forty-six.",
+      "expect": [
+        {
+          "roll": "16",
+          "mark": "37"
+        },
+        {
+          "roll": "17",
+          "mark": "48"
+        },
+        {
+          "roll": "18",
+          "mark": "19"
+        },
+        {
+          "roll": "19",
+          "mark": "45"
+        },
+        {
+          "roll": "20",
+          "mark": "46"
+        }
+      ]
+    },
+    {
+      "id": "marks-5",
+      "part": "marks",
+      "text": "Lalremruata thirty-one. Mohammed Faiz thirty-four. Neel twelve. Nikhil zero. Prajwal twenty-eight.",
+      "expect": [
+        {
+          "roll": "21",
+          "mark": "31"
+        },
+        {
+          "roll": "22",
+          "mark": "34"
+        },
+        {
+          "roll": "23",
+          "mark": "12"
+        },
+        {
+          "roll": "24",
+          "mark": "0"
+        },
+        {
+          "roll": "25",
+          "mark": "28"
+        }
+      ]
+    },
+    {
+      "id": "marks-6",
+      "part": "marks",
+      "text": "Priya Sharma forty-nine. Riya forty. Sai thirty. Sakshi fifty. Siddharth forty-two.",
+      "expect": [
+        {
+          "roll": "26",
+          "mark": "49"
+        },
+        {
+          "roll": "27",
+          "mark": "40"
+        },
+        {
+          "roll": "28",
+          "mark": "30"
+        },
+        {
+          "roll": "29",
+          "mark": "50"
+        },
+        {
+          "roll": "30",
+          "mark": "42"
+        }
+      ]
+    },
+    {
+      "id": "marks-7",
+      "part": "marks",
+      "text": "Souvik thirty-six. Sri Harsha twenty-seven. Subhashree forty-three. Tanvi thirty-eight. Tenzin forty-four.",
+      "expect": [
+        {
+          "roll": "31",
+          "mark": "36"
+        },
+        {
+          "roll": "32",
+          "mark": "27"
+        },
+        {
+          "roll": "33",
+          "mark": "43"
+        },
+        {
+          "roll": "34",
+          "mark": "38"
+        },
+        {
+          "roll": "35",
+          "mark": "44"
+        }
+      ]
+    },
+    {
+      "id": "marks-8",
+      "part": "marks",
+      "text": "Vaishnavi forty-seven. Varun thirteen. Viraj forty. Yash fifteen. Zoya forty-one.",
+      "expect": [
+        {
+          "roll": "36",
+          "mark": "47"
+        },
+        {
+          "roll": "37",
+          "mark": "13"
+        },
+        {
+          "roll": "38",
+          "mark": "40"
+        },
+        {
+          "roll": "39",
+          "mark": "15"
+        },
+        {
+          "roll": "40",
+          "mark": "41"
+        }
+      ]
+    },
+    {
+      "id": "hard-1",
+      "part": "hard",
+      "text": "Aarav forty-two.",
+      "expect": [],
+      "note": "Two Aaravs: Rahat must ask which."
+    },
+    {
+      "id": "hard-2",
+      "part": "hard",
+      "text": "Sharma thirty.",
+      "expect": [],
+      "note": "Two Sharmas: Rahat must ask which."
+    },
+    {
+      "id": "hard-3",
+      "part": "hard",
+      "text": "Roll seventeen, forty-eight.",
+      "expect": [
+        {
+          "roll": "17",
+          "mark": "48"
+        }
+      ]
+    },
+    {
+      "id": "hard-4",
+      "part": "hard",
+      "text": "Sakshi fifty-five.",
+      "expect": [],
+      "note": "Over the maximum of 50: refused."
+    },
+    {
+      "id": "hard-5",
+      "part": "hard",
+      "text": "Harsh forty-three, undo, Harsh forty-four.",
+      "expect": [
+        {
+          "roll": "12",
+          "mark": "44"
+        }
+      ]
+    },
+    {
+      "id": "hard-6",
+      "part": "hard",
+      "text": "Gupta Aarav forty-one.",
+      "expect": [
+        {
+          "roll": "3",
+          "mark": "41"
+        }
+      ]
+    },
+    {
+      "id": "hard-7",
+      "part": "hard",
+      "text": "Diya forty, no, Riya forty.",
+      "expect": [
+        {
+          "roll": "27",
+          "mark": "40"
+        }
+      ]
+    },
+    {
+      "id": "roll-order-1",
+      "part": "hard",
+      "text": "Roll order. Forty-two, thirty-eight, forty-one and a half, twenty-nine, absent. Dhruv thirty-three, forty-four.",
+      "expect": [
+        {
+          "roll": "1",
+          "mark": "42"
+        },
+        {
+          "roll": "2",
+          "mark": "38"
+        },
+        {
+          "roll": "3",
+          "mark": "41.5"
+        },
+        {
+          "roll": "4",
+          "mark": "29"
+        },
+        {
+          "roll": "5",
+          "mark": "absent"
+        },
+        {
+          "roll": "8",
+          "mark": "33"
+        },
+        {
+          "roll": "9",
+          "mark": "44"
+        }
+      ],
+      "note": "Bare marks fill the children in roll order; a name moves the place."
+    },
+    {
+      "id": "hinglish-1",
+      "part": "hinglish",
+      "text": "Aadhya ke bayalees, Aarav Sharma ke adtees."
+    },
+    {
+      "id": "hinglish-2",
+      "part": "hinglish",
+      "text": "Bikash absent hai. Dhruv ke taintees."
+    },
+    {
+      "id": "hinglish-3",
+      "part": "hinglish",
+      "text": "Harsh ke taintalees number aaye hain."
+    },
+    {
+      "id": "hinglish-4",
+      "part": "hinglish",
+      "text": "Neel ke barah, Nikhil ka zero."
+    },
+    {
+      "id": "hinglish-5",
+      "part": "hinglish",
+      "text": "Riya ke chalees, Sai ke tees."
+    },
+    {
+      "id": "remark-1",
+      "part": "remarks",
+      "text": "Aarav led his group's science model this week and explained it clearly to the visitors."
+    },
+    {
+      "id": "remark-2",
+      "part": "remarks",
+      "text": "Sakshi has not handed in her Mathematics homework four times this month."
+    },
+    {
+      "id": "remark-3",
+      "part": "remarks",
+      "text": "Karthikeyan's handwriting has improved since the half-yearly examination."
+    },
+    {
+      "id": "remark-4",
+      "part": "remarks",
+      "text": "Ishita is confident in class discussions but needs to check her working in algebra."
+    },
+    {
+      "id": "remark-5",
+      "part": "remarks",
+      "text": "Mohammed Faiz scored eighteen out of twenty-five in the second unit test."
+    },
+    {
+      "id": "remark-6",
+      "part": "remarks",
+      "text": "Tenzin helped two classmates catch up after they missed the field trip on the 8th."
+    },
+    {
+      "id": "remark-7",
+      "part": "remarks",
+      "text": "Lakshmi should read for twenty minutes every evening to build her vocabulary."
+    },
+    {
+      "id": "remark-8",
+      "part": "remarks",
+      "text": "Joel was not in class for the PTM rehearsal and missed the instructions."
+    },
+    {
+      "id": "remark-9",
+      "part": "remarks",
+      "text": "Vaishnavi represented 8-B in the inter-house quiz and came back with good ideas."
+    },
+    {
+      "id": "remark-10",
+      "part": "remarks",
+      "text": "Harjot is polite and punctual, and his project file was submitted before the deadline."
+    },
+    {
+      "id": "remark-11",
+      "part": "remarks",
+      "text": "Ananya finds fractions difficult; practice at home with simple word problems will help."
+    },
+    {
+      "id": "remark-12",
+      "part": "remarks",
+      "text": "Dhruv does not yet ask for help when he is stuck, so please encourage him to."
+    },
+    {
+      "id": "remark-13",
+      "part": "remarks",
+      "text": "Subhashree's English composition shows real imagination and careful spelling."
+    },
+    {
+      "id": "remark-14",
+      "part": "remarks",
+      "text": "Neel was absent on Monday and Tuesday and has two worksheets to complete."
+    },
+    {
+      "id": "remark-15",
+      "part": "remarks",
+      "text": "Zoya took charge of the class library this term without being asked."
+    },
+    {
+      "id": "remark-16",
+      "part": "remarks",
+      "text": "Prajwal's attention drifts after lunch; sitting in the front row has helped."
+    },
+    {
+      "id": "remark-17",
+      "part": "remarks",
+      "text": "Riya and Diya worked together on the Hindi play and both spoke clearly."
+    },
+    {
+      "id": "remark-18",
+      "part": "remarks",
+      "text": "Siddharth needs to bring his geometry box every day; he has forgotten it three times."
+    },
+    {
+      "id": "remark-19",
+      "part": "remarks",
+      "text": "Gurpreet has shown steady progress from UT-1 to UT-2 in Science."
+    },
+    {
+      "id": "remark-20",
+      "part": "remarks",
+      "text": "Sri Harsha is a quiet listener who writes thoughtful answers when given time."
+    },
+    {
+      "id": "request-1",
+      "part": "requests",
+      "text": "I want to fill in the marks for 8-B."
+    },
+    {
+      "id": "request-2",
+      "part": "requests",
+      "text": "Open the register for 4-A."
+    },
+    {
+      "id": "request-3",
+      "part": "requests",
+      "text": "Take me to my class."
+    },
+    {
+      "id": "request-4",
+      "part": "requests",
+      "text": "Show me Aarav Sharma's page."
+    },
+    {
+      "id": "request-5",
+      "part": "requests",
+      "text": "I need to write a notice to the parents of 8-B."
+    },
+    {
+      "id": "request-6",
+      "part": "requests",
+      "text": "Open the Unit Test 2 marks for Mathematics, 8-B."
+    },
+    {
+      "id": "request-7",
+      "part": "requests",
+      "text": "Go home."
+    },
+    {
+      "id": "request-8",
+      "part": "requests",
+      "text": "Show me the notices I've sent."
+    },
+    {
+      "id": "request-9",
+      "part": "requests",
+      "text": "Open admissions."
+    },
+    {
+      "id": "request-10",
+      "part": "requests",
+      "text": "Take me to school set-up."
+    },
+    {
+      "id": "request-11",
+      "part": "requests",
+      "text": "Show me my details."
+    },
+    {
+      "id": "request-12",
+      "part": "requests",
+      "text": "Where do I take today's attendance?"
+    },
+    {
+      "id": "request-13",
+      "part": "requests",
+      "text": "Open the marks for Science in 7-A."
+    },
+    {
+      "id": "request-14",
+      "part": "requests",
+      "text": "I want to see Sakshi Iyer's results."
+    },
+    {
+      "id": "request-15",
+      "part": "requests",
+      "text": "Take me to the students list."
+    },
+    {
+      "id": "request-16",
+      "part": "requests",
+      "text": "Open 8-B's attendance for yesterday."
+    },
+    {
+      "id": "request-17",
+      "part": "requests",
+      "text": "Let me add a new test for 8-B."
+    },
+    {
+      "id": "request-18",
+      "part": "requests",
+      "text": "Show me what's waiting for me."
+    },
+    {
+      "id": "request-19",
+      "part": "requests",
+      "text": "Open Lakshmi Venkataraman."
+    },
+    {
+      "id": "request-20",
+      "part": "requests",
+      "text": "I want to enter marks."
+    },
+    {
+      "id": "request-21",
+      "part": "requests",
+      "text": "Open the Mathematics marks."
+    },
+    {
+      "id": "request-22",
+      "part": "requests",
+      "text": "Show me 6-C."
+    },
+    {
+      "id": "request-23",
+      "part": "requests",
+      "text": "Write a notice."
+    },
+    {
+      "id": "request-24",
+      "part": "requests",
+      "text": "Go back to the home page."
+    },
+    {
+      "id": "request-25",
+      "part": "requests",
+      "text": "Open Mohammed Faiz's page."
+    },
+    {
+      "id": "request-26",
+      "part": "requests",
+      "text": "Take me to the marks I haven't finished."
+    },
+    {
+      "id": "request-27",
+      "part": "requests",
+      "text": "Rahat, open the register."
+    },
+    {
+      "id": "request-28",
+      "part": "requests",
+      "text": "Mark Aarav absent."
+    },
+    {
+      "id": "request-29",
+      "part": "requests",
+      "text": "What's the weather today?"
+    },
+    {
+      "id": "request-30",
+      "part": "requests",
+      "text": "Send the notice."
+    },
+    {
+      "id": "noisy-1",
+      "part": "noisy",
+      "text": "Aadhya forty-two. Aarav Sharma thirty-eight. Aarav Gupta forty-one and a half. Aditya twenty-nine. Ananya forty-seven.",
+      "expect": [
+        {
+          "roll": "1",
+          "mark": "42"
+        },
+        {
+          "roll": "2",
+          "mark": "38"
+        },
+        {
+          "roll": "3",
+          "mark": "41.5"
+        },
+        {
+          "roll": "4",
+          "mark": "29"
+        },
+        {
+          "roll": "5",
+          "mark": "47"
+        }
+      ]
+    },
+    {
+      "id": "noisy-2",
+      "part": "noisy",
+      "text": "Anjali fifty, full marks. Bikash absent. Dhruv thirty-three. Diya forty-four. Gurpreet thirty-nine.",
+      "expect": [
+        {
+          "roll": "6",
+          "mark": "50"
+        },
+        {
+          "roll": "7",
+          "mark": "absent"
+        },
+        {
+          "roll": "8",
+          "mark": "33"
+        },
+        {
+          "roll": "9",
+          "mark": "44"
+        },
+        {
+          "roll": "10",
+          "mark": "39"
+        }
+      ]
+    },
+    {
+      "id": "noisy-3",
+      "part": "noisy",
+      "text": "Harjot twenty-six. Harsh forty-three. Hetvi thirty-five point five. Ishaan forty. Ishita forty-one.",
+      "expect": [
+        {
+          "roll": "11",
+          "mark": "26"
+        },
+        {
+          "roll": "12",
+          "mark": "43"
+        },
+        {
+          "roll": "13",
+          "mark": "35.5"
+        },
+        {
+          "roll": "14",
+          "mark": "40"
+        },
+        {
+          "roll": "15",
+          "mark": "41"
+        }
+      ]
+    },
+    {
+      "id": "noisy-4",
+      "part": "noisy",
+      "text": "Joel thirty-seven. Karthikeyan forty-eight. Kavin nineteen. Khushi forty-five. Lakshmi forty-six.",
+      "expect": [
+        {
+          "roll": "16",
+          "mark": "37"
+        },
+        {
+          "roll": "17",
+          "mark": "48"
+        },
+        {
+          "roll": "18",
+          "mark": "19"
+        },
+        {
+          "roll": "19",
+          "mark": "45"
+        },
+        {
+          "roll": "20",
+          "mark": "46"
+        }
+      ]
+    },
+    {
+      "id": "noisy-5",
+      "part": "noisy",
+      "text": "Lalremruata thirty-one. Mohammed Faiz thirty-four. Neel twelve. Nikhil zero. Prajwal twenty-eight.",
+      "expect": [
+        {
+          "roll": "21",
+          "mark": "31"
+        },
+        {
+          "roll": "22",
+          "mark": "34"
+        },
+        {
+          "roll": "23",
+          "mark": "12"
+        },
+        {
+          "roll": "24",
+          "mark": "0"
+        },
+        {
+          "roll": "25",
+          "mark": "28"
+        }
+      ]
+    },
+    {
+      "id": "noisy-6",
+      "part": "noisy",
+      "text": "Priya Sharma forty-nine. Riya forty. Sai thirty. Sakshi fifty. Siddharth forty-two.",
+      "expect": [
+        {
+          "roll": "26",
+          "mark": "49"
+        },
+        {
+          "roll": "27",
+          "mark": "40"
+        },
+        {
+          "roll": "28",
+          "mark": "30"
+        },
+        {
+          "roll": "29",
+          "mark": "50"
+        },
+        {
+          "roll": "30",
+          "mark": "42"
+        }
+      ]
+    },
+    {
+      "id": "noisy-7",
+      "part": "noisy",
+      "text": "Souvik thirty-six. Sri Harsha twenty-seven. Subhashree forty-three. Tanvi thirty-eight. Tenzin forty-four.",
+      "expect": [
+        {
+          "roll": "31",
+          "mark": "36"
+        },
+        {
+          "roll": "32",
+          "mark": "27"
+        },
+        {
+          "roll": "33",
+          "mark": "43"
+        },
+        {
+          "roll": "34",
+          "mark": "38"
+        },
+        {
+          "roll": "35",
+          "mark": "44"
+        }
+      ]
+    },
+    {
+      "id": "noisy-8",
+      "part": "noisy",
+      "text": "Vaishnavi forty-seven. Varun thirteen. Viraj forty. Yash fifteen. Zoya forty-one.",
+      "expect": [
+        {
+          "roll": "36",
+          "mark": "47"
+        },
+        {
+          "roll": "37",
+          "mark": "13"
+        },
+        {
+          "roll": "38",
+          "mark": "40"
+        },
+        {
+          "roll": "39",
+          "mark": "15"
+        },
+        {
+          "roll": "40",
+          "mark": "41"
+        }
+      ]
+    }
+  ]
+}

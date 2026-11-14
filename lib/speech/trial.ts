@@ -1,0 +1,333 @@
+/**
+ * The voice trial's scoring (docs/voice.md). People read the scripts in
+ * lib/speech/trial/scripts.json on the recording page (`npm run
+ * speech:record`); `npm run speech:trial` plays each recording to Sarvam
+ * and this file scores what came back, with no service of its own.
+ *
+ * The two bars, set on 30 October 2026 and kept by the owner on 14 November:
+ * on the mark lists, at least 95 in 100 marks land on the child named without
+ * Rahat asking, and never a mark against the wrong child. A mark list line is
+ * read by the same spoken-marks reader Rahat uses (lib/speech/spoken-marks.ts)
+ * over a fresh, empty sheet, and what it would leave saved is compared with
+ * what the person read. Remarks and requests are scored on their words: the
+ * share of words wrong, whether each child's name came out as the register
+ * spells it, and whether every "not" and "no" survived.
+ */
+import scripts from "./trial/scripts.json";
+import { NEW_DICTATION, readSpokenMarks, type SheetChild, type SpokenEntry } from "./spoken-marks";
+
+export type TrialPart = "marks" | "hard" | "hinglish" | "remarks" | "requests" | "noisy";
+
+export type TrialLine = {
+  id: string;
+  part: TrialPart;
+  text: string;
+  /** For a mark line: what should be saved once it is read, by roll number. Empty: nothing (Rahat must ask, or refuse). */
+  expect?: { roll: string; mark: string }[];
+  note?: string;
+};
+
+export type TrialScripts = {
+  sheet: { title: string; maxMarks: number; children: { roll: string; name: string }[] };
+  parts: Record<TrialPart, { title: string; intro: string }>;
+  lines: TrialLine[];
+};
+
+export const TRIAL = scripts as TrialScripts;
+
+/** The parts read as marks over the sheet. */
+export const MARK_PARTS: ReadonlySet<TrialPart> = new Set(["marks", "hard", "noisy"]);
+
+/** The parts sent to the speech service; the Hinglish lines are only kept for later (the plan: English only in version 1). */
+export const SENT_PARTS: ReadonlySet<TrialPart> = new Set(["marks", "hard", "noisy", "remarks", "requests"]);
+
+/** The sheet as the spoken-marks reader takes it, in roll order. */
+export function trialSheet(script: TrialScripts = TRIAL): SheetChild[] {
+  return script.sheet.children.map((c) => ({ studentId: `roll-${c.roll}`, name: c.name, rollNo: c.roll }));
+}
+
+/** The names on the page, as the speech service is told them. */
+export function trialNames(script: TrialScripts = TRIAL): string[] {
+  return script.sheet.children.map((c) => c.name);
+}
+
+export type MarkScore = {
+  lineId: string;
+  heard: string;
+  /** Marks the person read that were saved on the right child with the right number. */
+  right: number;
+  /** Marks the person read. */
+  expected: number;
+  /** Children whose mark was not saved: Rahat asked, refused or did not hear. By roll number. */
+  missed: string[];
+  /** The right child, the wrong number. */
+  wrongNumber: { roll: string; expected: string; got: string }[];
+  /** A mark saved against a child the person did not give that mark to. */
+  wrongChild: { roll: string; got: string }[];
+};
+
+function sameMark(a: string, b: string): boolean {
+  if (a === b) return true;
+  const x = Number(a);
+  const y = Number(b);
+  return a !== "absent" && b !== "absent" && Number.isFinite(x) && Number.isFinite(y) && x === y;
+}
+
+/** What a reading would leave saved, by student id: each saved mark, less each one taken back. */
+export function savedMarks(entries: SpokenEntry[]): Map<string, string> {
+  const stacks = new Map<string, string[]>();
+  for (const e of entries) {
+    if (e.kind === "mark" && e.match.kind === "one" && e.problem === null) {
+      stacks.set(e.match.studentId, [...(stacks.get(e.match.studentId) ?? []), e.mark]);
+    } else if (e.kind === "undo" && e.studentId !== null) {
+      stacks.set(e.studentId, (stacks.get(e.studentId) ?? []).slice(0, -1));
+    }
+  }
+  const saved = new Map<string, string>();
+  for (const [id, marks] of stacks) if (marks.length > 0) saved.set(id, marks.at(-1)!);
+  return saved;
+}
+
+/** A mark line's transcript, read over a fresh sheet and compared with what the person read. */
+export function scoreMarkLine(line: TrialLine, transcript: string, script: TrialScripts = TRIAL): MarkScore {
+  const sheet = trialSheet(script);
+  const reading = readSpokenMarks(transcript, sheet, script.sheet.maxMarks, NEW_DICTATION);
+  const saved = savedMarks(reading.entries);
+  const score: MarkScore = { lineId: line.id, heard: transcript, right: 0, expected: line.expect?.length ?? 0, missed: [], wrongNumber: [], wrongChild: [] };
+  const expected = new Map((line.expect ?? []).map((e) => [`roll-${e.roll}`, e]));
+  for (const [id, want] of expected) {
+    const got = saved.get(id);
+    if (got === undefined) score.missed.push(want.roll);
+    else if (sameMark(got, want.mark)) score.right++;
+    else score.wrongNumber.push({ roll: want.roll, expected: want.mark, got });
+  }
+  for (const [id, got] of saved) {
+    if (!expected.has(id)) score.wrongChild.push({ roll: id.replace(/^roll-/, ""), got });
+  }
+  return score;
+}
+
+const NUMBER_WORDS: Record<string, number> = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const TENS_WORDS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+
+/**
+ * Words for comparing a transcript with its script: lower case, no
+ * punctuation, "n't" as "not", and numbers as digits either way ("eighteen"
+ * and "18", "twenty-five" and "25"), since a service may write either.
+ */
+export function normalWords(text: string): string[] {
+  const raw = text
+    .toLowerCase()
+    .replace(/n['’]t\b/g, " not")
+    .replace(/['’]s\b/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  const out: string[] = [];
+  for (let k = 0; k < raw.length; k++) {
+    const w = raw[k];
+    if (Object.hasOwn(TENS_WORDS, w)) {
+      const unit = NUMBER_WORDS[raw[k + 1]];
+      if (unit !== undefined && unit > 0 && unit < 10) {
+        out.push(String(TENS_WORDS[w] + unit));
+        k++;
+      } else out.push(String(TENS_WORDS[w]));
+    } else if (Object.hasOwn(NUMBER_WORDS, w)) out.push(String(NUMBER_WORDS[w]));
+    else out.push(w);
+  }
+  return out;
+}
+
+/** The fewest words added, dropped or changed to turn one list into the other. */
+export function wordErrors(reference: string[], heard: string[]): number {
+  let row = Array.from({ length: heard.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= reference.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= heard.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (reference[i - 1] === heard[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[heard.length];
+}
+
+export type WordsScore = {
+  lineId: string;
+  heard: string;
+  wordErrors: number;
+  words: number;
+  /** Children's names in the script that the transcript did not spell as the register does. */
+  namesMissed: string[];
+  /** Null when the script has no "not" or "no"; else whether the transcript has as many. */
+  negationKept: boolean | null;
+};
+
+/** The children's names a script line says: its capitalised words that are words of a name on the sheet. */
+export function scriptNames(line: TrialLine, script: TrialScripts = TRIAL): string[] {
+  const nameWords = new Set(script.sheet.children.flatMap((c) => c.name.split(/\s+/)));
+  return line.text
+    .replace(/['’]s\b/g, "")
+    .split(/[^\p{L}']+/u)
+    .filter((w) => /^\p{Lu}/u.test(w) && nameWords.has(w));
+}
+
+/** A remark or request's transcript against its script. */
+export function scoreWordsLine(line: TrialLine, transcript: string, script: TrialScripts = TRIAL): WordsScore {
+  const ref = normalWords(line.text);
+  const got = normalWords(transcript);
+  const names = scriptNames(line, script);
+  const heardWords = new Set(transcript.toLowerCase().replace(/['’]s\b/g, "").split(/[^\p{L}']+/u));
+  const negations = (ws: string[]) => ws.filter((w) => w === "not" || w === "no").length;
+  const wanted = negations(ref);
+  return {
+    lineId: line.id,
+    heard: transcript,
+    wordErrors: wordErrors(ref, got),
+    words: ref.length,
+    namesMissed: names.filter((n) => !heardWords.has(n.toLowerCase())),
+    negationKept: wanted === 0 ? null : negations(got) >= wanted,
+  };
+}
+
+/** One recording played to one setup. */
+export type TrialResult = {
+  setup: string;
+  speaker: string;
+  region: string;
+  lineId: string;
+  transcript: string;
+  /** From the last samples sent to the last words back, in milliseconds. */
+  latencyMs: number | null;
+  billedSeconds: number | null;
+  error?: string;
+};
+
+export type SetupSummary = {
+  setup: string;
+  marksRight: number;
+  marksExpected: number;
+  wrongChild: { speaker: string; lineId: string; roll: string; got: string; heard: string }[];
+  wrongNumber: number;
+  missed: { speaker: string; lineId: string; rolls: string[]; heard: string }[];
+  remarkWordErrors: number;
+  remarkWords: number;
+  requestWordErrors: number;
+  requestWords: number;
+  namesInWords: number;
+  namesInWordsMissed: string[];
+  negationsLost: string[];
+  latencyMedianMs: number | null;
+  latencyP90Ms: number | null;
+  billedSeconds: number;
+  errors: string[];
+  /** Names right per region, for the report. */
+  byRegion: Record<string, { right: number; expected: number }>;
+};
+
+function percentile(values: number[], p: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
+}
+
+/** Every result of one setup, scored. */
+export function summariseSetup(setup: string, results: TrialResult[], script: TrialScripts = TRIAL): SetupSummary {
+  const lines = new Map(script.lines.map((l) => [l.id, l]));
+  const s: SetupSummary = {
+    setup, marksRight: 0, marksExpected: 0, wrongChild: [], wrongNumber: 0, missed: [], remarkWordErrors: 0, remarkWords: 0,
+    requestWordErrors: 0, requestWords: 0, namesInWords: 0, namesInWordsMissed: [], negationsLost: [], latencyMedianMs: null,
+    latencyP90Ms: null, billedSeconds: 0, errors: [], byRegion: {},
+  };
+  const latencies: number[] = [];
+  for (const r of results.filter((x) => x.setup === setup)) {
+    const line = lines.get(r.lineId);
+    if (!line) continue;
+    if (r.error) {
+      s.errors.push(`${r.speaker} ${r.lineId}: ${r.error}`);
+      continue;
+    }
+    s.billedSeconds += r.billedSeconds ?? 0;
+    if (r.latencyMs !== null) latencies.push(r.latencyMs);
+    if (MARK_PARTS.has(line.part)) {
+      const m = scoreMarkLine(line, r.transcript, script);
+      s.marksRight += m.right;
+      s.marksExpected += m.expected;
+      s.wrongNumber += m.wrongNumber.length;
+      for (const w of m.wrongChild) s.wrongChild.push({ speaker: r.speaker, lineId: r.lineId, ...w, heard: r.transcript });
+      if (m.missed.length + m.wrongNumber.length > 0) s.missed.push({ speaker: r.speaker, lineId: r.lineId, rolls: [...m.missed, ...m.wrongNumber.map((w) => w.roll)], heard: r.transcript });
+      const region = (s.byRegion[r.region] ??= { right: 0, expected: 0 });
+      region.right += m.right;
+      region.expected += m.expected;
+    } else {
+      const w = scoreWordsLine(line, r.transcript, script);
+      if (line.part === "remarks") {
+        s.remarkWordErrors += w.wordErrors;
+        s.remarkWords += w.words;
+      } else {
+        s.requestWordErrors += w.wordErrors;
+        s.requestWords += w.words;
+      }
+      s.namesInWords += scriptNames(line, script).length;
+      s.namesInWordsMissed.push(...w.namesMissed.map((n) => `${n} (${r.speaker} ${r.lineId})`));
+      if (w.negationKept === false) s.negationsLost.push(`${r.speaker} ${r.lineId}: "${r.transcript}"`);
+    }
+  }
+  s.latencyMedianMs = percentile(latencies, 50);
+  s.latencyP90Ms = percentile(latencies, 90);
+  return s;
+}
+
+/** The bars: at least 95 in 100 marks on the right child without asking, and no mark ever on the wrong child. */
+export function passesBars(s: SetupSummary): { namesRight: boolean; noWrongChild: boolean } {
+  return { namesRight: s.marksExpected > 0 && s.marksRight / s.marksExpected >= 0.95, noWrongChild: s.wrongChild.length === 0 && s.errors.length === 0 };
+}
+
+/** Rupees, GST included, for some seconds of audio at a price per minute before GST. */
+export function rupees(seconds: number, perMinute: number): number {
+  return (seconds / 60) * perMinute * 1.18;
+}
+
+const pct = (a: number, b: number) => (b === 0 ? "-" : `${((100 * a) / b).toFixed(1)}%`);
+
+/** The trial's report, in plain words first and the detail after. */
+export function trialReport(summaries: SetupSummary[], perMinute: number, when: string): string {
+  const out: string[] = [`# Voice trial: Sarvam (${when})`, ""];
+  for (const s of summaries) {
+    const bars = passesBars(s);
+    out.push(`## ${s.setup}`, "");
+    out.push(`- **Names right without asking:** ${s.marksRight} of ${s.marksExpected} (${pct(s.marksRight, s.marksExpected)}); the bar is 95%. ${bars.namesRight ? "Passes." : "Misses."}`);
+    out.push(`- **A mark on the wrong child:** ${s.wrongChild.length === 0 ? "never." : `${s.wrongChild.length} times. Misses the bar.`}`);
+    out.push(`- **Right child, wrong number:** ${s.wrongNumber}.`);
+    if (s.remarkWords > 0) out.push(`- **Remarks, words wrong:** ${pct(s.remarkWordErrors, s.remarkWords)} (the aim is under 5%).`);
+    if (s.requestWords > 0) out.push(`- **Requests, words wrong:** ${pct(s.requestWordErrors, s.requestWords)}.`);
+    if (s.namesInWords > 0) out.push(`- **Names in remarks and requests spelt as the register does:** ${s.namesInWords - s.namesInWordsMissed.length} of ${s.namesInWords}.`);
+    if (s.remarkWords > 0) out.push(`- **"not" and "no" lost:** ${s.negationsLost.length}.`);
+    out.push(`- **Speed, last words after the speaker stopped:** median ${s.latencyMedianMs ?? "-"} ms, 9 in 10 within ${s.latencyP90Ms ?? "-"} ms.`);
+    out.push(`- **Audio billed:** ${(s.billedSeconds / 60).toFixed(1)} minutes, about ₹${rupees(s.billedSeconds, perMinute).toFixed(2)} with GST.`);
+    if (s.errors.length > 0) out.push(`- **Recordings that failed:** ${s.errors.length} (listed below).`);
+    out.push("");
+    const regions = Object.entries(s.byRegion);
+    if (regions.length > 0) {
+      out.push("| Where the speaker grew up | Names right |", "| --- | --- |");
+      for (const [region, r] of regions) out.push(`| ${region} | ${r.right} of ${r.expected} (${pct(r.right, r.expected)}) |`);
+      out.push("");
+    }
+    if (s.wrongChild.length > 0) {
+      out.push("Marks on the wrong child:", "");
+      for (const w of s.wrongChild) out.push(`- ${w.speaker} ${w.lineId}: roll ${w.roll} got ${w.got}; heard "${w.heard}"`);
+      out.push("");
+    }
+    if (s.missed.length > 0) {
+      out.push("Lines where a mark was asked about, refused, misheard or not heard:", "");
+      for (const m of s.missed) out.push(`- ${m.speaker} ${m.lineId}: roll ${m.rolls.join(", ")}; heard "${m.heard}"`);
+      out.push("");
+    }
+    if (s.namesInWordsMissed.length > 0) out.push(`Names spelt differently in remarks and requests: ${s.namesInWordsMissed.join("; ")}`, "");
+    if (s.negationsLost.length > 0) out.push("Lines that lost a \"not\" or \"no\":", "", ...s.negationsLost.map((n) => `- ${n}`), "");
+    if (s.errors.length > 0) out.push("Failures:", "", ...s.errors.map((e) => `- ${e}`), "");
+  }
+  return out.join("\n");
+}
