@@ -166,8 +166,13 @@ absent" marks both, and so does "8, 21 absent". How long a status holds, said st
 days", "absent since Monday"), is left out, so the next child is still read. Every child is named: "all present",
 "the rest are present" and a bare "present" mark nobody (`docs/school-architecture.md`: there is no "mark everyone
 present", a teacher calls each child's name), except a bare status straight after a correction ("Riya absent, no,
-present"), which is the corrected child's. "No", "sorry", "wrong", "undo" and "scratch that" take back what was
-just heard, all of it when several children were named together, also when one of them is still asked about; each
-"undo" after that reaches one thing further back. A comma the speech service writes inside a name does not split it
-("Sharma, Priya" is one child), and a name left at the end of one stretch waits for its status in the next
-(`leftover`).
+present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:
+Riya and Harsh. Present: Sakshi"), where a name belongs to the status before it, not after. So from then on the
+children named between two statuses are marked only when the two are the same, which is right whichever was meant;
+otherwise nobody is marked and the screen asks (an `order` call). Saying those children again, each with a status,
+answers it and goes back to reading the name first, and so does taking back the bare status that started it;
+nothing else does, since the words alone never show the teacher has changed order. "No", "sorry", "wrong", "undo"
+and "scratch that" take back what was just heard, all of it when several children were named together, also when
+one of them is still asked about; each "undo" after that reaches one thing further back. A comma the speech service
+writes inside a name does not split it ("Sharma, Priya" is one child), and a name left at the end of one stretch
+waits for its status in the next (`leftover`).
