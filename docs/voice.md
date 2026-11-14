@@ -197,8 +197,8 @@ present", a teacher calls each child's name), except a bare status straight afte
 present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:
 Riya and Harsh. Present: Sakshi"), where a name belongs to the status before it, not after. So from then on the
 children named between two statuses are marked only when the two are the same, which is right whichever was meant;
-otherwise nobody is marked and the screen asks (an `order` call). Saying those children again, each with a status,
-answers it and goes back to reading the name first, and so does taking back the bare status that started it;
+otherwise nobody is marked and the screen asks (an `order` call). Saying those children again with the very next
+status answers it and goes back to reading the name first, and so does taking back the bare status that started it;
 nothing else does, since the words alone never show the teacher has changed order. "No", "sorry", "wrong", "undo"
 and "scratch that" take back what was just heard, all of it when several children were named together, also when
 one of them is still asked about; each "undo" after that reaches one thing further back. A comma the speech service
