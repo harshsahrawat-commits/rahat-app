@@ -1,0 +1,366 @@
+/**
+ * Reading the attendance a teacher speaks over a Section's register ("Aarav
+ * present, Sakshi absent, Riya on leave"), kept out of the screen so a test
+ * can read it: the voice plan's register, called child by child (V5). The
+ * speech service turns speech into text; this file turns that text into
+ * (child, status) pairs for the register's rows, and every pair is then saved
+ * by the same `markAttendance` a tap uses, so a spoken mark meets the same
+ * checks.
+ *
+ * THE ONE RULE THAT MATTERS: a status is never put against the wrong child.
+ * A name is matched exactly as the spoken-marks reader matches one
+ * (`matchChild` in spoken-marks.ts: spellings smoothed, surname first or
+ * last, a one-letter near miss only on longer names and only when one child
+ * fits); a name that fits two children, or none, marks nobody and the screen
+ * asks.
+ *
+ * Each child is named (docs/school-architecture.md: there is no "mark
+ * everyone present", a teacher calls each child's name). So "all present",
+ * "rest present" and the like mark nobody and are reported for the screen to
+ * say so, and a bare "present" with no name marks nobody either, except
+ * straight after a correction ("Riya absent, no, present"), when it is the
+ * corrected child's.
+ * A roll number names a child as well ("roll number 5 present", "No. 5
+ * present", "5 present"), since a register is often called by number.
+ * "Aarav and Riya absent" marks both, as two children named, and so does
+ * "17, 21 absent". A pause the speech service writes inside a name (a comma)
+ * does not split it, so "Sharma, Aarav" stays one child. How long a status
+ * holds, said straight after it ("on leave for two days"), is left out.
+ *
+ * The statuses are the register's four: present, absent, approved leave ("on
+ * leave", "leave") and medical leave ("medical leave", "sick leave", "sick").
+ * "No", "sorry", "wrong", "undo" and "scratch that" take back what was just
+ * heard, every child of it when several were named together.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import type { AttendanceStatus } from "@/lib/attendance/register";
+import { matchChild, nameKey, nameWordsOf, numberAt, PAUSE, undoAt, words, type ChildMatch } from "./spoken-marks";
+
+/** A row of the register, in its order (by roll number). */
+export type RegisterChild = { studentId: string; name: string; rollNo: string | null };
+
+/** One thing the teacher said over the register. */
+export type SpokenCall =
+  | {
+      kind: "status";
+      /** The words as heard, for "Heard: aarav absent". */
+      heard: string;
+      match: ChildMatch;
+      status: AttendanceStatus;
+      /** True when no name was said and the child is the one whose status was just taken back. */
+      byCorrection?: boolean;
+    }
+  | {
+      kind: "undo";
+      heard: string;
+      /**
+       * The children whose status to take back: one, or each named together
+       * ("Aarav and Riya absent, undo"). None when nothing was saved, or when
+       * the latest thing heard was only a question.
+       */
+      studentIds: string[];
+      /**
+       * True when the latest thing heard is a question still showing ("Which
+       * Aarav?", a name not on the register, "all present"): the screen
+       * clears it as well. A question from earlier stays.
+       */
+      clearsQuestion: boolean;
+    }
+  /** "All present", "the rest are present": a whole class is never marked at once. */
+  | { kind: "everyone"; heard: string }
+  | { kind: "unclear"; heard: string };
+
+/**
+ * Where a spoken register stands between one stretch of speech and the
+ * next; the screen keeps it and passes it back. It starts as
+ * `NEW_REGISTER_DICTATION`.
+ */
+export type RegisterDictation = {
+  /** Each status this dictation saved that still stands, newest last, as the children marked together. For "undo". */
+  saved: string[][];
+  /** True while the latest thing heard is a question still showing (a name that fits two children or none, "all present"): "undo" then clears it. */
+  open: boolean;
+  /**
+   * True when the newest entry of `saved` came from the latest thing heard.
+   * With `open`, those children were named beside the question ("Harsh and
+   * Aarav absent", two Aaravs), so "undo" takes them back with it.
+   */
+  lastSaved: boolean;
+  /** True when the stretch before ended on a status or on words Rahat could not place, so a "no" opening this one takes it back. */
+  lastWasCall: boolean;
+  /**
+   * The children whose status was just taken back: a bare status straight
+   * after the correction is theirs. An empty list when what was taken back
+   * named no single child, so the bare status after it is asked about.
+   */
+  redo: string[] | null;
+};
+
+export const NEW_REGISTER_DICTATION: RegisterDictation = { saved: [], open: false, lastSaved: false, lastWasCall: false, redo: null };
+
+export type SpokenRegisterReading = {
+  calls: SpokenCall[];
+  /**
+   * A name still waiting for its status at the end of the text ("... Riya").
+   * The speech service may finish a stretch between a name and its status,
+   * so the screen puts this in front of the next stretch.
+   */
+  leftover: string;
+  dictation: RegisterDictation;
+};
+
+/**
+ * The statuses as they are said, longest first so "on medical leave" is not
+ * read as "medical" after a name "on". Words are as `words` gives them: lower
+ * case, hyphens as spaces.
+ */
+const STATUS_WORDS: readonly { said: readonly string[]; status: AttendanceStatus }[] = [
+  { said: ["on", "medical", "leave"], status: "medical_leave" },
+  { said: ["on", "sick", "leave"], status: "medical_leave" },
+  { said: ["on", "approved", "leave"], status: "approved_leave" },
+  { said: ["medical", "leave"], status: "medical_leave" },
+  { said: ["sick", "leave"], status: "medical_leave" },
+  { said: ["approved", "leave"], status: "approved_leave" },
+  { said: ["not", "present"], status: "absent" },
+  { said: ["on", "leave"], status: "approved_leave" },
+  { said: ["medical"], status: "medical_leave" },
+  { said: ["sick"], status: "medical_leave" },
+  { said: ["leave"], status: "approved_leave" },
+  { said: ["present"], status: "present" },
+  { said: ["absent"], status: "absent" },
+];
+
+/** The status said at position i, and how many words it takes; null when none starts there. */
+function statusAt(ws: readonly string[], i: number): { status: AttendanceStatus; length: number } | null {
+  for (const s of STATUS_WORDS) {
+    if (s.said.every((w, k) => ws[i + k] === w)) return { status: s.status, length: s.said.length };
+  }
+  return null;
+}
+
+/**
+ * Words a teacher says around a name and its status that are part of
+ * neither. "No", "sorry" and "wrong" take back a status only straight after
+ * one; anywhere else ("Sorry, Riya absent") they are left out like these.
+ */
+const FILLER = new Set(["is", "was", "are", "um", "umm", "uh", "er", "okay", "ok", "so", "now", "the", "today", "also", "too", "then", "next", "sir", "maam", "madam", "no", "sorry", "wrong", "number"]);
+
+/** Words that, said alone before a status, mean a whole class or what is left of it: never marked at once. */
+const EVERYONE = new Set(["all", "everyone", "everybody", "rest", "remaining", "whole", "class", "others", "other", "else", "of", "them", "children", "students"]);
+
+/**
+ * How long, or since when, a status holds, said straight after it ("on leave
+ * for two days", "absent since Monday"): part of no child's name. Only a short
+ * phrase that ends on a word of time counts, so a name after a status is never
+ * swallowed.
+ */
+const DURATION_STARTS = new Set(["for", "till", "until", "since", "from"]);
+const DURATION_WORDS = new Set(["a", "an", "the", "next", "this", "last", "whole", "half", "couple", "few", "of"]);
+const TIME_WORDS = new Set(["day", "days", "week", "weeks", "month", "months", "today", "tomorrow", "yesterday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+
+/** How many words a duration at position i takes ("for two days" is 3), or 0. */
+function durationAt(ws: string[], i: number): number {
+  if (!DURATION_STARTS.has(ws[i])) return 0;
+  let j = i + 1;
+  while (j < ws.length && j <= i + 5) {
+    if (TIME_WORDS.has(ws[j])) return j + 1 - i;
+    const n = numberAt(ws, j);
+    if (n) j = n.end;
+    else if (DURATION_WORDS.has(ws[j])) j++;
+    else return 0;
+  }
+  return 0;
+}
+
+/** A child named so far: their name's words and roll number, and the words as heard. */
+type Part = { name: string[]; rollNo: number | null; heard: string[] };
+
+const emptyPart = (): Part => ({ name: [], rollNo: null, heard: [] });
+const isEmpty = (p: Part) => p.name.length === 0 && p.rollNo === null;
+
+/** A status heard in this stretch that still stands: where its calls start, the dictation before it, the children it placed, and whether it asked anything. */
+type Heard = { from: number; before: RegisterDictation; placed: string[]; open: boolean };
+
+/**
+ * The statuses in a stretch of speech, each with the child it points to, and
+ * where the spoken register stands afterwards. `children` are the register's
+ * rows.
+ */
+export function readSpokenRegister(transcript: string, children: readonly RegisterChild[], dictation: RegisterDictation = NEW_REGISTER_DICTATION): SpokenRegisterReading {
+  // "No. 8" is the speech service writing "number eight", never a "no" that takes something back.
+  const ws = words(transcript.replace(/\bno\.\s*(?=\d)/gi, "number "));
+  const kids = [...children];
+  // The words of the children's names: a name word is never read as a roll number.
+  const nameWords = new Set(kids.flatMap((c) => nameWordsOf(c.name)));
+  const calls: SpokenCall[] = [];
+  let d = dictation;
+  // Whether the latest thing heard, here or in the stretch before, was a
+  // status or words that could not be placed: a "no" straight after either
+  // takes it back.
+  let afterACall = d.lastWasCall;
+  // The statuses heard in this stretch that still stand, newest last.
+  const heard: Heard[] = [];
+  // The children named before the status: "Aarav and Riya absent" has two.
+  let done: Part[] = [];
+  let part = emptyPart();
+  const pending = () => !isEmpty(part) || done.some((p) => !isEmpty(p));
+  const reset = () => {
+    done = [];
+    part = emptyPart();
+  };
+  // A second roll number before the status names the next child: "17, 21 absent".
+  const nextIfNumbered = () => {
+    if (part.rollNo === null) return;
+    done.push(part);
+    part = emptyPart();
+  };
+  const rollNumber = (from: number, n: { value: number; end: number }) => {
+    nextIfNumbered();
+    part.rollNo = n.value;
+    part.heard.push(...ws.slice(from, n.end));
+    return n.end;
+  };
+
+  // Takes back the latest thing heard, all of it when several children were named together.
+  const takeBack = (said: string) => {
+    afterACall = false;
+    const last = heard.pop();
+    if (last?.open) {
+      // Heard in this stretch and asked about, wholly or in part ("Harsh and
+      // Aarav absent", two Aaravs): drop all of it, so neither the question
+      // nor the children placed beside it reach the screen.
+      calls.splice(last.from);
+      d = { ...last.before, redo: [] };
+      return;
+    }
+    if (last) {
+      calls.push({ kind: "undo", heard: said, studentIds: last.placed, clearsQuestion: false });
+      d = { ...last.before, redo: last.placed };
+      return;
+    }
+    if (d.open) {
+      // A question still showing from the stretch before, with the children named beside it.
+      const placed = d.lastSaved ? (d.saved.at(-1) ?? []) : [];
+      calls.push({ kind: "undo", heard: said, studentIds: placed, clearsQuestion: true });
+      d = { ...d, saved: d.lastSaved ? d.saved.slice(0, -1) : d.saved, open: false, lastSaved: false, redo: [] };
+      return;
+    }
+    const undone = d.saved.at(-1);
+    calls.push({ kind: "undo", heard: said, studentIds: undone ?? [], clearsQuestion: false });
+    d = undone ? { ...d, saved: d.saved.slice(0, -1), lastSaved: false, redo: undone } : { ...d, redo: null };
+  };
+
+  let i = 0;
+  while (i < ws.length) {
+    if (ws[i] === PAUSE) {
+      i++;
+      continue;
+    }
+
+    const undo = undoAt(ws, i);
+    if (undo > 0) {
+      takeBack(ws.slice(i, i + undo).join(" "));
+      reset();
+      i += undo;
+      continue;
+    }
+
+    // "Diya absent, no, Riya absent": a "no" straight after a status takes it back.
+    if ((ws[i] === "no" || ws[i] === "sorry" || ws[i] === "wrong") && !pending() && afterACall) {
+      takeBack(ws[i]);
+      i++;
+      continue;
+    }
+
+    // "Roll number 8", "roll no 8", "number 8".
+    if (ws[i] === "roll" || ws[i] === "role" || ws[i] === "number") {
+      const at = ws[i] !== "number" && (ws[i + 1] === "number" || ws[i + 1] === "no") ? i + 2 : i + 1;
+      const n = numberAt(ws, at);
+      if (n && Number.isInteger(n.value)) {
+        i = rollNumber(i, n);
+        continue;
+      }
+    }
+
+    const status = statusAt(ws, i);
+    if (status) {
+      const statusWords = ws.slice(i, i + status.length).join(" ");
+      const parts = [...done, part].filter((p) => !isEmpty(p));
+      const before = d;
+      const from = calls.length;
+      const placed: string[] = [];
+      let open = false;
+      if (parts.length === 0 && d.redo && d.redo.length > 0) {
+        // No name, straight after a correction: the children whose status was just taken back.
+        for (const studentId of d.redo) {
+          calls.push({ kind: "status", heard: statusWords, match: { kind: "one", studentId }, status: status.status, byCorrection: true });
+          placed.push(studentId);
+        }
+      } else if (parts.length === 0) {
+        // No name: nobody is marked.
+        calls.push({ kind: "unclear", heard: statusWords });
+        open = true;
+      } else {
+        for (const p of parts) {
+          const said = [...p.heard, statusWords].join(" ");
+          const everyone = p.rollNo === null && p.name.every((w) => EVERYONE.has(w));
+          const call: SpokenCall = everyone
+            ? { kind: "everyone", heard: said }
+            : { kind: "status", heard: said, match: matchChild({ words: p.name, rollNo: p.rollNo }, kids), status: status.status };
+          calls.push(call);
+          if (call.kind === "status" && call.match.kind === "one") placed.push(call.match.studentId);
+          else open = true;
+        }
+      }
+      d = { ...d, saved: placed.length > 0 ? [...d.saved, placed] : d.saved, open, lastSaved: placed.length > 0, redo: null };
+      heard.push({ from, before, placed, open });
+      afterACall = true;
+      reset();
+      i += status.length;
+      i += durationAt(ws, i);
+      continue;
+    }
+
+    // "Aarav and Riya absent": "and" starts the next child's name.
+    if (ws[i] === "and") {
+      if (!isEmpty(part)) {
+        done.push(part);
+        part = emptyPart();
+      }
+      i++;
+      continue;
+    }
+
+    // A number that is not a name's word is a roll number: "5 present", "Aarav 5 present".
+    if (!nameWords.has(nameKey(ws[i]))) {
+      const n = numberAt(ws, i);
+      if (n && Number.isInteger(n.value)) {
+        i = rollNumber(i, n);
+        continue;
+      }
+    }
+
+    if (!FILLER.has(ws[i])) {
+      part.name.push(ws[i]);
+      part.heard.push(ws[i]);
+      d = { ...d, redo: null };
+    }
+    i++;
+  }
+
+  // A stretch that ends on "and" ("Harsh and") keeps it, so the name in the next stretch joins them as two children.
+  const left = [...done, part].filter((p) => !isEmpty(p));
+  const leftover = left.map((p) => p.heard.join(" ")).join(" and ") + (left.length > 0 && isEmpty(part) ? " and" : "");
+  return { calls, leftover, dictation: { ...d, lastWasCall: afterACall } };
+}
+
+/**
+ * The spoken register once the teacher's answer to "Which Aarav?" is saved
+ * for this child: kept for "undo". The screen calls it, as it calls
+ * `markSaved` on the mark sheet.
+ */
+export function statusSaved(d: RegisterDictation, studentId: string): RegisterDictation {
+  return { ...d, saved: [...d.saved, [studentId]], open: false, lastSaved: true, redo: null };
+}
