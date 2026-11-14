@@ -10,7 +10,8 @@
  * Problems are given as words to show: the microphone refused, a piece not
  * written down ("say it again"), Rahat busy ("wait a moment"). Listening stops
  * by itself when carrying on cannot help (signed out, not this school's, voice
- * not switched on), after a minute of quiet, and when the page closes.
+ * not switched on), after a minute of quiet, when the page closes, and when
+ * another Speak control on the page starts (one listens at a time).
  *
  * `writing` is true while a piece already sent has not had its words handed
  * to the page, so a page that shows the words for checking (the bar) can say
@@ -34,6 +35,13 @@ import {
 } from "@/lib/speech/listen";
 
 export type SpeakState = "off" | "starting" | "on";
+
+/**
+ * The Speak control listening on this page now. One listens at a time:
+ * starting one stops another (its words already said still reach its own
+ * page), so words meant for the bar never land on a mark sheet beside it.
+ */
+let listeningHere: { stop: () => void } | null = null;
 
 export type SpeakOptions = {
   /** The school's id, which the speech route checks the person belongs to. */
@@ -80,6 +88,8 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
     },
     [recount],
   );
+  /** This control's entry as the one listening on the page, while it is. */
+  const here = useRef<{ stop: () => void } | null>(null);
   const address = useRef<{ schoolId: string; side: SpeechSide; names: string[] }>({ schoolId, side, names: [] });
   const wordsTo = useRef(onWords);
 
@@ -94,6 +104,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   const halt = useCallback((sendLast: boolean) => {
     attempt.current++;
     busy.current = false;
+    if (listeningHere === here.current) listeningHere = null;
     const l = listening.current;
     listening.current = null;
     l?.stop(sendLast);
@@ -106,6 +117,10 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   const start = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    // Another control listening on this page stops first: words go to one place.
+    if (listeningHere && listeningHere !== here.current) listeningHere.stop();
+    here.current = { stop: () => halt(true) };
+    listeningHere = here.current;
     const mine = ++attempt.current;
     latest.current = mine;
     setProblem(null);
@@ -143,6 +158,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
           listening.current = null;
           attempt.current++;
           busy.current = false;
+          if (listeningHere === here.current) listeningHere = null;
           setState("off");
           setProblem(why);
         },
@@ -156,6 +172,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
     } catch (error) {
       if (attempt.current !== mine) return;
       busy.current = false;
+      if (listeningHere === here.current) listeningHere = null;
       setState("off");
       setProblem(error instanceof ListenProblem ? error.message : SPEAK_WORDS.cantListen);
     }
@@ -167,6 +184,7 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
       // A start still opening the microphone sees this and stops it (above).
       open.current = false;
       busy.current = false;
+      if (listeningHere === here.current) listeningHere = null;
       listening.current?.stop(false);
       listening.current = null;
     };
