@@ -112,17 +112,26 @@ const NUMBER_WORDS: Record<string, number> = {
   eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
 };
 const TENS_WORDS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const ORDINALS: Record<string, string> = {
+  first: "1st", second: "2nd", third: "3rd", fourth: "4th", fifth: "5th", sixth: "6th", seventh: "7th", eighth: "8th", ninth: "9th", tenth: "10th",
+  eleventh: "11th", twelfth: "12th", thirteenth: "13th", fourteenth: "14th", fifteenth: "15th", sixteenth: "16th", seventeenth: "17th",
+  eighteenth: "18th", nineteenth: "19th", twentieth: "20th",
+};
 
 /**
  * Words for comparing a transcript with its script: lower case, no
  * punctuation, "n't" as "not", and numbers as digits either way ("eighteen"
- * and "18", "twenty-five" and "25"), since a service may write either.
+ * and "18", "twenty-five" and "25", "eighth" and "8th"), since a service may
+ * write either. A Section or a test written joined or apart is one word:
+ * "8-B", "8 B" and "8B" are "8b"; "UT-1" and "UT 1" are "ut1".
  */
 export function normalWords(text: string): string[] {
   const raw = text
     .toLowerCase()
     .replace(/n['’]t\b/g, " not")
     .replace(/['’]s\b/g, "")
+    .replace(/\b(\d{1,2})\s*[-‐‑–]?\s*([a-z])\b/g, "$1$2")
+    .replace(/\b(ut)\s*[-‐‑–]?\s*(\d)\b/g, "$1$2")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
     .filter(Boolean);
@@ -136,6 +145,7 @@ export function normalWords(text: string): string[] {
         k++;
       } else out.push(String(TENS_WORDS[w]));
     } else if (Object.hasOwn(NUMBER_WORDS, w)) out.push(String(NUMBER_WORDS[w]));
+    else if (Object.hasOwn(ORDINALS, w)) out.push(ORDINALS[w]);
     else out.push(w);
   }
   return out;
@@ -199,7 +209,7 @@ export type TrialResult = {
   region: string;
   lineId: string;
   transcript: string;
-  /** From the last samples sent to the last words back, in milliseconds. */
+  /** From the end of the speech in the recording to the last words back, in milliseconds (lib/speech/play.ts). */
   latencyMs: number | null;
   billedSeconds: number | null;
   error?: string;
@@ -223,6 +233,8 @@ export type SetupSummary = {
   latencyP90Ms: number | null;
   billedSeconds: number;
   errors: string[];
+  /** Recordings this setup should hear that have no answer yet (the run stopped, or has not reached them). */
+  unplayed: number;
   /** Names right per region, for the report. */
   byRegion: Record<string, { right: number; expected: number }>;
 };
@@ -233,16 +245,33 @@ function percentile(values: number[], p: number): number | null {
   return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
 }
 
-/** Every result of one setup, scored. */
-export function summariseSetup(setup: string, results: TrialResult[], script: TrialScripts = TRIAL): SetupSummary {
+/**
+ * The newest answer for each recording and setup: a run that is started again
+ * plays only the recordings that failed, and its answer replaces the failure.
+ */
+export function latestResults(results: TrialResult[]): TrialResult[] {
+  const latest = new Map<string, TrialResult>();
+  for (const r of results) latest.set(`${r.setup}|${r.speaker}|${r.lineId}`, r);
+  return [...latest.values()];
+}
+
+/**
+ * Every result of one setup, scored; the newest answer for each recording
+ * counts. `expected` names the recordings ("speaker|line") the setup should
+ * hear, so a run that stopped part way says how many are missing.
+ */
+export function summariseSetup(setup: string, results: TrialResult[], script: TrialScripts = TRIAL, expected: string[] = []): SetupSummary {
   const lines = new Map(script.lines.map((l) => [l.id, l]));
   const s: SetupSummary = {
     setup, marksRight: 0, marksExpected: 0, wrongChild: [], wrongNumber: 0, missed: [], remarkWordErrors: 0, remarkWords: 0,
     requestWordErrors: 0, requestWords: 0, namesInWords: 0, namesInWordsMissed: [], negationsLost: [], latencyMedianMs: null,
-    latencyP90Ms: null, billedSeconds: 0, errors: [], byRegion: {},
+    latencyP90Ms: null, billedSeconds: 0, errors: [], unplayed: 0, byRegion: {},
   };
   const latencies: number[] = [];
-  for (const r of results.filter((x) => x.setup === setup)) {
+  const mine = latestResults(results).filter((x) => x.setup === setup);
+  const answered = new Set(mine.map((r) => `${r.speaker}|${r.lineId}`));
+  s.unplayed = expected.filter((k) => !answered.has(k)).length;
+  for (const r of mine) {
     const line = lines.get(r.lineId);
     if (!line) continue;
     if (r.error) {
@@ -280,9 +309,21 @@ export function summariseSetup(setup: string, results: TrialResult[], script: Tr
   return s;
 }
 
-/** The bars: at least 95 in 100 marks on the right child without asking, and no mark ever on the wrong child. */
+/** Whether every recording the setup should hear has an answer: the bars are judged only then. */
+export function complete(s: SetupSummary): boolean {
+  return s.unplayed === 0 && s.errors.length === 0;
+}
+
+/**
+ * The bars: at least 95 in 100 marks on the right child without asking, and
+ * no mark ever on the wrong child. Neither passes while a recording has no
+ * answer, since the missing ones could be the misses.
+ */
 export function passesBars(s: SetupSummary): { namesRight: boolean; noWrongChild: boolean } {
-  return { namesRight: s.marksExpected > 0 && s.marksRight / s.marksExpected >= 0.95, noWrongChild: s.wrongChild.length === 0 && s.errors.length === 0 };
+  return {
+    namesRight: complete(s) && s.marksExpected > 0 && s.marksRight / s.marksExpected >= 0.95,
+    noWrongChild: complete(s) && s.wrongChild.length === 0,
+  };
 }
 
 /** Rupees, GST included, for some seconds of audio at a price per minute before GST. */
@@ -297,9 +338,12 @@ export function trialReport(summaries: SetupSummary[], perMinute: number, when: 
   const out: string[] = [`# Voice trial: Sarvam (${when})`, ""];
   for (const s of summaries) {
     const bars = passesBars(s);
+    const missing = s.unplayed + s.errors.length;
     out.push(`## ${s.setup}`, "");
-    out.push(`- **Names right without asking:** ${s.marksRight} of ${s.marksExpected} (${pct(s.marksRight, s.marksExpected)}); the bar is 95%. ${bars.namesRight ? "Passes." : "Misses."}`);
-    out.push(`- **A mark on the wrong child:** ${s.wrongChild.length === 0 ? "never." : `${s.wrongChild.length} times. Misses the bar.`}`);
+    if (missing > 0) out.push(`- **Not finished:** ${missing} recordings have no answer, so the bars are not judged yet. Run the trial again to play them.`);
+    const verdict = (passed: boolean) => (missing > 0 ? "Not judged yet." : passed ? "Passes." : "Misses.");
+    out.push(`- **Names right without asking:** ${s.marksRight} of ${s.marksExpected} (${pct(s.marksRight, s.marksExpected)}); the bar is 95%. ${verdict(bars.namesRight)}`);
+    out.push(`- **A mark on the wrong child:** ${s.wrongChild.length === 0 ? "never" : `${s.wrongChild.length} times`}${missing > 0 ? " in the recordings answered so far" : ""}. ${verdict(bars.noWrongChild)}`);
     out.push(`- **Right child, wrong number:** ${s.wrongNumber}.`);
     if (s.remarkWords > 0) out.push(`- **Remarks, words wrong:** ${pct(s.remarkWordErrors, s.remarkWords)} (the aim is under 5%).`);
     if (s.requestWords > 0) out.push(`- **Requests, words wrong:** ${pct(s.requestWordErrors, s.requestWords)}.`);
@@ -308,6 +352,7 @@ export function trialReport(summaries: SetupSummary[], perMinute: number, when: 
     out.push(`- **Speed, last words after the speaker stopped:** median ${s.latencyMedianMs ?? "-"} ms, 9 in 10 within ${s.latencyP90Ms ?? "-"} ms.`);
     out.push(`- **Audio billed:** ${(s.billedSeconds / 60).toFixed(1)} minutes, about ₹${rupees(s.billedSeconds, perMinute).toFixed(2)} with GST.`);
     if (s.errors.length > 0) out.push(`- **Recordings that failed:** ${s.errors.length} (listed below).`);
+    if (s.unplayed > 0) out.push(`- **Recordings not played yet:** ${s.unplayed}.`);
     out.push("");
     const regions = Object.entries(s.byRegion);
     if (regions.length > 0) {

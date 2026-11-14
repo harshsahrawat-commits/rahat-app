@@ -27,8 +27,8 @@ appear on the screen. This file describes what is built. What comes next is in t
 
 `lib/speech/door.ts` is the one shape every speech service takes (16 kHz, 16-bit mono samples fed 100 ms at a
 time; partial and final words back; the seconds billed), so nothing else in Rahat names a vendor.
-`lib/speech/service.ts` picks the service: Sarvam when `SARVAM_API_KEY` is set, otherwise none, and voice is not
-offered. `lib/speech/stand-in.ts` is a scripted service for tests.
+`lib/speech/stand-in.ts` is a scripted service for tests. Today only the voice trial listens, and it opens Sarvam
+itself with the setups it compares; no screen listens yet.
 
 `lib/speech/sarvam.ts` talks to Sarvam's realtime speech-to-text WebSocket
 (`wss://api.sarvam.ai/speech-to-text-realtime/ws`) with the model in `SPEECH_MODEL` (`lib/ai-models.ts`):
@@ -68,7 +68,8 @@ the wrong child**.
 - **Recording** (`npm run speech:record`, `scripts/speech/record.mjs`): a page at `http://localhost:3200` on the
   owner's Mac. Each person types a label and where they grew up, then reads one line at a time (**Next**, **Redo**,
   **Stop for now**); each line is saved at 16 kHz as `~/Desktop/Rahat-voice-trial/<label>-<region>/<line>.wav`,
-  outside Rahat's code. The page answers only pages opened as localhost and sends nothing anywhere.
+  outside Rahat's code. The page answers only itself, opened as localhost (another web page cannot send it a
+  recording), sends nothing anywhere, and keeps two people apart: a label already taken asks for another.
 - **The ten-second check** (`npm run speech:check`): one short sample spoken by macOS's own voice, sent to Saaras
   v4 told the forty names, Saaras v4 told nothing, and Saaras v3 realtime; it reports whether each connected,
   what it wrote and what it billed. Under ₹0.25.
@@ -78,8 +79,10 @@ the wrong child**.
   spoken-marks reader over an empty sheet and compared with what was read out; remarks and requests are scored on
   words wrong, names spelt as the register does, and every "not" and "no" kept. It states the expected cost first
   and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`); about ₹70 to ₹100 for six speakers. Answers are
-  kept in `trial-results.jsonl` as they come, so a stopped run resumes without paying twice, and the report is
-  written beside the recordings.
+  kept in `trial-results.jsonl` as they come, so a stopped run resumes without paying twice (the newest answer for
+  a recording counts), and the report is written beside the recordings. A refusal for credit or the key, or five
+  failures in a row, stops the run; the report then says how many recordings are missing, and the bars are not
+  judged until every recording has an answer.
 
 Both paid commands read `SARVAM_API_KEY` from the shell or `.env.local` (the last line counts) and print only its
 length. Neither runs in CI.

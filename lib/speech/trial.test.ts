@@ -3,6 +3,7 @@ import {
   MARK_PARTS,
   TRIAL,
   normalWords,
+  latestResults,
   passesBars,
   rupees,
   savedMarks,
@@ -74,6 +75,9 @@ describe("scoring words", () => {
   it("compares numbers as digits however they were written", () => {
     expect(normalWords("Mohammed Faiz scored eighteen out of twenty-five, on the 8th.")).toEqual(["mohammed", "faiz", "scored", "18", "out", "of", "25", "on", "the", "8th"]);
     expect(normalWords("He hasn't, she doesn't.")).toEqual(["he", "has", "not", "she", "does", "not"]);
+    // A Section, a test and an ordinal, however the service joins or spells them.
+    expect(normalWords("Show me 6-C, from UT-1 on the eighth")).toEqual(normalWords("show me 6C from UT 1 on the 8th"));
+    expect(normalWords("Open 8 B's register")).toEqual(["open", "8b", "register"]);
   });
 
   it("counts words added, dropped or changed", () => {
@@ -111,6 +115,24 @@ describe("the summary and the bars", () => {
     expect(passesBars(summariseSetup("v4-names", one)).noWrongChild).toBe(false);
     const failed = [...perfect, result("marks-1", "", { error: "Sarvam closed the connection with code 1011." })];
     expect(passesBars(summariseSetup("v4-names", failed)).noWrongChild).toBe(false);
+  });
+
+  it("counts the newest answer for a recording, so a failure played again is not held against the setup", () => {
+    const retried = [...perfect.slice(0, 1).map((r) => ({ ...r, transcript: "", error: "Sarvam failed on its side" })), ...perfect];
+    expect(summariseSetup("v4-names", retried).errors).toEqual([]);
+    expect(latestResults([result("marks-1", "a"), result("marks-1", "b")]).map((r) => r.transcript)).toEqual(["b"]);
+  });
+
+  it("judges neither bar while a recording has no answer", () => {
+    const expected = perfect.map((r) => `${r.speaker}|${r.lineId}`);
+    const partial = summariseSetup("v4-names", perfect.slice(1), TRIAL, expected);
+    expect(partial.unplayed).toBe(1);
+    expect(passesBars(partial)).toEqual({ namesRight: false, noWrongChild: false });
+    const report = trialReport([partial], 0.49, "14 Nov");
+    expect(report).toContain("**Not finished:** 1 recordings have no answer");
+    expect(report).toContain("the bar is 95%. Not judged yet.");
+    expect(report).toContain("never in the recordings answered so far. Not judged yet.");
+    expect(passesBars(summariseSetup("v4-names", perfect, TRIAL, expected))).toEqual({ namesRight: true, noWrongChild: true });
   });
 
   it("writes a report that leads with the two bars and the cost", () => {

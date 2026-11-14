@@ -17,15 +17,15 @@ export const MAX_WAV_BYTES = 20 * 1024 * 1024;
 
 /**
  * The folder a speaker's recordings go in, from the label they typed and
- * where they grew up: lower-case letters, digits and hyphens only, so a label
- * can never point outside the trial folder.
+ * where they grew up: letters in any script ("हर्ष" works), digits and
+ * hyphens only, so a label can never point outside the trial folder.
  */
 export function speakerFolder(label, region) {
   const slug = (s) =>
     String(s ?? "")
       .toLowerCase()
-      .normalize("NFKD")
-      .replace(/[^a-z0-9]+/g, "-")
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 40);
   const who = slug(label);

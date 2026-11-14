@@ -3,7 +3,8 @@
 // http://localhost:3200 (SPEECH_RECORD_PORT to change it) and saves each line
 // a person reads as a WAV file in ~/Desktop/Rahat-voice-trial/<speaker>/
 // (SPEECH_TRIAL_DIR to change it), outside Rahat's code. It listens on this
-// Mac only, answers only pages opened as localhost, and sends nothing
+// Mac only and answers only its own page, opened as localhost, so another
+// web page open in Chrome cannot send it a recording. It sends nothing
 // anywhere: `npm run speech:trial` later plays the files to Sarvam.
 
 import { createServer } from "node:http";
@@ -46,9 +47,14 @@ function readBody(req, limit) {
 }
 
 const server = createServer(async (req, res) => {
-  // Only a page opened as localhost may talk to this server, so another web page cannot.
+  // Only this server's own page, opened as localhost, may talk to it. The Host
+  // check stops a web address that points at this Mac; the Origin check stops
+  // another web page from sending a recording (Chrome names the page that
+  // sends every POST, and a page may not hide it).
   const host = req.headers.host ?? "";
-  if (host !== `localhost:${PORT}` && host !== `127.0.0.1:${PORT}`) return json(res, 403, { error: "Open the page at http://localhost:" + PORT });
+  const ours = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+  if (!ours.includes(host)) return json(res, 403, { error: "Open the page at http://localhost:" + PORT });
+  if (req.method !== "GET" && !ours.map((h) => `http://${h}`).includes(req.headers.origin ?? "")) return json(res, 403, { error: "Only the recording page may save." });
   const url = new URL(req.url ?? "/", `http://${host}`);
   try {
     if (req.method === "GET" && url.pathname === "/") return send(res, 200, "text/html; charset=utf-8", page);
@@ -66,8 +72,13 @@ const server = createServer(async (req, res) => {
       const folder = speakerFolder(body.label, body.region);
       mkdirSync(join(DIR, folder), { recursive: true });
       const about = join(DIR, folder, "speaker.json");
-      if (!existsSync(about)) {
-        writeFileSync(about, JSON.stringify({ label: String(body.label).trim(), region: body.region, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
+      const label = String(body.label).trim();
+      if (existsSync(about)) {
+        // "Anu" and "anu." make the same folder: keep two people apart unless the label is typed exactly as before.
+        const before = JSON.parse(readFileSync(about, "utf8"));
+        if (before.label !== label) return json(res, 409, { error: `"${before.label}" from ${before.region} already used a label like this. To carry on as them, type it exactly like that; otherwise add a letter.` });
+      } else {
+        writeFileSync(about, JSON.stringify({ label, region: body.region, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
       }
       return json(res, 200, { folder });
     }
@@ -76,6 +87,7 @@ const server = createServer(async (req, res) => {
       const folder = speakerFolder(url.searchParams.get("label"), url.searchParams.get("region"));
       const line = url.searchParams.get("line") ?? "";
       if (!LINE_IDS.has(line)) return json(res, 400, { error: "That line is not in the scripts." });
+      if (req.headers["content-type"] !== "audio/wav") return json(res, 400, { error: "That was not a recording." });
       if (!existsSync(join(DIR, folder, "speaker.json"))) return json(res, 400, { error: "Press Start first." });
       const wav = await readBody(req, MAX_WAV_BYTES);
       if (!isWav(wav)) return json(res, 400, { error: "That was not a recording." });

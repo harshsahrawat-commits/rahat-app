@@ -18,6 +18,7 @@ describe("the recording page's pieces", () => {
     expect(speakerFolder("Harsh", "North")).toBe("harsh-north");
     expect(speakerFolder("  Maa ", "Outside India")).toBe("maa-outside-india");
     expect(speakerFolder("../../etc/passwd", "South")).toBe("etc-passwd-south");
+    expect(speakerFolder("हर्ष", "North")).toBe("हर्ष-north");
     expect(() => speakerFolder("  ", "North")).toThrow("Type a short label");
     expect(() => speakerFolder("Harsh", "Mars")).toThrow("Pick where you grew up");
     expect(REGIONS).toContain("Northeast");
@@ -41,9 +42,13 @@ const PORT = 33000 + Math.floor(Math.random() * 2000);
 const DIR = mkdtempSync(join(tmpdir(), "rahat-voice-trial-"));
 let server: ChildProcess;
 
-function call(method: string, path: string, body?: Uint8Array | string, host = `localhost:${PORT}`): Promise<{ status: number; json: Record<string, unknown> }> {
+type Headers = Record<string, string>;
+
+function call(method: string, path: string, body?: Uint8Array | string, extra: Headers = {}): Promise<{ status: number; json: Record<string, unknown> }> {
+  // As the page sends it: Chrome names the page on every POST.
+  const headers: Headers = { host: `localhost:${PORT}`, ...(method === "POST" ? { origin: `http://localhost:${PORT}` } : {}), ...(path.startsWith("/api/line") ? { "content-type": "audio/wav" } : {}), ...extra };
   return new Promise((resolve, reject) => {
-    const req = request({ host: "127.0.0.1", port: PORT, method, path, headers: { host } }, (res) => {
+    const req = request({ host: "127.0.0.1", port: PORT, method, path, headers }, (res) => {
       const parts: Buffer[] = [];
       res.on("data", (c: Buffer) => parts.push(c));
       res.on("end", () => {
@@ -72,12 +77,28 @@ describe("the recording server", () => {
 
   it("serves the page only to a page opened as localhost", async () => {
     expect((await call("GET", "/")).json.html).toContain("Rahat voice trial");
-    expect((await call("GET", "/", undefined, "evil.example")).status).toBe(403);
+    expect((await call("GET", "/", undefined, { host: "evil.example" })).status).toBe(403);
+  });
+
+  it("refuses a recording sent by another web page", async () => {
+    await call("POST", "/api/speaker", JSON.stringify({ label: "Harsh", region: "North" }));
+    const wav = encodeWav(new Int16Array(16000), 16000);
+    expect((await call("POST", "/api/line?label=Harsh&region=North&line=marks-3", wav, { origin: "https://evil.example" })).status).toBe(403);
+    expect((await call("POST", "/api/line?label=Harsh&region=North&line=marks-3", wav, { "content-type": "text/plain" })).status).toBe(400);
+    expect(existsSync(join(DIR, "harsh-north", "marks-3.wav"))).toBe(false);
+  });
+
+  it("keeps two people apart when their labels make the same folder", async () => {
+    expect((await call("POST", "/api/speaker", JSON.stringify({ label: "Anu", region: "South" }))).status).toBe(200);
+    expect((await call("POST", "/api/speaker", JSON.stringify({ label: "Anu", region: "South" }))).status).toBe(200);
+    const other = await call("POST", "/api/speaker", JSON.stringify({ label: "anu.", region: "South" }));
+    expect(other.status).toBe(409);
+    expect(other.json.error).toMatch(/"Anu" from South already used a label like this/);
   });
 
   it("saves each line a speaker reads in that speaker's folder, and says which are done", async () => {
     const q = "label=Harsh&region=North";
-    expect((await call("POST", "/api/line?" + q + "&line=marks-1", encodeWav(new Int16Array(16000), 16000))).json.error).toBe("Press Start first.");
+    expect((await call("POST", "/api/line?label=Nobody&region=East&line=marks-1", encodeWav(new Int16Array(16000), 16000))).json.error).toBe("Press Start first.");
     expect((await call("POST", "/api/speaker", JSON.stringify({ label: "Harsh", region: "North" }))).json).toEqual({ folder: "harsh-north" });
     expect(JSON.parse(readFileSync(join(DIR, "harsh-north", "speaker.json"), "utf8"))).toMatchObject({ label: "Harsh", region: "North", sampleRate: 16000 });
 

@@ -7,7 +7,7 @@ import { SPEECH_SAMPLE_RATE, SpeechError } from "./door";
 import { loadKey } from "./live-env";
 import { playRecording } from "./play";
 import { SARVAM_RUPEES_PER_MINUTE, sarvamService } from "./sarvam";
-import { MARK_PARTS, SENT_PARTS, TRIAL, rupees, summariseSetup, trialNames, trialReport, type TrialLine, type TrialResult } from "./trial";
+import { MARK_PARTS, SENT_PARTS, TRIAL, latestResults, rupees, summariseSetup, trialNames, trialReport, type TrialLine, type TrialResult } from "./trial";
 import { decodeWav, wavSeconds } from "./wav";
 
 /**
@@ -22,8 +22,10 @@ import { decodeWav, wavSeconds } from "./wav";
  * It says the expected cost before it sends anything and refuses to start
  * above SPEECH_TRIAL_MAX_RUPEES (default ₹150, GST included). Each answer is
  * written to trial-results.jsonl as it comes, so a run that stops can be run
- * again without paying twice for what is done. A refusal for credit or the
- * key (close code 1003) stops the run.
+ * again without paying twice for what is done; the newest answer for a
+ * recording counts. A refusal for credit, the key or too many requests, or
+ * five failures in a row, stops the run, and the report then says how many
+ * recordings have no answer instead of judging the bars.
  *
  * SKIPPED BY DEFAULT: paid calls with SARVAM_API_KEY (shell or `.env.local`,
  * the last line counts; only its length is printed). Environment:
@@ -35,8 +37,20 @@ import { decodeWav, wavSeconds } from "./wav";
 const SKIP = process.env.SKIP_SPEECH_TRIAL !== "0";
 const DIR = resolve(process.env.SPEECH_TRIAL_DIR ?? join(homedir(), "Desktop", "Rahat-voice-trial"));
 const RESULTS = join(DIR, "trial-results.jsonl");
-const MAX_RUPEES = Number(process.env.SPEECH_TRIAL_MAX_RUPEES ?? 150);
-const CONCURRENCY = Math.max(1, Math.min(20, Number(process.env.SPEECH_TRIAL_CONCURRENCY ?? 8)));
+/** A whole number from the environment, or the default when it is unset or not a number. */
+function envNumber(name: string, fallback: number): number {
+  const n = Number(process.env[name]);
+  return process.env[name]?.trim() && Number.isFinite(n) ? n : fallback;
+}
+const MAX_RUPEES = envNumber("SPEECH_TRIAL_MAX_RUPEES", 150);
+const CONCURRENCY = Math.max(1, Math.min(20, Math.floor(envNumber("SPEECH_TRIAL_CONCURRENCY", 8))));
+const STOP_AFTER_FAILURES_IN_A_ROW = 5;
+
+/** A failure that every later recording would hit too: no credit, a wrong key, too many requests. */
+function hopeless(error: unknown): boolean {
+  if (error instanceof SpeechError && error.code === 1003) return true;
+  return /credit|quota|unauthori[sz]ed|forbidden|subscription key|api key|\b40[1239]\b|\b429\b|rate limit/i.test(String((error as Error)?.message ?? error));
+}
 
 const SETUPS = [
   { name: "v4-names", model: SPEECH_MODEL, names: trialNames(), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
@@ -72,7 +86,9 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
 
     const people = speakers();
     expect(people.length, `No recordings in ${DIR}`).toBeGreaterThan(0);
-    const done = new Set(earlier().filter((r) => !r.error).map((r) => `${r.setup}|${r.speaker}|${r.lineId}`));
+    const done = new Set(latestResults(earlier()).filter((r) => !r.error).map((r) => `${r.setup}|${r.speaker}|${r.lineId}`));
+    // Every recording each setup should hear, so the report can say how many have no answer.
+    const expected = new Map<string, string[]>(SETUPS.map((s) => [s.name, []]));
     const jobs: Job[] = [];
     for (const p of people) {
       for (const line of TRIAL.lines) {
@@ -80,7 +96,9 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
         if (!existsSync(file)) continue;
         const wav = decodeWav(readFileSync(file));
         for (const setup of SETUPS) {
-          if (!setup.hears(line) || done.has(`${setup.name}|${p.id}|${line.id}`)) continue;
+          if (!setup.hears(line)) continue;
+          expected.get(setup.name)!.push(`${p.id}|${line.id}`);
+          if (done.has(`${setup.name}|${p.id}|${line.id}`)) continue;
           jobs.push({ setup, speaker: p.id, region: p.region, line, file, seconds: wavSeconds(wav) });
         }
       }
@@ -93,6 +111,7 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
     expect(cost, `Expected cost ₹${cost.toFixed(2)} is over SPEECH_TRIAL_MAX_RUPEES (₹${MAX_RUPEES})`).toBeLessThanOrEqual(MAX_RUPEES);
 
     let stopped: string | null = null;
+    let failuresInARow = 0;
     let next = 0;
     let lastOpen = 0;
     const worker = async () => {
@@ -108,9 +127,12 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
           if (wav.sampleRate !== SPEECH_SAMPLE_RATE || wav.channels !== 1 || wav.bitsPerSample !== 16) throw new Error(`not 16 kHz mono 16-bit (${wav.sampleRate} Hz, ${wav.channels} channels)`);
           const played = await playRecording(sarvamService({ apiKey: key!, model: job.setup.model }), { names: job.setup.names, language: "en-IN" }, wav.pcm, { realTime: true });
           Object.assign(result, { transcript: played.transcript, latencyMs: played.latencyMs, billedSeconds: played.billedSeconds });
+          failuresInARow = 0;
         } catch (error) {
           result.error = (error as Error).message;
-          if (error instanceof SpeechError && error.code === 1003) stopped = result.error;
+          failuresInARow++;
+          if (hopeless(error)) stopped = result.error;
+          else if (failuresInARow >= STOP_AFTER_FAILURES_IN_A_ROW) stopped = `${failuresInARow} recordings failed in a row; the last: ${result.error}`;
         }
         appendFileSync(RESULTS, `${JSON.stringify(result)}\n`);
       }
@@ -118,14 +140,15 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
     if (stopped) console.log(`STOPPED EARLY: ${stopped}`);
 
-    const all = earlier();
+    const all = latestResults(earlier());
     const when = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
-    const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all)), SARVAM_RUPEES_PER_MINUTE, when);
+    const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all, TRIAL, expected.get(s.name))), SARVAM_RUPEES_PER_MINUTE, when);
     const file = join(DIR, `trial-report-${new Date().toISOString().slice(0, 10)}.md`);
     writeFileSync(file, report);
     console.log(report);
     console.log(`Report written to ${file}`);
-    const billed = all.reduce((sum, r) => sum + (r.billedSeconds ?? 0), 0);
+    const billed = earlier().reduce((sum, r) => sum + (r.billedSeconds ?? 0), 0);
     console.log(`Billed by Sarvam over every run so far: ${(billed / 60).toFixed(1)} minutes, about ₹${rupees(billed, SARVAM_RUPEES_PER_MINUTE).toFixed(2)} with GST.`);
+    expect(stopped, "The run stopped early; the report says what is missing").toBeNull();
   });
 });

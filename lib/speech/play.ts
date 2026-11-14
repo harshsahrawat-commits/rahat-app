@@ -66,8 +66,11 @@ export async function playRecording(service: SpeechService, setup: ListenSetup, 
     setup,
     (words) => {
       if (words.final) {
-        if (words.text.trim()) finals.push(words.text.trim());
-        lastFinalAt = now();
+        // An empty final (some services send one when the stream ends) is not words, and does not count towards the delay.
+        if (words.text.trim()) {
+          finals.push(words.text.trim());
+          lastFinalAt = now();
+        }
       } else partials++;
     },
     (error) => {

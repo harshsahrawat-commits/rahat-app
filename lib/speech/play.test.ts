@@ -31,6 +31,12 @@ describe("playing a recording to a speech service", () => {
     expect(played.latencyMs).toBeGreaterThanOrEqual(0);
   });
 
+  it("does not count an empty final as words", async () => {
+    const service = standInService({ finals: ["Aarav 42.", " "] });
+    const played = await playRecording(service, { names: [], language: "en-IN" }, recording(200, 0), { realTime: false });
+    expect(played.transcript).toBe("Aarav 42.");
+  });
+
   it("passes on the service's failure", async () => {
     const service = standInService({ finals: [], failWith: "Out of credit" });
     await expect(playRecording(service, { names: [], language: "en-IN" }, recording(200, 0), { realTime: false })).rejects.toThrow("Out of credit");

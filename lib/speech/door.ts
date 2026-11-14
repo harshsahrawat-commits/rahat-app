@@ -6,8 +6,7 @@
  * owner chose Sarvam alone (14 November 2026: "I don't want to spend my money
  * across ElevenLabs or any other voice models"), so lib/speech/sarvam.ts is
  * the one real service, with a scripted stand-in (lib/speech/stand-in.ts) for
- * tests, and lib/speech/service.ts picks the one Rahat uses. Keeping the door
- * means a later change of service touches one file.
+ * tests. Keeping the door means a later change of service touches one file.
  */
 
 /** Every service is sent 16 kHz, 16-bit, mono samples, little-endian. */
