@@ -8,7 +8,7 @@
  *      with its versions, shares and comments (documents_purge_deleted()),
  *      except one an issued document came from.
  *   2. An upload nothing refers to any more, 30 days after it arrived, has its
- *      bytes erased (AGENTS.md, the one exception to write-once files, the
+ *      bytes erased (CLAUDE.md, the one exception to write-once files, the
  *      owner on 1 November 2026): documents_claim_unused_uploads() claims
  *      them, so nothing can refer to them again, and answers every claimed
  *      upload not yet confirmed gone; Rahat removes their bytes from the

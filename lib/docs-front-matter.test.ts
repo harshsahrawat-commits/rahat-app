@@ -8,15 +8,14 @@ import { checkDocHeader, parseFrontMatter } from "./docs-front-matter";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Markdown allowed outside docs/: the two agent rule files (loaded in full, so
- * they carry no header), the short README GitHub shows on the repository page,
+ * Markdown allowed outside docs/: the rule file CLAUDE.md (loaded in full, so
+ * it carries no header), the short README GitHub shows on the repository page,
  * agent definitions, which carry their own front matter for Claude Code, and
  * the Markdown a generated NextGen package keeps in Git beside its manifest
  * (its README and validation results; .gitignore, and
  * docs/nextgen-generation-contract.md).
  */
 const ALLOWED_OUTSIDE_DOCS = [
-  /^AGENTS\.md$/,
   /^CLAUDE\.md$/,
   /^README\.md$/,
   /^\.claude\/agents\/[^/]+\.md$/,
@@ -138,7 +137,7 @@ describe("documentation lives in docs/, and every docs/ file has a header", () =
     expect(files.filter((f) => f.startsWith("docs/")).length).toBeGreaterThanOrEqual(10);
   });
 
-  it("keeps Markdown outside docs/ to AGENTS.md, CLAUDE.md, README.md, agent definitions and the NextGen package", () => {
+  it("keeps Markdown outside docs/ to CLAUDE.md, README.md, agent definitions and the NextGen package", () => {
     const outside = files.filter((f) => !f.startsWith("docs/"));
     expect(outside.filter((f) => !ALLOWED_OUTSIDE_DOCS.some((re) => re.test(f)))).toEqual([]);
   });
@@ -149,7 +148,7 @@ describe("documentation lives in docs/, and every docs/ file has a header", () =
       .flatMap((f) => checkDocHeader(readFileSync(path.join(REPO_ROOT, f), "utf8")).map((p) => `  ${f}: ${p}`));
     if (report.length > 0) {
       throw new Error(
-        `Markdown in docs/ without a valid header (AGENTS.md, "Documenting the work"):\n` +
+        `Markdown in docs/ without a valid header (CLAUDE.md, "Documenting the work"):\n` +
           `${report.join("\n")}\n\n` +
           `Fix: start the file with the header described in lib/docs-front-matter.ts.`,
       );

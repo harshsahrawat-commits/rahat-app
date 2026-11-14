@@ -45,7 +45,7 @@ export type SignOutOthersResult = { ok: true } | { ok: false };
  *
  * scope: "others" ends every session of this person except the one making the
  * request, so they stay signed in here, and it leaves this device's
- * remember-me marker alone. The person is re-read first (AGENTS.md: a server
+ * remember-me marker alone. The person is re-read first (CLAUDE.md: a server
  * action re-fetches the user before acting); with no one signed in there is
  * nothing to do but go to the sign-in page.
  */

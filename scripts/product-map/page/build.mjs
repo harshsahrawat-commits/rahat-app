@@ -7,8 +7,7 @@
  * results.json and screenshots, and writes into a folder outside the
  * repository: index.html (template.html with the map's data inside) and
  * img/, one small JPEG per distinct screenshot. Claude Code publishes that
- * folder as the private claude.ai page with its Artifact tool; Codex can
- * build it but has no way to publish it. The page keeps the owner's layout,
+ * folder as the private claude.ai page with its Artifact tool. The page keeps the owner's layout,
  * notes and proposed changes in its own store, not in this repository.
  *
  *   node scripts/product-map/page/build.mjs --capture ~/rahat-map-screenshots/<date> --out ~/rahat-map-page
