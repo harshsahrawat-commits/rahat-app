@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { listVersions, listWorkspace, readDocument, readDocumentOnScreen, shareCandidates } from "./reads";
+import { listVersions, listWorkspace, readDocument, readDocumentOnScreen, readOriginalUpload, shareCandidates } from "./reads";
 
 /**
  * The Workspace's reads with Supabase mocked. What each person may open is
@@ -188,6 +188,26 @@ describe("readDocument", () => {
     const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
     expect(view).toMatchObject({ kind: "upload", body: null, lock: null, file: { id: id(9), name: "old.docx", sizeBytes: 2048 } });
     expect(supabase.callsFor("document_versions")).toEqual([]);
+  });
+});
+
+describe("readOriginalUpload", () => {
+  it("finds the upload holding the file, one still in the Workspace before one in Deleted, the oldest first", async () => {
+    const supabase = db({ "workspace_documents.select": { data: [{ id: id(150) }] } });
+    expect(await readOriginalUpload(supabase as never, { schoolId: SCHOOL, fileId: id(9) })).toBe(id(150));
+    const calls = supabase.callsFor("workspace_documents");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["file_id", id(9)] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["kind", "upload"] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "order", args: ["deleted_at", { ascending: true, nullsFirst: true }] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "order", args: ["created_at", { ascending: true }] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "limit", args: [1] }));
+  });
+
+  it("answers nothing when no upload of the file is the person's to open, and throws a failed read", async () => {
+    expect(await readOriginalUpload(db({ "workspace_documents.select": { data: [] } }) as never, { schoolId: SCHOOL, fileId: id(9) })).toBeNull();
+    const failed = db({ "workspace_documents.select": { data: null, error: { message: "boom" } } });
+    await expect(readOriginalUpload(failed as never, { schoolId: SCHOOL, fileId: id(9) })).rejects.toThrow();
   });
 });
 

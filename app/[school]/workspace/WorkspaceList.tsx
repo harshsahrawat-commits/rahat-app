@@ -410,11 +410,11 @@ export default function WorkspaceList({
                       )}
                       <div className="min-w-0">
                         {tab === "deleted" ? (
-                          <span className="text-[18px] font-medium leading-[1.4] text-text">{r.title}</span>
+                          <span className="text-[18px] font-medium leading-[1.4] text-text [overflow-wrap:anywhere]">{r.title}</span>
                         ) : (
                           <Link
                             href={`/${school}/workspace/${r.id}`}
-                            className="text-[18px] font-medium leading-[1.4] text-text underline-offset-4 hover:underline focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                            className="text-[18px] font-medium leading-[1.4] text-text underline-offset-4 [overflow-wrap:anywhere] hover:underline focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                           >
                             {r.title}
                           </Link>

@@ -36,7 +36,7 @@ import { notFound } from "next/navigation";
 import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
-import { currentStaff, listVersions, readDocument, readSlidesTemplateId } from "@/lib/documents/reads";
+import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId } from "@/lib/documents/reads";
 import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
@@ -89,7 +89,7 @@ export default async function WorkspaceDocumentPage({
   // The school's current staff: whom the owner shares with, and whom the issuer asks to sign. And for
   // a presentation, which deck is the school's slide template (the slides plan, pull request 7).
   const isLiveDeck = view.kind === "slides" && !view.deletedAt;
-  const [staff, started, issues, templateId] = await Promise.all([
+  const [staff, started, issues, templateId, originalId] = await Promise.all([
     (isOwner || isDocument) && !view.deletedAt ? currentStaff(actor.supabase, { schoolId: actor.schoolId }) : Promise.resolve([]),
     isDocument && !view.deletedAt
       ? readIssueStart(actor.supabase, {
@@ -100,6 +100,10 @@ export default async function WorkspaceDocumentPage({
       : Promise.resolve(null),
     isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
     isLiveDeck ? readSlidesTemplateId(actor.supabase, actor.schoolId) : Promise.resolve(null),
+    // The upload a document, sheet or presentation was made from, when its page is the person's to open (#813).
+    view.kind !== "upload" && view.file
+      ? readOriginalUpload(actor.supabase, { schoolId: actor.schoolId, fileId: view.file.id })
+      : Promise.resolve(null),
   ]);
   // A correction starts as the kind of the copy it replaces, when the document carries none of its own.
   const issueStart =
@@ -149,6 +153,7 @@ export default async function WorkspaceDocumentPage({
         openIssue={issue === "1"}
         correcting={correcting}
         slidesTemplate={slidesTemplate}
+        originalId={originalId}
       />
     </section>
   );

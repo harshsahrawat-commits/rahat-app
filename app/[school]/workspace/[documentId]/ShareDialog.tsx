@@ -98,7 +98,7 @@ export default function ShareDialog({
       onClose={onClose}
       className="m-auto w-[min(600px,calc(100vw-2rem))] rounded-md bg-bg p-6 text-text shadow-[0_12px_32px_rgba(42,21,24,0.14)] backdrop:bg-text/40"
     >
-      <h2 id={`${ids}-title`} className="text-[22px] font-medium leading-[1.3]">
+      <h2 id={`${ids}-title`} className="text-[22px] font-medium leading-[1.3] [overflow-wrap:anywhere]">
         {w.shareTitle(title)}
       </h2>
 
