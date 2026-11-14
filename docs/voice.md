@@ -94,7 +94,9 @@ the wrong child**.
   spoken-marks reader over an empty sheet and compared with what was read out; remarks and requests are scored on
   words wrong, names spelt as the register does, and every "not" and "no" kept. It states the expected cost first
   and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`), counting whole recordings, so the real cost is
-  lower (pieces leave out the pauses); about ₹70 to ₹100 for six speakers. Answers are
+  lower (pieces leave out the pauses); about ₹70 to ₹100 for six speakers. Pieces are sent at most 50 a minute
+  across the whole run, under the 60 a minute Sarvam's one-request speech-to-text takes on pay as you go
+  (`SPEECH_TRIAL_REQUESTS_PER_MINUTE`), so a full trial takes about twenty minutes. Answers are
   kept in `trial-results.jsonl` as they come, so a stopped run resumes without paying twice (the newest answer for
   a recording counts), and the report is written beside the recordings. A refusal for credit or the key, or five
   failures in a row, stops the run; the report then says how many recordings are missing, and the bars are not

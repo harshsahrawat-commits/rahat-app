@@ -39,6 +39,22 @@ type PlayOptions = {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
+ * A turnstile that lets one caller through every `gapMs`, however many wait
+ * at once: the trial's workers share one so their requests stay under a
+ * service's limit for a minute (Sarvam's one-request speech-to-text takes 60
+ * a minute on pay as you go), or its connections stay spread out.
+ */
+export function pacer(gapMs: number, now: () => number = Date.now): () => Promise<void> {
+  let last = -Infinity;
+  return async () => {
+    const at = Math.max(now(), last + gapMs);
+    last = at;
+    const wait = at - now();
+    if (wait > 0) await sleep(wait);
+  };
+}
+
+/**
  * Where the speech in a recording ends, in milliseconds from its start: the
  * end of the last 20 ms frame at least a tenth as loud as the loudest frame,
  * so a fan or a TV behind the speaker does not count as speech. 16-bit mono.

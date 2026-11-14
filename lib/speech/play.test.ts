@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { playInPieces, playRecording, speechEndMs } from "./play";
+import { describe, expect, it, vi } from "vitest";
+import { pacer, playInPieces, playRecording, speechEndMs } from "./play";
 import { standInService, standInTranscriber } from "./stand-in";
 
 /** 16 kHz samples: `loud` ms of a tone, then `quiet` ms of faint hiss. */
@@ -87,5 +87,27 @@ describe("playing a recording a piece at a time, as Rahat sends speech", () => {
     const transcriber = standInTranscriber({ words: ["never"] });
     expect(await playInPieces(transcriber, { names: [], language: "en-IN" }, spoken([[2000, false]]))).toEqual({ transcript: "", latencyMs: null, billedSeconds: 0, partials: 0, pieces: 0 });
     expect(transcriber.pieces).toEqual([]);
+  });
+});
+
+describe("pacing requests under a service's limit", () => {
+  it("lets one caller through each gap, however many wait at once", async () => {
+    vi.useFakeTimers();
+    try {
+      const turn = pacer(1200);
+      const start = Date.now();
+      const through: number[] = [];
+      const waiting = Array.from({ length: 5 }, () => turn().then(() => through.push(Date.now() - start)));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await Promise.all(waiting);
+      expect(through).toEqual([0, 1200, 2400, 3600, 4800]);
+      // A caller after a quiet spell goes straight through.
+      await vi.advanceTimersByTimeAsync(5000);
+      const later = Date.now();
+      await turn();
+      expect(Date.now() - later).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { SPEECH_MODEL } from "@/lib/ai-models";
 import { SPEECH_SAMPLE_RATE, SpeechError } from "./door";
 import { loadKey } from "./live-env";
-import { playInPieces, playRecording, type Played } from "./play";
+import { pacer, playInPieces, playRecording, type Played } from "./play";
 import { SARVAM_RUPEES_PER_MINUTE, sarvamService, sarvamTranscriber } from "./sarvam";
 import { MARK_PARTS, SENT_PARTS, TRIAL, latestResults, rupees, summariseSetup, trialNames, trialReport, type TrialLine, type TrialResult } from "./trial";
 import { decodeWav, wavSeconds } from "./wav";
@@ -29,13 +29,17 @@ import { decodeWav, wavSeconds } from "./wav";
  * again without paying twice for what is done; the newest answer for a
  * recording counts. A refusal for credit, the key or too many requests, or
  * five failures in a row, stops the run, and the report then says how many
- * recordings have no answer instead of judging the bars.
+ * recordings have no answer instead of judging the bars. Sarvam's
+ * one-request speech-to-text takes 60 requests a minute on pay as you go, so
+ * the pieces are sent at most 50 a minute across every worker, and a full
+ * trial takes about twenty minutes.
  *
  * SKIPPED BY DEFAULT: paid calls with SARVAM_API_KEY (shell or `.env.local`,
  * the last line counts; only its length is printed). Environment:
  * SPEECH_TRIAL_DIR (default ~/Desktop/Rahat-voice-trial), SPEECH_TRIAL_SETUPS
  * (a comma list of setups), SPEECH_TRIAL_CONCURRENCY (default 8, Sarvam
- * allows 20), SPEECH_TRIAL_MAX_RUPEES.
+ * allows 20 live connections), SPEECH_TRIAL_REQUESTS_PER_MINUTE (default 50;
+ * raise it only on a plan that allows more), SPEECH_TRIAL_MAX_RUPEES.
  */
 
 const SKIP = process.env.SKIP_SPEECH_TRIAL !== "0";
@@ -56,19 +60,17 @@ function hopeless(error: unknown): boolean {
   return /credit|quota|unauthori[sz]ed|forbidden|subscription key|api key|\b40[1239]\b|\b429\b|rate limit/i.test(String((error as Error)?.message ?? error));
 }
 
-/** Sarvam asks that connections are spread out: at least 300 ms apart. Every request and connection waits its turn. */
-let lastOpen = 0;
-async function nextTurn(): Promise<void> {
-  const wait = lastOpen + 300 - Date.now();
-  lastOpen = Math.max(Date.now(), lastOpen + 300);
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-}
+/** Pieces, across every worker: under Sarvam's 60 requests a minute on pay as you go, with room to spare. */
+const REQUESTS_PER_MINUTE = Math.max(1, envNumber("SPEECH_TRIAL_REQUESTS_PER_MINUTE", 50));
+const nextRequest = pacer(60_000 / REQUESTS_PER_MINUTE);
+/** Sarvam asks that live connections are spread out: at least 300 ms apart. */
+const nextConnection = pacer(300);
 
 type Play = (apiKey: string, names: string[], pcm: Uint8Array) => Promise<Played>;
 const inPieces: Play = (apiKey, names, pcm) =>
-  playInPieces(sarvamTranscriber({ apiKey, model: SPEECH_MODEL }), { names, language: "en-IN" }, pcm, { beforeEach: nextTurn });
+  playInPieces(sarvamTranscriber({ apiKey, model: SPEECH_MODEL }), { names, language: "en-IN" }, pcm, { beforeEach: nextRequest });
 const live: Play = async (apiKey, names, pcm) => {
-  await nextTurn();
+  await nextConnection();
   return playRecording(sarvamService({ apiKey, model: SPEECH_MODEL }), { names, language: "en-IN" }, pcm, { realTime: true });
 };
 
