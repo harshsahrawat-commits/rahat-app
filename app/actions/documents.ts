@@ -1143,6 +1143,16 @@ export type MadeDeck = { documentId: string; report: DeckImportReport };
 /** How many of a PowerPoint file's pictures are made at once. */
 const DECK_PICTURES_AT_ONCE = 4;
 
+/** Takes back a presentation's picture whose record failed. A removal that fails is only logged: it leaves the bytes where they would have been anyway. */
+async function forgetStoredPicture(admin: ReturnType<typeof createAdminClient>, path: string): Promise<void> {
+  try {
+    const gone = await admin.storage.from(WORKSPACE_BUCKET).remove([path]);
+    if (gone.error) console.error("[documents] couldn't take back a presentation's unrecorded picture:", path, gone.error);
+  } catch (e) {
+    console.error("[documents] couldn't take back a presentation's unrecorded picture:", path, e);
+  }
+}
+
 /**
  * "Make a Rahat presentation" from an uploaded PowerPoint file (.pptx) (the
  * slides plan, pull request 7; the owner's answer (a) to Q5 of 11 November
@@ -1181,20 +1191,26 @@ export async function makeDeckFromUpload(slug: string, input: { documentId: stri
   const made = new Map<string, { file: string; iw: number; ih: number } | null>();
   // A picture that fails, however it fails, is only left out: the rest of the presentation still comes across.
   const makePicture = async (part: string, picture: Uint8Array, n: number) => {
+    let stored: string | null = null;
     try {
       const file = await slidePictureFile(picture);
       if (!file) return made.set(part, null);
       const fileId = randomUUID();
       const path = uploadPath(actor.schoolId, userId, fileId, file.type);
-      const stored = await admin.storage.from(WORKSPACE_BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: false });
-      if (stored.error) throw stored.error;
+      const sent = await admin.storage.from(WORKSPACE_BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: false });
+      if (sent.error) throw sent.error;
+      stored = path;
       const sha256 = createHash("sha256").update(file.bytes).digest("hex");
       const name = cleanFileName(`${base} picture ${n}.${file.type === "image/png" ? "png" : "jpg"}`);
       const recorded = await recordUpload(actor.supabase, { schoolId: actor.schoolId, fileId, originalName: name, sha256 });
-      made.set(part, recorded.ok ? { file: fileId, iw: file.width, ih: file.height } : null);
+      if (!recorded.ok) throw new Error(`record_upload refused: ${recorded.refusal}`);
+      made.set(part, { file: fileId, iw: file.width, ih: file.height });
     } catch (e) {
       console.error("[documents] couldn't keep a presentation's picture:", e);
       made.set(part, null);
+      // Bytes kept with no files row would stay in the store for good, since the
+      // documents clock erases only recorded uploads; so they are taken back out.
+      if (stored) await forgetStoredPicture(admin, stored);
     }
   };
   for (let i = 0; i < read.pictures.length; i += DECK_PICTURES_AT_ONCE) {

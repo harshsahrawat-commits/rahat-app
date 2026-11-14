@@ -792,7 +792,7 @@ describe("makeSheetFromUpload", () => {
 describe("makeDeckFromUpload", () => {
   const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
   const PICTURE = id(40);
-  const upload = (contentType = PPTX, access = "own") =>
+  const upload = (contentType = PPTX, access = "own", over: Record<string, unknown> = {}) =>
     setup({
       "workspace_documents.select": {
         data: {
@@ -816,6 +816,7 @@ describe("makeDeckFromUpload", () => {
       "staff.select": { data: [] },
       "rpc.record_upload": { data: id(41) },
       "rpc.create_document": { data: id(32) },
+      ...over,
     });
   /** The fixture's PTM deck as Rahat's own PowerPoint download, its science fair slide with a picture. */
   const powerPointFile = async () => {
@@ -875,6 +876,19 @@ describe("makeDeckFromUpload", () => {
     storage({ download: vi.fn(async () => ({ data: file, error: null })), upload: vi.fn(async () => ({ data: null, error: { message: "storage down" } })) });
     expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toMatchObject({ ok: true, value: { documentId: id(32), report: { picturesLeftOut: 1 } } });
     expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Made;
+    expect(made.p_body.slides.flatMap((s) => s.boxes).some((b) => b.kind === "picture" && "file" in b && b.file)).toBe(false);
+  });
+
+  it("takes a kept picture back out of the store when its record fails, so no bytes stay with no record", async () => {
+    const supabase = upload(PPTX, "own", { "rpc.record_upload": { error: { hint: "documents_file" } } });
+    const file = await powerPointFile();
+    const upload_ = vi.fn(async () => ({ data: {}, error: null }));
+    const remove = vi.fn(async () => ({ data: [], error: null }));
+    storage({ download: vi.fn(async () => ({ data: file, error: null })), upload: upload_, remove });
+    expect(await makeDeckFromUpload("sunrise", { documentId: DOC })).toMatchObject({ ok: true, value: { documentId: id(32), report: { picturesLeftOut: 1 } } });
+    const [path] = upload_.mock.calls[0] as unknown as [string];
+    expect(remove).toHaveBeenCalledWith([path]);
     const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Made;
     expect(made.p_body.slides.flatMap((s) => s.boxes).some((b) => b.kind === "picture" && "file" in b && b.file)).toBe(false);
   });
