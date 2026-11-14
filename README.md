@@ -110,7 +110,7 @@ database). A throwaway container works:
 ## Where things are
 
 - [`docs/operations.md`](docs/operations.md): the runbooks for production, Vercel, backups, the wipe and more.
-- [`docs/code-review.md`](docs/code-review.md): the instructions the cloud review task follows, and how the reviewer is tested.
+- [`docs/code-review.md`](docs/code-review.md): how every change is reviewed before it merges, and the reviewer's steps.
 - [`docs/rahat-product-architecture.md`](docs/rahat-product-architecture.md): what Rahat is, and where school differences live.
 - [`docs/school-architecture.md`](docs/school-architecture.md): how Rahat models a school, and the rebuild's steps.
 - [`docs/school-configuration-model.md`](docs/school-configuration-model.md): what CBSE requires and what a school chooses.
@@ -119,6 +119,6 @@ database). A throwaway container works:
 - [`docs/ai-execution-rules.md`](docs/ai-execution-rules.md): direct model calls, managed agents, tools and memory.
 - [`docs/marketing-website.md`](docs/marketing-website.md): the public website.
 - Plans, deleted when done: [`docs/school-onboarding-plan.md`](docs/school-onboarding-plan.md) and `docs/nextgen-*` (the made-up test school).
-- `AGENTS.md`: the rules for coding agents. `.env.example`: every environment variable.
+- `CLAUDE.md`: the rules Claude Code follows in this repository. `.env.example`: every environment variable.
 
 See `LICENSE` for the license.

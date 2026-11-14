@@ -7,7 +7,7 @@
 --   `postgres`/migration role can't own policies on it, so `supabase db push`
 --   cannot carry this. It is applied OUT-OF-BAND (Supabase dashboard SQL editor,
 --   or the Storage → Policies UI / Management API) — a production write under
---   AGENTS.md, "How a change moves", with a backup taken FIRST (see
+--   CLAUDE.md, "How a change moves", with a backup taken FIRST (see
 --   docs/operations.md, "The documents bucket"). This file is the single
 --   source of truth: the RLS integration suite replays it VERBATIM against a
 --   shimmed storage schema to prove cross-school isolation red-first

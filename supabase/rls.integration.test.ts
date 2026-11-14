@@ -11418,7 +11418,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   // writes past RLS. Nothing breaks when that happens, so nothing would notice.
   // It would also undo the read-only production connection, whose role may
   // switch its transaction to read-write and is safe only because it can
-  // execute none of these (#10, #25). AGENTS.md states the convention; this is
+  // execute none of these (#10, #25). CLAUDE.md states the convention; this is
   // what enforces it.
   describe("small rules before the first school (20261001130000)", () => {
     /** Inside a rolled-back transaction: the HINT a statement is refused with. */

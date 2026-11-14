@@ -20,7 +20,7 @@ if the transaction is forced to read-write.
 
 - Never attempt a write, and never try to get around the read-only mode. If a task
   seems to need a change to production, say so in your report and stop. Production
-  changes only by promoting a migration, as `AGENTS.md` describes.
+  changes only by promoting a migration, as `CLAUDE.md` describes.
 - If `select current_user` ever returns anything other than
   `supabase_read_only_user`, stop at once and report it. The connection is no
   longer the one this file describes.

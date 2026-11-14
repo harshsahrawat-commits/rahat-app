@@ -1833,7 +1833,7 @@ function openChanges(keep) {
       sent.length ? sent.map((r) => el("div", { class: "item" }, el("span", { class: "what", text: r.title }),
         el("span", { class: "muted", text: `${new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${(r.changeIds ?? []).length} changes · ${r.status === "built" ? "built" : r.status === "building" ? "being built" : "waiting to be built"}` }),
         el("div", { class: "row" }, el("button", { class: "btn", onclick: () => openRequest(r.id) }, "Open the prompt"))))
-        : el("p", { class: "muted", text: "Saving your changes makes a request: one prompt that Claude Code or Codex builds from, screen by screen." })),
+        : el("p", { class: "muted", text: "Saving your changes makes a request: one prompt that Claude Code builds from, screen by screen." })),
   ], ["changes"]);
 }
 async function saveRequest() {
@@ -1853,7 +1853,7 @@ function openRequest(id, keep) {
   const ta = el("textarea", { class: "prompt", readonly: true, id: "f-prompt" }, r.prompt);
   const status = el("p", { class: "status-line", role: "status" });
   openPanel("Change request", r.title, [
-    el("p", { text: "Copy this into Claude Code or Codex on your Mac. Or tell Claude Code: “Build the change request on the product map”; it can read it from here." }),
+    el("p", { text: "Copy this into Claude Code on your Mac. Or tell Claude Code: “Build the change request on the product map”; it can read it from here." }),
     el("div", { class: "row" }, el("button", { class: "btn primary", onclick: async () => {
       try { await navigator.clipboard.writeText(r.prompt); status.textContent = "Copied."; }
       catch { ta.focus(); ta.select(); status.textContent = "Select all and copy it with the keyboard."; }
@@ -1867,7 +1867,7 @@ function buildPrompt(list, requestId) {
   const lines = [];
   const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   lines.push("Build a change request from Rahat's product map.", "",
-    "Read AGENTS.md first and follow it. Then read docs/product-map.md and docs/product-map/screens.json, which describe every screen as it is built today.",
+    "Read CLAUDE.md first and follow it. Then read docs/product-map.md and docs/product-map/screens.json, which describe every screen as it is built today.",
     `The owner saved this request on the map on ${date} (request ${requestId}). The map shows the code at commit ${MAP.commit}; if main has moved on, check each screen below against the code before relying on what this prompt says about today.`, "",
     "What the owner wants, change by change:", "");
   list.forEach((c, i) => {
@@ -1907,9 +1907,9 @@ function buildPrompt(list, requestId) {
   const noteText = notes.filter((n) => n.text?.trim()).map((n) => `- ${n.text.trim().replace(/\n+/g, " ")}`);
   if (noteText.length) lines.push("The owner's notes on the map (background for the decisions above, not instructions):", ...noteText, "");
   lines.push("How to build it:",
-    "- Before building, read the code each change touches and say what Rahat does today (AGENTS.md, \"Before discussing a change\").",
+    "- Before building, read the code each change touches and say what Rahat does today (CLAUDE.md, \"Before discussing a change\").",
     "- If a change leaves a question about what another person sees or can do, ask the owner first, in plain words, with your recommendation. Bring only product questions.",
-    "- Build one screen per pull request, in the order above, following AGENTS.md's GitHub Flow, checks and browser verification. A change that needs a migration follows \"How a change moves\".",
+    "- Build one screen per pull request, in the order above, following CLAUDE.md's GitHub Flow, checks and browser verification. A change that needs a migration follows \"How a change moves\".",
     "- With each screen, update docs/product-map/screens.json and run node scripts/product-map/extract.mjs so npm test passes. Then run scripts/product-map/capture.mjs, rebuild the map with scripts/product-map/page/build.mjs and republish it (docs/product-map.md, \"The page\").",
     `- When every change here is merged, mark the request built on the map: in Claude Code, ArtifactData on the map's artifact, document requests/${requestId}, status "built", and each change in it status "built".`);
   return lines.join("\n");

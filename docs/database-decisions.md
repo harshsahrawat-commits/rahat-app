@@ -23,7 +23,7 @@ nowhere here. 0007 and 0009 were cited only by code comments: those that cited
 word-for-word copies, with the debates and rejected options, are kept at the
 [last commit that has them](https://github.com/harshsahrawat-commits/rahat-app/blob/e8a220dd7f063320bd9daa5fbeb46c4c7e89a3d4/docs/old-repository-design-notes/README.md).
 
-A finished migration is never edited (`AGENTS.md`), so its ADR comments stay,
+A finished migration is never edited (`CLAUDE.md`), so its ADR comments stay,
 and this file keeps their numbers. Other numbers in migrations and code comments
 belong to the old repository: its PRs and issues (code writes "old repository
 PR #N"), its milestones M0 to M6, Phase 1 to Phase 4 of its "parent program"

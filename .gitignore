@@ -23,9 +23,9 @@ supabase/.temp/
 .claude/agent-memory-local/
 .claude/worktrees/
 CLAUDE.local.md
-# .codex/ is shared the same way (Codex's project config, agents and rules);
-# only machine-local files are ignored.
-.codex/**/*.local.*
+# .codex/ held an earlier agent's project settings, removed on 14 November 2026.
+# Anything a machine still keeps there stays out of the repository.
+.codex/
 .gbrain-source
 .gstack/
 .githooks/

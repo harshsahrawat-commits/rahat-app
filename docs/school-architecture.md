@@ -1589,11 +1589,10 @@ rebuild only:
   the code, with the owner's approval naming that version and that change. It is
   checked afterwards without changing anything.
 - Nothing is built only to keep the old app working alongside the new one.
-- This is a deliberate exception to the rule in `AGENTS.md` (the rules were in
-  `CLAUDE.md` when this was decided) that a database change must never break
-  the live app (its "Backward-compatible migrations" rule), for this rebuild's
-  steps only. The owner chose not to edit the rules file for it; all other work
-  follows `AGENTS.md`.
+- This is a deliberate exception to the rule in `CLAUDE.md` that a database
+  change must never break the live app (its "Backward-compatible migrations"
+  rule), for this rebuild's steps only. The owner chose not to edit the rules file for it; all other work
+  follows `CLAUDE.md`.
 - The normal, stricter rules come back the moment a real school is using Rahat.
 
 **Step 5 carries nothing across.** The owner decided on 29 September 2026
