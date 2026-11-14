@@ -87,6 +87,15 @@ describe("measuring words", () => {
     expect(textWidth("(क+ख)²", 1000)).toBe(textWidth("(क+ख)", 1000) + charWidth("²"));
     expect(textWidth("(क)²³", 1000)).toBe(textWidth("(क)", 1000) + charWidth("²") + charWidth("³") + circle);
     expect(textWidth("क²³", 1000)).toBe(830 + charWidth("²") + charWidth("³"));
+    // Figures after a letter of another alphabet are drawn by its shaper, with no circle; with no letter before them, the word before may be Hindi.
+    expect(textWidth("a₂₃", 1000)).toBe(charWidth("a") + charWidth("₂") + charWidth("₃"));
+    expect(textWidth("(x)²³", 1000)).toBe(textWidth("(x)", 1000) + charWidth("²") + charWidth("³"));
+    expect(textWidth("²³", 1000)).toBe(charWidth("²") + charWidth("³") + circle);
+    // A word too long for its line keeps ²³ together, so the circle is counted on the line they take.
+    const word = "(क+ख)²³";
+    const wide = textWidth(word, 1000);
+    expect(lineCount(word, wide, 1000)).toBe(1);
+    expect(lineCount(word, wide - 1, 1000)).toBe(2);
     // The Vedic accents sit on a letter like ॑, and a Vedic sign alone sits on a dotted circle.
     expect(textWidth("क\u1cd0", 1000)).toBe(830 + charWidth("\u1cd0"));
     expect(textWidth("\u1cd0", 1000)).toBe(charWidth("\u1cd0") + circle);

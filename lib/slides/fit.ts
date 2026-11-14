@@ -245,6 +245,7 @@ const VOWEL_LETTER = among("V");
 const STAND_IN = among("P");
 const NUKTA_OR_JOINER = among("NZJ");
 const HINDI_SIGNS = among("NHMSA");
+const FIGURE = among("T");
 
 /**
  * The patterns made once, when Rahat loads, into one table HarfBuzz's way (a
@@ -489,6 +490,25 @@ function remembered(): Units {
   };
 }
 
+const LETTER = /\p{L}/u;
+
+/**
+ * Whether two raised or lowered figures with no letter before them (x²³, (क)²³)
+ * are drawn by the Hindi shaper, which puts a dotted circle under the second.
+ * A browser hands a figure to the shaper of the alphabet of the letter before
+ * it: Hindi's after क, Latin's after x, which draws no circle. With no letter
+ * before them in the run Rahat measures, the word before may be Hindi, so the
+ * circle is counted on the careful side.
+ */
+function hindiBefore(codes: readonly number[], start: number): boolean {
+  for (let k = start - 1; k >= 0; k--) {
+    const code = codes[k]!;
+    if ((code >= 0x900 && code <= 0x97f) || (code >= 0x1cd0 && code <= 0x1cff) || (code >= 0xa8e0 && code <= 0xa8ff)) return true;
+    if (LETTER.test(String.fromCodePoint(code))) return false;
+  }
+  return true;
+}
+
 /** The characters that may start or join a Hindi letter group; a run with none of them is shaped as it is typed. */
 const SHAPED = /[\u0900-\u097f\u1cd0-\u1cff\ua8e0-\ua8ff\u00b2\u00b3\u2074\u2082-\u2084]/;
 
@@ -511,10 +531,14 @@ function hindiExtra(text: string): number {
   const { codes, circles } = shapedCodes(text);
   const cats = Uint8Array.from(codes, catIndexOf);
   const is = (i: number, set: number) => ((1 << cats[i]!) & set) !== 0;
+  const onlyFigures = (start: number, end: number) => {
+    for (let i = start; i < end; i++) if (!is(i, FIGURE)) return false;
+    return true;
+  };
   let extra = circles * dotted;
   for (let start = 0; start < cats.length; ) {
     const { end, broken } = groupAt(cats, start);
-    if (broken) extra += dotted;
+    if (broken && (!onlyFigures(start, end) || hindiBefore(codes, start))) extra += dotted;
     let base = 0;
     let joined = false;
     for (let i = start; i < end; i++) {
@@ -551,9 +575,10 @@ function hindiExtra(text: string): number {
  * word: a letter with the marks and vowel signs on it, and a Hindi conjunct
  * (letters joined by the virama, ्) as one. Rahat keeps a conjunct whole even
  * where a browser might break it, which can only count a line more, never one
- * fewer.
+ * fewer, and two raised or lowered figures (²³) too, so the dotted circle
+ * HarfBuzz may draw under the second is counted on whichever line they take.
  */
-const CLUSTER = /(?:[^\p{M}\u200C\u200D]\p{M}*?\u094D[\u200C\u200D]?)*[^\p{M}\u200C\u200D][\p{M}\u200C\u200D]*|[\p{M}\u200C\u200D]+/gu;
+const CLUSTER = /[\u00b2\u00b3\u2074\u2082-\u2084]{2}[\p{M}\u200C\u200D]*|(?:[^\p{M}\u200C\u200D]\p{M}*?\u094D[\u200C\u200D]?)*[^\p{M}\u200C\u200D][\p{M}\u200C\u200D]*|[\p{M}\u200C\u200D]+/gu;
 
 /**
  * How many lines a paragraph's words take in a width, at a size: broken at
