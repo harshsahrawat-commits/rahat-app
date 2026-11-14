@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far: the speech service it listens through (Sarvam), the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the spoken-marks reader, or the voice trial
 kind: living
-verified: 2026-11-14 at b136ec8
+verified: 2026-11-14 at f209cef
 ---
 # Rahat's voice
 
