@@ -1,6 +1,6 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the voice trial and how to run it, and the decisions behind them
-read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, or the voice trial
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", the voice trial and how to run it, and the decisions behind them
+read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, or the voice trial
 kind: living
 verified: 2026-11-14 at 53a2864
 ---
@@ -184,8 +184,8 @@ length. Neither runs in CI.
 ## 5. The spoken register
 
 `lib/speech/spoken-register.ts` reads a register called aloud ("Aarav present, Sakshi absent, Riya on leave") into
-statuses for the register's rows, with no model, the way the spoken-marks reader reads marks; no screen uses it yet
-(the voice plan's V5 puts it on the register). It matches each name with the spoken-marks reader's `matchChild`, so
+statuses for the register's rows, with no model, the way the spoken-marks reader reads marks; the register uses it
+("Speak the register", below). It matches each name with the spoken-marks reader's `matchChild`, so
 the same rule holds: a name that fits two children or none marks nobody, and the screen asks. The four statuses are
 the register's own: present ("present"), absent ("absent", "not present"), approved leave ("on leave", "leave",
 "approved leave") and medical leave ("medical leave", "sick leave", "sick"). A roll number names a child too ("roll
@@ -199,3 +199,16 @@ just heard, all of it when several children were named together, also when one o
 "undo" after that reaches one thing further back. A comma the speech service writes inside a name does not split it
 ("Sharma, Priya" is one child), and a name left at the end of one stretch waits for its status in the next
 (`leftover`).
+
+**Speak the register** (the voice plan's V5; `app/[school]/sections/[sectionId]/attendance/SpeakRegister.tsx`,
+`lib/speech/speak-register.ts`). Where the server can hear (`speechIsOn`), the register has "Speak the register"
+above its rows. Each piece the teacher says is read over the rows with the reader above, a name left at the end of
+one piece is joined to the next (words left over that name no child and hold no roll number are dropped when the
+next piece names one), and each child's status is saved at once through the same `markAttendance` a tap uses, so it
+meets the same checks and is put back if refused. One child's saves run one after another, so "Riya absent, no,
+present" reaches the register in the order said. A name that fits two children asks "Which child is ...?" with a
+button for each, a name that fits none says so, and "all present" says Rahat marks each child by name. "Undo" puts
+each child named back as Rahat's Undo on a register card does: an earlier mark is marked again, and a first mark is
+taken back (`takeBackAttendanceMark`, so the database allows it only for the teacher's own mark, unchanged and with
+no note); `markAttendance` returns the mark's id for that. Rahat never answers aloud: what it heard and did is
+written above the rows, newest first.

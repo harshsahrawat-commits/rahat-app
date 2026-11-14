@@ -81,9 +81,9 @@ export const ATTENDANCE_COPY = {
     recent: "What Rahat heard",
     heard: (words: string) => `Heard: "${words}"`,
     saved: (name: string, status: string) => `${name}: ${status}`,
-    which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name again.`,
+    which: (heard: string) => `Heard "${heard}": which child is it? Choose, or say the full name again.`,
     pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
-    notInClass: (heard: string) => `No child in this class matches "${heard}". Say the name again.`,
+    notInClass: (heard: string) => `Heard "${heard}", but no child in this class has that name. Say the name again.`,
     /** "All present", "the rest are present": the register is called child by child. */
     everyone: "Rahat marks each child by name. Say each name with Present or Absent.",
     unclear: (heard: string) => `Didn't catch whose "${heard}" is. Say the name with it.`,
