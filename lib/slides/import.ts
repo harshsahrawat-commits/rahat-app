@@ -221,7 +221,8 @@ const NOT_WORDS = new Set(["pic", "tbl", "chart", "dgm", "media", "clipArt"]);
 
 const masterType = (type: string) => (TITLE_TYPES.has(type) ? "title" : "body");
 
-type Spot = Placeholder & { rect: Rect | null };
+/** A layout's or master's placeholder: its place, and the list style its words take (which levels have bullets). */
+type Spot = Placeholder & { rect: Rect | null; style: XmlElement | null };
 
 function spotsOf(xml: XmlElement | null): Spot[] {
   const tree = kid(xml, "p:cSld", "p:spTree");
@@ -230,7 +231,7 @@ function spotsOf(xml: XmlElement | null): Spot[] {
     const ph = placeholderOf(shape);
     if (!ph) continue;
     const xfrm = shape.name === "p:graphicFrame" ? kid(shape, "p:xfrm") : kid(shape, shape.name === "p:grpSp" ? "p:grpSpPr" : "p:spPr", "a:xfrm");
-    out.push({ ...ph, rect: rectOf(xfrm) });
+    out.push({ ...ph, rect: rectOf(xfrm), style: kid(shape, "p:txBody", "a:lstStyle") });
   }
   return out;
 }
@@ -244,6 +245,33 @@ function inheritedRect(ph: Placeholder, layout: Spot[], master: Spot[]): Rect | 
   return master.find((s) => s.type === masterType(ph.type) && s.rect)?.rect ?? null;
 }
 
+/**
+ * What a paragraph with no point of its own is at each level, as PowerPoint
+ * works it out: the shape's own list style says, else its layout's
+ * placeholder's (of the same number, else kind), else the master's
+ * placeholder's, else the master's style for body words. So the words under a
+ * section heading or a picture's caption, whose layouts turn points off, come
+ * as lines. A title has no points; a subtitle and words the slide placed
+ * itself have none unless a style gives them; any other placeholder has
+ * bullets unless one turns them off.
+ */
+function pointsOf(shape: XmlElement, ph: Placeholder | null, o: { layout: Spot[]; master: Spot[]; bodyStyle: XmlElement | null }): (lvl: number) => ListKind {
+  const own = kid(shape, "p:txBody", "a:lstStyle");
+  if (!ph) return (lvl) => pointAt(own, lvl) || null;
+  if (TITLE_TYPES.has(ph.type)) return NO_POINTS;
+  const fromLayout = (ph.idx !== null ? o.layout.find((s) => s.idx === ph.idx) : undefined) ?? o.layout.find((s) => s.type === ph.type);
+  const fromMaster = o.master.find((s) => s.type === masterType(fromLayout?.type ?? ph.type));
+  const subtitle = ph.type === "subTitle";
+  const styles = [own, fromLayout?.style, fromMaster?.style, subtitle ? null : o.bodyStyle];
+  return (lvl) => {
+    for (const style of styles) {
+      const said = pointAt(style, lvl);
+      if (said !== undefined) return said;
+    }
+    return subtitle ? null : "bullet";
+  };
+}
+
 // ─── words ─────────────────────────────────────────────────────────────────
 
 /** A paragraph as read, its alignment null when the file left it to the layout. */
@@ -252,20 +280,28 @@ type ReadParagraph = Omit<TextParagraph, "align"> & { align: TextParagraph["alig
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const on = (v: string | undefined) => v === "1" || v === "true";
 
-/** A text body's paragraphs: points where the file shows them (`points` is what a paragraph is with no bullet of its own), and its first size in points. */
-function readParagraphs(txBody: XmlElement | null, points: "bullet" | null): { paragraphs: ReadParagraph[]; size: number | null } {
+type ListKind = TextParagraph["list"];
+/** What a paragraph's properties say of its point: none, a number or a bullet, or undefined when they say nothing. */
+function pointOf(pPr: XmlElement | null): ListKind | undefined {
+  if (kid(pPr, "a:buNone")) return null;
+  if (kid(pPr, "a:buAutoNum")) return "number";
+  if (kid(pPr, "a:buChar") || kid(pPr, "a:buBlip")) return "bullet";
+  return undefined;
+}
+/** What a list style says of the point at a level (0 is the first), or undefined when it says nothing. */
+const pointAt = (style: XmlElement | null | undefined, lvl: number) => pointOf(kid(style, `a:lvl${Math.min(Math.max(lvl, 0), 8) + 1}pPr`));
+const NO_POINTS = () => null;
+
+/** A text body's paragraphs: points where the file shows them (`points` is what a paragraph is at a level with no point of its own), and its first size in points. */
+function readParagraphs(txBody: XmlElement | null, points: (lvl: number) => ListKind): { paragraphs: ReadParagraph[]; size: number | null } {
   const paragraphs: ReadParagraph[] = [];
   let size: number | null = null;
   for (const p of kids(txBody, "a:p")) {
     const pPr = kid(p, "a:pPr");
     const algn = pPr?.attrs.algn;
-    const list: TextParagraph["list"] = kid(pPr, "a:buNone")
-      ? null
-      : kid(pPr, "a:buAutoNum")
-        ? "number"
-        : kid(pPr, "a:buChar") || kid(pPr, "a:buBlip")
-          ? "bullet"
-          : points;
+    const lvl = intAttr(pPr, "lvl") ?? 0;
+    const own = pointOf(pPr);
+    const list = own === undefined ? points(lvl) : own;
     const runs: TextRun[] = [];
     for (const c of kids(p)) {
       if (c.name === "a:br") {
@@ -284,7 +320,6 @@ function readParagraphs(txBody: XmlElement | null, points: "bullet" | null): { p
       runs.push(run);
     }
     size ??= intAttr(kid(p, "a:endParaRPr"), "sz");
-    const lvl = intAttr(pPr, "lvl") ?? 0;
     const startAt = intAttr(kid(pPr, "a:buAutoNum"), "startAt");
     paragraphs.push({
       runs,
@@ -402,7 +437,7 @@ function textJson(paragraphs: ReadParagraph[], align: "left" | "center" | "right
 
 /** A text body's words as plain lines, for speaker notes and a table's cells. */
 function plainLines(txBody: XmlElement | null): string[] {
-  return readParagraphs(txBody, null).paragraphs.map((p) =>
+  return readParagraphs(txBody, NO_POINTS).paragraphs.map((p) =>
     p.runs
       .map((r) => r.text)
       .join("")
@@ -431,7 +466,7 @@ function readTable(tbl: XmlElement): { cells: string[][]; header: boolean; size:
       // A cell another one spreads over holds nothing of its own.
       if (on(tc.attrs.hMerge) || on(tc.attrs.vMerge)) return "";
       const body = kid(tc, "a:txBody");
-      size ??= readParagraphs(body, null).size;
+      size ??= readParagraphs(body, NO_POINTS).size;
       const words = plainLines(body).join("\n").trim();
       if (words.length > MAX_TABLE_CELL_CHARS) cut = true;
       return words.slice(0, MAX_TABLE_CELL_CHARS);
@@ -445,7 +480,7 @@ function readTable(tbl: XmlElement): { cells: string[][]; header: boolean; size:
 /** A slide's shapes as boxes to be, in drawing order, and what is left out counted. */
 function readItems(
   tree: XmlElement | null,
-  o: { rels: Map<string, Rel>; parts: Record<string, Uint8Array>; layout: Spot[]; master: Spot[]; counts: Counts },
+  o: { rels: Map<string, Rel>; parts: Record<string, Uint8Array>; layout: Spot[]; master: Spot[]; bodyStyle: XmlElement | null; counts: Counts },
 ): Item[] {
   const items: Item[] = [];
   const place = (shape: XmlElement, xfrm: XmlElement | null, at: Transform, ph: Placeholder | null): Rect | null => {
@@ -471,8 +506,7 @@ function readItems(
 
       if (shape.name === "p:sp") {
         if (ph && NOT_WORDS.has(ph.type)) continue;
-        const points = ph && !TITLE_TYPES.has(ph.type) && ph.type !== "subTitle" ? "bullet" : null;
-        const read = readParagraphs(kid(shape, "p:txBody"), points);
+        const read = readParagraphs(kid(shape, "p:txBody"), pointsOf(shape, ph, o));
         const paragraphs = tidy(read.paragraphs);
         if (!paragraphs.some(hasWords)) continue;
         items.push({ kind: "text", ph: ph?.type ?? null, paragraphs, size: read.size, rect: place(shape, kid(shape, "p:spPr", "a:xfrm"), at, ph) });
@@ -545,7 +579,12 @@ function fitLayout(items: Item[], o: { first: boolean; layoutType: string | null
   if (tables.length === 1 && pictures.length === 0 && words.length === 0) return { layout: "table", slots: [title, tables[0]!] };
   if (pictures.length === 1 && tables.length === 0 && words.length === 1) return { layout: "picture-words", slots: [title, pictures[0]!, words[0]!] };
   if (nothingElse && words.length === 1) return { layout: "title-points", slots: [title, words[0]!] };
-  if (nothingElse && words.length === 2) return { layout: "two-columns", slots: [title, words[0]!, words[1]!] };
+  if (nothingElse && words.length === 2) {
+    // The left-hand place's words go in the left column, whichever the file drew first.
+    const [a, b] = words as [TextItem, TextItem];
+    const swap = a.rect !== null && b.rect !== null && b.rect.x < a.rect.x;
+    return { layout: "two-columns", slots: [title, swap ? b : a, swap ? a : b] };
+  }
   return null;
 }
 
@@ -637,20 +676,23 @@ export function deckFromPowerPoint(file: Uint8Array, theme: Theme, newId: () => 
   const order = slideOrder(parts, presentation);
   if (order.length === 0) return { ok: false, problem: "empty" };
   const report: DeckImportReport = { slidesLeftOut: Math.max(0, order.length - MAX_SLIDES), picturesLeftOut: 0, chartsLeftOut: 0, wordsCut: 0, tablesCut: 0, boxesLeftOut: 0, notesCut: 0 };
-  const layouts = new Map<string, { type: string | null; spots: Spot[]; master: Spot[] }>();
-  const masters = new Map<string, Spot[]>();
+  type Master = { spots: Spot[]; bodyStyle: XmlElement | null };
+  const layouts = new Map<string, { type: string | null; spots: Spot[]; master: Master }>();
+  const masters = new Map<string, Master>();
+  const noMaster: Master = { spots: [], bodyStyle: null };
   const layoutOf = (part: string | null) => {
-    if (!part) return { type: null, spots: [], master: [] };
+    if (!part) return { type: null, spots: [], master: noMaster };
     const known = layouts.get(part);
     if (known) return known;
     const xml = parts[part] ? parseXml(strFromU8(parts[part]!)) : null;
     const masterPart = relOfType(relsOf(parts, part), "/slideMaster");
-    let master = masterPart ? masters.get(masterPart) : [];
+    let master = masterPart ? masters.get(masterPart) : noMaster;
     if (masterPart && !master) {
-      master = spotsOf(parts[masterPart] ? parseXml(strFromU8(parts[masterPart]!)) : null);
+      const masterXml = parts[masterPart] ? parseXml(strFromU8(parts[masterPart]!)) : null;
+      master = { spots: spotsOf(masterXml), bodyStyle: kid(masterXml, "p:txStyles", "p:bodyStyle") };
       masters.set(masterPart, master);
     }
-    const made = { type: xml?.attrs.type ?? null, spots: spotsOf(xml), master: master ?? [] };
+    const made = { type: xml?.attrs.type ?? null, spots: spotsOf(xml), master: master ?? noMaster };
     layouts.set(part, made);
     return made;
   };
@@ -668,7 +710,7 @@ export function deckFromPowerPoint(file: Uint8Array, theme: Theme, newId: () => 
     const rels = relsOf(parts, part);
     const layout = layoutOf(relOfType(rels, "/slideLayout"));
     const before = report.picturesLeftOut + report.chartsLeftOut;
-    const items = readItems(kid(xml, "p:cSld", "p:spTree"), { rels, parts, layout: layout.spots, master: layout.master, counts: report });
+    const items = readItems(kid(xml, "p:cSld", "p:spTree"), { rels, parts, layout: layout.spots, master: layout.master.spots, bodyStyle: layout.master.bodyStyle, counts: report });
     const more = report.picturesLeftOut + report.chartsLeftOut > before;
     const { layout: id, built } = buildBoxes(items, { first: n === 0, layoutType: layout.type, more, page }, newId);
     report.wordsCut += built.wordsCut;

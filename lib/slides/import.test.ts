@@ -31,8 +31,8 @@ const xfrm = (x: number, y: number, w: number, h: number, tag = "a:xfrm") =>
 
 const ph = (type: string | null, idx?: number) => `<p:ph${type ? ` type="${type}"` : ""}${idx !== undefined ? ` idx="${idx}"` : ""}/>`;
 let ids = 2;
-function sp(o: { ph?: string; at?: string; paragraphs: string }): string {
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${ids++}" name="Shape"/><p:cNvSpPr/><p:nvPr>${o.ph ?? ""}</p:nvPr></p:nvSpPr><p:spPr>${o.at ?? ""}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>${o.paragraphs}</p:txBody></p:sp>`;
+function sp(o: { ph?: string; at?: string; paragraphs: string; lstStyle?: string }): string {
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${ids++}" name="Shape"/><p:cNvSpPr/><p:nvPr>${o.ph ?? ""}</p:nvPr></p:nvSpPr><p:spPr>${o.at ?? ""}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle>${o.lstStyle ?? ""}</a:lstStyle>${o.paragraphs}</p:txBody></p:sp>`;
 }
 function para(text: string, o: { pPr?: string; rPr?: string } = {}): string {
   return `<a:p>${o.pPr ?? ""}<a:r>${o.rPr ? `<a:rPr ${o.rPr}/>` : ""}<a:t>${text}</a:t></a:r></a:p>`;
@@ -49,9 +49,13 @@ const chart = (at: string) =>
 const tree = (...shapes: string[]) =>
   `<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shapes.join("")}</p:spTree></p:cSld>`;
 
-type TestSlide = { shapes: string[]; layout?: number; notes?: string; media?: Record<string, string>; show?: "0" };
+type TestSlide = { shapes: string[]; layout?: number; notes?: string; media?: Record<string, string>; show?: "0"; rewrite?: (xml: string) => string };
 
-/** A PowerPoint file of these slides, with two layouts (Title Slide and Title and Content) on one master, and any media. */
+/** A list style's points at its first levels: none, bullets or numbers. */
+const BULLET = `<a:buChar char="•"/>`;
+const lstStyle = (...levels: string[]) => levels.map((bu, i) => `<a:lvl${i + 1}pPr>${bu}</a:lvl${i + 1}pPr>`).join("");
+
+/** A PowerPoint file of these slides, with three layouts (Title Slide, Title and Content, Section Header) on one master, and any media. */
 function powerPoint(slides: TestSlide[], o: { cx?: number; cy?: number; media?: Record<string, Uint8Array> } = {}): Uint8Array {
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(`${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`),
@@ -59,9 +63,10 @@ function powerPoint(slides: TestSlide[], o: { cx?: number; cy?: number; media?: 
       `${HEAD}<p:presentation ${NS}><p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rIdS${i + 1}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${o.cx ?? W}" cy="${o.cy ?? H}"/></p:presentation>`,
     ),
     "ppt/_rels/presentation.xml.rels": strToU8(rels(...slides.map((_, i) => rel(`rIdS${i + 1}`, "slide", `slides/slide${i + 1}.xml`)))),
-    // The master places a title and a body; Title Slide places its own title and subtitle; Title and Content only its content, by number.
+    // The master places a title and a body, its body words in bullets; Title Slide places its own title and subtitle; Title and Content only its
+    // content, by number; Section Header only the words under its heading, with their points turned off.
     "ppt/slideMasters/slideMaster1.xml": strToU8(
-      `${HEAD}<p:sldMaster ${NS}>${tree(sp({ ph: ph("title"), at: xfrm(5, 4, 90, 15), paragraphs: "<a:p/>" }), sp({ ph: ph("body", 1), at: xfrm(5, 20, 90, 70), paragraphs: "<a:p/>" }), sp({ ph: ph("sldNum", 12), at: xfrm(80, 92, 15, 6), paragraphs: "<a:p/>" }))}</p:sldMaster>`,
+      `${HEAD}<p:sldMaster ${NS}>${tree(sp({ ph: ph("title"), at: xfrm(5, 4, 90, 15), paragraphs: "<a:p/>" }), sp({ ph: ph("body", 1), at: xfrm(5, 20, 90, 70), paragraphs: "<a:p/>" }), sp({ ph: ph("sldNum", 12), at: xfrm(80, 92, 15, 6), paragraphs: "<a:p/>" }))}<p:txStyles><p:titleStyle/><p:bodyStyle>${lstStyle(BULLET, BULLET)}</p:bodyStyle><p:otherStyle/></p:txStyles></p:sldMaster>`,
     ),
     "ppt/slideLayouts/slideLayout1.xml": strToU8(
       `${HEAD}<p:sldLayout ${NS} type="title">${tree(sp({ ph: ph("ctrTitle"), at: xfrm(10, 30, 80, 20), paragraphs: "<a:p/>" }), sp({ ph: ph("subTitle", 1), at: xfrm(10, 55, 80, 12), paragraphs: "<a:p/>" }))}</p:sldLayout>`,
@@ -69,12 +74,13 @@ function powerPoint(slides: TestSlide[], o: { cx?: number; cy?: number; media?: 
     "ppt/slideLayouts/_rels/slideLayout1.xml.rels": strToU8(rels(rel("rId1", "slideMaster", "../slideMasters/slideMaster1.xml"))),
     "ppt/slideLayouts/slideLayout2.xml": strToU8(`${HEAD}<p:sldLayout ${NS} type="obj">${tree(sp({ ph: ph(null, 1), at: xfrm(6, 25, 88, 60), paragraphs: "<a:p/>" }))}</p:sldLayout>`),
     "ppt/slideLayouts/_rels/slideLayout2.xml.rels": strToU8(rels(rel("rId1", "slideMaster", "../slideMasters/slideMaster1.xml"))),
-    "ppt/slideLayouts/slideLayout3.xml": strToU8(`${HEAD}<p:sldLayout ${NS} type="secHead">${tree()}</p:sldLayout>`),
+    "ppt/slideLayouts/slideLayout3.xml": strToU8(`${HEAD}<p:sldLayout ${NS} type="secHead">${tree(sp({ ph: ph("body", 1), at: xfrm(8, 60, 84, 15), paragraphs: "<a:p/>", lstStyle: lstStyle("<a:buNone/>") }))}</p:sldLayout>`),
     "ppt/slideLayouts/_rels/slideLayout3.xml.rels": strToU8(rels(rel("rId1", "slideMaster", "../slideMasters/slideMaster1.xml"))),
   };
   slides.forEach((s, i) => {
     const n = i + 1;
-    files[`ppt/slides/slide${n}.xml`] = strToU8(`${HEAD}<p:sld ${NS}${s.show ? ` show="${s.show}"` : ""}>${tree(...s.shapes)}</p:sld>`);
+    const xml = `${HEAD}<p:sld ${NS}${s.show ? ` show="${s.show}"` : ""}>${tree(...s.shapes)}</p:sld>`;
+    files[`ppt/slides/slide${n}.xml`] = strToU8(s.rewrite ? s.rewrite(xml) : xml);
     const r = [rel("rIdL", "slideLayout", `../slideLayouts/slideLayout${s.layout ?? 2}.xml`)];
     for (const [id, target] of Object.entries(s.media ?? {})) r.push(target.startsWith("http") ? rel(id, "image", target, true) : rel(id, "image", target));
     if (s.notes) {
@@ -164,6 +170,48 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
       ["number", 1],
     ]);
     expect(report).toEqual({ slidesLeftOut: 0, picturesLeftOut: 0, chartsLeftOut: 0, wordsCut: 0, tablesCut: 0, boxesLeftOut: 0, notesCut: 0 });
+  });
+
+  it("gives words the points their styles give them, puts two columns in the order they sit, and reads a file whatever prefixes it chose", async () => {
+    const png = await red(400, 200);
+    const file = powerPoint(
+      [
+        // Section Header turns points off under its heading; the next level is the master's bullets.
+        { layout: 3, shapes: [sp({ ph: ph("title"), paragraphs: para("Part two") }), sp({ ph: ph("body", 1), paragraphs: para("Sports and the fair") })] },
+        { layout: 3, shapes: [sp({ ph: ph("title"), paragraphs: para("Part three") }), sp({ ph: ph("body", 1), paragraphs: para("Prizes", { pPr: '<a:pPr lvl="1"/>' }) })] },
+        // The shape's own style numbers its words.
+        { shapes: [sp({ ph: ph("title"), paragraphs: para("Order") }), sp({ ph: ph(null, 1), paragraphs: para("Arrive") + para("Sit"), lstStyle: lstStyle('<a:buAutoNum type="arabicPeriod"/>') })] },
+        // The right-hand place drawn first.
+        { shapes: [sp({ ph: ph("title"), paragraphs: para("Two sides") }), sp({ ph: ph(null, 2), at: xfrm(52, 22, 43, 67), paragraphs: para("Right") }), sp({ ph: ph(null, 1), at: xfrm(5, 22, 43, 67), paragraphs: para("Left") })] },
+        // PresentationML as the default namespace, DrawingML and relationships under prefixes of the file's own.
+        {
+          shapes: [sp({ ph: ph("title"), paragraphs: para("Our trip") }), sp({ ph: ph(null, 1), paragraphs: para("The zoo", { rPr: 'b="1"' }) }), pic({ rId: "rIdP", at: xfrm(55, 25, 40, 60), descr: "Children" })],
+          media: { rIdP: "../media/image1.png" },
+          rewrite: (xml) =>
+            xml
+              .replaceAll("xmlns:a=", "xmlns:d=")
+              .replaceAll("xmlns:p=", "xmlns=")
+              .replaceAll("xmlns:r=", "xmlns:rel=")
+              .replaceAll("r:embed=", "rel:embed=")
+              .replace(/<(\/?)a:/g, "<$1d:")
+              .replace(/<(\/?)p:/g, "<$1"),
+        },
+      ],
+      { media: { "image1.png": png } },
+    );
+    const { deck, pictures } = imported(file);
+    expect(deck.slides.map((s) => s.layout)).toEqual(["section", "section", "title-points", "two-columns", "picture-words"]);
+    const [part2, part3, order, cols, trip] = deck.slides;
+    const lists = (s: Slide) => textParagraphs(texts(s)[1]!.text).map((p) => [p.list, p.runs.map((r) => r.text).join("")]);
+    expect(lists(part2!)).toEqual([[null, "Sports and the fair"]]);
+    expect(lists(part3!)).toEqual([["bullet", "Prizes"]]);
+    expect(lists(order!)).toEqual([
+      ["number", "Arrive"],
+      ["number", "Sit"],
+    ]);
+    expect(texts(cols!).map((b) => textPlain(b.text))).toEqual(["Two sides", "Left", "Right"]);
+    expect(texts(trip!).map((b) => textPlain(b.text))).toEqual(["Our trip", "The zoo"]);
+    expect(pictures.map((p) => p.part)).toEqual(["ppt/media/image1.png"]);
   });
 
   it("keeps every box where the file had it on a slide no layout fits: from the slide, its layout, its master, or a group's frame", async () => {

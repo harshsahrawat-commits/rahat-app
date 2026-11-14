@@ -25,6 +25,19 @@ describe("reading a PowerPoint part's XML", () => {
     expect(parseXml("")).toBeNull();
   });
 
+  it("names what PowerPoint's namespaces hold by PowerPoint's own prefixes, whatever prefix the file chose", () => {
+    const root = parseXml(
+      `<sld xmlns="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:d="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><cSld><d:blip rel:embed="rId2" cstate="print"/></cSld><x:other xmlns:x="urn:else"/></sld>`,
+    );
+    expect(root?.name).toBe("p:sld");
+    expect(kid(root, "p:cSld", "a:blip")?.attrs).toEqual({ "r:embed": "rId2", cstate: "print" });
+    expect(kids(root).map((k) => k.name)).toEqual(["p:cSld", "x:other"]);
+    // A prefix bound on one element is bound only inside it.
+    const p = parseXml(`<a:p xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><q:r xmlns:q="http://schemas.openxmlformats.org/drawingml/2006/main"><q:t>in</q:t></q:r><q:t/></a:p>`);
+    expect(kids(p).map((k) => k.name)).toEqual(["a:r", "q:t"]);
+    expect(textOf(kid(p, "a:r", "a:t"))).toBe("in");
+  });
+
   it("never expands an entity a file declares for itself", () => {
     const root = parseXml(`<!DOCTYPE a [<!ENTITY big "aaaaaaaaaa">]><a:t>&big;</a:t>`);
     // The DOCTYPE's own brackets are not XML this reader takes, so the part is refused rather than expanded.
