@@ -233,6 +233,15 @@ describe("Sarvam a piece at a time", () => {
     expect(sent).toEqual([]);
   });
 
+  it("fails a piece whose answer cannot be read, rather than returning no words", async () => {
+    const garbled = fakeFetch(() => new Response("<html>gateway</html>", { status: 200 }));
+    const asking = sarvamTranscriber({ apiKey: "k", model: "saaras:v4", fetchImpl: garbled.impl }).transcribe({ names: [], language: "en-IN" }, second);
+    await expect(asking).rejects.toMatchObject({ code: "unreadable", message: "Sarvam's answer could not be read." });
+    const empty = fakeFetch(() => Response.json({ request_id: "r2" }));
+    const asking2 = sarvamTranscriber({ apiKey: "k", model: "saaras:v4", fetchImpl: empty.impl }).transcribe({ names: [], language: "en-IN" }, second);
+    await expect(asking2).rejects.toMatchObject({ code: "unreadable" });
+  });
+
   it("gives up after the time allowed, and says so", async () => {
     const impl = ((_url: string, init?: RequestInit) =>
       new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason)))) as unknown as typeof fetch;

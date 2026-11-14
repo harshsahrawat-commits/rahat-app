@@ -86,9 +86,9 @@ the wrong child**.
   whether each worked, what it wrote and what it billed, and whether the live connection takes the names. Under
   ₹0.25.
 - **The trial** (`npm run speech:trial`, scored by `lib/speech/trial.ts`): every recording is sent the way Rahat
-  will send a teacher's speech. `v4-names`, cut into pieces and sent to Saaras v4 told the names, is what Rahat
-  ships and hears everything; on the mark lists only, `v4-plain` does the same told nothing, to show what the
-  names add, and `v4-names-live` streams the recording at real speed over the live connection, to show what the
+  will send a teacher's speech. `pieces-names`, cut into pieces and sent to Saaras v4 told the names, is what Rahat
+  ships and hears everything; on the mark lists only, `pieces-plain` does the same told nothing, to show what the
+  names add, and `live-names` streams the recording at real speed over the live connection, to show what the
   live way would have given. The delay reported is the one a teacher would see after her last word: the pause
   that ends a piece and Sarvam's answer to it, or the live connection's last words. Each mark line's words are read by the
   spoken-marks reader over an empty sheet and compared with what was read out; remarks and requests are scored on

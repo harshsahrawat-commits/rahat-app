@@ -328,11 +328,26 @@ export function sarvamTranscriber(options: SarvamTranscriberOptions): Transcribe
           timedOut ? "timeout" : "network",
         );
       }
-      const body: unknown = await response.json().catch(() => null);
+      let body: unknown = null;
+      try {
+        body = await response.json();
+      } catch (error) {
+        // A refusal is still a refusal without a readable reason. An answer that cannot be read is not "no words":
+        // the piece is said again rather than its marks quietly lost.
+        if (response.ok) {
+          const timedOut = (error as Error)?.name === "TimeoutError";
+          throw new SpeechError(
+            timedOut ? `Sarvam sent no words within ${Math.round(timeoutMs / 1000)} seconds.` : "Sarvam's answer could not be read.",
+            true,
+            timedOut ? "timeout" : "unreadable",
+          );
+        }
+      }
       if (!response.ok) throw new SpeechError(sarvamHttpMessage(response.status, errorDetail(body)), true, response.status);
       const transcript = (body as { transcript?: unknown } | null)?.transcript;
+      if (typeof transcript !== "string") throw new SpeechError("Sarvam's answer had no transcript in it.", true, "unreadable");
       // Sarvam's answer does not say what it billed; it bills the audio sent.
-      return { text: typeof transcript === "string" ? transcript : "", billedSeconds: seconds };
+      return { text: transcript, billedSeconds: seconds };
     },
   };
 }

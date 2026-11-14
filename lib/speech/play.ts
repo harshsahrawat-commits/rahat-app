@@ -14,9 +14,11 @@ export type Played = {
   /** The final words, joined in the order they came. */
   transcript: string;
   /**
-   * From the moment the speaker stopped speaking (the end of the last loud
-   * stretch of the recording, sent at real speed) to the last final words, in
-   * milliseconds; null when nothing came back or the play was not at real speed.
+   * The delay a teacher would see after her last word, in milliseconds. Live:
+   * from the end of the last loud stretch of the recording, sent at real
+   * speed, to the last final words; null when nothing came back or the play
+   * was not at real speed. In pieces: the pause that ends the last piece plus
+   * Sarvam's answer to it; null when the recording had no speech to send.
    */
   latencyMs: number | null;
   billedSeconds: number | null;

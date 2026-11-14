@@ -15,7 +15,10 @@
  * within five seconds and a long sentence never does. For the first five
  * seconds, before that window is full, the room is taken as no louder than a
  * quiet classroom, so a teacher who starts speaking the moment she presses is
- * heard from her first word.
+ * heard from her first word. Once the room's own level is known, what those
+ * first seconds took as speech is judged again against it, so a cooler or
+ * traffic heard from the first moment is not sent to Sarvam, and paid for, as
+ * speech.
  */
 import { SPEECH_SAMPLE_RATE } from "./door";
 
@@ -48,7 +51,7 @@ export type Piece = {
   speechEndMs: number;
 };
 
-type Frame = { bytes: Uint8Array; speech: boolean };
+type Frame = { bytes: Uint8Array; loudness: number; speech: boolean };
 
 function level(frame: Uint8Array): number {
   const view = new DataView(frame.buffer, frame.byteOffset, frame.byteLength);
@@ -116,8 +119,10 @@ export class PieceCutter {
     if (this.levels.length > ROOM_FRAMES) this.levels.shift();
     let room = Math.min(...this.levels);
     if (this.heard <= ROOM_FRAMES) room = Math.min(room, QUIET_ROOM);
-    const speech = loudness >= Math.max(SPEECH_FLOOR, room * OVER_ROOM);
-    const frame = { bytes, speech };
+    const over = Math.max(SPEECH_FLOOR, room * OVER_ROOM);
+    if (this.heard === ROOM_FRAMES + 1) this.judgeAgain(over);
+    const speech = loudness >= over;
+    const frame = { bytes, loudness, speech };
 
     if (!this.piece) {
       if (!speech) {
@@ -150,6 +155,25 @@ export class PieceCutter {
       this.piece = carried.length > 0 ? carried : null;
       this.speechEnd = carried.reduce((end, f, k) => (f.speech ? k + 1 : end), 0);
     }
+  }
+
+  /**
+   * The first five seconds were judged against a quiet classroom. Now the
+   * room's own level is known: a frame heard then stays speech only if it is
+   * louder than this room too. A piece left with no speech is dropped, and one
+   * that kept some starts a little before its first loud frame.
+   */
+  private judgeAgain(over: number): void {
+    if (!this.piece) return;
+    for (const f of this.piece) f.speech = f.speech && f.loudness >= over;
+    const first = this.piece.findIndex((f) => f.speech);
+    if (first < 0) {
+      this.lead = this.piece.slice(-LEAD_FRAMES);
+      this.piece = null;
+      return;
+    }
+    this.piece = this.piece.slice(Math.max(0, first - LEAD_FRAMES));
+    this.speechEnd = this.piece.reduce((end, f, k) => (f.speech ? k + 1 : end), 0);
   }
 
   /** Sends the piece's first `upTo` frames, ending a little after its last loud frame. */

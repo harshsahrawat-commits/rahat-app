@@ -84,4 +84,22 @@ describe("cutting speech into pieces at the pauses", () => {
     expect(pieces).toHaveLength(1);
     expect(pieces[0].speechEndMs).toBe(1100);
   });
+  it("does not send a cooler heard from the first moment as speech", () => {
+    // Louder than a quiet classroom, so the first five seconds take it as speech until the room is known.
+    expect(cutIntoPieces(audio([{ ms: 8000, speech: false, room: 1300 }]))).toEqual([]);
+  });
+
+  it("still hears a teacher who spoke in the first seconds over a cooler, and sends none of the cooler before her", () => {
+    const pieces = cutIntoPieces(
+      audio([
+        { ms: 1000, speech: false, room: 1300 },
+        { ms: 1000, speech: true }, // "Aarav forty-two"
+        { ms: 6000, speech: false, room: 1300 },
+      ]),
+    );
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0].speechEndMs).toBe(2000);
+    // The speech and a little either side: not the second of cooler before it.
+    expect(ms(pieces[0])).toBe(1400);
+  });
 });

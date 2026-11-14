@@ -16,11 +16,11 @@ import { decodeWav, wavSeconds } from "./wav";
  * way Rahat will send a teacher's speech, and the report says whether Saaras
  * v4 passes Rahat's two bars.
  *
- * Setups: "v4-names" is what Rahat ships: each recording cut at its pauses
+ * Setups: "pieces-names" is what Rahat ships: each recording cut at its pauses
  * (lib/speech/pieces.ts) and sent a piece at a time to Saaras v4, told the
  * sheet's forty names; it hears every recording. On the mark lists only,
- * "v4-plain" does the same told nothing, to show what the names add, and
- * "v4-names-live" streams the recording at real speed over Sarvam's live
+ * "pieces-plain" does the same told nothing, to show what the names add, and
+ * "live-names" streams the recording at real speed over Sarvam's live
  * connection, told the names, to show what the live way would have given.
  *
  * It says the expected cost before it sends anything and refuses to start
@@ -73,9 +73,9 @@ const live: Play = async (apiKey, names, pcm) => {
 };
 
 const SETUPS = [
-  { name: "v4-names", play: inPieces, names: trialNames(), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
-  { name: "v4-plain", play: inPieces, names: [] as string[], hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
-  { name: "v4-names-live", play: live, names: trialNames(), hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
+  { name: "pieces-names", play: inPieces, names: trialNames(), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
+  { name: "pieces-plain", play: inPieces, names: [] as string[], hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
+  { name: "live-names", play: live, names: trialNames(), hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
 ].filter((s) => !process.env.SPEECH_TRIAL_SETUPS || process.env.SPEECH_TRIAL_SETUPS.split(",").map((x) => x.trim()).includes(s.name));
 
 type Job = { setup: (typeof SETUPS)[number]; speaker: string; region: string; line: TrialLine; file: string; seconds: number };
