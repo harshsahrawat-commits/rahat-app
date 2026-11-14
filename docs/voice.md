@@ -98,14 +98,14 @@ as the key is held, and a quick press still opens the bar to type, as it always 
 down, but a held K repeats, so there a hold starts once K repeats (a quick ⌘K with ⌘ held a little longer is still
 a press) and ends when ⌘ is let go or K stops repeating for two seconds (`MAC_REPEAT_GAP_MS`); repeats of a K still
 held after Ctrl is let go are not typed. What the person says is added to the field in front of them, the panel's
-while it is open, for them to check and change; while the question just sent is still all selected, the words take
-its place, as typing would; nothing is asked until they send it, and sending while Rahat is still listening, or
-still writing down the last words, stops listening and waits for the words instead ("Writing down what you said…"),
-except while the microphone is still opening, when the typed words go. Once the field is full, more words are not
-for it, so talk in the room ends the listening after its quiet minute. The bar sends Sarvam no names of its own
-("Rahat" is always among them). Closing the bar stops listening and drops words still on their way, so they do not
-fill a field the person has left and are no longer waited for. Rahat never answers aloud: the answer comes as it
-does for a typed question.
+while it is open, for them to check and change; when listening starts with the bar's field still holding the
+question just sent (left selected, so typing replaces it), the first words take its place, as typing would; nothing
+is asked until they send it, and sending while Rahat is still listening, or still writing down the last words,
+stops listening and waits for the words instead ("Writing down what you said…"), except while the microphone is
+still opening, when the typed words go. Once the field is full, more words are not for it, so talk in the room ends
+the listening after its quiet minute. The bar sends Sarvam no names of its own ("Rahat" is always among them).
+Closing the bar stops listening and drops words still on their way, so they do not fill a field the person has left
+and are no longer waited for. Rahat never answers aloud: the answer comes as it does for a typed question.
 
 **Spoken requests to the bar.** When the words spoken in the bar are sent, they are read as a typed question is
 (`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a request that
