@@ -272,7 +272,8 @@ builds, with what changed on 25 October.
   own pages (`next.config.ts`, done in voice V2c); "Speak marks" on the test sheet (voice V3,
   shown only where Sarvam's key is set); speaking into the bar by its microphone or a hold of
   the key (voice V4, likewise); "Speak the register" on a Section's register
-  (voice V5, likewise); Sarvam's Saaras v4 and its key, checked by
+  (voice V5, likewise); "Speak" beside the remark box, a notice's words and
+  the note beside a mark (voice V5, likewise); Sarvam's Saaras v4 and its key, checked by
   the voice trial against the two bars (decision 4a, `docs/voice.md`), English
   first and Hindi later; each person's list of names sent with each recording,
   which also carries "Rahat"; a bank of spoken requests with Indian names, run

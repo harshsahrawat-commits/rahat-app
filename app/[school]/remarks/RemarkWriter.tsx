@@ -2,8 +2,8 @@
 
 /**
  * The write box for one remark: a plain text box in the teacher's own words
- * (the owner, 30 October 2026: no drafting by Rahat), so a spoken remark from
- * the voice feature can later drop into it (step 6). Up to 2,000 characters,
+ * (the owner, 30 October 2026: no drafting by Rahat), which a spoken remark
+ * drops into (below). Up to 2,000 characters,
  * with CBSE's hint under the label: "Strengths, what to work on, and how home
  * can help." Save writes it, or changes the teacher's open remark; Delete asks
  * once. Both lead back to the list she came from by a full page load, not a
@@ -15,12 +15,18 @@
  *
  * While saving, the box and the button stay as they are and ignore presses
  * (busy) instead of being disabled, so the keyboard keeps its place (#121).
+ *
+ * Where the server can hear (voice V5), "Speak" above the box adds what the
+ * teacher says at the end of her words (components/speech/SpeakIntoBox.tsx),
+ * with the child's name sent so it is spelled as the register spells it. Save
+ * waits for words still being written down.
  */
 
 import { useId, useState, useTransition } from "react";
 import { deleteRemark, saveRemark } from "@/app/actions/remarks";
 import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
+import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
 
@@ -35,18 +41,25 @@ type Props = {
   remark: { id: string; body: string } | null;
   /** The list the teacher came from. */
   back: string;
+  /** The school, where the server can hear (voice); null hides Speak. */
+  voice: { schoolId: string } | null;
+  /** The child's name, for the speech service to spell. */
+  names: readonly string[];
 };
 
-export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back }: Props) {
+export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names }: Props) {
   const id = useId();
   // The screen's own key for a new remark, so a repeated Save writes one.
   const [key] = useState(() => crypto.randomUUID());
   const [body, setBody] = useState(remark?.body ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const spoken = useSpeakIntoBox({ voice, names, max: REMARK_MAX, value: body, onChange: setBody });
 
   function save() {
     if (pending) return;
+    // Words still being written down go in first; she saves again once they are there.
+    if (spoken.stillHearing()) return;
     const trimmed = body.trim();
     if (trimmed === "") {
       setError(REMARKS_COPY.refusals.empty);
@@ -89,6 +102,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         save();
       }}
     >
+      <SpeakIntoBox box={spoken} />
       <TextAreaField
         id={`${id}-remark`}
         label={label}

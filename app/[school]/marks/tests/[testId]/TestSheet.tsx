@@ -27,7 +27,7 @@
  * (aria-disabled) instead of being disabled.
  */
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
 import { countSheet, formatMarks, parseMark, readyToPublish, type MarkValue, type TestState } from "@/lib/marks/sheet";
@@ -35,6 +35,8 @@ import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin
 import type { SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 import SpeakMarks from "./SpeakMarks";
+import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
+import { FIELD_LIMITS } from "@/lib/text-input";
 
 const COPY = MARKS_COPY;
 
@@ -149,6 +151,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
             <Row
               key={row.studentId}
               row={row}
+              voice={voiceOn ? { schoolId } : null}
               next={editable && row.studentId === next}
               slug={slug}
               testId={testId}
@@ -261,6 +264,7 @@ function boxText(mark: MarkValue): string {
 
 function Row({
   row,
+  voice,
   next,
   slug,
   testId,
@@ -270,6 +274,8 @@ function Row({
   onHold,
 }: {
   row: SheetRow;
+  /** The school, where the server can hear: Speak into the note (voice V5). */
+  voice: { schoolId: string } | null;
   /** Roll order fills this row next when a bare mark is spoken. */
   next: boolean;
   slug: string;
@@ -330,7 +336,7 @@ function Row({
         {next ? <span className="block text-[13px] font-medium text-primary-hover">{COPY.speak.next}</span> : null}
       </span>
       <div className="min-w-0">
-        <Note row={row} slug={slug} testId={testId} editable={editable} onChange={onChange} />
+        <Note row={row} voice={voice} slug={slug} testId={testId} editable={editable} onChange={onChange} />
         {error ? (
           <p role="alert" className="mt-1 text-[15px] text-primary-hover">
             {error}
@@ -394,12 +400,14 @@ function Row({
 
 function Note({
   row,
+  voice,
   slug,
   testId,
   editable,
   onChange,
 }: {
   row: SheetRow;
+  voice: { schoolId: string } | null;
   slug: string;
   testId: string;
   editable: boolean;
@@ -414,6 +422,9 @@ function Note({
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const wasOpen = useRef(false);
+  // Speak into the note: the child's name sent so it is spelled as the register spells it.
+  const names = useMemo(() => [row.name], [row.name]);
+  const spoken = useSpeakIntoBox({ voice: open ? voice : null, names, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft });
 
   // Into the box when it opens; back to the button that opened it when it closes.
   useEffect(() => {
@@ -428,6 +439,8 @@ function Note({
 
   function save() {
     if (pending) return;
+    // Words still being written down go in first; she saves again once they are there.
+    if (spoken.stillHearing()) return;
     setError(null);
     startTransition(async () => {
       const result = await saveMarkNote(slug, { testId, studentId: row.studentId, note: draft });
@@ -494,7 +507,7 @@ function Note({
           id={fieldId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          maxLength={500}
+          maxLength={FIELD_LIMITS.notes}
           placeholder={N.placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${fieldId}-hint${error ? ` ${fieldId}-error` : ""}`}
@@ -505,9 +518,19 @@ function Note({
         <PrimaryButton type="submit" busy={pending}>
           {pending ? N.saving : N.save}
         </PrimaryButton>
-        <TextButton type="button" onClick={() => setOpen(false)}>
+        <TextButton
+          type="button"
+          onClick={() => {
+            // A closed note takes no more words: listening stops and words on their way are dropped.
+            spoken.speak.cancel();
+            setOpen(false);
+          }}
+        >
           {N.cancel}
         </TextButton>
+        <div className="w-full">
+          <SpeakIntoBox box={spoken} />
+        </div>
         <p id={`${fieldId}-hint`} className="w-full text-[15px] text-muted">
           {N.hint}
         </p>

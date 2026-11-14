@@ -10436,6 +10436,7 @@
     "For the group's teacher while unpublished: 'Change the test's details', opening the same fields as 'Add a test' with 'Save changes' and 'Cancel'",
     "For the group's teacher while unpublished, on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches …', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add a note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked · 2 absent · 3 still to do' or '… everyone done'. With no children: 'No children were in this class on the day of the test.'",
+    "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
     "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
     "Once published: 'Published: the marks can't be changed. To correct one, unpublish the test first.', 'Share with parents' ('Each family sees their own child's mark, with the class average once 5 marks are in.'), 'Unpublish to correct' ('Everyone else, parents included, stops seeing the test until you publish it again.') and, once shared, 'Stop sharing with parents'",
     "A test parents saw before and now being corrected: 'Publish and share again', with 'Parents saw this test before. Its families see the corrected marks, with \"Corrected on\" beside any mark that changed.'",
@@ -10448,25 +10449,31 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:298"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:304"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name that fits two children or none saves nothing until the teacher chooses",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:120"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:122"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:433"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:446"
+    },
+    {
+     "label": "Speak / Stop listening (in a note)",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
+     "calls": "POST /api/speech",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:532"
     },
     {
      "label": "Publish / Publish and share with parents / Share with parents / Unpublish to correct / Stop sharing with parents / Publish and share again",
      "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:193"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:196"
     },
     {
      "label": "Save changes",
@@ -10799,6 +10806,7 @@
     "Then the second question: 'Which Classes?' (ticks), 'Which Section?', 'Which teaching group?', 'Which subject?' (menus), or 'Find the child' (type two letters of the name or the admission number; up to 20 children within reach, each with their Section)",
     "'Reaches 34 families today.' (or '12 members of staff'), with '2 of them have no parent on Rahat yet, so they won't see it until they sign in.'; 'Counting who it reaches…' while counting, and 'Nobody is in this group today.'",
     "'Title', 'The notice', 'Deadline' (optional), 'About how many days does this take?' once there is a deadline, and 'Urgent', with where it will land: 'It goes to their \"For your information\"…', '…their \"Waiting for you\"…', or '…top of their \"Waiting for you\", marked Urgent…'",
+    "On a server where voice is on (Sarvam's key is set), above 'The notice': 'Speak', which listens until 'Stop listening' and adds what is said at the end of the notice's words, as on a remark; Send waits for words still being written down",
     "With one child chosen under 'One child's parents': 'Need an answer from the family?' and 'A notice can't be answered. Ask Aarav Test's parents in Messages instead: every parent of Aarav Test on Rahat can read it and answer, and you can write back.', with 'Ask in Messages' and, once something is typed, 'What you've written here goes with you.'; 'Aarav Test's parents aren't on Rahat yet, so they can't answer in Messages.' and no button when no parent of the child is on Rahat; after 'Withdraw and correct' of a notice that asked for a reply, 'The notice you withdrew asked the family for a reply. To ask them now, write to them in Messages.' (requests, R10's second part; it replaced the 'Ask for a reply' tick)",
     "'Send' asks 'Send this to Parents of 8-B? It reaches 34 families today.' and 'Once it's sent, it can't be changed. You can withdraw it.', with 'Send now' and 'Go back'; errors in words beside their field",
     "The side menu, where 'Notices' is marked as the current place",
@@ -10811,19 +10819,25 @@
      "label": "Send now",
      "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick and the deadline",
      "calls": "app/actions/notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:272"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:280"
+    },
+    {
+     "label": "Speak / Stop listening",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
+     "calls": "POST /api/speech",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:406"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:784"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:795"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families or staff the choice reaches today, before Send",
      "calls": "app/api/notices/reach",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:184"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:192"
     }
    ],
    "leadsTo": [
@@ -10831,26 +10845,26 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/page.tsx:72"
+     "at": "app/[school]/notices/new/page.tsx:73"
     },
     {
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:593"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:604"
     },
     {
      "label": "Send now",
      "to": "/[school]/notices/[noticeId]",
      "when": "Once the notice is sent",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:274",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:282",
      "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
     },
     {
      "label": "Ask in Messages",
      "to": "/[school]/messages/new",
      "when": "One child chosen whose parent is on Rahat",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:674",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:685",
      "toNote": "/[school]/messages/new?child=<the child>&from=notice, with the words typed so far"
     },
     {
@@ -10909,7 +10923,7 @@
      ],
      "result": "opens",
      "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
-     "at": "app/[school]/notices/new/page.tsx:54",
+     "at": "app/[school]/notices/new/page.tsx:55",
      "text": "if (kinds.length === 0) {"
     },
     {
@@ -10919,7 +10933,7 @@
      ],
      "result": "refused",
      "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/notices/new/page.tsx:56",
+     "at": "app/[school]/notices/new/page.tsx:57",
      "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
     }
    ],
@@ -15004,6 +15018,7 @@
     "'← Back to the list' (or 'Back to the child's page', 'Your Class', 'Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
     "For a teacher who writes more than one remark about the child: a choice of 'As a whole' (the child's Class teacher) and each subject she teaches the child; the one open is marked and is not a link",
     "The box 'Your Mathematics remark about Aarav' (or '… about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'Delete this remark? It hasn't been shared, so nobody else will see it again.' first",
+    "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said…' while the last words are on their way; Save then says 'Your last words are still being written down. Save again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
     "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".', 'You've already written this remark. Open it from the list to change it.' and the like",
     "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with its day, or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by …' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and 'Brothers and sisters at school' by name and Class",
     "For someone who does not write remarks about the child: 'You don't write remarks about this child.' and 'A teacher writes remarks about the children they teach or look after.'",
@@ -15011,16 +15026,22 @@
    ],
    "actions": [
     {
+     "label": "Speak / Stop listening",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does)",
+     "calls": "POST /api/speech",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:105"
+    },
+    {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:62"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:75"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:75"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:88"
     }
    ],
    "leadsTo": [
@@ -15028,21 +15049,21 @@
      "label": "← (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:68",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:69",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
      "label": "Save (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:67",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:80",
      "toNote": "back to the list the teacher came from"
     },
     {
      "label": "Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:80",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:93",
      "toNote": "back to the list the teacher came from"
     },
     {
@@ -15106,7 +15127,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:77",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -15120,7 +15141,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:64",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:65",
      "text": "if (!page) notFound();"
     }
    ]
