@@ -110,13 +110,18 @@ describe("going to a page with no model", () => {
     expect(await match("please can you open the 4-A attendance register page now", TEACHER)).toBeNull();
     // Words that open a request are left out only there: later they can carry the question's sense.
     expect(await match("8-B okay?", PRINCIPAL)).toBeNull();
-    expect(await match("8-B marks ok", PRINCIPAL)).toBeNull();
-    expect(await match("so 8-B marks", PRINCIPAL)).toMatchObject({ title: "Results, 8-B" });
+    expect(await match("open 8-B marks ok", PRINCIPAL)).toBeNull();
+    expect(await match("so open 8-B marks", PRINCIPAL)).toMatchObject({ title: "Results, 8-B" });
     expect(await match("back", NONE)).toBeNull();
+    // Only a request to go somewhere is read as spoken: a reply to Rahat's "Which Section?" stays a reply.
+    expect(await match("Just 8-B", PRINCIPAL)).toBeNull();
+    expect(await match("Okay, 8-B", PRINCIPAL)).toBeNull();
+    expect(await match("Umm, 8-B", PRINCIPAL)).toBeNull();
+    expect(await match("eight B", PRINCIPAL)).toBeNull();
     // "Rahat" alone, or only fillers, names nothing.
     expect(await match("Rahat", TEACHER)).toBeNull();
     expect(await match("umm okay", TEACHER)).toBeNull();
-    expect(mayNamePage("umm, uh")).toBe(false);
+    expect(await match("umm, open", TEACHER)).toBeNull();
   });
 
   it("reads a Section's number said as a word as its figure", async () => {
@@ -125,7 +130,9 @@ describe("going to a page with no model", () => {
     expect(await match("open eight-B register", TEACHER)).toEqual(register);
     expect(await match("take me to class eight b register", TEACHER)).toEqual(register);
     expect(await match("open class nine", PRINCIPAL)).toMatchObject({ href: "/dev-school/classes/sections/s-9", title: "Class 9" });
-    expect(await match("four A children", PRINCIPAL)).toMatchObject({ title: "Children of 4-A" });
+    expect(await match("show me four A children", PRINCIPAL)).toMatchObject({ title: "Children of 4-A" });
+    // Not asked to go anywhere, a number word is a word.
+    expect(await match("four A children", PRINCIPAL)).toBeNull();
     // A number no Section has, or a Section with no letter said, is not guessed.
     expect(await match("open seven C register", TEACHER)).toBeNull();
     expect(await match("open the register for four", TEACHER)).toBeNull();

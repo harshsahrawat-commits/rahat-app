@@ -19,12 +19,16 @@
  * pages' names and addresses are the Quick links' own (SCREEN_TITLES,
  * titleAbout, hrefFor), so a page is called the same everywhere.
  *
- * A spoken request reads the same (voice, docs/voice.md): the sounds a
- * speaker makes ("umm", "uh") and the words said before a request starts
- * ("Okay, so, Rahat, ...") are left out before anything else, so they
- * neither make it too long nor stop a match, and a Section's number said as
- * a word ("eight B", "class nine") is read as its figure, as the speech
- * service may write it either way.
+ * A spoken request that asks to go somewhere ("open", "go", "show", "take",
+ * "bring") reads the same (voice, docs/voice.md): the sounds a speaker makes
+ * ("umm", "uh") and the words said before the request starts ("Okay, so,
+ * Rahat, ...") are left out before anything else, so they neither make it
+ * too long nor stop a match, and a Section's number said as a word ("eight
+ * B", "class nine") is read as its figure, as the speech service may write
+ * it either way. Words that do not ask to go anywhere are read as they are:
+ * every message is tried as a page, replies in a chat included, and "Okay,
+ * 8-B" or "eight B" answering Rahat's "Which Section?" is not a request to
+ * open 8-B's page.
  *
  * Pure: the Sections, the person's places and the pages' own check are
  * handed in.
@@ -80,9 +84,12 @@ export const PAGE_WORDS: readonly PageWords[] = [
 /** Words that only ask to go somewhere. */
 const ONLY_GOING = new Set(["open", "go", "to", "take", "me", "show", "the", "page", "screen", "please", "bring", "up", "can", "you", "of", "for"]);
 
+/** Words that ask to go somewhere: only a request with one is read as a spoken request. */
+const GOING = new Set(["open", "go", "show", "take", "bring"]);
+
 /**
- * Sounds a speaker makes that are never words: left out wherever they fall,
- * before the question is counted or matched.
+ * Sounds a speaker makes that are never words: left out wherever they fall
+ * in a spoken request, before it is counted or matched.
  */
 const SPOKEN_SOUNDS = new Set(["um", "umm", "uh", "uhh", "er", "erm", "hmm", "ah"]);
 
@@ -117,14 +124,17 @@ export function pageWords(question: string): string[] {
 }
 
 /**
- * The question's words less what a speaker says around a request: sounds
- * anywhere, openers before the request starts, and "back" in "go back to".
+ * The question's words, and whether it asks to go somewhere; when it does,
+ * less what a speaker says around a request: sounds anywhere, openers before
+ * the request starts, and "back" in "go back to".
  */
-function saidWords(question: string): string[] {
-  const words = pageWords(question).filter((w) => !SPOKEN_SOUNDS.has(w));
+function saidWords(question: string): { words: string[]; going: boolean } {
+  const all = pageWords(question);
+  if (!all.some((w) => GOING.has(w))) return { words: all, going: false };
+  const words = all.filter((w) => !SPOKEN_SOUNDS.has(w));
   let start = 0;
   while (start < words.length && SPOKEN_OPENERS.has(words[start])) start++;
-  return words.slice(start).filter((w, i, all) => !(w === "back" && all[i - 1] === "go"));
+  return { words: words.slice(start).filter((w, i, rest) => !(w === "back" && rest[i - 1] === "go")), going: true };
 }
 
 /** Words that only say the next word is a Section's label: "class 8-B", "section 4 a". */
@@ -152,15 +162,15 @@ export function figureOf(word: string): string {
   return Object.hasOwn(NUMBER_WORDS, head) ? [NUMBER_WORDS[head], ...tail].join("-") : word;
 }
 
-/** The Section a label names, as written or with a number said as a word read as its figure. */
-function sectionCalled(sections: readonly SectionRef[], parts: readonly string[]): SectionRef | null {
+/** The Section a label names, as written or, in a request to go somewhere, with a number said as a word read as its figure. */
+function sectionCalled(sections: readonly SectionRef[], parts: readonly string[], going: boolean): SectionRef | null {
   const written = parts.join("");
-  const figured = parts.map(figureOf).join("");
+  const figured = going ? parts.map(figureOf).join("") : written;
   return findSection(sections, written) ?? (figured === written ? null : findSection(sections, figured));
 }
 
 /** The Section a question names and the words left without it; `section` null when none, "many" when more than one. */
-function sectionIn(words: string[], sections: readonly SectionRef[]): { section: SectionRef | null | "many"; rest: string[] } {
+function sectionIn(words: string[], sections: readonly SectionRef[], going: boolean): { section: SectionRef | null | "many"; rest: string[] } {
   const found: SectionRef[] = [];
   const rest: string[] = [];
   const add = (s: SectionRef) => {
@@ -169,8 +179,8 @@ function sectionIn(words: string[], sections: readonly SectionRef[]): { section:
   };
   for (let i = 0; i < words.length; i++) {
     // "class 4" or "4 a": a Section's label written as two words.
-    const pair = i + 1 < words.length ? sectionCalled(sections, [words[i], words[i + 1]]) : null;
-    const one = sectionCalled(sections, [words[i]]);
+    const pair = i + 1 < words.length ? sectionCalled(sections, [words[i], words[i + 1]], going) : null;
+    const one = sectionCalled(sections, [words[i]], going);
     if (pair && !one) {
       add(pair);
       i += 1;
@@ -190,7 +200,7 @@ function sectionIn(words: string[], sections: readonly SectionRef[]): { section:
  * should not cost the reads of the person's Sections and menu.
  */
 export function mayNamePage(question: string): boolean {
-  const words = saidWords(question);
+  const { words } = saidWords(question);
   return words.length > 0 && words.length <= MOST_WORDS;
 }
 
@@ -203,8 +213,8 @@ export async function matchPage(
   { school, sections, reach, opens }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage },
 ): Promise<PageMatch | null> {
   if (!mayNamePage(question)) return null;
-  const words = saidWords(question);
-  const { section, rest } = sectionIn(words, sections);
+  const { words, going } = saidWords(question);
+  const { section, rest } = sectionIn(words, sections, going);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");
   const named = PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === (section !== null) && p.words.includes(phrase) && reachesScreen(p.screen, reach));
