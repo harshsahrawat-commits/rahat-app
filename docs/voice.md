@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, or the voice trial
 kind: living
-verified: 2026-11-14 at fa04678
+verified: 2026-11-14 at 16046b5
 ---
 # Rahat's voice
 
@@ -92,6 +92,14 @@ until it is sent. Rahat's pages may ask for the microphone (`Permissions-Policy:
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.
+
+**Spoken requests to the bar.** When the words of a spoken request reach the bar, they are read as a typed
+question is (`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a
+request that asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speaker makes ("umm", "uh")
+and the words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's
+register" opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
+(`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a reply. The thirty requests of the trial's scripts are a test of which ones open a page with no
+model. The bar's own microphone and the hold of ⌘K or Ctrl+K are not built yet (the voice plan's V4).
 
 ## 3. The spoken-marks reader
 
