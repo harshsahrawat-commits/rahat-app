@@ -1,8 +1,8 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
-read_when: Changing anything that listens to a teacher, the speech service or its key, the spoken-marks reader, or the voice trial
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
+read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, or the voice trial
 kind: living
-verified: 2026-11-14 at 6130ce7
+verified: 2026-11-14 at 586a067
 ---
 # Rahat's voice
 
@@ -30,7 +30,8 @@ appear on the screen. This file describes what is built. What comes next is in t
 two ways in, both with 16 kHz, 16-bit mono samples: **a piece at a time** (`Transcriber`: one stretch of speech in,
 its words and the seconds billed back), which Rahat's screens use, and **live** (`SpeechService`: samples fed
 100 ms at a time, partial and final words back), which the trial compares it with. `lib/speech/stand-in.ts` has a
-scripted service of each kind for tests. Today only the voice trial listens; no screen listens yet.
+scripted service of each kind for tests. No screen listens yet: the voice trial does, and the speech route
+below is ready for the Speak control.
 
 `lib/speech/pieces.ts` cuts speech into pieces at the teacher's pauses, as the browser will while she speaks: a
 piece ends after 0.7 seconds of quiet (longer than the gap between words), when she lets go of the key or presses
@@ -49,6 +50,29 @@ under 30 seconds of audio each), which lists keyterms for Saaras v4; the live wa
 `npm run speech:check` settles it. Either way the key goes in a header from Rahat's server and never reaches a
 browser: Sarvam has no short-lived pass for one, and its live connection would take the whole key from the
 browser, which is why the screens send pieces through Rahat's server instead.
+
+**The speech route.** A screen sends each piece to `POST /api/speech` (`app/api/speech/route.ts`, with its checks
+in `lib/speech/hear.ts`) as a form: the school's id, the side (staff or parent), the page, the names on it as a
+JSON list and the piece as a 16 kHz WAV under 25 seconds. It answers only a signed-in person, by cookie or bearer
+token, who belongs to that school on that side today (`memory_side_open`, asked as them), at most 40 pieces a
+minute each (a failed piece counts too, so a screen that keeps resending stops there); it sends Sarvam the piece and the names with the key it holds, and the words go back to the page.
+Rahat keeps no recording. A form with no declared length, or one too big to be a piece, is refused unread.
+Without `SARVAM_API_KEY` it answers "Voice isn't switched on for Rahat yet." (503).
+Sarvam's one-request speech-to-text takes 60 pieces a minute for the whole of Rahat on the pay-as-you-go plan
+(100 on Pro, 4,000 on Growth; docs.sarvam.ai, "Pricing, Credits & Rate Limits"), which is about two teachers
+reading marks at the same moment, and the reason one person's 40 stays below it; when Sarvam refuses for that,
+the person is asked to wait a moment (429, with `Retry-After`) rather than to say it again. A school's voice needs a bigger plan before many teachers use it at once.
+
+**What speech costs** is counted the way every question Rahat answers is (`rahat_runs`): each piece Sarvam bills is
+one row in `speech_uses`, whether it wrote the piece down or answered too late or unreadably (migration `20261114170000_speech_uses.sql`), with the school, the person, the
+side, the page, the model, the seconds sent and the cost in rupees before GST at the price the server knew, and
+never the words or the sound. Rahat's server adds rows with the service role, which can do nothing else there; a
+person reads only their own rows while they belong to the school on that side; nobody else reads them, the
+principal and the admin included, until the economics session decides who sees a school's totals. Nobody changes
+or removes a row: a school's rows go with the school, and a removed sign-in leaves its numbers with no person. A
+failed count is logged and the person still gets their words. To read a school's speech over the read-only
+connection: `select school_id, model, count(*), sum(seconds), sum(cost_inr) from speech_uses where heard_at >
+now() - interval '7 days' group by 1, 2;`
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.

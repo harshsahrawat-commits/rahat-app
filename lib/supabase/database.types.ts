@@ -6826,6 +6826,53 @@ export type Database = {
           },
         ]
       }
+      speech_uses: {
+        Row: {
+          cost_inr: number
+          heard_at: string
+          id: string
+          model: string
+          place: string | null
+          provider: string
+          school_id: string
+          seconds: number
+          side: string
+          user_id: string | null
+        }
+        Insert: {
+          cost_inr: number
+          heard_at?: string
+          id?: string
+          model: string
+          place?: string | null
+          provider: string
+          school_id: string
+          seconds: number
+          side: string
+          user_id?: string | null
+        }
+        Update: {
+          cost_inr?: number
+          heard_at?: string
+          id?: string
+          model?: string
+          place?: string | null
+          provider?: string
+          school_id?: string
+          seconds?: number
+          side?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "speech_uses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           created_at: string
