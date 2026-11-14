@@ -98,7 +98,8 @@ This document does not replace either.
   sections 8 and 9).
 - **The rule that AI follows the flow it serves is withdrawn** (the owner,
   21 October 2026, after it was read as a build order for the third time;
-  it had been the bullet "AI goes where the flow earns it" in `CLAUDE.md`).
+  it had been the bullet "AI goes where the flow earns it" in `AGENTS.md`,
+  the rules file that `CLAUDE.md` has since replaced).
   The standing intent: nothing is bolted on; each flow is designed so a
   person can do it by hand; and AI is put where it improves the whole flow,
   decided capability by capability. Version 1 is the manual flows plus the
