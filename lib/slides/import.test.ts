@@ -181,8 +181,9 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
         { layout: 3, shapes: [sp({ ph: ph("title"), paragraphs: para("Part three") }), sp({ ph: ph("body", 1), paragraphs: para("Prizes", { pPr: '<a:pPr lvl="1"/>' }) })] },
         // The shape's own style numbers its words.
         { shapes: [sp({ ph: ph("title"), paragraphs: para("Order") }), sp({ ph: ph(null, 1), paragraphs: para("Arrive") + para("Sit"), lstStyle: lstStyle('<a:buAutoNum type="arabicPeriod"/>') })] },
-        // The right-hand place drawn first.
+        // The right-hand place drawn first; then, with no places of their own or their layout's, the second placeholder drawn first.
         { shapes: [sp({ ph: ph("title"), paragraphs: para("Two sides") }), sp({ ph: ph(null, 2), at: xfrm(52, 22, 43, 67), paragraphs: para("Right") }), sp({ ph: ph(null, 1), at: xfrm(5, 22, 43, 67), paragraphs: para("Left") })] },
+        { shapes: [sp({ ph: ph("title"), paragraphs: para("By number") }), sp({ ph: ph(null, 2), paragraphs: para("Second") }), sp({ ph: ph(null, 1), paragraphs: para("First") })] },
         // PresentationML as the default namespace, DrawingML and relationships under prefixes of the file's own.
         {
           shapes: [sp({ ph: ph("title"), paragraphs: para("Our trip") }), sp({ ph: ph(null, 1), paragraphs: para("The zoo", { rPr: 'b="1"' }) }), pic({ rId: "rIdP", at: xfrm(55, 25, 40, 60), descr: "Children" })],
@@ -200,8 +201,8 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
       { media: { "image1.png": png } },
     );
     const { deck, pictures } = imported(file);
-    expect(deck.slides.map((s) => s.layout)).toEqual(["section", "section", "title-points", "two-columns", "picture-words"]);
-    const [part2, part3, order, cols, trip] = deck.slides;
+    expect(deck.slides.map((s) => s.layout)).toEqual(["section", "section", "title-points", "two-columns", "two-columns", "picture-words"]);
+    const [part2, part3, order, cols, numbered, trip] = deck.slides;
     const lists = (s: Slide) => textParagraphs(texts(s)[1]!.text).map((p) => [p.list, p.runs.map((r) => r.text).join("")]);
     expect(lists(part2!)).toEqual([[null, "Sports and the fair"]]);
     expect(lists(part3!)).toEqual([["bullet", "Prizes"]]);
@@ -210,6 +211,7 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
       ["number", "Sit"],
     ]);
     expect(texts(cols!).map((b) => textPlain(b.text))).toEqual(["Two sides", "Left", "Right"]);
+    expect(texts(numbered!).map((b) => textPlain(b.text))).toEqual(["By number", "First", "Second"]);
     expect(texts(trip!).map((b) => textPlain(b.text))).toEqual(["Our trip", "The zoo"]);
     expect(pictures.map((p) => p.part)).toEqual(["ppt/media/image1.png"]);
   });

@@ -447,7 +447,7 @@ function plainLines(txBody: XmlElement | null): string[] {
 
 // ─── a slide's content ─────────────────────────────────────────────────────
 
-type TextItem = { kind: "text"; ph: string | null; paragraphs: ReadParagraph[]; size: number | null; rect: Rect | null };
+type TextItem = { kind: "text"; ph: string | null; idx: string | null; paragraphs: ReadParagraph[]; size: number | null; rect: Rect | null };
 type PictureItem = { kind: "picture"; part: string; alt: string | undefined; rect: Rect | null };
 type TableItem = { kind: "table"; cells: string[][]; header: boolean; size: number | null; rect: Rect | null };
 type Item = TextItem | PictureItem | TableItem;
@@ -509,7 +509,7 @@ function readItems(
         const read = readParagraphs(kid(shape, "p:txBody"), pointsOf(shape, ph, o));
         const paragraphs = tidy(read.paragraphs);
         if (!paragraphs.some(hasWords)) continue;
-        items.push({ kind: "text", ph: ph?.type ?? null, paragraphs, size: read.size, rect: place(shape, kid(shape, "p:spPr", "a:xfrm"), at, ph) });
+        items.push({ kind: "text", ph: ph?.type ?? null, idx: ph?.idx ?? null, paragraphs, size: read.size, rect: place(shape, kid(shape, "p:spPr", "a:xfrm"), at, ph) });
       } else if (shape.name === "p:pic") {
         const nvPr = kid(shape, "p:nvPicPr", "p:nvPr");
         if (kid(nvPr, "a:videoFile") || kid(nvPr, "a:audioFile") || kid(nvPr, "a:quickTimeFile") || descendants(nvPr, "p14:media").length > 0) {
@@ -580,9 +580,9 @@ function fitLayout(items: Item[], o: { first: boolean; layoutType: string | null
   if (pictures.length === 1 && tables.length === 0 && words.length === 1) return { layout: "picture-words", slots: [title, pictures[0]!, words[0]!] };
   if (nothingElse && words.length === 1) return { layout: "title-points", slots: [title, words[0]!] };
   if (nothingElse && words.length === 2) {
-    // The left-hand place's words go in the left column, whichever the file drew first.
+    // The left-hand place's words go in the left column, whichever the file drew first; with no places apart, the lower-numbered placeholder's.
     const [a, b] = words as [TextItem, TextItem];
-    const swap = a.rect !== null && b.rect !== null && b.rect.x < a.rect.x;
+    const swap = a.rect && b.rect && a.rect.x !== b.rect.x ? b.rect.x < a.rect.x : Number(b.idx ?? NaN) < Number(a.idx ?? NaN);
     return { layout: "two-columns", slots: [title, swap ? b : a, swap ? a : b] };
   }
   return null;
