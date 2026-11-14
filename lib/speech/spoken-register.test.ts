@@ -146,6 +146,14 @@ describe("attendance spoken over a register", () => {
     expect(said("Sakshi absent, Diya present", answered.dictation)).toEqual(["sakshi: absent", "diya: present"]);
     // A child it did not ask about, with a different status, is not an answer.
     expect(said("Sakshi absent", asked.dictation)).toEqual(["order"]);
+    // Nor is the same speech said again: its bare status comes first and clears the question, in one stretch or two.
+    expect(said("Absent: Riya and Harsh. Present: Sakshi.", asked.dictation)).toEqual(["unclear", "order"]);
+    const again = readSpokenRegister("Absent, Riya and Harsh.", REGISTER, asked.dictation);
+    expect(said(`${again.leftover} present, Sakshi`, again.dictation)).toEqual(["order"]);
+    // Only the status straight after the question can answer it.
+    const between = readSpokenRegister("Sakshi present", REGISTER, asked.dictation);
+    expect(between.calls.map(short)).toEqual(["sakshi: present"]);
+    expect(said("Riya and Harsh absent", between.dictation)).toEqual(["order"]);
     // "Undo" after the status that started it, in the same stretch or the next.
     expect(said("Absent, undo, Riya present")).toEqual(["riya: present"]);
     const bare = readSpokenRegister("Absent", REGISTER);

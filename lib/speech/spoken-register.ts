@@ -111,9 +111,11 @@ export type RegisterDictation = {
    * Harsh"): the register may be read status first, so the names heard after
    * a status may be its or the next one's. `status` is the latest status; the
    * next one marks the names before it only when it is the same, and asks
-   * otherwise (an `order` call). `asked` is the children that question named:
-   * said again with a status, they are the teacher's answer, name first, and
-   * reading status first ends. Otherwise only taking back the status that
+   * otherwise (an `order` call). `asked` is the children that question named,
+   * until the next status: said again with that status, they are the
+   * teacher's answer, name first, and reading status first ends. Any other
+   * status in between (the same speech said again, "Absent: Riya and Harsh")
+   * clears it, so a repeat is never taken for an answer. Otherwise only taking back the status that
    * started it ends it (`justStarted` while that status is the latest thing
    * heard), since the words alone never show that the teacher has gone back
    * to the name first.
@@ -362,12 +364,13 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
       }
       // A status with no name (and not a correction) starts reading status
       // first. Once started, every status is the one the names after it may
-      // belong to, until the teacher answers a question about the order.
+      // belong to, until the teacher answers a question about the order with
+      // the very next status.
       const bare = parts.length === 0 && placed.length === 0;
       const statusFirst = answered
         ? null
         : d.statusFirst
-          ? { status: status.status, asked: asked ?? d.statusFirst.asked, justStarted: false }
+          ? { status: status.status, asked: asked ?? [], justStarted: false }
           : bare
             ? { status: status.status, asked: [], justStarted: true }
             : null;
