@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { documentHtml } from "./print-html";
+import { documentHtml, SIGNATURE_PLACE_LINK } from "./print-html";
 import { CREST, reportCard } from "../print/fixtures";
 
 /** A Rahat document's blocks as HTML for printing (print-html.ts). */
@@ -34,6 +34,32 @@ describe("documentHtml", () => {
     expect(html).not.toContain("Page break");
     expect(html).not.toContain("letterhead");
     expect(html).not.toContain("Number, date and verification code");
+  });
+
+  it("prints a signature place as an empty place the size of a stamp, aligned as it is on the page", () => {
+    const html = documentHtml(
+      doc({ type: "signaturePlace" }, { type: "signaturePlace", attrs: { textAlign: "right" } }, { type: "signaturePlace", attrs: { textAlign: "center" } }),
+    );
+    expect(html).toBe(
+      '<div class="rahat-signature-place"><span class="rahat-signature-box"></span></div>' +
+        '<div class="rahat-signature-place" style="text-align: right"><span class="rahat-signature-box"></span></div>' +
+        '<div class="rahat-signature-place" style="text-align: center"><span class="rahat-signature-box"></span></div>',
+    );
+    expect(html).not.toContain("Signature place");
+  });
+
+  it("prints each signature place as its numbered link when printed for signing, counting from the top, in a table too", () => {
+    const cell = (...content: unknown[]) => ({ type: "tableCell", content });
+    const body = doc(
+      p({ type: "text", text: "Dear parents," }),
+      { type: "signaturePlace" },
+      { type: "table", content: [{ type: "tableRow", content: [cell({ type: "signaturePlace", attrs: { textAlign: "right" } }), cell(p())] }] },
+    );
+    const html = documentHtml(body, { signing: true });
+    expect(html).toContain(`<div class="rahat-signature-place"><a class="rahat-signature-box" href="${SIGNATURE_PLACE_LINK}1"></a></div>`);
+    expect(html).toContain(`<div class="rahat-signature-place" style="text-align: right"><a class="rahat-signature-box" href="${SIGNATURE_PLACE_LINK}2"></a></div>`);
+    // Printed for any other reason, a place carries no link.
+    expect(documentHtml(body)).not.toContain(SIGNATURE_PLACE_LINK);
   });
 
   it("prints the school's letterhead in its place when one is given", () => {

@@ -20,14 +20,14 @@
 import { printStack, type DocumentFont } from "../fonts";
 import { printFontFaces } from "../print/print-fonts";
 import { SIGNING_WORDS, signedAtInWords } from "../words";
-import { SIGNATURES_PAGE } from "./pdf";
+import { SIGNATURES_PAGE } from "./sizes";
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 const w = SIGNING_WORDS;
 
 /** How far down a stamp its rule sits (its padding and the signature's height), where an empty place's dotted line goes too. */
-const STAMP_RULE = 31;
+const STAMP_RULE = SIGNATURES_PAGE.stampRule;
 
 async function shell(font: DocumentFont, page: string, css: string, body: string): Promise<string> {
   const faces = await printFontFaces(font);

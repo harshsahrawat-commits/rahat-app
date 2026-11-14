@@ -8,13 +8,15 @@
  *
  * What differs from the screen is only what paper needs: the page break
  * starts a new page, a field chip prints as plain words, the text is black,
- * a table row never splits across two pages, and a heading never ends a
- * page with its text on the next.
+ * a table row never splits across two pages, a heading never ends a page
+ * with its text on the next, and a signature place is an empty place with a
+ * dotted line, never split across two pages.
  */
 
 import { documentHtml } from "../editor/print-html";
 import { printStack, type DocumentFont } from "../fonts";
 import { LETTERHEAD_CSS, type LetterheadView } from "../look";
+import { SIGNATURES_PAGE } from "../signing/sizes";
 import { printFontFaces } from "./print-fonts";
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -65,6 +67,9 @@ p:empty, h1:empty, h2:empty, h3:empty { min-height: 1lh; }
 tr { break-inside: avoid; }
 img.rahat-picture { display: block; max-width: 100%; height: auto; margin: 0.4em 0; }
 .rahat-page-break { break-after: page; height: 0; margin: 0; }
+.rahat-signature-place { margin: 0.6em 0; break-inside: avoid; line-height: 0; }
+.rahat-signature-box { display: inline-block; box-sizing: border-box; width: ${SIGNATURES_PAGE.stampWidth}pt; height: ${SIGNATURES_PAGE.stampHeight}pt; max-width: 100%; vertical-align: top; }
+.rahat-signature-box::before { content: ""; display: block; box-sizing: border-box; height: ${SIGNATURES_PAGE.stampRule}pt; border-bottom: 0.6pt dotted #999; }
 `;
 }
 
@@ -80,6 +85,8 @@ export async function printablePage(d: {
   font: DocumentFont;
   letterhead?: LetterheadView | null;
   strip?: string;
+  /** Printed for signing: each signature place is its numbered link (lib/documents/signing/places.ts). */
+  signing?: boolean;
 }): Promise<string> {
   const faces = await printFontFaces(d.font);
   return `<!doctype html>
@@ -94,6 +101,6 @@ ${d.strip ? `@page { margin-bottom: ${d.strip}; }` : ""}
 ${LETTERHEAD_CSS}
 </style>
 </head>
-<body><div class="rahat-page-content">${documentHtml(d.body, { letterhead: d.letterhead })}</div></body>
+<body><div class="rahat-page-content">${documentHtml(d.body, { letterhead: d.letterhead, signing: d.signing === true })}</div></body>
 </html>`;
 }

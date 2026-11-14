@@ -7,6 +7,7 @@
 // issue-print.test.ts.
 
 import { createHash } from "node:crypto";
+import { PDFArray, PDFDocument, PDFString } from "@cantoo/pdf-lib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockReadDocument, mockReadLook, mockPrintPdf, mockUpload, mockAdminRpc } = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ storage: { from: () => ({ upload: mockUpload }) }, rpc: mockAdminRpc }),
 }));
 
+import { SIGNATURE_PLACE_LINK } from "./editor/print-html";
 import { normalizeCheckCode } from "./issue";
 import { issueDocument, issuedPath, type IssueInput } from "./issuing";
 import { ISSUE_WORDS, SIGNING_WORDS } from "./words";
@@ -320,6 +322,69 @@ describe("sending a Workspace document for signing (the signing tail's S2)", () 
     // Never finished or shown now: that is the signing's end.
     expect(mockAdminRpc.mock.calls.map((c) => c[0])).not.toContain("finish_issue");
     expect(rpcNames(rpc)).not.toContain("release_issued_document");
+  });
+
+  it("files each signer's stamp place from the document's signature places, in order, with the places' links taken out", async () => {
+    mockReadDocument.mockResolvedValue(
+      view({
+        body: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Checked and approved." }] },
+            { type: "signaturePlace" },
+            { type: "signaturePlace", attrs: { textAlign: "right" } },
+          ],
+        },
+      }),
+    );
+    // A print with each place's link where Chromium writes it, and one other link that stays.
+    const pdf = await PDFDocument.create();
+    pdf.addPage([595.28, 841.89]);
+    for (const [uri, rect] of [
+      [`${SIGNATURE_PLACE_LINK}1`, [56.7, 400, 306.7, 454]],
+      [`${SIGNATURE_PLACE_LINK}2`, [288, 300, 538, 354]],
+    ] as const) {
+      const annot = pdf.context.register(pdf.context.obj({ Type: "Annot", Subtype: "Link", Rect: [...rect], A: { Type: "Action", S: "URI", URI: PDFString.of(uri) } }));
+      pdf.getPage(0).node.addAnnot(annot);
+    }
+    mockPrintPdf.mockResolvedValue(await pdf.save());
+    const { db } = fakeDb();
+    expect(await issueDocument(db, input({ signing }), COULDNT)).toMatchObject({ ok: true, signingId: SIGNING });
+    // Printed for signing: each place is its numbered link.
+    const html = mockPrintPdf.mock.calls[0]![0] as string;
+    expect(html).toContain(`href="${SIGNATURE_PLACE_LINK}1"`);
+    expect(html).toContain(`href="${SIGNATURE_PLACE_LINK}2"`);
+    const [, record] = mockAdminRpc.mock.calls[0]! as [string, Record<string, unknown>];
+    expect(mockAdminRpc.mock.calls[1]).toEqual([
+      "signing_printed",
+      {
+        p_signing: SIGNING,
+        p_file: record.p_file_id,
+        p_boxes: [
+          { position: 1, page: 1, x: 56.7, y: 400, w: 250, h: 54 },
+          { position: 2, page: 1, x: 288, y: 300, w: 250, h: 54 },
+        ],
+      },
+    ]);
+    // What is kept, and fingerprinted, carries no link.
+    const kept = mockUpload.mock.calls[0]![1] as Uint8Array;
+    expect((await PDFDocument.load(kept)).getPage(0).node.Annots()).toSatisfy((a) => !(a instanceof PDFArray) || a.size() === 0);
+    expect(record.p_sha256).toBe(createHash("sha256").update(kept).digest("hex"));
+  });
+
+  it("leaves a signer with no place of their own to the signatures page", async () => {
+    mockReadDocument.mockResolvedValue(view({ body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Approved." }] }, { type: "signaturePlace" }] } }));
+    const pdf = await PDFDocument.create();
+    pdf.addPage([595.28, 841.89]);
+    const annot = pdf.context.register(
+      pdf.context.obj({ Type: "Annot", Subtype: "Link", Rect: [56.7, 400, 306.7, 454], A: { Type: "Action", S: "URI", URI: PDFString.of(`${SIGNATURE_PLACE_LINK}1`) } }),
+    );
+    pdf.getPage(0).node.addAnnot(annot);
+    mockPrintPdf.mockResolvedValue(await pdf.save());
+    const { db } = fakeDb();
+    await issueDocument(db, input({ signing }), COULDNT);
+    const boxes = (mockAdminRpc.mock.calls[1]![1] as { p_boxes: { position: number }[] }).p_boxes;
+    expect(boxes.map((b) => b.position)).toEqual([1]);
   });
 
   it("asks nothing of the family for a document about no child", async () => {

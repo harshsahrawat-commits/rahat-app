@@ -30,6 +30,7 @@ describe("the blocks", () => {
         "orderedList",
         "pageBreak",
         "paragraph",
+        "signaturePlace",
         "table",
         "tableCell",
         "tableHeader",
@@ -72,17 +73,27 @@ describe("checkDocumentBody", () => {
       { type: "horizontalRule", attrs: { id: "hr" } },
       { type: "pageBreak", attrs: { id: "pb" } },
       { type: "issueFooter", attrs: { id: "f" } },
+      { type: "signaturePlace", attrs: { id: "s1", textAlign: "right" } },
     );
     const checked = checkDocumentBody(body);
     expect(checked.ok).toBe(true);
     if (!checked.ok) return;
-    expect((checked.body.content as unknown[]).length).toBe(11);
+    expect((checked.body.content as unknown[]).length).toBe(12);
     expect(documentText(checked.body)).toContain("Name: [Child's name]");
   });
 
   it("drops what the schema doesn't know before it is saved", () => {
     const checked = checkDocumentBody(doc({ type: "paragraph", attrs: { onclick: "alert(1)", style: "x" }, content: [{ type: "text", text: "Hi" }] }));
     expect(checked).toEqual({ ok: true, body: doc({ type: "paragraph", attrs: { id: null, textAlign: null }, content: [{ type: "text", text: "Hi" }] }) });
+  });
+
+  it("keeps a signature place with its alignment, and refuses one aligned some other way or holding words", () => {
+    expect(checkDocumentBody(doc({ type: "signaturePlace", attrs: { id: "s1" } }))).toEqual({
+      ok: true,
+      body: doc({ type: "signaturePlace", attrs: { id: "s1", textAlign: null } }),
+    });
+    expect(checkDocumentBody(doc({ type: "signaturePlace", attrs: { textAlign: "middle" } }))).toEqual({ ok: false, problem: "attribute" });
+    expect(checkDocumentBody(doc({ type: "signaturePlace", content: [{ type: "text", text: "Principal" }] }))).toEqual({ ok: false, problem: "block" });
   });
 
   it("refuses a block, mark or order the schema doesn't allow", () => {
