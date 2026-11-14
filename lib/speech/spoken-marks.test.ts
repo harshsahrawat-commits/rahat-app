@@ -221,6 +221,8 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
     expect(inOrder("roll order 18 Ishaan twenty 12")).toEqual(["roll order", "aadhya 18*", "ishaan 20", "neel 12*"]);
     // Going back to correct an earlier child leaves the place where it was: the children between already have marks.
     expect(inOrder("roll order 18 15 10 Aadhya 19 11")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "dhruv 10*", "aadhya 19", "ishaan 11*"]);
+    // Naming an earlier child corrects it and leaves the place, even past children skipped by a name.
+    expect(inOrder("roll order 18 15 Neel 12 Aadhya 19 20")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "neel 12", "aadhya 19", "riya 20*"]);
   });
 
   it("a roll number moves the place too", () => {
@@ -232,8 +234,10 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
   });
 
   it("'undo' takes back the last mark and puts the place back on that child", () => {
-    expect(inOrder("roll order 18 15 undo 16 20")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "undo bikash", "bikash 16*", "dhruv 20*"]);
-    expect(inOrder("roll order 18 Ishaan 20 scratch that 15")).toEqual(["roll order", "aadhya 18*", "ishaan 20", "undo ishaan", "bikash 15*"]);
+    expect(inOrder("roll order 18 15 undo 16 20")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "undo bikash", "bikash 16", "dhruv 20*"]);
+    expect(inOrder("roll order 18 15 undo Bikash 16 20")).toEqual(["roll order", "aadhya 18*", "bikash 15*", "undo bikash", "bikash 16", "dhruv 20*"]);
+    // A bare mark straight after a correction is the corrected child's; the jump to Ishaan stands.
+    expect(inOrder("roll order 18 Ishaan 20 scratch that 15 12")).toEqual(["roll order", "aadhya 18*", "ishaan 20", "undo ishaan", "ishaan 15", "neel 12*"]);
   });
 
   it("is unclear once every child has a mark", () => {
@@ -246,9 +250,28 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
     expect(inOrder("fifteen", ROLL, first.dictation)).toEqual(["bikash 15*"]);
   });
 
-  it("reads 'nil' as Neel only when a mark follows it", () => {
+  it("reads 'nil' as a mark when nothing follows it, and guesses neither way when a mark does", () => {
     expect(inOrder("roll order Neel twelve 10")).toEqual(["roll order", "neel 12", "riya 10*"]);
     expect(inOrder("roll order eighteen nil")).toEqual(["roll order", "aadhya 18*", "bikash 0*"]);
+    // "nil, fifteen" could be Neel's fifteen or Bikash's zero then Dhruv's fifteen: neither is saved, and the place stays.
+    expect(inOrder("roll order eighteen, nil, fifteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "bikash 12*"]);
+  });
+
+  it("keeps marks apart where the speech service put a comma or a full stop", () => {
+    expect(inOrder("roll order twenty, two, fifteen")).toEqual(["roll order", "aadhya 20*", "bikash 2*", "dhruv 15*"]);
+    expect(inOrder("roll order twenty two. Fifteen.")).toEqual(["roll order", "aadhya 22*", "bikash 15*"]);
+    expect(inOrder("roll order twelve point five, five, eight")).toEqual(["roll order", "aadhya 12.5*", "bikash 5*", "dhruv 8*"]);
+  });
+
+  it("reads one decimal word, or a quarter, so the next child's bare mark is not swallowed", () => {
+    expect(inOrder("roll order twelve point five five eight")).toEqual(["roll order", "aadhya 12.5*", "bikash 5*", "dhruv 8*"]);
+    expect(inOrder("roll order twelve point two five, 8")).toEqual(["roll order", "aadhya 12.25*", "bikash 8*"]);
+    expect(inOrder("roll order twelve point seven five 8")).toEqual(["roll order", "aadhya 12.75*", "bikash 8*"]);
+  });
+
+  it("reads 'full marks' after a mark below the maximum as the next child's", () => {
+    expect(inOrder("roll order eighteen, full marks, fifteen")).toEqual(["roll order", "aadhya 18*", "bikash 25*", "dhruv 15*"]);
+    expect(inOrder("roll order twenty five, full marks, fifteen")).toEqual(["roll order", "aadhya 25*", "bikash 15*"]);
   });
 
   it("moves the place when the screen saves a mark from the teacher's answer to a question", () => {
@@ -284,5 +307,64 @@ describe("taking a mark back", () => {
 
   it("says there is nothing to take back when nothing was saved", () => {
     expect(readSpokenMarks("undo", SHEET, 50).entries).toEqual([{ kind: "undo", heard: "undo", studentId: null }]);
+  });
+});
+
+describe("names the self-check found hard", () => {
+  it("reads 'nil' as Neel after a surname or a roll number when a mark follows", () => {
+    const sheet: SheetChild[] = [...SHEET, { studentId: "neel", name: "Neel Joshi", rollNo: "30" }];
+    const read = (t: string) => readSpokenMarks(t, sheet, 50).entries.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind));
+    expect(read("Joshi Nil twelve")).toEqual(["neel 12"]);
+    expect(read("roll 30 nil twelve")).toEqual(["neel 12"]);
+    expect(read("Harsh nil")).toEqual(["harsh 0"]);
+  });
+
+  it("asks which child when two children's names are two spellings of one name", () => {
+    const sheet: SheetChild[] = [
+      { studentId: "faiz", name: "Mohammed Faiz", rollNo: "1" },
+      { studentId: "ali", name: "Mohammad Ali", rollNo: "2" },
+      { studentId: "rohit", name: "Rohit Jain", rollNo: "3" },
+      { studentId: "mohit", name: "Mohit Jain", rollNo: "4" },
+      { studentId: "harsh", name: "Harsh Verma", rollNo: "5" },
+      { studentId: "harsha", name: "Sri Harsha Reddy", rollNo: "6" },
+    ];
+    const read = (t: string) => readSpokenMarks(t, sheet, 50).entries.map((e) => (e.kind === "mark" ? (e.match.kind === "one" ? e.match.studentId : e.match.kind) : e.kind));
+    expect(read("Mohammed 40")).toEqual(["several"]);
+    expect(read("Mohammad 40")).toEqual(["several"]);
+    expect(read("Mohammed Faiz 40")).toEqual(["faiz"]);
+    // Different names one letter apart: the one said wins.
+    expect(read("Rohit 40, Mohit 30")).toEqual(["rohit", "mohit"]);
+    expect(read("Harsh 40, Harsha 30")).toEqual(["harsh", "harsha"]);
+  });
+
+  it("matches a name written with an apostrophe or a hyphen", () => {
+    const sheet: SheetChild[] = [
+      { studentId: "joel", name: "Joel D'Souza", rollNo: "1" },
+      { studentId: "mary", name: "Mary-Ann Thomas", rollNo: "2" },
+    ];
+    const read = (t: string) => readSpokenMarks(t, sheet, 50).entries.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind));
+    expect(read("Joel D'Souza 37, D’Souza 38, Dsouza 39")).toEqual(["joel 37", "joel 38", "joel 39"]);
+    expect(read("Mary-Ann 41, Mary Ann 42")).toEqual(["mary 41", "mary 42"]);
+  });
+
+  it("drops words it could not place on 'undo', instead of an earlier mark", () => {
+    const first = readSpokenMarks("Harsh 42", SHEET, 50);
+    const next = readSpokenMarks("17 undo", SHEET, 50, first.dictation);
+    expect(next.entries).toEqual([]);
+    expect(next.dictation.saved.map((s) => s.studentId)).toEqual(["harsh"]);
+    // An unclear stretch, then "undo" in the next: the unclear words are cleared, not Harsh's mark.
+    const unclear = readSpokenMarks("17", SHEET, 50, first.dictation);
+    expect(readSpokenMarks("undo", SHEET, 50, unclear.dictation).entries).toEqual([{ kind: "undo", heard: "undo", studentId: null }]);
+  });
+
+  it("gives a bare mark straight after a correction to the child corrected", () => {
+    expect(said("Harsh 42, no, 44")).toEqual(["harsh: 42", "undo", "harsh: 44"]);
+    expect(said("Harsh 42 scratch that 44 Viraj 40")).toEqual(["harsh: 42", "undo", "harsh: 44", "viraj: 40"]);
+    expect(said("Sakshi 55, no, 50")).toEqual(["sakshi: 50"]);
+    // Across two stretches of speech too.
+    const first = readSpokenMarks("Sakshi 55", SHEET, 50);
+    expect(readSpokenMarks("no, fifty", SHEET, 50, first.dictation).entries.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind))).toEqual(["undo", "sakshi 50"]);
+    // Not once something else was said.
+    expect(said("Harsh 42 undo Viraj 40 44")).toEqual(["harsh: 42", "undo", "viraj: 40", "unclear"]);
   });
 });
