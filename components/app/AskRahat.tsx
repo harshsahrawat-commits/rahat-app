@@ -252,21 +252,23 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   // Speaking: the words go to the field in front of the person, the panel's
   // while it is open. Closing the bar cancels (forget, below), which drops
   // words still on their way, so they never fill a field the person has left.
-  // Words fill a field whose words are all selected (the question just sent)
-  // afresh, as typing would. Once the field is full, more words are not for
-  // it, so talk in the room stops the listening after its quiet minute
-  // instead of running on.
+  // When listening starts with the bar's field still holding the question
+  // just sent (left there selected, so typing replaces it), the first words
+  // heard take its place, as typing would; decided then, not as each piece
+  // comes back, since the field's selection moves meanwhile. Once the field
+  // is full, more words are not for it, so talk in the room stops the
+  // listening after its quiet minute instead of running on.
   const voiceOn = voice !== null;
+  const lastSent = useRef<string | null>(null);
+  const replaceSent = useRef(false);
   const onWords = useCallback((words: string) => {
     const field = panelOpen.current ? panelInput.current : barInput.current;
-    const length = field?.value.length ?? 0;
-    const replace = field !== null && length > 0 && field.selectionStart === 0 && field.selectionEnd === length;
-    // The next piece goes after these words.
-    if (replace && field) field.setSelectionRange(length, length);
+    const replace = replaceSent.current;
+    replaceSent.current = false;
     const put = (now: string) => addSpoken(now, words, MAX_WORDS, replace);
     if (panelOpen.current) setReply(put);
     else setDraft(put);
-    return (replace ? 0 : length) + words.trim().length < MAX_WORDS;
+    return (replace ? 0 : (field?.value.length ?? 0)) + words.trim().length < MAX_WORDS;
   }, []);
   const speak = useSpeak({ schoolId: voice?.schoolId ?? "", side: voice?.side ?? "staff", names: NO_NAMES, onWords });
   const { start: startSpeaking, stop: stopSpeaking, cancel: cancelSpeaking, clearProblem } = speak;
@@ -288,6 +290,8 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
 
   const listen = useCallback(() => {
     setHoldNote(null);
+    const shown = barInput.current?.value.trim() ?? "";
+    replaceSent.current = !panelOpen.current && shown !== "" && shown === lastSent.current;
     void startSpeaking();
   }, [startSpeaking]);
 
@@ -522,6 +526,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   async function send(words: string) {
     const ended = await chat.send(words, ask.body);
     if (!ended) return;
+    lastSent.current = words.trim();
     if (panelOpen.current) panelInput.current?.focus();
     else barInput.current?.select();
   }
