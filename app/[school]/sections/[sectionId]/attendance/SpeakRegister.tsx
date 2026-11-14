@@ -145,6 +145,8 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
           if (!undone) add({ tone: "info", text: cleared ? S.cleared : S.nothingToUndo });
         } else if (c.kind === "everyone") {
           add({ tone: "problem", text: S.everyone });
+        } else if (c.kind === "order") {
+          add({ tone: "problem", text: S.order(c.heard) });
         } else {
           add({ tone: "problem", text: S.unclear(c.heard) });
         }

@@ -87,6 +87,8 @@ export const ATTENDANCE_COPY = {
     /** "All present", "the rest are present": the register is called child by child. */
     everyone: "Rahat marks each child by name. Say each name with Present or Absent.",
     unclear: (heard: string) => `Didn't catch whose "${heard}" is. Say the name with it.`,
+    /** Names said after a status that came before any name, then a different status: either could be theirs. */
+    order: (heard: string) => `Heard "${heard}" after another status, so it isn't clear which status is theirs. Say each name, then its status.`,
     undone: (name: string) => `Took back ${name}'s mark.`,
     cleared: "Cleared that.",
     nothingToUndo: "There's no spoken mark to take back.",

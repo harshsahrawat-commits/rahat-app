@@ -53,6 +53,19 @@ describe("the register heard piece by piece", () => {
     expect(pieces("Riya absent, no", "quiet please", "present").calls.at(-1)).toEqual(["nobody: present"]);
   });
 
+  it("asks rather than guess when the register is read status first, also across pauses", () => {
+    const read = pieces("Absent:", "Riya and Harsh.", "Present.");
+    expect(read.calls).toEqual([["unclear"], [], ["order"]]);
+    // The question names children, so the microphone keeps listening for the answer.
+    expect(read.used.at(-1)).toBe(true);
+    // Riya said again with a status answers it.
+    expect(hearOnRegister(read.voice, "Riya absent", REGISTER).calls.map(short)).toEqual(["riya: absent"]);
+    // A name left over joins the next piece as one name ("Harsh" | "Kaur absent" must not be Riya Kaur), so
+    // "Sakshi" | "Riya absent" asks again; said once more, Riya's status is the same either way and is marked.
+    const left = pieces("Absent:", "Riya and Harsh.", "Present: Sakshi.", "Riya absent", "Riya absent");
+    expect(left.calls.slice(2)).toEqual([["order"], ["order"], ["riya: absent"]]);
+  });
+
   it("says when the words were for the register, so talk does not keep the microphone listening", () => {
     expect(pieces("Riya absent").used).toEqual([true]);
     expect(pieces("Aarav present").used).toEqual([true]);

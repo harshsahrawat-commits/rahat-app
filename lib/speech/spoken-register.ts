@@ -19,7 +19,10 @@
  * "rest present" and the like mark nobody and are reported for the screen to
  * say so, and a bare "present" with no name marks nobody either, except
  * straight after a correction ("Riya absent, no, present"), when it is the
- * corrected child's.
+ * corrected child's. A bare status can also mean the register is read status
+ * first ("Absent: Riya and Harsh. Present: Sakshi"), so from then on the
+ * children named between two statuses are marked only when the two are the
+ * same, and asked about otherwise (`statusFirst` in the dictation).
  * A roll number names a child as well ("roll number 5 present", "No. 5
  * present", "5 present"), since a register is often called by number.
  * "Aarav and Riya absent" marks both, as two children named, and so does
@@ -70,7 +73,14 @@ export type SpokenCall =
     }
   /** "All present", "the rest are present": a whole class is never marked at once. */
   | { kind: "everyone"; heard: string }
-  | { kind: "unclear"; heard: string };
+  | { kind: "unclear"; heard: string }
+  /**
+   * Children named after a status said before any name ("Absent: Riya and
+   * Harsh. Present: ..."), then a different status: they may be either's, so
+   * nobody is marked and the screen asks. `heard` is the names and the status
+   * after them.
+   */
+  | { kind: "order"; heard: string };
 
 /**
  * Where a spoken register stands between one stretch of speech and the
@@ -96,9 +106,22 @@ export type RegisterDictation = {
    * named no single child, so the bare status after it is asked about.
    */
   redo: string[] | null;
+  /**
+   * Set once a status is said with no name before it ("Absent: Riya and
+   * Harsh"): the register may be read status first, so the names heard after
+   * a status may be its or the next one's. `status` is the latest status; the
+   * next one marks the names before it only when it is the same, and asks
+   * otherwise (an `order` call). `asked` is the children that question named:
+   * said again with a status, they are the teacher's answer, name first, and
+   * reading status first ends. Otherwise only taking back the status that
+   * started it ends it (`justStarted` while that status is the latest thing
+   * heard), since the words alone never show that the teacher has gone back
+   * to the name first.
+   */
+  statusFirst: { status: AttendanceStatus; asked: string[]; justStarted: boolean } | null;
 };
 
-export const NEW_REGISTER_DICTATION: RegisterDictation = { saved: [], open: false, lastSaved: false, lastWasCall: false, redo: null };
+export const NEW_REGISTER_DICTATION: RegisterDictation = { saved: [], open: false, lastSaved: false, lastWasCall: false, redo: null, statusFirst: null };
 
 export type SpokenRegisterReading = {
   calls: SpokenCall[];
@@ -241,10 +264,13 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
       return;
     }
     if (d.open) {
-      // A question still showing from the stretch before, with the children named beside it.
+      // A question still showing from the stretch before, with the children
+      // named beside it. When it was the status that started reading status
+      // first, that ends with it.
       const placed = d.lastSaved ? (d.saved.at(-1) ?? []) : [];
       calls.push({ kind: "undo", heard: said, studentIds: placed, clearsQuestion: true });
-      d = { ...d, saved: d.lastSaved ? d.saved.slice(0, -1) : d.saved, open: false, lastSaved: false, redo: [] };
+      const statusFirst = d.statusFirst?.justStarted ? null : d.statusFirst;
+      d = { ...d, saved: d.lastSaved ? d.saved.slice(0, -1) : d.saved, open: false, lastSaved: false, redo: [], statusFirst };
       return;
     }
     const undone = d.saved.at(-1);
@@ -292,6 +318,9 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
       const from = calls.length;
       const placed: string[] = [];
       let open = false;
+      // The children an order question asks about, and whether this status answered one.
+      let asked: string[] | null = null;
+      let answered = false;
       if (parts.length === 0 && d.redo && d.redo.length > 0) {
         // No name, straight after a correction: the children whose status was just taken back.
         for (const studentId of d.redo) {
@@ -303,18 +332,46 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
         calls.push({ kind: "unclear", heard: statusWords });
         open = true;
       } else {
-        for (const p of parts) {
+        const named = parts.map((p) => {
           const said = [...p.heard, statusWords].join(" ");
           const everyone = p.rollNo === null && p.name.every((w) => EVERYONE.has(w));
-          const call: SpokenCall = everyone
-            ? { kind: "everyone", heard: said }
-            : { kind: "status", heard: said, match: matchChild({ words: p.name, rollNo: p.rollNo }, kids), status: status.status };
-          calls.push(call);
-          if (call.kind === "status" && call.match.kind === "one") placed.push(call.match.studentId);
-          else open = true;
+          return { said, match: everyone ? null : matchChild({ words: p.name, rollNo: p.rollNo }, kids) };
+        });
+        const first = d.statusFirst;
+        // Only children Rahat has just asked about, said again with a status:
+        // the teacher is answering, name first.
+        const answers = first !== null && named.every((n) => n.match?.kind === "one" && first.asked.includes(n.match.studentId));
+        if (first && first.status !== status.status && !answers) {
+          // Named after one status and before a different one, once a status
+          // came before any name: "Absent: Riya and Harsh. Present: Sakshi"
+          // gives Riya and Harsh absent, "Riya and Harsh present" gives them
+          // present, and the words cannot tell which was meant. Nobody is
+          // marked; the screen asks.
+          calls.push({ kind: "order", heard: [parts.map((p) => p.heard.join(" ")).join(" and "), statusWords].join(" ") });
+          asked = named.flatMap((n) => (n.match?.kind === "one" ? [n.match.studentId] : []));
+          open = true;
+        } else {
+          for (const n of named) {
+            const call: SpokenCall = n.match ? { kind: "status", heard: n.said, match: n.match, status: status.status } : { kind: "everyone", heard: n.said };
+            calls.push(call);
+            if (call.kind === "status" && call.match.kind === "one") placed.push(call.match.studentId);
+            else open = true;
+          }
+          if (answers) answered = true;
         }
       }
-      d = { ...d, saved: placed.length > 0 ? [...d.saved, placed] : d.saved, open, lastSaved: placed.length > 0, redo: null };
+      // A status with no name (and not a correction) starts reading status
+      // first. Once started, every status is the one the names after it may
+      // belong to, until the teacher answers a question about the order.
+      const bare = parts.length === 0 && placed.length === 0;
+      const statusFirst = answered
+        ? null
+        : d.statusFirst
+          ? { status: status.status, asked: asked ?? d.statusFirst.asked, justStarted: false }
+          : bare
+            ? { status: status.status, asked: [], justStarted: true }
+            : null;
+      d = { ...d, saved: placed.length > 0 ? [...d.saved, placed] : d.saved, open, lastSaved: placed.length > 0, redo: null, statusFirst };
       heard.push({ from, before, placed, open });
       afterACall = true;
       reset();

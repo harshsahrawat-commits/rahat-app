@@ -114,6 +114,49 @@ describe("attendance spoken over a register", () => {
     expect(said("Harsh present, present")).toEqual(["harsh: present", "unclear"]);
   });
 
+  it("asks rather than guess when a status comes before the names, as a register read status first does", () => {
+    // "Absent" names nobody; Riya and Harsh could be its or the next status's, which differs, so nobody is marked.
+    expect(said("Absent: Riya and Harsh. Present: Sakshi.")).toEqual(["unclear", "order"]);
+    expect(said("Absent today, Riya and Harsh, rest present")).toEqual(["unclear", "order"]);
+    expect(said("On leave Riya, present Harsh")).toEqual(["unclear", "order"]);
+    const read = readSpokenRegister("Absent: Riya and Harsh. Present: Sakshi.", REGISTER);
+    expect(read.calls[1]).toEqual({ kind: "order", heard: "riya and harsh present" });
+    // Sakshi waits for the next stretch, where the same question holds for her.
+    expect(read.leftover).toBe("sakshi");
+    expect(said(`${read.leftover} absent`, read.dictation)).toEqual(["order"]);
+    // A child between two statuses that are the same has that status either way.
+    expect(said(`${read.leftover} present`, read.dictation)).toEqual(["sakshi: present"]);
+    expect(said("Absent: Riya. Absent: Harsh. Present: Sakshi. Present: Diya.")).toEqual(["unclear", "riya: absent", "order", "sakshi: present"]);
+    // Pauses between the pieces change nothing.
+    const bare = readSpokenRegister("Absent", REGISTER);
+    const names = readSpokenRegister("Riya and Harsh", REGISTER, bare.dictation);
+    expect(said(`${names.leftover} present Sakshi`, names.dictation)).toEqual(["order"]);
+    // A bare status straight after a correction is still the corrected child's, and starts nothing.
+    const corrected = readSpokenRegister("Harsh absent, no, present", REGISTER);
+    expect(corrected.dictation.statusFirst).toBeNull();
+    expect(said("Riya absent", corrected.dictation)).toEqual(["riya: absent"]);
+  });
+
+  it("reads the name first again once the teacher answers the question, or takes back the status that started it", () => {
+    const asked = readSpokenRegister("Absent: Riya and Harsh. Present", REGISTER);
+    expect(asked.calls.map(short)).toEqual(["unclear", "order"]);
+    // Children it asked about, said again each with a status, are her answer.
+    const answered = readSpokenRegister("Riya absent, Harsh absent", REGISTER, asked.dictation);
+    expect(answered.calls.map(short)).toEqual(["riya: absent", "harsh: absent"]);
+    expect(said("Sakshi absent, Diya present", answered.dictation)).toEqual(["sakshi: absent", "diya: present"]);
+    // A child it did not ask about, with a different status, is not an answer.
+    expect(said("Sakshi absent", asked.dictation)).toEqual(["order"]);
+    // "Undo" after the status that started it, in the same stretch or the next.
+    expect(said("Absent, undo, Riya present")).toEqual(["riya: present"]);
+    const bare = readSpokenRegister("Absent", REGISTER);
+    const undone = readSpokenRegister("undo", REGISTER, bare.dictation);
+    expect(undone.calls.map(short)).toEqual(["undo nothing and the question"]);
+    expect(said("Riya present", undone.dictation)).toEqual(["riya: present"]);
+    // Taking back a later question leaves it reading status first.
+    const later = readSpokenRegister("undo", REGISTER, asked.dictation);
+    expect(said("Sakshi absent", later.dictation)).toEqual(["order"]);
+  });
+
   it("takes back what was just heard: 'no', 'sorry', 'undo', 'scratch that'", () => {
     expect(said("Harsh absent, no, present")).toEqual(["harsh: absent", "undo harsh", "harsh: present (corrected)"]);
     expect(said("Diya absent, sorry, Riya absent")).toEqual(["diya: absent", "undo diya", "riya: absent"]);

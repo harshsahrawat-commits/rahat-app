@@ -14,7 +14,8 @@
  * wrong child, so a bare status read on its own that way never counts.
  *
  * It also says whether the words were for the register: a status for a
- * child, a question about one, "all present" (answered, never marked) or
+ * child, a question about one (which child, or which status when the
+ * register is read status first), "all present" (answered, never marked) or
  * "undo". Talk in the room that names no child is not, so it does not keep
  * the microphone listening (lib/speech/listen.ts, QUIET_STOP_MS).
  *
@@ -53,7 +54,7 @@ export function hearOnRegister(voice: RegisterVoice, words: string, children: re
     const first = alone.calls[0];
     if (first?.kind === "status" && first.match.kind !== "none" && !first.byCorrection) reading = alone;
   }
-  const used = reading.calls.some((c) => c.kind === "undo" || c.kind === "everyone" || (c.kind === "status" && c.match.kind !== "none"));
+  const used = reading.calls.some((c) => c.kind === "undo" || c.kind === "everyone" || c.kind === "order" || (c.kind === "status" && c.match.kind !== "none"));
   return { voice: { dictation: reading.dictation, leftover: reading.leftover }, calls: reading.calls, used };
 }
 
