@@ -102,16 +102,16 @@ no names of its own ("Rahat" is always among them). Closing the bar stops listen
 way, so they do not fill a field the person has left. Rahat never answers aloud: the answer comes as it does for a
 typed question.
 
+**Spoken requests to the bar.** When the words spoken in the bar are sent, they are read as a typed question is
+(`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a request that
+asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speaker makes ("umm", "uh") and the
+words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's register"
+opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
+(`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
+reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model.
+
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.
-
-**Spoken requests to the bar.** When the words of a spoken request reach the bar, they are read as a typed
-question is (`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a
-request that asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speaker makes ("umm", "uh")
-and the words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's
-register" opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
-(`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a reply. The thirty requests of the trial's scripts are a test of which ones open a page with no
-model. The bar's own microphone and the hold of ⌘K or Ctrl+K are not built yet (the voice plan's V4).
 
 ## 3. The spoken-marks reader
 
