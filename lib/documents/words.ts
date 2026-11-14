@@ -362,7 +362,10 @@ export const FILE_WORDS = {
   // The original a Rahat document (a Word file), sheet (an Excel or CSV file) or presentation (a PowerPoint file) was made from.
   madeFrom: (name: string, contentType: string) =>
     `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : contentType.includes("presentationml") ? "PowerPoint" : "Word"} file "${name}", kept beside it.`,
+  // To the original upload's own page in the Workspace, when it is the person's to open (#813).
   openOriginal: "Open the original",
+  // When it is not (a colleague's file, shared only as the document made from it): saved under its own name.
+  saveOriginal: "Save the original",
   // The preview route's refusals.
   signIn: "Your sign-in has ended. Sign in again, then try once more.",
   gone: "This file is not there any more, or you cannot open it.",

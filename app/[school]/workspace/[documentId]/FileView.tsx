@@ -7,7 +7,9 @@
  * a picture as it is, a Word file as it reads in Rahat, an Excel or CSV file
  * as a table with its sheets, a PowerPoint file as its slides' words, a text
  * file as its words. The older Word, Excel and PowerPoint formats are opened
- * as they are. Open the file and Save a copy are always there, and the
+ * as they are. Open the file and Save a copy are always there (Open the
+ * file shows a PDF, a picture or a text file in a new tab, and saves any
+ * other kind under its own name, which a browser cannot show), and the
  * person who uploaded a Word file can make a Rahat document from it, which
  * opens at once with the file kept beside it. An Excel or CSV file becomes
  * a Rahat sheet the same way (the sheet plan, pull request 7), and a
@@ -29,7 +31,7 @@ import RahatEditor from "@/components/documents/editor/RahatEditor";
 import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { DocumentFile } from "@/lib/documents/reads";
-import { COLUMNS_SHOWN, POWERPOINT_UPLOAD_TYPE, ROWS_SHOWN, WORD_TYPE, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
+import { COLUMNS_SHOWN, POWERPOINT_UPLOAD_TYPE, ROWS_SHOWN, WORD_TYPE, browserShows, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
 import { FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { fileWords } from "@/lib/documents/workspace-view";
 
@@ -91,13 +93,18 @@ export default function FileView({
     };
   }, [school, schoolId, documentId, file.id, kind, deleted, attempt]);
 
-  /** The file itself, in a new tab or saved under its name. */
+  /**
+   * The file itself, in a new tab or saved under its name. Open the file saves it too when the
+   * browser cannot show its kind (a Word, Excel or PowerPoint file), rather than leave an empty tab
+   * and a download named by its storage id (#813).
+   */
   const openFile = (download: boolean) => async () => {
+    const saving = download || !browserShows(kind);
     setBusy(download ? "save" : "open");
     onProblem(null);
     // Opened before the link arrives, so the browser does not take it for a pop-up.
-    const tab = download ? null : window.open("", "_blank");
-    const link = await workspaceFileLink(school, { fileId: file.id, download });
+    const tab = saving ? null : window.open("", "_blank");
+    const link = await workspaceFileLink(school, { fileId: file.id, download: saving });
     setBusy(null);
     if (!link.ok) {
       tab?.close();

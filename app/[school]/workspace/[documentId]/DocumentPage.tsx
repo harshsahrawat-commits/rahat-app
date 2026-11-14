@@ -48,7 +48,9 @@
  * the page only asks and says what came back, through
  * app/actions/documents.ts. An uploaded file is not edited: its page shows
  * the file inside Rahat and its comments (FileView.tsx, pull request 6). A
- * document made from an uploaded Word file names it, with Open the original.
+ * document made from an uploaded Word file names it, with Open the original,
+ * which goes to the upload's own page; a colleague who may open only the
+ * document is given Save the original, which saves the file under its name.
  *
  * Issue (IssuePanel.tsx, pull request 10) is the principal's and the admin's:
  * it takes the panel's place beside the page, and what has been issued from
@@ -166,6 +168,7 @@ export default function DocumentPage({
   openIssue,
   correcting,
   slidesTemplate = null,
+  originalId = null,
 }: {
   school: string;
   me: string;
@@ -197,6 +200,8 @@ export default function DocumentPage({
    * is the template, and whether its owner, the admin or the principal, may make it so or stop.
    */
   slidesTemplate?: { isThis: boolean; mayChoose: boolean } | null;
+  /** The Workspace upload it was made from, when that page is the person's to open; Open the original goes there (#813). */
+  originalId?: string | null;
 }) {
   const documentId = view.id;
   const isDocument = view.kind === "document";
@@ -484,19 +489,23 @@ export default function DocumentPage({
       if (!done.ok) setProblem(done.error);
     });
 
-  const openFile = () =>
+  /**
+   * The original file, when its upload's page is not the person's to open (a colleague's file,
+   * shared only as the document made from it): saved under its own name, the page staying where it
+   * is, since a browser cannot show a Word, Excel or PowerPoint file in a tab of its own (#813).
+   */
+  const saveOriginal = () =>
     run("file", async () => {
       if (!view.file) return;
-      // Opened before the link arrives, so the browser does not take it for a pop-up.
-      const tab = window.open("", "_blank");
-      const link = await workspaceFileLink(school, { fileId: view.file.id });
-      if (link.ok && tab) {
-        tab.opener = null;
-        tab.location.href = link.value;
-      } else {
-        tab?.close();
-        if (!link.ok) setProblem(link.error);
+      const link = await workspaceFileLink(school, { fileId: view.file.id, download: true });
+      if (!link.ok) {
+        setProblem(link.error);
+        return;
       }
+      const save = document.createElement("a");
+      save.href = link.value;
+      save.rel = "noopener";
+      save.click();
     });
 
   /**
@@ -675,9 +684,16 @@ export default function DocumentPage({
             {isRahatFile && view.file ? (
               <p className="flex flex-wrap items-center gap-x-2">
                 <span className="[overflow-wrap:anywhere]">{FILE_WORDS.madeFrom(view.file.name, view.file.contentType)}</span>
-                <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={openFile}>
-                  {FILE_WORDS.openOriginal}
-                </button>
+                {originalId ? (
+                  // A link inside the app, as the template and copy links are: leaving saves what is left and lets go of the lock.
+                  <Link href={`/${school}/workspace/${originalId}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                    {FILE_WORDS.openOriginal}
+                  </Link>
+                ) : (
+                  <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={saveOriginal}>
+                    {FILE_WORDS.saveOriginal}
+                  </button>
+                )}
               </p>
             ) : null}
           </div>
