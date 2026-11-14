@@ -252,19 +252,25 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   // Speaking: the words go to the field in front of the person, the panel's
   // while it is open. Closing the bar cancels (forget, below), which drops
   // words still on their way, so they never fill a field the person has left.
-  // When listening starts with the bar's field still holding the question
-  // just sent (left there selected, so typing replaces it), the first words
-  // heard take its place, as typing would; decided then, not as each piece
-  // comes back, since the field's selection moves meanwhile. Once the field
+  // When the first words of a listening come back and the bar's field still
+  // holds the last question asked, exactly as it went (left there selected,
+  // so typing replaces it), they take its place, as typing would; words typed
+  // into the field meanwhile keep it. The question counts from the moment it
+  // goes, not once its answer has come, and the field's selection is not
+  // looked at, since it moves while words are on their way. Once the field
   // is full, more words are not for it, so talk in the room stops the
   // listening after its quiet minute instead of running on.
   const voiceOn = voice !== null;
-  const lastSent = useRef<string | null>(null);
-  const replaceSent = useRef(false);
+  // The last question's words, from the moment it goes (kept below as the chat's turns change).
+  const lastAsked = useRef<string | null>(null);
+  // No words of this listening have come back yet.
+  const firstWords = useRef(false);
   const onWords = useCallback((words: string) => {
     const field = panelOpen.current ? panelInput.current : barInput.current;
-    const replace = replaceSent.current;
-    replaceSent.current = false;
+    const first = firstWords.current;
+    firstWords.current = false;
+    const asked = lastAsked.current;
+    const replace = first && !panelOpen.current && asked !== null && asked !== "" && (field?.value.trim() ?? "") === asked;
     const put = (now: string) => addSpoken(now, words, MAX_WORDS, replace);
     if (panelOpen.current) setReply(put);
     else setDraft(put);
@@ -290,8 +296,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
 
   const listen = useCallback(() => {
     setHoldNote(null);
-    const shown = barInput.current?.value.trim() ?? "";
-    replaceSent.current = !panelOpen.current && shown !== "" && shown === lastSent.current;
+    firstWords.current = true;
     void startSpeaking();
   }, [startSpeaking]);
 
@@ -318,6 +323,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
     if (panelOpen.current) keepPanel(id ? { where: whereNow.current, chatId: id } : null);
   });
   const { turns, setTurns, inChat, chatId, setChat, busy, slow } = chat;
+  lastAsked.current = turns.at(-1)?.words.trim() ?? null;
   const forgetChat = chat.forget;
 
   useEffect(() => setMac(isMac()), []);
@@ -526,7 +532,6 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   async function send(words: string) {
     const ended = await chat.send(words, ask.body);
     if (!ended) return;
-    lastSent.current = words.trim();
     if (panelOpen.current) panelInput.current?.focus();
     else barInput.current?.select();
   }

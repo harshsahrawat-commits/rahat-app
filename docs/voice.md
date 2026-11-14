@@ -98,8 +98,9 @@ as the key is held, and a quick press still opens the bar to type, as it always 
 down, but a held K repeats, so there a hold starts once K repeats (a quick ⌘K with ⌘ held a little longer is still
 a press) and ends when ⌘ is let go or K stops repeating for two seconds (`MAC_REPEAT_GAP_MS`); repeats of a K still
 held after Ctrl is let go are not typed. What the person says is added to the field in front of them, the panel's
-while it is open, for them to check and change; when listening starts with the bar's field still holding the
-question just sent (left selected, so typing replaces it), the first words take its place, as typing would; nothing
+while it is open, for them to check and change; when the first words of a listening come back and the bar's field
+still holds the last question asked, exactly as it went (left selected, so typing replaces it), they take its place,
+as typing would, also while its answer is still coming; words typed into the field meanwhile keep it; nothing
 is asked until they send it, and sending while Rahat is still listening, or still writing down the last words,
 stops listening and waits for the words instead ("Writing down what you said…"), except while the microphone is
 still opening, when the typed words go. Once the field is full, more words are not for it, so talk in the room ends
