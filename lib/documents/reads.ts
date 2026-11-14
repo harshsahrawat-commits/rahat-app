@@ -96,6 +96,18 @@ async function newestVersions(
   return out;
 }
 
+/**
+ * The school's slide template's id, for New presentation and the template's
+ * own page (the slides plan, pull request 7), or null when there is none.
+ * Read through school_slides_template(), which leaves out a template now in
+ * the Deleted list, so New presentation offers it only while it can be
+ * copied; only its id comes back, not its slides.
+ */
+export async function readSlidesTemplateId(db: Db, schoolId: string): Promise<string | null> {
+  const rows = readData(await db.rpc("school_slides_template", { p_school_id: schoolId }).select("document_id"));
+  return rows?.[0]?.document_id ?? null;
+}
+
 /** The person's Workspace at this school: My documents, Shared with me and Deleted. */
 export async function listWorkspace(db: Db, w: { schoolId: string; userId: string; now?: Date }): Promise<Workspace> {
   const now = w.now ?? new Date();

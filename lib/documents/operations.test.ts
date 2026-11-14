@@ -10,6 +10,8 @@ import {
   refusalFor,
   saveAsCopy,
   saveDocument,
+  schoolSlidesTemplate,
+  setSchoolSlidesTemplate,
   shareDocument,
   unshareDocument,
 } from "./operations";
@@ -174,5 +176,31 @@ describe("sharing, comments and handing over", () => {
       ok: false,
       refusal: "not_admin",
     });
+  });
+});
+
+describe("the school's slide template", () => {
+  it("reads it as staff start from it, or nothing when there is none", async () => {
+    const BODY = { type: "slides", version: 1, theme: "school", slides: [] };
+    let d = db({ "rpc.school_slides_template": { data: [{ document_id: DOC, title: "PTM", body: BODY }] } });
+    expect(await schoolSlidesTemplate(d as never, SCHOOL)).toEqual({ ok: true, value: { documentId: DOC, title: "PTM", body: BODY } });
+    expect(d.callsFor("rpc.school_slides_template")[0]!.args[0]).toEqual({ p_school_id: SCHOOL });
+    d = db({ "rpc.school_slides_template": { data: [] } });
+    expect(await schoolSlidesTemplate(d as never, SCHOOL)).toEqual({ ok: true, value: null });
+    d = db({ "rpc.school_slides_template": { error: { code: "08006", message: "down" } } });
+    expect(await schoolSlidesTemplate(d as never, SCHOOL)).toEqual({ ok: false, refusal: "try_again" });
+  });
+
+  it("sets it to one of the person's presentations, or clears it, and reads the database's refusals", async () => {
+    let d = db({ "rpc.set_school_slides_template": { data: null } });
+    expect(await setSchoolSlidesTemplate(d as never, { schoolId: SCHOOL, documentId: DOC })).toEqual({ ok: true, value: null });
+    expect(d.callsFor("rpc.set_school_slides_template")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_document: DOC });
+    d = db({ "rpc.set_school_slides_template": { data: null } });
+    await setSchoolSlidesTemplate(d as never, { schoolId: SCHOOL, documentId: null });
+    expect(d.callsFor("rpc.set_school_slides_template")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_document: null });
+    d = db({ "rpc.set_school_slides_template": { error: { code: "42501", hint: "documents_not_admin" } } });
+    expect(await setSchoolSlidesTemplate(d as never, { schoolId: SCHOOL, documentId: DOC })).toEqual({ ok: false, refusal: "not_admin" });
+    d = db({ "rpc.set_school_slides_template": { error: { code: "23514", hint: "documents_kind" } } });
+    expect(await setSchoolSlidesTemplate(d as never, { schoolId: SCHOOL, documentId: DOC })).toEqual({ ok: false, refusal: "kind" });
   });
 });

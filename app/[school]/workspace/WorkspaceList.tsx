@@ -14,7 +14,10 @@
  * the school's documents in use too, to everyone on staff (the owner's
  * answer 2a, 3 November 2026): one naming no child is made at once; one
  * about a child asks which child first (FormatStart.tsx). New sheet makes
- * an empty Rahat sheet at once and opens it (the sheet plan, pull request 2).
+ * an empty Rahat sheet at once and opens it (the sheet plan, pull request 2),
+ * and New presentation a presentation with its title slide; when the school
+ * has a slide template, New presentation asks first: a blank presentation
+ * or a copy of the school's (the slides plan, pull request 7).
  */
 
 import Link from "next/link";
@@ -26,6 +29,7 @@ import {
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
   createWorkspaceDeck,
+  createWorkspaceDeckFromSchoolTemplate,
   createWorkspaceSheet,
   deleteWorkspaceDocument,
   restoreWorkspaceDocument,
@@ -41,7 +45,7 @@ import FormatStart from "./FormatStart";
 import { useUploads } from "./useUploads";
 
 const CHOICE =
-  "flex h-full w-full min-h-[56px] items-center gap-3 rounded-md border border-edge bg-bg px-4 py-3 text-left text-[15px] text-text hover:border-muted cursor-pointer aria-busy:opacity-70 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+  "flex h-full w-full min-h-[56px] items-center gap-3 rounded-md border border-edge bg-bg px-4 py-3 text-left text-[15px] text-text hover:border-muted cursor-pointer aria-busy:opacity-70 disabled:cursor-not-allowed focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 const SMALL_BUTTON =
   "inline-flex items-center justify-center min-h-[44px] px-3 rounded-md text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer";
@@ -57,6 +61,7 @@ export default function WorkspaceList({
   templates = [],
   formats = [],
   terms = { terms: [], first: null },
+  slidesTemplate = false,
 }: {
   school: string;
   tab: WorkspaceTab;
@@ -67,11 +72,14 @@ export default function WorkspaceList({
   formats?: SchoolFormat[];
   /** The current session's terms, for a school document that names a term's records. */
   terms?: { terms: CardTermChoice[]; first: string | null };
+  /** Whether the school has a slide template, which New presentation then offers. */
+  slidesTemplate?: boolean;
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
   const [making, setMaking] = useState<string | false>(false);
   const [choosing, setChoosing] = useState(false);
+  const [choosingDeck, setChoosingDeck] = useState(false);
   const [format, setFormat] = useState<SchoolFormat | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -116,12 +124,16 @@ export default function WorkspaceList({
     setError(made.error);
   }
 
-  /** A new, empty sheet, or a presentation with its title slide, opened at once. */
-  async function makeSheet(kind: "sheet" | "slides" = "sheet") {
+  /** A new, empty sheet, a presentation with its title slide, or a copy of the school's slide template, opened at once. */
+  async function makeSheet(kind: "sheet" | "slides" | "slides-template" = "sheet") {
     setMaking(kind);
     setError(null);
     const made =
-      kind === "slides" ? await createWorkspaceDeck(school, { title: w.untitledPresentation }) : await createWorkspaceSheet(school, { title: w.untitledSheet });
+      kind === "slides-template"
+        ? await createWorkspaceDeckFromSchoolTemplate(school)
+        : kind === "slides"
+          ? await createWorkspaceDeck(school, { title: w.untitledPresentation })
+          : await createWorkspaceSheet(school, { title: w.untitledSheet });
     if (made.ok) {
       router.push(`/${school}/workspace/${made.value}`);
       return;
@@ -204,7 +216,19 @@ export default function WorkspaceList({
             <Upload aria-hidden="true" className="size-5" />
             {FILE_WORDS.upload}
           </Button>
-          <Button type="button" variant="secondary" busy={making === "slides"} className="gap-2" onClick={() => void makeSheet("slides")}>
+          <Button
+            type="button"
+            variant="secondary"
+            busy={making === "slides" && !choosingDeck}
+            aria-expanded={slidesTemplate ? choosingDeck : undefined}
+            aria-controls={slidesTemplate ? "new-presentation-from" : undefined}
+            className="gap-2"
+            onClick={() => {
+              setChoosing(false);
+              if (slidesTemplate) setChoosingDeck((c) => !c);
+              else void makeSheet("slides");
+            }}
+          >
             <Presentation aria-hidden="true" className="size-5" />
             {w.newPresentation}
           </Button>
@@ -214,7 +238,11 @@ export default function WorkspaceList({
           </Button>
           <Button
             type="button"
-            onClick={() => (offers ? setChoosing((c) => !c) : void makeDocument())}
+            onClick={() => {
+              setChoosingDeck(false);
+              if (offers) setChoosing((c) => !c);
+              else void makeDocument();
+            }}
             busy={making === "blank" && !choosing}
             aria-expanded={offers ? choosing : undefined}
             aria-controls={offers ? "new-document-from" : undefined}
@@ -225,6 +253,32 @@ export default function WorkspaceList({
           </Button>
         </div>
       </div>
+
+      {choosingDeck && slidesTemplate ? (
+        <section id="new-presentation-from" aria-labelledby="new-presentation-from-title" className="mt-4 rounded-md border border-edge bg-bg p-5">
+          <h2 id="new-presentation-from-title" className="text-[17px] font-semibold text-text">
+            {w.presentationFrom}
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">{w.presentationFromHint}</p>
+          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <li>
+              <button type="button" onClick={() => void makeSheet("slides")} disabled={making !== false} aria-busy={making === "slides"} className={CHOICE}>
+                <Presentation aria-hidden="true" className="size-5 shrink-0 text-muted" />
+                <span className="font-medium">{w.blankPresentation}</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => void makeSheet("slides-template")} disabled={making !== false} aria-busy={making === "slides-template"} className={CHOICE}>
+                <Presentation aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                <span className="min-w-0">
+                  <span className="block font-medium">{w.schoolSlidesTemplate}</span>
+                  <span className="block text-[14px] text-muted">{w.schoolSlidesTemplateHint}</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      ) : null}
 
       {choosing && offers ? (
         <section id="new-document-from" aria-labelledby="new-document-from-title" className="mt-4 rounded-md border border-edge bg-bg p-5">

@@ -7,17 +7,20 @@
  * theme, the colour of its titles. Everything else in that theme is already
  * set above: the letterhead's name and logo and the documents' font. Two
  * slides beside the colours show the look as it is chosen, drawn by the slide
- * editor's own SlideView, so what the admin sees is what staff get.
+ * editor's own SlideView, so what the admin sees is what staff get. Below
+ * them, the school's slide template, which the admin or the principal sets
+ * from one of their own presentations (the slides plan, pull request 7): which
+ * one it is, and Stop using it.
  */
 
 import { useId, useMemo, useState } from "react";
-import { saveSlidesHeadingColour } from "@/app/actions/setup-documents";
+import { clearSchoolSlidesTemplate, saveSlidesHeadingColour } from "@/app/actions/setup-documents";
 import SlideView from "@/components/documents/slides/SlideView";
 import { newSlide } from "@/lib/slides/layouts";
 import { SCHOOL_HEADING, themeLook, type SchoolBrand } from "@/lib/slides/look";
 import type { Slide } from "@/lib/slides/model";
 import { textFromLines } from "@/lib/slides/text";
-import { PrimaryButton } from "../ui/buttons";
+import { PrimaryButton, SecondaryButton } from "../ui/buttons";
 import { FormMessage } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { documentsCopy } from "./copy";
@@ -48,6 +51,7 @@ export default function SlidesLook({
   saved,
   brand,
   font,
+  template = null,
 }: {
   school: string;
   /** The colour saved, or null for Rahat's navy. */
@@ -55,11 +59,14 @@ export default function SlidesLook({
   brand: SchoolBrand;
   /** The documents' font, as a CSS font list. */
   font: string;
+  /** The school's slide template, by its id and title, or null for none. */
+  template?: { documentId: string; title: string } | null;
 }) {
   const copy = documentsCopy();
   const words = copy.slides;
   const ids = useId();
   const action = useSetupAction();
+  const stopping = useSetupAction();
   const [colour, setColour] = useState(saved ?? SCHOOL_HEADING);
   const slides = useMemo(() => previewSlides(words), [words]);
   const look = themeLook("school", colour);
@@ -121,6 +128,28 @@ export default function SlidesLook({
             </span>
           ))}
         </figure>
+      </div>
+      <div className="mt-10 max-w-[72ch]">
+        <h3 id={`${ids}-template`} className="text-text text-[18px] font-semibold">
+          {words.template}
+        </h3>
+        <p className="mt-2 text-muted text-[16px] leading-[1.55]">{template && !stopping.done ? words.templateIs(template.title) : words.templateNone}</p>
+        {template && !stopping.done ? (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <SecondaryButton
+              type="button"
+              busy={stopping.pending}
+              onClick={() => stopping.run(() => clearSchoolSlidesTemplate(school, template.documentId), { doneMessage: words.templateStopped })}
+            >
+              {words.templateStop}
+            </SecondaryButton>
+            <FormMessage error={stopping.error} done={stopping.done} />
+          </div>
+        ) : stopping.done ? (
+          <div className="mt-4">
+            <FormMessage error={null} done={stopping.done} />
+          </div>
+        ) : null}
       </div>
     </section>
   );

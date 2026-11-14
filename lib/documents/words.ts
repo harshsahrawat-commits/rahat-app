@@ -28,6 +28,10 @@ export const DOCUMENTS_WORDS = {
   sheetBody: "This sheet couldn't be read. Reload the page and try again.",
   /** A presentation's slides that fail the check before saving (lib/slides/model.ts). */
   deckBody: "This presentation couldn't be read. Reload the page and try again.",
+  /** The school's slide template (the slides plan, pull request 7): gone, or set by someone who may not. */
+  noSlidesTemplate: "The school's slide template isn't there any more. Start a blank presentation instead.",
+  slidesTemplateNotAllowed: "Only the school's admin or principal chooses its slide template.",
+  slidesTemplateNotYours: "The school's slide template is one of your own presentations, and not one in the Deleted list.",
   picture: "A picture in this document isn't one Rahat can keep. Remove it, then add it again with Picture.",
   person: "Pick a colleague from the list.",
   access: "Choose whether they can view or edit.",
@@ -110,6 +114,21 @@ export const WORKSPACE_WORDS = {
   newPresentation: "New presentation",
   untitledPresentation: "Untitled presentation",
   presentation: "Presentation",
+  /**
+   * New presentation when the school has a slide template (the slides plan,
+   * pull request 7): a blank one or the school's, as Google Slides offers a
+   * blank deck beside the organisation's templates.
+   */
+  presentationFrom: "Start a presentation from",
+  presentationFromHint: "A blank presentation, or the school's slide template that every member of staff starts from.",
+  blankPresentation: "A blank presentation",
+  schoolSlidesTemplate: "The school's slide template",
+  schoolSlidesTemplateHint: "Its slides, words and pictures, in a copy that is yours",
+  /** On the admin's or the principal's own presentation: making it the school's template, or no longer. */
+  makeSlidesTemplate: "Make this the school's slide template",
+  makeSlidesTemplateHint: "Every member of staff can then start a new presentation from a copy of it. A change here changes what they start from.",
+  slidesTemplateBanner: "This is the school's slide template. New presentation offers every member of staff a copy of it, and a change here changes what they start from.",
+  stopSlidesTemplate: "Stop using it as the template",
   tabs: { mine: "My documents", shared: "Shared with me", deleted: "Deleted" },
   tabsLabel: "Which documents",
   find: "Find a document by its name",

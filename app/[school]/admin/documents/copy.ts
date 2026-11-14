@@ -386,6 +386,15 @@ export function documentsCopy() {
       previewPoints: ["How your child is doing this term", "The work of the coming weeks", "Your questions"],
       saved: "Saved. Presentations show the new colour the next time they are opened.",
       error: "Choose one of the colours, or another colour.",
+      /** The school's slide template (the slides plan, pull request 7). */
+      template: "The school's slide template",
+      templateIs: (title: string) =>
+        `Staff can start a new presentation from a copy of "${title}", under New presentation in their Workspace. Whoever made it changes it on its own page, and new copies follow.`,
+      templateNone:
+        "None yet. To give staff one, open one of your own presentations in the Workspace and press Make this the school's slide template. A PowerPoint file you upload there becomes a presentation with Make a Rahat presentation. The principal can do it too.",
+      templateStop: "Stop using it as the template",
+      templateStopped: "Done. New presentation no longer offers it. The presentation itself stays as it was.",
+      templateChanged: "The school's slide template has changed since this page opened. Reload the page to see which presentation it is now.",
     },
     cards,
     schoolDocuments,

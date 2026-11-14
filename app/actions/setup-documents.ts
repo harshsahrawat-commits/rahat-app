@@ -189,3 +189,44 @@ export async function saveSlidesHeadingColour(slug: string, input: { colour: unk
   revalidatePath(`/${actor.slug}/workspace`, "layout");
   return { ok: true };
 }
+
+/**
+ * Stops using a presentation as the school's slide template (the slides plan,
+ * pull request 7), from School set-up › Documents › Presentations, whoever
+ * made it: set_school_slides_template() with nothing (migration
+ * 20261112200000). Only while the template is still the presentation the
+ * page named, so a newer choice of the principal's is not undone from an
+ * older page; the admin is told to reload instead. The presentation itself is
+ * left as it is.
+ */
+export async function clearSchoolSlidesTemplate(slug: string, documentId: string): Promise<DocumentLookResult> {
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return { ok: false, error: gate.error };
+  const { actor } = gate;
+  const {
+    data: { user },
+  } = await actor.supabase.auth.getUser();
+  if (!user) return { ok: false, error: ADMIN_COPY.refusals.signIn };
+
+  const now = await actor.supabase.from("document_settings").select("slides_template_id").eq("school_id", actor.schoolId).maybeSingle();
+  if (now.error) return failed("reading the slide template", now.error);
+  if (typeof documentId !== "string" || now.data?.slides_template_id !== documentId) return { ok: false, error: words.slides.templateChanged };
+
+  const { error } = await actor.supabase.rpc("set_school_slides_template", { p_school_id: actor.schoolId, p_document: null });
+  if (error) {
+    if (error.hint === "documents_not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    return failed("clearing the slide template", error);
+  }
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document_settings",
+    entityId: actor.schoolId,
+    action: "document_settings.slides_template_cleared",
+    payload: { document_id: documentId },
+  });
+  revalidatePath(`/${actor.slug}/admin`, "layout");
+  revalidatePath(`/${actor.slug}/workspace`, "layout");
+  return { ok: true };
+}

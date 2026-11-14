@@ -66,7 +66,9 @@ export function tableStyle(box: TableBox, look: ThemeLook, scale: number): CSSPr
 
 /** One cell of a table at a scale: its padding, its lines drawn on its edges (they take no room, as in PowerPoint) and a heading's look. */
 export function cellStyle(box: TableBox, r: number, look: ThemeLook, scale: number): CSSProperties {
-  const line = Math.max(1, scale);
+  // One point wide, as in the PowerPoint download, at the slide's scale: the slide list shows a
+  // small copy of the slide, not lines kept a pixel wide while everything else shrinks (#801).
+  const line = scale;
   const heading = box.header && r === 0;
   return {
     padding: `${CELL_PAD_Y_PT * scale}px ${CELL_PAD_X_PT * scale}px`,
