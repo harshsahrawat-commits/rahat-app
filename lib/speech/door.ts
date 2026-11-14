@@ -53,6 +53,29 @@ export interface SpeechService {
   listen(setup: ListenSetup, onWords: (words: HeardWords) => void, onError: (error: SpeechError) => void): Promise<Listening>;
 }
 
+/**
+ * The other way in, a piece at a time: one stretch of speech, cut at a pause
+ * (lib/speech/pieces.ts), written down in one request. Rahat's screens use
+ * this, because a browser cannot be handed a service's live connection
+ * without its key (lib/speech/sarvam.ts says why).
+ */
+export interface Transcriber {
+  /** Which service and model, for reports: "sarvam saaras:v4, in pieces". */
+  id: string;
+  /** The company and its model, as Rahat's record of speech time keeps them: "sarvam", "saaras:v4". */
+  provider: string;
+  model: string;
+  /** What a minute of speech costs, in rupees before GST. */
+  rupeesPerMinute: number;
+  /**
+   * Writes down one piece (16 kHz, 16-bit mono, at most MAX_PIECE_MS long).
+   * Resolves with the words and the seconds of audio sent, which is what the
+   * service bills; rejects with a SpeechError when the service refuses or
+   * takes longer than `timeoutMs`.
+   */
+  transcribe(setup: ListenSetup, pcm: Uint8Array, timeoutMs?: number): Promise<{ text: string; billedSeconds: number }>;
+}
+
 /** A service's refusal or failure, with its own code, said in words a teacher could be shown. */
 export class SpeechError extends Error {
   constructor(

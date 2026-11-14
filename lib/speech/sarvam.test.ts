@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SpeechError, type HeardWords } from "./door";
-import { readSarvamEvent, sarvamCloseMessage, sarvamKeyterms, sarvamService, sarvamUrl } from "./sarvam";
+import { SARVAM_REST_URL, readSarvamEvent, sarvamCloseMessage, sarvamHttpMessage, sarvamKeyterms, sarvamService, sarvamTranscriber, sarvamUrl } from "./sarvam";
+import { decodeWav } from "./wav";
 
 describe("the names Sarvam is told to expect", () => {
   it("sends 'Rahat' and each name once, as the page spells it", () => {
@@ -180,5 +181,62 @@ describe("a conversation with Sarvam", () => {
     const listening = await opening;
     await expect(listening.finish(20)).rejects.toThrow("Sarvam sent no last words within 0 seconds.");
     expect(FakeSocket.last.closedWith).toBe(1000);
+  });
+});
+
+describe("Sarvam a piece at a time", () => {
+  type Sent = { url: string; headers: Record<string, string>; form: FormData };
+  /** A stand-in for fetch that records the request and answers as told. */
+  function fakeFetch(answer: () => Response | Promise<Response>) {
+    const sent: Sent[] = [];
+    const impl = (async (url: string | URL | Request, init?: RequestInit) => {
+      sent.push({ url: String(url), headers: init?.headers as Record<string, string>, form: init?.body as FormData });
+      return answer();
+    }) as typeof fetch;
+    return { impl, sent };
+  }
+  const second = new Uint8Array(32000);
+
+  it("sends the key as a header, the piece as a WAV and the names as one JSON field, and returns the words", async () => {
+    const { impl, sent } = fakeFetch(() => Response.json({ request_id: "r1", transcript: "Lalremruata 31.", language_code: "en-IN" }));
+    const heard = await sarvamTranscriber({ apiKey: "test-key", model: "saaras:v4", fetchImpl: impl }).transcribe({ names: ["Lalremruata"], language: "en-IN" }, second);
+    expect(heard).toEqual({ text: "Lalremruata 31.", billedSeconds: 1 });
+    expect(sent[0].url).toBe(SARVAM_REST_URL);
+    expect(sent[0].headers).toEqual({ "api-subscription-key": "test-key" });
+    expect(sent[0].form.get("model")).toBe("saaras:v4");
+    expect(sent[0].form.get("language_code")).toBe("en-IN");
+    expect(JSON.parse(sent[0].form.get("keyterms") as string)).toEqual(["Rahat", "Lalremruata"]);
+    const wav = decodeWav(new Uint8Array(await (sent[0].form.get("file") as Blob).arrayBuffer()));
+    expect(wav).toMatchObject({ sampleRate: 16000, channels: 1, bitsPerSample: 16 });
+    expect(wav.pcm.length).toBe(32000);
+  });
+
+  it("sends no names field when there are no names, or the model cannot take them", async () => {
+    const { impl, sent } = fakeFetch(() => Response.json({ transcript: "" }));
+    await sarvamTranscriber({ apiKey: "k", model: "saaras:v4", fetchImpl: impl }).transcribe({ names: [], language: "en-IN" }, second);
+    await sarvamTranscriber({ apiKey: "k", model: "saaras:v3", fetchImpl: impl }).transcribe({ names: ["Aarav"], language: "en-IN" }, second);
+    expect(sent.map((s) => s.form.has("keyterms"))).toEqual([false, false]);
+  });
+
+  it("says in plain words why Sarvam refused, with its status as the code", async () => {
+    const { impl } = fakeFetch(() => Response.json({ error: { message: "Invalid API key", code: "invalid_api_key" } }, { status: 403 }));
+    const asking = sarvamTranscriber({ apiKey: "k", model: "saaras:v4", fetchImpl: impl }).transcribe({ names: [], language: "en-IN" }, second);
+    await expect(asking).rejects.toMatchObject({ code: 403, fatal: true, message: "Sarvam refused the key: a wrong key, or no credit left (Invalid API key)." });
+    expect(sarvamHttpMessage(429, "")).toMatch(/too many requests/);
+    expect(sarvamHttpMessage(503, "")).toMatch(/failed on its side/);
+  });
+
+  it("refuses a piece longer than Sarvam takes at once, without sending it", async () => {
+    const { impl, sent } = fakeFetch(() => Response.json({ transcript: "x" }));
+    const long = new Uint8Array(32000 * 26);
+    await expect(sarvamTranscriber({ apiKey: "k", model: "saaras:v4", fetchImpl: impl }).transcribe({ names: [], language: "en-IN" }, long)).rejects.toBeInstanceOf(SpeechError);
+    expect(sent).toEqual([]);
+  });
+
+  it("gives up after the time allowed, and says so", async () => {
+    const impl = ((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason)))) as unknown as typeof fetch;
+    const asking = sarvamTranscriber({ apiKey: "k", model: "saaras:v4", fetchImpl: impl }).transcribe({ names: [], language: "en-IN" }, second, 20);
+    await expect(asking).rejects.toMatchObject({ code: "timeout", message: "Sarvam sent no words within 0 seconds." });
   });
 });

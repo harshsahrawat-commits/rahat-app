@@ -2,22 +2,26 @@ import { describe, expect, it } from "vitest";
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { SPEECH_MODEL, SPEECH_TRIAL_BASELINE_MODEL } from "@/lib/ai-models";
+import { SPEECH_MODEL } from "@/lib/ai-models";
 import { SPEECH_SAMPLE_RATE, SpeechError } from "./door";
 import { loadKey } from "./live-env";
-import { playRecording } from "./play";
-import { SARVAM_RUPEES_PER_MINUTE, sarvamService } from "./sarvam";
+import { playInPieces, playRecording, type Played } from "./play";
+import { SARVAM_RUPEES_PER_MINUTE, sarvamService, sarvamTranscriber } from "./sarvam";
 import { MARK_PARTS, SENT_PARTS, TRIAL, latestResults, rupees, summariseSetup, trialNames, trialReport, type TrialLine, type TrialResult } from "./trial";
 import { decodeWav, wavSeconds } from "./wav";
 
 /**
  * The voice trial (`npm run speech:trial`; lib/speech/trial.ts says how it
- * scores): every recording made on the recording page is played to Sarvam at
- * real speed, and the report says whether Saaras v4 passes Rahat's two bars.
+ * scores): every recording made on the recording page is sent to Sarvam the
+ * way Rahat will send a teacher's speech, and the report says whether Saaras
+ * v4 passes Rahat's two bars.
  *
- * Setups: "v4-names" (Saaras v4 told the sheet's forty names) hears every
- * recording; "v4-plain" (told nothing) and "v3-realtime" hear the mark lists
- * only, to show what the names and the newer model add.
+ * Setups: "v4-names" is what Rahat ships: each recording cut at its pauses
+ * (lib/speech/pieces.ts) and sent a piece at a time to Saaras v4, told the
+ * sheet's forty names; it hears every recording. On the mark lists only,
+ * "v4-plain" does the same told nothing, to show what the names add, and
+ * "v4-names-live" streams the recording at real speed over Sarvam's live
+ * connection, told the names, to show what the live way would have given.
  *
  * It says the expected cost before it sends anything and refuses to start
  * above SPEECH_TRIAL_MAX_RUPEES (default ₹150, GST included). Each answer is
@@ -48,14 +52,30 @@ const STOP_AFTER_FAILURES_IN_A_ROW = 5;
 
 /** A failure that every later recording would hit too: no credit, a wrong key, too many requests. */
 function hopeless(error: unknown): boolean {
-  if (error instanceof SpeechError && error.code === 1003) return true;
+  if (error instanceof SpeechError && (error.code === 1003 || error.code === 401 || error.code === 403 || error.code === 429)) return true;
   return /credit|quota|unauthori[sz]ed|forbidden|subscription key|api key|\b40[1239]\b|\b429\b|rate limit/i.test(String((error as Error)?.message ?? error));
 }
 
+/** Sarvam asks that connections are spread out: at least 300 ms apart. Every request and connection waits its turn. */
+let lastOpen = 0;
+async function nextTurn(): Promise<void> {
+  const wait = lastOpen + 300 - Date.now();
+  lastOpen = Math.max(Date.now(), lastOpen + 300);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+}
+
+type Play = (apiKey: string, names: string[], pcm: Uint8Array) => Promise<Played>;
+const inPieces: Play = (apiKey, names, pcm) =>
+  playInPieces(sarvamTranscriber({ apiKey, model: SPEECH_MODEL }), { names, language: "en-IN" }, pcm, { beforeEach: nextTurn });
+const live: Play = async (apiKey, names, pcm) => {
+  await nextTurn();
+  return playRecording(sarvamService({ apiKey, model: SPEECH_MODEL }), { names, language: "en-IN" }, pcm, { realTime: true });
+};
+
 const SETUPS = [
-  { name: "v4-names", model: SPEECH_MODEL, names: trialNames(), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
-  { name: "v4-plain", model: SPEECH_MODEL, names: [] as string[], hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
-  { name: "v3-realtime", model: SPEECH_TRIAL_BASELINE_MODEL, names: [] as string[], hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
+  { name: "v4-names", play: inPieces, names: trialNames(), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
+  { name: "v4-plain", play: inPieces, names: [] as string[], hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
+  { name: "v4-names-live", play: live, names: trialNames(), hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
 ].filter((s) => !process.env.SPEECH_TRIAL_SETUPS || process.env.SPEECH_TRIAL_SETUPS.split(",").map((x) => x.trim()).includes(s.name));
 
 type Job = { setup: (typeof SETUPS)[number]; speaker: string; region: string; line: TrialLine; file: string; seconds: number };
@@ -113,19 +133,14 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
     let stopped: string | null = null;
     let failuresInARow = 0;
     let next = 0;
-    let lastOpen = 0;
     const worker = async () => {
       while (!stopped && next < jobs.length) {
         const job = jobs[next++];
-        // Sarvam asks that connections are spread out: at least 300 ms apart.
-        const wait = lastOpen + 300 - Date.now();
-        lastOpen = Math.max(Date.now(), lastOpen + 300);
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         const result: TrialResult = { setup: job.setup.name, speaker: job.speaker, region: job.region, lineId: job.line.id, transcript: "", latencyMs: null, billedSeconds: null };
         try {
           const wav = decodeWav(readFileSync(job.file));
           if (wav.sampleRate !== SPEECH_SAMPLE_RATE || wav.channels !== 1 || wav.bitsPerSample !== 16) throw new Error(`not 16 kHz mono 16-bit (${wav.sampleRate} Hz, ${wav.channels} channels)`);
-          const played = await playRecording(sarvamService({ apiKey: key!, model: job.setup.model }), { names: job.setup.names, language: "en-IN" }, wav.pcm, { realTime: true });
+          const played = await job.setup.play(key!, job.setup.names, wav.pcm);
           Object.assign(result, { transcript: played.transcript, latencyMs: played.latencyMs, billedSeconds: played.billedSeconds });
           failuresInARow = 0;
         } catch (error) {
