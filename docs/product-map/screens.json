@@ -15789,7 +15789,7 @@
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:628"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:631"
     },
     {
      "label": "Put it back",
@@ -15849,7 +15849,7 @@
      "label": "Name this version, Bring this version back",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1079"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1082"
     },
     {
      "label": "Share, access, Remove",
@@ -15891,7 +15891,7 @@
      "label": "Correct it",
      "does": "For the issuer, on an issued copy no printed correction has replaced: names it, so the next Issue offers to replace it; editing starts when the person may edit, and Cancel forgets it",
      "calls": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:882"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:885"
     },
     {
      "label": "Save a copy to correct",
@@ -15935,14 +15935,14 @@
      "label": "Open the copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a copy, or Save a copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:944",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:947",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open the template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save as a template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:922",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:925",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
@@ -15974,20 +15974,20 @@
      "label": "Download the issued PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:948",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:951",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Open the signing",
      "to": "/[school]/signing/[signingId]",
      "when": "While an issue made from the document collects signatures",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:929"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:932"
     },
     {
      "label": "Send for signing, then Yes, send it",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1142"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1145"
     }
    ],
    "access": [
