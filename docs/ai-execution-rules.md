@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-12 at 3d1a5c8
+verified: 2026-11-14 at b136ec8
 ---
 # Choosing how Rahat uses AI
 
@@ -38,7 +38,10 @@ This document does not replace either.
   Anthropic's are used** (the owner, 10 November 2026: "I only want us to use
   Anthropic models even for Rahat"; "for now, let's not set any backup").
   TypeSafe's JEV, which answers yes-or-no questions about a notice's or a
-  note's words, stays.
+  note's words, stays. Speech to text is not a language model: Sarvam's
+  Saaras only writes down what a teacher says, and Claude does all the
+  thinking (the owner, 14 November 2026, answer 1a and "Sarvam only";
+  [Rahat's voice](voice.md)).
   This replaces the decision of 16 October 2026 to rent from Anthropic and
   OpenAI with automatic switching to a backup; OpenAI's backup was built
   (5 November) and removed (10 November) before it ever answered on
