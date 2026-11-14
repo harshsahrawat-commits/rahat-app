@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-12 at 3d1a5c8
+verified: 2026-11-14 at 2dd2d8f
 ---
 # The build plan: five capabilities and the school work under them
 

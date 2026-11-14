@@ -2,11 +2,11 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-11-09 at b64b8f9
+verified: 2026-11-14 at 2dd2d8f
 ---
 # The product map
 
-The owner plans Rahat's screens and how people move between them on an interactive map: a private page on claude.ai, separate from the app. The owner decided on 1 October 2026 that **the map shows the codebase as it is**: every screen that is wired up and working, and only that. Nothing on it comes from a plan or a document. Changes the owner makes on the map are proposals: saving them writes a change request, a prompt Claude Code or Codex builds from; once the change is in the code, the map shows it.
+The owner plans Rahat's screens and how people move between them on an interactive map: a private page on claude.ai, separate from the app. The owner decided on 1 October 2026 that **the map shows the codebase as it is**: every screen that is wired up and working, and only that. Nothing on it comes from a plan or a document. Changes the owner makes on the map are proposals: saving them writes a change request, a prompt Claude Code builds from; once the change is in the code, the map shows it.
 
 This file explains the part of the map that lives in this repository: its facts, and the check that keeps them true.
 

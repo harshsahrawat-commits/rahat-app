@@ -23,6 +23,9 @@ supabase/.temp/
 .claude/agent-memory-local/
 .claude/worktrees/
 CLAUDE.local.md
+# .codex/ held an earlier agent's project settings, removed on 14 November 2026.
+# Anything a machine still keeps there stays out of the repository.
+.codex/
 .gbrain-source
 .gstack/
 .githooks/

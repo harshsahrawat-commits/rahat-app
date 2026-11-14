@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building "send for review", requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides, the Rahat bar's document tools and "send for review" are built, the gate's checks have run, and a living document describes them
-verified: 2026-11-12 at 08c14c9
+verified: 2026-11-14 at 2dd2d8f
 ---
 # Capability 5: documents inside Rahat
 
