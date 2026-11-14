@@ -86,7 +86,9 @@ Listening stops by itself when carrying on cannot help (signed out, not this sch
 the words she was saying are then not sent to be refused again), after a minute without words the page could use
 (the page says which words were for it, so a microphone left on keeps sending the staff room's talk for a minute at
 most, and the talk still being heard then is not sent), when the microphone goes away, and when the page closes; the
-page shows why in words. While the microphone is opening, a second press cancels. A piece lives in the page only
+page shows why in words. While the microphone is opening, a second press cancels. One Speak control listens at a
+time on a page: starting one (the bar's, say, beside Speak marks) stops another, whose words already said still
+reach its own page, so words meant for one never land in the other. A piece lives in the page only
 until it is sent. Rahat's pages may ask for the microphone (`Permissions-Policy: microphone=(self)` in
 `next.config.ts`); the browser still asks the person first, and no other site shown inside a page may ask.
 
