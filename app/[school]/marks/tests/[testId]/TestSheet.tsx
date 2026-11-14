@@ -66,16 +66,17 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
   // another, and the first answer brings fresh rows without the marks still
   // waiting, so each stays shown over the fresh rows until its own answer.
   const unsaved = useRef(new Map<string, { mark: MarkValue; token: object }>());
-  useEffect(
-    () =>
-      setRows(
-        initial.map((r) => {
-          const waiting = unsaved.current.get(r.studentId);
-          return waiting ? { ...r, mark: waiting.mark } : r;
-        }),
-      ),
-    [initial, setRows],
-  );
+  // The rows as the server last sent them: what a mark that was not saved is put back to.
+  const serverRows = useRef(initial);
+  useEffect(() => {
+    serverRows.current = initial;
+    setRows(
+      initial.map((r) => {
+        const waiting = unsaved.current.get(r.studentId);
+        return waiting ? { ...r, mark: waiting.mark } : r;
+      }),
+    );
+  }, [initial, setRows]);
   const counts = countSheet(rows.map((r) => r.mark));
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
@@ -87,36 +88,45 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
 
   /**
    * Shows a mark at once and keeps it shown until its save answers. The
-   * returned function lets go, and says whether a later save for the same
-   * child is still waiting (then a refusal must not put the old mark back).
+   * returned function lets go once it has: for a mark not saved, when no later
+   * save for the same child is waiting, the row goes back to the mark the
+   * server last sent (never to another mark still unsaved), and that mark is
+   * returned; otherwise null.
    */
   const hold = useCallback(
     (studentId: string, mark: MarkValue) => {
       const token = {};
       unsaved.current.set(studentId, { mark, token });
       update(studentId, { mark });
-      return (): boolean => {
+      return (saved: boolean): MarkValue | null => {
         if (unsaved.current.get(studentId)?.token === token) unsaved.current.delete(studentId);
-        return unsaved.current.has(studentId);
+        if (saved || unsaved.current.has(studentId)) return null;
+        const held: MarkValue = serverRows.current.find((r) => r.studentId === studentId)?.mark ?? { kind: "none" };
+        update(studentId, { mark: held });
+        return held;
       };
     },
     [update],
   );
 
-  /** A spoken mark, saved as a typed one is: shown at once, put back if refused. The refusal's words, or null. */
+  /** A spoken mark, saved as a typed one is: shown at once, put back if refused or if it never reached Rahat. The words why, or null. */
   const saveSpoken = useCallback(
     async (studentId: string, mark: string): Promise<string | null> => {
-      const before = rowsNow.current.find((r) => r.studentId === studentId)?.mark;
-      if (!before) return COPY.refusals.notInClass;
+      if (!rowsNow.current.some((r) => r.studentId === studentId)) return COPY.refusals.notInClass;
       const spoken: MarkValue = mark === "absent" ? { kind: "absent" } : mark.trim() === "" ? { kind: "none" } : { kind: "marks", value: Number(mark) };
       const release = hold(studentId, spoken);
-      const result = await saveMark(slug, { testId, studentId, mark });
-      const laterWaiting = release();
-      if (result.ok) return null;
-      if (!laterWaiting) update(studentId, { mark: before });
-      return result.error;
+      let result: Awaited<ReturnType<typeof saveMark>>;
+      try {
+        result = await saveMark(slug, { testId, studentId, mark });
+      } catch {
+        // The connection dropped (the school's Wi-Fi blinked): nothing reached Rahat.
+        release(false);
+        return COPY.refusals.tryAgain;
+      }
+      release(result.ok);
+      return result.ok ? null : result.error;
     },
-    [hold, slug, testId, update],
+    [hold, slug, testId],
   );
   const currentRows = useCallback(() => rowsNow.current, []);
 
@@ -267,8 +277,8 @@ function Row({
   maxMarks: number;
   editable: boolean;
   onChange: (studentId: string, change: Partial<SheetRow>) => void;
-  /** Shows a mark until its save answers; the function it returns lets go and says whether a later save is waiting. */
-  onHold: (studentId: string, mark: MarkValue) => () => boolean;
+  /** Shows a mark until its save answers; the function it returns lets go, putting the server's mark back if not saved (and returning it). */
+  onHold: (studentId: string, mark: MarkValue) => (saved: boolean) => MarkValue | null;
 }) {
   const [typed, setTyped] = useState(boxText(row.mark));
   const [pending, startTransition] = useTransition();
@@ -280,19 +290,15 @@ function Row({
   useEffect(() => setTyped(boxText(row.mark)), [row.mark]);
 
   function save(next: string | "absent") {
-    const before = row.mark;
     const nextMark: MarkValue =
       next === "absent" ? { kind: "absent" } : next.trim() === "" ? { kind: "none" } : { kind: "marks", value: Number(next.trim()) };
     setError(null);
     const release = onHold(row.studentId, nextMark);
     startTransition(async () => {
       const result = await saveMark(slug, { testId, studentId: row.studentId, mark: next });
-      const laterWaiting = release();
+      const putBack = release(result.ok);
       if (!result.ok) {
-        if (!laterWaiting) {
-          onChange(row.studentId, { mark: before });
-          setTyped(boxText(before));
-        }
+        if (putBack) setTyped(boxText(putBack));
         setError(result.error);
       }
     });
