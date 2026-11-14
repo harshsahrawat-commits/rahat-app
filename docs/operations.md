@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-14 at 2dd2d8f
+verified: 2026-11-14 at fa04678
 ---
 
 # Operations
@@ -464,13 +464,13 @@ The website lives at `userahat.com` and the product at `app.userahat.com`, both 
 
 ### The protective headers
 
-In plain terms: every page tells the browser not to let another site show Rahat inside its own page, not to pass a page's address on to other sites, and not to let anything on the page use the camera, microphone or location. Since 23 October 2026 (#351, step 1) every response, middleware's own redirects and the API included, carries:
+In plain terms: every page tells the browser not to let another site show Rahat inside its own page, not to pass a page's address on to other sites, and not to let anything on the page use the camera or location; only Rahat's own pages may ask for the microphone, for the Speak control (`docs/voice.md`), and the browser asks the person first. Since 23 October 2026 (#351, step 1) every response, middleware's own redirects and the API included, carries:
 
 | Header | Value |
 | --- | --- |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Permissions-Policy` | `camera=(), microphone=(self), geolocation=()` |
 | `X-Frame-Options` | `SAMEORIGIN` |
 
 They are set once, as `SECURITY_HEADERS` in `next.config.ts`, with `poweredByHeader: false` so `X-Powered-By: Next.js` is gone; `next.config.test.ts` pins them. Next.js applies config headers before redirects and middleware, which is why one entry covers every response. The one exception, under `next start`, is the forwards listed in `next.config.ts` itself (`/login` → `/sign-in`): Next.js answers them before it adds config headers (`resolve-routes.js`). They have no page to frame or misread, and the page they lead to carries all four. Vercel adds `Strict-Transport-Security` itself. A page that starts using the camera, microphone or location must change `Permissions-Policy` first, or the browser refuses it silently. To see them: `curl -sI https://app.userahat.com/sign-in`.

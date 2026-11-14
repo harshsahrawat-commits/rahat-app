@@ -1,8 +1,8 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, or the voice trial
 kind: living
-verified: 2026-11-14 at 586a067
+verified: 2026-11-14 at fa04678
 ---
 # Rahat's voice
 
@@ -30,8 +30,8 @@ appear on the screen. This file describes what is built. What comes next is in t
 two ways in, both with 16 kHz, 16-bit mono samples: **a piece at a time** (`Transcriber`: one stretch of speech in,
 its words and the seconds billed back), which Rahat's screens use, and **live** (`SpeechService`: samples fed
 100 ms at a time, partial and final words back), which the trial compares it with. `lib/speech/stand-in.ts` has a
-scripted service of each kind for tests. No screen listens yet: the voice trial does, and the speech route
-below is ready for the Speak control.
+scripted service of each kind for tests. The Speak control below is how a page listens; no screen shows it yet
+(V3 puts it on the mark sheet).
 
 `lib/speech/pieces.ts` cuts speech into pieces at the teacher's pauses, as the browser will while she speaks: a
 piece ends after 0.7 seconds of quiet (longer than the gap between words), when she lets go of the key or presses
@@ -73,6 +73,22 @@ or removes a row: a school's rows go with the school, and a removed sign-in leav
 failed count is logged and the person still gets their words. To read a school's speech over the read-only
 connection: `select school_id, model, count(*), sum(seconds), sum(cost_inr) from speech_uses where heard_at >
 now() - interval '7 days' group by 1, 2;`
+
+**The Speak control** (`components/speech/useSpeak.ts` and `SpeakButton.tsx`, with the listening itself in
+`lib/speech/listen.ts`) is a button a page shows: a press opens the microphone, another stops it. An audio worklet
+on Rahat's own address (`public/listener-worklet.js`, which the page's script rule allows as `'self'`) hands
+the page the microphone's samples; they become 16 kHz mono (Chrome hears at 16 kHz itself when asked; another
+browser's 48 or 44.1 kHz is averaged down), are cut at her pauses as above, and each piece goes to the speech route
+with the page's names. The names are tidied first, because the route refuses a whole piece over one bad name: spaces
+tidied, blanks and repeats dropped, each cut to 100 characters at a word (a child's name may be 120 at admission),
+at most 500. The words come back to the page in the order she spoke, even when a later piece is written down first.
+Listening stops by itself when carrying on cannot help (signed out, not this school's, voice not switched on;
+the words she was saying are then not sent to be refused again), after a minute without words the page could use
+(the page says which words were for it, so a microphone left on keeps sending the staff room's talk for a minute at
+most, and the talk still being heard then is not sent), when the microphone goes away, and when the page closes; the
+page shows why in words. While the microphone is opening, a second press cancels. A piece lives in the page only
+until it is sent. Rahat's pages may ask for the microphone (`Permissions-Policy: microphone=(self)` in
+`next.config.ts`); the browser still asks the person first, and no other site shown inside a page may ask.
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.
