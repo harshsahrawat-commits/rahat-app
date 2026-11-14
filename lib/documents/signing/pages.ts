@@ -76,20 +76,22 @@ export async function stampHtml(d: StampInput): Promise<string> {
 /**
  * The signatures page, added once after the document's own pages when a
  * signer has no box on it: the heading, the document's number and title, and
- * one numbered place for each signer with an outline where the stamp goes,
- * measured as pdf.ts measures the slots.
+ * one numbered place for each signer it is given (signing.ts gives those with
+ * no place of their own in the document) with an outline where the stamp
+ * goes, measured as pdf.ts measures the slots.
  */
 export async function signaturesPageHtml(d: {
   font: DocumentFont;
   number: string;
   title: string;
-  places: readonly { position: number; role: string; name: string | null }[];
+  /** Each line: the signer's place in the signing order, named on its label, and the slot it is drawn in (its position, unless given). */
+  places: readonly { position: number; slot?: number; role: string; name: string | null }[];
 }): Promise<string> {
   const s = SIGNATURES_PAGE;
   const rows = d.places
-    .filter((p) => p.position >= 1 && p.position <= s.slots)
+    .filter((p) => (p.slot ?? p.position) >= 1 && (p.slot ?? p.position) <= s.slots)
     .map((p) => {
-      const top = s.firstSlotTop + (p.position - 1) * s.slotHeight;
+      const top = s.firstSlotTop + ((p.slot ?? p.position) - 1) * s.slotHeight;
       return `<div class="slot" style="top:${top}pt"></div><div class="label" style="top:${top + 4}pt">${escape(
         w.signaturesPage.place(p.position, p.role, p.name),
       )}</div>`;

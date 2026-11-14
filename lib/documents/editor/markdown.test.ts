@@ -41,11 +41,19 @@ describe("Rahat's Markdown, made into a document's blocks", () => {
   });
 
   it("makes a signature place of its own line, aligned as Rahat read it, even straight under a line of words", () => {
-    const blocks = blocksFromMarkdown("Yours sincerely,\n[Signature place, right]\nPrincipal\n\n[signature place, centred]\n\n[Signature place]", ids());
+    const blocks = blocksFromMarkdown(
+      "Yours sincerely,\n[Signature place, right]\nPrincipal\n\n[signature place, centred]\n\n[Signature place]\n\n[Signature place, centered]\n\n[Signature place, center]\n\n[Signature place, centre]\n\n[Signature place, left]",
+      ids(),
+    );
     expect(blocks.map((b) => [b.type, (b.attrs as { textAlign?: string }).textAlign ?? null])).toEqual([
       ["paragraph", null],
       ["signaturePlace", "right"],
       ["paragraph", null],
+      ["signaturePlace", "center"],
+      ["signaturePlace", null],
+      // Both spellings, with or without "-ed".
+      ["signaturePlace", "center"],
+      ["signaturePlace", "center"],
       ["signaturePlace", "center"],
       ["signaturePlace", null],
     ]);

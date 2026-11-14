@@ -39,7 +39,7 @@ const newId: MakeId = () => crypto.randomUUID();
 
 const PAGE_BREAK = /^\[page break\]$/i;
 const LETTERHEAD = /^\[the school['’]s letterhead\]$/i;
-const SIGNATURE_PLACE = /^\[signature place(?:,\s*(left|right|cent(?:re|er)(?:d)?))?\]$/i;
+const SIGNATURE_PLACE = /^\[signature place(?:,\s*(left|right|cent(?:red?|er(?:ed)?)))?\]$/i;
 const DIVIDER = /^(?:-{3,}|\*{3,}|_{3,})$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^(\s*)[-*+]\s+(.*)$/;

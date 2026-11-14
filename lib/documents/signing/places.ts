@@ -14,8 +14,11 @@
  * means no link could reach anywhere even if one were left.
  *
  * The place kept for a stamp is the place's width and a stamp's height at
- * that width, from the place's top: the stamp then fills it with its rule on
- * the place's dotted line, also in a table cell narrower than a stamp.
+ * that width, set so the stamp's rule lands on the place's dotted line. The
+ * dotted line is always a full stamp's rule below the place's top
+ * (lib/documents/print/page.ts), so in a table cell narrower than a stamp,
+ * where the stamp is drawn smaller and its rule sits higher in it, the box
+ * moves down by the difference.
  */
 
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFString } from "@cantoo/pdf-lib";
@@ -70,9 +73,11 @@ export async function takePlaces(bytes: Uint8Array): Promise<{ bytes: Uint8Array
       const tall = Math.abs(y2 - y1);
       const h = Math.min(tall, (SIGNATURES_PAGE.stampHeight * w) / SIGNATURES_PAGE.stampWidth);
       if (!(w > 0 && h > 0)) continue;
+      // The stamp is drawn at h / stampHeight of its size, its rule that much higher in it than the place's dotted line.
+      const drop = Math.min(tall - h, SIGNATURES_PAGE.stampRule * (1 - h / SIGNATURES_PAGE.stampHeight));
       // A place split over two pages (it is kept whole, so this should not happen) keeps its taller part.
       const known = found.get(n);
-      if (!known || tall > known.tall) found.set(n, { page: index + 1, x: left, y: top - h, w, h, tall });
+      if (!known || tall > known.tall) found.set(n, { page: index + 1, x: left, y: top - drop - h, w, h, tall });
     }
   });
   const places = new Map<number, StampBox>([...found].map(([n, { page, x, y, w, h }]) => [n, { page, x, y, w, h }]));

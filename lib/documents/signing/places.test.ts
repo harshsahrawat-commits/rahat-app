@@ -71,12 +71,14 @@ describe("a document's signature places", () => {
     const { bytes: kept, places } = await takePlaces(bytes);
     // Full width: 250 wide, a stamp's 54 tall, from the top at 354.8.
     expect(places.get(1)).toEqual({ page: 1, x: 56.7, y: 354.8 - 54, w: 250, h: 54 });
-    // Half a stamp's width (a table cell): the stamp's shape at that width, from the top.
+    // Half a stamp's width (a table cell): the stamp's shape at that width, its rule (half as far down) on the
+    // place's dotted line, a full stamp's rule below the place's top.
     const second = places.get(2)!;
     expect(second.page).toBe(2);
     expect(second.w).toBe(125);
     expect(second.h).toBeCloseTo((SIGNATURES_PAGE.stampHeight * 125) / SIGNATURES_PAGE.stampWidth, 6);
-    expect(second.y + second.h).toBeCloseTo(754, 6);
+    const rule = second.y + second.h - (SIGNATURES_PAGE.stampRule * second.h) / SIGNATURES_PAGE.stampHeight;
+    expect(rule).toBeCloseTo(754 - SIGNATURES_PAGE.stampRule, 6);
     // Only the places' links go; any other stays as it was.
     const left = await linksOf(kept);
     expect(left).toHaveLength(1);
