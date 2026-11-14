@@ -223,7 +223,7 @@
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:372",
+     "at": "components/app/AskRahat.tsx:378",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
