@@ -21895,6 +21895,126 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("speech uses are numbers only, and the person's own (20261114170000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
+      await client.query("reset role");
+      await client.query("set local role service_role");
+      try {
+        return await fn();
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    const ADD =
+      "insert into speech_uses (id, school_id, user_id, side, place, provider, model, seconds, cost_inr) values ($1, $2, $3, $4, '/dev-school/marks', 'sarvam', 'saaras:v4', 3.2, 0.0261)";
+    /** Inside inTx: one piece of speech as Rahat's server records it. It may only add rows, so the id is chosen here. */
+    const useFor = async (uid: string, o: { school?: string; side?: string } = {}): Promise<string> => {
+      const id = randomUUID();
+      await asRahat(() => client.query(ADD, [id, o.school ?? S1, uid, o.side ?? "staff"]));
+      return id;
+    };
+    const ids = async () => (await client.query<{ id: string }>("select id from speech_uses order by id")).rows.map((r) => r.id);
+
+    it("a person reads only their own speech, on their own side, while they belong to the school; nobody else does, the principal and the admin included", async () => {
+      await inTx(async (as) => {
+        const mine = await useFor(TPRI);
+        const parents = await useFor(GPAR, { side: "parent" });
+        const other = await useFor(P2, { school: S2 });
+        // Recorded on the staff side for someone who is not staff: they never read it.
+        await useFor(GPAR, { side: "staff" });
+
+        await as(TPRI);
+        expect(await ids()).toEqual([mine]);
+        await as(GPAR);
+        expect(await ids()).toEqual([parents]);
+        await as(P2);
+        expect(await ids()).toEqual([other]);
+        for (const uid of [P1, ADM, OFF, CNS, TSEC, GPAR2, GPAR3, PAR]) {
+          await as(uid);
+          expect(await ids(), uid).toEqual([]);
+        }
+
+        // Her last day was yesterday: she reads none of hers.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await ids()).toEqual([]);
+      });
+    });
+
+    it("only Rahat's server adds a row, and nobody changes or removes one, Rahat's server included", async () => {
+      await inTx(async (as) => {
+        const mine = await useFor(TPRI);
+        await as(TPRI);
+        for (const [sql, params] of [
+          [ADD, [randomUUID(), S1, TPRI, "staff"]],
+          ["update speech_uses set seconds = 1 where id = $1", [mine]],
+          ["delete from speech_uses where id = $1", [mine]],
+        ] as const) {
+          expect((await attempt(sql, [...params]))?.code, sql).toBe("42501");
+        }
+        await as(null);
+        await asRahat(async () => {
+          for (const sql of ["select 1 from speech_uses", "update speech_uses set seconds = 1", "delete from speech_uses"]) {
+            expect((await attempt(sql))?.code, sql).toBe("42501");
+          }
+        });
+        const may = async (role: string, right: string) =>
+          one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.speech_uses', $2) as ok", [role, right])).ok;
+        for (const right of ["select", "insert", "update", "delete", "truncate"]) {
+          expect(await may("anon", right), `anon ${right}`).toBe(false);
+          expect(await may("authenticated", right), `authenticated ${right}`).toBe(right === "select");
+          expect(await may("service_role", right), `service_role ${right}`).toBe(right === "insert");
+        }
+      });
+    });
+
+    it("the numbers keep their shape: a side, a page path, Sarvam's model, a piece's seconds, a cost", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const row = (o: Record<string, unknown>) => ({ side: "staff", place: "/dev-school/marks", provider: "sarvam", model: "saaras:v4", seconds: 3.2, cost: 0.0261, ...o });
+        for (const bad of [
+          row({ side: "teacher" }),
+          row({ place: "dev-school/marks" }),
+          row({ place: `/${"x".repeat(300)}` }),
+          row({ provider: "openai" }),
+          row({ model: "Saaras V4" }),
+          row({ seconds: 0 }),
+          row({ seconds: 30.5 }),
+          row({ cost: -0.01 }),
+        ]) {
+          const err = await attempt(
+            "insert into speech_uses (school_id, user_id, side, place, provider, model, seconds, cost_inr) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+            [S1, TPRI, bad.side, bad.place, bad.provider, bad.model, bad.seconds, bad.cost],
+          );
+          expect(err?.code, JSON.stringify(bad)).toBe("23514");
+        }
+        expect(
+          await attempt(
+            "insert into speech_uses (school_id, user_id, side, place, provider, model, seconds, cost_inr) values ($1, $2, 'parent', null, 'sarvam', 'saaras:v4', 25, 0.2042)",
+            [S1, TPRI],
+          ),
+        ).toBeNull();
+      });
+    });
+
+    it("a removed sign-in leaves its numbers for the school's cost, with no person attached", async () => {
+      await inTx(async (as) => {
+        const gone = randomUUID();
+        await as(null);
+        await client.query("insert into auth.users (id, email) values ($1, 'speech-gone@example.test')", [gone]);
+        const id = await useFor(gone);
+        await client.query("delete from auth.users where id = $1", [gone]);
+        expect(one(await client.query("select user_id, school_id, seconds::text from speech_uses where id = $1", [id]))).toEqual({
+          user_id: null,
+          school_id: S1,
+          seconds: "3.20",
+        });
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
