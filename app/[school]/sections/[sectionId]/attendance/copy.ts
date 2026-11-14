@@ -74,6 +74,28 @@ export const ATTENDANCE_COPY = {
     cleared: "Note removed.",
   },
 
+  /** Speaking the register (voice V5; SpeakRegister.tsx). Rahat never answers aloud: these are written beside the register. */
+  speak: {
+    button: "Speak the register",
+    hint: `Say each child's name and how they are, like "Aarav Sharma present" or "roll 12 absent". Say "undo" to take one back.`,
+    recent: "What Rahat heard",
+    heard: (words: string) => `Heard: "${words}"`,
+    saved: (name: string, status: string) => `${name}: ${status}`,
+    which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name again.`,
+    pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
+    notInClass: (heard: string) => `No child in this class matches "${heard}". Say the name again.`,
+    /** "All present", "the rest are present": the register is called child by child. */
+    everyone: "Rahat marks each child by name. Say each name with Present or Absent.",
+    unclear: (heard: string) => `Didn't catch whose "${heard}" is. Say the name with it.`,
+    undone: (name: string) => `Took back ${name}'s mark.`,
+    cleared: "Cleared that.",
+    nothingToUndo: "There's no spoken mark to take back.",
+    notSaved: (name: string, why: string) => `${name}'s mark wasn't saved. ${why}`,
+    notTakenBack: (name: string, why: string) => `Couldn't take back ${name}'s mark. ${why}`,
+    /** A first mark changed since it was spoken (a tap, a note): the database keeps it. */
+    changedSince: "It was changed since. Tap the right mark instead.",
+  },
+
   refusals: {
     signIn: "Sign in again.",
     tryAgain: "Couldn't reach Rahat just now. Try again.",

@@ -1,0 +1,201 @@
+"use client";
+
+/**
+ * Speaking a Section's register (voice V5; docs/voice.md, "Speak the
+ * register"). A teacher calls the register aloud ("Aarav Sharma present,
+ * roll 12 absent, Riya on leave") and Rahat marks each child as a colleague
+ * tapping for her would.
+ *
+ * "Speak the register" starts the Speak control (components/speech/
+ * useSpeak.ts). Each piece she says is read over the register's rows
+ * (lib/speech/speak-register.ts), and each child's status is saved at once
+ * through the same markAttendance a tap uses, so it meets the same checks and
+ * is put back if refused. A name that fits two children, or none, marks
+ * nobody: the list beside the register asks, and she chooses or says the full
+ * name again. "All present" marks nobody either: a teacher calls each child's
+ * name (docs/school-architecture.md). "Undo" (or "no", "scratch that") takes
+ * the last spoken status back, every child of it when several were named
+ * together: the child's earlier mark is put back, or a first mark is taken
+ * back as Rahat's Undo takes one back (takeBackAttendanceMark).
+ *
+ * Rahat never talks back (answer 2a): what it heard and did is written in
+ * the list, newest first.
+ */
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import SpeakButton from "@/components/speech/SpeakButton";
+import { useSpeak } from "@/components/speech/useSpeak";
+import type { AttendanceStatus } from "@/lib/attendance/register";
+import { NEW_REGISTER_VOICE, hearOnRegister, notSavedOnRegister, pickedOnRegister, type RegisterVoice } from "@/lib/speech/speak-register";
+import type { RegisterChild } from "@/lib/speech/spoken-register";
+import type { RegisterRow } from "./AttendanceRegister";
+import { ATTENDANCE_COPY as COPY } from "./copy";
+
+const S = COPY.speak;
+/** Lines kept in the list: enough to look back over the last few children. */
+const KEPT_LINES = 8;
+
+type Line = {
+  id: number;
+  tone: "done" | "ask" | "problem" | "info";
+  text: string;
+  /** For a question: the children it could be, and the status to save for the one she chooses. */
+  ask?: { studentIds: string[]; status: AttendanceStatus };
+};
+
+/** What a child held before a spoken status, for "undo". */
+export type Before = Pick<RegisterRow, "status" | "markedBy" | "markedAt">;
+
+type Props = {
+  schoolId: string;
+  /** The rows to draw (the names on the choice buttons, and the names sent with each piece). */
+  rows: RegisterRow[];
+  /** The rows as they stand this moment, for reading words: two pieces can be answered before React draws the first. */
+  currentRows: () => RegisterRow[];
+  /** Saves a status as a tap saves it: shown at once, put back if refused. The error or null, and the mark's id. */
+  save: (studentId: string, status: AttendanceStatus) => Promise<{ error: string | null; markId: string | null }>;
+  /** Puts a child back as they were before a spoken status: the earlier mark, or none (the spoken mark's id taken back). The error, or null. */
+  restore: (studentId: string, before: Before, markId: Promise<string | null>) => Promise<string | null>;
+};
+
+function childrenOf(rows: RegisterRow[]): RegisterChild[] {
+  return rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo }));
+}
+
+export default function SpeakRegister({ schoolId, rows, currentRows, save, restore }: Props) {
+  const [lines, setLines] = useState<Line[]>([]);
+  /** The list as it stands now, for the words of the next piece, which can come before React draws the last. */
+  const linesNow = useRef<Line[]>([]);
+  const [heard, setHeard] = useState<string | null>(null);
+  const voice = useRef<RegisterVoice>(NEW_REGISTER_VOICE);
+  /** The spoken statuses saved and not taken back, newest last, with what each child held before (for "undo"). */
+  const spoken = useRef<{ studentId: string; before: Before; markId: Promise<string | null> }[]>([]);
+  const lineId = useRef(0);
+
+  const names = useMemo(() => rows.map((r) => r.name), [rows]);
+  const nameOf = useCallback((id: string) => currentRows().find((r) => r.studentId === id)?.name ?? "", [currentRows]);
+
+  const change = useCallback((next: (ls: Line[]) => Line[]) => {
+    linesNow.current = next(linesNow.current);
+    setLines(linesNow.current);
+  }, []);
+  const add = useCallback((line: Omit<Line, "id">) => change((ls) => [{ ...line, id: ++lineId.current }, ...ls].slice(0, KEPT_LINES)), [change]);
+
+  /** Saves one child's spoken status, remembering what the child held for "undo". A status not saved after all is not one "undo" takes back. */
+  const saveSpoken = useCallback(
+    (studentId: string, status: AttendanceStatus) => {
+      const row = currentRows().find((r) => r.studentId === studentId);
+      const before: Before = { status: row?.status ?? null, markedBy: row?.markedBy ?? null, markedAt: row?.markedAt ?? null };
+      const saving = save(studentId, status);
+      const entry = { studentId, before, markId: saving.then((r) => r.markId) };
+      spoken.current.push(entry);
+      const name = row?.name ?? "";
+      add({ tone: "done", text: S.saved(name, COPY.statuses[status]) });
+      void saving.then(({ error }) => {
+        if (!error) return;
+        spoken.current = spoken.current.filter((s) => s !== entry);
+        voice.current = notSavedOnRegister(voice.current, studentId);
+        add({ tone: "problem", text: S.notSaved(name, error) });
+      });
+    },
+    [add, currentRows, save],
+  );
+
+  /** Takes back the latest spoken status of each child named. */
+  const takeBack = useCallback(
+    (studentIds: string[]) => {
+      let any = false;
+      for (const studentId of studentIds) {
+        const at = spoken.current.map((s) => s.studentId).lastIndexOf(studentId);
+        if (at < 0) continue;
+        any = true;
+        const [taken] = spoken.current.splice(at, 1);
+        const name = nameOf(studentId);
+        add({ tone: "info", text: S.undone(name) });
+        void restore(studentId, taken.before, taken.markId).then((error) => {
+          if (error) add({ tone: "problem", text: S.notTakenBack(name, error) });
+        });
+      }
+      return any;
+    },
+    [add, nameOf, restore],
+  );
+
+  const onWords = useCallback(
+    (words: string): boolean => {
+      setHeard(words.trim());
+      const result = hearOnRegister(voice.current, words, childrenOf(currentRows()));
+      voice.current = result.voice;
+      for (const c of result.calls) {
+        if (c.kind === "status") {
+          if (c.match.kind === "one") saveSpoken(c.match.studentId, c.status);
+          else if (c.match.kind === "several") add({ tone: "ask", text: S.which(c.heard), ask: { studentIds: c.match.studentIds, status: c.status } });
+          else add({ tone: "problem", text: S.notInClass(c.heard) });
+        } else if (c.kind === "undo") {
+          let cleared = false;
+          if (c.clearsQuestion) {
+            // The question asked last goes with it; one asked earlier stays.
+            const open = linesNow.current.find((l) => l.tone === "ask" || l.tone === "problem");
+            if (open) {
+              change((ls) => ls.filter((l) => l.id !== open.id));
+              cleared = true;
+            }
+          }
+          const undone = takeBack(c.studentIds);
+          if (!undone) add({ tone: "info", text: cleared ? S.cleared : S.nothingToUndo });
+        } else if (c.kind === "everyone") {
+          add({ tone: "problem", text: S.everyone });
+        } else {
+          add({ tone: "problem", text: S.unclear(c.heard) });
+        }
+      }
+      return result.used;
+    },
+    [add, change, currentRows, saveSpoken, takeBack],
+  );
+
+  const speak = useSpeak({ schoolId, side: "staff", names, onWords });
+
+  function pick(line: Line, studentId: string) {
+    if (!line.ask) return;
+    voice.current = pickedOnRegister(voice.current, studentId);
+    change((ls) => ls.filter((l) => l.id !== line.id));
+    saveSpoken(studentId, line.ask.status);
+  }
+
+  return (
+    <div className="mt-6 rounded-md border border-border bg-sheet px-4 py-4 lg:px-5">
+      <SpeakButton speak={speak} label={S.button} hint={S.hint} />
+      {lines.length > 0 || heard ? (
+        <div className="mt-4">
+          <h3 className="text-[15px] font-medium text-muted">{S.recent}</h3>
+          {heard ? <p className="mt-1 text-[15px] text-muted">{S.heard(heard)}</p> : null}
+          <ul aria-live="polite" className="mt-2 space-y-2">
+            {lines.map((line) => (
+              <li key={line.id} className={`text-[16px] ${line.tone === "problem" ? "text-primary-hover" : "text-text"}`}>
+                <p>{line.text}</p>
+                {line.ask ? (
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {line.ask.studentIds.map((id) => {
+                      const row = rows.find((r) => r.studentId === id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => pick(line, id)}
+                          className="min-h-[44px] rounded-md border border-edge bg-bg px-3 text-[15px] font-medium text-text hover:border-muted cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                        >
+                          {S.pick(row?.name ?? "", row?.rollNo ?? null)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}

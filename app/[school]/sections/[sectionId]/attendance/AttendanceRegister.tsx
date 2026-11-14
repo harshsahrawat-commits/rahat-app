@@ -14,10 +14,17 @@
  * presses (aria-disabled) instead of being disabled, which would throw the
  * focus to the top of the page; closing a note sends the focus back to the
  * button that opened it.
+ *
+ * SPEAKING IT (voice V5, SpeakRegister.tsx). Where the server can hear,
+ * "Speak the register" sits above the rows, and a spoken status is saved
+ * through the same `save` a tap uses. One child's saves run one after
+ * another, so "Riya absent, no, present" reaches the database in the order
+ * said, and a save refused puts the row back only if nothing changed it
+ * since.
  */
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { markAttendance, saveAttendanceNote } from "@/app/actions/attendance";
+import { markAttendance, saveAttendanceNote, takeBackAttendanceMark } from "@/app/actions/attendance";
 import {
   ATTENDANCE_STATUSES,
   countDay,
@@ -27,6 +34,7 @@ import {
 } from "@/lib/attendance/register";
 import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ATTENDANCE_COPY as COPY } from "./copy";
+import SpeakRegister, { type Before } from "./SpeakRegister";
 
 export type RegisterRow = {
   studentId: string;
@@ -47,13 +55,93 @@ type Props = {
   /** The signed-in teacher, shown as the marker of what they tap. */
   myName: string;
   rows: RegisterRow[];
+  /** The school's id, for the Speak control, where the server can hear (speechIsOn); null shows no Speak control. */
+  voiceSchoolId: string | null;
 };
 
-export default function AttendanceRegister({ slug, sectionId, sectionLabel, day, myName, rows: initial }: Props) {
+export default function AttendanceRegister({ slug, sectionId, sectionLabel, day, myName, rows: initial, voiceSchoolId }: Props) {
   const [rows, setRows] = useState(initial);
+  /** The rows as they stand this moment: a spoken piece can arrive before React draws the last change. */
+  const rowsNow = useRef(initial);
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  /** Each child's saves, one after another. */
+  const queue = useRef(new Map<string, Promise<unknown>>());
+  const inFlight = useRef(new Map<string, number>());
+  /** Each child's latest change on screen: a refused save puts the row back only if it is still the latest. */
+  const latest = useRef(new Map<string, number>());
+  const changeId = useRef(0);
 
   function update(studentId: string, change: Partial<RegisterRow>) {
-    setRows((rs) => rs.map((r) => (r.studentId === studentId ? { ...r, ...change } : r)));
+    rowsNow.current = rowsNow.current.map((r) => (r.studentId === studentId ? { ...r, ...change } : r));
+    setRows(rowsNow.current);
+  }
+
+  function setError(studentId: string, error: string | null) {
+    setErrors((es) => {
+      if (error === null) {
+        if (!(studentId in es)) return es;
+        const rest = { ...es };
+        delete rest[studentId];
+        return rest;
+      }
+      return { ...es, [studentId]: error };
+    });
+  }
+
+  function showSaving() {
+    setSaving(new Set([...inFlight.current].filter(([, n]) => n > 0).map(([id]) => id)));
+  }
+
+  /** Runs a child's save after the ones before it, showing the row as saving meanwhile. */
+  function run<T>(studentId: string, task: () => Promise<T>): Promise<T> {
+    const next = (queue.current.get(studentId) ?? Promise.resolve()).then(task, task);
+    queue.current.set(studentId, next.catch(() => undefined));
+    inFlight.current.set(studentId, (inFlight.current.get(studentId) ?? 0) + 1);
+    showSaving();
+    return next.finally(() => {
+      inFlight.current.set(studentId, (inFlight.current.get(studentId) ?? 1) - 1);
+      showSaving();
+    });
+  }
+
+  /** Shows a change at once; the function that puts it back does so only while it is still the child's latest. */
+  function show(studentId: string, change: Partial<RegisterRow>): () => void {
+    const row = rowsNow.current.find((r) => r.studentId === studentId);
+    const before: Before = { status: row?.status ?? null, markedBy: row?.markedBy ?? null, markedAt: row?.markedAt ?? null };
+    const mine = ++changeId.current;
+    latest.current.set(studentId, mine);
+    update(studentId, change);
+    return () => {
+      if (latest.current.get(studentId) === mine) update(studentId, before);
+    };
+  }
+
+  /** Saves a child's status, by a tap or spoken: shown at once, put back with the reason if refused. */
+  function save(studentId: string, status: AttendanceStatus): Promise<{ error: string | null; markId: string | null }> {
+    setError(studentId, null);
+    const putBack = show(studentId, { status, markedBy: myName || null, markedAt: new Date().toISOString() });
+    return run(studentId, async () => {
+      const result = await markAttendance(slug, { sectionId, studentId, day, status }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
+      if (result.ok) return { error: null, markId: result.markId };
+      putBack();
+      setError(studentId, result.error);
+      return { error: result.error, markId: null };
+    });
+  }
+
+  /** Puts a child back as they were before a spoken status: the earlier mark saved again, or the spoken first mark taken back. */
+  function restore(studentId: string, before: Before, markId: Promise<string | null>): Promise<string | null> {
+    if (before.status !== null) return save(studentId, before.status).then((r) => r.error);
+    setError(studentId, null);
+    const putBack = show(studentId, { status: null, markedBy: null, markedAt: null });
+    return run(studentId, async () => {
+      const id = await markId;
+      const result = id === null ? null : await takeBackAttendanceMark(slug, { markId: id }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
+      if (result?.ok && result.outcome === "taken_back") return null;
+      putBack();
+      return result && !result.ok ? result.error : COPY.speak.changedSince;
+    });
   }
 
   const counts = countDay(rows.map((r) => r.status));
@@ -83,9 +171,21 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
             <p className="mt-1 text-muted text-[15px]">{COPY.notTakenYet}</p>
           ) : null}
 
+          {voiceSchoolId ? <SpeakRegister schoolId={voiceSchoolId} rows={rows} currentRows={() => rowsNow.current} save={save} restore={restore} /> : null}
+
           <ol className="mt-6 divide-y divide-border border border-border rounded-md bg-bg">
             {rows.map((row) => (
-              <Row key={row.studentId} row={row} slug={slug} sectionId={sectionId} day={day} myName={myName} onChange={update} />
+              <Row
+                key={row.studentId}
+                row={row}
+                slug={slug}
+                sectionId={sectionId}
+                day={day}
+                saving={saving.has(row.studentId)}
+                error={errors[row.studentId] ?? null}
+                onMark={(status) => void save(row.studentId, status)}
+                onChange={update}
+              />
             ))}
           </ol>
         </>
@@ -99,31 +199,25 @@ function Row({
   slug,
   sectionId,
   day,
-  myName,
+  saving,
+  error,
+  onMark,
   onChange,
 }: {
   row: RegisterRow;
   slug: string;
   sectionId: string;
   day: string;
-  myName: string;
+  saving: boolean;
+  error: string | null;
+  onMark: (status: AttendanceStatus) => void;
   onChange: (studentId: string, change: Partial<RegisterRow>) => void;
 }) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const pending = saving;
 
   function mark(next: AttendanceStatus) {
     if (pending || next === row.status) return;
-    const before = { status: row.status, markedBy: row.markedBy, markedAt: row.markedAt };
-    setError(null);
-    onChange(row.studentId, { status: next, markedBy: myName || null, markedAt: new Date().toISOString() });
-    startTransition(async () => {
-      const result = await markAttendance(slug, { sectionId, studentId: row.studentId, day, status: next });
-      if (!result.ok) {
-        onChange(row.studentId, before);
-        setError(result.error);
-      }
-    });
+    onMark(next);
   }
 
   // On a wide screen the buttons sit close beside the name, not at the far
