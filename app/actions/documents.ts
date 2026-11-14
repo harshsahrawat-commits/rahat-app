@@ -77,7 +77,7 @@ import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/wo
 import { listVersions, readDocument, readVersion, type DocumentFile, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
 import { topBlocks } from "@/lib/documents/editor/blocks";
-import { CSV_TYPE, isSheetUpload, WORD_TYPE } from "@/lib/documents/reading/kinds";
+import { CSV_TYPE, isSheetUpload, POWERPOINT_UPLOAD_TYPE, WORD_TYPE } from "@/lib/documents/reading/kinds";
 import { sheetFromCsv, sheetFromExcel, type ImportReport } from "@/lib/sheets/import";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
@@ -92,6 +92,8 @@ import { checkSheet, emptySheet } from "@/lib/sheets/model";
 import { sheetChartChoices, type SheetChartChoice } from "@/lib/slides/chart";
 import { checkDeck } from "@/lib/slides/model";
 import { emptyDeck } from "@/lib/slides/edit";
+import { deckFromPowerPoint, withPictures, type DeckImportReport } from "@/lib/slides/import";
+import { slidePictureFile } from "@/lib/slides/import-pictures";
 
 const words = DOCUMENTS_WORDS;
 
@@ -1057,7 +1059,7 @@ async function ownUploadBytes(
   documentId: string,
   wanted: (contentType: string) => boolean,
   notWanted: string,
-): Promise<{ ok: true; actor: StaffActor; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> }; bytes: Uint8Array } | Failure> {
+): Promise<{ ok: true; actor: StaffActor; userId: string; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> }; bytes: Uint8Array } | Failure> {
   if (!isUuid(documentId)) return { ok: false, error: words.gone };
   const g = await gate(slug);
   if (!g.ok) return g;
@@ -1083,7 +1085,7 @@ async function ownUploadBytes(
   try {
     const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
     if (got.error || !got.data) throw got.error ?? new Error("no file");
-    return { ok: true, actor: g.actor, view: { ...view, file }, bytes: new Uint8Array(await got.data.arrayBuffer()) };
+    return { ok: true, actor: g.actor, userId, view: { ...view, file }, bytes: new Uint8Array(await got.data.arrayBuffer()) };
   } catch (e) {
     console.error("[documents] couldn't fetch the upload:", e);
     return failed("try_again");
@@ -1134,4 +1136,77 @@ export async function makeSheetFromUpload(slug: string, input: { documentId: str
   await ledger(actor, made.value, "document.made_from_upload", { from: view.id, sheet: true });
   refreshWorkspace();
   return { ok: true, value: { documentId: made.value, report: read.report } };
+}
+
+export type MadeDeck = { documentId: string; report: DeckImportReport };
+
+/** How many of a PowerPoint file's pictures are made at once. */
+const DECK_PICTURES_AT_ONCE = 4;
+
+/**
+ * "Make a Rahat presentation" from an uploaded PowerPoint file (.pptx) (the
+ * slides plan, pull request 7; the owner's answer (a) to Q5 of 11 November
+ * 2026), as a Word file becomes a Rahat document and an Excel file a sheet:
+ * its slides, titles, words, pictures, tables and speaker notes come across
+ * onto Rahat's layouts (lib/slides/import.ts), in the school's own look, and
+ * the presentation is saved in the person's own Workspace with the original
+ * kept beside it. Its design, charts and videos stay in the file.
+ *
+ * Each picture in the file is made a slide's picture (at most 1,920 pixels,
+ * lib/slides/import-pictures.ts) and kept in the person's own folder of the
+ * school's store, recorded as their upload with the fingerprint Rahat's
+ * server computed, as a picture they send to a slide is (recordSlidePicture);
+ * create_document() then notes it as the deck's, so whoever may open the deck
+ * sees it. A picture that can't be made is counted in the answer, which says
+ * what did not come across as it was, for the page.
+ */
+export async function makeDeckFromUpload(slug: string, input: { documentId: string }): Promise<{ ok: true; value: MadeDeck } | Failure> {
+  const got = await ownUploadBytes(slug, input?.documentId, (type) => type === POWERPOINT_UPLOAD_TYPE, FILE_WORDS.notPowerPoint);
+  if (!got.ok) return got;
+  const { actor, userId, view, bytes } = got;
+
+  const read = deckFromPowerPoint(bytes, "school");
+  if (!read.ok) return { ok: false, error: read.problem === "empty" ? FILE_WORDS.noSlides : FILE_WORDS.unreadable };
+  // Checked before any picture is kept, so a file too large for one presentation leaves nothing behind.
+  if (!fitsBody(read.deck)) return { ok: false, error: FILE_WORDS.deckTooLarge };
+
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    console.error("[documents] admin client unavailable:", e);
+    return { ok: false, error: words.unavailable };
+  }
+  const base = view.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Presentation";
+  const made = new Map<string, { file: string; iw: number; ih: number } | null>();
+  // A picture that fails, however it fails, is only left out: the rest of the presentation still comes across.
+  const makePicture = async (part: string, picture: Uint8Array, n: number) => {
+    try {
+      const file = await slidePictureFile(picture);
+      if (!file) return made.set(part, null);
+      const fileId = randomUUID();
+      const path = uploadPath(actor.schoolId, userId, fileId, file.type);
+      const stored = await admin.storage.from(WORKSPACE_BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: false });
+      if (stored.error) throw stored.error;
+      const sha256 = createHash("sha256").update(file.bytes).digest("hex");
+      const name = cleanFileName(`${base} picture ${n}.${file.type === "image/png" ? "png" : "jpg"}`);
+      const recorded = await recordUpload(actor.supabase, { schoolId: actor.schoolId, fileId, originalName: name, sha256 });
+      made.set(part, recorded.ok ? { file: fileId, iw: file.width, ih: file.height } : null);
+    } catch (e) {
+      console.error("[documents] couldn't keep a presentation's picture:", e);
+      made.set(part, null);
+    }
+  };
+  for (let i = 0; i < read.pictures.length; i += DECK_PICTURES_AT_ONCE) {
+    await Promise.all(read.pictures.slice(i, i + DECK_PICTURES_AT_ONCE).map((p, k) => makePicture(p.part, p.bytes, i + k + 1)));
+  }
+
+  const filled = withPictures(read.deck, read.pictures, made);
+  const checked = bodyToSave(filled.deck);
+  if (!checked.ok || checked.kind !== "slides") return { ok: false, error: checked.ok ? FILE_WORDS.unreadable : FILE_WORDS.deckTooLarge };
+  const created = await createDocument(actor.supabase, { schoolId: actor.schoolId, kind: "slides", title: view.title, body: checked.body, fileId: view.file.id });
+  if (!created.ok) return failed(created.refusal);
+  await ledger(actor, created.value, "document.made_from_upload", { from: view.id, slides: true });
+  refreshWorkspace();
+  return { ok: true, value: { documentId: created.value, report: { ...read.report, picturesLeftOut: read.report.picturesLeftOut + filled.leftOut } } };
 }

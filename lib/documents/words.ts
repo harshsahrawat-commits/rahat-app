@@ -319,9 +319,30 @@ export const FILE_WORDS = {
       : `${n} formulas Rahat doesn't work out the same way kept their last results as plain values.`,
   cellsCut: (n: number) => (n === 1 ? "1 cell longer than 5,000 characters was cut there." : `${n} cells longer than 5,000 characters were cut there.`),
   openSheet: "Open the sheet",
-  // The original a Rahat document (a Word file) or sheet (an Excel or CSV file) was made from.
+  makeDeck: "Make a Rahat presentation",
+  makeDeckNote:
+    "Make a Rahat presentation from this file to edit, present, share and download it in Rahat. Its slides, titles, words, pictures, tables and speaker notes come across onto Rahat's layouts, in the school's look; its own design (backgrounds, colours, animations and drawn shapes), charts and videos do not. This file stays as it is, beside it.",
+  notPowerPoint: "Only a PowerPoint file (.pptx) can be made into a Rahat presentation.",
+  noSlides: "This PowerPoint file has no slides to bring across.",
+  deckTooLarge: "This file is too large for one Rahat presentation. Split it into two in PowerPoint, then upload each part.",
+  deckMade: "The Rahat presentation is made, with this file kept beside it.",
+  slidesLeftOut: (n: number) => (n === 1 ? "1 slide past the 100th stayed in the file." : `${n} slides past the 100th stayed in the file.`),
+  deckPicturesLeftOut: (n: number) =>
+    n === 1
+      ? "1 picture stayed in the file: a drawing Rahat doesn't keep, a picture past the 40th, or one that couldn't be read."
+      : `${n} pictures stayed in the file: drawings Rahat doesn't keep, pictures past the 40th, or ones that couldn't be read.`,
+  chartsLeftOut: (n: number) => (n === 1 ? "1 chart, diagram or video stayed in the file." : `${n} charts, diagrams or videos stayed in the file.`),
+  deckWordsCut: (n: number) =>
+    n === 1 ? "The words of 1 box were longer than a box holds (3,000 characters), and were cut." : `The words of ${n} boxes were longer than a box holds (3,000 characters), and were cut.`,
+  deckTablesCut: (n: number) =>
+    n === 1 ? "1 table was larger than a slide's table (20 rows of 10 columns), and was cut." : `${n} tables were larger than a slide's table (20 rows of 10 columns), and were cut.`,
+  boxesLeftOut: (n: number) => (n === 1 ? "1 box past the 20th on a slide stayed in the file." : `${n} boxes past the 20th on a slide stayed in the file.`),
+  notesCut: (n: number) =>
+    n === 1 ? "The speaker notes of 1 slide were longer than a slide holds (5,000 characters), and were cut." : `The speaker notes of ${n} slides were longer than a slide holds (5,000 characters), and were cut.`,
+  openDeck: "Open the presentation",
+  // The original a Rahat document (a Word file), sheet (an Excel or CSV file) or presentation (a PowerPoint file) was made from.
   madeFrom: (name: string, contentType: string) =>
-    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : "Word"} file "${name}", kept beside it.`,
+    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : contentType.includes("presentationml") ? "PowerPoint" : "Word"} file "${name}", kept beside it.`,
   openOriginal: "Open the original",
   // The preview route's refusals.
   signIn: "Your sign-in has ended. Sign in again, then try once more.",

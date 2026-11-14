@@ -10,9 +10,10 @@
  * as they are. Open the file and Save a copy are always there, and the
  * person who uploaded a Word file can make a Rahat document from it, which
  * opens at once with the file kept beside it. An Excel or CSV file becomes
- * a Rahat sheet the same way (the sheet plan, pull request 7); when part of
- * the file did not come across as it was, the page says what before the
- * sheet opens.
+ * a Rahat sheet the same way (the sheet plan, pull request 7), and a
+ * PowerPoint file a Rahat presentation (the slides plan, pull request 7);
+ * when part of the file did not come across as it was, the page says what
+ * before the sheet or the presentation opens.
  *
  * A PDF and a picture come from a ten-minute link the person's own read
  * allows (workspaceFileLink); the rest is read by Rahat's server
@@ -23,12 +24,12 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { File } from "lucide-react";
-import { makeDocumentFromUpload, makeSheetFromUpload, workspaceFileLink, type MadeSheet } from "@/app/actions/documents";
+import { makeDeckFromUpload, makeDocumentFromUpload, makeSheetFromUpload, workspaceFileLink, type MadeDeck, type MadeSheet } from "@/app/actions/documents";
 import RahatEditor from "@/components/documents/editor/RahatEditor";
 import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { DocumentFile } from "@/lib/documents/reads";
-import { COLUMNS_SHOWN, ROWS_SHOWN, WORD_TYPE, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
+import { COLUMNS_SHOWN, POWERPOINT_UPLOAD_TYPE, ROWS_SHOWN, WORD_TYPE, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
 import { FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { fileWords } from "@/lib/documents/workspace-view";
 
@@ -64,8 +65,8 @@ export default function FileView({
   const [shown, setShown] = useState<Shown>({ state: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  /** A sheet made from the file, when part of it did not come across as it was: what, before it opens. */
-  const [madeSheet, setMadeSheet] = useState<{ documentId: string; lines: string[] } | null>(null);
+  /** A sheet or presentation made from the file, when part of it did not come across as it was: what, before it opens. */
+  const [madeSheet, setMadeSheet] = useState<{ documentId: string; lines: string[]; deck: boolean } | null>(null);
 
   useEffect(() => {
     if (deleted || kind === "old") return;
@@ -142,7 +143,25 @@ export default function FileView({
       return;
     }
     setBusy(null);
-    setMadeSheet({ documentId: made.value.documentId, lines });
+    setMadeSheet({ documentId: made.value.documentId, lines, deck: false });
+  }, [school, documentId, router, onProblem]);
+
+  const makeDeck = useCallback(async () => {
+    setBusy("make");
+    onProblem(null);
+    const made = await makeDeckFromUpload(school, { documentId });
+    if (!made.ok) {
+      setBusy(null);
+      onProblem(made.error);
+      return;
+    }
+    const lines = deckLeftOutLines(made.value.report);
+    if (lines.length === 0) {
+      router.push(`/${school}/workspace/${made.value.documentId}`);
+      return;
+    }
+    setBusy(null);
+    setMadeSheet({ documentId: made.value.documentId, lines, deck: true });
   }, [school, documentId, router, onProblem]);
 
   return (
@@ -165,6 +184,11 @@ export default function FileView({
               {words.makeSheet}
             </Button>
           ) : null}
+          {mine && !deleted && !madeSheet && file.contentType === POWERPOINT_UPLOAD_TYPE ? (
+            <Button type="button" busy={busy === "make"} onClick={makeDeck} title={words.makeDeckNote}>
+              {words.makeDeck}
+            </Button>
+          ) : null}
           <Button type="button" variant="secondary" busy={busy === "open"} onClick={openFile(false)}>
             {words.openFile}
           </Button>
@@ -177,13 +201,13 @@ export default function FileView({
       {madeSheet ? (
         <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">
           <div className="flex min-w-0 flex-1 basis-96 flex-col gap-1">
-            <p className="font-medium">{words.sheetMade}</p>
+            <p className="font-medium">{madeSheet.deck ? words.deckMade : words.sheetMade}</p>
             {madeSheet.lines.map((line) => (
               <p key={line}>{line}</p>
             ))}
           </div>
           <a href={`/${school}/workspace/${madeSheet.documentId}`} className="font-medium text-primary underline-offset-4 hover:underline">
-            {words.openSheet}
+            {madeSheet.deck ? words.openDeck : words.openSheet}
           </a>
         </div>
       ) : null}
@@ -219,7 +243,7 @@ function Note({ children }: { children: ReactNode }) {
   return <p className="rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">{children}</p>;
 }
 
-// `mine` is false once the sheet is made from the file, so its note goes with its button.
+// `mine` is false once the sheet or presentation is made from the file, so its note goes with its button.
 function Preview({ preview, name, font, mine }: { preview: FilePreview; name: string; font: DocumentFont; mine: boolean }) {
   if (preview.kind === "word") {
     return (
@@ -245,7 +269,10 @@ function Preview({ preview, name, font, mine }: { preview: FilePreview; name: st
   if (preview.kind === "slides") {
     return (
       <div className="flex flex-col gap-4">
-        <Note>{words.slidesNote}</Note>
+        <Note>
+          {words.slidesNote}
+          {mine ? ` ${words.makeDeckNote}` : ""}
+        </Note>
         <ol className="flex flex-col gap-4">
           {preview.slides.map((s) => (
             <li key={s.number} className="rounded-md border border-border bg-bg p-5">
@@ -360,5 +387,18 @@ function leftOutLines(report: MadeSheet["report"]): string[] {
     report.linesLeftOut ? words.linesLeftOut : null,
     report.formulasAsValues > 0 ? words.formulasAsValues(report.formulasAsValues) : null,
     report.cellsCut > 0 ? words.cellsCut(report.cellsCut) : null,
+  ].filter((line): line is string => line !== null);
+}
+
+/** What did not come across from a PowerPoint file as it was, one line each. */
+function deckLeftOutLines(report: MadeDeck["report"]): string[] {
+  return [
+    report.slidesLeftOut > 0 ? words.slidesLeftOut(report.slidesLeftOut) : null,
+    report.picturesLeftOut > 0 ? words.deckPicturesLeftOut(report.picturesLeftOut) : null,
+    report.chartsLeftOut > 0 ? words.chartsLeftOut(report.chartsLeftOut) : null,
+    report.wordsCut > 0 ? words.deckWordsCut(report.wordsCut) : null,
+    report.tablesCut > 0 ? words.deckTablesCut(report.tablesCut) : null,
+    report.boxesLeftOut > 0 ? words.boxesLeftOut(report.boxesLeftOut) : null,
+    report.notesCut > 0 ? words.notesCut(report.notesCut) : null,
   ].filter((line): line is string => line !== null);
 }
