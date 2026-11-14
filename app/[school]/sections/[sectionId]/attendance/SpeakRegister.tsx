@@ -39,12 +39,14 @@ type Line = {
   id: number;
   tone: "done" | "ask" | "problem" | "info";
   text: string;
+  /** A question about what was just heard ("Which child?", a name not in the class, a status with no name): what "undo" clears with it. */
+  question?: true;
   /** For a question: the children it could be, and the status to save for the one she chooses. */
   ask?: { studentIds: string[]; status: AttendanceStatus };
 };
 
-/** What a child held before a spoken status, for "undo". */
-export type Before = Pick<RegisterRow, "status" | "markedBy" | "markedAt">;
+/** What a save answers: the register's refusal or null, and the mark's id (null when nothing was saved, or the child already had that status). */
+export type Saved = { error: string | null; markId: string | null };
 
 type Props = {
   schoolId: string;
@@ -53,9 +55,12 @@ type Props = {
   /** The rows as they stand this moment, for reading words: two pieces can be answered before React draws the first. */
   currentRows: () => RegisterRow[];
   /** Saves a status as a tap saves it: shown at once, put back if refused. The error or null, and the mark's id. */
-  save: (studentId: string, status: AttendanceStatus) => Promise<{ error: string | null; markId: string | null }>;
-  /** Puts a child back as they were before a spoken status: the earlier mark, or none (the spoken mark's id taken back). The error, or null. */
-  restore: (studentId: string, before: Before, markId: Promise<string | null>) => Promise<string | null>;
+  save: (studentId: string, status: AttendanceStatus) => Promise<Saved>;
+  /**
+   * Puts a child back as they were before a spoken status: the earlier status, or none (the spoken mark taken back).
+   * Nothing when the spoken status was never saved; refused when the row was changed since. The error, or null.
+   */
+  restore: (studentId: string, before: AttendanceStatus | null, spoken: AttendanceStatus, saved: Promise<Saved>) => Promise<string | null>;
 };
 
 function childrenOf(rows: RegisterRow[]): RegisterChild[] {
@@ -69,7 +74,7 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
   const [heard, setHeard] = useState<string | null>(null);
   const voice = useRef<RegisterVoice>(NEW_REGISTER_VOICE);
   /** The spoken statuses saved and not taken back, newest last, with what each child held before (for "undo"). */
-  const spoken = useRef<{ studentId: string; before: Before; markId: Promise<string | null> }[]>([]);
+  const spoken = useRef<{ studentId: string; status: AttendanceStatus; before: AttendanceStatus | null; saved: Promise<Saved> }[]>([]);
   const lineId = useRef(0);
 
   const names = useMemo(() => rows.map((r) => r.name), [rows]);
@@ -85,16 +90,21 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
   const saveSpoken = useCallback(
     (studentId: string, status: AttendanceStatus) => {
       const row = currentRows().find((r) => r.studentId === studentId);
-      const before: Before = { status: row?.status ?? null, markedBy: row?.markedBy ?? null, markedAt: row?.markedAt ?? null };
       const saving = save(studentId, status);
-      const entry = { studentId, before, markId: saving.then((r) => r.markId) };
+      const entry = { studentId, status, before: row?.status ?? null, saved: saving };
       spoken.current.push(entry);
       const name = row?.name ?? "";
       add({ tone: "done", text: S.saved(name, COPY.statuses[status]) });
       void saving.then(({ error }) => {
         if (!error) return;
-        spoken.current = spoken.current.filter((s) => s !== entry);
-        voice.current = notSavedOnRegister(voice.current, studentId);
+        // Not yet taken back by "undo": forget it, and its place in the dictation. A child's spoken statuses and
+        // the dictation's groups naming the child are in the same order, so it is the group as far from the end.
+        const at = spoken.current.indexOf(entry);
+        if (at >= 0) {
+          const later = spoken.current.slice(at + 1).filter((s) => s.studentId === studentId).length;
+          spoken.current = spoken.current.filter((s) => s !== entry);
+          voice.current = notSavedOnRegister(voice.current, studentId, later);
+        }
         add({ tone: "problem", text: S.notSaved(name, error) });
       });
     },
@@ -112,7 +122,7 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
         const [taken] = spoken.current.splice(at, 1);
         const name = nameOf(studentId);
         add({ tone: "info", text: S.undone(name) });
-        void restore(studentId, taken.before, taken.markId).then((error) => {
+        void restore(studentId, taken.before, taken.status, taken.saved).then((error) => {
           if (error) add({ tone: "problem", text: S.notTakenBack(name, error) });
         });
       }
@@ -129,13 +139,13 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
       for (const c of result.calls) {
         if (c.kind === "status") {
           if (c.match.kind === "one") saveSpoken(c.match.studentId, c.status);
-          else if (c.match.kind === "several") add({ tone: "ask", text: S.which(c.heard), ask: { studentIds: c.match.studentIds, status: c.status } });
-          else add({ tone: "problem", text: S.notInClass(c.heard) });
+          else if (c.match.kind === "several") add({ tone: "ask", text: S.which(c.heard), ask: { studentIds: c.match.studentIds, status: c.status }, question: true });
+          else add({ tone: "problem", text: S.notInClass(c.heard), question: true });
         } else if (c.kind === "undo") {
           let cleared = false;
           if (c.clearsQuestion) {
             // The question asked last goes with it; one asked earlier stays.
-            const open = linesNow.current.find((l) => l.tone === "ask" || l.tone === "problem");
+            const open = linesNow.current.find((l) => l.question);
             if (open) {
               change((ls) => ls.filter((l) => l.id !== open.id));
               cleared = true;
@@ -144,11 +154,11 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
           const undone = takeBack(c.studentIds);
           if (!undone) add({ tone: "info", text: cleared ? S.cleared : S.nothingToUndo });
         } else if (c.kind === "everyone") {
-          add({ tone: "problem", text: S.everyone });
+          add({ tone: "problem", text: S.everyone, question: true });
         } else if (c.kind === "order") {
-          add({ tone: "problem", text: S.order(c.heard) });
+          add({ tone: "problem", text: S.order(c.heard), question: true });
         } else {
-          add({ tone: "problem", text: S.unclear(c.heard) });
+          add({ tone: "problem", text: S.unclear(c.heard), question: true });
         }
       }
       return result.used;

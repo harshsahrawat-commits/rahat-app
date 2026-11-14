@@ -82,6 +82,10 @@ describe("the register heard piece by piece", () => {
     expect(after.dictation.saved).toEqual([["harsh"], ["riya"]]);
     expect(notSavedOnRegister(notSavedOnRegister(after, "riya"), "harsh").dictation.saved).toEqual([]);
     expect(notSavedOnRegister(voice, "aarav-g")).toBe(voice);
+    // A child named twice: the earlier status failed while the later one stands, so the earlier group loses them.
+    const twice = pieces("Riya absent, Harsh present, Riya present").voice;
+    expect(notSavedOnRegister(twice, "riya", 1).dictation.saved).toEqual([["harsh"], ["riya"]]);
+    expect(notSavedOnRegister(twice, "riya", 5)).toBe(twice);
   });
 
   it("keeps a child chosen for 'Which Aarav?' for 'undo'", () => {

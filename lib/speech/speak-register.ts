@@ -71,10 +71,13 @@ function onlyTalk(leftover: string, children: readonly RegisterChild[]): boolean
 /**
  * The dictation once a spoken status turned out not to be saved (the register
  * refused it, or the connection failed): "undo" no longer takes it back.
+ * `later` is how many of the child's spoken statuses came after it and still
+ * stand, so the group naming the child that far from the end is the one.
  */
-export function notSavedOnRegister(voice: RegisterVoice, studentId: string): RegisterVoice {
+export function notSavedOnRegister(voice: RegisterVoice, studentId: string, later = 0): RegisterVoice {
   const saved = voice.dictation.saved;
-  const at = saved.findLastIndex((group) => group.includes(studentId));
+  const naming = saved.flatMap((group, k) => (group.includes(studentId) ? [k] : []));
+  const at = naming.at(-1 - later) ?? -1;
   if (at < 0) return voice;
   const group = saved[at].filter((id) => id !== studentId);
   const next = group.length > 0 ? saved.map((g, k) => (k === at ? group : g)) : saved.filter((_, k) => k !== at);

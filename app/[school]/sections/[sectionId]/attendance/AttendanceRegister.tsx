@@ -34,7 +34,7 @@ import {
 } from "@/lib/attendance/register";
 import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ATTENDANCE_COPY as COPY } from "./copy";
-import SpeakRegister, { type Before } from "./SpeakRegister";
+import SpeakRegister, { type Saved } from "./SpeakRegister";
 
 export type RegisterRow = {
   studentId: string;
@@ -108,7 +108,7 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
   /** Shows a change at once; the function that puts it back does so only while it is still the child's latest. */
   function show(studentId: string, change: Partial<RegisterRow>): () => void {
     const row = rowsNow.current.find((r) => r.studentId === studentId);
-    const before: Before = { status: row?.status ?? null, markedBy: row?.markedBy ?? null, markedAt: row?.markedAt ?? null };
+    const before: Pick<RegisterRow, "status" | "markedBy" | "markedAt"> = { status: row?.status ?? null, markedBy: row?.markedBy ?? null, markedAt: row?.markedAt ?? null };
     const mine = ++changeId.current;
     latest.current.set(studentId, mine);
     update(studentId, change);
@@ -117,8 +117,13 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
     };
   }
 
-  /** Saves a child's status, by a tap or spoken: shown at once, put back with the reason if refused. */
-  function save(studentId: string, status: AttendanceStatus): Promise<{ error: string | null; markId: string | null }> {
+  /**
+   * Saves a child's status, by a tap or spoken: shown at once, put back with the reason if refused. A status the
+   * child already has is not saved again, as a tap on it is not: saving it would count as a change, and the mark
+   * could no longer be taken back.
+   */
+  function save(studentId: string, status: AttendanceStatus): Promise<Saved> {
+    if (rowsNow.current.find((r) => r.studentId === studentId)?.status === status) return Promise.resolve({ error: null, markId: null });
     setError(studentId, null);
     const putBack = show(studentId, { status, markedBy: myName || null, markedAt: new Date().toISOString() });
     return run(studentId, async () => {
@@ -130,13 +135,25 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
     });
   }
 
-  /** Puts a child back as they were before a spoken status: the earlier mark saved again, or the spoken first mark taken back. */
-  function restore(studentId: string, before: Before, markId: Promise<string | null>): Promise<string | null> {
-    if (before.status !== null) return save(studentId, before.status).then((r) => r.error);
+  /**
+   * Puts a child back as they were before a spoken status, as Rahat's Undo on a register card does: the earlier
+   * status marked again, or the spoken first mark taken back. Nothing when the spoken status was never saved, and
+   * refused when the row was changed since (a tap after it); for a first mark the database checks that.
+   */
+  function restore(studentId: string, before: AttendanceStatus | null, spoken: AttendanceStatus, saved: Promise<Saved>): Promise<string | null> {
+    if (before !== null) {
+      return saved.then(({ error }) => {
+        if (error) return null;
+        if (rowsNow.current.find((r) => r.studentId === studentId)?.status !== spoken) return COPY.speak.changedSince;
+        return save(studentId, before).then((r) => r.error);
+      });
+    }
     setError(studentId, null);
     const putBack = show(studentId, { status: null, markedBy: null, markedAt: null });
     return run(studentId, async () => {
-      const id = await markId;
+      const { error, markId: id } = await saved;
+      // The spoken first mark never reached the register: the row is unmarked, as it was.
+      if (error) return null;
       const result = id === null ? null : await takeBackAttendanceMark(slug, { markId: id }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
       if (result?.ok && result.outcome === "taken_back") return null;
       putBack();

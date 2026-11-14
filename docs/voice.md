@@ -215,11 +215,14 @@ waits for its status in the next (`leftover`).
 above its rows. Each piece the teacher says is read over the rows with the reader above, a name left at the end of
 one piece is joined to the next (words left over that name no child and hold no roll number are dropped when the
 next piece names one), and each child's status is saved at once through the same `markAttendance` a tap uses, so it
-meets the same checks and is put back if refused. One child's saves run one after another, so "Riya absent, no,
-present" reaches the register in the order said. A name that fits two children asks "Which child is ...?" with a
-button for each, a name that fits none says so, names whose status depends on the order they were read in (an
-`order` call) ask for each name to be said with its status, and "all present" says Rahat marks each child by name.
-"Undo" puts each child named back as Rahat's Undo on a register card does: an earlier mark is marked again, and a
-first mark is taken back (`takeBackAttendanceMark`, so the database allows it only for the teacher's own mark,
-unchanged and with no note); `markAttendance` returns the mark's id for that. Rahat never answers aloud: what it
-heard and did is written above the rows, newest first.
+meets the same checks and is put back if refused; a status the child already has is not saved again, as a tap on it
+is not, so a repeated "Riya absent" leaves her mark one that can still be taken back. One child's saves run one
+after another, so "Riya absent, no, present" reaches the register in the order said. A name that fits two children
+asks "Which child is ...?" with a button for each, a name that fits none says so, names whose status depends on the
+order they were read in (an `order` call) ask, to be tapped on the register or said again name first, and "all
+present" says Rahat marks each child by name. "Undo" puts each child named back as Rahat's Undo on a register card
+does: an earlier mark is marked again, and a first mark is taken back (`takeBackAttendanceMark`, so the database
+allows it only for the teacher's own mark, unchanged and with no note); `markAttendance` returns the mark's id for
+that. A spoken status that was never saved has nothing to take back, and one changed since (a tap after it) is left
+as it is, with "It was changed since. Tap the right mark instead." Rahat never answers aloud: what it heard and did
+is written above the rows, newest first.

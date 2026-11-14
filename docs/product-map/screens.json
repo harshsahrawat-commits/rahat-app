@@ -5647,7 +5647,7 @@
     "A count line such as '30 present · 2 absent · 1 on leave · 7 not marked yet', ending in 'everyone marked' when all are marked",
     "'Taken by A and B', or 'Nobody has marked this day yet.'",
     "One row per child in roll-number order: the roll number (or '—'), the name, any note, and four buttons Present / Absent / Approved leave / Medical leave (P / A / AL / ML on a narrow screen)",
-    "On a server where voice is on (Sarvam's key is set), above the rows: 'Speak the register', which listens ('Listening. Say each child's name and how they are, like \"Aarav Sharma present\" or \"roll 12 absent\". Say \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"riya absent\"', each status saved ('Riya Kaur: Absent'), 'Heard \"aarav present\": which child is it? Choose, or say the full name again.' with a button for each child it could be, 'Heard \"rohan absent\", but no child in this class has that name. Say the name again.', 'Rahat marks each child by name. Say each name with Present or Absent.' for 'all present', 'Didn't catch whose \"absent\" is. Say the name with it.', 'Heard \"riya present\" after another status, so it isn't clear which status is theirs. Say each name, then its status.' when the register is read status first, 'Took back Riya Kaur's mark.', and a status the register would not save",
+    "On a server where voice is on (Sarvam's key is set), above the rows: 'Speak the register', which listens ('Listening. Say each child's name and how they are, like \"Aarav Sharma present\" or \"roll 12 absent\". Say \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"riya absent\"', each status saved ('Riya Kaur: Absent'), 'Heard \"aarav present\": which child is it? Choose, or say the full name again.' with a button for each child it could be, 'Heard \"rohan absent\", but no child in this class has that name. Say the name again.', 'Rahat marks each child by name. Say each name with Present or Absent.' for 'all present', 'Didn't catch whose \"absent\" is. Say the name with it.', 'Heard \"riya present\" after another status, so it isn't clear which status is theirs. Tap their marks, or say each name, then its status.' when the register is read status first, 'Took back Riya Kaur's mark.', and a status the register would not save",
     "'No children are placed in 8-B on this day.' when the class is empty",
     "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
     "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
@@ -5659,31 +5659,31 @@
      "label": "Present / Absent / Approved leave / Medical leave",
      "does": "Saves that child's mark for the chosen day as soon as it is tapped. The mark shows at once and is undone if the save is refused",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:249"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:266"
     },
     {
      "label": "Add a note / Change note",
      "does": "Opens a note box beside the child. It appears only once the child is marked or already has a note",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:346"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:363"
     },
     {
      "label": "Save note",
      "does": "Saves, changes or removes (when left empty) the note beside the child's mark",
      "calls": "app/actions/attendance.saveAttendanceNote",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:392"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:409"
     },
     {
      "label": "Cancel",
      "does": "Closes the note box without saving",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:395"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:412"
     },
     {
      "label": "Speak the register / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; each child named is saved at once, as a tap is, and 'undo' puts the child's earlier mark back or takes a first mark back. A name that fits two children or none, a status with no name, and names whose status depends on the order they were read in save nothing until the teacher chooses or says it again",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:174"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:191"
     },
     {
      "label": "Sign out on this device",
