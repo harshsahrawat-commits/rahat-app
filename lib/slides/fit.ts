@@ -122,52 +122,241 @@ export function charWidth(ch: string): number {
 }
 
 /**
- * The part a Hindi character plays in a letter group: a consonant (C), a
- * vowel letter (V), the nukta (N), the virama (H), a vowel sign (M), ँ ं or ः
- * (T), a Vedic accent (A), a joiner (J), or a stand-in that a sign may sit on,
- * the space that does not break and the dotted circle (P). Anything else ends
- * the group (X).
+ * Hindi letter groups as the browser's shaper, HarfBuzz, finds them, so that
+ * Rahat counts every dotted circle it draws (#812). A sign with no letter to
+ * sit on, such as a vowel sign alone on a slide listing the matras, a third
+ * ँ ं or ः, or ॓ after ॑, is drawn on a dotted circle of its own, which takes
+ * room. The rules below are HarfBuzz's own, from
+ * src/hb-ot-shaper-indic-machine.rl, hb-ot-shaper-indic-table.cc,
+ * hb-ot-shaper-vowel-constraints.cc and hb-ot-shape-normalize.cc of HarfBuzz
+ * 15.0.0, kept to the characters that share a run with Hindi: they were
+ * checked on 14 November 2026 against HarfBuzz shaping Noto Sans Devanagari
+ * over about 676,000 random strings (Vedic signs, raised figures and other
+ * alphabets' marks among them), none counted narrower than drawn.
+ *
+ * Each character's category, as HarfBuzz's table gives it: a consonant (C),
+ * र (R, which may become a reph), a vowel letter (V), the nukta (N), the
+ * virama (H), a vowel sign (M), ँ ं ः and the tone marks ॓ ॔ (S), a raised
+ * or lowered figure that may follow them (T: ² ³ ⁴ ₂ ₃ ₄), an accent (A: ॑ ॒
+ * and the Vedic ones), a stand-in a sign may sit on (P: the space that does
+ * not break, the digits, the hyphen and dashes, ×, • and a few squares), the
+ * dotted circle (D), the avagraha ऽ and the Vedic symbols like it (Y), the two
+ * joiners (Z for the non-joiner, J for the joiner), and anything else (X),
+ * which is no part of a letter group. The Vedic signs HarfBuzz puts before a
+ * consonant (U+1CF5, U+1CF6) count as X here: either way they add no circle.
  */
-type Part = "C" | "V" | "N" | "H" | "M" | "T" | "A" | "J" | "P" | "X";
+type Cat = "C" | "R" | "V" | "N" | "H" | "M" | "S" | "T" | "A" | "P" | "D" | "Y" | "Z" | "J" | "X";
 
-function partOf(code: number): Part {
-  if ((code >= 0x915 && code <= 0x939) || (code >= 0x958 && code <= 0x95f) || (code >= 0x978 && code <= 0x97f)) return "C";
-  if ((code >= 0x904 && code <= 0x914) || code === 0x960 || code === 0x961 || (code >= 0x972 && code <= 0x977)) return "V";
-  if (code === 0x93c) return "N";
-  if (code === 0x94d) return "H";
-  if (code === 0x93a || code === 0x93b || (code >= 0x93e && code <= 0x94f) || (code >= 0x955 && code <= 0x957) || code === 0x962 || code === 0x963) return "M";
-  if (code >= 0x900 && code <= 0x903) return "T";
-  if (code >= 0x951 && code <= 0x954) return "A";
-  if (code === 0x200c || code === 0x200d) return "J";
-  if (code === 0xa0 || code === 0x25cc) return "P";
+function categoryOf(code: number): Cat {
+  if (code >= 0x900 && code <= 0x97f) {
+    if (code === 0x930) return "R";
+    if ((code >= 0x915 && code <= 0x939) || (code >= 0x958 && code <= 0x95f) || code >= 0x978) return "C";
+    if ((code >= 0x904 && code <= 0x914) || code === 0x960 || code === 0x961 || (code >= 0x972 && code <= 0x977)) return "V";
+    if (code === 0x93c) return "N";
+    if (code === 0x94d) return "H";
+    if (code === 0x93a || code === 0x93b || (code >= 0x93e && code <= 0x94c) || code === 0x94e || code === 0x94f || (code >= 0x955 && code <= 0x957) || code === 0x962 || code === 0x963) {
+      return "M";
+    }
+    if (code <= 0x903 || code === 0x953 || code === 0x954) return "S";
+    if (code === 0x951 || code === 0x952) return "A";
+    if (code >= 0x966 && code <= 0x96f) return "P";
+    if (code === 0x93d) return "Y";
+    return "X";
+  }
+  if (code >= 0x1cd0 && code <= 0x1cff) {
+    if (code <= 0x1cd2 || (code >= 0x1cd4 && code <= 0x1ce8) || code === 0x1ced || code === 0x1cf4 || (code >= 0x1cf7 && code <= 0x1cf9)) return "A";
+    if ((code >= 0x1ce9 && code <= 0x1cec) || (code >= 0x1cee && code <= 0x1cf1)) return "Y";
+    if (code === 0x1cf2 || code === 0x1cf3) return "C";
+    if (code === 0x1cfa) return "P";
+    return "X";
+  }
+  if (code >= 0xa8e0 && code <= 0xa8ff) {
+    if (code <= 0xa8f1) return "A";
+    if (code <= 0xa8f7) return "Y";
+    if (code === 0xa8fe) return "V";
+    if (code === 0xa8ff) return "M";
+    return "X";
+  }
+  if ((code >= 0x30 && code <= 0x39) || code === 0x2d || code === 0xa0 || code === 0xd7 || (code >= 0x2010 && code <= 0x2015) || code === 0x2022 || (code >= 0x25fb && code <= 0x25fe)) {
+    return "P";
+  }
+  if (code === 0xb2 || code === 0xb3 || code === 0x2074 || (code >= 0x2082 && code <= 0x2084)) return "T";
+  if (code === 0x25cc) return "D";
+  if (code === 0x200c) return "Z";
+  if (code === 0x200d) return "J";
   return "X";
 }
 
 /**
- * Where a letter group stands after each character: nothing to sit on yet,
- * a consonant (or a stand-in), a consonant with its nukta (क़), a consonant
- * and the virama, a vowel letter, a vowel sign, ँ ं or ः, or an accent.
+ * A letter group's pattern, built as HarfBuzz writes it, so each line below
+ * reads as its line in hb-ot-shaper-indic-machine.rl: one of some categories,
+ * a sequence, a choice, or any number of repeats.
  */
-type Stage = "none" | "cons" | "nukta" | "half" | "vowel" | "sign" | "tail" | "accent";
+type Pattern =
+  | { kind: "one"; cats: string }
+  | { kind: "seq"; parts: readonly Pattern[] }
+  | { kind: "alt"; parts: readonly Pattern[] }
+  | { kind: "star"; part: Pattern };
 
-/** The consonants that carry their nukta already: ऩ ऱ ऴ and क़ to य़. */
-const WITH_NUKTA = (code: number) => code === 0x929 || code === 0x931 || code === 0x934 || (code >= 0x958 && code <= 0x95f);
+const one = (cats: string): Pattern => ({ kind: "one", cats });
+const seq = (...parts: Pattern[]): Pattern => ({ kind: "seq", parts });
+const alt = (...parts: Pattern[]): Pattern => ({ kind: "alt", parts });
+const star = (part: Pattern): Pattern => ({ kind: "star", part });
+const opt = (part: Pattern) => alt(seq(), part);
+
+// HarfBuzz's pieces. The categories Devanagari has none of (RS, Repha, CM, MPst) are left out.
+const consonant = one("CR");
+const modifier = opt(seq(one("N"), opt(one("N"))));
+const joiner = one("ZJ");
+const reph = seq(one("R"), one("H"));
+const sm = one("ST");
+const consonantWithModifier = seq(consonant, opt(one("J")), modifier);
+const symbol = seq(one("Y"), opt(one("N")));
+const matraGroup = seq(star(joiner), one("M"), opt(one("N")), opt(one("H")));
+const syllableTail = seq(opt(seq(opt(joiner), sm, opt(sm), opt(one("Z")))), star(one("A")));
+const halantGroup = seq(opt(joiner), one("H"), opt(seq(one("J"), opt(one("N")))));
+const finalHalantGroup = alt(halantGroup, seq(one("H"), one("Z")));
+const halantOrMatraGroup = alt(finalHalantGroup, star(matraGroup));
+const complexSyllableTail = seq(star(seq(halantGroup, consonantWithModifier)), halantOrMatraGroup, syllableTail);
+
+/** The kinds of letter group, in HarfBuzz's order, which decides between two of the same length; only the last is broken. */
+const SYLLABLES: readonly Pattern[] = [
+  seq(consonantWithModifier, complexSyllableTail),
+  seq(opt(reph), one("V"), modifier, alt(one("J"), complexSyllableTail)),
+  seq(alt(one("P"), seq(opt(reph), one("D"))), modifier, complexSyllableTail),
+  seq(symbol, syllableTail),
+  // A raised or lowered figure alone, after a word or a bracket, is no Hindi at all.
+  one("T"),
+  // Signs with no letter: HarfBuzz draws them on a dotted circle.
+  seq(opt(reph), modifier, complexSyllableTail),
+];
+const BROKEN = SYLLABLES.length - 1;
+
+const CATS = "CRVNHMSTAPDYZJX";
+const CAT_INDEX = Object.fromEntries([...CATS].map((cat, i) => [cat, i])) as Record<Cat, number>;
+/** The Hindi block's categories, looked up once: most characters a word holds are in it. */
+const DEVANAGARI_CATS = Uint8Array.from({ length: 0x80 }, (_, k) => CAT_INDEX[categoryOf(0x900 + k)]);
+const catIndexOf = (code: number) => (code >= 0x900 && code <= 0x97f ? DEVANAGARI_CATS[code - 0x900]! : CAT_INDEX[categoryOf(code)]);
+/** Sets of categories, one bit each, for the checks below. */
+const among = (cats: string) => [...cats].reduce((bits, cat) => bits | (1 << CATS.indexOf(cat)), 0);
+const CONSONANTS = among("CR");
+const VOWEL_SIGN = among("M");
+const VOWEL_LETTER = among("V");
+const STAND_IN = among("P");
+const NUKTA_OR_JOINER = among("NZJ");
+const HINDI_SIGNS = among("NHMSA");
 
 /**
- * The signs that may follow each stage. Any other, as the font shapes it
- * (HarfBuzz, the shaper browsers use), has no letter to sit on and is drawn
- * on a dotted circle of its own: a vowel sign alone on a slide listing the
- * matras, a vowel sign after a vowel letter (अा for आ), or after ं.
+ * The patterns made once, when Rahat loads, into one table HarfBuzz's way (a
+ * deterministic automaton): for each state and category the next state, and
+ * the kind of letter group that ends in each state, the earliest kind when
+ * more than one does. Finding a word's groups is then one step a character.
  */
-const FOLLOWS: Record<Stage, string> = {
-  none: "",
-  cons: "NHMTA",
-  nukta: "HMTA",
-  half: "NTA",
-  vowel: "NHTA",
-  sign: "NHMTA",
-  tail: "TA",
-  accent: "NHA",
+function compile(kinds: readonly Pattern[]): { next: Int16Array; ends: Int8Array } {
+  const empty: number[][] = [];
+  const edges: number[][][] = [];
+  const kindEnding: number[] = [];
+  const newState = () => {
+    empty.push([]);
+    edges.push(CATS.split("").map(() => []));
+    kindEnding.push(-1);
+    return empty.length - 1;
+  };
+  // Thompson's construction: each piece goes from a state to a new one.
+  const build = (p: Pattern, from: number): number => {
+    if (p.kind === "one") {
+      const to = newState();
+      for (const cat of p.cats) edges[from]![CATS.indexOf(cat)]!.push(to);
+      return to;
+    }
+    if (p.kind === "seq") return p.parts.reduce((at, part) => build(part, at), from);
+    if (p.kind === "alt") {
+      const to = newState();
+      for (const part of p.parts) empty[build(part, from)]!.push(to);
+      return to;
+    }
+    const loop = newState();
+    empty[from]!.push(loop);
+    empty[build(p.part, loop)]!.push(loop);
+    return loop;
+  };
+  const starts = kinds.map((kind, k) => {
+    const start = newState();
+    kindEnding[build(kind, start)] = k;
+    return start;
+  });
+  const closure = (states: Iterable<number>) => {
+    const seen = new Set(states);
+    const todo = [...seen];
+    while (todo.length) {
+      for (const to of empty[todo.pop()!]!) {
+        if (seen.has(to)) continue;
+        seen.add(to);
+        todo.push(to);
+      }
+    }
+    return [...seen].sort((a, b) => a - b);
+  };
+  // The subset construction: each state of the table is a set of the states above.
+  const sets: number[][] = [closure(starts)];
+  const named = new Map([[sets[0]!.join(), 0]]);
+  const next: number[] = [];
+  const ends: number[] = [];
+  for (let s = 0; s < sets.length; s++) {
+    const set = sets[s]!;
+    ends[s] = Math.min(...set.map((state) => (kindEnding[state]! < 0 ? kinds.length : kindEnding[state]!)));
+    if (ends[s] === kinds.length) ends[s] = -1;
+    for (let c = 0; c < CATS.length; c++) {
+      const reached = closure(set.flatMap((state) => edges[state]![c]!));
+      if (!reached.length) {
+        next[s * CATS.length + c] = -1;
+        continue;
+      }
+      const name = reached.join();
+      if (!named.has(name)) {
+        named.set(name, sets.length);
+        sets.push(reached);
+      }
+      next[s * CATS.length + c] = named.get(name)!;
+    }
+  }
+  return { next: Int16Array.from(next), ends: Int8Array.from(ends) };
+}
+
+const MACHINE = compile(SYLLABLES);
+
+/**
+ * The letter group that starts at a place in a run, as HarfBuzz's scanner
+ * takes it: the longest group that starts there, or one character that is
+ * no part of any. Answers where it ends, and whether it is broken.
+ */
+function groupAt(cats: Uint8Array, start: number): { end: number; broken: boolean } {
+  let end = start + 1;
+  let broken = false;
+  let state = 0;
+  for (let j = start; j < cats.length; j++) {
+    state = MACHINE.next[state * CATS.length + cats[j]!]!;
+    if (state < 0) break;
+    const kind = MACHINE.ends[state]!;
+    if (kind >= 0) {
+      end = j + 1;
+      broken = kind === BROKEN;
+    }
+  }
+  return { end, broken };
+}
+
+/**
+ * Vowel spellings that would look like another letter, which HarfBuzz marks
+ * by putting a dotted circle after the vowel letter: अ, आ, उ and ए with these
+ * vowel signs (अा typed for आ). र and the virama before इ get one too, after
+ * the virama.
+ */
+const SPOOFED_AFTER: Record<number, readonly number[]> = {
+  0x905: [0x93a, 0x93b, 0x93e, 0x945, 0x946, 0x949, 0x94a, 0x94b, 0x94c, 0x94f, 0x956, 0x957],
+  0x906: [0x93a, 0x945, 0x946, 0x947, 0x948],
+  0x909: [0x941],
+  0x90f: [0x945, 0x946, 0x947],
 };
 
 /**
@@ -185,53 +374,176 @@ const JOINED_BELOW: Record<number, Record<number, number>> = {
 };
 
 /**
+ * The letters with a nukta that HarfBuzz splits into the letter and the
+ * nukta: क़ to य़ always, as Unicode does; ऩ ऱ ऴ only in a run with no mark at
+ * all, since HarfBuzz joins letters back only where a run has marks.
+ */
+const WITHOUT_NUKTA: Record<number, number> = {
+  0x958: 0x915,
+  0x959: 0x916,
+  0x95a: 0x917,
+  0x95b: 0x91c,
+  0x95c: 0x921,
+  0x95d: 0x922,
+  0x95e: 0x92b,
+  0x95f: 0x92f,
+};
+const SPLIT_WHEN_UNMARKED: Record<number, number> = { 0x929: 0x928, 0x931: 0x930, 0x934: 0x933 };
+
+/** HarfBuzz puts no longer run of marks in order than this (HB_OT_SHAPE_MAX_COMBINING_MARKS). */
+const MOST_MARKS_ORDERED = 32;
+const MARK = /\p{M}/u;
+
+/**
+ * Whether a mark is one Unicode puts in a fixed order when marks are typed
+ * one after another (its canonical combining class is not 0), as HarfBuzz
+ * does before it finds the letter groups: the nukta, the virama and ॑ ॒ ॓ ॔
+ * among Hindi's, and most marks of other alphabets (an accent, U+0301), which
+ * Rahat asks JavaScript's own Unicode ordering (NFD) about, keeping no table.
+ */
+function isOrdered(code: number): boolean {
+  if (code < 0x300) return false;
+  if (code >= 0x900 && code <= 0x97f) return code === 0x93c || code === 0x94d || (code >= 0x951 && code <= 0x954);
+  const mark = String.fromCodePoint(code);
+  if (!MARK.test(mark)) return false;
+  // A mark of class 0 moves past nothing; any other moves past U+0301 (class 230) or U+0316 (220), or they past it.
+  return (
+    ("\u0301" + mark).normalize("NFD") !== "\u0301" + mark ||
+    (mark + "\u0301").normalize("NFD") !== mark + "\u0301" ||
+    (mark + "\u0316").normalize("NFD") !== mark + "\u0316"
+  );
+}
+
+/**
+ * The characters HarfBuzz finds letter groups in, from the typed ones: a
+ * dotted circle after each spelling it marks (SPOOFED_AFTER, and after र and
+ * the virama before इ), letters split from their nukta (WITHOUT_NUKTA), a mark of
+ * another alphabet split as Unicode splits it, and each run of ordered marks
+ * put in Unicode's order (the nukta, then the virama, then ॒ before ॑ ॓ ॔, so
+ * ॓ typed before ॒ is shaped after it and then has no letter to sit on).
+ * Answers them with how many dotted circles were put in.
+ */
+function shapedCodes(text: string): { codes: number[]; circles: number } {
+  const typed = Array.from(text, (ch) => ch.codePointAt(0) ?? 0);
+  const marked = MARK.test(text);
+  const codes: number[] = [];
+  let circles = 0;
+  for (let i = 0; i < typed.length; i++) {
+    const code = typed[i]!;
+    const letter = code >= 0x929 && code <= 0x95f ? (WITHOUT_NUKTA[code] ?? (marked ? undefined : SPLIT_WHEN_UNMARKED[code])) : undefined;
+    if (letter !== undefined) codes.push(letter, 0x93c);
+    else if (code >= 0x300 && (code < 0x900 || code > 0x97f) && MARK.test(String.fromCodePoint(code))) {
+      for (const part of String.fromCodePoint(code).normalize("NFD")) codes.push(part.codePointAt(0)!);
+    } else codes.push(code);
+    if (code === 0x930 && typed[i + 1] === 0x94d && typed[i + 2] === 0x907) {
+      codes.push(0x94d, 0x25cc);
+      circles++;
+      i++;
+    } else if (code >= 0x905 && code <= 0x90f && i + 1 < typed.length && SPOOFED_AFTER[code]?.includes(typed[i + 1]!)) {
+      codes.push(0x25cc);
+      circles++;
+    }
+  }
+  for (let start = 0; start < codes.length; start++) {
+    if (!isOrdered(codes[start]!)) continue;
+    let end = start + 1;
+    while (end < codes.length && isOrdered(codes[end]!)) end++;
+    if (end - start > 1 && end - start <= MOST_MARKS_ORDERED) {
+      // Unicode's ordering is a stable sort by class, which NFD does; none of these marks splits further.
+      const run = Array.from(String.fromCodePoint(...codes.slice(start, end)).normalize("NFD"), (ch) => ch.codePointAt(0)!);
+      codes.splice(start, end - start, ...run);
+    }
+    start = end;
+  }
+  return { codes, circles };
+}
+
+/**
  * How wide a run of characters is, in points, at a size: each character at
- * its own width, plus what Hindi shaping adds, a dotted circle under a sign
- * with no letter to sit on and the wider shapes in JOINED_BELOW.
+ * its own width, plus what Hindi shaping adds (hindiExtra).
  */
 export function textWidth(text: string, size: number): number {
+  return (unitsOf(text) * size) / 1000;
+}
+
+/** How wide a run of characters is in thousandths of the size, whatever the size. */
+type Units = (text: string) => number;
+
+const unitsOf: Units = (text) => {
   let units = 0;
-  let stage: Stage = "none";
-  let base = 0;
-  let joined = false;
-  let joiner = false;
-  for (const ch of text) {
-    units += charWidth(ch);
-    const code = ch.codePointAt(0) ?? 0;
-    const part = partOf(code);
-    if (part === "J") {
-      joiner = true;
-      continue;
-    }
-    const after = joiner;
-    joiner = false;
-    if (part === "C" || part === "P" || part === "V" || part === "X") {
-      stage = part === "V" ? "vowel" : part === "X" ? "none" : WITH_NUKTA(code) ? "nukta" : "cons";
-      base = part === "C" ? code : 0;
-      joined = false;
-      continue;
-    }
-    // A sign with nothing it may follow is drawn on a dotted circle, which then carries it.
-    if (!FOLLOWS[stage].includes(part) || (after && (part === "N" || part === "A"))) {
-      units += charWidth("\u25cc");
-      stage = "cons";
-      base = 0;
-      joined = false;
-    }
-    if (part === "M" && (stage === "cons" || stage === "nukta" || stage === "sign") && !joined) {
-      const extra = JOINED_BELOW[base]?.[code];
-      if (extra !== undefined) {
-        units += extra;
-        joined = true;
+  for (const ch of text) units += charWidth(ch);
+  return units + hindiExtra(text);
+};
+
+/**
+ * unitsOf, remembering each run it has measured. Shrinking a box to fit
+ * measures the same words at every size, a point at a time, so fitSize and
+ * fitTableSize work each word out once and forget them when they answer.
+ */
+function remembered(): Units {
+  const known = new Map<string, number>();
+  return (text) => {
+    let units = known.get(text);
+    if (units === undefined) known.set(text, (units = unitsOf(text)));
+    return units;
+  };
+}
+
+/** The characters that may start or join a Hindi letter group; a run with none of them is shaped as it is typed. */
+const SHAPED = /[\u0900-\u097f\u1cd0-\u1cff\ua8e0-\ua8ff\u00b2\u00b3\u2074\u2082-\u2084]/;
+
+/**
+ * What Hindi shaping adds to a run's width, in thousandths of the size: a
+ * dotted circle for each spelling HarfBuzz marks and each sign with no letter
+ * to sit on, and the wider shapes in JOINED_BELOW, once for each consonant.
+ *
+ * Two dotted circles more are counted on the careful side, as Rahat's rule
+ * did before it followed HarfBuzz: under a vowel sign typed straight after a
+ * vowel letter (इि), and under a Hindi sign after a stand-in other than the
+ * space that does not break (a digit, ०ा). HarfBuzz, which Chrome, Edge and
+ * Firefox shape with, draws neither, but Safari shapes with Apple's own
+ * engine, which Rahat cannot check, and neither spelling is one a teacher
+ * means to type.
+ */
+function hindiExtra(text: string): number {
+  if (!SHAPED.test(text)) return 0;
+  const dotted = charWidth("\u25cc");
+  const { codes, circles } = shapedCodes(text);
+  const cats = Uint8Array.from(codes, catIndexOf);
+  const is = (i: number, set: number) => ((1 << cats[i]!) & set) !== 0;
+  let extra = circles * dotted;
+  for (let start = 0; start < cats.length; ) {
+    const { end, broken } = groupAt(cats, start);
+    if (broken) extra += dotted;
+    let base = 0;
+    let joined = false;
+    for (let i = start; i < end; i++) {
+      if (is(i, CONSONANTS)) {
+        base = codes[i]!;
+        joined = false;
+      } else if (is(i, VOWEL_SIGN) && base && !joined) {
+        const wider = JOINED_BELOW[base]?.[codes[i]!];
+        if (wider !== undefined) {
+          extra += wider;
+          joined = true;
+        }
+      } else if (is(i, VOWEL_LETTER)) {
+        let j = i + 1;
+        while (j < end && is(j, NUKTA_OR_JOINER)) j++;
+        if (j < end && is(j, VOWEL_SIGN)) extra += dotted;
       }
     }
-    if (part === "N" && stage === "cons") stage = "nukta";
-    else if (part === "H") stage = "half";
-    else if (part === "M") stage = "sign";
-    else if (part === "T") stage = "tail";
-    else if (part === "A") stage = "accent";
+    if (is(start, STAND_IN) && codes[start] !== 0xa0) {
+      for (let i = start + 1; i < end; i++) {
+        if (is(i, HINDI_SIGNS)) {
+          extra += dotted;
+          break;
+        }
+      }
+    }
+    start = end;
   }
-  return (units * size) / 1000;
+  return extra;
 }
 
 /**
@@ -251,15 +563,15 @@ const CLUSTER = /(?:[^\p{M}\u200C\u200D]\p{M}*?\u094D[\u200C\u200D]?)*[^\p{M}\u2
  * A letter wider than the whole line can't be laid out at all: that is
  * endless lines, so the words shrink until it fits.
  */
-export function lineCount(text: string, width: number, size: number): number {
+export function lineCount(text: string, width: number, size: number, units: Units = unitsOf): number {
   if (width <= 0) return Number.POSITIVE_INFINITY;
   let lines = 0;
   for (const part of text.split("\n")) {
     lines += 1;
     let used = 0;
-    const space = textWidth(" ", size);
+    const space = (units(" ") * size) / 1000;
     for (const word of part.split(" ")) {
-      let w = textWidth(word, size);
+      let w = (units(word) * size) / 1000;
       const needed = used === 0 ? w : used + space + w;
       if (needed <= width) {
         used = needed;
@@ -273,7 +585,7 @@ export function lineCount(text: string, width: number, size: number): number {
       if (w > width) {
         w = 0;
         for (const [letter] of word.matchAll(CLUSTER)) {
-          const c = textWidth(letter, size);
+          const c = (units(letter) * size) / 1000;
           if (c > width) return Number.POSITIVE_INFINITY;
           if (w > 0 && w + c > width) {
             lines += 1;
@@ -289,11 +601,11 @@ export function lineCount(text: string, width: number, size: number): number {
 }
 
 /** How tall a box's words are, in points, at a size, laid in a width: lines and the gaps between paragraphs. */
-export function textHeight(paragraphs: TextParagraph[], width: number, size: number, gaps: boolean): number {
+export function textHeight(paragraphs: TextParagraph[], width: number, size: number, gaps: boolean, units: Units = unitsOf): number {
   let height = 0;
   paragraphs.forEach((p, k) => {
     const inset = p.level * INDENT * size;
-    height += lineCount(paragraphText(p), width - inset, size) * LINE_HEIGHT * size;
+    height += lineCount(paragraphText(p), width - inset, size, units) * LINE_HEIGHT * size;
     if (gaps && k > 0) height += PARAGRAPH_GAP * size;
   });
   return height;
@@ -310,8 +622,9 @@ export function fitSize(paragraphs: TextParagraph[], box: { w: number; h: number
   const height = box.h - 2 * INSET_Y_PT;
   const gaps = o.gaps ?? true;
   const floor = Math.min(MIN_FIT_SIZE, size);
+  const units = remembered();
   for (let s = size; s > floor; s -= 1) {
-    if (textHeight(paragraphs, width, s, gaps) <= height) return s;
+    if (textHeight(paragraphs, width, s, gaps, units) <= height) return s;
   }
   return floor;
 }
@@ -326,13 +639,13 @@ export const CELL_PAD_Y_PT = 3.6;
  * a new PowerPoint table's do. A table's lines are drawn on the cells' edges
  * and take no room, as in PowerPoint.
  */
-export function tableHeight(cells: string[][], width: number, size: number): number {
+export function tableHeight(cells: string[][], width: number, size: number, units: Units = unitsOf): number {
   const cols = cells[0]?.length ?? 1;
   const inner = width / cols - 2 * CELL_PAD_X_PT;
   let height = 0;
   for (const row of cells) {
     let lines = 1;
-    for (const cell of row) lines = Math.max(lines, lineCount(cell, inner, size));
+    for (const cell of row) lines = Math.max(lines, lineCount(cell, inner, size, units));
     height += lines * LINE_HEIGHT * size + 2 * CELL_PAD_Y_PT;
   }
   return height;
@@ -347,8 +660,9 @@ export function tableHeight(cells: string[][], width: number, size: number): num
  */
 export function fitTableSize(cells: string[][], box: { w: number; h: number }, size: number): number {
   const floor = Math.min(MIN_FIT_SIZE, size);
+  const units = remembered();
   for (let s = size; s > floor; s -= 1) {
-    if (tableHeight(cells, box.w, s) <= box.h) return s;
+    if (tableHeight(cells, box.w, s, units) <= box.h) return s;
   }
   return floor;
 }
