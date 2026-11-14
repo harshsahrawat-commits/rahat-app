@@ -274,6 +274,37 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
     expect(inOrder("roll order twenty five, full marks, fifteen")).toEqual(["roll order", "aadhya 25*", "bikash 15*"]);
   });
 
+  it("reads 'nil' with a joining word as Neel, and with other filler guesses neither way", () => {
+    // "got" only ever joins a name to its mark: Neel gets twenty, and the place moves on after Neel, as a name does.
+    expect(inOrder("roll order eighteen, nil got twenty, 12")).toEqual(["roll order", "aadhya 18*", "neel 20", "riya 12*"]);
+    expect(inOrder("roll order eighteen, nil scored twenty")).toEqual(["roll order", "aadhya 18*", "neel 20"]);
+    expect(inOrder("roll order eighteen, nil, umm, fifteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "bikash 12*"]);
+    // "next" stands between two children's marks: zero for Bikash, then fifteen for Dhruv.
+    expect(inOrder("roll order eighteen, nil, next fifteen")).toEqual(["roll order", "aadhya 18*", "bikash 0*", "dhruv 15*"]);
+    // After a surname, filler before the mark does not turn Neel into a zero.
+    expect(inOrder("roll order Joshi nil got twelve 10")).toEqual(["roll order", "neel 12", "riya 10*"]);
+  });
+
+  it("never puts a corrected mark at the place when the mark taken back named no single child", () => {
+    const sheet: SheetChild[] = [...ROLL, { studentId: "aarav-k", name: "Aarav Kumar", rollNo: "7" }, { studentId: "aarav-s", name: "Aarav Singh", rollNo: "8" }];
+    // Two Aaravs: the correction is asked about, and Aadhya at the place gets nothing.
+    expect(inOrder("roll order Aarav forty, no, forty two", sheet)).toEqual(["roll order", "unclear"]);
+    // A name not on the sheet, the same.
+    expect(inOrder("roll order Arnav forty, no, forty two, 12", sheet)).toEqual(["roll order", "unclear", "aadhya 12*"]);
+    // The question showing from the stretch before, taken back at the start of the next.
+    const asked = readSpokenMarks("roll order Aarav forty", sheet, 50);
+    expect(inOrder("no, forty two", sheet, asked.dictation, 50)).toEqual(["undo -", "unclear"]);
+    // Words that could not be placed, taken back: the bare mark after them is asked about too.
+    const unclear = readSpokenMarks("roll order eighteen, nil, fifteen", ROLL, 25);
+    expect(inOrder("scratch that 12", ROLL, unclear.dictation)).toEqual(["undo -", "unclear"]);
+  });
+
+  it("reads digits after 'point' as one decimal part, so the next child's mark is not swallowed", () => {
+    expect(inOrder("roll order 42 point 5 18 20", ROLL, NEW_DICTATION, 50)).toEqual(["roll order", "aadhya 42.5*", "bikash 18*", "dhruv 20*"]);
+    expect(inOrder("roll order 12 point 25 8")).toEqual(["roll order", "aadhya 12.25*", "bikash 8*"]);
+    expect(said("Harsh 42 point 5")).toEqual(["harsh: 42.5"]);
+  });
+
   it("moves the place when the screen saves a mark from the teacher's answer to a question", () => {
     const started = readSpokenMarks("roll order", ROLL, 25).dictation;
     const answered = markSaved(started, ROLL, "dhruv");

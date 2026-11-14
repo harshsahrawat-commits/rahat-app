@@ -92,10 +92,16 @@ export type Dictation = {
   lastWasMark: boolean;
   /**
    * The child whose mark was just taken back: a bare mark straight after the
-   * correction is hers ("Harsh forty-two, no, forty-four").
+   * correction is hers ("Harsh forty-two, no, forty-four"). NOT_KNOWN ("")
+   * when the words taken back named no single child ("Aarav forty, no,
+   * forty-two" with two Aaravs): the bare mark after them is then asked
+   * about, never put at the roll-order place.
    */
   redo: string | null;
 };
+
+/** `Dictation.redo` when the mark taken back named no single child. Never a child's id. */
+const NOT_KNOWN = "";
 
 export const NEW_DICTATION: Dictation = { rollOrder: false, next: null, saved: [], open: false, openChild: null, lastWasMark: false, redo: null };
 
@@ -191,6 +197,29 @@ function skipPauses(ws: string[], i: number): number {
   return j;
 }
 
+// Words that join a name to its mark ("Neel got forty"): a number never takes one.
+const VERBS = new Set(["got", "gets", "has", "have", "scored", "scores", "is", "was"]);
+
+// Filler that never stands between two children's marks: "and", "next" and
+// "then" do ("nil, next, forty" is two marks), and "no" and "sorry" take back
+// what came before.
+const BETWEEN = new Set(["and", "next", "then", "no", "sorry"]);
+
+/**
+ * The first word at or after i that is not a PAUSE or filler that could sit
+ * inside one child's name and mark, and whether a joining verb was stepped
+ * over.
+ */
+function skipJoining(ws: string[], i: number): { at: number; verb: boolean } {
+  let j = i;
+  let verb = false;
+  while (ws[j] === PAUSE || (FILLER.has(ws[j]) && !BETWEEN.has(ws[j]))) {
+    if (VERBS.has(ws[j])) verb = true;
+    j++;
+  }
+  return { at: j, verb };
+}
+
 /**
  * A decimal part as text ("5", "25") from "point five" or "point two five" or
  * "point 25". In roll order the next child's bare mark may follow, so only
@@ -198,7 +227,10 @@ function skipPauses(ws: string[], i: number): number {
  * "twelve point five five" is 12.5 and then 5.
  */
 function decimalsAt(ws: string[], i: number, rollOrder: boolean): { digits: string; end: number } | null {
-  if (rollOrder && ws[i] !== undefined && !/^\d+$/.test(ws[i])) {
+  // Digits the speech service wrote ("point 5", "point 25") are one word, and
+  // the decimal part is that word alone: "42 point 5 18" is 42.5 and then 18.
+  if (ws[i] !== undefined && /^\d+$/.test(ws[i])) return { digits: ws[i], end: i + 1 };
+  if (rollOrder) {
     const first = lookup(UNITS, ws[i]);
     if (first === undefined) return null;
     const second = lookup(UNITS, ws[i + 1]);
@@ -210,9 +242,8 @@ function decimalsAt(ws: string[], i: number, rollOrder: boolean): { digits: stri
   while (j < ws.length) {
     const w = ws[j];
     const unit = lookup(UNITS, w);
-    if (unit !== undefined) digits += String(unit);
-    else if (/^\d+$/.test(w)) digits += w;
-    else break;
+    if (unit === undefined) break;
+    digits += String(unit);
     j++;
   }
   return digits === "" ? null : { digits, end: j };
@@ -537,13 +568,13 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     if ((last?.kind === "mark" && !wouldSave(last)) || last?.kind === "unclear") {
       // Heard in this same stretch and never saved: drop it, nothing to take back.
       entries.pop();
-      const child = last.kind === "mark" && last.match.kind === "one" ? last.match.studentId : null;
+      const child = last.kind === "mark" && last.match.kind === "one" ? last.match.studentId : NOT_KNOWN;
       d = { ...d, open: false, openChild: null, redo: child };
       return;
     }
     if (d.open) {
       entries.push({ kind: "undo", heard: said, studentId: null });
-      d = { ...d, open: false, openChild: null, redo: d.openChild };
+      d = { ...d, open: false, openChild: null, redo: d.openChild ?? NOT_KNOWN };
       return;
     }
     const undone = d.saved.at(-1);
@@ -608,9 +639,12 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
       // number, it is the name only when a mark follows ("Joshi Nil twelve");
       // in roll order with nothing said before it, a mark after it could be
       // Neel's or the next child's, so neither is guessed.
+      // A "got" or "scored" before the mark ("nil got forty") makes it a name
+      // in any case; other filler ("nil, umm, forty") is stepped over.
       const asNumber = numberAt(ws, i) !== null;
-      const markNext = markAt(ws, skipPauses(ws, i + 1));
-      if (!asNumber || (!pending && !d.rollOrder) || (pending && markNext)) {
+      const after = skipJoining(ws, i + 1);
+      const markNext = markAt(ws, after.at);
+      if (!asNumber || (!pending && !d.rollOrder) || (markNext && (pending || after.verb))) {
         name.push(ws[i]);
         heard.push(ws[i]);
         d = { ...d, redo: null };
@@ -618,9 +652,8 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         continue;
       }
       if (!pending && d.rollOrder && markNext) {
-        const next = skipPauses(ws, i + 1);
-        const m = readMark(ws, next, maxMarks, true)!;
-        unclear([ws[i], ...ws.slice(next, m.end)].join(" "));
+        const m = readMark(ws, after.at, maxMarks, true)!;
+        unclear(ws.slice(i, m.end).filter((w) => w !== PAUSE).join(" "));
         reset();
         i = afterMark(ws, m.end, m.full);
         continue;
@@ -633,7 +666,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
       // Who the mark is for: the child named; else the child whose mark was
       // just taken back; else, in roll order, the child at the place.
       const target = pending ? null : (d.redo ?? (d.rollOrder ? d.next : null));
-      if (!pending && target === null) {
+      if (!pending && (target === null || target === NOT_KNOWN)) {
         unclear(said);
       } else {
         const parsed = m.mark === "absent" ? null : parseMark(m.mark, maxMarks);
