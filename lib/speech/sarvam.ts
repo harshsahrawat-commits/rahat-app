@@ -1,32 +1,46 @@
 /**
  * The Sarvam connection: Rahat's one real speech service (lib/speech/door.ts),
- * the owner's choice on 14 November 2026. It talks to Sarvam's realtime
- * speech-to-text WebSocket with the model in SPEECH_MODEL (Saaras v4), told
- * the names on the page as "keyterms" so a child's name is written the way the
- * register spells it.
+ * the owner's choice on 14 November 2026, with the model in SPEECH_MODEL
+ * (Saaras v4), told the names on the page as "keyterms" so a child's name is
+ * written the way the register spells it. Two ways in:
  *
- * The protocol, from Sarvam's "Realtime Streaming" guide, its API reference
- * and its keyterms how-to (read 14 November 2026):
- * - wss://api.sarvam.ai/speech-to-text-realtime/ws, with the settings as query
- *   parameters and the key in the `api-subscription-key` header, so it runs
- *   on Rahat's server only and never reaches a browser;
- * - the client sends {"event":"audio_input","audio":"<base64>"} with 16 kHz
- *   16-bit mono samples (3,200 bytes is 100 ms), then {"event":"end"};
- * - the server sends "transcript.partial" and "transcript.final" with `text`,
- *   "session.end" with `audio_duration_s` (the audio it bills), and "error"
- *   with `code`, `is_fatal` and `message`;
- * - close codes 1003 (rate limit, quota or a wrong key), 1008 (idle too long),
- *   1011 (Sarvam's own failure) and 4000 (a setting it refused).
- * `keyterms` is a JSON list of up to 50 terms of up to 64 characters, Saaras
- * v4 only. Sarvam's Saaras page says keyterms work over REST and Batch only,
- * while the realtime guide and the keyterms how-to show them on the realtime
- * WebSocket; `npm run speech:check` sends them and reports what Sarvam says.
+ * - **A piece at a time** (`sarvamTranscriber`), what Rahat's screens use: POST
+ *   https://api.sarvam.ai/speech-to-text, multipart, with the WAV in `file`,
+ *   `model`, `language_code` and `keyterms` as one JSON-encoded form field;
+ *   the answer's `transcript` is the words. Under 30 seconds of audio a
+ *   request. Errors: 400 (a request it could not read), 403 (the key), 422 (a
+ *   setting), 429 (too many requests or the plan's limit), 500 and 503
+ *   (Sarvam's side). Sarvam's REST page (read 14 November 2026) lists
+ *   keyterms for Saaras v4 here, so the names are certain to be used.
+ * - **Live** (`sarvamService`), which the voice trial compares it with:
+ *   wss://api.sarvam.ai/speech-to-text-realtime/ws, with the settings as query
+ *   parameters; the client sends {"event":"audio_input","audio":"<base64>"}
+ *   with 16 kHz 16-bit mono samples (3,200 bytes is 100 ms), then
+ *   {"event":"end"}; the server sends "transcript.partial" and
+ *   "transcript.final" with `text`, "session.end" with `audio_duration_s` (the
+ *   audio it bills), and "error" with `code`, `is_fatal` and `message`; close
+ *   codes 1003 (rate limit, quota or a wrong key), 1008 (idle too long), 1011
+ *   (Sarvam's own failure) and 4000 (a setting it refused). Sarvam's Saaras
+ *   page says keyterms work over REST and Batch only, while the realtime guide
+ *   and the keyterms how-to show them here; `npm run speech:check` reports
+ *   what Sarvam does.
+ *
+ * Both send the key in the `api-subscription-key` header from Rahat's server.
+ * Sarvam has no short-lived pass for a browser: its live connection lets a
+ * browser in only with the whole key in the WebSocket sub-protocol, which
+ * would hand every visitor the key. That is why Rahat's screens cut speech
+ * into pieces in the browser (lib/speech/pieces.ts) and send each piece
+ * through Rahat's own server. `keyterms` is a JSON list of up to 50 terms of
+ * up to 64 characters, Saaras v4 only.
  */
-import { CHUNK_BYTES, SPEECH_SAMPLE_RATE, SpeechError, type HeardWords, type ListenSetup, type Listening, type SpeechService } from "./door";
+import { CHUNK_BYTES, SPEECH_SAMPLE_RATE, SpeechError, type HeardWords, type ListenSetup, type Listening, type SpeechService, type Transcriber } from "./door";
+import { MAX_PIECE_MS } from "./pieces";
+import { encodeWav } from "./wav";
 
 export const SARVAM_REALTIME_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws";
+export const SARVAM_REST_URL = "https://api.sarvam.ai/speech-to-text";
 
-/** Pay-as-you-go price of Saaras speech-to-text, before 18% GST (Sarvam's pricing page, 14 November 2026). */
+/** Pay-as-you-go price of Saaras speech-to-text, live or a piece at a time, before 18% GST (Sarvam's pricing page, 14 November 2026). */
 export const SARVAM_RUPEES_PER_MINUTE = 0.49;
 
 const MAX_KEYTERMS = 50;
@@ -249,6 +263,91 @@ export function sarvamService(options: SarvamOptions): SpeechService {
           },
         };
       });
+    },
+  };
+}
+
+/** What an HTTP status from Sarvam's one-request speech-to-text means, in plain words. */
+export function sarvamHttpMessage(status: number, detail: string): string {
+  const why = detail ? ` (${detail})` : "";
+  if (status === 400) return `Sarvam could not read the request: the sound, the model or the names list${why}.`;
+  if (status === 401 || status === 403) return `Sarvam refused the key: a wrong key, or no credit left${why}.`;
+  if (status === 422) return `Sarvam refused a setting (the model, the language or the names list)${why}.`;
+  if (status === 429) return `Sarvam says too many requests at once, or the plan's limit is reached; trying again shortly may work${why}.`;
+  if (status >= 500) return `Sarvam failed on its side; trying again later may work${why}.`;
+  return `Sarvam answered with HTTP status ${status}${why}.`;
+}
+
+/** The reason in an error answer from Sarvam, whichever shape it takes, cut short. */
+function errorDetail(body: unknown): string {
+  const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const inner = (typeof b.error === "object" && b.error !== null ? b.error : {}) as Record<string, unknown>;
+  const text = [inner.message, b.message, b.detail, b.error].find((v) => typeof v === "string") as string | undefined;
+  return text ? text.slice(0, 200) : "";
+}
+
+type SarvamTranscriberOptions = {
+  apiKey: string;
+  model: string;
+  /** Tests pass a stand-in for the global fetch. */
+  fetchImpl?: typeof fetch;
+};
+
+/** Sarvam's one-request speech-to-text: one piece of speech written down per request. */
+export function sarvamTranscriber(options: SarvamTranscriberOptions): Transcriber {
+  const doFetch = options.fetchImpl ?? fetch;
+  return {
+    id: `sarvam ${options.model}, in pieces`,
+    provider: "sarvam",
+    model: options.model,
+    rupeesPerMinute: SARVAM_RUPEES_PER_MINUTE,
+    async transcribe(setup, pcm, timeoutMs = 15000) {
+      const seconds = pcm.length / (SPEECH_SAMPLE_RATE * 2);
+      if (seconds * 1000 > MAX_PIECE_MS) {
+        throw new SpeechError(`A piece of ${seconds.toFixed(1)} seconds is longer than Rahat sends Sarvam at once.`, true, "too-long");
+      }
+      const form = new FormData();
+      form.set("file", new Blob([encodeWav(pcm, SPEECH_SAMPLE_RATE) as Uint8Array<ArrayBuffer>], { type: "audio/wav" }), "speech.wav");
+      form.set("model", options.model);
+      form.set("language_code", setup.language);
+      const keyterms = TAKES_KEYTERMS.has(options.model) ? sarvamKeyterms(setup.names) : [];
+      if (keyterms.length > 0) form.set("keyterms", JSON.stringify(keyterms));
+      let response: Response;
+      try {
+        response = await doFetch(SARVAM_REST_URL, {
+          method: "POST",
+          headers: { "api-subscription-key": options.apiKey },
+          body: form,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch (error) {
+        const timedOut = (error as Error)?.name === "TimeoutError";
+        throw new SpeechError(
+          timedOut ? `Sarvam sent no words within ${Math.round(timeoutMs / 1000)} seconds.` : "Rahat could not reach Sarvam.",
+          true,
+          timedOut ? "timeout" : "network",
+        );
+      }
+      let body: unknown = null;
+      try {
+        body = await response.json();
+      } catch (error) {
+        // A refusal is still a refusal without a readable reason. An answer that cannot be read is not "no words":
+        // the piece is said again rather than its marks quietly lost.
+        if (response.ok) {
+          const timedOut = (error as Error)?.name === "TimeoutError";
+          throw new SpeechError(
+            timedOut ? `Sarvam sent no words within ${Math.round(timeoutMs / 1000)} seconds.` : "Sarvam's answer could not be read.",
+            true,
+            timedOut ? "timeout" : "unreadable",
+          );
+        }
+      }
+      if (!response.ok) throw new SpeechError(sarvamHttpMessage(response.status, errorDetail(body)), true, response.status);
+      const transcript = (body as { transcript?: unknown } | null)?.transcript;
+      if (typeof transcript !== "string") throw new SpeechError("Sarvam's answer had no transcript in it.", true, "unreadable");
+      // Sarvam's answer does not say what it billed; it bills the audio sent.
+      return { text: transcript, billedSeconds: seconds };
     },
   };
 }

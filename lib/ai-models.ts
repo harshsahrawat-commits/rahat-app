@@ -263,17 +263,11 @@ export const JEV_MODEL = "jev-1.14.0";
  * the thinking (the owner's answer 1a, 14 November 2026). Sarvam alone, the
  * owner's choice the same day. Saaras v4 is Sarvam's latest and recommended
  * model, reads Indian English ("en-IN"), and is the only one that can be told
- * the names on the page (up to 50 "keyterms"); it works over Sarvam's
- * realtime WebSocket at ₹0.49 a minute before GST (Sarvam's realtime
- * streaming, models and pricing pages, read 14 November 2026). Measured on
- * the voice trial (`npm run speech:trial`) before it is relied on, and again
- * before any change.
+ * the names on the page (up to 50 "keyterms"); Rahat sends it a teacher's
+ * speech a piece at a time through Sarvam's one-request speech-to-text, at
+ * ₹0.49 a minute before GST (Sarvam's REST, realtime streaming, models and
+ * pricing pages, read 14 November 2026). Measured on the voice trial
+ * (`npm run speech:trial`) before it is relied on, and again before any
+ * change.
  */
 export const SPEECH_MODEL = "saaras:v4";
-
-/**
- * Sarvam's other realtime model, run beside SPEECH_MODEL on the trial's mark
- * lists only, to show what Saaras v4 and the names add. It cannot take
- * keyterms. Not used by Rahat itself.
- */
-export const SPEECH_TRIAL_BASELINE_MODEL = "saaras:v3-realtime";

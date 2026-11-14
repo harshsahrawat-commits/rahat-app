@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the spoken-marks reader, or the voice trial
 kind: living
-verified: 2026-11-14 at f209cef
+verified: 2026-11-14 at 6130ce7
 ---
 # Rahat's voice
 
@@ -22,22 +22,33 @@ appear on the screen. This file describes what is built. What comes next is in t
 | 14 Nov 2026 | **Names always work; after "roll order", bare marks fill the next child, and a name moves the place** (answer 3c) |
 | 14 Nov 2026 | **Trial voices are the owner plus three to five family or friends**, for now (answer 4a) |
 | 14 Nov 2026 | **Sarvam only**, with the ₹400 the owner put in his Sarvam account: no ElevenLabs, Google or Microsoft, and no four-service trial. The trial checks Sarvam against the two bars instead |
+| 14 Nov 2026 | **Speech goes to Sarvam a piece at a time, cut at the teacher's pauses, through Rahat's server** (the build thread's choice; the owner can overrule it). Sarvam has no short-lived pass for a browser, so its live connection would need the key in every visitor's browser; its one-request path takes the names list for certain, needs no new package and works the same on the Mac and on Vercel. A mark still appears about a second after she says it; what is lost is seeing words appear while she is mid-sentence |
 
 ## 2. The speech door and Sarvam
 
-`lib/speech/door.ts` is the one shape every speech service takes (16 kHz, 16-bit mono samples fed 100 ms at a
-time; partial and final words back; the seconds billed), so nothing else in Rahat names a vendor.
-`lib/speech/stand-in.ts` is a scripted service for tests. Today only the voice trial listens, and it opens Sarvam
-itself with the setups it compares; no screen listens yet.
+`lib/speech/door.ts` is the one shape every speech service takes, so nothing else in Rahat names a vendor. It has
+two ways in, both with 16 kHz, 16-bit mono samples: **a piece at a time** (`Transcriber`: one stretch of speech in,
+its words and the seconds billed back), which Rahat's screens use, and **live** (`SpeechService`: samples fed
+100 ms at a time, partial and final words back), which the trial compares it with. `lib/speech/stand-in.ts` has a
+scripted service of each kind for tests. Today only the voice trial listens; no screen listens yet.
 
-`lib/speech/sarvam.ts` talks to Sarvam's realtime speech-to-text WebSocket
-(`wss://api.sarvam.ai/speech-to-text-realtime/ws`) with the model in `SPEECH_MODEL` (`lib/ai-models.ts`):
-**Saaras v4**, Sarvam's latest and recommended model, in Indian English (`en-IN`), at ₹0.49 a minute before GST.
-It is told the names on the page as "keyterms" (up to 50 terms of up to 64 characters; "Rahat" and each name as
-the register spells it, or the separate words of the names when the full names do not fit), so "Lalremruata"
-comes back spelt as the register has it. The key goes in a header from Rahat's server and never reaches a
-browser. Sarvam's own pages disagree on whether keyterms work over the realtime connection; `npm run speech:check`
-settles it on the first run.
+`lib/speech/pieces.ts` cuts speech into pieces at the teacher's pauses, as the browser will while she speaks: a
+piece ends after 0.7 seconds of quiet (longer than the gap between words), when she lets go of the key or presses
+Stop, or at 25 seconds. A 20 ms stretch counts as speech when it is three times louder than the room, whose level
+is the quietest stretch of the last five seconds, so a fan or a TV is learnt within five seconds while a sentence,
+which always dips between words, never is. A little quiet is kept either side of the speech so words are not
+clipped, the pause itself is not sent (so it is not paid for), and a click or a cough alone is dropped.
+
+`lib/speech/sarvam.ts` talks to Sarvam with the model in `SPEECH_MODEL` (`lib/ai-models.ts`): **Saaras v4**,
+Sarvam's latest and recommended model, in Indian English (`en-IN`), at ₹0.49 a minute before GST. It is told the
+names on the page as "keyterms" (up to 50 terms of up to 64 characters; "Rahat" and each name as the register
+spells it, or the separate words of the names when the full names do not fit), so "Lalremruata" comes back spelt
+as the register has it. A piece goes to Sarvam's one-request speech-to-text (`https://api.sarvam.ai/speech-to-text`,
+under 30 seconds of audio each), which lists keyterms for Saaras v4; the live way goes to its realtime WebSocket
+(`wss://api.sarvam.ai/speech-to-text-realtime/ws`), where Sarvam's own pages disagree on whether keyterms work, and
+`npm run speech:check` settles it. Either way the key goes in a header from Rahat's server and never reaches a
+browser: Sarvam has no short-lived pass for one, and its live connection would take the whole key from the
+browser, which is why the screens send pieces through Rahat's server instead.
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.
@@ -71,14 +82,21 @@ the wrong child**.
   outside Rahat's code. The page answers only itself, opened as localhost (another web page cannot send it a
   recording), sends nothing anywhere, and keeps two people apart: a label already taken asks for another.
 - **The ten-second check** (`npm run speech:check`): one short sample spoken by macOS's own voice, sent to Saaras
-  v4 told the forty names, Saaras v4 told nothing, and Saaras v3 realtime; it reports whether each connected,
-  what it wrote and what it billed. Under ₹0.25.
-- **The trial** (`npm run speech:trial`, scored by `lib/speech/trial.ts`): every recording is played to Sarvam at
-  real speed. Saaras v4 told the names hears everything; Saaras v4 told nothing and Saaras v3 realtime hear the
-  mark lists only, to show what the names and the newer model add. Each mark line's words are read by the
+  v4 in pieces told the forty names (Rahat's way), in pieces told nothing, and live told the names; it reports
+  whether each worked, what it wrote and what it billed, and whether the live connection takes the names. Under
+  ₹0.25.
+- **The trial** (`npm run speech:trial`, scored by `lib/speech/trial.ts`): every recording is sent the way Rahat
+  will send a teacher's speech. `pieces-names`, cut into pieces and sent to Saaras v4 told the names, is what Rahat
+  ships and hears everything; on the mark lists only, `pieces-plain` does the same told nothing, to show what the
+  names add, and `live-names` streams the recording at real speed over the live connection, to show what the
+  live way would have given. The delay reported is the one a teacher would see after her last word: the pause
+  that ends a piece and Sarvam's answer to it, or the live connection's last words. Each mark line's words are read by the
   spoken-marks reader over an empty sheet and compared with what was read out; remarks and requests are scored on
   words wrong, names spelt as the register does, and every "not" and "no" kept. It states the expected cost first
-  and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`); about ₹70 to ₹100 for six speakers. Answers are
+  and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`), counting whole recordings, so the real cost is
+  lower (pieces leave out the pauses); about ₹70 to ₹100 for six speakers. Pieces are sent at most 50 a minute
+  across the whole run, under the 60 a minute Sarvam's one-request speech-to-text takes on pay as you go
+  (`SPEECH_TRIAL_REQUESTS_PER_MINUTE`), so a full trial takes about twenty minutes. Answers are
   kept in `trial-results.jsonl` as they come, so a stopped run resumes without paying twice (the newest answer for
   a recording counts), and the report is written beside the recordings. A refusal for credit or the key, or five
   failures in a row, stops the run; the report then says how many recordings are missing, and the bars are not

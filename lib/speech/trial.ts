@@ -218,7 +218,7 @@ export type TrialResult = {
   region: string;
   lineId: string;
   transcript: string;
-  /** From the end of the speech in the recording to the last words back, in milliseconds (lib/speech/play.ts). */
+  /** The delay a teacher would see after her last word, in milliseconds, as `Played.latencyMs` measures it (lib/speech/play.ts). */
   latencyMs: number | null;
   billedSeconds: number | null;
   error?: string;

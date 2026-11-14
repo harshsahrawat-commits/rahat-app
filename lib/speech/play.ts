@@ -1,25 +1,31 @@
 /**
- * Plays one recording to a speech service as a live microphone would, 100 ms
- * at a time, and collects the final words: what the voice trial and the
- * ten-second check (`npm run speech:trial`, `npm run speech:check`) do with
- * each recording. At real speed the service hears it as it would hear a
- * teacher, so the time from the end of the speech to the last words is the
- * delay a teacher would see.
+ * Plays one recording to a speech service the way Rahat would send a teacher's
+ * speech, and collects the words: what the voice trial and the ten-second
+ * check (`npm run speech:trial`, `npm run speech:check`) do with each
+ * recording. `playInPieces` cuts it at the pauses exactly as Rahat's screens
+ * do (lib/speech/pieces.ts) and sends one piece at a time; `playRecording`
+ * streams it live, 100 ms at a time, at real speed. Either way the delay
+ * measured is the one a teacher would see after she stops speaking.
  */
-import { CHUNK_BYTES, SPEECH_SAMPLE_RATE, SpeechError, type ListenSetup, type SpeechService } from "./door";
+import { CHUNK_BYTES, SPEECH_SAMPLE_RATE, SpeechError, type ListenSetup, type SpeechService, type Transcriber } from "./door";
+import { PIECE_PAUSE_MS, cutIntoPieces } from "./pieces";
 
 export type Played = {
   /** The final words, joined in the order they came. */
   transcript: string;
   /**
-   * From the moment the speaker stopped speaking (the end of the last loud
-   * stretch of the recording, sent at real speed) to the last final words, in
-   * milliseconds; null when nothing came back or the play was not at real speed.
+   * The delay a teacher would see after her last word, in milliseconds. Live:
+   * from the end of the last loud stretch of the recording, sent at real
+   * speed, to the last final words; null when nothing came back or the play
+   * was not at real speed. In pieces: the pause that ends the last piece plus
+   * Sarvam's answer to it; null when the recording had no speech to send.
    */
   latencyMs: number | null;
   billedSeconds: number | null;
-  /** The partial guesses seen, for the check's report. */
+  /** The partial guesses seen, for the check's report (none in pieces). */
   partials: number;
+  /** How many requests the recording took: 1 live, one per piece in pieces. */
+  pieces: number;
 };
 
 type PlayOptions = {
@@ -31,6 +37,22 @@ type PlayOptions = {
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A turnstile that lets one caller through every `gapMs`, however many wait
+ * at once: the trial's workers share one so their requests stay under a
+ * service's limit for a minute (Sarvam's one-request speech-to-text takes 60
+ * a minute on pay as you go), or its connections stay spread out.
+ */
+export function pacer(gapMs: number, now: () => number = Date.now): () => Promise<void> {
+  let last = -Infinity;
+  return async () => {
+    const at = Math.max(now(), last + gapMs);
+    last = at;
+    const wait = at - now();
+    if (wait > 0) await sleep(wait);
+  };
+}
 
 /**
  * Where the speech in a recording ends, in milliseconds from its start: the
@@ -95,8 +117,47 @@ export async function playRecording(service: SpeechService, setup: ListenSetup, 
     const last: number | null = lastFinalAt;
     const stoppedAt = started + speechEndMs(pcm);
     const latencyMs = options.realTime && last !== null ? Math.max(0, Math.round(last - stoppedAt)) : null;
-    return { transcript: finals.join(" "), latencyMs, billedSeconds, partials };
+    return { transcript: finals.join(" "), latencyMs, billedSeconds, partials, pieces: 1 };
   } finally {
     listening.close();
   }
+}
+
+type PieceOptions = {
+  /** The pause that ends a piece; Rahat's own by default. */
+  pauseMs?: number;
+  /** Awaited before each request, so a caller can spread requests out. */
+  beforeEach?: () => Promise<void>;
+  timeoutMs?: number;
+  now?: () => number;
+};
+
+/**
+ * Cuts a recording into pieces as Rahat would and sends them one at a time.
+ * The delay is the one a teacher sees after her last word: Rahat waits for the
+ * pause that ends the piece, then for Sarvam's answer to that last piece.
+ * A recording with no speech in it sends nothing.
+ */
+export async function playInPieces(transcriber: Transcriber, setup: ListenSetup, pcm: Uint8Array, options: PieceOptions = {}): Promise<Played> {
+  const now = options.now ?? (() => performance.now());
+  const pauseMs = options.pauseMs ?? PIECE_PAUSE_MS;
+  const pieces = cutIntoPieces(pcm, { pauseMs });
+  const words: string[] = [];
+  let billedSeconds = 0;
+  let lastAnswerMs: number | null = null;
+  for (const piece of pieces) {
+    await options.beforeEach?.();
+    const sent = now();
+    const heard = await transcriber.transcribe(setup, piece.pcm, options.timeoutMs);
+    lastAnswerMs = now() - sent;
+    billedSeconds += heard.billedSeconds;
+    if (heard.text.trim()) words.push(heard.text.trim());
+  }
+  return {
+    transcript: words.join(" "),
+    latencyMs: lastAnswerMs === null ? null : Math.round(pauseMs + lastAnswerMs),
+    billedSeconds,
+    partials: 0,
+    pieces: pieces.length,
+  };
 }

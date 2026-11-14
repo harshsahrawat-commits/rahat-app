@@ -1,10 +1,11 @@
 /**
- * A scripted speech service for tests (lib/speech/door.ts): it "hears" the
- * words it is given, whatever audio arrives, and bills the seconds of audio
- * it was sent. It lets the trial's runner and later Rahat's voice screens be
- * tested with no paid call.
+ * Scripted speech services for tests (lib/speech/door.ts): they "hear" the
+ * words they are given, whatever audio arrives, and bill the seconds of audio
+ * they were sent. They let the trial's runner and Rahat's voice screens be
+ * tested with no paid call: `standInService` live, `standInTranscriber` a
+ * piece at a time.
  */
-import { SPEECH_SAMPLE_RATE, SpeechError, type HeardWords, type ListenSetup, type Listening, type SpeechService } from "./door";
+import { SPEECH_SAMPLE_RATE, SpeechError, type HeardWords, type ListenSetup, type Listening, type SpeechService, type Transcriber } from "./door";
 
 type StandInOptions = {
   /** The final words to report when the teacher stops, chosen from the setup if a function. */
@@ -44,6 +45,26 @@ export function standInService(options: StandInOptions): SpeechService & { setup
         },
       };
       return listening;
+    },
+  };
+}
+
+/** A piece-at-a-time stand-in: each piece it is sent is "heard" as the next of `words`, then as "". */
+export function standInTranscriber(options: { words: string[]; failWith?: string }): Transcriber & { setups: ListenSetup[]; pieces: Uint8Array[] } {
+  const setups: ListenSetup[] = [];
+  const pieces: Uint8Array[] = [];
+  return {
+    id: "stand-in, in pieces",
+    provider: "stand-in",
+    model: "stand-in",
+    rupeesPerMinute: 0,
+    setups,
+    pieces,
+    async transcribe(setup, pcm) {
+      if (options.failWith) throw new SpeechError(options.failWith, true, "stand-in");
+      setups.push(setup);
+      pieces.push(pcm);
+      return { text: options.words[pieces.length - 1] ?? "", billedSeconds: pcm.length / (SPEECH_SAMPLE_RATE * 2) };
     },
   };
 }
