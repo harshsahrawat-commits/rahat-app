@@ -101,8 +101,13 @@ export default async function WorkspaceDocumentPage({
     isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
     isLiveDeck ? readSlidesTemplateId(actor.supabase, actor.schoolId) : Promise.resolve(null),
     // The upload a document, sheet or presentation was made from, when its page is the person's to open (#813).
+    // It only chooses between Open the original and Save the original, so a failed read falls back to Save,
+    // which still gives the person the file, rather than take the whole page down.
     view.kind !== "upload" && view.file
-      ? readOriginalUpload(actor.supabase, { schoolId: actor.schoolId, fileId: view.file.id })
+      ? readOriginalUpload(actor.supabase, { schoolId: actor.schoolId, fileId: view.file.id }).catch((e: unknown) => {
+          console.error("[documents] couldn't find the original upload's page:", e);
+          return null;
+        })
       : Promise.resolve(null),
   ]);
   // A correction starts as the kind of the copy it replaces, when the document carries none of its own.

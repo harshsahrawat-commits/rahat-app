@@ -685,9 +685,10 @@ export default function DocumentPage({
               <p className="flex flex-wrap items-center gap-x-2">
                 <span className="[overflow-wrap:anywhere]">{FILE_WORDS.madeFrom(view.file.name, view.file.contentType)}</span>
                 {originalId ? (
-                  <a href={`/${school}/workspace/${originalId}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                  // A link inside the app, as the template and copy links are: leaving saves what is left and lets go of the lock.
+                  <Link href={`/${school}/workspace/${originalId}`} className="font-medium text-primary underline-offset-4 hover:underline">
                     {FILE_WORDS.openOriginal}
-                  </a>
+                  </Link>
                 ) : (
                   <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={saveOriginal}>
                     {FILE_WORDS.saveOriginal}

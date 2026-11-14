@@ -47693,7 +47693,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${originalId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:688",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:689",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -47703,7 +47703,7 @@
      "kind": "link",
      "written": "/${school}/signing/${collecting.signing.id}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:947",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:948",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -47713,7 +47713,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:966",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:967",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -47723,7 +47723,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:998",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:999",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -47733,7 +47733,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1010",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1011",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -47743,7 +47743,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1162",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1163",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -48158,7 +48158,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:115",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:120",
      "from": "screen"
     },
     {
