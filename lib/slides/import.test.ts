@@ -126,7 +126,7 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
       { layout: 3, shapes: [sp({ ph: ph("title"), paragraphs: para("Part two") })] },
       { shapes: [sp({ ph: ph("title"), paragraphs: para("Marks") }), table([["Name", "Marks"], ["Aarav", "22"]], { at: xfrm(10, 30, 80, 40, "p:xfrm"), firstRow: true })], show: "0" },
       // Placeholders the slide did not fill are left out, as are its date and slide number.
-      { shapes: [sp({ ph: ph("title"), paragraphs: para("Steps") }), sp({ ph: ph(null, 1), paragraphs: para("Come", { pPr: '<a:pPr><a:buAutoNum type="arabicPeriod" startAt="3"/></a:pPr>' }) + para("Sign", { pPr: '<a:pPr><a:buAutoNum type="arabicPeriod"/></a:pPr>' }) }), sp({ ph: ph(null, 2), paragraphs: "<a:p/>" }), sp({ ph: ph("sldNum", 12), paragraphs: para("6") })] },
+      { shapes: [sp({ ph: ph("title"), paragraphs: para("Steps") }), sp({ ph: ph(null, 1), paragraphs: para("Come", { pPr: '<a:pPr><a:buAutoNum type="arabicPeriod" startAt="3"/></a:pPr>' }) + para("Sign", { pPr: '<a:pPr><a:buAutoNum type="arabicPeriod" startAt="3"/></a:pPr>' }) + para("Leave", { pPr: '<a:pPr><a:buAutoNum type="arabicPeriod" startAt="7"/></a:pPr>' }) + para("Wave", { pPr: '<a:pPr><a:buAutoNum type="arabicPeriod"/></a:pPr>' }) }), sp({ ph: ph(null, 2), paragraphs: "<a:p/>" }), sp({ ph: ph("sldNum", 12), paragraphs: para("6") })] },
     ]);
     const { deck, report } = imported(file);
     expect(deck.theme).toBe("school");
@@ -156,9 +156,12 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
     expect(marks!.hidden).toBe(true);
 
     const numbered = textParagraphs(texts(steps!)[1]!.text);
+    // Each paragraph carries its list's start, as PowerPoint writes it: the same start numbers on, another starts again.
     expect(numbered.map((p) => [p.list, p.number])).toEqual([
       ["number", 3],
       ["number", 4],
+      ["number", 7],
+      ["number", 1],
     ]);
     expect(report).toEqual({ slidesLeftOut: 0, picturesLeftOut: 0, chartsLeftOut: 0, wordsCut: 0, tablesCut: 0, boxesLeftOut: 0, notesCut: 0 });
   });

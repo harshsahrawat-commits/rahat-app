@@ -358,8 +358,17 @@ function textJson(paragraphs: ReadParagraph[], align: "left" | "center" | "right
     fitted.push({ ...p, runs });
   }
 
+  // PowerPoint numbers a paragraph on from the one before at its level while
+  // both start at the same number (each paragraph carries its list's startAt,
+  // 1 when it has none), and starts again at its own number when they differ;
+  // so a numbered paragraph with another start begins a new list here.
+  type List = { type: string; content: Json[]; attrs?: { start: number } };
+  const listOf = (type: string, start: number, item: Json): List =>
+    type === "orderedList" && start !== 1 ? { type, attrs: { start }, content: [item] } : { type, content: [item] };
+  const continues = (l: { type?: unknown; attrs?: { start?: number } }, type: string, start: number) =>
+    l.type === type && (type !== "orderedList" || (l.attrs?.start ?? 1) === start);
   const blocks: Json[] = [];
-  let list: { type: string; content: Json[] } | null = null;
+  let list: List | null = null;
   for (const p of fitted) {
     if (p.list === null) {
       list = null;
@@ -367,20 +376,21 @@ function textJson(paragraphs: ReadParagraph[], align: "left" | "center" | "right
       continue;
     }
     const type = p.list === "bullet" ? "bulletList" : "orderedList";
+    const start = p.number ?? 1;
     const item = { type: "listItem", content: [paragraphJson(p, align)] as Json[] };
     const last = list?.content[list.content.length - 1] as { content: Json[] } | undefined;
     if (p.level === 2 && list && last) {
-      const inner = last.content[last.content.length - 1] as { type?: unknown; content?: Json[] };
-      if (inner.type === type && inner.content) inner.content.push(item);
-      else last.content.push({ type, content: [item] });
+      const inner = last.content[last.content.length - 1] as List & { content?: Json[] };
+      if (inner.content && continues(inner, type, start)) inner.content.push(item);
+      else last.content.push(listOf(type, start, item));
       continue;
     }
-    if (list && list.type === type) {
+    if (list && continues(list, type, start)) {
       list.content.push(item);
       continue;
     }
-    list = { type, content: [item] };
-    blocks.push(p.number !== undefined ? { ...list, attrs: { start: p.number } } : list);
+    list = listOf(type, start, item);
+    blocks.push(list);
   }
   const doc = { type: "doc", content: blocks.length > 0 ? blocks : [{ type: "paragraph" }] };
   const checked = checkSlideText(doc);
