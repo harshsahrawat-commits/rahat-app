@@ -490,7 +490,7 @@ function hasMarkNow(child: SheetChild, d: Dictation): boolean {
 }
 
 /** The first child at or after a position in the sheet's order with no mark yet, or null. */
-function nextWithoutMark(children: SheetChild[], from: number, d: Dictation): string | null {
+export function nextWithoutMark(children: SheetChild[], from: number, d: Dictation): string | null {
   for (let k = Math.max(0, from); k < children.length; k++) {
     if (!hasMarkNow(children[k], d)) return children[k].studentId;
   }

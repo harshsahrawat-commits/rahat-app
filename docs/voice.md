@@ -1,8 +1,8 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
-read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, or the voice trial
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the voice trial and how to run it, and the decisions behind them
+read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, or the voice trial
 kind: living
-verified: 2026-11-14 at fa04678
+verified: 2026-11-14 at 16046b5
 ---
 # Rahat's voice
 
@@ -30,8 +30,8 @@ appear on the screen. This file describes what is built. What comes next is in t
 two ways in, both with 16 kHz, 16-bit mono samples: **a piece at a time** (`Transcriber`: one stretch of speech in,
 its words and the seconds billed back), which Rahat's screens use, and **live** (`SpeechService`: samples fed
 100 ms at a time, partial and final words back), which the trial compares it with. `lib/speech/stand-in.ts` has a
-scripted service of each kind for tests. The Speak control below is how a page listens; no screen shows it yet
-(V3 puts it on the mark sheet).
+scripted service of each kind for tests. The Speak control below is how a page listens; the test sheet shows it
+("Speak marks", section 3).
 
 `lib/speech/pieces.ts` cuts speech into pieces at the teacher's pauses, as the browser will while she speaks: a
 piece ends after 0.7 seconds of quiet (longer than the gap between words), when she lets go of the key or presses
@@ -106,9 +106,25 @@ moves the place, and a correction of an earlier child leaves the place where it 
 and a number ("nil", with a Neel in the Section) is read from what is around it, and guessed neither way when
 it could be both. Where a dictation stands is carried from one stretch to the next (`Dictation`).
 
+**Speak marks on the test sheet** (voice V3; `app/[school]/marks/tests/[testId]/SpeakMarks.tsx`, with the
+reading in `lib/speech/speak-marks.ts`). Above the rows of a test that is still unpublished, the group's teacher
+presses "Speak marks" (the Speak control) and says each child's name and mark. Each piece's words are read over
+the sheet's rows as they stand that moment; a name left at the end of one piece is joined to the next piece's
+words, because she may pause between a name and its mark, but when the joined words name no child and the
+piece's own words name one, the left-over words were talk in the room and the piece is read on its own (never a
+bare mark alone, which could land on the roll-order child). Every mark for one child is saved at once through
+the same `saveMark` a typed mark uses, so it meets the same checks and is put back if refused; nothing reaches
+parents until Publish. "What Rahat heard" lists, newest first and eight at most, the words of the latest piece
+and what each did: a mark saved, a mark refused, "Which child is ...?" with a button for each child it could be,
+a name not on the sheet, a mark taken back (the child gets back whatever the row held before), "Going in roll
+order" and the next child. In roll order the row filled next is tinted and marked "Next". Rahat never answers aloud (answer
+2a). The button shows only on a server with Sarvam's key (`speechIsOn` in `lib/speech/sarvam.ts`), so the live
+site shows nothing until voice is switched on there.
+
 ## 4. The voice trial
 
-Before voice is built into a screen, the trial checks Sarvam against the two bars set on 30 October 2026: on
+Before voice is switched on for schools (Sarvam's key set on the live site), the trial checks Sarvam against the
+two bars set on 30 October 2026: on
 the mark lists, **at least 95 in 100 marks land on the child named without Rahat asking**, and **never a mark on
 the wrong child**.
 

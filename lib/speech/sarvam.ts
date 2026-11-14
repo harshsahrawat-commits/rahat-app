@@ -293,6 +293,16 @@ type SarvamTranscriberOptions = {
   fetchImpl?: typeof fetch;
 };
 
+/**
+ * Whether this server can hear: Sarvam's key is set. Without it the speech
+ * route answers every piece "Voice isn't switched on" (503), so a screen shows
+ * its Speak control only when this is true. The key is on the owner's Mac for
+ * the voice trial and reaches the live site only once the trial has passed.
+ */
+export function speechIsOn(): boolean {
+  return Boolean(process.env.SARVAM_API_KEY);
+}
+
 /** Sarvam's one-request speech-to-text: one piece of speech written down per request. */
 export function sarvamTranscriber(options: SarvamTranscriberOptions): Transcriber {
   const doFetch = options.fetchImpl ?? fetch;

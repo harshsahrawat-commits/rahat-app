@@ -1,0 +1,234 @@
+"use client";
+
+/**
+ * Speaking marks onto a test's mark sheet (voice V3; docs/voice.md, "The
+ * spoken-marks reader"). The owner's picture, 30 October 2026: a teacher with
+ * a pile of graded papers says each child's name and mark, and Rahat fills the
+ * sheet as a colleague typing for her would.
+ *
+ * "Speak marks" starts the Speak control (components/speech/useSpeak.ts).
+ * Each piece she says is read over the sheet's rows (lib/speech/speak-marks.ts)
+ * and every mark for one child is saved at once through the same saveMark a
+ * typed mark uses, so it meets the same checks; nothing reaches parents until
+ * Publish. A name that fits two children, or none, saves nothing: the list
+ * beside the sheet asks, and she chooses or says the full name again. "Undo"
+ * (or "no", "scratch that") takes the last spoken mark back. After "roll
+ * order", a bare mark fills the next child without one, whose row is
+ * highlighted; a name moves the place (the owner's answer 3c, 14 November).
+ *
+ * Rahat never talks back (answer 2a): what it heard and did is written in
+ * the list, newest first.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SpeakButton from "@/components/speech/SpeakButton";
+import { useSpeak } from "@/components/speech/useSpeak";
+import { formatMarks, type MarkValue } from "@/lib/marks/sheet";
+import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, type SheetVoice } from "@/lib/speech/speak-marks";
+import type { SheetChild, SpokenEntry } from "@/lib/speech/spoken-marks";
+import type { SheetRow } from "../../read";
+import { MARKS_COPY } from "../../copy";
+
+const S = MARKS_COPY.speak;
+const R = MARKS_COPY.refusals;
+/** Lines kept in the list: enough to look back over the last few papers. */
+const KEPT_LINES = 8;
+
+type Line = {
+  id: number;
+  tone: "done" | "ask" | "problem" | "info";
+  text: string;
+  /** For a question: the children it could be, and the mark to save for the one she chooses. */
+  ask?: { studentIds: string[]; mark: string };
+};
+
+type Props = {
+  schoolId: string;
+  /** The rows to draw (the names on the choice buttons, and the names sent with each piece). */
+  rows: SheetRow[];
+  /** The rows as they stand this moment, for reading words: two pieces can be answered before React draws the first. */
+  currentRows: () => SheetRow[];
+  maxMarks: number;
+  /** Saves a mark ("42", "absent", or "" for none) as a typed one is saved: shown at once, put back if refused. The error, or null. */
+  save: (studentId: string, mark: string) => Promise<string | null>;
+  /** The child roll order fills next, to highlight on the sheet, or null. */
+  onNext: (studentId: string | null) => void;
+};
+
+function childrenOf(rows: SheetRow[]): SheetChild[] {
+  return rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo, hasMark: r.mark.kind !== "none" }));
+}
+
+/** A mark as the sheet shows it in words: "42" or "Absent". */
+function markText(mark: string): string {
+  return mark === "absent" ? MARKS_COPY.sheet.absent : formatMarks(Number(mark));
+}
+
+/** A mark the sheet held, as saveMark takes it back. */
+function markInput(mark: MarkValue): string {
+  return mark.kind === "absent" ? "absent" : mark.kind === "marks" ? formatMarks(mark.value) : "";
+}
+
+function refusal(why: Extract<SpokenEntry, { kind: "mark" }>["problem"], outOf: string): string {
+  return why === "over_max" ? R.overMax(outOf) : why === "negative" ? R.negative : why === "too_precise" ? R.tooPrecise : R.notANumber;
+}
+
+export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save, onNext }: Props) {
+  const [lines, setLines] = useState<Line[]>([]);
+  /** The list as it stands now, for the words of the next piece, which can come before React draws the last. */
+  const linesNow = useRef<Line[]>([]);
+  const [heard, setHeard] = useState<string | null>(null);
+  const voice = useRef<SheetVoice>(NEW_SHEET_VOICE);
+  /** The spoken marks saved and not taken back, newest last, with what each child had before (for "undo"). */
+  const spoken = useRef<{ studentId: string; before: MarkValue }[]>([]);
+  const lineId = useRef(0);
+  const outOf = formatMarks(maxMarks);
+
+  const names = useMemo(() => rows.map((r) => r.name), [rows]);
+  const nameOf = useCallback((id: string) => currentRows().find((r) => r.studentId === id)?.name ?? "", [currentRows]);
+
+  const change = useCallback((next: (ls: Line[]) => Line[]) => {
+    linesNow.current = next(linesNow.current);
+    setLines(linesNow.current);
+  }, []);
+  const add = useCallback((line: Omit<Line, "id">) => change((ls) => [{ ...line, id: ++lineId.current }, ...ls].slice(0, KEPT_LINES)), [change]);
+
+  const showNext = useCallback(() => {
+    const d = voice.current.dictation;
+    onNext(d.rollOrder ? d.next : null);
+  }, [onNext]);
+
+  /**
+   * Saves one child's spoken mark, remembering what the child had for "undo".
+   * A mark that is not saved after all is not one "undo" takes back, and roll
+   * order comes back to the child.
+   */
+  const saveSpoken = useCallback(
+    (studentId: string, mark: string) => {
+      const row = currentRows().find((r) => r.studentId === studentId);
+      const entry = { studentId, before: row?.mark ?? ({ kind: "none" } as MarkValue) };
+      spoken.current.push(entry);
+      const name = row?.name ?? "";
+      void save(studentId, mark).then((error) => {
+        if (!error) return;
+        spoken.current = spoken.current.filter((s) => s !== entry);
+        voice.current = notSavedOnSheet(voice.current, studentId);
+        showNext();
+        add({ tone: "problem", text: S.notSaved(name, error) });
+      });
+    },
+    [add, currentRows, save, showNext],
+  );
+
+  const onWords = useCallback(
+    (words: string): boolean => {
+      setHeard(words.trim());
+      const children = childrenOf(currentRows());
+      const result = hearOnSheet(voice.current, words, children, maxMarks);
+      voice.current = result.voice;
+      for (const e of result.entries) {
+        if (e.kind === "mark") {
+          if (e.match.kind === "none") {
+            add({ tone: "problem", text: S.notOnSheet(e.heard) });
+          } else if (e.problem) {
+            // Refused whoever it was for, so not asked about first.
+            add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e.problem, outOf)) });
+          } else if (e.match.kind === "one") {
+            saveSpoken(e.match.studentId, e.mark);
+            add({ tone: "done", text: S.saved(nameOf(e.match.studentId), markText(e.mark)) });
+          } else {
+            add({ tone: "ask", text: S.which(e.heard), ask: { studentIds: e.match.studentIds, mark: e.mark } });
+          }
+        } else if (e.kind === "undo") {
+          if (e.studentId) {
+            const at = spoken.current.map((s) => s.studentId).lastIndexOf(e.studentId);
+            if (at >= 0) {
+              const [taken] = spoken.current.splice(at, 1);
+              const name = nameOf(taken.studentId);
+              void save(taken.studentId, markInput(taken.before)).then((error) => {
+                if (error) add({ tone: "problem", text: S.notSaved(name, error) });
+              });
+              add({ tone: "info", text: S.undone(name) });
+            }
+          } else {
+            // The latest thing heard was a question or a refusal still showing: it goes.
+            const open = linesNow.current.find((l) => l.tone === "ask" || l.tone === "problem");
+            if (open) change((ls) => ls.filter((l) => l.id !== open.id));
+            add({ tone: "info", text: open ? S.cleared : S.nothingToUndo });
+          }
+        } else if (e.kind === "roll order") {
+          add({ tone: "info", text: S.rollOrder });
+        } else {
+          add({ tone: "problem", text: S.unclear(e.heard) });
+        }
+      }
+      if (result.entries.some((e) => e.kind === "roll order")) {
+        const next = result.voice.dictation.next;
+        add({ tone: "info", text: next ? S.nextIs(nameOf(next)) : S.allDone });
+      }
+      showNext();
+      return result.used;
+    },
+    [add, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
+  );
+
+  const speak = useSpeak({ schoolId, side: "staff", names, onWords });
+
+  // A mark typed into the row roll order fills next moves the place on (roll order never changes a mark already entered).
+  useEffect(() => {
+    const fresh = freshNext(voice.current, childrenOf(rows));
+    if (fresh === voice.current) return;
+    voice.current = fresh;
+    showNext();
+  }, [rows, showNext]);
+
+  // A name left hanging when she stopped is not joined to what she says after pressing again.
+  useEffect(() => {
+    if (speak.state === "starting") voice.current = { ...voice.current, leftover: "" };
+  }, [speak.state]);
+
+  function pick(line: Line, studentId: string) {
+    if (!line.ask) return;
+    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId);
+    saveSpoken(studentId, line.ask.mark);
+    change((ls) => ls.filter((l) => l.id !== line.id));
+    add({ tone: "done", text: S.saved(nameOf(studentId), markText(line.ask.mark)) });
+    showNext();
+  }
+
+  return (
+    <div className="mt-6 rounded-md border border-border bg-sheet px-4 py-4 lg:px-5">
+      <SpeakButton speak={speak} label={S.button} hint={S.hint} />
+      {lines.length > 0 || heard ? (
+        <div className="mt-4">
+          <h2 className="text-[15px] font-medium text-muted">{S.recent}</h2>
+          {heard ? <p className="mt-1 text-[15px] text-muted">{S.heard(heard)}</p> : null}
+          <ul aria-live="polite" className="mt-2 space-y-2">
+            {lines.map((line) => (
+              <li key={line.id} className={`text-[16px] ${line.tone === "problem" ? "text-primary-hover" : "text-text"}`}>
+                <p>{line.text}</p>
+                {line.ask ? (
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {line.ask.studentIds.map((id) => {
+                      const row = rows.find((r) => r.studentId === id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => pick(line, id)}
+                          className="min-h-[44px] rounded-md border border-edge bg-bg px-3 text-[15px] font-medium text-text hover:border-muted cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                        >
+                          {S.pick(row?.name ?? "", row?.rollNo ?? null)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -17,22 +17,33 @@
  * A test parents saw before and the teacher unpublished to correct offers
  * "Publish and share again" first.
  *
+ * SPEAKING MARKS (voice V3): above the rows, "Speak marks" fills the sheet
+ * from what the teacher says (SpeakMarks.tsx). A spoken mark is saved exactly
+ * as a typed one, shown at once and put back if refused; in roll order the
+ * row it fills next is highlighted. It shows only where the server can hear
+ * (Sarvam's key is set), so the live site shows nothing until voice is on.
+ *
  * KEEPING THE KEYBOARD'S PLACE (#121): a button that is saving ignores presses
  * (aria-disabled) instead of being disabled.
  */
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
 import { countSheet, formatMarks, parseMark, readyToPublish, type MarkValue, type TestState } from "@/lib/marks/sheet";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import type { SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
+import SpeakMarks from "./SpeakMarks";
 
 const COPY = MARKS_COPY;
 
 type Props = {
   slug: string;
+  /** The school's id, which the speech route checks the teacher belongs to. */
+  schoolId: string;
+  /** This server can hear (Sarvam's key is set): only then is "Speak marks" shown. */
+  voiceOn: boolean;
   testId: string;
   maxMarks: number;
   state: TestState;
@@ -43,15 +54,71 @@ type Props = {
   rows: SheetRow[];
 };
 
-export default function TestSheet({ slug, testId, maxMarks, state, mine, sharedBefore, rows: initial }: Props) {
-  const [rows, setRows] = useState(initial);
-  useEffect(() => setRows(initial), [initial]);
+export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, state, mine, sharedBefore, rows: initial }: Props) {
+  const [rows, setRowsState] = useState(initial);
+  // The rows as they stand this moment: spoken marks can arrive two at once, before React draws the first.
+  const rowsNow = useRef(initial);
+  const setRows = useCallback((next: SheetRow[]) => {
+    rowsNow.current = next;
+    setRowsState(next);
+  }, []);
+  // Marks shown before the server has them, by child. Saves run one after
+  // another, and the first answer brings fresh rows without the marks still
+  // waiting, so each stays shown over the fresh rows until its own answer.
+  const unsaved = useRef(new Map<string, { mark: MarkValue; token: object }>());
+  useEffect(
+    () =>
+      setRows(
+        initial.map((r) => {
+          const waiting = unsaved.current.get(r.studentId);
+          return waiting ? { ...r, mark: waiting.mark } : r;
+        }),
+      ),
+    [initial, setRows],
+  );
   const counts = countSheet(rows.map((r) => r.mark));
   const editable = mine && state === "working";
+  const [next, setNext] = useState<string | null>(null);
 
-  function update(studentId: string, change: Partial<SheetRow>) {
-    setRows((rs) => rs.map((r) => (r.studentId === studentId ? { ...r, ...change } : r)));
-  }
+  const update = useCallback(
+    (studentId: string, change: Partial<SheetRow>) => setRows(rowsNow.current.map((r) => (r.studentId === studentId ? { ...r, ...change } : r))),
+    [setRows],
+  );
+
+  /**
+   * Shows a mark at once and keeps it shown until its save answers. The
+   * returned function lets go, and says whether a later save for the same
+   * child is still waiting (then a refusal must not put the old mark back).
+   */
+  const hold = useCallback(
+    (studentId: string, mark: MarkValue) => {
+      const token = {};
+      unsaved.current.set(studentId, { mark, token });
+      update(studentId, { mark });
+      return (): boolean => {
+        if (unsaved.current.get(studentId)?.token === token) unsaved.current.delete(studentId);
+        return unsaved.current.has(studentId);
+      };
+    },
+    [update],
+  );
+
+  /** A spoken mark, saved as a typed one is: shown at once, put back if refused. The refusal's words, or null. */
+  const saveSpoken = useCallback(
+    async (studentId: string, mark: string): Promise<string | null> => {
+      const before = rowsNow.current.find((r) => r.studentId === studentId)?.mark;
+      if (!before) return COPY.refusals.notInClass;
+      const spoken: MarkValue = mark === "absent" ? { kind: "absent" } : mark.trim() === "" ? { kind: "none" } : { kind: "marks", value: Number(mark) };
+      const release = hold(studentId, spoken);
+      const result = await saveMark(slug, { testId, studentId, mark });
+      const laterWaiting = release();
+      if (result.ok) return null;
+      if (!laterWaiting) update(studentId, { mark: before });
+      return result.error;
+    },
+    [hold, slug, testId, update],
+  );
+  const currentRows = useCallback(() => rowsNow.current, []);
 
   return (
     <div className="mt-6">
@@ -62,17 +129,23 @@ export default function TestSheet({ slug, testId, maxMarks, state, mine, sharedB
       {mine ? <Release slug={slug} testId={testId} state={state} sharedBefore={sharedBefore} missing={counts.missing} ready={readyToPublish(counts)} /> : null}
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
 
+      {voiceOn && editable && rows.length > 0 ? (
+        <SpeakMarks schoolId={schoolId} rows={rows} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
+      ) : null}
+
       {rows.length > 0 ? (
         <ol className="mt-6 divide-y divide-border rounded-md border border-border bg-bg">
           {rows.map((row) => (
             <Row
               key={row.studentId}
               row={row}
+              next={editable && row.studentId === next}
               slug={slug}
               testId={testId}
               maxMarks={maxMarks}
               editable={editable}
               onChange={update}
+              onHold={hold}
             />
           ))}
         </ol>
@@ -178,18 +251,24 @@ function boxText(mark: MarkValue): string {
 
 function Row({
   row,
+  next,
   slug,
   testId,
   maxMarks,
   editable,
   onChange,
+  onHold,
 }: {
   row: SheetRow;
+  /** Roll order fills this row next when a bare mark is spoken. */
+  next: boolean;
   slug: string;
   testId: string;
   maxMarks: number;
   editable: boolean;
   onChange: (studentId: string, change: Partial<SheetRow>) => void;
+  /** Shows a mark until its save answers; the function it returns lets go and says whether a later save is waiting. */
+  onHold: (studentId: string, mark: MarkValue) => () => boolean;
 }) {
   const [typed, setTyped] = useState(boxText(row.mark));
   const [pending, startTransition] = useTransition();
@@ -205,12 +284,15 @@ function Row({
     const nextMark: MarkValue =
       next === "absent" ? { kind: "absent" } : next.trim() === "" ? { kind: "none" } : { kind: "marks", value: Number(next.trim()) };
     setError(null);
-    onChange(row.studentId, { mark: nextMark });
+    const release = onHold(row.studentId, nextMark);
     startTransition(async () => {
       const result = await saveMark(slug, { testId, studentId: row.studentId, mark: next });
+      const laterWaiting = release();
       if (!result.ok) {
-        onChange(row.studentId, { mark: before });
-        setTyped(boxText(before));
+        if (!laterWaiting) {
+          onChange(row.studentId, { mark: before });
+          setTyped(boxText(before));
+        }
         setError(result.error);
       }
     });
@@ -233,8 +315,14 @@ function Row({
   }
 
   return (
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 lg:grid-cols-[3.5rem_minmax(14rem,26rem)_auto] lg:items-center lg:px-5">
-      <span className="pt-0.5 text-[15px] tabular-nums text-muted lg:pt-0">{row.rollNo ?? COPY.sheet.none}</span>
+    <li
+      aria-current={next ? "step" : undefined}
+      className={`grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 lg:grid-cols-[3.5rem_minmax(14rem,26rem)_auto] lg:items-center lg:px-5 ${next ? "bg-primary-tint" : ""}`}
+    >
+      <span className="pt-0.5 text-[15px] tabular-nums text-muted lg:pt-0">
+        {row.rollNo ?? COPY.sheet.none}
+        {next ? <span className="block text-[13px] font-medium text-primary-hover">{COPY.speak.next}</span> : null}
+      </span>
       <div className="min-w-0">
         <Note row={row} slug={slug} testId={testId} editable={editable} onChange={onChange} />
         {error ? (

@@ -1,0 +1,95 @@
+/**
+ * What the words of one spoken piece do on a test's mark sheet (voice V3,
+ * docs/voice.md): the screen's half of the spoken-marks reader
+ * (lib/speech/spoken-marks.ts), kept out of the screen so a test can read it.
+ *
+ * Each piece's words arrive on their own, cut at the teacher's pauses, so a
+ * name can end one piece and its mark start the next ("... Harsh" | "forty-
+ * two"): the name left over is put in front of the next piece's words. Words
+ * left over that were only talk in the room ("... people in the hall") must
+ * not spoil the next name, so when the joined words name no child, none of
+ * the left-over words is a word of any child's name, and the piece's own
+ * words name one, the piece is read on its own. Where the dictation stands
+ * (roll order, the place, what "undo" takes back) is carried from piece to
+ * piece, and checked against the rows as they stand, because the teacher can
+ * type a mark between two pieces.
+ *
+ * It also says whether the words were for the sheet: a mark for a child, a
+ * question about one, "undo" or "roll order". Talk in the room that names no
+ * child on the sheet is not, so it does not keep the microphone listening
+ * (lib/speech/listen.ts, QUIET_STOP_MS).
+ *
+ * Pure: no React, no Supabase.
+ */
+import { NEW_DICTATION, markSaved, matchChild, nextWithoutMark, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
+
+export type SheetVoice = { dictation: Dictation; leftover: string };
+
+export const NEW_SHEET_VOICE: SheetVoice = { dictation: NEW_DICTATION, leftover: "" };
+
+export type HeardOnSheet = {
+  voice: SheetVoice;
+  entries: SpokenEntry[];
+  /** True when the words were for the sheet; false for talk that names no child on it. */
+  used: boolean;
+};
+
+/** One piece's words read over the sheet's rows (in the sheet's order), from where the dictation stands. */
+export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChild[], maxMarks: number): HeardOnSheet {
+  const now = freshNext(voice, children);
+  let reading = readSpokenMarks(now.leftover ? `${now.leftover} ${words}` : words, children, maxMarks, now.dictation);
+  if (now.leftover && namesNoChild(reading.entries[0]) && !now.leftover.split(" ").some((w) => matchChild({ words: [w], rollNo: null }, children).kind !== "none")) {
+    // Only when the piece itself says a name that fits, and nothing left over
+    // could be part of a name ("Harsh" | "Kumar thirty" must not become Rohit
+    // Kumar's thirty): a mark against the wrong child is the one thing this
+    // must never do. Nor a bare mark read on its own, which could land on the
+    // roll-order child.
+    const alone = readSpokenMarks(words, children, maxMarks, now.dictation);
+    const first = alone.entries[0];
+    if (first?.kind === "mark" && first.match.kind !== "none" && !first.byRollOrder) reading = alone;
+  }
+  const used = reading.entries.some((e) => e.kind === "undo" || e.kind === "roll order" || (e.kind === "mark" && e.match.kind !== "none"));
+  return { voice: { dictation: reading.dictation, leftover: reading.leftover }, entries: reading.entries, used };
+}
+
+/**
+ * The dictation with roll order's place moved on past a child who has a mark
+ * by now, typed by hand since the place was set: roll order never changes a
+ * mark already entered. The same voice when nothing changed.
+ */
+export function freshNext(voice: SheetVoice, children: SheetChild[]): SheetVoice {
+  const d = voice.dictation;
+  if (!d.rollOrder || d.next === null) return voice;
+  const at = children.findIndex((c) => c.studentId === d.next);
+  if (at >= 0 && !children[at].hasMark) return voice;
+  return { ...voice, dictation: { ...d, next: nextWithoutMark(children, Math.max(at, 0), d) } };
+}
+
+/**
+ * The dictation once a spoken mark turned out not to be saved (the sheet
+ * refused it, or the connection failed): "undo" no longer takes it back, and
+ * if it was the latest, roll order's place goes back to where it was, so the
+ * child is filled next again.
+ */
+export function notSavedOnSheet(voice: SheetVoice, studentId: string): SheetVoice {
+  const d = voice.dictation;
+  const at = d.saved.map((s) => s.studentId).lastIndexOf(studentId);
+  if (at < 0) return voice;
+  const latest = at === d.saved.length - 1;
+  const next = latest && d.rollOrder ? (d.saved[at].nextBefore ?? d.next) : d.next;
+  return { ...voice, dictation: { ...d, saved: d.saved.filter((_, k) => k !== at), next } };
+}
+
+/** A mark whose name fits no child on the sheet. */
+function namesNoChild(e: SpokenEntry | undefined): boolean {
+  return e?.kind === "mark" && e.match.kind === "none";
+}
+
+/**
+ * The dictation once the teacher has answered "Which Aarav?" by choosing a
+ * child and that child's mark is saved: "undo" then takes it back, and in roll
+ * order the place moves on as it would for a named mark.
+ */
+export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string): SheetVoice {
+  return { ...voice, dictation: markSaved(voice.dictation, children, studentId) };
+}
