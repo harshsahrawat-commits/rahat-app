@@ -5647,6 +5647,7 @@
     "A count line such as '30 present · 2 absent · 1 on leave · 7 not marked yet', ending in 'everyone marked' when all are marked",
     "'Taken by A and B', or 'Nobody has marked this day yet.'",
     "One row per child in roll-number order: the roll number (or '—'), the name, any note, and four buttons Present / Absent / Approved leave / Medical leave (P / A / AL / ML on a narrow screen)",
+    "On a server where voice is on (Sarvam's key is set), above the rows: 'Speak the register', which listens ('Listening. Say each child's name and how they are, like \"Aarav Sharma present\" or \"roll 12 absent\". Say \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"riya absent\"', each status saved ('Riya Kaur: Absent'), 'Heard \"aarav present\": which child is it? Choose, or say the full name again.' with a button for each child it could be, 'Heard \"rohan absent\", but no child in this class has that name. Say the name again.', 'Rahat marks each child by name. Say each name with Present or Absent.' for 'all present', 'Didn't catch whose \"absent\" is. Say the name with it.', 'Heard \"riya present\" after another status, so it isn't clear which status is theirs. Say each name, then its status.' when the register is read status first, 'Took back Riya Kaur's mark.', and a status the register would not save",
     "'No children are placed in 8-B on this day.' when the class is empty",
     "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
     "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
@@ -5658,25 +5659,31 @@
      "label": "Present / Absent / Approved leave / Medical leave",
      "does": "Saves that child's mark for the chosen day as soon as it is tapped. The mark shows at once and is undone if the save is refused",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:155"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:249"
     },
     {
      "label": "Add a note / Change note",
      "does": "Opens a note box beside the child. It appears only once the child is marked or already has a note",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:252"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:346"
     },
     {
      "label": "Save note",
      "does": "Saves, changes or removes (when left empty) the note beside the child's mark",
      "calls": "app/actions/attendance.saveAttendanceNote",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:298"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:392"
     },
     {
      "label": "Cancel",
      "does": "Closes the note box without saving",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:301"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:395"
+    },
+    {
+     "label": "Speak the register / Stop listening, and a child's name when asked which child",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; each child named is saved at once, as a tap is, and 'undo' puts the child's earlier mark back or takes a first mark back. A name that fits two children or none, a status with no name, and names whose status depends on the order they were read in save nothing until the teacher chooses or says it again",
+     "calls": "app/actions/attendance.markAttendance",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:174"
     },
     {
      "label": "Sign out on this device",
@@ -5702,20 +5709,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:238"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:239"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:265",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:266",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:286",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:287",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a cover request"
     },
     {
@@ -5789,7 +5796,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:99",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:100",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -5798,7 +5805,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:97",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:98",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -5812,7 +5819,7 @@
      ],
      "result": "opens",
      "note": "Whoever said \"I'll do it\" on a cover request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:100",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:101",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
@@ -5825,7 +5832,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a cover request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:153",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:154",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -5838,7 +5845,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:120",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:121",
      "text": "if (!section) return null;"
     }
    ],
