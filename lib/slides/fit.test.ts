@@ -25,10 +25,51 @@ describe("measuring words", () => {
     expect(charWidth("W")).toBe(1000);
     expect(charWidth("i")).toBe(308);
     expect(charWidth("₹")).toBe(556);
-    expect(charWidth("क")).toBe(600);
     expect(charWidth("́")).toBe(0);
     expect(charWidth("😀")).toBe(1000);
     expect(textWidth("WW", 10)).toBe(20);
+  });
+
+  it("counts Hindi letters, accented letters and symbols such as ½ at their widest in the fonts, a vowel sign above or below its letter at none", () => {
+    // Noto Sans Devanagari Bold: क 0.830, आ 1.146 of the size; े sits above its letter and takes no room.
+    expect(charWidth("क")).toBe(830);
+    expect(charWidth("आ")).toBe(1146);
+    expect(charWidth("े")).toBe(0);
+    expect(charWidth("ा")).toBe(294);
+    expect(charWidth("।")).toBe(403);
+    // The widest of the four fonts: ½ and Æ are wider than any plain letter but W.
+    expect(charWidth("½")).toBe(934);
+    expect(charWidth("Æ")).toBe(1000);
+    expect(charWidth("é")).toBe(556);
+    expect(charWidth("\u00a0")).toBe(charWidth(" "));
+    // The joiners a Hindi keyboard types between letters take no room.
+    expect(textWidth("क्\u200dष", 10)).toBeCloseTo(textWidth("क्ष", 10));
+  });
+
+  it("counts the wider shapes the Hindi font draws: र with a vowel sign below it, and a vowel sign with no letter on a dotted circle", () => {
+    // Noto Sans Devanagari draws रू as one shape 0.841 of the size wide, against र 0.441: counted 0.868, the wider of रू and ऱू.
+    expect(textWidth("रू", 1000)).toBe(868);
+    expect(textWidth("गुरु", 1000)).toBe(617 + 441 + 205);
+    expect(textWidth("रुपये", 10)).toBeCloseTo(textWidth("रपये", 10) + 2.05);
+    // रूप is drawn 14.56 points wide at 10 points, so it takes two lines in 14 points, never one.
+    expect(lineCount("रूप", 14, 10)).toBe(2);
+    // A vowel sign on its own, as on a slide listing the matras, or after a vowel letter (अा typed for आ), sits on a dotted circle.
+    expect(textWidth("ु", 1000)).toBe(charWidth("\u25cc"));
+    expect(textWidth("ा ि", 1000)).toBe(294 + 278 + 294 + 2 * charWidth("\u25cc"));
+    expect(textWidth("अा", 1000)).toBe(852 + 294 + charWidth("\u25cc"));
+    // A sign typed after its letter takes only its own width.
+    expect(textWidth("किं", 1000)).toBe(830 + 294);
+    expect(textWidth("क़ि", 1000)).toBe(830 + 294);
+    expect(textWidth("क्षि", 1000)).toBe(830 + 629 + 294);
+  });
+
+  it("never breaks a long Hindi word between a letter and its vowel sign, or inside a conjunct", () => {
+    // At 10 points क is 8.30 points wide and ि 2.94. In 17 points "ककिककि" takes four lines, as a browser lays it: क | कि क | कि | ...
+    // Broken between a letter and its vowel sign it would wrongly count three.
+    expect(lineCount("ककिककि", 17, 10)).toBe(4);
+    // क्ष (क, the virama and ष, 14.59 points) moves to the next line whole: क | क्ष | क, never कक् | षक.
+    expect(lineCount("कक्षक", 17, 10)).toBe(3);
+    expect(lineCount("क्षत्रिय", 1000, 10)).toBe(1);
   });
 
   it("breaks lines at spaces, breaks a long word before the letter that would cross the edge, and keeps line breaks", () => {
@@ -85,6 +126,21 @@ describe("fitting words into a box", () => {
     const width = area.w - 2 * INSET_X_PT;
     expect(textHeight(points, width, size, true)).toBeLessThanOrEqual(height);
     expect(textHeight(points, width, size + 1, true)).toBeGreaterThan(height);
+  });
+
+  it("shrinks a title of Hindi words until it fits on the lines it is drawn on", () => {
+    // Words with no vowel signs, as a Class 1 Hindi slide has them, in Title and points' title (90 by 14, 36 points). At 34 points
+    // Noto Sans Devanagari Bold draws them on two lines, which the title's box has no room for (issue #808).
+    const title = "कमल नमक महल सरल कलम शहर नगर पवन मगर गगन चमक भवन";
+    const words = textParagraphs(textFromLines([title]));
+    const area = box(90, 14);
+    const width = area.w - 2 * INSET_X_PT;
+    expect(lineCount(title, width, 34)).toBe(2);
+    const size = fitSize(words, area, 36, { gaps: false });
+    expect(size).toBeLessThan(34);
+    expect(lineCount(title, width, size)).toBe(1);
+    // A maths line with fractions counts them at their width too.
+    expect(textWidth("½ ¾", 10)).toBeCloseTo(9.34 + 2.78 + charWidth("¾") / 100);
   });
 
   it("stops at the smallest size and lets the rest run over, as PowerPoint does", () => {
