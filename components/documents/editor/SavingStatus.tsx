@@ -37,8 +37,11 @@ export default function SavingStatus({ state }: { state: SavingState }) {
       </p>
     );
   }
+  // At least as wide as its longest everyday words ("Saved at 10:48 am" is 14.8 ch in Lexend), so changing between
+  // "Saved at …", "Saving…" and "Not saved yet" as a teacher types never moves the words beside it to another line
+  // and the page below up or down (issue #814; the document page also keeps its buttons beside the title).
   return (
-    <p role="status" aria-live="polite" className="text-[15px] text-muted">
+    <p role="status" aria-live="polite" className="min-w-[16ch] text-[15px] text-muted">
       {savingWords(state)}
     </p>
   );
