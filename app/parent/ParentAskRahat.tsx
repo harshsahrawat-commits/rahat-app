@@ -15,6 +15,10 @@
  * twice. Until that read answers, the band keeps its place, so the page does
  * not jump when the box appears; a person with no confirmed child gets no
  * box, as they get no pages.
+ *
+ * `voiceOn`, from the layout, says the server can hear (Sarvam's key is set):
+ * then a parent may speak to the box as staff do, at the same school the box
+ * asks at (docs/voice.md, "Speak in the bar").
  */
 
 import { useEffect, useState } from "react";
@@ -24,7 +28,7 @@ import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { FAMILY_READ, type FamilyRead } from "./parent-api";
 import { CHATS_PATH, schoolForBar, type ChildRow } from "./parent-view";
 
-export default function ParentAskRahat() {
+export default function ParentAskRahat({ voiceOn }: { voiceOn: boolean }) {
   const pathname = usePathname() ?? "";
   const [children, setChildren] = useState<ChildRow[] | null>(null);
 
@@ -42,5 +46,12 @@ export default function ParentAskRahat() {
   if (children === null) return <div className="h-20 border-b border-border print:hidden" aria-hidden />;
   const schoolId = schoolForBar(children, pathname);
   if (!schoolId) return null;
-  return <AskRahat ask={{ endpoint: "/api/parent/rahat", body: { schoolId } }} chats={CHATS_PATH} box={BAR_WORDS.parentBox} />;
+  return (
+    <AskRahat
+      ask={{ endpoint: "/api/parent/rahat", body: { schoolId } }}
+      chats={CHATS_PATH}
+      box={BAR_WORDS.parentBox}
+      voice={voiceOn ? { schoolId, side: "parent" } : null}
+    />
+  );
 }

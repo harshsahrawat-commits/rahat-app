@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
+import { speechIsOn } from "@/lib/speech/sarvam";
 import ParentAskRahat from "./ParentAskRahat";
 import ParentMeetingSoonBar from "./ParentMeetingSoonBar";
 import ParentSideMenu from "./ParentSideMenu";
@@ -66,7 +67,7 @@ export default async function ParentLayout({
           </div>
           {/* The Ask Rahat box across the top of every parent page, at a
               school of the parent's own children (./ParentAskRahat.tsx). */}
-          <ParentAskRahat />
+          <ParentAskRahat voiceOn={speechIsOn()} />
           {children}
         </main>
       </div>

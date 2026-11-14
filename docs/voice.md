@@ -31,7 +31,7 @@ two ways in, both with 16 kHz, 16-bit mono samples: **a piece at a time** (`Tran
 its words and the seconds billed back), which Rahat's screens use, and **live** (`SpeechService`: samples fed
 100 ms at a time, partial and final words back), which the trial compares it with. `lib/speech/stand-in.ts` has a
 scripted service of each kind for tests. The Speak control below is how a page listens; the test sheet shows it
-("Speak marks", section 3).
+("Speak marks", section 3), and so does the Ask Rahat bar ("Speak in the bar", below).
 
 `lib/speech/pieces.ts` cuts speech into pieces at the teacher's pauses, as the browser will while she speaks: a
 piece ends after 0.7 seconds of quiet (longer than the gap between words), when she lets go of the key or presses
@@ -89,6 +89,18 @@ most, and the talk still being heard then is not sent), when the microphone goes
 page shows why in words. While the microphone is opening, a second press cancels. A piece lives in the page only
 until it is sent. Rahat's pages may ask for the microphone (`Permissions-Policy: microphone=(self)` in
 `next.config.ts`); the browser still asks the person first, and no other site shown inside a page may ask.
+
+**Speak in the bar** (the voice plan's V4; `components/app/AskRahat.tsx`). Where the server can hear (`speechIsOn`),
+the Ask Rahat box has a microphone beside it, and the bar a microphone beside its field, staff and parents alike: a
+press opens the bar and listens, another stops. Holding ⌘K (Ctrl+K off a Mac) listens for as long as the key is
+held, and a quick press still opens the bar to type, as it always has: the wait before listening is 0.4 seconds
+(`HOLD_TO_SPEAK_MS`), and letting go of the K or of ⌘ (Ctrl) ends it, since a Mac sends no K let go while ⌘ is down.
+What the person says is added to the field in front of them, the panel's while it is open, for them to check and
+change; nothing is asked until they send it, and sending while Rahat is still listening, or still writing down the
+last words, stops listening and waits for the words instead ("Writing down what you said…"). The bar sends Sarvam
+no names of its own ("Rahat" is always among them). Closing the bar stops listening and drops words still on their
+way, so they do not fill a field the person has left. Rahat never answers aloud: the answer comes as it does for a
+typed question.
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.

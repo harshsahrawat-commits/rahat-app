@@ -11,6 +11,11 @@
  * written down ("say it again"), Rahat busy ("wait a moment"). Listening stops
  * by itself when carrying on cannot help (signed out, not this school's, voice
  * not switched on), after a minute of quiet, and when the page closes.
+ *
+ * `writing` is true while a piece already sent has not come back, so a page
+ * that shows the words for checking (the bar) can say they are still coming
+ * after Stop. `cancel` stops without sending what was said since the last
+ * pause, for a page being closed by the person.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -46,6 +51,8 @@ export type SpeakOptions = {
 export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   const [state, setState] = useState<SpeakState>("off");
   const [problem, setProblem] = useState<string | null>(null);
+  /** Pieces sent and not yet answered. */
+  const [inFlight, setInFlight] = useState(0);
   const listening = useRef<Listening | null>(null);
   /** Moves on at every start and stop, so a start that finishes after Stop is undone, and an old answer stops nothing. */
   const attempt = useRef(0);
@@ -102,7 +109,11 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
       const l = await startListening({
         onPiece: (pcm) => {
           // The last piece of a page being closed is not sent: no one would see its words.
-          if (open.current) deliver(sendPiece(pcm, { ...address.current, place: currentPlace() }));
+          if (!open.current) return;
+          const answer = sendPiece(pcm, { ...address.current, place: currentPlace() });
+          setInFlight((n) => n + 1);
+          void answer.finally(() => setInFlight((n) => n - 1));
+          deliver(answer);
         },
         onStopped: (why) => {
           if (attempt.current !== mine || !open.current) return;
@@ -138,5 +149,8 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
     };
   }, []);
 
-  return { state, problem, start, stop, clearProblem: () => setProblem(null) };
+  /** Stop without sending what was said since the last pause. */
+  const cancel = useCallback(() => halt(false), [halt]);
+
+  return { state, problem, writing: inFlight > 0, start, stop, cancel, clearProblem: () => setProblem(null) };
 }

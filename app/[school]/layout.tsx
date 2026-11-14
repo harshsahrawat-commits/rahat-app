@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import AskRahat from "@/components/app/AskRahat";
+import { speechIsOn } from "@/lib/speech/sarvam";
 import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
@@ -254,8 +255,13 @@ export default async function SchoolLayout({
         {/* The Ask Rahat box across the top of every page, and ⌘K or
             Ctrl+K (the owner's answer 7 b; components/app/AskRahat.tsx).
             Only here, after the check that the person is staff of this
-            school; the route checks again before Rahat reads anything. */}
-        <AskRahat ask={{ endpoint: "/api/rahat", body: { school } }} chats={`/${school}/chats`} />
+            school; the route checks again before Rahat reads anything.
+            Its microphone shows only where the server can hear. */}
+        <AskRahat
+          ask={{ endpoint: "/api/rahat", body: { school } }}
+          chats={`/${school}/chats`}
+          voice={speechIsOn() ? { schoolId: found.id, side: "staff" } : null}
+        />
         {children}
       </main>
       {/* Habits' recorder: which screen this member of staff opened, once it
