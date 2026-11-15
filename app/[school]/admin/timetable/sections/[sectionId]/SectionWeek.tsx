@@ -11,7 +11,11 @@
  *
  * Keyboard and screen readers: each box is a button that says its day,
  * period and lessons; choosing one moves the focus to the box's heading
- * beside the grid, and the box stays marked as pressed.
+ * beside the grid, and the box stays marked as pressed. The box's "Saved." or
+ * "… taken off." is said under its lessons, not in the lesson's own row: a
+ * lesson already taught comes back from a change as a new lesson (another
+ * row), and a removed one has no row left. After a change the focus returns
+ * to the changed lesson's Edit, whichever row it is now.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -76,6 +80,9 @@ export default function SectionWeek({
   rooms: Named[];
 }) {
   const [chosen, setChosen] = useState<{ periodId: string; weekday: number } | null>(null);
+  /** The box's last confirmation, and the lesson whose Edit takes the focus back after a change. */
+  const [said, setSaid] = useState<string | null>(null);
+  const [focusLesson, setFocusLesson] = useState<string | null>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const days = copy.week.days.slice(0, saturday ? 6 : 5);
   const slots = new Map<string, LessonView[]>();
@@ -125,7 +132,11 @@ export default function SectionWeek({
                         type="button"
                         aria-pressed={pressed}
                         aria-label={S.cellAria(d, p.name, inBox.length === 0 ? S.free : inBox.map(what).join("; "))}
-                        onClick={() => setChosen({ periodId: p.id, weekday })}
+                        onClick={() => {
+                          setChosen({ periodId: p.id, weekday });
+                          setSaid(null);
+                          setFocusLesson(null);
+                        }}
                         className={`flex min-h-[4.5rem] w-full flex-col items-start gap-1 rounded-md border px-2 py-1.5 text-left transition-colors cursor-pointer ${
                           pressed ? "border-primary bg-surface" : "border-border bg-bg hover:border-edge"
                         }`}
@@ -174,12 +185,19 @@ export default function SectionWeek({
                       teachers={teachers}
                       groupTeachers={groups.find((g) => g.id === l.groupId)?.teacherIds ?? []}
                       rooms={rooms}
+                      focusEdit={focusLesson === l.id}
+                      onFocused={() => setFocusLesson(null)}
+                      say={setSaid}
+                      onChanged={(id) => setFocusLesson(id)}
                       onRemoved={() => panelHeading.current?.focus()}
                     />
                   </li>
                 ))}
               </ul>
             )}
+            <div className="mt-2">
+              <FormMessage done={said} />
+            </div>
             {editable ? (
               groups.length === 0 ? (
                 <p className="mt-6 text-[15px] text-muted">
@@ -220,6 +238,10 @@ function LessonRow({
   teachers,
   groupTeachers,
   rooms,
+  focusEdit,
+  onFocused,
+  say,
+  onChanged,
   onRemoved,
 }: {
   school: string;
@@ -230,6 +252,13 @@ function LessonRow({
   teachers: Named[];
   groupTeachers: string[];
   rooms: Named[];
+  /** This lesson's Edit takes the focus back after a change, in this row or the new one. */
+  focusEdit: boolean;
+  onFocused: () => void;
+  /** The box's confirmation, said under its lessons so it outlives this row. */
+  say: (message: string | null) => void;
+  /** The lesson as it stands after a change: this one, or the new one that starts today. */
+  onChanged: (id: string) => void;
   onRemoved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -238,11 +267,11 @@ function LessonRow({
   const remove = useSetupAction();
 
   useEffect(() => {
-    if (!editing && returnFocus) {
-      changeButton.current?.focus();
-      setReturnFocus(false);
-    }
-  }, [editing, returnFocus]);
+    if (editing) return;
+    if (returnFocus || focusEdit) changeButton.current?.focus();
+    if (returnFocus) setReturnFocus(false);
+    if (focusEdit) onFocused();
+  }, [editing, returnFocus, focusEdit, onFocused]);
 
   if (editing) {
     const close = () => {
@@ -257,7 +286,11 @@ function LessonRow({
         groupTeachers={groupTeachers}
         rooms={rooms}
         onSubmit={(input) => changeLesson(school, lesson.id, input)}
-        onDone={close}
+        onDone={(result) => {
+          close();
+          say(COMMON.saved);
+          onChanged(result.id ?? lesson.id);
+        }}
         onCancel={close}
       />
     );
@@ -273,7 +306,15 @@ function LessonRow({
       </p>
       {editable ? (
         <div className="flex flex-wrap items-center gap-x-4">
-          <TextButton ref={changeButton} type="button" aria-label={S.changeAria(lesson.groupLabel)} onClick={() => setEditing(true)}>
+          <TextButton
+            ref={changeButton}
+            type="button"
+            aria-label={S.changeAria(lesson.groupLabel)}
+            onClick={() => {
+              say(null);
+              setEditing(true);
+            }}
+          >
             {COMMON.edit}
           </TextButton>
           <ConfirmRemove
@@ -285,13 +326,18 @@ function LessonRow({
             cancelLabel={COMMON.cancel}
             pending={remove.pending}
             error={remove.error}
-            onConfirm={() =>
-              remove.run(() => removeLesson(school, lesson.id), { doneMessage: S.removed(lesson.groupLabel), onDone: onRemoved })
-            }
+            onConfirm={() => {
+              say(null);
+              remove.run(() => removeLesson(school, lesson.id), {
+                onDone: () => {
+                  say(S.removed(lesson.groupLabel));
+                  onRemoved();
+                },
+              });
+            }}
           />
         </div>
       ) : null}
-      <FormMessage done={remove.done} />
     </div>
   );
 }
@@ -467,7 +513,7 @@ function ChangeLessonForm({
   groupTeachers: string[];
   rooms: Named[];
   onSubmit: (input: { staffId: string; roomId: string | null }) => Promise<SetupResult>;
-  onDone: () => void;
+  onDone: (result: Extract<SetupResult, { ok: true }>) => void;
   onCancel: () => void;
 }) {
   // A teacher who has since left still shows as chosen, so nothing changes by accident.
@@ -496,7 +542,8 @@ function ChangeLessonForm({
         if (at === "room") roomRef.current?.focus();
         return result;
       },
-      { doneMessage: COMMON.saved, onDone },
+      // "Saved." is said under the box's lessons (onDone), since this form closes.
+      { onDone },
     );
   }
 
@@ -535,7 +582,7 @@ function ChangeLessonForm({
           {COMMON.cancel}
         </TextButton>
       </div>
-      <FormMessage error={field ? null : action.error} done={action.done} />
+      <FormMessage error={field ? null : action.error} />
     </form>
   );
 }

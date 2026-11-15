@@ -113,6 +113,57 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       from: (day: string) => `from ${day}`,
     },
 
+    /** Upload from Excel: the panel under "The week" (app/actions/upload-timetable.ts returns these too). */
+    upload: {
+      heading: "Upload from Excel",
+      intro: `One row for each lesson: its day, period, ${t.Section}, subject, teacher and room (the room may be left empty). Rahat matches the names to your school's and shows every row it could not match before anything is saved.`,
+      template: "Download the template",
+      templateHint: `It lists your periods, ${t.Sections}, subjects, teachers and rooms on a second sheet, written as Rahat knows them.`,
+      templateName: (session: string) => `Timetable ${session}.xlsx`,
+      file: "Excel or CSV file",
+      check: "Check the file",
+      checking: "Checking…",
+      save: (n: number) => (n === 1 ? "Save 1 lesson" : `Save ${n} lessons`),
+      saving: "Saving…",
+      saved: (n: number) => (n === 1 ? "1 lesson saved to the week." : `${n} lessons saved to the week.`),
+      ready: (n: number) => (n === 1 ? "1 lesson is ready to save." : `${n} lessons are ready to save.`),
+      alreadySet: (n: number) =>
+        n === 1 ? "1 row is already in the week, so it is left as it is." : `${n} rows are already in the week, so they are left as they are.`,
+      nothingNew: "Every lesson in this file is already in the week.",
+      fixFirst: (n: number) =>
+        n === 1
+          ? "1 row could not be matched. Fix it in the file and check it again; nothing is saved until every row matches."
+          : `${n} rows could not be matched. Fix them in the file and check it again; nothing is saved until every row matches.`,
+      problemsLabel: "Rows that could not be matched",
+      rowLabel: (row: number) => `Row ${row}`,
+      columns: { day: "Day", period: "Period", section: t.Section, subject: "Subject", teacher: "Teacher", room: "Room" },
+      listsSheet: "Lists",
+      weekSheet: "Week",
+      problems: {
+        missing: (column: string) => `${column} is empty.`,
+        day: (words: string) => `"${words}" is not a day from Monday to Saturday.`,
+        period: (words: string) => `No period is called "${words}" in this session.`,
+        section: (words: string) => `No ${t.Section} is called "${words}" in this session.`,
+        subject: (words: string, section: string) => `No subject called "${words}" is taught to ${section}.`,
+        teacher: (words: string) => `Nobody on the staff who can teach is called "${words}".`,
+        room: (words: string) => `No room is called "${words}".`,
+        sameName: (words: string) => `Two members of staff are called "${words}". Write the teacher's email instead.`,
+        twice: (other: number) => `The same lesson as row ${other}.`,
+        teacherTwice: (other: number) => `The same teacher as row ${other}, in the same period of the same day.`,
+      },
+      errors: {
+        noFile: "Choose a file first.",
+        notASheet: "Choose an Excel (.xlsx) or CSV file.",
+        tooBig: "This file is larger than 5 MB. A week's timetable is much smaller: save only the timetable in it.",
+        unreadable: "Rahat could not read this file. Save it again as an Excel (.xlsx) or CSV file and try once more.",
+        noHeader: `The first rows should hold the headings Day, Period, ${t.Section}, Subject, Teacher and Room. Start from the template.`,
+        empty: "There are no lessons under the headings.",
+        tooMany: "This file has more than 3,000 rows, more than any school's week.",
+        changed: "Something in the school changed since the file was checked. Check it again.",
+        clash: (row: number, why: string) => `Row ${row}: ${why} Nothing was saved.`,
+      },
+    },
+
     sectionWeek: {
       title: (label: string) => `${label}'s week`,
       intro: (session: string) =>

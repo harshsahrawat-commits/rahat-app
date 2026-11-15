@@ -13032,7 +13032,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/timetable/page.tsx:78",
+     "at": "app/[school]/admin/timetable/page.tsx:79",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -13042,7 +13042,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes${sessionQuery}",
      "pattern": "/*/admin/classes*",
-     "at": "app/[school]/admin/timetable/page.tsx:181",
+     "at": "app/[school]/admin/timetable/page.tsx:182",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]"
@@ -13052,7 +13052,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/timetable/sections/${s.id}",
      "pattern": "/*/admin/timetable/sections/*",
-     "at": "app/[school]/admin/timetable/page.tsx:196",
+     "at": "app/[school]/admin/timetable/page.tsx:197",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/sections/[sectionId]"
@@ -13062,7 +13062,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/timetable/teachers/${t.id}${sessionQuery}",
      "pattern": "/*/admin/timetable/teachers/**",
-     "at": "app/[school]/admin/timetable/page.tsx:219",
+     "at": "app/[school]/admin/timetable/page.tsx:220",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/teachers/[staffId]"
@@ -13464,12 +13464,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/timetable/page.tsx:58",
+     "at": "app/[school]/admin/timetable/page.tsx:59",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/timetable/page.tsx:40",
+     "at": "app/[school]/admin/timetable/page.tsx:41",
      "from": "screen"
     },
     {
@@ -13690,6 +13690,21 @@
      "from": "screen"
     },
     {
+     "action": "upload-timetable.checkTimetableUpload",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "upload-timetable.saveTimetableUpload",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "upload-timetable.timetableTemplate",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:13",
+     "from": "screen"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -13755,7 +13770,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:187",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:205",
      "from": "screen"
     },
     {
@@ -14380,17 +14395,17 @@
    "actions": [
     {
      "action": "setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:18",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:18",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:18",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:22",
      "from": "screen"
     },
     {

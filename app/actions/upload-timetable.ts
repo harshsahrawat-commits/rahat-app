@@ -1,0 +1,352 @@
+"use server";
+
+/**
+ * School set-up › Timetable, Upload from Excel (docs/timetable.md): the
+ * admin downloads a template, fills in one row a lesson, and uploads it.
+ * checkTimetableUpload reads the file and says which rows match and which do
+ * not; saveTimetableUpload reads the same file again, saves nothing unless
+ * every row matches, and then adds every new lesson in one insert, so the
+ * week takes all of them or none. Uploading the week the school already has
+ * is the owner's decision 2 (15 November 2026).
+ *
+ * The matching is lib/timetable/upload.ts. The database's guard
+ * (lessons_guard, 20261115060000) still decides clashes with the week as it
+ * stands and between the file's own rows, and its refusal names the lesson,
+ * which leads back to the row. Every action re-checks who is asking
+ * (gateAdmin, which re-reads the user) and writes as the admin.
+ */
+
+import { revalidatePath } from "next/cache";
+import { gateAdmin } from "@/app/[school]/admin/action-gate";
+import { ADMIN_COPY } from "@/app/[school]/admin/copy";
+import { readSectionsWithLabels } from "@/app/[school]/admin/structure-reads";
+import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
+import { readGroupSections } from "@/app/[school]/admin/teaching/read";
+import { readLessons, readPeriods } from "@/app/[school]/admin/timetable/read";
+import { timetableCopy } from "@/app/[school]/admin/timetable/copy";
+import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
+import { recordEvent } from "@/lib/events";
+import type { AdminActor } from "@/lib/school/admin-action";
+import { isUuid } from "@/lib/school/sessions";
+import { setupErrorKind } from "@/lib/school/setup-errors";
+import { COULDNT_REACH } from "@/lib/supabase/access";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { DEFAULT_TERMS, termsFor, type Terms } from "@/lib/terms";
+import { readUploadedWeek, UPLOAD_COLUMNS, UPLOAD_MAX_ROWS, type UploadLists, type UploadProblem } from "@/lib/timetable/upload";
+import { changeDay } from "@/lib/timetable/week";
+
+const MAX_BYTES = 5 * 1024 * 1024;
+/** Enough columns for the six and a few of the school's own notes beside them. */
+const MAX_COLUMNS = 20;
+
+type Refusal = { ok: false; error: string };
+
+export type UploadCheck =
+  | { ok: true; ready: number; alreadySet: number; problems: { row: number; words: string }[] }
+  | Refusal;
+
+export type UploadSaved = { ok: true; saved: number; alreadySet: number } | Refusal;
+
+export type TemplateFile = { ok: true; name: string; base64: string } | Refusal;
+
+/** The words of the upload panel, in the school's own words for Class and Section. */
+function words(terms: Terms = DEFAULT_TERMS) {
+  return timetableCopy(terms).upload;
+}
+
+/** The school's words for Class and Section; the usual ones when its settings cannot be read. */
+async function termsOf(actor: AdminActor): Promise<Terms> {
+  try {
+    return termsFor(await readSchoolSettings(actor.supabase, actor.schoolId));
+  } catch {
+    return DEFAULT_TERMS;
+  }
+}
+
+type Words = ReturnType<typeof words>;
+
+function problemWords(p: UploadProblem, w: Words): string {
+  switch (p.kind) {
+    case "missing":
+      return w.problems.missing(w.columns[p.column]);
+    case "unknown":
+      switch (p.column) {
+        case "day":
+          return w.problems.day(p.words);
+        case "period":
+          return w.problems.period(p.words);
+        case "section":
+          return w.problems.section(p.words);
+        case "subject":
+          return w.problems.subject(p.words, p.section ?? "");
+        case "teacher":
+          return w.problems.teacher(p.words);
+        case "room":
+          return w.problems.room(p.words);
+      }
+      return "";
+    case "sameName":
+      return w.problems.sameName(p.words);
+    case "twice":
+      return w.problems.twice(p.other);
+    case "teacherTwice":
+      return w.problems.teacherTwice(p.other);
+  }
+}
+
+/** The file's first visible sheet (or the CSV) as rows of words, or why it cannot be read. */
+async function rowsOf(file: unknown, w: Words): Promise<{ ok: true; rows: string[][] } | Refusal> {
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: w.errors.noFile };
+  if (file.size > MAX_BYTES) return { ok: false, error: w.errors.tooBig };
+  const name = file.name.toLowerCase();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const limit = UPLOAD_MAX_ROWS + 12;
+  if (name.endsWith(".csv")) {
+    const rows: string[][] = [];
+    const read = eachCsvRow(bytes, (row) => {
+      if (rows.length <= limit) rows.push(row.slice(0, MAX_COLUMNS));
+    });
+    return read ? { ok: true, rows } : { ok: false, error: w.errors.unreadable };
+  }
+  if (!name.endsWith(".xlsx")) return { ok: false, error: w.errors.notASheet };
+  const workbook = await openWorkbook(bytes);
+  const sheet = workbook?.worksheets.find((ws) => ws.state === "visible");
+  if (!sheet) return { ok: false, error: w.errors.unreadable };
+  const rows: string[][] = [];
+  const height = Math.min(sheet.rowCount, limit + 1);
+  const width = Math.min(sheet.columnCount, MAX_COLUMNS);
+  for (let r = 1; r <= height; r++) {
+    const row = sheet.getRow(r);
+    const cells: string[] = [];
+    for (let c = 1; c <= width; c++) cells.push(cellWords(row.getCell(c).value));
+    rows.push(cells);
+  }
+  return { ok: true, rows };
+}
+
+/** The session and the day its week changes from, while it has not ended. */
+async function sessionDay(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, w: Words) {
+  const session = await supabase
+    .from("academic_sessions")
+    .select("id, name, starts_on, ends_on")
+    .eq("school_id", schoolId)
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (session.error) return { ok: false as const, error: COULDNT_REACH };
+  if (!session.data) return { ok: false as const, error: w.errors.changed };
+  const day = changeDay(todayInIndia(), { startsOn: session.data.starts_on, endsOn: session.data.ends_on });
+  if (!day) return { ok: false as const, error: timetableCopy().week.ended(session.data.name) };
+  return { ok: true as const, day, name: session.data.name };
+}
+
+/** The school's names the file is matched against, read as the admin. Throws on a failed read. */
+async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string): Promise<UploadLists> {
+  const [periods, sections, groupSections, staffRes, kindsRes, roomsRes, lessons] = await Promise.all([
+    readPeriods(supabase, schoolId, sessionId),
+    readSectionsWithLabels(supabase, schoolId, sessionId),
+    readGroupSections(supabase, schoolId, sessionId),
+    supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).is("left_on", null),
+    supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
+    supabase.from("rooms").select("id, name").eq("school_id", schoolId),
+    readLessons(supabase, schoolId, sessionId, day),
+  ]);
+  if (staffRes.error || kindsRes.error || roomsRes.error) throw new Error("timetable upload lists");
+
+  const groupIds = [...new Set(groupSections.map((g) => g.teaching_group_id))];
+  const groupsRes = groupIds.length
+    ? await supabase.from("teaching_groups").select("id, kind, name, subject_id, closed_on").eq("school_id", schoolId).in("id", groupIds)
+    : { data: [], error: null };
+  if (groupsRes.error) throw new Error("timetable upload groups");
+  const open = (groupsRes.data ?? []).filter((g) => g.closed_on === null || g.closed_on > day);
+  const subjectIds = [...new Set(open.map((g) => g.subject_id))];
+  const subjectsRes = subjectIds.length
+    ? await supabase.from("subjects").select("id, name").eq("school_id", schoolId).in("id", subjectIds)
+    : { data: [], error: null };
+  if (subjectsRes.error) throw new Error("timetable upload subjects");
+  const subjectName = new Map((subjectsRes.data ?? []).map((s) => [s.id, s.name] as const));
+
+  const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
+  return {
+    periods: periods.map((p) => ({ id: p.id, name: p.name })),
+    sections: sections.map((s) => ({ id: s.id, label: s.label, className: s.className, name: s.name })),
+    // A whole-Section group is its subject; a group the school made is named.
+    groups: open.map((g) => ({
+      id: g.id,
+      label: g.kind === "whole_section" || !g.name ? (subjectName.get(g.subject_id) ?? "") : g.name,
+      sectionIds: groupSections.filter((gs) => gs.teaching_group_id === g.id).map((gs) => gs.section_id),
+    })),
+    teachers: (staffRes.data ?? [])
+      .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
+      .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
+    rooms: roomsRes.data ?? [],
+    lessons: lessons.filter((l) => l.valid_to === null || l.valid_to >= day),
+  };
+}
+
+type Read = { ok: true; day: string; reading: Extract<ReturnType<typeof readUploadedWeek>, { ok: true }> } | Refusal;
+
+async function readTheFile(actor: AdminActor, sessionId: string, form: FormData, w: Words, terms: Terms): Promise<Read> {
+  const when = await sessionDay(actor.supabase, actor.schoolId, sessionId, w);
+  if (!when.ok) return when;
+  const rows = await rowsOf(form.get("file"), w);
+  if (!rows.ok) return rows;
+  let lists: UploadLists;
+  try {
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day);
+  } catch (error) {
+    console.error("[upload-timetable] reading the school's lists failed:", error);
+    return { ok: false, error: COULDNT_REACH };
+  }
+  const reading = readUploadedWeek(rows.rows, lists, terms.Section);
+  if (!reading.ok) return { ok: false, error: w.errors[reading.problem] };
+  return { ok: true, day: when.day, reading };
+}
+
+export async function checkTimetableUpload(slug: string, sessionId: string, form: FormData): Promise<UploadCheck> {
+  if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const terms = await termsOf(gate.actor);
+  const w = words(terms);
+  const read = await readTheFile(gate.actor, sessionId, form, w, terms);
+  if (!read.ok) return read;
+  const { reading } = read;
+  return {
+    ok: true,
+    ready: reading.lessons.length,
+    alreadySet: reading.alreadySet,
+    problems: reading.problems.map((p) => ({ row: p.row, words: problemWords(p, w) })),
+  };
+}
+
+/** The guard's refusal of one lesson of the insert, in the words the Section's week uses. */
+function clashWords(error: { code?: string; message?: string; hint?: string }): string | null {
+  const E = timetableCopy().sectionWeek.errors;
+  switch (setupErrorKind(error)) {
+    case "lesson_teacher_busy":
+      return E.teacherBusy;
+    case "lesson_room_busy":
+      return E.roomBusy;
+    case "lesson_section_busy":
+      return E.childrenBusy;
+    case "lesson_group_closed":
+      return E.groupClosed;
+    case "lesson_teacher_admin":
+      return E.teacherAdmin;
+    case "lesson_teacher_left":
+      return E.teacherLeft;
+    default:
+      return null;
+  }
+}
+
+export async function saveTimetableUpload(slug: string, sessionId: string, form: FormData): Promise<UploadSaved> {
+  if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+  const terms = await termsOf(actor);
+  const w = words(terms);
+  const read = await readTheFile(actor, sessionId, form, w, terms);
+  if (!read.ok) return read;
+  const { reading, day } = read;
+  // The file is checked again here: a row that stopped matching since saves nothing.
+  if (reading.problems.length > 0) return { ok: false, error: w.fixFirst(reading.problems.length) };
+  if (reading.lessons.length === 0) return { ok: false, error: w.nothingNew };
+
+  // Each lesson's id is chosen here, so the guard's refusal ("… (lesson <id>)") leads back to its row.
+  const rows = reading.lessons.map((l) => ({ ...l, id: crypto.randomUUID() }));
+  const inserted = await actor.supabase.from("lessons").insert(
+    rows.map((l) => ({
+      id: l.id,
+      school_id: actor.schoolId,
+      session_id: sessionId,
+      period_id: l.periodId,
+      weekday: l.weekday,
+      teaching_group_id: l.groupId,
+      staff_id: l.staffId,
+      room_id: l.roomId,
+      valid_from: day,
+    })),
+  );
+  if (inserted.error) {
+    const why = clashWords(inserted.error);
+    const id = inserted.error.message?.match(/lesson ([0-9a-f-]{36})/)?.[1];
+    const row = rows.find((l) => l.id === id)?.row;
+    if (why && row !== undefined) return { ok: false, error: w.errors.clash(row, why) };
+    if (setupErrorKind(inserted.error) === "not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    if (why) return { ok: false, error: w.errors.changed };
+    console.error("[upload-timetable] lessons insert failed:", inserted.error);
+    return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
+  }
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "academic_session",
+    entityId: sessionId,
+    action: "timetable.uploaded",
+    payload: { lessons: rows.length, already_set: reading.alreadySet, valid_from: day, lesson_ids: rows.map((l) => l.id) },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, saved: rows.length, alreadySet: reading.alreadySet };
+}
+
+/**
+ * The template: a "Week" sheet with the six headings, and a "Lists" sheet of
+ * the school's periods, Sections, subjects (with the Sections each is taught
+ * to), teachers and rooms, written as Rahat matches them.
+ */
+export async function timetableTemplate(slug: string, sessionId: string): Promise<TemplateFile> {
+  if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+  const terms = await termsOf(actor);
+  const w = words(terms);
+  const when = await sessionDay(actor.supabase, actor.schoolId, sessionId, w);
+  if (!when.ok) return when;
+  let lists: UploadLists;
+  try {
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day);
+  } catch (error) {
+    console.error("[upload-timetable] reading the school's lists failed:", error);
+    return { ok: false, error: COULDNT_REACH };
+  }
+
+  const ExcelJS = (await import("exceljs")).default;
+  const book = new ExcelJS.Workbook();
+  book.creator = "Rahat";
+  const week = book.addWorksheet(w.weekSheet, { views: [{ state: "frozen", ySplit: 1 }] });
+  week.columns = UPLOAD_COLUMNS.map((c) => ({ header: w.columns[c], key: c, width: c === "teacher" ? 28 : 16 }));
+  week.getRow(1).font = { bold: true };
+  // Every cell is text, so "1" stays a period's name and "4-A" never turns into a date.
+  for (let c = 1; c <= UPLOAD_COLUMNS.length; c++) week.getColumn(c).numFmt = "@";
+
+  const listsSheet = book.addWorksheet(w.listsSheet);
+  const sectionLabel = new Map(lists.sections.map((s) => [s.id, s.label] as const));
+  const columns: string[][] = [
+    [w.columns.day, ...timetableCopy(terms).week.days],
+    [w.columns.period, ...lists.periods.map((p) => p.name)],
+    [w.columns.section, ...lists.sections.map((s) => s.label)],
+    [
+      w.columns.subject,
+      ...lists.groups
+        .map((g) => `${g.label} (${g.sectionIds.map((id) => sectionLabel.get(id) ?? "").filter(Boolean).join(", ")})`)
+        .sort((a, b) => a.localeCompare(b)),
+    ],
+    [w.columns.teacher, ...lists.teachers.map((t) => (t.email ? `${t.name} (${t.email})` : t.name)).sort((a, b) => a.localeCompare(b))],
+    [w.columns.room, ...lists.rooms.map((r) => r.name).sort((a, b) => a.localeCompare(b))],
+  ];
+  columns.forEach((list, c) => {
+    listsSheet.getColumn(c + 1).width = c === 3 || c === 4 ? 36 : 16;
+    list.forEach((value, r) => {
+      // A name that starts like a formula is written as text, never run.
+      listsSheet.getCell(r + 1, c + 1).value = /^[=+\-@]/.test(value) ? `'${value}` : value;
+    });
+  });
+  listsSheet.getRow(1).font = { bold: true };
+
+  const buffer = await book.xlsx.writeBuffer();
+  return { ok: true, name: w.templateName(when.name), base64: Buffer.from(buffer as ArrayBuffer).toString("base64") };
+}
