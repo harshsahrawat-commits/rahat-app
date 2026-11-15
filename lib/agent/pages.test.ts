@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
-import { matchPage, mayNamePage, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
+import scripts from "@/lib/speech/trial/scripts.json";
+import { figureOf, matchPage, mayNamePage, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
 
 const SECTIONS = [
   { id: "s-4a", label: "4-A" },
@@ -96,6 +97,80 @@ describe("going to a page with no model", () => {
     expect(await match("register", TEACHER)).toBeNull();
     expect(await match("please can you open the 4-A attendance register page now", TEACHER)).toBeNull();
     expect(await match("", TEACHER)).toBeNull();
+  });
+
+  it("reads a spoken request the same, less the sounds and words said around it", async () => {
+    const register = { screen: "/sections/[sectionId]/attendance", href: "/dev-school/sections/s-8b/attendance", title: "8-B register" };
+    expect(await match("Umm, Rahat, open 8-B's register.", TEACHER)).toEqual(register);
+    expect(await match("Okay so just open the register for 8-B, please.", TEACHER)).toEqual(register);
+    expect(await match("Go back to the home page.", NONE)).toMatchObject({ screen: "/", title: "Home" });
+    expect(await match("Hey Rahat, uh, take me to my class", TEACHER)).toMatchObject({ screen: "/your-class" });
+    // Fillers do not make a request too long to name a page, and a long one stays too long.
+    expect(mayNamePage("Umm, Rahat, okay, so, can you open the notices page")).toBe(true);
+    expect(await match("please can you open the 4-A attendance register page now", TEACHER)).toBeNull();
+    // Words that open a request are left out only there: later they can carry the question's sense.
+    expect(await match("8-B okay?", PRINCIPAL)).toBeNull();
+    expect(await match("open 8-B marks ok", PRINCIPAL)).toBeNull();
+    expect(await match("so open 8-B marks", PRINCIPAL)).toMatchObject({ title: "Results, 8-B" });
+    expect(await match("back", NONE)).toBeNull();
+    // Only a request to go somewhere is read as spoken: a reply to Rahat's "Which Section?" stays a reply.
+    expect(await match("Just 8-B", PRINCIPAL)).toBeNull();
+    expect(await match("Okay, 8-B", PRINCIPAL)).toBeNull();
+    expect(await match("Umm, 8-B", PRINCIPAL)).toBeNull();
+    expect(await match("eight B", PRINCIPAL)).toBeNull();
+    // "Rahat" alone, or only fillers, names nothing.
+    expect(await match("Rahat", TEACHER)).toBeNull();
+    expect(await match("umm okay", TEACHER)).toBeNull();
+    expect(await match("umm, open", TEACHER)).toBeNull();
+  });
+
+  it("reads a Section's number said as a word as its figure", async () => {
+    const register = { screen: "/sections/[sectionId]/attendance", href: "/dev-school/sections/s-8b/attendance", title: "8-B register" };
+    expect(await match("Open the register for eight B", TEACHER)).toEqual(register);
+    expect(await match("open eight-B register", TEACHER)).toEqual(register);
+    expect(await match("take me to class eight b register", TEACHER)).toEqual(register);
+    expect(await match("open class nine", PRINCIPAL)).toMatchObject({ href: "/dev-school/classes/sections/s-9", title: "Class 9" });
+    expect(await match("show me four A children", PRINCIPAL)).toMatchObject({ title: "Children of 4-A" });
+    // Not asked to go anywhere, a number word is a word.
+    expect(await match("four A children", PRINCIPAL)).toBeNull();
+    // A number no Section has, or a Section with no letter said, is not guessed.
+    expect(await match("open seven C register", TEACHER)).toBeNull();
+    expect(await match("open the register for four", TEACHER)).toBeNull();
+    expect(figureOf("eight")).toBe("8");
+    expect(figureOf("twelve-a")).toBe("12-a");
+    expect(figureOf("eighteen")).toBe("eighteen");
+    expect(figureOf("register")).toBe("register");
+    // A word that is also a name inside JavaScript's objects is a word, not a number.
+    expect(figureOf("constructor")).toBe("constructor");
+    expect(figureOf("tostring-a")).toBe("tostring-a");
+  });
+
+  it("opens a page for the trial's spoken requests that name exactly one, and leaves the rest to the model", async () => {
+    // The thirty requests every voice in the trial reads (lib/speech/trial/scripts.json),
+    // as a Class teacher of 4-A and as the principal would have them opened.
+    const requests = scripts.lines.filter((l) => l.part === "requests");
+    expect(requests).toHaveLength(30);
+    const opened = async (reach: QuickLinkReach) =>
+      Object.fromEntries(
+        (await Promise.all(requests.map(async (l) => [l.id, (await match(l.text, reach))?.title ?? null] as const))).filter(([, title]) => title !== null),
+      );
+    expect(await opened(TEACHER)).toEqual({
+      "request-2": "4-A register",
+      "request-3": "Your Class",
+      "request-7": "Home",
+      "request-11": "My details",
+      "request-15": "Students",
+      "request-24": "Home",
+    });
+    expect(await opened(PRINCIPAL)).toEqual({
+      "request-2": "Attendance in 4-A",
+      "request-7": "Home",
+      "request-9": "Applications",
+      "request-11": "My details",
+      "request-15": "Students",
+      "request-23": "Write a notice",
+      "request-24": "Home",
+    });
   });
 
   it("reads the person's Sections and menu only for a question short enough to name a page", () => {

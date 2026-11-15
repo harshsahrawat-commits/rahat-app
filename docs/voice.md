@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, or the voice trial
 kind: living
-verified: 2026-11-14 at 16046b5
+verified: 2026-11-14 at 53a2864
 ---
 # Rahat's voice
 
@@ -93,6 +93,14 @@ until it is sent. Rahat's pages may ask for the microphone (`Permissions-Policy:
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.
 
+**Spoken requests to the bar.** When the words of a spoken request reach the bar, they are read as a typed
+question is (`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a
+request that asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speaker makes ("umm", "uh")
+and the words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's
+register" opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
+(`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a reply. The thirty requests of the trial's scripts are a test of which ones open a page with no
+model. The bar's own microphone and the hold of ⌘K or Ctrl+K are not built yet (the voice plan's V4).
+
 ## 3. The spoken-marks reader
 
 `lib/speech/spoken-marks.ts` turns the words of a stretch of speech into marks for the rows of an open mark
@@ -160,3 +168,27 @@ the wrong child**.
 
 Both paid commands read `SARVAM_API_KEY` from the shell or `.env.local` (the last line counts) and print only its
 length. Neither runs in CI.
+
+## 5. The spoken register
+
+`lib/speech/spoken-register.ts` reads a register called aloud ("Aarav present, Sakshi absent, Riya on leave") into
+statuses for the register's rows, with no model, the way the spoken-marks reader reads marks; no screen uses it yet
+(the voice plan's V5 puts it on the register). It matches each name with the spoken-marks reader's `matchChild`, so
+the same rule holds: a name that fits two children or none marks nobody, and the screen asks. The four statuses are
+the register's own: present ("present"), absent ("absent", "not present"), approved leave ("on leave", "leave",
+"approved leave") and medical leave ("medical leave", "sick leave", "sick"). A roll number names a child too ("roll
+number 8 present", "No. 8 present", "8 present"), as a register is often called by number; "Harsh and Sakshi
+absent" marks both, and so does "8, 21 absent". How long a status holds, said straight after it ("on leave for two
+days", "absent since Monday"), is left out, so the next child is still read. Every child is named: "all present",
+"the rest are present" and a bare "present" mark nobody (`docs/school-architecture.md`: there is no "mark everyone
+present", a teacher calls each child's name), except a bare status straight after a correction ("Riya absent, no,
+present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:
+Riya and Harsh. Present: Sakshi"), where a name belongs to the status before it, not after. So from then on the
+children named between two statuses are marked only when the two are the same, which is right whichever was meant;
+otherwise nobody is marked and the screen asks (an `order` call). Saying those children again with the very next
+status answers it and goes back to reading the name first, and so does taking back the bare status that started it;
+nothing else does, since the words alone never show the teacher has changed order. "No", "sorry", "wrong", "undo"
+and "scratch that" take back what was just heard, all of it when several children were named together, also when
+one of them is still asked about; each "undo" after that reaches one thing further back. A comma the speech service
+writes inside a name does not split it ("Sharma, Priya" is one child), and a name left at the end of one stretch
+waits for its status in the next (`leftover`).
