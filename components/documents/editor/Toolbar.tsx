@@ -6,6 +6,8 @@
  * "Icons"). The table's own actions appear in a second row while the cursor
  * is in a table, so the first row stays short. Letterhead puts the school's
  * letterhead (School set-up › Documents) at the top of the page, once.
+ * Signature puts a signature place where the cursor is: where a signer's
+ * stamp lands when the document is sent for signing.
  */
 
 import { useRef, useState, type ReactNode } from "react";
@@ -24,6 +26,7 @@ import {
   Redo2,
   Rows3,
   SeparatorHorizontal,
+  Signature,
   Table,
   TableCellsMerge,
   TableCellsSplit,
@@ -182,6 +185,7 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
         <ToolButton icon={<ImagePlus {...ICON} />} label="Picture" onClick={() => pictureInput.current?.click()} />
         <ToolButton icon={<Minus {...ICON} />} label="Divider" onClick={() => chain().setHorizontalRule().run()} />
         <ToolButton icon={<SeparatorHorizontal {...ICON} />} label="Page break" onClick={() => chain().insertContent({ type: "pageBreak" }).run()} />
+        <ToolButton icon={<Signature {...ICON} />} label="Signature" onClick={() => chain().insertContent({ type: "signaturePlace" }).run()} />
         <ToolButton
           icon={<Landmark {...ICON} />}
           label="Letterhead"

@@ -63,6 +63,22 @@ describe("a document read block by block", () => {
     ]);
   });
 
+  it("reads a signature place as a block of its own, which Rahat can write back", () => {
+    const blocks = documentBlocks({
+      type: "doc",
+      content: [
+        { type: "signaturePlace", attrs: { id: "s1", textAlign: null } },
+        { type: "signaturePlace", attrs: { id: "s2", textAlign: "right" } },
+        { type: "signaturePlace", attrs: { id: "s3", textAlign: "center" } },
+      ],
+    });
+    expect(blocks.map((b) => [b.ref, b.kind, b.text])).toEqual([
+      ["s1", "signature place", "[Signature place]"],
+      ["s2", "signature place", "[Signature place, right]"],
+      ["s3", "signature place", "[Signature place, centred]"],
+    ]);
+  });
+
   it("never hands back a picture's bytes", () => {
     expect(JSON.stringify(documentBlocks(CIRCULAR))).not.toContain("base64");
   });

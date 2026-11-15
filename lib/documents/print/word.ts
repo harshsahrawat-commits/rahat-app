@@ -13,7 +13,9 @@
  * prints it. The letterhead is the school's (pull request 7;
  * lib/documents/look.ts), laid out as on the page: centred lines, or a
  * borderless table with the logos beside the words, with the rule beneath.
- * The issue footer's place leaves nothing until pull request 10.
+ * The issue footer's place leaves nothing until pull request 10. A signature
+ * place is an empty place the size of a stamp with its dotted line, aligned
+ * as on the page, so the letter is signed there in ink.
  *
  * The page is A4 with 20 mm margins and the text 12 pt, as on screen. Fonts
  * are named, not embedded: the real font the twin resembles (Times New Roman
@@ -48,6 +50,7 @@ import {
 } from "docx";
 import { DOCUMENT_FONTS, WORD_DEVANAGARI, type DocumentFont } from "../fonts";
 import { LETTERHEAD_SIZES, type LetterheadView } from "../look";
+import { SIGNATURES_PAGE } from "../signing/sizes";
 import { PAGE } from "./page";
 
 type Node = { type?: unknown; text?: unknown; attrs?: Record<string, unknown>; content?: unknown; marks?: { type?: unknown }[] };
@@ -300,9 +303,30 @@ async function block(n: Node, w: Work, extra: Partial<IRunOptions> = {}, where: 
       return [new Paragraph({ children: [new PageBreak()] })];
     case "letterhead":
       return letterhead(w.letterhead);
+    case "signaturePlace":
+      return [signaturePlace(n, where.cell === true)];
     default:
       return [];
   }
+}
+
+/**
+ * A signature place: an empty paragraph as wide as a stamp (indented in from
+ * the side away from its alignment) and as tall as a stamp's mark, with the
+ * dotted line under it, and the rest of a stamp's height left below. In a
+ * table cell, narrower than a stamp, it takes the cell's width, as on the page.
+ */
+function signaturePlace(n: Node, inCell: boolean): Paragraph {
+  const s = SIGNATURES_PAGE;
+  const spare = TEXT_WIDTH - s.stampWidth * 20;
+  const a = n.attrs?.textAlign;
+  const indent = inCell ? {} : a === "right" ? { left: spare } : a === "center" ? { left: spare / 2, right: spare / 2 } : { right: spare };
+  return new Paragraph({
+    indent,
+    spacing: { before: 120, after: (s.stampHeight - s.stampRule) * 20, line: s.stampRule * 20, lineRule: LineRuleType.EXACT },
+    border: { bottom: { style: BorderStyle.DOTTED, size: 4, color: "999999", space: 0 } },
+    keepLines: true,
+  });
 }
 
 function bulletLevels(): ILevelsOptions[] {

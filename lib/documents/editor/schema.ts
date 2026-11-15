@@ -17,7 +17,8 @@
  * The blocks: paragraphs; three heading levels; bulleted and numbered lists;
  * tables with merged cells and column widths; pictures; dividers; page
  * breaks; field chips; the school's letterhead; the issue footer (number,
- * date, verification code and QR, filled in when a document is issued).
+ * date, verification code and QR, filled in when a document is issued); and
+ * signature places, where a signer's stamp lands.
  * Bold, italic and underline; text aligned left, centre, right or
  * justified. Nothing else: no links (Rahat's documents carry no open
  * links, decision 5), no code, no quotes.
@@ -141,6 +142,37 @@ export const IssueFooter = Node.create({
   },
 });
 
+/**
+ * A signature place: where a signer's stamp goes when the document is sent
+ * for signing (docs/documents.md, section 4, "Signing"). It prints as an
+ * empty place the size of a stamp with a dotted line, as a slot on the
+ * signatures page does (lib/documents/signing/pages.ts), so a document
+ * printed for ink is signed on that line. The first place in the document is
+ * the first signer's, the second the second signer's, and so on; the editor
+ * numbers them so ("Signature 1"). Aligned left, centre or right with the
+ * text, as a letter puts the principal's signature on the right.
+ */
+export const SignaturePlace = Node.create({
+  name: "signaturePlace",
+  group: "block",
+  atom: true,
+  draggable: true,
+  selectable: true,
+  parseHTML() {
+    return [{ tag: "div[data-signature-place]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-signature-place": "", class: "rahat-signature-place" }),
+      ["span", { class: "rahat-signature-box" }, "Signature place"],
+    ];
+  },
+  renderText() {
+    return "[Signature place]";
+  },
+});
+
 /** The kinds of picture a document keeps inside it. */
 export const PICTURE_PREFIX = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 
@@ -188,6 +220,7 @@ export const BLOCKS_WITH_ID = [
   "pageBreak",
   "letterhead",
   "issueFooter",
+  "signaturePlace",
 ] as const;
 
 /**
@@ -207,13 +240,14 @@ export function documentExtensions(o: { letterheadHtml?: string | null } = {}): 
       link: false,
     }),
     TableKit.configure({ table: { resizable: true } }),
-    TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"] }),
+    TextAlign.configure({ types: ["heading", "paragraph", "signaturePlace"], alignments: ["left", "center", "right", "justify"] }),
     UniqueID.configure({ types: [...BLOCKS_WITH_ID] }),
     PageBreak,
     FieldChip,
     Letterhead.configure({ html: o.letterheadHtml ?? null }),
     IssueFooter,
     Picture,
+    SignaturePlace,
   ];
 }
 
@@ -253,6 +287,7 @@ const ATTRIBUTE_RULES: Record<string, Record<string, (v: unknown) => boolean>> =
   pageBreak: { id: blockId },
   letterhead: { id: blockId },
   issueFooter: { id: blockId },
+  signaturePlace: { id: blockId, textAlign: align },
   image: {
     id: blockId,
     src: (v) => typeof v === "string" && PICTURE_PREFIX.test(v),

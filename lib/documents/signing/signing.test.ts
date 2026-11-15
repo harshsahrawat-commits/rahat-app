@@ -258,6 +258,36 @@ describe("signing", () => {
     expect(adminNames()).not.toContain("complete_signing");
   });
 
+  it("stamps a signer with a place in the document there, adding no signatures page", async () => {
+    const box = { page: 1, x: 56.7, y: 400, w: 250, h: 54 };
+    const { db } = fakeDb({ page: page({ signers: [{ ...(page().signers as Row[])[0], box }, (page().signers as Row[])[1]] }) });
+    expect(await signDocument(db, signInput(), COULDNT)).toMatchObject({ ok: true });
+    // Only the stamp is printed.
+    expect(mockPrintPdf).toHaveBeenCalledTimes(1);
+    const signed = stored.get(String(adminCall("record_server_file")!.p_storage_path))!;
+    expect(isPrefix(latestBytes, signed)).toBe(true);
+    expect(await signaturesPageOf(signed)).toBeNull();
+    expect((await PDFDocument.load(signed)).getPageCount()).toBe(2);
+  });
+
+  it("lines the signatures page only for the signers with no place in the document, in order from the first slot", async () => {
+    const box = { page: 1, x: 56.7, y: 400, w: 250, h: 54 };
+    const [first, second] = page().signers as Row[];
+    const { db } = fakeDb({
+      page: page({ my_signer_id: SIGNER_2, signers: [{ ...first, box, signed_at: "2026-11-11T03:05:00Z", typed_name: "Anil Checker" }, second] }),
+    });
+    expect(await signDocument(db, signInput(), COULDNT)).toMatchObject({ ok: true });
+    const htmls = mockPrintPdf.mock.calls.map((c) => c[0] as string);
+    expect(htmls).toHaveLength(2);
+    // The checker signed in the document's place, so the page has no line for them: the principal's is the first.
+    expect(htmls[1]).toContain("2. Principal: Meera Principal");
+    expect(htmls[1]).not.toContain("Checked by");
+    expect(htmls[1]).toContain('<div class="slot" style="top:150pt"></div>');
+    expect(htmls[1]).not.toContain('style="top:214pt"');
+    const signed = stored.get(String(adminCall("record_server_file")!.p_storage_path))!;
+    expect(await signaturesPageOf(signed)).toBe(3);
+  });
+
   it("places the signer's photo when they choose it, and adds no second signatures page", async () => {
     const { appendStamp } = await import("./pdf");
     latestBytes = await appendStamp(await pdf(2), await pdf(1, [250, 54]), { slot: 1, signaturesPage: await pdf(1) });

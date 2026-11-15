@@ -39,6 +39,7 @@ export const BLOCK_KINDS: Record<string, string> = {
   pageBreak: "page break",
   letterhead: "letterhead",
   issueFooter: "issue footer",
+  signaturePlace: "signature place",
 };
 
 export type DocumentBlock = {
@@ -220,6 +221,10 @@ export function blockMarkdown(block: Json, keys = false): string {
       return "[The school's letterhead]";
     case "issueFooter":
       return "[Number, date and verification code: added when the school issues it]";
+    case "signaturePlace": {
+      const side = isObject(block.attrs) ? block.attrs.textAlign : null;
+      return side === "right" ? "[Signature place, right]" : side === "center" ? "[Signature place, centred]" : "[Signature place]";
+    }
     default:
       return "";
   }

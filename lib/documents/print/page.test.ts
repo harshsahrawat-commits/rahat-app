@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FACE_CUTS } from "./print-fonts";
 import { PAGE, pageCss, printablePage } from "./page";
+import { SIGNATURES_PAGE } from "../signing/sizes";
 import { DEVANAGARI_FACE, DOCUMENT_FONTS, printFaces } from "../fonts";
 
 const editorCss = readFileSync("components/documents/editor/editor.css", "utf8");
@@ -35,6 +36,15 @@ describe("the printed page", () => {
     expect(css).toContain(`font-size: ${PAGE.fontSize};`);
     expect(css).toContain(`line-height: ${PAGE.lineHeight};`);
     expect(css).toContain(`background: ${PAGE.headerCell};`);
+  });
+
+  it("draws a signature place the size of a stamp on screen and on paper, with its dotted line where a stamp's rule sits", () => {
+    const css = pageCss("tinos");
+    expect(editorValue(".rahat-page .rahat-signature-box", "width")).toBe(`${SIGNATURES_PAGE.stampWidth}pt`);
+    expect(editorValue(".rahat-page .rahat-signature-box", "height")).toBe(`${SIGNATURES_PAGE.stampHeight}pt`);
+    expect(editorValue(".rahat-page .rahat-signature-box::before", "height")).toBe(`${SIGNATURES_PAGE.stampRule}pt`);
+    expect(css).toContain(`width: ${SIGNATURES_PAGE.stampWidth}pt; height: ${SIGNATURES_PAGE.stampHeight}pt; max-width: 100%;`);
+    expect(css).toContain(`height: ${SIGNATURES_PAGE.stampRule}pt; border-bottom: 0.6pt dotted #999;`);
   });
 
   it("is set in Rahat's twins only, never the real fonts, which stay off the server", () => {
