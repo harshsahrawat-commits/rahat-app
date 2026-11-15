@@ -157,6 +157,29 @@ export const MARKS_COPY = {
     markOutOf: (mark: string, outOf: string) => `${mark} out of ${outOf}`,
   },
 
+  // Speaking marks onto the sheet (voice V3, docs/voice.md). Rahat never talks
+  // back: what it heard and did is written here, beside the sheet.
+  speak: {
+    button: "Speak marks",
+    hint: 'Say a name and the mark, like "Aarav Sharma forty-two". Say "roll order" to go down the list, and "undo" to take one back.',
+    recent: "What Rahat heard",
+    heard: (words: string) => `Heard: "${words}"`,
+    saved: (name: string, mark: string) => `${name}: ${mark}`,
+    which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name and the mark again.`,
+    pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
+    notOnSheet: (heard: string) => `No child on this sheet matches "${heard}". Say the name again.`,
+    refused: (name: string, why: string) => `${name}: ${why}`,
+    unclear: (heard: string) => `Didn't catch whose mark "${heard}" is. Say the name and the mark.`,
+    undone: (name: string) => `Took back ${name}'s mark.`,
+    cleared: "Cleared that.",
+    nothingToUndo: "There's no spoken mark to take back.",
+    rollOrder: "Going in roll order.",
+    next: "Next",
+    nextIs: (name: string) => `Next in roll order: ${name}.`,
+    allDone: "Every child in roll order has a mark.",
+    notSaved: (name: string, why: string) => `${name}'s mark wasn't saved. ${why}`,
+  },
+
   refusals: {
     signIn: "Sign in again.",
     tryAgain: "Couldn't reach Rahat just now. Try again.",

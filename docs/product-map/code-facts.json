@@ -33352,12 +33352,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:30",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:31",
      "from": "screen"
     },
     {
@@ -33534,22 +33534,22 @@
     },
     {
      "action": "marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:26",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
      "from": "screen"
     },
     {
      "action": "marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:26",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
      "from": "screen"
     },
     {
      "action": "marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:26",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
      "from": "screen"
     },
     {
      "action": "marks.ReleaseAction",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:26",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
      "from": "screen"
     },
     {
