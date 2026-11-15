@@ -26,6 +26,14 @@ const TIDY_UP_MIGRATION = readFileSync(
   "utf8",
 );
 const TIDY_UP_HINTS = ["class_teacher_taken", "designation_kind_mismatch"];
+// The timetable's migration also raises the hints of absences and cover,
+// which their own screens put into words; School set-up reads the bell
+// times' two.
+const TIMETABLE_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261115060000_timetable_and_cover.sql"),
+  "utf8",
+);
+const TIMETABLE_HINTS = ["period_moves", "period_overlap"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -47,7 +55,10 @@ describe("setupErrorKind", () => {
     const raised = [...MIGRATION.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
     expect(RECORDS_MIGRATION).toMatch(/hint = 'session_would_strand_records'/);
     for (const hint of TIDY_UP_HINTS) expect(TIDY_UP_MIGRATION).toContain(`hint = '${hint}'`);
-    expect(new Set([...raised, "session_would_strand_records", ...TIDY_UP_HINTS])).toEqual(new Set(TRIGGER_HINTS));
+    for (const hint of TIMETABLE_HINTS) expect(TIMETABLE_MIGRATION).toContain(`hint = '${hint}'`);
+    expect(new Set([...raised, "session_would_strand_records", ...TIDY_UP_HINTS, ...TIMETABLE_HINTS])).toEqual(
+      new Set(TRIGGER_HINTS),
+    );
   });
 
   it("calls anything else unknown", () => {

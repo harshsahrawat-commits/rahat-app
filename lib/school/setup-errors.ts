@@ -83,6 +83,9 @@ export const TRIGGER_HINTS = [
   "group_child_not_placed",
   "group_child_exempt",
   "group_child_has_marks",
+  // 20261115060000: the timetable's bell times (School set-up › Timetable).
+  "period_moves",
+  "period_overlap",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

@@ -574,6 +574,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
+     "label": "Timetable",
+     "to": "/[school]/admin/timetable",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:59"
+    },
+    {
      "label": "Settings",
      "to": "/[school]/admin/settings",
      "when": "Admin",
@@ -1998,49 +2004,61 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
      "label": "Who teaches what (Step 6 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
-     "label": "Settings (Step 7 card)",
+     "label": "Timetable (Step 7 card)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:268"
+    },
+    {
+     "label": "Settings (Step 8 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
-     "label": "Welcome guide (Step 8 card)",
+     "label": "Documents (Step 9 card)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:268"
+    },
+    {
+     "label": "Welcome guide (Step 10 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:253"
+     "at": "app/[school]/admin/page.tsx:268"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -2127,6 +2145,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -2185,7 +2209,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:49",
+     "at": "app/[school]/admin/page.tsx:50",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2286,6 +2310,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2529,6 +2559,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -2737,6 +2773,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2961,6 +3003,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3253,6 +3301,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -3455,6 +3509,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3691,6 +3751,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -3920,6 +3986,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4170,6 +4242,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -4364,6 +4442,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4695,6 +4779,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5088,6 +5178,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -5300,6 +5396,12 @@
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5538,6 +5640,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -5627,6 +5735,212 @@
    ],
    "differences": null,
    "asBuilt": "This page never makes the whole-Section groups ('Mathematics for 8-B'); it only reads them, and no app code makes them, so they come from the database when a subject is set for a Class. A group draws from one Class only; teaching Classes together is not set up yet. 'Assign a teacher' still appears when nobody can sign in, with only 'Choose one' in its list. Closed groups list their teachers but offer no Assign or Ends on. Setting 'Ends on' says \"<name>'s assignment ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
+  },
+  {
+   "route": "/[school]/admin/timetable",
+   "name": "Timetable",
+   "area": "School set-up",
+   "purpose": "Set the periods of the school day with their bell times for each session, and name the school's rooms and labs once.",
+   "shows": [
+    "Heading 'Timetable' and an intro: the periods of the school day with their bell times, set for each session, and the rooms and labs where lessons happen",
+    "With no session: only 'Bell times are set for each academic session. Add your session first.'",
+    "Session pills when more than one session, else the session's name with '(current)'",
+    "'Bell times': the shown session's periods in the order they ring, each with its name, '8:00 am to 8:40 am' and its length ('40 minutes'), or 'No periods for 2026-27 yet.'",
+    "An 'Add a period' form: Name (such as Period 1), Starts and Ends",
+    "'Rooms': the school's rooms in name order, the same in every session, or 'No rooms yet.', and an 'Add a room' form",
+    "Plain-words confirmations ('Period 1 added.', 'Saved.') and refusals (a period that overlaps another, named with its times; a period or room lessons use; duplicate names)",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add period",
+     "does": "Adds a period with its name and times to the shown session; one period may end as the next begins, but none may overlap",
+     "calls": "app/actions/setup-timetable.addPeriod",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:104"
+    },
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a period's name and times in place, with the same overlap check",
+     "calls": "app/actions/setup-timetable.updatePeriod",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:149"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, removes a period; refused while lessons are timetabled in it",
+     "calls": "app/actions/setup-timetable.removePeriod",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:184"
+    },
+    {
+     "label": "Add room",
+     "does": "Adds a room or lab the school's lessons can name",
+     "calls": "app/actions/setup-timetable.addRoom",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:344"
+    },
+    {
+     "label": "Edit, then Save (a room)",
+     "does": "Renames a room",
+     "calls": "app/actions/setup-timetable.renameRoom",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:379"
+    },
+    {
+     "label": "Remove, then Remove (a room)",
+     "does": "After asking, removes a room; refused while lessons are timetabled in it",
+     "calls": "app/actions/setup-timetable.removeRoom",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:403"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Go to Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/timetable/page.tsx:59"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/timetable",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/timetable?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:146"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:178"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:142"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/timetable/page.tsx:40",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Each session has its own bell times, so summer and winter timings are a change of times here; rooms belong to the school and every session shares them. Lessons on a week grid, absences and cover come in later pull requests of the same flow (docs/timetable.md)."
   },
   {
    "route": "/[school]/sections/[sectionId]/attendance",

@@ -253,6 +253,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admin/staff": "Staff",
   "/admin/subjects": "Subjects",
   "/admin/teaching": "Teaching",
+  "/admin/timetable": "Timetable set-up",
 };
 
 /**

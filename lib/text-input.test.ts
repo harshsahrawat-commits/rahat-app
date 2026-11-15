@@ -36,6 +36,9 @@ describe("FIELD_LIMITS", () => {
       responsibilityLabel: 40,
       responsibilityCode: 40,
       assignmentNote: 200,
+      // The timetable (docs/timetable.md): the database's own checks say the same.
+      periodName: 30,
+      roomName: 40,
     });
   });
 

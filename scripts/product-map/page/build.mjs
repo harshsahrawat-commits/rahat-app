@@ -157,6 +157,7 @@ const SHORT = {
   "/parent/calendar": "Calendar (parent)",
   "/[school]/admin/documents/report-cards/[stage]": "A stage's report card",
   "/[school]/admin/documents/school-documents/[layoutId]": "One of the school's documents",
+  "/[school]/admin/timetable": "Timetable",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

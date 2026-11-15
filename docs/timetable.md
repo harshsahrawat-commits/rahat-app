@@ -15,8 +15,10 @@ confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
 
 This document describes what is built. Its first part, the database, came in
 migration `20261115060000_timetable_and_cover.sql` (its reverse is
-`supabase/reverse/20261115060000_timetable_and_cover.sql`). The screens come in
-the pull requests listed under [Still to build](#still-to-build).
+`supabase/reverse/20261115060000_timetable_and_cover.sql`). The first screen,
+School set-up › Timetable with the bell times and the rooms, is
+[described below](#school-set-up--timetable); the rest come in the pull
+requests listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -74,6 +76,23 @@ set-up will fill in the group's teacher from Who teaches what.
 
 Lessons are dated so that a change of timetable in December keeps September's
 week on record: the admin ends the old lesson and adds the new one.
+
+### School set-up › Timetable
+
+The admin's Timetable page (`app/[school]/admin/timetable/`, step 7 of School
+set-up, after Who teaches what) shows the bell times of one session, the
+current one unless the session pills choose another, and the school's rooms
+beside them. A period is added with its name and two times, changed in place,
+or removed; a room is added, renamed or removed. The actions
+(`app/actions/setup-timetable.ts`) check the form first, then name the period
+a new time would overlap ("This overlaps Period 2 (8:40 am to 9:20 am)…")
+before the database's own guard is reached, and put each refusal into words:
+a period or room that lessons use stays ("Lessons are timetabled in this
+period, so it stays."). Each change is recorded in the events ledger
+(`timetable_period.added`, `.changed`, `.removed`; `room.added`, `.renamed`,
+`.removed`). The Overview's card says how many periods the current session has
+and how many rooms the school has. The times are read and shown with
+`lib/timetable/times.ts`.
 
 **The guards** (`timetable_periods_guard()`, `lessons_guard()`,
 `lessons_remove_guard()`), each refusal with a hint the screens put into words:
@@ -204,8 +223,8 @@ screen's words for it ("You said you'd take…") change when the screens arrive.
 In the order agreed for this flow, each a pull request with no database
 change:
 
-1. School set-up › Timetable: the bell times, each Section's week on a grid,
-   and a teacher's week to check their load.
+1. School set-up › Timetable: each Section's week on a grid, and a teacher's
+   week to check their load. (Its bell times and rooms are built.)
 2. Upload the week from Excel, with every row Rahat could not match shown
    before saving.
 3. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's

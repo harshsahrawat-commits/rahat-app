@@ -89,6 +89,11 @@ export const FIELD_LIMITS = {
   responsibilityLabel: 40,
   responsibilityCode: 40,
   assignmentNote: 200,
+  // The timetable (migration 20261115060000): a period's name ("Zero
+  // period", 30) and a room's ("Chemistry lab, first floor", 40), each
+  // matching the database's CHECK.
+  periodName: 30,
+  roomName: 40,
 } as const;
 
 /**
