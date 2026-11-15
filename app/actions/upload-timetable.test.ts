@@ -51,7 +51,9 @@ const school: MockResponses = {
   "class_levels.select": { data: [{ id: CLASS4, name: "Class 4", short_name: "4", sort_order: 4 }] },
   "sections.select": { data: [{ id: S4A, name: "A", class_level_id: CLASS4 }] },
   "teaching_group_sections.select": paged([{ teaching_group_id: GROUP, section_id: S4A }]),
-  "teaching_groups.select": { data: [{ id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, closed_on: null }] },
+  "teaching_groups.select": paged([
+    { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+  ]),
   "subjects.select": { data: [{ id: SUBJECT, name: "Mathematics" }] },
   "staff.select": { data: [{ id: TEACHER, full_name: "Sara Khan", email: "sara@school.test", kind_id: KIND, role: "teacher", left_on: null }] },
   "staff_kinds.select": { data: [{ id: KIND, no_sign_in: false }] },
@@ -127,6 +129,20 @@ describe("checkTimetableUpload", () => {
       error: "2025-26 has ended, so its week stays as it was.",
     });
     expect(mockGateAdmin).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps reading past blank rows, and refuses a file too large to send before reading it", async () => {
+    setup();
+    const blanks = Array.from({ length: 3100 }, () => "");
+    expect(
+      await checkTimetableUpload("sunrise", SESSION, csv([HEAD, ...blanks, "Monday,Period 9,4-A,Mathematics,Sara Khan,"])),
+    ).toMatchObject({ ok: true, ready: 0, problems: [{ row: 3102 }] });
+    const big = new FormData();
+    big.set("file", new File([new Uint8Array(2 * 1024 * 1024 + 1)], "week.csv", { type: "text/csv" }));
+    expect(await checkTimetableUpload("sunrise", SESSION, big)).toEqual({
+      ok: false,
+      error: "This file is larger than 2 MB. A week's timetable is much smaller: save only the timetable in it.",
+    });
   });
 
   it("answers a failed read as Rahat being out of reach, never as a mismatch", async () => {

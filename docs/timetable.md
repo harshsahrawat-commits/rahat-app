@@ -136,10 +136,14 @@ Teacher and Room, every cell set to text so "4-A" never becomes a date, and a
 "Lists" sheet of the session's periods, Sections, subjects with the Sections
 each is taught to, teachers with their emails, and rooms. The admin fills in
 one row a lesson and chooses the file (Excel `.xlsx`, its first visible sheet,
-or CSV; at most 5 MB and 3,000 rows). "Check the file" reads it and matches
-each row with `lib/timetable/upload.ts`:
+or CSV; at most 2 MB, which the browser checks before sending, since a server
+action's body stops at 3 MB, and 3,000 lessons; blank rows between them are
+fine). "Check the file" reads it and matches each row with
+`lib/timetable/upload.ts`:
 
 - the headings may sit below a title, in any order, among the first ten rows;
+  a Class column may hold the whole Section ("4-A") or sit beside a Section
+  column ("4" and "A");
 - names match whatever their case, spaces, dots and dashes ("4 a", "4-A" and
   "Class 4 A" are one Section); a period may be named by its number ("3",
   "P3") when only one period's name carries it; a day by its name, its short
@@ -148,14 +152,21 @@ each row with `lib/timetable/upload.ts`:
   (a whole-Section group's subject, or the name of a group the school made),
   and a teacher is named by name or by email; a name copied from the Lists
   sheet, such as "Mathematics (4-A)" or "Sara Khan (sara@…)", matches too;
-- the room may be left empty.
+- the room may be left empty;
+- a lesson of a group drawn from several Sections, written under each of
+  them as a sheet laid out Section by Section does, is taken once.
 
 Every row that does not match is listed with its row number and the reason
 ("No period is called "Period 9" in this session.", "Two members of staff are
 called "Amit Das". Write the teacher's email instead."), and so are a row that
 repeats an earlier one and a teacher given two rows in one period of one day
 (one group's two teachers in one box stay, as on the grid). A row already in
-the week is counted and left as it is. Save appears only once every row
+the week, teacher and room alike, is counted and left as it is. A row that
+disagrees with the week is listed too: another teacher where the subject
+already has its lesson in that period, or the same lesson in another room.
+The upload only adds lessons, so a corrected file never puts a second teacher
+in a box or drops a room quietly; changes are made on the Section's week. Save
+appears only once every row
 matches, and the server reads the file again before saving, so a school that
 changed in between saves nothing. Every new lesson goes in one insert from the
 day a change starts (today while the session runs), so the week takes all of

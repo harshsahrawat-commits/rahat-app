@@ -25,8 +25,16 @@ const lists: UploadLists = {
     { id: "das2", name: "Amit Das", email: "amit.d@school.test" },
     { id: "khan", name: "Sara Khan", email: null },
   ],
-  rooms: [{ id: "r12", name: "Room 12" }],
-  lessons: [{ teaching_group_id: "maths-4b", period_id: "p2", weekday: 2, staff_id: "khan" }],
+  rooms: [
+    { id: "r12", name: "Room 12" },
+    { id: "lab", name: "Science lab" },
+  ],
+  lessons: [{ teaching_group_id: "maths-4b", period_id: "p2", weekday: 2, staff_id: "khan", room_id: null }],
+  staffNames: new Map([
+    ["rao", "Mrs. Meena Rao"],
+    ["khan", "Sara Khan"],
+    ["gone", "Ravi Verma"],
+  ]),
 };
 
 const HEAD = ["Day", "Period", "Section", "Subject", "Teacher", "Room"];
@@ -47,7 +55,15 @@ describe("nameKey and dayFrom", () => {
 describe("findHeadings", () => {
   it("finds the headings below a title, in any order, with the room optional", () => {
     const found = findHeadings([["Sunrise School, timetable"], [], ["Teacher (name or email)", "subject", "DAY", "Class", "Period"]]);
-    expect(found).toEqual({ at: 2, columns: { teacher: 0, subject: 1, day: 2, section: 3, period: 4, room: null } });
+    expect(found).toEqual({ at: 2, columns: { teacher: 0, subject: 1, day: 2, section: 3, period: 4, room: null }, classColumn: null });
+  });
+
+  it("reads a Class column beside a Section column together", () => {
+    expect(findHeadings([["Day", "Period", "Class", "Section", "Subject", "Teacher"]])).toEqual({
+      at: 0,
+      columns: { day: 0, period: 1, section: 3, subject: 4, teacher: 5, room: null },
+      classColumn: 2,
+    });
   });
 
   it("takes the school's own word for a Section", () => {
@@ -85,6 +101,50 @@ describe("readUploadedWeek", () => {
       lists,
     );
     expect(read).toMatchObject({ ok: true, problems: [], lessons: [{ groupId: "hindi-4", staffId: "das2" }] });
+  });
+
+  it("matches a Section written across a Class column and a Section column", () => {
+    const read = readUploadedWeek(
+      [
+        ["Day", "Period", "Class", "Section", "Subject", "Teacher"],
+        ["Monday", "Period 1", "4", "A", "Mathematics", "Sara Khan"],
+        ["Monday", "Period 2", "Class 4", "4-B", "Mathematics", "Sara Khan"],
+        ["Monday", "Period 1", "Nursery", "", "Play", "Mrs Meena Rao"],
+      ],
+      lists,
+    );
+    expect(read).toMatchObject({ ok: true, problems: [] });
+    expect(read.ok && read.lessons.map((l) => l.groupId)).toEqual(["maths-4a", "maths-4b", "play-nur"]);
+  });
+
+  it("takes a lesson of a group drawn from several Sections once, though each Section's rows list it", () => {
+    const read = readUploadedWeek(
+      [
+        HEAD,
+        ["Monday", "Period 2", "4-A", "Hindi group", "Mrs Meena Rao", "Room 12"],
+        ["Monday", "Period 2", "4-B", "Hindi group", "Mrs Meena Rao", "Room 12"],
+        ["Monday", "Period 2", "4-A", "Hindi group", "Mrs Meena Rao", "Room 12"],
+      ],
+      lists,
+    );
+    expect(read.ok && read.lessons.map((l) => l.row)).toEqual([2]);
+    expect(read.ok && read.problems).toEqual([{ row: 4, kind: "twice", other: 2 }]);
+  });
+
+  it("never adds a second teacher or drops a room where the week already has the lesson", () => {
+    const read = readUploadedWeek(
+      [
+        HEAD,
+        ["Tuesday", "Period 2", "4-B", "Mathematics", "Mrs Meena Rao", ""],
+        ["Tuesday", "Period 2", "4-B", "Mathematics", "Sara Khan", "Science lab"],
+      ],
+      { ...lists, lessons: [...lists.lessons, { teaching_group_id: "maths-4b", period_id: "p2", weekday: 2, staff_id: "gone", room_id: "lab" }] },
+    );
+    expect(read.ok && read.problems).toEqual([
+      { row: 2, kind: "setOther", teachers: ["Sara Khan", "Ravi Verma"] },
+      { row: 3, kind: "setRoom", room: null },
+    ]);
+    expect(read.ok && read.lessons).toEqual([]);
   });
 
   it("names every row it could not match, with the words and the reason", () => {

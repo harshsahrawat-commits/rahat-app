@@ -21,8 +21,8 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { readSectionsWithLabels } from "@/app/[school]/admin/structure-reads";
 import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
-import { readGroupSections } from "@/app/[school]/admin/teaching/read";
-import { readLessons, readPeriods } from "@/app/[school]/admin/timetable/read";
+import { readGroups, readGroupSections } from "@/app/[school]/admin/teaching/read";
+import { readLessons, readPeriods, readStaffNames } from "@/app/[school]/admin/timetable/read";
 import { timetableCopy } from "@/app/[school]/admin/timetable/copy";
 import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
 import { recordEvent } from "@/lib/events";
@@ -32,10 +32,16 @@ import { setupErrorKind } from "@/lib/school/setup-errors";
 import { COULDNT_REACH } from "@/lib/supabase/access";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { DEFAULT_TERMS, termsFor, type Terms } from "@/lib/terms";
-import { readUploadedWeek, UPLOAD_COLUMNS, UPLOAD_MAX_ROWS, type UploadLists, type UploadProblem } from "@/lib/timetable/upload";
+import {
+  readUploadedWeek,
+  UPLOAD_COLUMNS,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_MAX_ROWS,
+  type UploadLists,
+  type UploadProblem,
+} from "@/lib/timetable/upload";
 import { changeDay } from "@/lib/timetable/week";
 
-const MAX_BYTES = 5 * 1024 * 1024;
 /** Enough columns for the six and a few of the school's own notes beside them. */
 const MAX_COLUMNS = 20;
 
@@ -91,35 +97,46 @@ function problemWords(p: UploadProblem, w: Words): string {
       return w.problems.twice(p.other);
     case "teacherTwice":
       return w.problems.teacherTwice(p.other);
+    case "setOther":
+      return w.problems.setOther(p.teachers);
+    case "setRoom":
+      return w.problems.setRoom(p.room);
   }
 }
 
 /** The file's first visible sheet (or the CSV) as rows of words, or why it cannot be read. */
 async function rowsOf(file: unknown, w: Words): Promise<{ ok: true; rows: string[][] } | Refusal> {
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: w.errors.noFile };
-  if (file.size > MAX_BYTES) return { ok: false, error: w.errors.tooBig };
+  if (file.size > UPLOAD_MAX_BYTES) return { ok: false, error: w.errors.tooBig };
   const name = file.name.toLowerCase();
+  if (!name.endsWith(".csv") && !name.endsWith(".xlsx")) return { ok: false, error: w.errors.notASheet };
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const limit = UPLOAD_MAX_ROWS + 12;
+  // Rows are kept, blank ones too so each keeps its number, until there are
+  // more filled ones than any week with its headings and a title above them
+  // (readUploadedWeek then says the file has too many).
+  const rows: string[][] = [];
+  let filled = 0;
+  const keep = (cells: string[]) => {
+    if (filled > UPLOAD_MAX_ROWS + 10) return false;
+    rows.push(cells);
+    if (cells.some((c) => c.trim() !== "")) filled += 1;
+    return true;
+  };
   if (name.endsWith(".csv")) {
-    const rows: string[][] = [];
     const read = eachCsvRow(bytes, (row) => {
-      if (rows.length <= limit) rows.push(row.slice(0, MAX_COLUMNS));
+      keep(row.slice(0, MAX_COLUMNS));
     });
     return read ? { ok: true, rows } : { ok: false, error: w.errors.unreadable };
   }
-  if (!name.endsWith(".xlsx")) return { ok: false, error: w.errors.notASheet };
   const workbook = await openWorkbook(bytes);
   const sheet = workbook?.worksheets.find((ws) => ws.state === "visible");
   if (!sheet) return { ok: false, error: w.errors.unreadable };
-  const rows: string[][] = [];
-  const height = Math.min(sheet.rowCount, limit + 1);
   const width = Math.min(sheet.columnCount, MAX_COLUMNS);
-  for (let r = 1; r <= height; r++) {
+  for (let r = 1; r <= sheet.rowCount; r++) {
     const row = sheet.getRow(r);
     const cells: string[] = [];
     for (let c = 1; c <= width; c++) cells.push(cellWords(row.getCell(c).value));
-    rows.push(cells);
+    if (!keep(cells)) break;
   }
   return { ok: true, rows };
 }
@@ -141,28 +158,22 @@ async function sessionDay(supabase: AdminActor["supabase"], schoolId: string, se
 
 /** The school's names the file is matched against, read as the admin. Throws on a failed read. */
 async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string): Promise<UploadLists> {
-  const [periods, sections, groupSections, staffRes, kindsRes, roomsRes, lessons] = await Promise.all([
+  // Read by school and session, never by a list of ids, which a large school's would not fit in a request.
+  const [periods, sections, groups, groupSections, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons] = await Promise.all([
     readPeriods(supabase, schoolId, sessionId),
     readSectionsWithLabels(supabase, schoolId, sessionId),
+    readGroups(supabase, schoolId, sessionId),
     readGroupSections(supabase, schoolId, sessionId),
     supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).is("left_on", null),
     supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
     supabase.from("rooms").select("id, name").eq("school_id", schoolId),
+    supabase.from("subjects").select("id, name").eq("school_id", schoolId),
+    readStaffNames(supabase, schoolId),
     readLessons(supabase, schoolId, sessionId, day),
   ]);
-  if (staffRes.error || kindsRes.error || roomsRes.error) throw new Error("timetable upload lists");
+  if (staffRes.error || kindsRes.error || roomsRes.error || subjectsRes.error) throw new Error("timetable upload lists");
 
-  const groupIds = [...new Set(groupSections.map((g) => g.teaching_group_id))];
-  const groupsRes = groupIds.length
-    ? await supabase.from("teaching_groups").select("id, kind, name, subject_id, closed_on").eq("school_id", schoolId).in("id", groupIds)
-    : { data: [], error: null };
-  if (groupsRes.error) throw new Error("timetable upload groups");
-  const open = (groupsRes.data ?? []).filter((g) => g.closed_on === null || g.closed_on > day);
-  const subjectIds = [...new Set(open.map((g) => g.subject_id))];
-  const subjectsRes = subjectIds.length
-    ? await supabase.from("subjects").select("id, name").eq("school_id", schoolId).in("id", subjectIds)
-    : { data: [], error: null };
-  if (subjectsRes.error) throw new Error("timetable upload subjects");
+  const open = groups.filter((g) => g.closed_on === null || g.closed_on > day);
   const subjectName = new Map((subjectsRes.data ?? []).map((s) => [s.id, s.name] as const));
 
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
@@ -180,6 +191,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
     lessons: lessons.filter((l) => l.valid_to === null || l.valid_to >= day),
+    staffNames: names,
   };
 }
 
@@ -197,7 +209,7 @@ async function readTheFile(actor: AdminActor, sessionId: string, form: FormData,
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };
   }
-  const reading = readUploadedWeek(rows.rows, lists, terms.Section);
+  const reading = readUploadedWeek(rows.rows, lists, terms.Section, terms.Class);
   if (!reading.ok) return { ok: false, error: w.errors[reading.problem] };
   return { ok: true, day: when.day, reading };
 }
@@ -341,8 +353,8 @@ export async function timetableTemplate(slug: string, sessionId: string): Promis
   columns.forEach((list, c) => {
     listsSheet.getColumn(c + 1).width = c === 3 || c === 4 ? 36 : 16;
     list.forEach((value, r) => {
-      // A name that starts like a formula is written as text, never run.
-      listsSheet.getCell(r + 1, c + 1).value = /^[=+\-@]/.test(value) ? `'${value}` : value;
+      // A plain string: Excel shows it as text and never runs it, even one starting with "=".
+      listsSheet.getCell(r + 1, c + 1).value = value;
     });
   });
   listsSheet.getRow(1).font = { bold: true };

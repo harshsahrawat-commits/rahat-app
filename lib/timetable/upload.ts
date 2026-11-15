@@ -13,6 +13,12 @@ import type { Weekday } from "./week";
 
 /** More rows than a school's week (sixty Sections of forty-eight periods is 2,880). */
 export const UPLOAD_MAX_ROWS = 3000;
+/**
+ * The largest file taken. A week's timetable is far smaller, and a server
+ * action's body stops at 3 MB (next.config.ts), so the browser refuses a
+ * larger file before sending it and the server refuses it again.
+ */
+export const UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
 
 export type UploadColumn = "day" | "period" | "section" | "subject" | "teacher" | "room";
 export const UPLOAD_COLUMNS: readonly UploadColumn[] = ["day", "period", "section", "subject", "teacher", "room"];
@@ -30,7 +36,9 @@ export type UploadLists = {
   teachers: readonly { id: string; name: string; email: string | null }[];
   rooms: readonly { id: string; name: string }[];
   /** The lessons already standing on that day, so a row already in the week is not added twice. */
-  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string }[];
+  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null }[];
+  /** Every member of staff's name, for a lesson already set by someone who no longer teaches. */
+  staffNames: ReadonlyMap<string, string>;
 };
 
 export type UploadLesson = {
@@ -53,7 +61,11 @@ export type UploadProblem =
   /** The same lesson as an earlier row. */
   | { row: number; kind: "twice"; other: number }
   /** The same teacher as an earlier row, in the same period of the same day. */
-  | { row: number; kind: "teacherTwice"; other: number };
+  | { row: number; kind: "teacherTwice"; other: number }
+  /** The subject already has its lesson in this period of the week, with other teachers. */
+  | { row: number; kind: "setOther"; teachers: string[] }
+  /** The lesson is already in the week, in another room (null: no room). */
+  | { row: number; kind: "setRoom"; room: string | null };
 
 export type UploadReading =
   | { ok: true; lessons: UploadLesson[]; alreadySet: number; problems: UploadProblem[] }
@@ -91,25 +103,45 @@ export function dayFrom(words: string): Weekday | null {
 const HEADINGS: Record<UploadColumn, readonly string[]> = {
   day: ["day", "weekday"],
   period: ["period", "periodname", "bell"],
-  section: ["section", "class", "classandsection", "classsection"],
+  section: ["section", "classandsection", "classsection"],
   subject: ["subject", "subjectorgroup", "group"],
   teacher: ["teacher", "teachername", "teachersname", "teacheremail", "teachernameoremail"],
   room: ["room", "roomorlab", "lab"],
 };
+/** A Class column: the Section's column on its own ("4-A"), or beside a Section column ("4" and "A"). */
+const CLASS_HEADINGS: readonly string[] = ["class", "grade", "standard", "std"];
+
+export type Headings = {
+  at: number;
+  columns: Record<UploadColumn, number | null>;
+  /** A Class column beside the Section column, read together ("4" and "A" are 4-A); null when there is none. */
+  classColumn: number | null;
+};
 
 /** The row holding the column headings among the first ten, and which column is which. */
-export function findHeadings(rows: readonly (readonly string[])[], sectionWord = "Section"): { at: number; columns: Record<UploadColumn, number | null> } | null {
-  const sectionHeading = nameKey(sectionWord);
+export function findHeadings(rows: readonly (readonly string[])[], sectionWord = "Section", classWord = "Class"): Headings | null {
+  const sectionHeadings = [...HEADINGS.section, nameKey(sectionWord)];
+  const classHeadings = [...CLASS_HEADINGS, nameKey(classWord)];
   for (let at = 0; at < Math.min(rows.length, 10); at++) {
     const columns: Record<UploadColumn, number | null> = { day: null, period: null, section: null, subject: null, teacher: null, room: null };
+    let classColumn: number | null = null;
     rows[at]!.forEach((cell, i) => {
       const key = nameKey(cell).replace(/[()'’:]/g, "");
       for (const column of UPLOAD_COLUMNS) {
         if (columns[column] !== null) continue;
-        if (HEADINGS[column].includes(key) || (column === "section" && key === sectionHeading)) columns[column] = i;
+        const known = column === "section" ? sectionHeadings : HEADINGS[column];
+        if (known.includes(key)) {
+          columns[column] = i;
+          return;
+        }
       }
+      if (classColumn === null && classHeadings.includes(key)) classColumn = i;
     });
-    if (NEEDED.every((c) => columns[c] !== null)) return { at, columns };
+    if (columns.section === null && classColumn !== null) {
+      columns.section = classColumn;
+      classColumn = null;
+    }
+    if (NEEDED.every((c) => columns[c] !== null)) return { at, columns, classColumn };
   }
   return null;
 }
@@ -130,10 +162,15 @@ function index<T>(items: readonly T[], keys: (item: T) => (string | null | undef
 /**
  * The rows of an uploaded sheet matched to the school's names. Rows before
  * the headings and empty rows are passed over; a row already in the week is
- * counted, not added again.
+ * counted, not added again, and one that disagrees with the week is a problem.
  */
-export function readUploadedWeek(rows: readonly (readonly string[])[], lists: UploadLists, sectionWord = "Section"): UploadReading {
-  const headings = findHeadings(rows, sectionWord);
+export function readUploadedWeek(
+  rows: readonly (readonly string[])[],
+  lists: UploadLists,
+  sectionWord = "Section",
+  classWord = "Class",
+): UploadReading {
+  const headings = findHeadings(rows, sectionWord, classWord);
   if (!headings) return { ok: false, problem: "noHeader" };
   const body = rows.slice(headings.at + 1);
   const filled = body.filter((r) => r.some((c) => c.trim() !== "")).length;
@@ -152,16 +189,16 @@ export function readUploadedWeek(rows: readonly (readonly string[])[], lists: Up
   ]);
   const teachers = index(lists.teachers, (t) => [nameKey(t.name), t.email ? t.email.trim().toLowerCase() : null]);
   const rooms = index(lists.rooms, (r) => [nameKey(r.name)]);
-  const set = new Set(lists.lessons.map((l) => `${l.teaching_group_id}|${l.period_id}|${l.weekday}|${l.staff_id}`));
+  const roomName = new Map(lists.rooms.map((r) => [r.id, r.name] as const));
+  // The lessons standing in each box of the week: one group, one period, one day.
+  const standing = index(lists.lessons, (l) => [`${l.teaching_group_id}|${l.period_id}|${l.weekday}`]);
 
-  const cell = (row: readonly string[], column: UploadColumn) => {
-    const at = headings.columns[column];
-    return at === null ? "" : (row[at] ?? "").trim();
-  };
+  const cellAt = (row: readonly string[], at: number | null) => (at === null ? "" : (row[at] ?? "").trim());
+  const cell = (row: readonly string[], column: UploadColumn) => cellAt(row, headings.columns[column]);
 
   const lessons: UploadLesson[] = [];
   const problems: UploadProblem[] = [];
-  const seenLesson = new Map<string, number>();
+  const seenLesson = new Map<string, { row: number; sectionId: string; roomId: string | null }>();
   const seenTeacher = new Map<string, number>();
   let alreadySet = 0;
 
@@ -169,6 +206,10 @@ export function readUploadedWeek(rows: readonly (readonly string[])[], lists: Up
     if (row.every((c) => c.trim() === "")) return;
     const at = headings.at + 2 + i; // Excel counts rows from 1, after the headings' row.
     const words = Object.fromEntries(UPLOAD_COLUMNS.map((c) => [c, cell(row, c)])) as Record<UploadColumn, string>;
+    // A Class column beside the Section column: "4" and "A" are read as "4 A".
+    const klass = cellAt(row, headings.classColumn);
+    const sectionWords = [klass, words.section].filter(Boolean).join(" ");
+    if (words.section === "") words.section = klass;
     const missing = NEEDED.find((c) => words[c] === "");
     if (missing) {
       problems.push({ row: at, kind: "missing", column: missing });
@@ -186,9 +227,10 @@ export function readUploadedWeek(rows: readonly (readonly string[])[], lists: Up
       problems.push({ row: at, kind: "unknown", column: "period", words: words.period });
       return;
     }
-    const section = sections.get(sectionKey(words.section));
-    if (!section || section.length !== 1) {
-      problems.push({ row: at, kind: "unknown", column: "section", words: words.section });
+    const one = (found: UploadLists["sections"][number][] | undefined) => (found?.length === 1 ? found : undefined);
+    const section = one(sections.get(sectionKey(sectionWords))) ?? one(sections.get(sectionKey(words.section)));
+    if (!section) {
+      problems.push({ row: at, kind: "unknown", column: "section", words: sectionWords });
       return;
     }
     const taught = (subject: string) =>
@@ -235,10 +277,13 @@ export function readUploadedWeek(rows: readonly (readonly string[])[], lists: Up
     const lessonKey = `${lesson.groupId}|${lesson.periodId}|${lesson.weekday}|${lesson.staffId}`;
     const before = seenLesson.get(lessonKey);
     if (before !== undefined) {
-      problems.push({ row: at, kind: "twice", other: before });
+      // A group drawn from several Sections is one lesson, which a sheet laid
+      // out Section by Section writes under each of them: taken once.
+      if (before.sectionId !== section[0]!.id && before.roomId === roomId) return;
+      problems.push({ row: at, kind: "twice", other: before.row });
       return;
     }
-    seenLesson.set(lessonKey, at);
+    seenLesson.set(lessonKey, { row: at, sectionId: section[0]!.id, roomId });
     // One teacher in two rows of the same period and day; one group's two
     // teachers in one box (taught together) are two rows and stay.
     const teacherKey = `${lesson.staffId}|${lesson.periodId}|${lesson.weekday}`;
@@ -248,8 +293,21 @@ export function readUploadedWeek(rows: readonly (readonly string[])[], lists: Up
       return;
     }
     seenTeacher.set(teacherKey, at);
-    if (set.has(lessonKey)) {
+    // The week already has this subject in this period: the same lesson is
+    // left as it is, and anything else is changed on the Section's week, so
+    // a corrected file never adds a second teacher or loses a room quietly.
+    const inBox = standing.get(`${lesson.groupId}|${lesson.periodId}|${lesson.weekday}`) ?? [];
+    const same = inBox.find((l) => l.staff_id === lesson.staffId);
+    if (same && same.room_id === lesson.roomId) {
       alreadySet += 1;
+      return;
+    }
+    if (same) {
+      problems.push({ row: at, kind: "setRoom", room: same.room_id ? (roomName.get(same.room_id) ?? null) : null });
+      return;
+    }
+    if (inBox.length > 0) {
+      problems.push({ row: at, kind: "setOther", teachers: inBox.map((l) => lists.staffNames.get(l.staff_id) ?? "") });
       return;
     }
     lessons.push(lesson);

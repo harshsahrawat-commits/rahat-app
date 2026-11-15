@@ -12,6 +12,7 @@
 import { useId, useRef, useState } from "react";
 import { checkTimetableUpload, saveTimetableUpload, timetableTemplate } from "@/app/actions/upload-timetable";
 import type { Terms } from "@/lib/terms";
+import { UPLOAD_MAX_BYTES } from "@/lib/timetable/upload";
 import { PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { FieldFrame, FormMessage } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
@@ -27,6 +28,8 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [checked, setChecked] = useState<Checked | null>(null);
+  /** Which action's message shows: only the latest one's, so an old save's words never sit beside a new check. */
+  const [last, setLast] = useState<"check" | "save" | null>(null);
   const template = useSetupAction();
   const check = useSetupAction();
   const save = useSetupAction();
@@ -48,8 +51,11 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
         const link = document.createElement("a");
         link.href = url;
         link.download = result.name;
+        document.body.appendChild(link);
         link.click();
-        URL.revokeObjectURL(url);
+        link.remove();
+        // The browser has taken the file by now; the address is let go a little later for slow ones.
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       }
       return result;
     });
@@ -59,9 +65,12 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
     e.preventDefault();
     if (check.pending || save.pending) return;
     setChecked(null);
+    setLast("check");
     check.run(
       async () => {
         if (!file) return { ok: false as const, error: w.errors.noFile };
+        // Refused here too: a server action's body stops at 3 MB, past which no words would come back.
+        if (file.size > UPLOAD_MAX_BYTES) return { ok: false as const, error: w.errors.tooBig };
         return checkTimetableUpload(school, sessionId, form());
       },
       { onDone: (result) => setChecked({ ready: result.ready, alreadySet: result.alreadySet, problems: result.problems }) },
@@ -70,6 +79,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
 
   function runSave() {
     if (check.pending || save.pending || !file) return;
+    setLast("save");
     save.run(() => saveTimetableUpload(school, sessionId, form()), {
       doneMessage: (result) => w.saved(result.saved),
       onDone: () => {
@@ -107,6 +117,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
               setChecked(null);
+              setLast(null);
             }}
             className="block w-full max-w-[28rem] text-[15px] text-text file:mr-3 file:rounded-md file:border file:border-edge file:bg-bg file:px-3 file:py-1.5 file:text-[15px] file:text-text"
           />
@@ -121,7 +132,10 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
             </PrimaryButton>
           ) : null}
         </div>
-        <FormMessage error={check.error ?? save.error} done={save.done} />
+        <FormMessage
+          error={last === "check" ? check.error : last === "save" ? save.error : null}
+          done={last === "save" ? save.done : null}
+        />
       </form>
 
       {checked ? (
