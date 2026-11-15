@@ -40,4 +40,9 @@ for f in "${FILES[@]}"; do
   cp "$STATE/$f" "./$f"
 done
 
+# The RLS suite refuses any database host but localhost, so the runner's own
+# localhost:5432 is forwarded to the rls-db container. socat opens a new
+# connection to rls-db each time, so a restarted database is picked up.
+socat TCP-LISTEN:5432,bind=127.0.0.1,reuseaddr,fork TCP:rls-db:5432 &
+
 exec ./run.sh

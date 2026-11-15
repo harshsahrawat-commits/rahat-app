@@ -4,14 +4,14 @@
 # when the GitHub Actions budget ran out and the owner chose his Mac over
 # raising it; docs/operations.md, "Checks on the Mac", is the runbook.
 #
-# Two containers in Docker Desktop:
-#   - runner: GitHub's own runner image (Ubuntu 24.04), run as linux/amd64
-#     through Docker Desktop's Rosetta, so a job sees the same kind of machine
-#     as GitHub's ubuntu-latest and Vercel (the print tests use a Chromium
-#     built for Linux x64 only).
+# Two containers in Docker Desktop, on a network of their own:
+#   - runner: GitHub's runner image (Ubuntu 24.04) with a few packages added
+#     (Dockerfile), run as linux/amd64 through Docker Desktop's Rosetta, so a
+#     job runs on x86 Linux as on GitHub's ubuntu-latest and Vercel (the print
+#     tests use a Chromium built for Linux x64 only).
 #   - rls-db: a throwaway PostgreSQL 17 for the RLS suite, kept in memory
-#     only, which the runner reaches as localhost:5432, as a job on GitHub
-#     reaches its service container.
+#     only. The runner forwards its own localhost:5432 to it (start.sh), as a
+#     job on GitHub reaches its service container on localhost:5432.
 # Neither container publishes a port, mounts Docker's socket or mounts any
 # folder of the Mac (the runner sees only its own start script, read-only).
 # So a job cannot read the owner's files, keys or sign-ins, and nothing here
@@ -28,28 +28,43 @@ services:
     image: postgres:17
     environment:
       POSTGRES_PASSWORD: postgres
-    # Only the runner, which shares this container's network, can reach it.
-    command: ["postgres", "-c", "listen_addresses=localhost"]
-    # Nothing is written to disk: a restart gives a new, empty server.
-    tmpfs:
-      - /var/lib/postgresql/data
+    # A test server only: nothing here needs to survive a crash, so skip the
+    # disk-safety work, and keep the write-ahead log small in memory.
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_wal_size=256MB
+    volumes:
+      # Nothing is written to the Mac's disk: a restart gives a new, empty
+      # server. Capped at 2 GB of Docker Desktop's memory.
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+        tmpfs:
+          size: 2147483648
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
 
   runner:
-    # Pinned to one release and its digest. The runner also updates itself
-    # when GitHub ships a new one, as GitHub requires.
-    image: ghcr.io/actions/actions-runner:2.338.2@sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300
+    build:
+      context: .
+    image: rahat-ci-runner:local
     # linux/arm64 runs natively and faster, but the print tests then skip
     # themselves; set RUNNER_PLATFORM in this folder's .env to choose it.
     platform: ${RUNNER_PLATFORM:-linux/amd64}
-    # Shares rls-db's network: the database is localhost:5432 here, which the
-    # RLS suite's guard (it refuses any host but localhost) accepts.
-    network_mode: "service:rls-db"
+    # A ceiling, not a reservation: a job that runs away is stopped here
+    # instead of crowding out the local stacks. The build needs about 4 GB.
+    mem_limit: ${RUNNER_MEMORY_LIMIT:-6g}
+    init: true
     depends_on:
       rls-db:
         condition: service_healthy
