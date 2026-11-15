@@ -22,7 +22,7 @@
  * the list, newest first.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SpeakButton from "@/components/speech/SpeakButton";
 import { useSpeak } from "@/components/speech/useSpeak";
 import type { AttendanceStatus } from "@/lib/attendance/register";
@@ -45,8 +45,11 @@ type Line = {
   ask?: { studentIds: string[]; status: AttendanceStatus };
 };
 
-/** What a save answers: the register's refusal or null, and the mark's id (null when nothing was saved, or the child already had that status). */
-export type Saved = { error: string | null; markId: string | null };
+/**
+ * What a save answers: the register's refusal or null; the mark's id (null when nothing was saved, or the child
+ * already had that status); and the status the child held just before it, as the database held it, for "undo".
+ */
+export type Saved = { error: string | null; markId: string | null; before: AttendanceStatus | null };
 
 type Props = {
   schoolId: string;
@@ -57,10 +60,11 @@ type Props = {
   /** Saves a status as a tap saves it: shown at once, put back if refused. The error or null, and the mark's id. */
   save: (studentId: string, status: AttendanceStatus) => Promise<Saved>;
   /**
-   * Puts a child back as they were before a spoken status: the earlier status, or none (the spoken mark taken back).
-   * Nothing when the spoken status was never saved; refused when the row was changed since. The error, or null.
+   * Puts a child back as they were before a spoken status (the earlier status, or none: the spoken mark taken back),
+   * showing `guess` at once. Nothing when the spoken status was never saved; refused when the mark was changed
+   * since. The error, or null.
    */
-  restore: (studentId: string, before: AttendanceStatus | null, spoken: AttendanceStatus, saved: Promise<Saved>) => Promise<string | null>;
+  restore: (studentId: string, spoken: AttendanceStatus, saved: Promise<Saved>, guess: AttendanceStatus | null) => Promise<string | null>;
 };
 
 function childrenOf(rows: RegisterRow[]): RegisterChild[] {
@@ -73,8 +77,11 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
   const linesNow = useRef<Line[]>([]);
   const [heard, setHeard] = useState<string | null>(null);
   const voice = useRef<RegisterVoice>(NEW_REGISTER_VOICE);
-  /** The spoken statuses saved and not taken back, newest last, with what each child held before (for "undo"). */
-  const spoken = useRef<{ studentId: string; status: AttendanceStatus; before: AttendanceStatus | null; saved: Promise<Saved> }[]>([]);
+  /**
+   * The spoken statuses saved and not taken back, newest last, for "undo": what the row showed before each (shown
+   * at once when it is taken back) and, once its save has answered, the answer.
+   */
+  const spoken = useRef<{ studentId: string; status: AttendanceStatus; shown: AttendanceStatus | null; saved: Promise<Saved>; answer?: Saved }[]>([]);
   const lineId = useRef(0);
 
   const names = useMemo(() => rows.map((r) => r.name), [rows]);
@@ -91,11 +98,13 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
     (studentId: string, status: AttendanceStatus) => {
       const row = currentRows().find((r) => r.studentId === studentId);
       const saving = save(studentId, status);
-      const entry = { studentId, status, before: row?.status ?? null, saved: saving };
+      const entry: (typeof spoken.current)[number] = { studentId, status, shown: row?.status ?? null, saved: saving };
       spoken.current.push(entry);
       const name = row?.name ?? "";
       add({ tone: "done", text: S.saved(name, COPY.statuses[status]) });
-      void saving.then(({ error }) => {
+      void saving.then((answer) => {
+        entry.answer = answer;
+        const { error } = answer;
         if (!error) return;
         // Not yet taken back by "undo": forget it, and its place in the dictation. A child's spoken statuses and
         // the dictation's groups naming the child are in the same order, so it is the group as far from the end.
@@ -122,7 +131,9 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
         const [taken] = spoken.current.splice(at, 1);
         const name = nameOf(studentId);
         add({ tone: "info", text: S.undone(name) });
-        void restore(studentId, taken.before, taken.status, taken.saved).then((error) => {
+        // Shown at once: what the child had before, once the save has answered; until then, what the row showed.
+        const guess = taken.answer ? taken.answer.before : taken.shown;
+        void restore(studentId, taken.status, taken.saved, guess).then((error) => {
           if (error) add({ tone: "problem", text: S.notTakenBack(name, error) });
         });
       }
@@ -167,6 +178,11 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
   );
 
   const speak = useSpeak({ schoolId, side: "staff", names, onWords });
+
+  // A name left hanging when she stopped is not joined to what she says after pressing again.
+  useEffect(() => {
+    if (speak.state === "starting") voice.current = { ...voice.current, leftover: "" };
+  }, [speak.state]);
 
   function pick(line: Line, studentId: string) {
     if (!line.ask) return;

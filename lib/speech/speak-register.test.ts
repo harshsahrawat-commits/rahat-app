@@ -88,6 +88,18 @@ describe("the register heard piece by piece", () => {
     expect(notSavedOnRegister(twice, "riya", 5)).toBe(twice);
   });
 
+  it("does not let 'undo' of a question take back an earlier child once the status beside it was not saved", () => {
+    // Harsh is placed beside the "Which Aarav?" question; his save is refused, so "undo" only clears the question.
+    const { voice } = pieces("Riya present", "Harsh and Aarav absent");
+    expect(voice.dictation.saved).toEqual([["riya"], ["harsh"]]);
+    const after = notSavedOnRegister(voice, "harsh");
+    expect(after.dictation.saved).toEqual([["riya"]]);
+    expect(hearOnRegister(after, "undo", REGISTER).calls.map(short)).toEqual(["undo nothing"]);
+    // Only part of the group refused: the rest still goes with the question.
+    const both = pieces("Riya present", "Harsh and Sakshi and Aarav absent").voice;
+    expect(hearOnRegister(notSavedOnRegister(both, "harsh"), "undo", REGISTER).calls.map(short)).toEqual(["undo sakshi"]);
+  });
+
   it("keeps a child chosen for 'Which Aarav?' for 'undo'", () => {
     const { voice } = pieces("Aarav present");
     const picked = pickedOnRegister(voice, "aarav-g");

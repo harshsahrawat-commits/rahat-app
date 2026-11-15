@@ -81,7 +81,9 @@ export function notSavedOnRegister(voice: RegisterVoice, studentId: string, late
   if (at < 0) return voice;
   const group = saved[at].filter((id) => id !== studentId);
   const next = group.length > 0 ? saved.map((g, k) => (k === at ? group : g)) : saved.filter((_, k) => k !== at);
-  return { ...voice, dictation: { ...voice.dictation, saved: next } };
+  // The newest group gone, the newest left is not the one named beside a question still showing, so "undo" leaves it.
+  const lastSaved = voice.dictation.lastSaved && !(group.length === 0 && at === saved.length - 1);
+  return { ...voice, dictation: { ...voice.dictation, saved: next, lastSaved } };
 }
 
 /** The dictation once the teacher chose a child for "Which Aarav?": kept for "undo". */

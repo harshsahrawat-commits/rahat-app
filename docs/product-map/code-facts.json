@@ -45018,17 +45018,17 @@
    "actions": [
     {
      "action": "attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:27",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:30",
      "from": "screen"
     },
     {
      "action": "attendance.saveAttendanceNote",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:27",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:30",
      "from": "screen"
     },
     {
      "action": "attendance.takeBackAttendanceMark",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:27",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:30",
      "from": "screen"
     },
     {

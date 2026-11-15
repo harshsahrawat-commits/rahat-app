@@ -19,8 +19,11 @@
  * "Speak the register" sits above the rows, and a spoken status is saved
  * through the same `save` a tap uses. One child's saves run one after
  * another, so "Riya absent, no, present" reaches the database in the order
- * said, and a save refused puts the row back only if nothing changed it
- * since.
+ * said. What the database holds for each child is kept apart from what the
+ * row shows (`held`): a save refused puts the row back to it, only if nothing
+ * changed the row since; a status it already holds is not saved again; and
+ * "undo" reads from it what the child had before a spoken status, never from a
+ * row still showing a status on its way.
  */
 
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -47,6 +50,11 @@ export type RegisterRow = {
   markedAt: string | null;
 };
 
+/** A child's mark as the register holds it: the status and who set it when. */
+type Mark = Pick<RegisterRow, "status" | "markedBy" | "markedAt">;
+
+const NO_MARK: Mark = { status: null, markedBy: null, markedAt: null };
+
 type Props = {
   slug: string;
   sectionId: string;
@@ -68,9 +76,14 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
   /** Each child's saves, one after another. */
   const queue = useRef(new Map<string, Promise<unknown>>());
   const inFlight = useRef(new Map<string, number>());
-  /** Each child's latest change on screen: a refused save puts the row back only if it is still the latest. */
+  /** Each child's latest change on screen: a save or undo that ends puts the row to `held` only if it is still the latest. */
   const latest = useRef(new Map<string, number>());
   const changeId = useRef(0);
+  /**
+   * Each child's mark as the database last confirmed it, apart from what the row shows while saves are on their
+   * way. Read and set only inside the child's queue, so each save sees the mark the one before it left.
+   */
+  const held = useRef(new Map<string, Mark>(initial.map((r) => [r.studentId, { status: r.status, markedBy: r.markedBy, markedAt: r.markedAt }])));
 
   function update(studentId: string, change: Partial<RegisterRow>) {
     rowsNow.current = rowsNow.current.map((r) => (r.studentId === studentId ? { ...r, ...change } : r));
@@ -105,59 +118,89 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
     });
   }
 
-  /** Shows a change at once; the function that puts it back does so only while it is still the child's latest. */
-  function show(studentId: string, change: Partial<RegisterRow>): () => void {
-    const row = rowsNow.current.find((r) => r.studentId === studentId);
-    const before: Pick<RegisterRow, "status" | "markedBy" | "markedAt"> = { status: row?.status ?? null, markedBy: row?.markedBy ?? null, markedAt: row?.markedAt ?? null };
+  /** Makes a change the child's latest, showing it at once (null leaves the row as it is); the number names it for `settle`. */
+  function show(studentId: string, change: Mark | null): number {
     const mine = ++changeId.current;
     latest.current.set(studentId, mine);
-    update(studentId, change);
-    return () => {
-      if (latest.current.get(studentId) === mine) update(studentId, before);
-    };
+    if (change) update(studentId, change);
+    return mine;
+  }
+
+  /** Once a change has ended, shows the mark the database holds, unless a newer change is on the row. */
+  function settle(studentId: string, mine: number) {
+    if (latest.current.get(studentId) === mine) update(studentId, held.current.get(studentId) ?? NO_MARK);
   }
 
   /**
    * Saves a child's status, by a tap or spoken: shown at once, put back with the reason if refused. A status the
-   * child already has is not saved again, as a tap on it is not: saving it would count as a change, and the mark
-   * could no longer be taken back.
+   * database already holds for the child is not saved again, as a tap on it is not: saving it would count as a
+   * change, and the mark could no longer be taken back. That is decided in the child's queue, from `held`, so a
+   * status still on its way, or one being taken back, does not count as held. The answer carries the status the
+   * child held just before this save, as the database held it, for "undo".
    */
   function save(studentId: string, status: AttendanceStatus): Promise<Saved> {
-    if (rowsNow.current.find((r) => r.studentId === studentId)?.status === status) return Promise.resolve({ error: null, markId: null });
     setError(studentId, null);
-    const putBack = show(studentId, { status, markedBy: myName || null, markedAt: new Date().toISOString() });
+    const row = rowsNow.current.find((r) => r.studentId === studentId);
+    const mark: Mark = { status, markedBy: myName || null, markedAt: new Date().toISOString() };
+    // A row already showing the status keeps who marked it until the database answers.
+    const mine = show(studentId, row?.status === status ? { status, markedBy: row.markedBy, markedAt: row.markedAt } : mark);
     return run(studentId, async () => {
-      const result = await markAttendance(slug, { sectionId, studentId, day, status }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
-      if (result.ok) return { error: null, markId: result.markId };
-      putBack();
-      setError(studentId, result.error);
-      return { error: result.error, markId: null };
+      const before = held.current.get(studentId)?.status ?? null;
+      try {
+        if (before === status) return { error: null, markId: null, before };
+        const result = await markAttendance(slug, { sectionId, studentId, day, status }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
+        if (result.ok) {
+          held.current.set(studentId, mark);
+          setError(studentId, null);
+          return { error: null, markId: result.markId, before };
+        }
+        setError(studentId, result.error);
+        return { error: result.error, markId: null, before };
+      } finally {
+        settle(studentId, mine);
+      }
     });
   }
 
   /**
    * Puts a child back as they were before a spoken status, as Rahat's Undo on a register card does: the earlier
-   * status marked again, or the spoken first mark taken back. Nothing when the spoken status was never saved, and
-   * refused when the row was changed since (a tap after it); for a first mark the database checks that.
+   * status marked again, or the spoken first mark taken back. `guess` is shown at once, as a tap is, while the row
+   * still shows the spoken status; a change made since stays in view until the database answers. In the child's
+   * queue, once the spoken save has answered, what the child had before comes from the database's side. Refused
+   * when the mark was changed since (a tap after it; for a first mark the database checks that too), and nothing
+   * when the spoken status was never saved or changed nothing.
    */
-  function restore(studentId: string, before: AttendanceStatus | null, spoken: AttendanceStatus, saved: Promise<Saved>): Promise<string | null> {
-    if (before !== null) {
-      return saved.then(({ error }) => {
-        if (error) return null;
-        if (rowsNow.current.find((r) => r.studentId === studentId)?.status !== spoken) return COPY.speak.changedSince;
-        return save(studentId, before).then((r) => r.error);
-      });
-    }
-    setError(studentId, null);
-    const putBack = show(studentId, { status: null, markedBy: null, markedAt: null });
+  function restore(studentId: string, spoken: AttendanceStatus, saved: Promise<Saved>, guess: AttendanceStatus | null): Promise<string | null> {
+    const onRow = rowsNow.current.find((r) => r.studentId === studentId)?.status ?? null;
+    if (onRow === spoken) setError(studentId, null);
+    const mine = show(studentId, onRow !== spoken ? null : guess === null ? NO_MARK : { status: guess, markedBy: myName || null, markedAt: new Date().toISOString() });
     return run(studentId, async () => {
-      const { error, markId: id } = await saved;
-      // The spoken first mark never reached the register: the row is unmarked, as it was.
-      if (error) return null;
-      const result = id === null ? null : await takeBackAttendanceMark(slug, { markId: id }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
-      if (result?.ok && result.outcome === "taken_back") return null;
-      putBack();
-      return result && !result.ok ? result.error : COPY.speak.changedSince;
+      const { error, markId, before } = await saved;
+      try {
+        // The spoken status never reached the register: nothing to put back.
+        if (error) return null;
+        if ((held.current.get(studentId)?.status ?? null) !== spoken) return COPY.speak.changedSince;
+        // The child already had it: the spoken status changed nothing.
+        if (before === spoken) return null;
+        if (before === null) {
+          const result = markId === null ? null : await takeBackAttendanceMark(slug, { markId }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
+          if (result?.ok && result.outcome === "taken_back") {
+            held.current.set(studentId, NO_MARK);
+            return null;
+          }
+          return result && !result.ok ? result.error : COPY.speak.changedSince;
+        }
+        const mark: Mark = { status: before, markedBy: myName || null, markedAt: new Date().toISOString() };
+        const result = await markAttendance(slug, { sectionId, studentId, day, status: before }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
+        if (result.ok) {
+          held.current.set(studentId, mark);
+          return null;
+        }
+        setError(studentId, result.error);
+        return result.error;
+      } finally {
+        settle(studentId, mine);
+      }
     });
   }
 
