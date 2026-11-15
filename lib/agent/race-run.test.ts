@@ -154,6 +154,27 @@ describe("the race's harness", () => {
     expect(go.outcome).toBe("done");
   });
 
+  it("asked as the bar asks, opens a page first with no model and keeps it, and keeps the buttons under an answer (the spoken bank)", async () => {
+    const { seat: s, mem, jev } = seat();
+    const go = await askOne({ ...ABSENT, words: "Open the register for 4A." }, contestant("sonnet-medium"), s, ticking(), true);
+    expect(go).toMatchObject({ outcome: "done", went: { href: "/dev-school/attendance", title: "Attendance" }, links: [], text: "", modelCalls: 0, costUsd: 0 });
+    expect(mem.runs).toEqual([]);
+    // The bar reads no kind first, so JEV is not asked.
+    expect(jev.asked).toEqual([]);
+
+    const linked: AnyRahatTool = {
+      ...absences,
+      run: async ({ section }: { section: string }) => ({ output: { section, absent: ["Kabir Test"] }, line: "1 child absent", links: [{ href: "/dev-school/sections/s-4a/attendance", title: "4-A register" }] }),
+    };
+    const noPage = seat({ claude: [{ calls: [{ name: "section_attendance", input: { section: "4-A" } }] }, { text: "Kabir Test is absent." }] }).seat;
+    const answered = await askOne(ABSENT, contestant("sonnet-medium"), { ...noPage, deps: { ...noPage.deps, pages: async () => null }, tools: [linked, diary] }, ticking(), true);
+    expect(answered).toMatchObject({ outcome: "done", went: null, links: [{ href: "/dev-school/sections/s-4a/attendance", title: "4-A register" }], text: "Kabir Test is absent." });
+    // The race itself keeps neither.
+    const raced = await askOne(ABSENT, contestant("sonnet-medium"), seat().seat);
+    expect(raced).not.toHaveProperty("went");
+    expect(raced).not.toHaveProperty("links");
+  });
+
   it("takes half of the table for the two JEV contestants", async () => {
     const model = seat({ read: "fact" });
     await askOne(ABSENT, contestant("jev-model"), model.seat);

@@ -1,16 +1,17 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the voice trial and how to run it, and the decisions behind them
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), or the voice trial
 kind: living
-verified: 2026-11-15 at b0a911b
+verified: 2026-11-15 at 1658488
 ---
 # Rahat's voice
 
 A teacher talks to Rahat the way they would talk to a colleague typing for them: "Aarav Sharma forty-two,
 Bikash absent", "open 8-B's register", a remark spoken into its box. A speech service only writes down what was
 said; Claude does all the thinking, and plain code puts a spoken mark on a child. Rahat never talks back: answers
-appear on the screen. This file describes what is built. What comes next is in the voice plan in the project files
-(`step-6/voice-plan.md`), and the build plan's decision 4a.
+appear on the screen. This file describes what is built: everything the voice plan in the project files
+(`step-6/voice-plan.md`) set out to build. What is left is the trial's verdict on Sarvam (section 4), the spoken
+request bank's first paid run, and Hindi after English (the build plan's decision 4a).
 
 ## 1. Decisions
 
@@ -132,6 +133,20 @@ words said before the request starts ("Okay, so, Rahat, ...") are left out, so "
 opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
 (`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
 reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model.
+
+**The spoken request bank** (the voice plan's V6; `lib/agent/spoken-bank.ts`). Thirty-one requests said at the
+seeded dev school by its teacher or its principal, most of them the trial's thirty with its 8-B and its children's
+names turned into the seed's, written the way Sarvam writes such words down: a Section without its dash ("4A", as
+it wrote "four A" in the Mac check of 15 November 2026) or as words ("four A"), a sound or Rahat's name said first,
+a full stop at the end, and a name spelt as heard ("Kabeer" for Kabir). Each names the page Rahat opens with no
+model, or the answer that is right (the tools it reads with, its card, words it says), and the pages the person may
+not see. The voice gate asks that spoken requests reach the right page or answer at least 95 times in 100, and
+never a page the person may not see. The page half costs nothing and runs with `npm test`
+(`lib/agent/spoken-bank.test.ts`, with the dev school's Sections and what its teacher's and principal's menus
+reach). The rest is asked through the race's harness as the bar asks, a page first and then Sonnet 5.5 at medium,
+each request as its person asking themselves: `npm run race:spoken`, on the everyday local stack freshly seeded,
+with the Claude key; about fifteen requests reach the model, and it stops at US$1. Its report gives the gate's
+verdict and every whole answer (`docs/rahat-bar.md`, section 9). It has not been run yet.
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.

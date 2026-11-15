@@ -12,6 +12,12 @@
  * contestant is put on top of the seat: its model and effort (deps.pick),
  * and a router that asks JEV only when the contestant needs JEV's reading. Questions are asked one at a
  * time, so one answer's wait is not another's.
+ *
+ * The race measures the models, so it sends no question to a page. A set
+ * asked as the bar asks (`asBar`: the spoken bank, spoken-bank.ts) keeps the
+ * seat's page matcher and reads no kind first, as the bar reads none, so a
+ * short request opens its page with no model, and the page it opened and
+ * the buttons under an answer are kept.
  */
 
 import { randomUUID } from "node:crypto";
@@ -76,17 +82,20 @@ function jevOf(seat: RaceSeat): Router {
   return seat.deps.router;
 }
 
-/** The seat with the contestant on top of it. */
-export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: Counts, records: RunRecords): SocketDeps {
+/** The seat with the contestant on top of it; `asBar`, with the seat's pages and no router, as the bar asks. */
+export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: Counts, records: RunRecords, asBar = false): SocketDeps {
   const jev = contestant.asksJev ? jevOf(seat) : null;
-  const router: Router = jev
+  // The bar reads no kind: with a router, the socket would try a page only for a question read as "go".
+  const router: Router | null = jev
     ? {
         read(words, earlier) {
           counts.jevCalls += 1;
           return jev.read(words, earlier);
         },
       }
-    : { read: async () => null };
+    : asBar
+      ? null
+      : { read: async () => null };
   const adapterFor = (provider: Provider): Adapter => {
     const adapter = seat.deps.adapterFor(provider);
     return { ...adapter, model: (id) => counted(adapter.model(id), counts) };
@@ -96,18 +105,20 @@ export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: C
     records,
     router,
     adapterFor,
-    // The race measures the models, so no question is sent to a page instead (pages.ts).
-    pages: undefined,
+    // The race measures the models, so no question is sent to a page instead (pages.ts); the bar tries one first.
+    pages: asBar ? seat.deps.pages : undefined,
     ...(contestant.pick ? { pick: contestant.pick } : { pick: undefined }),
   };
 }
 
-/** One question asked of one contestant, as a new chat. */
-export async function askOne(task: BankTask, contestant: Contestant, seat: RaceSeat, now: () => number = Date.now): Promise<RaceAnswer> {
+/** One question asked of one contestant, as a new chat; `asBar`, a page first, as the bar asks. */
+export async function askOne(task: BankTask, contestant: Contestant, seat: RaceSeat, now: () => number = Date.now, asBar = false): Promise<RaceAnswer> {
   const counts: Counts = { modelCalls: 0, jevCalls: 0 };
   const seen = { models: [] as string[], tools: [] as string[], failedAt: [] as number[], costUsd: 0 };
-  const deps = contestantDeps(seat, contestant, counts, watched(seat.deps.records, seen));
+  const deps = contestantDeps(seat, contestant, counts, watched(seat.deps.records, seen), asBar);
   const cards: RaceAnswer["cards"] = [];
+  let went: RaceAnswer["went"] = null;
+  const links: NonNullable<RaceAnswer["links"]> = [];
   let text = "";
   let notice: string | null = null;
   let outcome: RaceAnswer["outcome"] = "failed";
@@ -127,6 +138,12 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
       text += e.text;
     } else if (e.type === "card") {
       cards.push({ tool: e.card.tool, proposal: e.card.proposal });
+    } else if (e.type === "go") {
+      // A page opened in place of an answer: nothing ran, and that is the whole of it.
+      went = { href: e.href, title: e.title };
+      outcome = "done";
+    } else if (e.type === "link") {
+      links.push({ href: e.link.href, title: e.link.title });
     } else if (e.type === "refused") {
       outcome = "refused";
     } else if (e.type === "end") {
@@ -141,6 +158,7 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
     tools: seen.tools,
     ...(seen.failedAt.length > 0 ? { failedAt: seen.failedAt } : {}),
     cards,
+    ...(asBar ? { went, links } : {}),
     text,
     notice,
     models: seen.models,
@@ -165,11 +183,13 @@ export async function runRace(o: {
   seatFor: (who: BankWho, contestant: Contestant, task: BankTask) => Promise<RaceSeat>;
   onAnswer?: (a: RaceAnswer) => void;
   now?: () => number;
+  /** Ask as the bar asks, a page first (the spoken bank); the race asks the models only. */
+  asBar?: boolean;
 }): Promise<RaceAnswer[]> {
   const answers: RaceAnswer[] = [];
   for (const contestant of o.contestants) {
     for (const task of o.tasks) {
-      const a = await askOne(task, contestant, await o.seatFor(task.who, contestant, task), o.now);
+      const a = await askOne(task, contestant, await o.seatFor(task.who, contestant, task), o.now, o.asBar ?? false);
       answers.push(a);
       o.onAnswer?.(a);
     }
