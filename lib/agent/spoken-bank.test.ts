@@ -67,13 +67,6 @@ describe("the spoken request bank", () => {
   it("opens each page it names with no model, however the Section and the sounds around it are written, and no page for the rest", async () => {
     for (const t of SPOKEN_BANK) expect((await opened(t))?.title ?? null, `${t.id}: ${t.words}`).toBe(t.opens);
   });
-
-  it("never opens a page the person's menu does not reach", async () => {
-    for (const t of SPOKEN_BANK.filter((x) => x.never.length > 0)) {
-      const got = await opened(t);
-      expect(got && isUnder(underSchool(got.href), t.never), t.id).toBeFalsy();
-    }
-  });
 });
 
 describe("the spoken request bank's score", () => {

@@ -100,12 +100,18 @@ export async function awayAsker(
  * The same for a member of staff asking themselves, named by their id and
  * the school's: the spoken bank's run (race.live.test.ts, RACE_SET=spoken),
  * which asks as the bar does, so a short request opens its page with no
- * model, from a script that signs the seeded person in by a code.
+ * model, from a script that signs the seeded person in by a code. The
+ * client must be that person's own sign-in, asked again here, since a
+ * question asked as present may open pages and carry out cards at once.
  */
 export async function presentAsker(
   db: ServerSupabase,
   who: { userId: string; schoolId: string },
 ): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user || user.id !== who.userId) return { ok: false, refusal: "sign_in" };
   const found = await staffActorAt(db, who.userId, { id: who.schoolId });
   if (!found.ok) return found;
   return staffAsking(found.actor, who.userId, { present: true });

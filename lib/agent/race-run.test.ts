@@ -169,6 +169,11 @@ describe("the race's harness", () => {
     const noPage = seat({ claude: [{ calls: [{ name: "section_attendance", input: { section: "4-A" } }] }, { text: "Kabir Test is absent." }] }).seat;
     const answered = await askOne(ABSENT, contestant("sonnet-medium"), { ...noPage, deps: { ...noPage.deps, pages: async () => null }, tools: [linked, diary] }, ticking(), true);
     expect(answered).toMatchObject({ outcome: "done", went: null, links: [{ href: "/dev-school/sections/s-4a/attendance", title: "4-A register" }], text: "Kabir Test is absent." });
+    // A contestant that would ask JEV asks it nothing here: the bar reads no kind.
+    const jevSeat = seat({ read: "fact" });
+    const byJev = await askOne({ ...ABSENT, words: "Open the register for 4A." }, contestant("jev-model"), jevSeat.seat, ticking(), true);
+    expect(byJev).toMatchObject({ went: { title: "Attendance" }, jevCalls: 0 });
+    expect(jevSeat.jev.asked).toEqual([]);
     // The race itself keeps neither.
     const raced = await askOne(ABSENT, contestant("sonnet-medium"), seat().seat);
     expect(raced).not.toHaveProperty("went");

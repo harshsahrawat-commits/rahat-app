@@ -50,7 +50,7 @@ export type SpokenTask = BankTask & {
 /** The bar as built: Sonnet 5.5 at medium for everything, asked a page first. */
 export const SPOKEN_CONTESTANTS: readonly Contestant[] = [RACE_CONTESTANTS.find((c) => c.id === "sonnet-medium")!];
 
-/** The stop for the run, unless RACE_STOP_AT_USD says otherwise: fifteen questions reach the model, at about US$0.02 each. */
+/** The stop for the run, unless RACE_STOP_AT_USD says otherwise: eighteen requests reach the model, at about US$0.02 each. */
 export const SPOKEN_STOP_AT_USD = 1;
 
 /** The gate: at least 95 in 100 right (the voice plan's gates, 30 October 2026). */

@@ -84,8 +84,8 @@ function jevOf(seat: RaceSeat): Router {
 
 /** The seat with the contestant on top of it; `asBar`, with the seat's pages and no router, as the bar asks. */
 export function contestantDeps(seat: RaceSeat, contestant: Contestant, counts: Counts, records: RunRecords, asBar = false): SocketDeps {
-  const jev = contestant.asksJev ? jevOf(seat) : null;
-  // The bar reads no kind: with a router, the socket would try a page only for a question read as "go".
+  // The bar reads no kind, whoever answers: with a router, the socket would try a page only for a question read as "go".
+  const jev = contestant.asksJev && !asBar ? jevOf(seat) : null;
   const router: Router | null = jev
     ? {
         read(words, earlier) {

@@ -145,7 +145,7 @@ never a page the person may not see. The page half costs nothing and runs with `
 (`lib/agent/spoken-bank.test.ts`, with the dev school's Sections and what its teacher's and principal's menus
 reach). The rest is asked through the race's harness as the bar asks, a page first and then Sonnet 5.5 at medium,
 each request as its person asking themselves: `npm run race:spoken`, on the everyday local stack freshly seeded,
-with the Claude key; about fifteen requests reach the model, and it stops at US$1. Its report gives the gate's
+with the Claude key; eighteen requests reach the model, and it stops at US$1. Its report gives the gate's
 verdict and every whole answer (`docs/rahat-bar.md`, section 9). It has not been run yet.
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
