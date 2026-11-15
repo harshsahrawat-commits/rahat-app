@@ -1,5 +1,5 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow): the school's bell times, rooms and each Section's week, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms and each Section's week, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
 verified: 2026-11-15 at f086cab
@@ -84,12 +84,13 @@ week on record: the admin ends the old lesson and adds the new one.
 | `period_overlap` | Two periods of one session that overlap |
 | `lesson_moves` | Changing a lesson's school, session, group, period or weekday (end it and add another) |
 | `lesson_started` | Changing the teacher, room or start of a lesson already taught, or deleting it (end it instead) |
+| `lesson_dates` | Rewriting days already on record: a lesson ends yesterday at the earliest, one that ended before then stays ended, and a first day not reached yet moves no earlier than today. A lesson the admin adds may start in the past (the week the school has been teaching) |
 | `lesson_has_cover` | Ending a lesson before a cover still arranged for it |
 | `lesson_outside_session` | A lesson's dates outside its session |
 | `lesson_group_closed` | A lesson after its group closed |
 | `lesson_teacher_admin` | The admin's account as a lesson's teacher |
 | `lesson_teacher_left` | A lesson after its teacher's last day |
-| `lesson_teacher_busy` | A teacher in two lessons in one period on overlapping dates |
+| `lesson_teacher_busy` | A teacher in two lessons in one period on overlapping dates, or given a lesson in a period they cover another class on one of its days |
 | `lesson_room_busy` | A room holding two groups at once |
 | `lesson_section_busy` | A Section's whole class in two lessons at once. Two groups the school made may share a period of a Section (9-A's Hindi and Sanskrit groups); a whole-Section subject may not join any other lesson of that Section |
 
@@ -126,7 +127,9 @@ checking inside:
 
 - `report_absence(school, staff, starts, ends, periods, reason, key)`: she
   herself, or whoever arranges cover for her lessons on those days. Today up to
-  14 days ahead. A second press with the same key returns the same absence.
+  14 days ahead. A second press with the same key returns the same absence,
+  even when both arrive at once. Her own covers still to come in the absence
+  are called off (see Cover).
   Hints: `absence_not_staff`, `absence_not_yours`, `absence_when`,
   `absence_after_leaving`, `absence_periods`, `absence_reason`,
   `absence_already`.
@@ -141,7 +144,7 @@ checking inside:
 `substitutions`: one lesson on one date, the absence it covers, a substitute or
 supervision, the member of staff covering, who confirmed it and when, and, if
 it was called off, when, by whom and why (`changed`, `absence_withdrawn`,
-`cancelled`). One live cover per lesson and date. Every member of staff reads
+`substitute_away`, `cancelled`). One live cover per lesson and date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
 
@@ -152,13 +155,20 @@ this row.
   is away then, and whoever covers is on the staff, not the admin, has not
   left, is not away and is free: no lesson of their own in that period that
   day and no other cover then. The same person and kind again keeps the row;
-  another replaces it, and the first stays on record as `changed`. Hints:
+  another replaces it, and the first stays on record as `changed`. A lesson
+  of a group that has closed by that day takes no cover. Hints:
   `cover_not_staff`, `cover_items`, `cover_lesson_unknown`, `cover_not_yours`,
   `cover_when`, `cover_lesson_not_that_day`, `cover_past`,
   `cover_teacher_present`, `cover_kind`, `cover_staff_unknown`,
   `cover_staff_left`, `cover_staff_away`, `cover_staff_busy`.
 - `cancel_cover(substitution)`: whoever arranges it calls one cover off before
   its period ends. Hints: `cover_unknown`, `cover_not_yours`, `cover_past`.
+
+If whoever covers is later reported away themselves, `report_absence()` calls
+off their covers still to come in that absence (`substitute_away`), and those
+classes need cover again; the admin cannot give them a lesson in a period they
+cover. A cover by someone whose last day has since passed stays on the record,
+and the Cover page will show that class as needing cover.
 
 The database holds only what may never be broken. Rahat's order of suggestion
 (decision 5) lives in the app, read from three school settings
@@ -175,7 +185,8 @@ The database holds only what may never be broken. Rahat's order of suggestion
 `registers_i_cover()` (requests' cover, `docs/communication.md`, "Cover") also
 lists a Section's register for today to the member of staff whose live cover
 today is that Section's earliest lesson of the weekday, while the lesson's
-teacher is the Section's Class teacher, unless a cover request about that
+teacher is the Section's Class teacher and her absence has not been withdrawn
+(once back, she takes it herself), unless a cover request about that
 Section and day (closed by the register, open or done) already exists. The
 attendance rules then open that register to them for that day, as for anyone
 covering it. No row can raise this until a cover is confirmed, and the register

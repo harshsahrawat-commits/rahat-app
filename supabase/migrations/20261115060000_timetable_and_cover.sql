@@ -25,7 +25,9 @@
 --       a whole day or some periods.
 --   5a  Rahat's order of suggestion lives in the app (lib/timetable/), with
 --       three school settings (§5). The database holds only what may never be
---       broken: whoever covers is on the staff, present, and free then.
+--       broken: whoever covers is on the staff, present and free when the
+--       cover is confirmed, a later absence of theirs calls it off, and the
+--       admin cannot give them a lesson in that period.
 --   6a  The substitute, the absent teacher and the Section's Class teacher
 --       are told, by the screens reading these rows; parents are not.
 --   7a  A cover is a substitute, or supervision (someone sits with the class).
@@ -61,7 +63,7 @@
 -- period_overlap, lesson_moves, lesson_started, lesson_outside_session,
 -- lesson_group_closed, lesson_teacher_left, lesson_teacher_admin,
 -- lesson_teacher_busy, lesson_room_busy, lesson_section_busy,
--- lesson_has_cover, absence_not_staff, absence_not_yours, absence_when,
+-- lesson_has_cover, lesson_dates, absence_not_staff, absence_not_yours, absence_when,
 -- absence_after_leaving, absence_periods, absence_reason, absence_already,
 -- absence_unknown, absence_has_cover, cover_not_staff, cover_items,
 -- cover_lesson_unknown, cover_when, cover_lesson_not_that_day, cover_past,
@@ -246,6 +248,16 @@ begin
       raise exception 'a lesson already taught keeps its teacher, room and first day; end it and start another (lesson %)', old.id
         using errcode = 'check_violation', hint = 'lesson_started';
     end if;
+    -- Days already taught stay on record: a lesson ends yesterday at the
+    -- earliest, one that ended before then stays ended, and a first day not
+    -- reached yet moves no earlier than today.
+    if (new.valid_to is distinct from old.valid_to and (
+          (old.valid_to is not null and old.valid_to < v_today - 1)
+          or (new.valid_to is not null and new.valid_to < v_today - 1)))
+       or (new.valid_from is distinct from old.valid_from and new.valid_from < v_today) then
+      raise exception 'days already taught stay on record: a lesson ends yesterday at the earliest (lesson %)', old.id
+        using errcode = 'check_violation', hint = 'lesson_dates';
+    end if;
     -- A lesson cannot end before a cover still arranged for it.
     if new.valid_to is not null and exists (
       select 1 from public.substitutions s
@@ -297,13 +309,22 @@ begin
   )
   for no key update;
 
+  -- Busy means teaching another lesson then, or covering another class on
+  -- one of the lesson's days.
   if exists (
     select 1 from public.lessons l
     where l.staff_id = new.staff_id and l.id <> new.id
       and l.weekday = new.weekday and l.period_id = new.period_id
       and daterange(l.valid_from, l.valid_to, '[]') && daterange(new.valid_from, new.valid_to, '[]')
+  ) or exists (
+    select 1 from public.substitutions s
+    join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
+    where s.staff_id = new.staff_id and s.school_id = new.school_id and s.cancelled_at is null
+      and s.lesson_id <> new.id
+      and l.period_id = new.period_id and extract(isodow from s.on_date) = new.weekday
+      and s.on_date >= new.valid_from and (new.valid_to is null or s.on_date <= new.valid_to)
   ) then
-    raise exception 'the teacher already teaches another lesson then (lesson %)', new.id
+    raise exception 'the teacher already teaches or covers another class then (lesson %)', new.id
       using errcode = 'check_violation', hint = 'lesson_teacher_busy';
   end if;
 
@@ -344,7 +365,7 @@ begin
 end;
 $$;
 comment on function public.lessons_guard() is
-  'A lesson keeps its group, period and day; once taught only its last day changes; it falls inside its session, its group is open and its teacher has not left; no teacher or room is in two lessons at once, and nothing runs beside a whole-Section group''s lesson. Never ends before a cover arranged for it.';
+  'A lesson keeps its group, period and day; once taught only its last day changes, to yesterday at the earliest; it falls inside its session, its group is open and its teacher has not left; no teacher is in two lessons or a lesson and a cover at once, no room holds two groups, and nothing runs beside a whole-Section group''s lesson. Never ends before a cover arranged for it.';
 revoke execute on function public.lessons_guard() from public, anon, authenticated, service_role;
 create trigger lessons_guard
   before insert or update on public.lessons
@@ -582,8 +603,8 @@ create table public.substitutions (
   confirmed_at timestamptz not null default now(),
   cancelled_at timestamptz,
   cancelled_by uuid,
-  -- Why: another person was chosen, the teacher came back, or the in-charge
-  -- called it off.
+  -- Why: another person was chosen, the teacher came back, the one covering
+  -- is now away themselves, or the in-charge called it off.
   cancelled_why text,
   unique (id, school_id),
   foreign key (lesson_id, school_id) references public.lessons (id, school_id),
@@ -597,7 +618,7 @@ create table public.substitutions (
     and (cancelled_at is null) = (cancelled_why is null)
   ),
   constraint substitutions_cancelled_why_check
-    check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'cancelled'))
+    check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'cancelled'))
 );
 comment on table public.substitutions is
   'A cover confirmed for one lesson on one date: a substitute, or supervision (docs/timetable.md; decisions 3a and 7a). The staffroom board: every member of staff reads it. Written only by confirm_cover(), cancel_cover() and withdraw_absence(); a change cancels the row and adds another, so every cover taught stays on record and counts (decision 8a).';
@@ -716,8 +737,14 @@ begin
       using errcode = 'check_violation', hint = 'absence_reason';
   end if;
 
-  -- Two reports at once for one person wait for each other.
+  -- Two reports at once for one person wait for each other; a second press
+  -- that waited finds the first one's row.
   perform 1 from public.staff st where st.id = p_staff for no key update;
+  select a.id into v_id from public.staff_absences a
+  where a.school_id = p_school and a.request_key = p_key;
+  if found then
+    return v_id;
+  end if;
   if exists (
     select 1 from public.staff_absences a
     where a.staff_id = p_staff and a.school_id = p_school and a.withdrawn_at is null
@@ -733,6 +760,18 @@ begin
   values
     (p_school, p_staff, p_starts, p_ends, v_periods, p_reason, v_source, v_me, p_key)
   returning id into v_id;
+
+  -- Whoever is away covers nothing then: their covers still to come in the
+  -- absence are called off, and those classes need cover again.
+  update public.substitutions s
+     set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'substitute_away'
+    from public.lessons l
+    join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+   where l.id = s.lesson_id and l.school_id = s.school_id
+     and s.school_id = p_school and s.staff_id = p_staff and s.cancelled_at is null
+     and s.on_date between p_starts and p_ends
+     and (v_periods is null or l.period_id = any (v_periods))
+     and s.on_date + tp.starts_at > (now() at time zone 'Asia/Kolkata');
   return v_id;
 end;
 $$;
@@ -758,16 +797,13 @@ declare
   v_arranges boolean;
   v_covered boolean;
 begin
-  select a.* into v_a from public.staff_absences a where a.id = p_absence for update;
-  if not found then
-    raise exception 'no such absence'
-      using errcode = 'check_violation', hint = 'absence_unknown';
-  end if;
-  v_me := public.my_staff_id(v_a.school_id);
+  -- The caller is on the absence's school's staff before its row is locked.
+  select public.my_staff_id(a.school_id) into v_me from public.staff_absences a where a.id = p_absence;
   if v_me is null then
     raise exception 'no such absence'
       using errcode = 'check_violation', hint = 'absence_unknown';
   end if;
+  select a.* into v_a from public.staff_absences a where a.id = p_absence for update;
   if v_a.withdrawn_at is not null then
     return;
   end if;
@@ -845,7 +881,8 @@ begin
      or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 200
      or exists (select 1 from jsonb_array_elements(p_items) e where jsonb_typeof(e) <> 'object')
      or (select count(*) from jsonb_array_elements(p_items) e)
-        <> (select count(distinct (e ->> 'lesson', e ->> 'on_date')) from jsonb_array_elements(p_items) e) then
+        <> (select count(distinct (x.lesson, x.on_date))
+              from jsonb_to_recordset(p_items) as x(lesson uuid, on_date date)) then
     raise exception 'between 1 and 200 covers, each lesson and date once'
       using errcode = 'check_violation', hint = 'cover_items';
   end if;
@@ -854,10 +891,11 @@ begin
     select * from jsonb_to_recordset(p_items) as x(lesson uuid, on_date date, kind text, staff uuid)
   loop
     select l.id, l.staff_id, l.period_id, l.weekday, l.valid_from, l.valid_to, l.teaching_group_id,
-           tp.starts_at, tp.ends_at
+           tp.starts_at, tp.ends_at, g.closed_on
       into v_l
       from public.lessons l
       join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+      join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
      where l.id = v_item.lesson and l.school_id = p_school;
     if not found then
       raise exception 'no such lesson'
@@ -873,7 +911,8 @@ begin
     end if;
     if extract(isodow from v_item.on_date) <> v_l.weekday
        or v_item.on_date < v_l.valid_from
-       or (v_l.valid_to is not null and v_item.on_date > v_l.valid_to) then
+       or (v_l.valid_to is not null and v_item.on_date > v_l.valid_to)
+       or (v_l.closed_on is not null and v_item.on_date >= v_l.closed_on) then
       raise exception 'the lesson is not taught that day'
         using errcode = 'check_violation', hint = 'cover_lesson_not_that_day';
     end if;
@@ -926,9 +965,11 @@ begin
     end if;
     if exists (
       select 1 from public.lessons l2
+      join public.teaching_groups g2 on g2.id = l2.teaching_group_id and g2.school_id = l2.school_id
       where l2.school_id = p_school and l2.staff_id = v_who.id
         and l2.weekday = v_l.weekday and l2.period_id = v_l.period_id
         and v_item.on_date >= l2.valid_from and (l2.valid_to is null or v_item.on_date <= l2.valid_to)
+        and (g2.closed_on is null or v_item.on_date < g2.closed_on)
     ) or exists (
       select 1 from public.substitutions s2
       join public.lessons l3 on l3.id = s2.lesson_id and l3.school_id = s2.school_id
@@ -1090,6 +1131,11 @@ language sql stable security definer set search_path = '' as $$
   where s.cancelled_at is null
     and s.on_date = (now() at time zone 'Asia/Kolkata')::date
     and s.staff_id = public.my_staff_id(s.school_id)
+    -- While she is still away: once back, she takes it herself.
+    and exists (
+      select 1 from public.staff_absences a
+      where a.id = s.absence_id and a.school_id = s.school_id and a.withdrawn_at is null
+    )
     and exists (
       select 1 from public.responsibility_assignments ra
       where ra.school_id = s.school_id and ra.section_id = gs.section_id

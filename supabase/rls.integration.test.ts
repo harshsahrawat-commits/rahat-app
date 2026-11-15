@@ -22178,6 +22178,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const wk = await week();
         const cns = await staffOf(CNS);
+        const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
         await as(ADM);
         expect(
           await hintFrom(
@@ -22198,8 +22199,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // TPRI already teaches 3-A in period 1.
         expect(await add(wk.tpri, s.grpPriB, wk.p1)).toBe("lesson_teacher_busy");
         // A lesson that starts after the other ends is no clash.
-        await client.query("update lessons set valid_to = '2026-09-30' where id = $1", [wk.lT31]);
-        expect(await add(wk.t3, s.grpPriB, wk.p1, null, "2026-10-01")).toBe("no error");
+        await client.query(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lT31]);
+        expect(await add(wk.t3, s.grpPriB, wk.p1, null, tomorrow)).toBe("no error");
         // Room 12 holds 3-A's English in period 1, and is free in period 2.
         expect(await add(cns, s.grpSec, wk.p2, wk.room)).toBe("no error");
         await as(null);
@@ -22229,12 +22230,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await add(wk.sub, optionOne, wk.p1)).toBe("lesson_section_busy");
         // Two groups the school made share a period of 3-A; a whole-Section one may not join them.
         expect(await add(wk.arr, optionOne, wk.p2)).toBe("lesson_section_busy"); // TPRI's English for 3-A is there
-        await client.query("update lessons set valid_to = '2026-09-30' where id = $1", [wk.lTpri2]);
-        expect(await add(wk.arr, optionOne, wk.p2, null, "2026-10-01")).toBe("no error");
-        expect(await add(wk.sub, optionTwo, wk.p2, null, "2026-10-01")).toBe("lesson_teacher_busy"); // SUB teaches 3-B in period 2
-        expect(await add(wk.tsec, optionTwo, wk.p2, null, "2026-10-01")).toBe("no error");
-        // TPRI is free in period 2 from October, but 3-A is split between the two options then.
-        expect(await add(wk.tpri, hindiA, wk.p2, null, "2026-10-01")).toBe("lesson_section_busy");
+        await client.query(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lTpri2]);
+        expect(await add(wk.arr, optionOne, wk.p2, null, tomorrow)).toBe("no error");
+        expect(await add(wk.sub, optionTwo, wk.p2, null, tomorrow)).toBe("lesson_teacher_busy"); // SUB teaches 3-B in period 2
+        expect(await add(wk.tsec, optionTwo, wk.p2, null, tomorrow)).toBe("no error");
+        // TPRI is free in period 2 from tomorrow, but 3-A is split between the two options then.
+        expect(await add(wk.tpri, hindiA, wk.p2, null, tomorrow)).toBe("lesson_section_busy");
 
         expect(await add(wk.arr, hindiA, wk.p1, null, "2027-04-01")).toBe("lesson_outside_session");
         expect(await add(await staffOf(ADM), hindiA, wk.p2)).toBe("lesson_teacher_admin");
@@ -22250,6 +22251,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("update lessons set staff_id = $2 where id = $1", [wk.lTpri1, wk.arr])).toBe("lesson_started");
         expect(await hintFrom("update lessons set room_id = null where id = $1", [wk.lTpri1])).toBe("lesson_started");
         expect(await hintFrom("delete from lessons where id = $1", [wk.lTpri1])).toBe("lesson_started");
+        // Days already taught stay on record: it ends yesterday at the earliest, and an ended lesson stays ended.
+        expect(await hintFrom(`update lessons set valid_to = ${TODAY} - 2 where id = $1`, [wk.lTpri1])).toBe("lesson_dates");
+        const spring = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+           values ($1, $2, $3, $4, $5, $6, '2026-04-01', '2026-05-31') returning id`,
+          [S1, s.sess1, wk.p2, wk.w, s.grpSec, wk.arr],
+        );
+        expect(await hintFrom("update lessons set valid_to = null where id = $1", [spring])).toBe("lesson_dates");
         expect(await hintFrom(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lTpri1])).toBe("no error");
         // One not yet begun is changed or removed freely.
         const later = await insId(
@@ -22259,6 +22268,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect(await hintFrom("update lessons set staff_id = $2 where id = $1", [later, wk.tsec])).toBe("lesson_teacher_busy");
         expect(await hintFrom("update lessons set room_id = $2 where id = $1", [later, wk.room])).toBe("no error");
+        expect(await hintFrom("update lessons set valid_from = '2026-04-01' where id = $1", [later])).toBe("lesson_dates");
         expect((await client.query("delete from lessons where id = $1", [later])).rowCount).toBe(1);
       });
     });
@@ -22382,6 +22392,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await confirmHint([])).toBe("cover_items");
         expect(await confirmHint({ lesson: wk.lTpri2 })).toBe("cover_items");
         expect(await confirmHint([item(wk.lTpri2, wk.tsec), item(wk.lTpri2, off)])).toBe("cover_items");
+        expect(await confirmHint([item(wk.lTpri2, wk.tsec), item(wk.lTpri2.toUpperCase(), off)])).toBe("cover_items");
         // All or nothing: a good item beside a refused one leaves nothing.
         expect(await confirmHint([item(wk.lTpri2, wk.tsec, "supervision"), item(wk.lT31, wk.sub)])).toBe("cover_staff_busy");
         await as(null);
@@ -22420,9 +22431,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A teacher who is not an in-charge confirms nothing.
         await as(SUB);
         expect(await confirmHint([item(wk.lTpri2, off)])).toBe("cover_not_yours");
-        // A lesson cannot end before a cover arranged for it.
+        // A lesson cannot end before a cover arranged for it, and whoever covers is given no lesson then.
         await as(ADM);
         expect(await hintFrom(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lTpri1])).toBe("lesson_has_cover");
+        expect(
+          await hintFrom(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, '2026-04-01')`,
+            [S1, s.sess1, wk.p1, wk.w, s.grpSec, wk.arr],
+          ),
+        ).toBe("lesson_teacher_busy"); // ARR covers 3-A in period 1 that day
+        // A closed group's lesson is not taught, so it takes no cover.
+        await as(null);
+        await client.query("update teaching_groups set closed_on = $2::date where id = $1", [s.grpPriB, wk.d]);
+        await as(ARR);
+        expect(await confirmHint([item(wk.lT31, wk.sub)])).toBe("cover_lesson_not_that_day");
       });
     });
 
@@ -22471,6 +22494,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select cancel_cover($1)", [cover])).toBe("no error");
         await as(null);
         expect(one(await client.query("select cancelled_why from substitutions where id = $1", [cover])).cancelled_why).toBe("cancelled");
+        // Whoever covers then falls ill: their covers still to come are called off, and the class needs cover again.
+        await as(ARR);
+        const [again] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub }]);
+        await report(wk.sub, wk.d, wk.d, [wk.p1], "unwell");
+        await as(null);
+        expect(one(await client.query("select cancelled_why, cancelled_by = $2 as by_arr from substitutions where id = $1", [again, wk.arr]))).toEqual({
+          cancelled_why: "substitute_away",
+          by_arr: true,
+        });
       });
     });
 
@@ -22535,6 +22567,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await cover(wk.lTpri1, away, cns);
         await as(CNS);
         expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
+
+        // Once she is back, she takes it herself.
+        await as(null);
+        await client.query("update staff_absences set withdrawn_at = now(), withdrawn_by = $2 where id = $1", [away, wk.arr]);
+        await as(CNS);
+        expect(await covers()).toEqual([]);
+        await as(null);
+        await client.query("update staff_absences set withdrawn_at = null, withdrawn_by = null where id = $1", [away]);
 
         // She had already asked a colleague to take it: the substitute does not.
         await as(null);
