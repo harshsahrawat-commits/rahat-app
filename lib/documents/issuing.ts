@@ -43,6 +43,8 @@ import { readDocumentLook } from "./look-read";
 import { printablePage } from "./print/page";
 import { printPdf } from "./print/pdf";
 import { readDocument } from "./reads";
+import type { StampBox } from "./signing/pdf";
+import { signaturePlaceCount, takePlaces } from "./signing/places";
 import { cleanFileName, cleanText, TITLE_MAX, WORKSPACE_BUCKET } from "./rules";
 import { ISSUE_WORDS, SIGNING_WORDS } from "./words";
 
@@ -308,6 +310,7 @@ export async function printIssue(input: PrintInput, issue: NumberedIssue, opts: 
       font: look.font,
       letterhead: look.letterhead,
       strip: STRIP_MARGIN,
+      signing: opts.forSigning === true,
     });
     const footer = await issueStrip({
       number: issue.number,
@@ -405,8 +408,11 @@ function signingRefusal(error: { hint?: string | null; code?: string }): string 
  * its signers in order (send_for_signing(), as the person, which decides who
  * may and checks every signer); printed once with the header, number, date and
  * strip, the strip saying it was sent for signing; and those bytes kept in the signing folder and filed as what every
- * signer signs (record_server_file(), signing_printed(), the secret key). The
- * issue stays unprinted, so never valid, until the signing completes.
+ * signer signs (record_server_file(), signing_printed(), the secret key),
+ * with the place of each signer's stamp: the document's n-th signature place
+ * is the n-th signer's, found on the printed PDF (signing/places.ts), and a
+ * signer with no place signs on the signatures page. The issue stays
+ * unprinted, so never valid, until the signing completes.
  *
  * A failure after sending withdraws the signing, as the person, so it waits
  * for nobody; its number is spent, as a failed print's is.
@@ -437,12 +443,18 @@ export async function numberSendAndPrint(
     const { error } = await db.rpc("withdraw_signing", { p_signing: signingId });
     if (error) console.error("[documents/signing] withdrawing an unprinted signing failed:", error);
   };
-  const bytes = await printIssue(input, issue, { forSigning: true });
-  if (!bytes) {
+  const printed = await printIssue(input, issue, { forSigning: true });
+  if (!printed) {
     await withdraw();
     return { ok: false, error: SIGNING_WORDS.errors.notPrinted(issue.number) };
   }
   try {
+    // Only a document with signature places has links to find and take out; any other keeps its bytes untouched.
+    const { bytes, places } = signaturePlaceCount(input.body) > 0 ? await takePlaces(printed) : { bytes: printed, places: new Map<number, StampBox>() };
+    const boxes = signing.signers.flatMap((_, i) => {
+      const box = places.get(i + 1);
+      return box ? [{ position: i + 1, page: box.page, x: box.x, y: box.y, w: box.w, h: box.h }] : [];
+    });
     const fileId = await fileServerPdf({
       schoolId: input.schoolId,
       userId: input.userId,
@@ -450,8 +462,8 @@ export async function numberSendAndPrint(
       bytes,
       name: issuedFileName(issue.number, input.title),
     });
-    const printed = await createAdminClient().rpc("signing_printed", { p_signing: signingId, p_file: fileId, p_boxes: [] });
-    if (printed.error) throw printed.error;
+    const filed = await createAdminClient().rpc("signing_printed", { p_signing: signingId, p_file: fileId, p_boxes: boxes });
+    if (filed.error) throw filed.error;
   } catch (error) {
     console.error("[documents/signing] keeping the printed PDF failed:", error);
     await withdraw();

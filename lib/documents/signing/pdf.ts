@@ -28,6 +28,9 @@
  */
 
 import { PDFBool, PDFDocument, PDFName } from "@cantoo/pdf-lib";
+import { SIGNATURES_PAGE } from "./sizes";
+
+export { SIGNATURES_PAGE };
 
 /**
  * Whose signatures page: staff's, on a document sent for signing, or a
@@ -45,23 +48,6 @@ const SIGNATURES_MARKS: Record<SignaturesKind, PDFName> = {
 /** A place on a page, in PDF points from the page's bottom left; pages count from 1. */
 export type StampBox = { page: number; x: number; y: number; w: number; h: number };
 
-/**
- * The signatures page: A4 in points, the slots' places on it, and the size of
- * a stamp in a slot. pages.ts prints the page's words to the same
- * measurements, so the slot outlines and the stamps meet.
- */
-export const SIGNATURES_PAGE = {
-  width: 595.28,
-  height: 841.89,
-  /** 20 mm, the document's own margin. */
-  margin: 56.69,
-  /** From the top of the page to the top of the first slot. */
-  firstSlotTop: 150,
-  slotHeight: 64,
-  stampWidth: 250,
-  stampHeight: 54,
-  slots: 10,
-} as const;
 
 /** Where slot n's stamp goes on the signatures page, in PDF points from the bottom left. */
 export function slotBox(slot: number, page: number): StampBox {

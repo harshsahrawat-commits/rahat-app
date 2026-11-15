@@ -714,6 +714,9 @@ export const SIGNING_SCREEN_WORDS = {
   suggestedHint:
     "A transfer certificate: the Class teacher, the person who checked it, and the principal sign it in turn in Rahat. Check who signs below; it is issued when the last signature, or your tap, completes it.",
   whoSigns: "Who signs, in order",
+  /** Signature places (lib/documents/signing/places.ts): the n-th signer's stamp lands in the n-th place. */
+  placesHint:
+    "Each person signs in the document's signature place of the same number: the first to sign in Signature 1, and so on. Anyone without a place of their own signs on a page Rahat adds at the end.",
   person: (n: number) => `Signer ${n}`,
   choosePerson: "Choose a person",
   role: "Signs as",

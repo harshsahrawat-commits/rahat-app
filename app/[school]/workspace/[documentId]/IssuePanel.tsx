@@ -415,6 +415,7 @@ export default function IssuePanel({
       {signingNow ? (
         <fieldset className="flex flex-col gap-3 rounded-md border border-border px-4 pb-4 pt-2" disabled={busy}>
           <legend className="px-1 text-[15px] font-medium text-text">{sw.whoSigns}</legend>
+          <p className="text-[14px] leading-[1.45] text-muted">{sw.placesHint}</p>
           {rows.map((row, i) => (
             <div key={row.key} className="flex flex-col gap-2 border-b border-border pb-3 last:border-b-0 last:pb-0">
               <SelectField

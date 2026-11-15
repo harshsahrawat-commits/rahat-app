@@ -63,6 +63,74 @@ describe("measuring words", () => {
     expect(textWidth("क्षि", 1000)).toBe(830 + 629 + 294);
   });
 
+  it("counts each dotted circle the browser draws where HarfBuzz finds a Hindi sign with no letter to sit on (#812)", () => {
+    const circle = charWidth("\u25cc");
+    // र and the virama before इ (some Marathi spellings): HarfBuzz marks the spelling with a dotted circle.
+    expect(textWidth("र्इ", 1000)).toBe(441 + 521 + circle);
+    // ॑ or ॒ before ॓ or ॔ has no letter to sit on. ॓ typed before ॒ is shaped after it, in Unicode's order, so it has none either;
+    // ॑ after ॓ stays where it was typed and sits on the letter.
+    expect(textWidth("क॑॓", 1000)).toBe(830 + circle);
+    expect(textWidth("क॒॓", 1000)).toBe(830 + circle);
+    expect(textWidth("क॓॑", 1000)).toBe(830);
+    // A letter carries two of ँ ं ः at most; a third sits on a dotted circle.
+    expect(textWidth("कँँ", 1000)).toBe(830);
+    expect(textWidth("कँँँ", 1000)).toBe(830 + circle);
+    // क़ is क with the nukta, so it takes one more nukta, not two.
+    expect(textWidth("क़\u093c", 1000)).toBe(830);
+    expect(textWidth("क़\u093c\u093c", 1000)).toBe(830 + circle);
+    // Marks of another alphabet join Unicode's ordering too: ̖ (U+0316) typed after ॑ is shaped before it, so ॑ has no letter.
+    expect(textWidth("क॑\u0316", 1000)).toBe(830 + circle);
+    // HarfBuzz puts no more than 32 marks in order: ॓ ॑… ॒ breaks when they are put in order, and stays whole past 32.
+    expect(textWidth("क॓" + "॑".repeat(30) + "॒", 1000)).toBe(830 + circle);
+    expect(textWidth("क॓" + "॑".repeat(31) + "॒", 1000)).toBe(830);
+    // A square or cube may follow a word or a bracket, (क+ख)², with no dotted circle; a second figure after it has no letter to sit on.
+    expect(textWidth("(क+ख)²", 1000)).toBe(textWidth("(क+ख)", 1000) + charWidth("²"));
+    expect(textWidth("(क)²³", 1000)).toBe(textWidth("(क)", 1000) + charWidth("²") + charWidth("³") + circle);
+    expect(textWidth("क²³", 1000)).toBe(830 + charWidth("²") + charWidth("³"));
+    // Figures after a letter of another alphabet are drawn by its shaper, with no circle; with no letter before them, the word before may be Hindi.
+    expect(textWidth("a₂₃", 1000)).toBe(charWidth("a") + charWidth("₂") + charWidth("₃"));
+    expect(textWidth("(x)²³", 1000)).toBe(textWidth("(x)", 1000) + charWidth("²") + charWidth("³"));
+    expect(textWidth("²³", 1000)).toBe(charWidth("²") + charWidth("³") + circle);
+    // A word too long for its line keeps ²³ together, so the circle is counted on the line they take.
+    const word = "(क+ख)²³";
+    const wide = textWidth(word, 1000);
+    expect(lineCount(word, wide, 1000)).toBe(1);
+    expect(lineCount(word, wide - 1, 1000)).toBe(2);
+    // The Vedic accents sit on a letter like ॑, and a Vedic sign alone sits on a dotted circle.
+    expect(textWidth("क\u1cd0", 1000)).toBe(830 + charWidth("\u1cd0"));
+    expect(textWidth("\u1cd0", 1000)).toBe(charWidth("\u1cd0") + circle);
+  });
+
+  it("keeps a dotted circle on the careful side where HarfBuzz draws none but Safari's own shaper might", () => {
+    const circle = charWidth("\u25cc");
+    // A vowel sign typed straight after a vowel letter, and a Hindi sign after a digit, as Rahat counted them before #812.
+    expect(textWidth("इि", 1000)).toBe(521 + 294 + circle);
+    expect(textWidth("ऑॅ", 1000)).toBe(1146 + circle);
+    expect(textWidth("०ा", 1000)).toBe(560 + 294 + circle);
+    expect(textWidth("5ा", 1000)).toBe(556 + 294 + circle);
+    // The space that does not break carries a vowel sign alone, as Unicode means it to, and a figure after a digit is no Hindi sign.
+    expect(textWidth("\u00a0ा", 1000)).toBe(278 + 294);
+    expect(textWidth("10²³", 1000)).toBe(556 + 556 + charWidth("²") + charWidth("³"));
+  });
+
+  it("never counts a rare Hindi sequence narrower than HarfBuzz draws it in Noto Sans Devanagari", () => {
+    // Widths HarfBuzz 15.0.0 shaped on 14 November 2026, the wider of regular and bold, in thousandths of the size. Each was counted
+    // narrower before #812; about 150,000 random strings of Hindi letters and signs, checked the same way, now all count at least as wide,
+    // and about 520,000 more with Vedic signs, raised figures and other alphabets' marks count every dotted circle HarfBuzz draws.
+    const drawn: [string, number][] = [
+      ["र्इ", 1031],
+      ["क॑॓", 1340],
+      ["क॒॓", 1340],
+      ["क॒॔", 1340],
+      ["कँँँ", 1340],
+      ["कंःँ", 1557],
+      ["ऀऀं", 1020],
+      ["क़\u093c\u093c", 1340],
+      ["ज़\u093c\u093c\u093c", 1296],
+    ];
+    for (const [text, width] of drawn) expect(textWidth(text, 1000), text).toBeGreaterThanOrEqual(width);
+  });
+
   it("never breaks a long Hindi word between a letter and its vowel sign, or inside a conjunct", () => {
     // At 10 points क is 8.30 points wide and ि 2.94. In 17 points "ककिककि" takes four lines, as a browser lays it: क | कि क | कि | ...
     // Broken between a letter and its vowel sign it would wrongly count three.

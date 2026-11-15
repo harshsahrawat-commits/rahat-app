@@ -373,13 +373,62 @@
   user-select: none;
 }
 
+/* A signature place: where a signer's stamp lands, the size of a stamp with
+   its dotted line as on paper (lib/documents/print/page.ts; the sizes are
+   lib/documents/signing/sizes.ts's, which page.test.ts checks), no wider than
+   a table cell it sits in, and numbered as the signers are: the first place
+   is the first signer's. */
+.rahat-page-content {
+  counter-reset: rahat-signature;
+}
+
+.rahat-page .rahat-signature-place {
+  counter-increment: rahat-signature;
+  margin: 0.6em 0;
+  line-height: 0;
+  user-select: none;
+}
+
+.rahat-page .rahat-signature-box {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 250pt;
+  height: 54pt;
+  max-width: 100%;
+  vertical-align: top;
+  border: 1px dashed var(--color-edge);
+  border-radius: 6px;
+  font-size: 0;
+}
+
+.rahat-page .rahat-signature-box::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 31pt;
+  border-bottom: 0.6pt dotted #999;
+}
+
+.rahat-page .rahat-signature-box::after {
+  content: "Signature " counter(rahat-signature);
+  position: absolute;
+  left: 8px;
+  bottom: 4px;
+  color: var(--color-muted);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
 /* A selected block is framed only while the page has the focus: a page that
    opens with its letterhead first has it selected before anyone clicks. */
 .rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-page-break,
 .rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-letterhead,
 .rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-letterhead-block,
 .rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-issue-footer,
-.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-field {
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode.rahat-field,
+.rahat-page .ProseMirror-focused .ProseMirror-selectednode .rahat-signature-box {
   outline: 2px solid var(--color-primary);
 }
 
