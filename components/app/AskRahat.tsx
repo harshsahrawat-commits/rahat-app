@@ -540,14 +540,10 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   const waiting = busy && answer !== null && answer.text.length === 0 && !answer.opening;
 
   // Sending while listening, or while words are still being written down,
-  // stops listening and waits: the person checks the words first.
-  const stillHearing = () => {
-    if (!voiceOn || (speakState.current === "off" && !speak.writing)) return false;
-    // A microphone still opening has heard nothing yet: it closes and the typed words go.
-    const nothingHeard = speakState.current === "starting" && !speak.writing;
-    stopSpeaking();
-    return !nothingHeard;
-  };
+  // stops listening, and waits when words are still to come: the person
+  // checks them first. When none are (a pause, or a microphone still
+  // opening, which has heard nothing), the typed words go.
+  const stillHearing = () => voiceOn && speak.finish();
   const voiceProblem = speak.problem ?? holdNote;
   const voiceShows = voiceOn && (speak.state !== "off" || speak.writing || voiceProblem !== null);
   const voiceLine = voiceShows ? <VoiceLine state={speak.state} held={held} writing={speak.writing} problem={voiceProblem} keyLabel={mac === null ? "" : keyName(mac)} /> : null;

@@ -15,7 +15,8 @@
  *
  * `writing` is true while a piece already sent has not had its words handed
  * to the page, so a page that shows the words for checking (the bar) can say
- * they are still coming after Stop. `cancel` stops and drops every word not
+ * they are still coming after Stop. `finish` stops and says whether words are
+ * still to come, for a page about to save or send what the box holds. `cancel` stops and drops every word not
  * yet handed over, from this listening and any before it, for a field the
  * person has closed: words still on their way never reach the next one.
  */
@@ -73,12 +74,14 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
   /** Answers to starts up to this one are dropped: `cancel` was pressed after them. */
   const droppedUpTo = useRef(0);
   const open = useRef(true);
-  /** Counts the pieces whose words the page still wants, so a cancelled start's pieces never show as "writing". */
-  const recount = useCallback(() => {
+  /** The pieces on their way whose words the page still wants (not dropped by `cancel`). */
+  const wanted = useCallback(() => {
     let n = 0;
     for (const [start, count] of onTheirWay.current) if (start > droppedUpTo.current) n += count;
-    setInFlight(n);
+    return n;
   }, []);
+  /** Counts them for `writing`, so a cancelled start's pieces never show as "writing". */
+  const recount = useCallback(() => setInFlight(wanted()), [wanted]);
   const piece = useCallback(
     (start: number, change: 1 | -1) => {
       const n = (onTheirWay.current.get(start) ?? 0) + change;
@@ -197,6 +200,16 @@ export function useSpeak({ schoolId, side, names, onWords }: SpeakOptions) {
     recount();
   }, [halt, recount]);
   const clearProblem = useCallback(() => setProblem(null), []);
+  /**
+   * Stops listening, sending what was said since the last pause, and says
+   * whether words are still to come: a page saving what the person typed
+   * waits for them only then. Read from the hook's own counts, not from what
+   * the page last drew, so a piece sent this moment counts.
+   */
+  const finish = useCallback((): boolean => {
+    if (busy.current) halt(true);
+    return wanted() > 0;
+  }, [halt, wanted]);
 
-  return { state, problem, writing: inFlight > 0, start, stop, cancel, clearProblem };
+  return { state, problem, writing: inFlight > 0, start, stop, cancel, finish, clearProblem };
 }

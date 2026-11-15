@@ -27,7 +27,7 @@
  * (aria-disabled) instead of being disabled.
  */
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
 import { countSheet, formatMarks, parseMark, readyToPublish, type MarkValue, type TestState } from "@/lib/marks/sheet";
@@ -35,6 +35,8 @@ import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin
 import type { SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 import SpeakMarks from "./SpeakMarks";
+import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
+import { FIELD_LIMITS } from "@/lib/text-input";
 
 const COPY = MARKS_COPY;
 
@@ -149,6 +151,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
             <Row
               key={row.studentId}
               row={row}
+              voice={voiceOn ? { schoolId } : null}
               next={editable && row.studentId === next}
               slug={slug}
               testId={testId}
@@ -261,6 +264,7 @@ function boxText(mark: MarkValue): string {
 
 function Row({
   row,
+  voice,
   next,
   slug,
   testId,
@@ -270,6 +274,8 @@ function Row({
   onHold,
 }: {
   row: SheetRow;
+  /** The school, where the server can hear: Speak into the note (voice V5). */
+  voice: { schoolId: string } | null;
   /** Roll order fills this row next when a bare mark is spoken. */
   next: boolean;
   slug: string;
@@ -330,7 +336,7 @@ function Row({
         {next ? <span className="block text-[13px] font-medium text-primary-hover">{COPY.speak.next}</span> : null}
       </span>
       <div className="min-w-0">
-        <Note row={row} slug={slug} testId={testId} editable={editable} onChange={onChange} />
+        <Note row={row} voice={voice} slug={slug} testId={testId} editable={editable} onChange={onChange} />
         {error ? (
           <p role="alert" className="mt-1 text-[15px] text-primary-hover">
             {error}
@@ -394,12 +400,14 @@ function Row({
 
 function Note({
   row,
+  voice,
   slug,
   testId,
   editable,
   onChange,
 }: {
   row: SheetRow;
+  voice: { schoolId: string } | null;
   slug: string;
   testId: string;
   editable: boolean;
@@ -424,7 +432,6 @@ function Note({
 
   // A note sits beside a mark: there is nothing to note before the child has one.
   const canNote = editable && (row.mark.kind !== "none" || row.note !== null);
-  const fieldId = `mark-note-${row.studentId}`;
 
   function save() {
     if (pending) return;
@@ -479,44 +486,96 @@ function Note({
   return (
     <>
       {nameLine}
-      <form
-        className="mt-2 flex flex-wrap items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <label htmlFor={fieldId} className="sr-only">
-          {N.label(row.name)}
-        </label>
-        <input
-          ref={input}
-          id={fieldId}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          maxLength={500}
-          placeholder={N.placeholder}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={`${fieldId}-hint${error ? ` ${fieldId}-error` : ""}`}
-          className={`min-h-[44px] w-full max-w-[28rem] rounded-md border bg-bg px-3 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-            error ? "border-primary-hover" : "border-edge"
-          }`}
-        />
-        <PrimaryButton type="submit" busy={pending}>
-          {pending ? N.saving : N.save}
-        </PrimaryButton>
-        <TextButton type="button" onClick={() => setOpen(false)}>
-          {N.cancel}
-        </TextButton>
-        <p id={`${fieldId}-hint`} className="w-full text-[15px] text-muted">
-          {N.hint}
-        </p>
-        {error ? (
-          <p id={`${fieldId}-error`} role="alert" className="w-full text-[15px] text-primary-hover">
-            {error}
-          </p>
-        ) : null}
-      </form>
+      <NoteForm
+        row={row}
+        voice={voice}
+        input={input}
+        draft={draft}
+        setDraft={setDraft}
+        pending={pending}
+        error={error}
+        onSave={save}
+        onCancel={() => setOpen(false)}
+      />
     </>
+  );
+}
+
+/**
+ * The open note's box. It is drawn only while the note is open, so its
+ * microphone (Speak, voice V5) lives only as long: closing the note any way,
+ * a save included, stops listening and drops words still on their way.
+ */
+function NoteForm({
+  row,
+  voice,
+  input,
+  draft,
+  setDraft,
+  pending,
+  error,
+  onSave,
+  onCancel,
+}: {
+  row: SheetRow;
+  voice: { schoolId: string } | null;
+  input: React.RefObject<HTMLInputElement | null>;
+  draft: string;
+  setDraft: React.Dispatch<React.SetStateAction<string>>;
+  pending: boolean;
+  error: string | null;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const N = COPY.sheet.note;
+  const fieldId = `mark-note-${row.studentId}`;
+  // The child's name is sent so Sarvam spells it as the register spells it.
+  const names = useMemo(() => [row.name], [row.name]);
+  const spoken = useSpeakIntoBox({ voice, names, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft, busy: pending });
+
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        // Words still being written down go in first; she saves again once they are there.
+        if (spoken.stillHearing()) return;
+        onSave();
+      }}
+    >
+      <label htmlFor={fieldId} className="sr-only">
+        {N.label(row.name)}
+      </label>
+      <input
+        ref={input}
+        id={fieldId}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        maxLength={FIELD_LIMITS.notes}
+        placeholder={N.placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${fieldId}-hint${error ? ` ${fieldId}-error` : ""}`}
+        className={`min-h-[44px] w-full max-w-[28rem] rounded-md border bg-bg px-3 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+          error ? "border-primary-hover" : "border-edge"
+        }`}
+      />
+      <PrimaryButton type="submit" busy={pending}>
+        {pending ? N.saving : N.save}
+      </PrimaryButton>
+      <TextButton type="button" onClick={onCancel}>
+        {N.cancel}
+      </TextButton>
+      <div className="w-full">
+        <SpeakIntoBox box={spoken} />
+      </div>
+      <p id={`${fieldId}-hint`} className="w-full text-[15px] text-muted">
+        {N.hint}
+      </p>
+      {error ? (
+        <p id={`${fieldId}-error`} role="alert" className="w-full text-[15px] text-primary-hover">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }
