@@ -140,9 +140,12 @@ describe("reading Word's own files", () => {
     expect(documentText(read.body)).toContain("1000. The school");
   }, 30_000);
 
+  // Packing the 101 MB part takes about a second on GitHub's machines but 29
+  // to 46 seconds on the owner's Mac runner, which runs x86 through Rosetta
+  // (docs/operations.md, "Checks on the Mac"), so this test gets 2 minutes.
   it("refuses a file that is not a Word file, and a zip that unpacks past the limit", async () => {
     expect(await readWord(new TextEncoder().encode("PTM on 14 November"))).toEqual({ ok: false, problem: "unreadable" });
     expect(await readWord(zipSync({ "notes.txt": new TextEncoder().encode("hello") }))).toEqual({ ok: false, problem: "unreadable" });
     expect(await readWord(zipSync({ "huge.xml": new Uint8Array(101 * 1024 * 1024) }, { level: 9 }))).toEqual({ ok: false, problem: "unreadable" });
-  }, 30_000);
+  }, 120_000);
 });
