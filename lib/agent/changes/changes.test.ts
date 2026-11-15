@@ -217,7 +217,7 @@ describe("carrying out the register card", () => {
 
   it("puts back the marks it made when a later one is refused, so a failed card changed nothing", async () => {
     const a = registerActions({
-      mark: vi.fn(async (_slug: string, input: { studentId: string }) => (input.studentId === uid(2) ? { ok: false as const, error: "That child wasn't in this class on that day." } : { ok: true as const })),
+      mark: vi.fn(async (_slug: string, input: { studentId: string }) => (input.studentId === uid(2) ? { ok: false as const, error: "That child wasn't in this class on that day." } : { ok: true as const, markId: null })),
     });
     const done = await registerRuntime(a).carryOut(CARD, CTX);
     expect(done).toEqual({ ok: false, reason: "refused", words: "Rahat couldn't mark Riya Kapoor: That child wasn't in this class on that day." });

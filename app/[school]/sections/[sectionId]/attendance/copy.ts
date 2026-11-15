@@ -74,6 +74,32 @@ export const ATTENDANCE_COPY = {
     cleared: "Note removed.",
   },
 
+  /** Speaking the register (voice V5; SpeakRegister.tsx). Rahat never answers aloud: these are written beside the register. */
+  speak: {
+    button: "Speak the register",
+    hint: `Say each child's name and how they are, like "Aarav Sharma present" or "roll 12 absent". Say "undo" to take one back.`,
+    recent: "What Rahat heard",
+    heard: (words: string) => `Heard: "${words}"`,
+    saved: (name: string, status: string) => `${name}: ${status}`,
+    which: (heard: string) => `Heard "${heard}": which child is it? Choose, or say the full name again.`,
+    pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
+    notInClass: (heard: string) => `Heard "${heard}", but no child in this class has that name. Say the name again.`,
+    /** "All present", "the rest are present": the register is called child by child. */
+    everyone: "Rahat marks each child by name. Say each name with Present or Absent.",
+    unclear: (heard: string) => `Didn't catch whose "${heard}" is. Say the name with it.`,
+    /** Names said after a status that came before any name, then a different status: either could be theirs. */
+    order: (heard: string) => `Heard "${heard}" after another status, so it isn't clear which status is theirs. Tap their marks, or say each name, then its status.`,
+    undone: (name: string) => `Took back ${name}'s mark.`,
+    /** "Undo" of a status the child already had: it changed nothing, so nothing is taken back. */
+    unchanged: (name: string, status: string) => `${name} already had ${status}, so there was nothing to take back.`,
+    cleared: "Cleared that.",
+    nothingToUndo: "There's no spoken mark to take back.",
+    notSaved: (name: string, why: string) => `${name}'s mark wasn't saved. ${why}`,
+    notTakenBack: (name: string, why: string) => `Couldn't take back ${name}'s mark. ${why}`,
+    /** A first mark changed since it was spoken (a tap, a note): the database keeps it. */
+    changedSince: "It was changed since. Tap the right mark instead.",
+  },
+
   refusals: {
     signIn: "Sign in again.",
     tryAgain: "Couldn't reach Rahat just now. Try again.",

@@ -51,6 +51,7 @@ import { codesForSection, staffForPage, type StaffActor } from "@/lib/school/sta
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { speechIsOn } from "@/lib/speech/sarvam";
 import {
   changeableDays,
   compareRoll,
@@ -301,6 +302,7 @@ export default async function AttendancePage({
             day={day}
             myName={actor.fullName ?? ""}
             rows={rows}
+            voiceSchoolId={speechIsOn() ? actor.schoolId : null}
           />
 
           {conversationNames ? (

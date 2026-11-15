@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-11 at a3eb7df
+verified: 2026-11-15 at f086cab
 ---
 
 # How Rahat understands a school
@@ -635,6 +635,13 @@ next Section. A year-end promotion screen is designed but not built yet
   `20261104210000_take_back_a_fresh_mark.sql`); the ledger keeps the mark
   taken back. The register itself has no button for it: a wrong tap there
   is put right by tapping the right mark.
+- **By voice** (voice V5; [Rahat's voice](voice.md), "Speak the register"),
+  where the server can hear, the teacher presses "Speak the register" and
+  calls each child's name with how they are ("Aarav Sharma present, roll 12
+  absent"). Each status is made by the register's own action, so every rule
+  above holds; a name that fits two children or none marks nobody, and "all
+  present" marks nobody either. "Undo" puts each child back as the bar's Undo
+  does: an earlier mark is marked again, and a first mark is taken back.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in
