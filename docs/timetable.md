@@ -156,8 +156,9 @@ this row.
   is away then, and whoever covers is on the staff, not the admin, has not
   left, is not away and is free: no lesson of their own in that period that
   day and no other cover then. Reading the absence waits for an "I'm back"
-  pressed at the same moment, so no cover is saved for a teacher who is in
-  school. The same person and kind again keeps the row;
+  pressed at the same moment, and reading the lesson waits for an admin
+  changing it or closing its group at that moment, so no cover is saved for a
+  teacher who is in school or a lesson that has changed. The same person and kind again keeps the row;
   another replaces it, and the first stays on record as `changed`. A lesson
   of a group that has closed by that day takes no cover. Hints:
   `cover_not_staff`, `cover_items`, `cover_lesson_unknown`, `cover_not_yours`,

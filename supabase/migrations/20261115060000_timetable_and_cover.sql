@@ -914,7 +914,11 @@ begin
       from public.lessons l
       join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
       join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
-     where l.id = v_item.lesson and l.school_id = p_school;
+     where l.id = v_item.lesson and l.school_id = p_school
+     -- The admin changing this lesson's teacher or closing its group at this
+     -- moment is waited for (and then refused, or calls this cover off), so
+     -- the cover is checked against the lesson as it stands.
+     for share of l, g;
     if not found then
       raise exception 'no such lesson'
         using errcode = 'check_violation', hint = 'cover_lesson_unknown';
