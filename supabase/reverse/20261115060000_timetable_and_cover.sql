@@ -2,8 +2,8 @@
 -- registers_i_cover() as 20261111020000 made it, school_setting_is_valid()
 -- as 20261110150000 left it and seed_default_responsibilities() as
 -- 20261003180000 made it; removes the Arrangement in-charge preset from every
--- school's list with everyone's assignments of it; and drops the five tables
--- and the functions the migration added.
+-- school's list with everyone's assignments of it; and drops the five tables,
+-- the functions and the trigger on teaching_groups the migration added.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
 -- with a tested way back (docs/operations.md, "The reverse of a migration").
@@ -100,6 +100,8 @@ delete from public.vocab
  where domain = 'responsibility' and code = 'arrangement_in_charge' and school_id is not null
    and meta ->> 'built_in_key' = 'arrangement_in_charge';
 
+drop trigger teaching_groups_close_covers on public.teaching_groups;
+drop function public.teaching_groups_close_covers();
 drop function public.cancel_cover(uuid);
 drop function public.confirm_cover(uuid, jsonb);
 drop function public.withdraw_absence(uuid);

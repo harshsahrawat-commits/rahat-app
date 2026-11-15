@@ -47,7 +47,9 @@
 --      sections_i_arrange(), schools_i_arrange().
 --   §3 staff_absences and substitutions. Read by those who need them; written
 --      only through the functions in §4.
---   §4 report_absence(), withdraw_absence(), confirm_cover(), cancel_cover().
+--   §4 report_absence(), withdraw_absence(), confirm_cover(), cancel_cover(),
+--      and a trigger on teaching_groups that calls off the covers of a group
+--      that closes.
 --   §5 Three school settings for Rahat's suggestions: cover_max_a_day,
 --      cover_principal and cover_order.
 --   §6 registers_i_cover() also lists the register a first period's
@@ -71,6 +73,8 @@
 -- cover_staff_left, cover_staff_away, cover_staff_busy, cover_unknown.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Five new tables and new functions; a
+-- trigger on teaching_groups that only touches covers, of which there are
+-- none until confirm_cover() is called; a
 -- new preset in every school's list of responsibilities, which the deployed
 -- Staff page offers like any other; three more settings the deployed pages
 -- never write; and registers_i_cover() answering one more case, which no row
@@ -258,12 +262,17 @@ begin
       raise exception 'days already taught stay on record: a lesson ends yesterday at the earliest (lesson %)', old.id
         using errcode = 'check_violation', hint = 'lesson_dates';
     end if;
-    -- A lesson cannot end before a cover still arranged for it.
-    if new.valid_to is not null and exists (
+    -- A cover still arranged holds its lesson as it was confirmed: no
+    -- other teacher, and no first or last day that leaves the cover's day
+    -- outside the lesson. The in-charge calls the cover off first.
+    if exists (
       select 1 from public.substitutions s
-      where s.lesson_id = new.id and s.cancelled_at is null and s.on_date > new.valid_to
+      where s.lesson_id = new.id and s.cancelled_at is null
+        and (new.staff_id is distinct from old.staff_id
+             or s.on_date < new.valid_from
+             or (new.valid_to is not null and s.on_date > new.valid_to))
     ) then
-      raise exception 'a cover is arranged for this lesson after that day (lesson %)', new.id
+      raise exception 'a cover is arranged for this lesson as it stands (lesson %)', new.id
         using errcode = 'check_violation', hint = 'lesson_has_cover';
     end if;
   end if;
@@ -386,11 +395,16 @@ begin
     raise exception 'a lesson already taught is ended, not removed (lesson %)', old.id
       using errcode = 'check_violation', hint = 'lesson_started';
   end if;
+  -- A lesson with a cover on record, live or called off, stays.
+  if exists (select 1 from public.substitutions s where s.lesson_id = old.id) then
+    raise exception 'a lesson with a cover on record is ended, not removed (lesson %)', old.id
+      using errcode = 'check_violation', hint = 'lesson_has_cover';
+  end if;
   return old;
 end;
 $$;
 comment on function public.lessons_remove_guard() is
-  'A lesson is removed only before its first day; after that the admin ends it, so the week as it was stays on record.';
+  'A lesson is removed only before its first day and while no cover names it; after that the admin ends it, so the week as it was stays on record.';
 revoke execute on function public.lessons_remove_guard() from public, anon, authenticated, service_role;
 create trigger lessons_remove_guard
   before delete on public.lessons
@@ -604,7 +618,8 @@ create table public.substitutions (
   cancelled_at timestamptz,
   cancelled_by uuid,
   -- Why: another person was chosen, the teacher came back, the one covering
-  -- is now away themselves, or the in-charge called it off.
+  -- is now away themselves, the lesson's group closed, or the in-charge
+  -- called it off.
   cancelled_why text,
   unique (id, school_id),
   foreign key (lesson_id, school_id) references public.lessons (id, school_id),
@@ -613,12 +628,15 @@ create table public.substitutions (
   foreign key (confirmed_by, school_id) references public.staff (id, school_id),
   foreign key (cancelled_by, school_id) references public.staff (id, school_id),
   constraint substitutions_kind_check check (kind in ('substitute', 'supervision')),
+  -- Called off by a person, or by Rahat when the lesson's group closed
+  -- (then by whoever closed it, when that was a member of staff).
   constraint substitutions_cancelled_check check (
-    (cancelled_at is null) = (cancelled_by is null)
-    and (cancelled_at is null) = (cancelled_why is null)
+    (cancelled_at is null) = (cancelled_why is null)
+    and (cancelled_at is not null or cancelled_by is null)
+    and (cancelled_at is null or cancelled_by is not null or cancelled_why = 'lesson_ended')
   ),
   constraint substitutions_cancelled_why_check
-    check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'cancelled'))
+    check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled'))
 );
 comment on table public.substitutions is
   'A cover confirmed for one lesson on one date: a substitute, or supervision (docs/timetable.md; decisions 3a and 7a). The staffroom board: every member of staff reads it. Written only by confirm_cover(), cancel_cover() and withdraw_absence(); a change cancels the row and adds another, so every cover taught stays on record and counts (decision 8a).';
@@ -929,7 +947,10 @@ begin
        and (a.withdrawn_at is null
             or (a.withdrawn_at at time zone 'Asia/Kolkata') > v_item.on_date + v_l.starts_at)
      order by a.created_at
-     limit 1;
+     limit 1
+     -- "I'm back" pressed at this moment is waited for, and the absence read
+     -- again after it, so no cover is saved for a teacher who is in school.
+     for share;
     if v_absence is null then
       raise exception 'the lesson''s teacher is not away then'
         using errcode = 'check_violation', hint = 'cover_teacher_present';
@@ -1054,6 +1075,37 @@ revoke execute on function public.cancel_cover(uuid) from public, anon;
 grant execute on function public.cancel_cover(uuid) to authenticated;
 comment on function public.cancel_cover(uuid) is
   'Calls off one cover whose period has not ended, by whoever arranges cover for its lesson''s Section. The row stays, marked cancelled.';
+
+-- A group that closes is taught no more, so its covers still to come from
+-- its closing day are called off (lesson_ended); covers already taught stay.
+-- Fires however the group is closed: School set-up's Close group, the Rahat
+-- bar, or a subject no longer taught to the whole Section.
+create or replace function public.teaching_groups_close_covers()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.closed_on is not null and (old.closed_on is null or new.closed_on < old.closed_on) then
+    update public.substitutions s
+       set cancelled_at = now(), cancelled_by = public.my_staff_id(new.school_id), cancelled_why = 'lesson_ended'
+      from public.lessons l
+      join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+     where l.id = s.lesson_id and l.school_id = s.school_id
+       and l.teaching_group_id = new.id and s.cancelled_at is null
+       and s.on_date >= new.closed_on
+       and s.on_date + tp.starts_at > (now() at time zone 'Asia/Kolkata');
+  end if;
+  return new;
+end;
+$$;
+comment on function public.teaching_groups_close_covers() is
+  'When a teaching group closes, calls off its lessons'' covers still to come from that day (lesson_ended); covers already taught stay on record.';
+revoke execute on function public.teaching_groups_close_covers() from public, anon, authenticated, service_role;
+create trigger teaching_groups_close_covers
+  after update of closed_on on public.teaching_groups
+  for each row execute function public.teaching_groups_close_covers();
 
 -- ─── §5 the school's settings for Rahat's suggestions ───────────────────────
 -- As 20261110150000 left it, with three more (decision 5a, "the school can

@@ -85,7 +85,7 @@ week on record: the admin ends the old lesson and adds the new one.
 | `lesson_moves` | Changing a lesson's school, session, group, period or weekday (end it and add another) |
 | `lesson_started` | Changing the teacher, room or start of a lesson already taught, or deleting it (end it instead) |
 | `lesson_dates` | Rewriting days already on record: a lesson ends yesterday at the earliest, one that ended before then stays ended, and a first day not reached yet moves no earlier than today. A lesson the admin adds may start in the past (the week the school has been teaching) |
-| `lesson_has_cover` | Ending a lesson before a cover still arranged for it |
+| `lesson_has_cover` | Changing a lesson so that a cover still arranged for it no longer fits: another teacher, a first day after the cover's day or a last day before it; and removing a lesson any cover names. The in-charge calls the cover off first |
 | `lesson_outside_session` | A lesson's dates outside its session |
 | `lesson_group_closed` | A lesson after its group closed |
 | `lesson_teacher_admin` | The admin's account as a lesson's teacher |
@@ -144,7 +144,8 @@ checking inside:
 `substitutions`: one lesson on one date, the absence it covers, a substitute or
 supervision, the member of staff covering, who confirmed it and when, and, if
 it was called off, when, by whom and why (`changed`, `absence_withdrawn`,
-`substitute_away`, `cancelled`). One live cover per lesson and date. Every member of staff reads
+`substitute_away`, `lesson_ended`, `cancelled`). One live cover per lesson and
+date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
 
@@ -154,7 +155,9 @@ this row.
   up to 14 days ahead and the lesson falls on it and has not ended, its teacher
   is away then, and whoever covers is on the staff, not the admin, has not
   left, is not away and is free: no lesson of their own in that period that
-  day and no other cover then. The same person and kind again keeps the row;
+  day and no other cover then. Reading the absence waits for an "I'm back"
+  pressed at the same moment, so no cover is saved for a teacher who is in
+  school. The same person and kind again keeps the row;
   another replaces it, and the first stays on record as `changed`. A lesson
   of a group that has closed by that day takes no cover. Hints:
   `cover_not_staff`, `cover_items`, `cover_lesson_unknown`, `cover_not_yours`,
@@ -167,8 +170,11 @@ this row.
 If whoever covers is later reported away themselves, `report_absence()` calls
 off their covers still to come in that absence (`substitute_away`), and those
 classes need cover again; the admin cannot give them a lesson in a period they
-cover. A cover by someone whose last day has since passed stays on the record,
-and the Cover page will show that class as needing cover.
+cover. When a teaching group closes, however it is closed, the trigger
+`teaching_groups_close_covers` calls off its covers still to come from that
+day (`lesson_ended`, by whoever closed it). A cover by someone whose last day
+has since passed stays on the record, and the Cover page will show that class
+as needing cover.
 
 The database holds only what may never be broken. Rahat's order of suggestion
 (decision 5) lives in the app, read from three school settings

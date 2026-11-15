@@ -22444,6 +22444,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A closed group's lesson is not taught, so it takes no cover.
         await as(null);
         await client.query("update teaching_groups set closed_on = $2::date where id = $1", [s.grpPriB, wk.d]);
+        // Closing it called off the cover already arranged for that day.
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [day[1]]))).toEqual({
+          cancelled_why: "lesson_ended",
+          cancelled_by: null,
+        });
         await as(ARR);
         expect(await confirmHint([item(wk.lT31, wk.sub)])).toBe("cover_lesson_not_that_day");
       });
@@ -22503,6 +22508,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           cancelled_why: "substitute_away",
           by_arr: true,
         });
+
+        // A cover holds its lesson as confirmed: no other teacher, no first day after it, no removal.
+        // T3 takes 7-A in period 2 from the cover's day; the principal arranges Class VII.
+        const fresh = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6, $7::date) returning id`,
+          [S1, s.sess1, wk.p2, wk.w, s.grpSec, wk.t3, wk.d],
+        );
+        await as(P1);
+        await report(wk.t3, wk.d, wk.d, null, "training");
+        const off = await staffOf(OFF);
+        const [held] = await confirm([{ lesson: fresh, on_date: wk.d, kind: "substitute", staff: off }]);
+        expect(held).toBeTruthy();
+        await as(ADM);
+        expect(await hintFrom("update lessons set staff_id = $2 where id = $1", [fresh, await staffOf(CNS)])).toBe("lesson_has_cover");
+        expect(await hintFrom("update lessons set valid_from = $2::date + 1 where id = $1", [fresh, wk.d])).toBe("lesson_has_cover");
+        expect(await hintFrom("delete from lessons where id = $1", [fresh])).toBe("lesson_has_cover");
       });
     });
 
@@ -22759,6 +22781,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "timetable_periods_guard()",
         "lessons_guard()",
         "lessons_remove_guard()",
+        "teaching_groups_close_covers()",
       ];
       const can = async (role: string, fn: string) =>
         one(
