@@ -16,6 +16,14 @@
 #   - Logic bugs without a test
 #   - Production-only env / deploy issues
 #
+# Where the jobs run: on GitHub's own machines (ubuntu-latest), or on the
+# owner's Mac while the repository variable CI_RUNNER is "mac" (Settings →
+# Secrets and variables → Actions → Variables). The Mac runs GitHub's runner
+# image in Docker, with its own throwaway Postgres in place of the service
+# container (scripts/ci-runner/; docs/operations.md, "Checks on the Mac").
+# Deleting the variable sends both jobs back to GitHub's machines. While it is
+# "mac", a job that stays "Queued" is waiting for the Mac, not failing.
+#
 # `main` is protected by the ruleset recorded in .github/rulesets/main.json, which
 # requires the two jobs below by NAME. Renaming "Quality gates" or
 # "RLS integration" without updating that ruleset leaves every PR waiting on a
@@ -46,8 +54,11 @@ permissions:
 jobs:
   quality-gates:
     name: Quality gates
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The Mac's runner carries the rahat-mac label (scripts/ci-runner/start.sh).
+    # It runs x86 Linux through emulation and one job at a time, so it gets a
+    # longer limit than GitHub's machines.
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
 
     # Placeholder env values for `next build`. The runtime env vars
     # (NEXT_PUBLIC_SUPABASE_URL, ...) aren't actually exercised at build time
@@ -107,7 +118,10 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test
+        # On the Mac each test may take 30 seconds instead of Vitest's default
+        # 5: the jobs run x86 code through emulation, and the slowest tests
+        # already take about 4 seconds on a fast machine.
+        run: npm test -- ${{ runner.environment == 'self-hosted' && '--testTimeout=30000' || '' }}
 
       - name: Build
         # next build type-checks the whole project again in a worker, which
@@ -120,17 +134,21 @@ jobs:
 
   rls-integration:
     name: RLS integration
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
 
     # A throwaway Postgres for the row-level-security suite. postgres:17 matches
     # the major version of the local stack (`major_version` in
     # supabase/config.toml) and of the hosted project; keep all three together.
     # The suite applies an auth shim plus the real migrations, then asserts
     # cross-tenant isolation.
+    #
+    # On the Mac the image is empty, which GitHub documents as "the service
+    # will not start": the Mac's runner has a Postgres 17 of its own on the
+    # same localhost:5432, and no Docker inside it to start one.
     services:
       postgres:
-        image: postgres:17
+        image: ${{ vars.CI_RUNNER != 'mac' && 'postgres:17' || '' }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -157,5 +175,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # GitHub gives every job a new Postgres; the Mac keeps one server
+      # running between jobs. The suites already make their other databases
+      # afresh and their roles only if missing, so a new `postgres` database
+      # (made from template1) gives this job the same clean start.
+      - name: Start the Mac's test database clean
+        if: runner.environment == 'self-hosted'
+        run: |
+          node -e '
+            const { Client } = require("pg");
+            (async () => {
+              const admin = new Client({ connectionString: "postgresql://postgres:postgres@localhost:5432/template1" });
+              await admin.connect();
+              await admin.query("drop database if exists postgres with (force)");
+              await admin.query("create database postgres");
+              await admin.end();
+            })().catch((error) => {
+              console.error(error.message);
+              process.exit(1);
+            });
+          '
+
       - name: RLS integration tests
-        run: npm run test:rls
+        # 30 seconds a test on the Mac, as for "Test" above. The slowest RLS
+        # test takes nearly 5 seconds even natively, and one timeout leaves
+        # the tests after it in that group failing too.
+        run: npm run test:rls -- ${{ runner.environment == 'self-hosted' && '--testTimeout=30000' || '' }}

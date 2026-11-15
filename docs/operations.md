@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-14 at fa04678
+verified: 2026-11-15 at 1658488
 ---
 
 # Operations
@@ -574,11 +574,44 @@ The diff is the real check. On 23 September 2026 (37 migrations) a fresh local r
 
 ## CI and branch protection
 
-`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit, then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project).
+`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit, then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project). Both run on GitHub's own machines, or on the owner's Mac while the repository variable `CI_RUNNER` is `mac` (next section).
 
 `main` is protected on GitHub by the ruleset recorded in `.github/rulesets/main.json`: changes arrive only through a pull request that is up to date with `main` and has both checks green, and `main` can be neither force-pushed nor deleted. No actor bypasses it, the owner included. The file is the record, not the switch: a change to it takes effect only when the ruleset on GitHub is updated to match, and `gh api repos/harshsahrawat-commits/rahat-app/rulesets/23726165` shows what is live.
 
 A ruleset needs a paid GitHub plan while the repository is private. Until the owner moved to GitHub Pro on 16 October 2026 this ruleset existed but was dormant, the branch reported `protected: false`, and a pull request could have been merged with red checks or behind `main` (#319). If the plan ever lapses, that happens again silently.
+
+## Checks on the Mac
+
+**Why it exists.** On 15 November 2026, at about 09:30 UTC, the GitHub Actions budget of US$30 a month ran out and every check stopped, so no pull request could merge. The owner chose to run the checks on his MacBook Air rather than raise the budget. GitHub's billing pages, read that day, say self-hosted runners are free and do not draw on the included compute usage, and a budget stops only metered usage. The charge of US$0.002 a minute for self-hosted runners that GitHub announced in December 2025 for March 2026 was postponed within a week and does not appear in those pages.
+
+**The switch.** The repository variable `CI_RUNNER`. Set to `mac`, it sends both jobs to the Mac; absent, or any other value, sends them to GitHub's `ubuntu-latest`. `gh variable set CI_RUNNER --body mac --repo harshsahrawat-commits/rahat-app` sets it and `gh variable delete CI_RUNNER --repo harshsahrawat-commits/rahat-app` removes it; so does Settings → Secrets and variables → Actions → Variables. A run reads the workflow from its own commit, so a pull request whose branch is older than the switch keeps using GitHub's machines until it is updated with `main`.
+
+**What runs on the Mac.** `scripts/ci-runner/compose.yaml` is a Docker Compose project, `rahat-ci`, of two containers in Docker Desktop: `runner`, GitHub's runner image (Ubuntu 24.04) run as `linux/amd64` through Docker Desktop's Rosetta, so a job sees the same kind of machine as `ubuntu-latest` and Vercel; and `rls-db`, a PostgreSQL 17 held in memory, which the runner reaches as `localhost:5432` because the two share one network. Neither publishes a port, mounts Docker's socket or mounts a folder of the Mac (the runner sees only its start script, read-only), so a job cannot read the owner's files, keys or sign-ins, and nothing collides with the local stacks (54322 and 3000, 54422 and 3100) or the recording page (3200). The runner carries the label `rahat-mac` and runs one job at a time, so a pull request's two checks run one after the other; the Mac's jobs get 30 minutes, GitHub's 10, and each of their tests 30 seconds instead of Vitest's 5. GitHub gives each job a new Postgres while the Mac keeps one running, so the RLS job's first step on the Mac makes the `postgres` database afresh. The copy that runs is `~/rahat-ci-runner` on the Mac, outside every git checkout: never start it from a worktree.
+
+**Keeping the Mac available.** Charger in and lid open (a closed lid sleeps a MacBook whatever the settings); System Settings → Battery → Options → "Prevent automatic sleeping on power adapter when the display is off" on; Low Power Mode "Only on Battery" or "Never"; General → Software Update → Automatic Updates → "Install macOS updates" off, so a night-time update does not restart the Mac; Docker Desktop open, and set to start at sign-in. A locked screen is fine; signing out is not.
+
+**When a check stays "Queued".** The Mac is asleep, off or signed out, or Docker Desktop is closed. GitHub waits up to 24 hours for a runner and then fails the job. Once the Mac and Docker Desktop are back, the containers restart by themselves; if they do not, `cd ~/rahat-ci-runner && docker compose up -d`. `gh api repos/harshsahrawat-commits/rahat-app/actions/runners --jq '.runners[] | {name, status, busy}'` shows whether GitHub sees the runner online. If the Mac will be away for long, delete the variable so that new runs go to GitHub's machines, which then need budget.
+
+**Setting it up, once, in the Mac's Terminal.** The registration token lasts an hour and can only add runners; the line hands it straight to the container and prints nothing.
+
+    mkdir -p ~/rahat-ci-runner && cd ~/rahat-ci-runner
+    git -C ~/Desktop/Rahat fetch origin main
+    git -C ~/Desktop/Rahat show origin/main:scripts/ci-runner/compose.yaml > compose.yaml
+    git -C ~/Desktop/Rahat show origin/main:scripts/ci-runner/start.sh > start.sh
+    docker compose pull
+    RUNNER_TOKEN="$(gh api -X POST repos/harshsahrawat-commits/rahat-app/actions/runners/registration-token --jq .token)" docker compose run --rm -e RUNNER_TOKEN runner register
+    docker compose up -d
+
+**A clean machine.** `docker compose up -d --force-recreate` gives the runner a new container (empty work folder and caches) and a new, empty Postgres, and keeps the registration.
+
+**Updating.** The runner updates itself when GitHub ships a new version. To move the pinned image, change its tag and digest in `compose.yaml` by pull request, copy the file to `~/rahat-ci-runner` and run `docker compose pull && docker compose up -d`.
+
+**Removing it.** Delete the variable, run `docker compose down -v` in `~/rahat-ci-runner` (it stops both containers and deletes the registration), and remove `rahat-mac` under Settings → Actions → Runners.
+
+**Limits to know.**
+- A job can still reach the Mac's own services through Docker's `host.docker.internal`, such as the local stacks, which hold only made-up data, and the home network.
+- A job can read the runner's own credentials inside its container, so code run by a job could act as the runner afterwards. GitHub's advice is to use a self-hosted runner only where everyone who can open a pull request is trusted; this repository is private and only the owner's account pushes to it.
+- Rosetta makes the jobs slower than a native run. `RUNNER_PLATFORM=linux/arm64` in `~/rahat-ci-runner/.env` runs the runner natively instead, but the print tests (`lib/documents/print/pdf.test.ts`, `lib/documents/issue-print.test.ts`, `lib/slides/print.test.ts`) then skip themselves, because the Chromium they print with is built for Linux x64 only.
 
 ## Review before merge
 
