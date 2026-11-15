@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building "send for review", requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides, the Rahat bar's document tools and "send for review" are built, the gate's checks have run, and a living document describes them
-verified: 2026-11-14 at 6f1198e
+verified: 2026-11-14 at 8f10339
 ---
 # Capability 5: documents inside Rahat
 
@@ -625,8 +625,11 @@ day, each answered with the recommended choice):
   words ([fit.ts](../lib/slides/fit.ts)) rather than by measuring a screen,
   so the editor, a show, the PDF and the PowerPoint file break the words in
   the same places. Each character counts at its widest in Rahat's four
-  document fonts, and a Hindi one at its widest in Noto Sans Devanagari, so
-  the words always fit on screen.
+  document fonts, and a Hindi one at its widest in Noto Sans Devanagari, with
+  the wider joined shapes that font draws and every dotted circle the
+  browser's shaper (HarfBuzz) draws under a sign with no letter to sit on,
+  found by HarfBuzz's own rules for Hindi letter groups (#812), so the words
+  always fit on screen.
 - **Moving and resizing** ([geometry.ts](../lib/slides/geometry.ts)): a box
   stays wholly on its slide and at least 3 hundredths of the slide each way;
   a picture's corner keeps its shape, and a picture is drawn whole in its
