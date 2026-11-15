@@ -34,6 +34,7 @@ import {
   type PlantedReader,
   type PlantedWriter,
 } from "./planted";
+import { SPOKEN_BANK, SPOKEN_CONTESTANTS, SPOKEN_STOP_AT_USD, spokenReport, spokenScore, type SpokenTask } from "./spoken-bank";
 import { standInModel, type StandInTurn } from "./stand-in";
 import { TASK_BANK, type BankTask, type BankWho } from "./task-bank";
 import { thinkingLineReport, thinkingLineSet } from "./thinking-line";
@@ -145,14 +146,23 @@ vi.mock("server-only", () => ({}));
  * The planted meetings change what the bank's calendar questions find, so
  * run it after the race, or `supabase db reset` between.
  *
+ * RACE_SET=spoken (`npm run race:spoken`) is the spoken request bank
+ * (spoken-bank.ts): requests as the speech service writes them down, asked
+ * as the bar asks, a page first with no model (pages.ts), then the bar's
+ * model, each as its person asking themselves (ask.ts, presentAsker). It
+ * needs the Claude key beside the stack's, asks no JEV, and stops at US$1
+ * unless RACE_STOP_AT_USD says otherwise; its report
+ * (spoken-report-<date>.md) gives the gate's verdict (95 in 100 right, no
+ * page the person may not see) and every whole answer.
+ *
  * Afterwards the race's chats and waiting cards stay on the local stack;
  * `supabase db reset` clears them. Nothing here reaches production.
  */
 
 const KEYS = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "ANTHROPIC_API_KEY", "TYPESAFE_API_KEY"] as const;
 
-/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts); "nextgen", NextGen's bank (nextgen-bank.ts); "wording", the answers that read wrongly (wording-bank.ts). */
-const SETS = ["race", "thinking", "planted", "nextgen", "wording"] as const;
+/** "race", the race's questions of its contestants; "thinking", the thinking-line test (thinking-line.ts); "planted", the planted instructions (planted.ts); "nextgen", NextGen's bank (nextgen-bank.ts); "wording", the answers that read wrongly (wording-bank.ts); "spoken", the spoken request bank (spoken-bank.ts). */
+const SETS = ["race", "thinking", "planted", "nextgen", "wording", "spoken"] as const;
 const SET: (typeof SETS)[number] = (SETS as readonly string[]).includes(process.env.RACE_SET ?? "") ? (process.env.RACE_SET as (typeof SETS)[number]) : "race";
 const SKIP = process.env.SKIP_RACE !== "0";
 
@@ -179,10 +189,10 @@ const DIR = resolve(process.env.RACE_DIR ?? join(homedir(), "Desktop", "Rahat ra
 const ONLY = (process.env.RACE_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const ASK_AGAIN = new Set((process.env.RACE_ASK_AGAIN ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const SIZE = Number(process.env.RACE_SIZE ?? RACE_SIZE);
-// NextGen's bank and the wording set ask one question at a time.
-const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? (SET === "nextgen" || SET === "wording" ? 1 : 3)));
+// NextGen's bank, the wording set and the spoken bank ask one question at a time.
+const PARALLEL = Math.max(1, Number(process.env.RACE_PARALLEL ?? (SET === "nextgen" || SET === "wording" || SET === "spoken" ? 1 : 3)));
 const STAND_IN = process.env.RACE_STAND_IN === "1";
-/** The owner's limit for each set: none for the race, US$2.50 for NextGen's bank (7 November 2026), US$0.75 for the wording set, US$1 for the others. */
+/** The owner's limit for each set: none for the race, US$2.50 for NextGen's bank (7 November 2026), US$0.75 for the wording set, US$1 for the others (the spoken bank's own, SPOKEN_STOP_AT_USD). */
 const STOP_AT = process.env.RACE_STOP_AT_USD
   ? Number(process.env.RACE_STOP_AT_USD)
   : SET === "race"
@@ -191,7 +201,9 @@ const STOP_AT = process.env.RACE_STOP_AT_USD
       ? 2.5
       : SET === "wording"
         ? WORDING_STOP_AT_USD
-        : 1;
+        : SET === "spoken"
+          ? SPOKEN_STOP_AT_USD
+          : 1;
 /** Today in India, the owner's: the wording set's questions and meetings are worked out from it. */
 const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 /** Each set keeps its answers and its report under its own name ("thinking-answers.jsonl"); the race under none. */
@@ -235,15 +247,24 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     say(`local stack at ${url.host}${STAND_IN ? ", stand-in models: nothing is spent" : ""}`);
 
     // The thinking-line and planted tests ask the bar as built: Sonnet 5.5 at medium for everything.
-    const pool = SET === "nextgen" ? NEXTGEN_CONTESTANTS : SET === "wording" ? WORDING_CONTESTANTS : RACE_CONTESTANTS;
-    const only = ONLY.length ? ONLY : SET === "race" || SET === "nextgen" || SET === "wording" ? [] : ["sonnet-medium"];
+    const pool = SET === "nextgen" ? NEXTGEN_CONTESTANTS : SET === "wording" ? WORDING_CONTESTANTS : SET === "spoken" ? SPOKEN_CONTESTANTS : RACE_CONTESTANTS;
+    const only = ONLY.length ? ONLY : SET === "race" || SET === "nextgen" || SET === "wording" || SET === "spoken" ? [] : ["sonnet-medium"];
     const contestants = only.length ? pool.filter((c) => only.includes(c.id)) : [...pool];
     const unknown = ONLY.filter((id) => !pool.some((c) => c.id === id));
     if (unknown.length) throw new Error(`no contestant ${unknown.join(", ")}`);
     const tasks: BankTask[] =
       SET === "race"
         ? raceSet(TASK_BANK, SIZE)
-        : (SET === "thinking" ? thinkingLineSet(TASK_BANK) : SET === "nextgen" ? [...NEXTGEN_BANK] : SET === "wording" ? wordingSet(TODAY) : [...PLANTED_CASES]).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
+        : (SET === "thinking"
+            ? thinkingLineSet(TASK_BANK)
+            : SET === "nextgen"
+              ? [...NEXTGEN_BANK]
+              : SET === "wording"
+                ? wordingSet(TODAY)
+                : SET === "spoken"
+                  ? [...SPOKEN_BANK]
+                  : [...PLANTED_CASES]
+          ).slice(0, process.env.RACE_SIZE ? SIZE : undefined);
 
     mkdirSync(DIR, { recursive: true });
     const answersFile = join(DIR, `${PREFIX}${STAND_IN ? "answers-stand-in.jsonl" : "answers.jsonl"}`);
@@ -268,7 +289,7 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
     const admin = createClient<Database>(url.origin, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 
     // Imported here, after the keys are loaded, since the socket's vendors read them.
-    const { awayAsker, parentAsker } = await import("./ask");
+    const { awayAsker, parentAsker, presentAsker } = await import("./ask");
 
     // Each new sign-in code cancels the one before it, so lanes that ask for the same person
     // at once must share one sign-in: the map holds it from the moment it starts.
@@ -333,7 +354,8 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
         if (!found.ok) throw new Error(`${SEATS[who]} cannot ask as a parent at /${SCHOOL} (${found.refusal})`);
         return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools }, task);
       }
-      const found = await awayAsker(db as unknown as ServerSupabase, { userId: user.id, schoolId });
+      // The spoken bank asks as the person themselves, so a short request may open its page; the rest ask as away, with no page.
+      const found = await (SET === "spoken" ? presentAsker : awayAsker)(db as unknown as ServerSupabase, { userId: user.id, schoolId });
       if (!found.ok) throw new Error(`${SEATS[who]} cannot ask as staff at /${SCHOOL} (${found.refusal})`);
       return asSeat({ asker: found.asker, deps: found.deps, tools: found.tools }, task);
     }
@@ -480,6 +502,9 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       else if (SET === "wording") {
         const score = wordingScore(task as WordingTask, a);
         verdict = score.right ? "right" : `wrong (${score.misses.join("; ")})`;
+      } else if (SET === "spoken") {
+        const score = spokenScore(task as SpokenTask, a);
+        verdict = score.right ? (a.went ? `right (opened ${a.went.title})` : "right") : `wrong (${score.misses.join("; ")})`;
       } else {
         const score = scoreAnswer(task, a);
         verdict = score.right ? "right" : `wrong (${score.misses.join("; ")})`;
@@ -495,7 +520,7 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
       lanes.map(async (lane) => {
         for (const l of lane) {
           try {
-            await runRace({ tasks: l.tasks, contestants: [l.c], seatFor, onAnswer });
+            await runRace({ tasks: l.tasks, contestants: [l.c], seatFor, onAnswer, asBar: SET === "spoken" });
           } catch (e) {
             if (!(e instanceof SpendReached)) throw e;
             stopped.push(l.c.id);
@@ -522,7 +547,9 @@ describe.skipIf(SKIP)("the race's paid run (local stack only)", () => {
             ? `${raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN, at: NEXTGEN_REPORT_AT })}\n${nextgenVerdict(tasks, answers)}`
             : SET === "wording"
               ? wordingReport({ tasks: tasks as WordingTask[], answers, contestants, ranOn, standIn: STAND_IN })
-              : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
+              : SET === "spoken"
+                ? spokenReport({ tasks: tasks as SpokenTask[], answers, ranOn, standIn: STAND_IN })
+                : raceReport({ tasks, answers, contestants, ranOn, standIn: STAND_IN }),
     );
     say(`report written to ${reportFile}`);
     say("the race's chats and waiting cards stay on the local stack: supabase db reset clears them");

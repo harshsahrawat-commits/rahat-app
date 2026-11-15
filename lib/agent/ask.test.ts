@@ -5,7 +5,7 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 vi.mock("./records", () => ({ supabaseRecords: () => ({}) }));
 vi.mock("./card-records", () => ({ supabaseCardStore: () => ({}) }));
 
-import { awayAsker, parentAsker } from "./ask";
+import { awayAsker, parentAsker, presentAsker } from "./ask";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 
@@ -125,5 +125,31 @@ describe("a member of staff who is away, for Rahat's clock", () => {
   it("refuses a person who is no longer on that school's staff, and says try again when a read fails", async () => {
     expect(await awayAsker(passClient({ data: null, error: null }) as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "not_staff" });
     expect(await awayAsker(passClient({ data: null, error: { message: "down" } }) as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "try_again" });
+  });
+});
+
+describe("a member of staff asking themselves, named by id (the spoken bank's run)", () => {
+  function signedIn(as: string | null) {
+    return createMockSupabase({
+      user: as ? { id: as } : null,
+      responses: {
+        "schools.select": { data: { id: SCHOOL, slug: "dev-school" }, error: null },
+        "staff.select": { data: { id: "staff-sharma", role: "teacher", full_name: "Neeta Sharma" }, error: null },
+        "rpc.my_codes": { data: ["sec-4a"], error: null },
+      },
+    });
+  }
+
+  it("asks as the person present, so a short request may open its page", async () => {
+    const found = await presentAsker(signedIn("user-sharma") as never, { userId: "user-sharma", schoolId: SCHOOL });
+    expect(found.ok).toBe(true);
+    if (!found.ok) return;
+    expect(found.asker).toEqual({ userId: "user-sharma", schoolId: SCHOOL, side: "staff", staffId: "staff-sharma" });
+    expect(found.deps.pages).toBeDefined();
+  });
+
+  it("refuses a client signed in as someone else, or as nobody", async () => {
+    expect(await presentAsker(signedIn("user-principal") as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "sign_in" });
+    expect(await presentAsker(signedIn(null) as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "sign_in" });
   });
 });
