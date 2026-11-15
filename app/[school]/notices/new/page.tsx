@@ -12,6 +12,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
+import { speechIsOn } from "@/lib/speech/sarvam";
 import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { readAudienceKinds, readNotice } from "../read";
@@ -86,6 +87,7 @@ export default async function WriteNoticePage({
         rahatReads={jevKey() !== null}
         forms={forms}
         templates={templates}
+        voiceOn={speechIsOn()}
       />
     </section>
   );

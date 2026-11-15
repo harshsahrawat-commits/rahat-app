@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { speechIsOn } from "@/lib/speech/sarvam";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import AboutChild from "../../AboutChild";
 import { backTo } from "../../back";
@@ -86,6 +87,10 @@ export default async function ChildRemarkPage({
     );
   }
 
+  // Speak above the box only where the server can hear (Sarvam's key is set).
+  const actor = speechIsOn() ? await staffForPage(school) : null;
+  const voice = actor ? { schoolId: actor.schoolId } : null;
+
   const choiceHref = (subjectId: string | null) =>
     `/${school}/remarks/children/${studentId}?subject=${subjectId ?? "whole"}&back=${encodeURIComponent(back.href)}`;
   const choiceLabel = (label: string, subjectId: string | null) => (subjectId === null ? COPY.writer.whole : label);
@@ -140,6 +145,8 @@ export default async function ChildRemarkPage({
           label={COPY.writer.label(page.firstName, page.chosen.subjectId === null ? null : page.chosen.label)}
           remark={page.remark}
           back={back.href}
+          voice={voice}
+          names={[page.name]}
         />
         <AboutChild firstName={page.firstName} about={page.about} />
       </div>

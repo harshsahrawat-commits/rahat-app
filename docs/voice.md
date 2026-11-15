@@ -1,8 +1,8 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", the voice trial and how to run it, and the decisions behind them
-read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, or the voice trial
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the voice trial and how to run it, and the decisions behind them
+read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), or the voice trial
 kind: living
-verified: 2026-11-15 at f086cab
+verified: 2026-11-15 at b0a911b
 ---
 # Rahat's voice
 
@@ -104,11 +104,26 @@ while it is open, for them to check and change; when the first words of a listen
 still holds the last question asked, exactly as it went (left selected, so typing replaces it), they take its place,
 as typing would, also while its answer is still coming; words typed into the field meanwhile keep it; nothing
 is asked until they send it, and sending while Rahat is still listening, or still writing down the last words,
-stops listening and waits for the words instead ("Writing down what you said…"), except while the microphone is
-still opening, when the typed words go. Once the field is full, more words are not for it, so talk in the room ends
+stops listening and, when words are still to come, waits for them instead ("Writing down what you said…"); when
+none are (a pause, or a microphone still opening, which has heard nothing), the typed words go. Once the field is full, more words are not for it, so talk in the room ends
 the listening after its quiet minute. The bar sends Sarvam no names of its own ("Rahat" is always among them).
 Closing the bar stops listening and drops words still on their way, so they do not fill a field the person has left
 and are no longer waited for. Rahat never answers aloud: the answer comes as it does for a typed question.
+
+**Speak into a box** (the voice plan's V5, first half; `components/speech/SpeakIntoBox.tsx`, with the joining in
+`lib/speech/speak-box.ts`). Where the server can hear (`speechIsOn`), three boxes a teacher writes in have
+"Speak" beside them: the remark box (above it, with the child's name sent so Sarvam spells it as the register
+does), a notice's words (above them, with no names), and the note beside a mark on a test sheet (under the open
+note, with the child's name). What she says is added at the end of what the box holds, after a space, or straight
+on in a new line she has started; nothing in the box is read or changed, and nothing is saved until she saves.
+Saving while words are still on their way stops listening and does not save yet ("Your last words are still being
+written down. Try again once they are in the box."), so a remark is never saved, nor a notice sent, without the end
+of what was said; when nothing is on its way (a pause, or a microphone still opening), the save goes ahead. While
+a save runs, Speak ignores presses, as the page's other buttons do. The note's box is drawn only while the note is open, so closing it
+any way stops listening and drops words still on their way. A box that cannot take all
+the words takes the whole words that fit, never half a word, and stops listening ("The box is full, so Rahat
+stopped listening."), dropping words still on their way; changing the box takes that line away. Opening the microphone
+for a box stops Speak marks if it was listening, as any second Speak control does.
 
 **Spoken requests to the bar.** When the words spoken in the bar are sent, they are read as a typed question is
 (`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a request that

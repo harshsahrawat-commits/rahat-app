@@ -19,7 +19,8 @@
  * instead, with the words typed here carried over. It replaces "Ask for a
  * reply"; notices that asked for one keep their reply box until replies close.
  *
- * THEN THE WORDS: a title, the text, an optional deadline with "About how many
+ * THEN THE WORDS: a title, the text (spoken into, where the server can hear:
+ * voice V5, components/speech/SpeakIntoBox.tsx), an optional deadline with "About how many
  * days does this take?" once there is one (Q3), and Urgent. Beside the form,
  * where it will land, by the sender's own choices (lib/notices/level.ts,
  * levelFromSender), and, while JEV decides the level once the notice is sent
@@ -77,6 +78,7 @@ import { dayWithWeekday } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
+import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 
 /** A notice to fill the form in with: the one being corrected. */
 export type NoticeDraft = {
@@ -104,6 +106,8 @@ type Reach =
   | { state: "failed"; error: string };
 
 const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.25]";
+/** A notice's words name no one the speech service needs to spell. */
+const NO_NAMES: readonly string[] = [];
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6";
 
 export default function NoticeForm({
@@ -116,6 +120,7 @@ export default function NoticeForm({
   rahatReads,
   forms = [],
   templates = [],
+  voiceOn = false,
 }: {
   school: string;
   schoolId: string;
@@ -129,6 +134,8 @@ export default function NoticeForm({
   forms?: AttachableForm[];
   /** The sender's Workspace templates a notice to staff may carry. */
   templates?: AttachableTemplate[];
+  /** The server can hear (Sarvam's key is set): "Speak" above the notice's words (voice V5). */
+  voiceOn?: boolean;
 }) {
   const copy = noticesCopy(terms);
   const [pending, startTransition] = useTransition();
@@ -143,6 +150,14 @@ export default function NoticeForm({
   const [child, setChild] = useState<Child | null>(startKind?.audience === "child" ? (draft?.child ?? null) : null);
   const [title, setTitle] = useState(draft?.title ?? "");
   const [body, setBody] = useState(draft?.body ?? "");
+  const spoken = useSpeakIntoBox({
+    voice: voiceOn ? { schoolId } : null,
+    names: NO_NAMES,
+    max: NOTICE_LIMITS.body,
+    value: body,
+    onChange: setBody,
+    busy: pending,
+  });
   const [dueOn, setDueOn] = useState(draft?.dueOn ?? "");
   const [leadDays, setLeadDays] = useState(draft?.leadDays ?? "");
   const [urgent, setUrgent] = useState(draft?.urgent ?? false);
@@ -298,6 +313,8 @@ export default function NoticeForm({
         className="min-w-0 space-y-10"
         onSubmit={(e) => {
           e.preventDefault();
+          // Words still being written down go in first; the notice goes once they are there.
+          if (spoken.stillHearing()) return;
           if (confirming) send();
           else askToSend();
         }}
@@ -393,6 +410,7 @@ export default function NoticeForm({
             width={WIDTH.wide}
             autoComplete="off"
           />
+          <SpeakIntoBox box={spoken} />
           <TextAreaField
             id="notice-body"
             label={
