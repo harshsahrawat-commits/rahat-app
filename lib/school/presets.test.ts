@@ -1,6 +1,6 @@
 // Keeps the presets the screens show equal to the ones the database seeds
 // into every school, and checks the "suggest, never limit" rule for Classes.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
@@ -50,9 +50,19 @@ describe("the preset post titles", () => {
   });
 });
 
+// The latest migration that re-pours seed_default_responsibilities(): the
+// list a new school starts with today.
+const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
+const LATEST_RESPONSIBILITIES = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"))
+  .filter((sql) => /function public\.seed_default_responsibilities/.test(sql))
+  .at(-1) ?? "";
+
 describe("the preset responsibilities", () => {
-  it("match the responsibilities the migration seeds into every school", () => {
-    const body = MIGRATION.match(/function public\.seed_default_responsibilities[\s\S]*?\) as r\(/)?.[0] ?? "";
+  it("match the responsibilities the latest migration seeds into every school", () => {
+    const body = LATEST_RESPONSIBILITIES.match(/function public\.seed_default_responsibilities[\s\S]*?\) as r\(/)?.[0] ?? "";
     const rows = [...body.matchAll(/\('([a-z_]+)', '((?:[^']|'')+)', (\d+), '([a-z_]+)', '([a-z]+)'\)/g)];
     expect(rows.map(([, code, label, , kind, scope]) => ({ kind, code, label, scope }))).toEqual(
       PRESET_RESPONSIBILITIES.map((r) => ({ kind: r.kind, code: r.code, label: r.label, scope: r.scope })),
@@ -62,6 +72,7 @@ describe("the preset responsibilities", () => {
   it("never take Rahat's own code, and say what each applies to", () => {
     expect(PRESET_RESPONSIBILITIES.map((r) => r.code)).not.toContain("class_teacher");
     expect(presetResponsibility("in_charge")?.scope).toBe("classes");
+    expect(presetResponsibility("arrangement_in_charge")?.scope).toBe("classes");
     expect(presetResponsibility("head_of_department")?.scope).toBe("subject");
     expect(presetResponsibility("hod")).toBeNull();
   });

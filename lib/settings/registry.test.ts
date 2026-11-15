@@ -10,7 +10,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours and requests' two", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two and cover's three", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -18,6 +18,9 @@ describe("the settings registry", () => {
       "quiet_hours",
       "parents_may_message",
       "standing_answer_hours",
+      "cover_max_a_day",
+      "cover_principal",
+      "cover_order",
     ]);
   });
 
@@ -26,7 +29,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, and to answers kept 36 hours", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to cover suggested twice a day at most, never the principal, those who know the class first", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -34,6 +37,9 @@ describe("the settings registry", () => {
       quietHours: { from: "21:00", to: "06:00" },
       parentsMayMessage: "all_staff",
       standingAnswerHours: 36,
+      coverMaxADay: 2,
+      coverPrincipal: "never",
+      coverOrder: "knows_the_class",
     });
   });
 });
@@ -102,6 +108,19 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     }
   });
 
+  it("accepts cover's three settings only within their own values", () => {
+    for (const v of [1, 2, 8]) expect(isValidSettingValue("cover_max_a_day", v)).toBe(true);
+    for (const v of [0, 9, 2.5, "2", null, true]) {
+      expect(isValidSettingValue("cover_max_a_day", v), String(v)).toBe(false);
+    }
+    expect(isValidSettingValue("cover_principal", "never")).toBe(true);
+    expect(isValidSettingValue("cover_principal", "last")).toBe(true);
+    expect(isValidSettingValue("cover_principal", "always")).toBe(false);
+    expect(isValidSettingValue("cover_order", "knows_the_class")).toBe(true);
+    expect(isValidSettingValue("cover_order", "fewest_covers")).toBe(true);
+    expect(isValidSettingValue("cover_order", "never")).toBe(false);
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -121,6 +140,9 @@ describe("settingsFromRows", () => {
         { key: "quiet_hours", value: { from: "20:00", to: "07:00" } },
         { key: "parents_may_message", value: "child_staff" },
         { key: "standing_answer_hours", value: 0 },
+        { key: "cover_max_a_day", value: 3 },
+        { key: "cover_principal", value: "last" },
+        { key: "cover_order", value: "fewest_covers" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -129,6 +151,9 @@ describe("settingsFromRows", () => {
       quietHours: { from: "20:00", to: "07:00" },
       parentsMayMessage: "child_staff",
       standingAnswerHours: 0,
+      coverMaxADay: 3,
+      coverPrincipal: "last",
+      coverOrder: "fewest_covers",
     });
   });
 
@@ -175,5 +200,15 @@ describe("parseSettingInput", () => {
     expect(parseSettingInput("standing_answer_hours", "")).toEqual({ ok: true, value: null });
     expect(parseSettingInput("standing_answer_hours", "1.5")).toEqual({ ok: false, reason: "not_a_whole_number" });
     expect(parseSettingInput("standing_answer_hours", "200")).toEqual({ ok: false, reason: "out_of_range" });
+  });
+
+  it("reads cover's settings, empty covers a day meaning Rahat's default", () => {
+    expect(parseSettingInput("cover_max_a_day", " 3 ")).toEqual({ ok: true, value: 3 });
+    expect(parseSettingInput("cover_max_a_day", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("cover_max_a_day", "two")).toEqual({ ok: false, reason: "not_a_whole_number" });
+    expect(parseSettingInput("cover_max_a_day", "9")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("cover_principal", "last")).toEqual({ ok: true, value: "last" });
+    expect(parseSettingInput("cover_order", "fewest_covers")).toEqual({ ok: true, value: "fewest_covers" });
+    expect(parseSettingInput("cover_order", "random")).toEqual({ ok: false, reason: "not_an_option" });
   });
 });

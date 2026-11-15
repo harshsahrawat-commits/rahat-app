@@ -162,4 +162,29 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     const people = await db.query<{ user_id: string }>("select distinct user_id from habit_summaries");
     expect(people.rows).toEqual([{ user_id: SUNITA }]);
   });
+
+  it("holds the week (docs/timetable.md): six periods, ten lessons a day Monday to Saturday, each teacher free when the other teaches, and every member of staff reads it", async () => {
+    const periods = await db.query("select 1 from timetable_periods where school_id = $1", [SCHOOL]);
+    expect(periods.rowCount).toBe(6);
+    const perDay = await db.query<{ weekday: number; n: number }>(
+      "select weekday, count(*)::int as n from lessons where school_id = $1 group by weekday order by weekday",
+      [SCHOOL],
+    );
+    expect(perDay.rows).toEqual([1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, n: 10 })));
+    // Tarun is free only in period 5, when Sunita teaches 4-A; Sunita only in period 4, when Tarun teaches 8-A.
+    const free = await db.query<{ full_name: string; period: string }>(
+      `select st.full_name, tp.name as period
+         from staff st cross join timetable_periods tp
+        where st.school_id = $1 and tp.school_id = $1 and st.role = 'teacher'
+          and not exists (select 1 from lessons l where l.staff_id = st.id and l.period_id = tp.id and l.weekday = 1)
+        order by st.full_name`,
+      [SCHOOL],
+    );
+    expect(free.rows).toEqual([
+      { full_name: "Sunita Teacher Test", period: "Period 4" },
+      { full_name: "Tarun Teacher Test", period: "Period 5" },
+    ]);
+    expect(await asUser(TEACHER, "select count(*)::int as n from lessons")).toEqual([{ n: 60 }]);
+    expect(await asUser(PRINCIPAL, "select count(*)::int as n from sections_i_arrange()")).toEqual([{ n: 2 }]);
+  });
 });

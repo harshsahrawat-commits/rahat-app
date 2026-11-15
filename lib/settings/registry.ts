@@ -24,6 +24,14 @@
  * parents), and how many hours a typed answer is reused for the same
  * audience (0 to 168, 0 meaning never; 36 by default).
  *
+ * Cover's three settings (migration 20261115060000, the owner's decision 5a of
+ * 15 November 2026, "the school can change these"; docs/timetable.md): at most
+ * how many covers Rahat suggests for one person in a day (1 to 8, 2 by
+ * default), whether it suggests the principal never or only when nobody else
+ * is free ("never" by default), and whether it puts first whoever already
+ * teaches the class or whoever covered least this month ("knows_the_class" by
+ * default).
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -45,6 +53,9 @@ export const SETTING_KEYS = [
   "quiet_hours",
   "parents_may_message",
   "standing_answer_hours",
+  "cover_max_a_day",
+  "cover_principal",
+  "cover_order",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -61,6 +72,15 @@ export type ParentsMayMessage = (typeof PARENTS_MAY_MESSAGE)[number];
 /** How long a typed answer is reused, in whole hours; 0 means never (decision 8). */
 export const STANDING_ANSWER_HOURS_RANGE = { min: 0, max: 168 } as const;
 
+/** At most how many covers Rahat suggests for one person in a day (decision 5a). */
+export const COVER_MAX_A_DAY_RANGE = { min: 1, max: 8 } as const;
+/** Whether Rahat suggests the principal for a cover: never, or only when nobody else is free. */
+export const COVER_PRINCIPAL = ["never", "last"] as const;
+export type CoverPrincipal = (typeof COVER_PRINCIPAL)[number];
+/** Whom Rahat puts first among the free: whoever already teaches the class, or whoever covered least this month. */
+export const COVER_ORDER = ["knows_the_class", "fewest_covers"] as const;
+export type CoverOrder = (typeof COVER_ORDER)[number];
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -73,6 +93,12 @@ export type SchoolSettings = {
   parentsMayMessage: ParentsMayMessage;
   /** How many hours a typed answer is reused for the same audience. */
   standingAnswerHours: number;
+  /** At most how many covers Rahat suggests for one person in a day. */
+  coverMaxADay: number;
+  /** Whether Rahat suggests the principal for a cover. */
+  coverPrincipal: CoverPrincipal;
+  /** Whom Rahat puts first among the free. */
+  coverOrder: CoverOrder;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -82,6 +108,9 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   quietHours: { from: "21:00", to: "06:00" },
   parentsMayMessage: "all_staff",
   standingAnswerHours: 36,
+  coverMaxADay: 2,
+  coverPrincipal: "never",
+  coverOrder: "knows_the_class",
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -99,6 +128,15 @@ function isStandingAnswerHours(value: unknown): value is number {
     Number.isInteger(value) &&
     value >= STANDING_ANSWER_HOURS_RANGE.min &&
     value <= STANDING_ANSWER_HOURS_RANGE.max
+  );
+}
+
+function isCoverMaxADay(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= COVER_MAX_A_DAY_RANGE.min &&
+    value <= COVER_MAX_A_DAY_RANGE.max
   );
 }
 
@@ -134,6 +172,12 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (PARENTS_MAY_MESSAGE as readonly unknown[]).includes(value);
     case "standing_answer_hours":
       return isStandingAnswerHours(value);
+    case "cover_max_a_day":
+      return isCoverMaxADay(value);
+    case "cover_principal":
+      return (COVER_PRINCIPAL as readonly unknown[]).includes(value);
+    case "cover_order":
+      return (COVER_ORDER as readonly unknown[]).includes(value);
     default:
       return false;
   }
@@ -157,6 +201,9 @@ export function settingsFromRows(
     else if (key === "quiet_hours") out.quietHours = value as QuietHours;
     else if (key === "parents_may_message") out.parentsMayMessage = value as ParentsMayMessage;
     else if (key === "standing_answer_hours") out.standingAnswerHours = value as number;
+    else if (key === "cover_max_a_day") out.coverMaxADay = value as number;
+    else if (key === "cover_principal") out.coverPrincipal = value as CoverPrincipal;
+    else if (key === "cover_order") out.coverOrder = value as CoverOrder;
   }
   return out;
 }
@@ -178,6 +225,13 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);
     if (!isStandingAnswerHours(n)) return { ok: false, reason: "out_of_range" };
+    return { ok: true, value: n };
+  }
+  if (key === "cover_max_a_day") {
+    if (text === "") return { ok: true, value: null };
+    if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
+    const n = Number(text);
+    if (!isCoverMaxADay(n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
   }
   if (key === "pass_mark_percent") {

@@ -353,6 +353,46 @@ begin
     (dev_school_id, teacher_staff_id,  maths_4a_group,   session_start),
     (dev_school_id, teacher2_staff_id, science_8a_group, session_start);
 
+  -- 5b. The week (docs/timetable.md): six periods with a break after the
+  --     third, three rooms, and the same lessons Monday to Saturday. Tarun
+  --     teaches 4-A most of the day and 8-A's Mathematics in period 4; Sunita
+  --     teaches 8-A and 4-A's Hindi in period 5. So each is free in one period
+  --     the other teaches, and the Cover page has a suggestion when either is
+  --     away. Nobody is Arrangement in-charge, so the principal arranges cover.
+  insert into public.timetable_periods (school_id, session_id, name, starts_at, ends_at) values
+    (dev_school_id, session_id, 'Period 1', '08:00', '08:40'),
+    (dev_school_id, session_id, 'Period 2', '08:40', '09:20'),
+    (dev_school_id, session_id, 'Period 3', '09:20', '10:00'),
+    (dev_school_id, session_id, 'Period 4', '10:20', '11:00'),
+    (dev_school_id, session_id, 'Period 5', '11:00', '11:40'),
+    (dev_school_id, session_id, 'Period 6', '11:40', '12:20');
+
+  insert into public.rooms (school_id, name) values
+    (dev_school_id, 'Room 4A'),
+    (dev_school_id, 'Room 8A'),
+    (dev_school_id, 'Science lab');
+
+  insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from)
+  select dev_school_id, tp.session_id, tp.id, d.weekday, g.id, w.staff_id, r.id, session_start
+  from (values
+    ('Period 1', section_4a, 'Mathematics', teacher_staff_id,  'Room 4A'),
+    ('Period 2', section_4a, 'English',     teacher_staff_id,  'Room 4A'),
+    ('Period 3', section_4a, 'EVS',         teacher_staff_id,  'Room 4A'),
+    ('Period 5', section_4a, 'Hindi',       teacher2_staff_id, 'Room 4A'),
+    ('Period 6', section_4a, 'Mathematics', teacher_staff_id,  'Room 4A'),
+    ('Period 1', section_8a, 'Science',     teacher2_staff_id, 'Science lab'),
+    ('Period 2', section_8a, 'Hindi',       teacher2_staff_id, 'Room 8A'),
+    ('Period 3', section_8a, 'English',     teacher2_staff_id, 'Room 8A'),
+    ('Period 4', section_8a, 'Mathematics', teacher_staff_id,  'Room 8A'),
+    ('Period 6', section_8a, 'Science',     teacher2_staff_id, 'Science lab')
+  ) as w(period, section_id, subject, staff_id, room)
+  cross join generate_series(1, 6) as d(weekday)
+  join public.timetable_periods tp on tp.school_id = dev_school_id and tp.name = w.period -- the school's one session
+  join public.rooms r on r.school_id = dev_school_id and r.name = w.room
+  join public.teaching_group_sections gs on gs.section_id = w.section_id
+  join public.teaching_groups g on g.id = gs.teaching_group_id and g.closed_on is null
+  join public.subjects sj on sj.id = g.subject_id and sj.name = w.subject;
+
   -- 6. The children (step 5a). Each is admitted into a Class and placed in a
   --    Section from the session's first day, by the same function the
   --    screens use; placing them fills in their whole-Section subjects
