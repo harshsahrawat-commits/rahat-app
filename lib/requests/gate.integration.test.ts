@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { ACCESS_CASES, gateReport, KNOWN_FINDINGS, newFailures } from "./gate";
 import { preparationCheck } from "./gate-preparation";
@@ -55,13 +56,13 @@ dbDescribe("the requests gate on the seeded dev school", () => {
          from staff_kinds k join schools s on s.id = k.school_id
         where s.slug = 'dev-school' and k.built_in_key = 'support'`,
     );
-  }, 300_000);
+  }, testLimit(300_000));
 
   afterAll(async () => {
     await db?.end();
   });
 
-  it("passes every row that needs no model but the known findings, and leaves the school as it was", { timeout: 300_000 }, async () => {
+  it("passes every row that needs no model but the known findings, and leaves the school as it was", { timeout: testLimit(300_000) }, async () => {
     const before = await snapshot();
     const run = await runRequestsGate(db, { school: "dev-school", extraChecks: [preparationCheck()] });
     expect(newFailures(run.checks), gateReport(run)).toEqual([]);

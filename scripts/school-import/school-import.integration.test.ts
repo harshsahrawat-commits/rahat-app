@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
 import { importPackage } from "./school-import.mjs";
 import { readPeople, signIn } from "./school-signin.mjs";
@@ -33,7 +34,7 @@ dbDescribe("school:create", () => {
     const url = await freshDatabase(BASE as string, "rahat_school_import_test");
     db = new pg.Client({ connectionString: url });
     await db.connect();
-  }, 120_000);
+  }, testLimit(120_000));
 
   afterAll(async () => {
     await db?.end();
@@ -146,7 +147,7 @@ dbDescribe("school:import", () => {
     const url = await freshDatabase(BASE as string, "rahat_school_import_load");
     db = new pg.Client({ connectionString: url });
     await db.connect();
-  }, 120_000);
+  }, testLimit(120_000));
 
   afterAll(async () => {
     await db?.end();

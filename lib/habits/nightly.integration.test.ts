@@ -28,6 +28,7 @@
 
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { guessPasses, tally, type GuessScore } from "./pass-marks";
 import { emptyState, orderNight, prefillNight, rawHabits, stepNight, type FoundHabit, type NightState } from "./plain-rule";
@@ -127,7 +128,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     }
 
     first = await nightly(lastDay, morningAfter(lastDay));
-  }, 600_000);
+  }, testLimit(600_000));
 
   afterAll(async () => {
     await db?.end();

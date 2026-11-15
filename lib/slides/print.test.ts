@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { closePrinter, printPdf } from "@/lib/documents/print/pdf";
 import { ptmDeck } from "./fixtures";
 import { themeLook } from "./look";
@@ -193,7 +194,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!canPrint)("printing a presentation to PDF", () => {
-  it("prints the PTM deck to 8 slide-sized pages in Rahat's own embedded fonts, with every shown word", { timeout: 60_000 }, async () => {
+  it("prints the PTM deck to 8 slide-sized pages in Rahat's own embedded fonts, with every shown word", { timeout: testLimit(60_000) }, async () => {
     const deck = ptmDeck();
     const pdf = await printPdf(await printableDeck(deck, { ...(await look()), title: "PTM" }));
     const raw = latin1(pdf);
@@ -232,7 +233,7 @@ describe.skipIf(!canPrint)("printing a presentation to PDF", () => {
     }
   });
 
-  it.skipIf(!hasPdftotext)("puts each slide on its own page, in order, the title slide's words where the slide puts them", { timeout: 60_000 }, async () => {
+  it.skipIf(!hasPdftotext)("puts each slide on its own page, in order, the title slide's words where the slide puts them", { timeout: testLimit(60_000) }, async () => {
     const deck = ptmDeck("white");
     const pdf = await printPdf(await printableDeck(deck, { ...(await look()), title: "PTM" }));
     const dir = mkdtempSync(path.join(tmpdir(), "rahat-slides-"));
@@ -254,7 +255,7 @@ describe.skipIf(!canPrint)("printing a presentation to PDF", () => {
     expect(xMin).toBeGreaterThan(960 * 0.08 + 40);
   });
 
-  it("draws a picture from inside the page", { timeout: 60_000 }, async () => {
+  it("draws a picture from inside the page", { timeout: testLimit(60_000) }, async () => {
     const deck = ptmDeck("white");
     const fair = slide(deck, "fair");
     const id = "11111111-1111-4111-8111-111111111111";

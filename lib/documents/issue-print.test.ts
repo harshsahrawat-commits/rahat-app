@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { qrPath } from "@/lib/admissions/poster";
 import { CHECK_CODE_ALPHABET, CHECK_CODE_LENGTH, formatCheckCode, issuedBody, normalizeCheckCode } from "./issue";
 import { checkAddress, hashCheckCode, issueStrip, makeCheckCode, STRIP_MARGIN } from "./issue-print";
@@ -111,7 +112,7 @@ describe.skipIf(!canPrint)("an issued page, printed", () => {
     await closePrinter();
   });
 
-  it("carries the strip on every page, in embedded fonts, with the number and date filled in", { timeout: 120_000 }, async () => {
+  it("carries the strip on every page, in embedded fonts, with the number and date filled in", { timeout: testLimit(120_000) }, async () => {
     const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
     const body = {
       type: "doc",

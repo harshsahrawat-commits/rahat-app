@@ -7,6 +7,7 @@
 
 import { existsSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { closePrinter, printPdf } from "../print/pdf";
 import { certificateHtml, signaturesPageHtml, stampHtml, type CertificateRow } from "./pages";
 import { appendPages, appendStamp, isPrefix, signaturesPageOf } from "./pdf";
@@ -122,5 +123,5 @@ describe.runIf(canPrint)("printed and appended", () => {
     // Rahat's Devanagari cut is embedded as a real font, never drawn shapes (#334).
     expect(text).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+[A-Za-z0-9-]*Devanagari/);
     expect(text).not.toMatch(/\/Subtype\s*\/Type3/);
-  }, 60_000);
+  }, testLimit(60_000));
 });

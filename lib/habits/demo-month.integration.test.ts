@@ -13,6 +13,7 @@
 
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { COVER_TEACHER, demoScenario, type DemoPerson } from "./demo-month";
 import { RAHAT_ROUTINE, RAHAT_TEACHER, rahatDays, rahatRegisterJob, writeRahatJobs } from "./demo-rahat-month";
@@ -103,7 +104,7 @@ dbDescribe("the demo's months, through the nightly summary", () => {
         `${TODAY}T02:00:00+05:30`,
       ])
     ).rows[0]!.r;
-  }, 600_000);
+  }, testLimit(600_000));
 
   afterAll(async () => {
     await db?.end();
