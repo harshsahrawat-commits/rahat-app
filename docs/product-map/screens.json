@@ -10427,6 +10427,7 @@
     "'← Mathematics, 8-B' for the group's teacher, or '← Marks' for anyone else, then the test's name as the heading",
     "'Mathematics, 8-B · Held on 12 Nov 2026 · Out of 25 · Marks due by 19 Nov 2026' (the due day only while marks are being entered), then 'Class average: 17.4 out of 25' or 'The class average shows once 5 marks are in.'",
     "For the group's teacher while unpublished: 'Change the test's details', opening the same fields as 'Add a test' with 'Save changes' and 'Cancel'",
+    "For the group's teacher while unpublished, on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches …', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add a note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked · 2 absent · 3 still to do' or '… everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
     "Once published: 'Published: the marks can't be changed. To correct one, unpublish the test first.', 'Share with parents' ('Each family sees their own child's mark, with the class average once 5 marks are in.'), 'Unpublish to correct' ('Everyone else, parents included, stops seeing the test until you publish it again.') and, once shared, 'Stop sharing with parents'",
@@ -10440,19 +10441,25 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:210"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:298"
+    },
+    {
+     "label": "Speak marks / Stop listening, and a child's name when asked which child",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name that fits two children or none saves nothing until the teacher chooses",
+     "calls": "app/actions/marks.saveMark",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:120"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:339"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:433"
     },
     {
      "label": "Publish / Publish and share with parents / Share with parents / Unpublish to correct / Stop sharing with parents / Publish and share again",
      "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:110"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:193"
     },
     {
      "label": "Save changes",
@@ -10466,13 +10473,13 @@
      "label": "← the group / ← Marks",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "The group's teacher; anyone else goes back to Marks",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:68"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:69"
     },
     {
      "label": "← Marks",
      "to": "/[school]/marks",
      "when": "Someone reading a published test who is not the group's teacher",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:68"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:69"
     },
     {
      "label": "(adding a test)",
@@ -10527,7 +10534,7 @@
      ],
      "result": "opens",
      "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots open one only when a test has been added first",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
      "text": "if (!found) notFound();"
     },
     {
@@ -10539,7 +10546,7 @@
      ],
      "result": "opens",
      "note": "Once the test is published, read-only, for those who see published results (assessments_read, marks_read; #64), with the marks of the children within their reach; a Class teacher of a Section the group draws on reads it the same way",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
      "text": "if (!found) notFound();"
     },
     {
@@ -10553,7 +10560,7 @@
      ],
      "result": "not-found",
      "note": "A test the database does not let them read (not their group, and not published or not within their reach), a test of another school, or an address that is not a test's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
      "text": "if (!found) notFound();"
     }
    ],

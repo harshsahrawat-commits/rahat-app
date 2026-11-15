@@ -172,14 +172,14 @@ function lookup(table: Record<string, number>, word: string | undefined): number
 // Where the speech service put a comma or a full stop. It is kept as a word of
 // its own so "twenty, two" stays two marks and "point five, five" stays 0.5
 // then 5; everything else steps over it.
-const PAUSE = ",";
+export const PAUSE = ",";
 
 /**
  * The transcript as lower-case words, with decimal points kept, "42/50" read
  * as "42 out of 50", "D'Souza" as one word ("Aarav's" as "aarav"), and each
  * comma, semicolon or full stop as a PAUSE.
  */
-function words(transcript: string): string[] {
+export function words(transcript: string): string[] {
   return transcript
     .toLowerCase()
     .replace(/(\d)\s*\/\s*(\d)/g, "$1 out of $2")
@@ -256,7 +256,7 @@ function decimalsAt(ws: string[], i: number, rollOrder: boolean): { digits: stri
  * A number spoken or written at position i: "42", "forty two", "forty-two and
  * a half", "one hundred". A PAUSE ends it: "twenty, two" is 20.
  */
-function numberAt(ws: string[], i: number, rollOrder = false): { value: number; text: string; end: number } | null {
+export function numberAt(ws: string[], i: number, rollOrder = false): { value: number; text: string; end: number } | null {
   const w = ws[i];
   if (w === undefined) return null;
   let j = i;
@@ -312,7 +312,7 @@ function numberAt(ws: string[], i: number, rollOrder = false): { value: number; 
 }
 
 /** "undo", "undo that", "scratch that", "delete that", "cancel that": how many words it takes, or 0. */
-function undoAt(ws: string[], i: number): number {
+export function undoAt(ws: string[], i: number): number {
   if (ws[i] === "undo") return ws[i + 1] === "that" ? 2 : 1;
   if ((ws[i] === "scratch" || ws[i] === "delete" || ws[i] === "cancel") && ws[i + 1] === "that") return 2;
   return 0;
@@ -440,7 +440,7 @@ function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" 
 }
 
 /** A child's name as the words it is compared by: "Joel D'Souza" is joel and dsouza, "Mary-Ann" is mary and ann. */
-function nameWordsOf(name: string): string[] {
+export function nameWordsOf(name: string): string[] {
   return name.split(/[\s\-‐‑–—]+/).map(nameKey).filter(Boolean);
 }
 
@@ -490,7 +490,7 @@ function hasMarkNow(child: SheetChild, d: Dictation): boolean {
 }
 
 /** The first child at or after a position in the sheet's order with no mark yet, or null. */
-function nextWithoutMark(children: SheetChild[], from: number, d: Dictation): string | null {
+export function nextWithoutMark(children: SheetChild[], from: number, d: Dictation): string | null {
   for (let k = Math.max(0, from); k < children.length; k++) {
     if (!hasMarkNow(children[k], d)) return children[k].studentId;
   }

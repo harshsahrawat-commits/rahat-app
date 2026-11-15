@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet } from "./speak-marks";
+import type { SheetChild } from "./spoken-marks";
+
+const sheet: SheetChild[] = [
+  { studentId: "aarav-s", name: "Aarav Sharma", rollNo: "1" },
+  { studentId: "aarav-g", name: "Aarav Gupta", rollNo: "2" },
+  { studentId: "diya", name: "Diya Rao", rollNo: "3" },
+  { studentId: "harsh", name: "Harsh Verma", rollNo: "4" },
+];
+
+describe("spoken pieces on the mark sheet", () => {
+  it("joins a name at the end of one piece to the mark at the start of the next", () => {
+    const first = hearOnSheet(NEW_SHEET_VOICE, "Diya Rao forty, Harsh", sheet, 50);
+    expect(first.entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "diya" }, mark: "40" }]);
+    expect(first.voice.leftover).toBe("harsh");
+    const second = hearOnSheet(first.voice, "forty-two.", sheet, 50);
+    expect(second.entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "harsh" }, mark: "42" }]);
+    expect(second.voice.leftover).toBe("");
+  });
+
+  it("does not let talk left over from one piece spoil the next piece's name", () => {
+    const talk = hearOnSheet(NEW_SHEET_VOICE, "we had forty people in the hall", sheet, 50);
+    expect(talk.voice.leftover).toBe("people in the hall");
+    const next = hearOnSheet(talk.voice, "Harsh Verma thirty", sheet, 50);
+    expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "harsh" }, mark: "30" }]);
+    expect(next.voice.leftover).toBe("");
+  });
+
+  it("keeps a name said before a pause, so a surname after it never lands on another child", () => {
+    // "Harsh" | "Gupta thirty": no Harsh Gupta, and Aarav Gupta must not get thirty.
+    const start = hearOnSheet(NEW_SHEET_VOICE, "Harsh", sheet, 50);
+    expect(start.voice.leftover).toBe("harsh");
+    const next = hearOnSheet(start.voice, "Gupta thirty", sheet, 50);
+    expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "none" }, mark: "30" }]);
+  });
+
+  it("moves roll order's place past a child whose mark was typed since", () => {
+    const start = hearOnSheet(NEW_SHEET_VOICE, "roll order", sheet, 50);
+    expect(start.voice.dictation.next).toBe("aarav-s");
+    const typed = sheet.map((c) => (c.studentId === "aarav-s" ? { ...c, hasMark: true } : c));
+    expect(freshNext(start.voice, typed).dictation.next).toBe("aarav-g");
+    expect(freshNext(start.voice, sheet)).toBe(start.voice);
+    const next = hearOnSheet(start.voice, "thirty-five", typed, 50);
+    expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "aarav-g" }, mark: "35", byRollOrder: true }]);
+  });
+
+  it("forgets a spoken mark that was not saved, and comes back to the child in roll order", () => {
+    const heard = hearOnSheet(NEW_SHEET_VOICE, "roll order twelve", sheet, 50);
+    expect(heard.voice.dictation.next).toBe("aarav-g");
+    const failed = notSavedOnSheet(heard.voice, "aarav-s");
+    expect(failed.dictation.saved).toEqual([]);
+    expect(failed.dictation.next).toBe("aarav-s");
+    expect(hearOnSheet(failed, "undo", sheet, 50).entries).toEqual([{ kind: "undo", heard: "undo", studentId: null }]);
+    expect(notSavedOnSheet(failed, "diya")).toBe(failed);
+  });
+
+  it("never gives a bare mark to the roll-order child when the name before it fitted nobody", () => {
+    const start = hearOnSheet(NEW_SHEET_VOICE, "roll order. Rohit", sheet, 50);
+    expect(start.voice.leftover).toBe("rohit");
+    const next = hearOnSheet(start.voice, "twenty", sheet, 50);
+    expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "none" }, mark: "20" }]);
+  });
+
+  it("asks which child when a name fits two, and the choice counts for undo and roll order", () => {
+    const heard = hearOnSheet(NEW_SHEET_VOICE, "roll order. Aarav eighteen", sheet, 50);
+    expect(heard.entries.at(-1)).toMatchObject({ kind: "mark", match: { kind: "several", studentIds: ["aarav-s", "aarav-g"] }, mark: "18" });
+    expect(heard.used).toBe(true);
+    const picked = pickedOnSheet(heard.voice, sheet, "aarav-s");
+    expect(picked.dictation.saved.at(-1)?.studentId).toBe("aarav-s");
+    expect(picked.dictation.next).toBe("aarav-g");
+    const undo = hearOnSheet(picked, "undo", sheet, 50);
+    expect(undo.entries).toEqual([{ kind: "undo", heard: "undo", studentId: "aarav-s" }]);
+  });
+
+  it("fills the next child in roll order with a bare mark", () => {
+    const heard = hearOnSheet(NEW_SHEET_VOICE, "roll order twelve absent", sheet, 50);
+    expect(heard.entries.filter((e) => e.kind === "mark")).toMatchObject([
+      { match: { kind: "one", studentId: "aarav-s" }, mark: "12", byRollOrder: true },
+      { match: { kind: "one", studentId: "aarav-g" }, mark: "absent", byRollOrder: true },
+    ]);
+    expect(heard.voice.dictation.next).toBe("diya");
+  });
+
+  it("says talk that names no child on the sheet was not for it", () => {
+    for (const talk of ["we had forty people at the wedding", "Rohan got thirty in the last test", "the bus is at four", ""]) {
+      expect(hearOnSheet(NEW_SHEET_VOICE, talk, sheet, 50).used, talk).toBe(false);
+    }
+    expect(hearOnSheet(NEW_SHEET_VOICE, "Diya Rao sixty", sheet, 50)).toMatchObject({ used: true, entries: [{ kind: "mark", problem: "over_max" }] });
+  });
+});
