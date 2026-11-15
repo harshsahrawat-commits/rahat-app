@@ -6,9 +6,9 @@
 #
 # Two containers in Docker Desktop, on a network of their own:
 #   - runner: GitHub's runner image (Ubuntu 24.04) with a few packages added
-#     (Dockerfile), run as linux/amd64 through Docker Desktop's Rosetta, so a
-#     job runs on x86 Linux as on GitHub's ubuntu-latest and Vercel (the print
-#     tests use a Chromium built for Linux x64 only).
+#     (Dockerfile), run natively on the Mac's Apple silicon as linux/arm64.
+#     The print tests' own Chromium is built for Linux x64 only, so on the Mac
+#     they print with Playwright's arm64 Chromium instead (chromium.sh).
 #   - rls-db: a throwaway PostgreSQL 17 for the RLS suite, kept in memory
 #     only. The runner forwards its own localhost:5432 to it (start.sh), as a
 #     job on GitHub reaches its service container on localhost:5432.
@@ -58,9 +58,11 @@ services:
     build:
       context: .
     image: rahat-ci-runner:local
-    # linux/arm64 runs natively and faster, but the print tests then skip
-    # themselves; set RUNNER_PLATFORM in this folder's .env to choose it.
-    platform: ${RUNNER_PLATFORM:-linux/amd64}
+    # Native on Apple silicon. RUNNER_PLATFORM=linux/amd64 in this folder's
+    # .env runs x86 Linux through Rosetta instead, as on GitHub's machines,
+    # but on 15 November 2026 the print tests' x64 Chromium printed blank
+    # pages there and every job was slower.
+    platform: ${RUNNER_PLATFORM:-linux/arm64}
     # A ceiling, not a reservation: a job that runs away is stopped here
     # instead of crowding out the local stacks. The build needs about 4 GB.
     mem_limit: ${RUNNER_MEMORY_LIMIT:-6g}

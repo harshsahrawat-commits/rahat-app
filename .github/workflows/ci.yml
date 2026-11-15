@@ -56,7 +56,7 @@ jobs:
   quality-gates:
     name: Quality gates
     # The Mac's runner carries the rahat-mac label (scripts/ci-runner/start.sh).
-    # It runs x86 Linux through emulation and one job at a time, so it gets a
+    # It runs one job at a time beside the owner's own work, so it gets a
     # longer limit than GitHub's machines.
     runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
     timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
@@ -71,8 +71,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
       # On the Mac each test may take 30 seconds and each setup hook 60,
-      # instead of Vitest's 5 and 10: the jobs run x86 code through emulation,
-      # and the slowest tests already take about 4 seconds on a fast machine.
+      # instead of Vitest's 5 and 10: the slowest tests take about 5 seconds
+      # even on a fast machine, and the Mac also carries the owner's own work.
       TEST_TIME_LIMITS: ${{ vars.CI_RUNNER == 'mac' && '--testTimeout=30000 --hookTimeout=60000' || '' }}
 
     steps:
@@ -104,12 +104,21 @@ jobs:
           # `engines` field declares `node: ">=22"`, so this pin sits exactly on
           # the floor the repository already requires.
           node-version: 22
-          cache: npm
+          # Not on the Mac: its runner keeps ~/.npm between jobs, and saving
+          # the 400 MB cache to GitHub over a home connection took 22 minutes.
+          cache: ${{ vars.CI_RUNNER != 'mac' && 'npm' || '' }}
 
       - name: Install dependencies
         # `npm ci` over `npm install`: refuses to mutate package-lock.json,
         # ~2x faster on cache miss, deterministic across runs.
         run: npm ci
+
+      # The print tests launch @sparticuz/chromium, which is built for x64
+      # Linux only; the Mac's arm64 runner prints with Playwright's arm64
+      # Chromium instead (RAHAT_CHROME_PATH), so they still run there.
+      - name: Give the Mac's runner a Chromium for the print tests
+        if: vars.CI_RUNNER == 'mac'
+        run: scripts/ci-runner/chromium.sh
 
       - name: Typecheck
         # A whole check without the incremental cache needs about 2.3 to 2.7 GB
@@ -175,7 +184,7 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ vars.CI_RUNNER != 'mac' && 'npm' || '' }}
 
       - name: Install dependencies
         run: npm ci
