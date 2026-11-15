@@ -9,6 +9,7 @@ import { Document, ExternalHyperlink, HeadingLevel, ImageRun, Packer, Paragraph,
 import sharp from "sharp";
 import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { documentText } from "@/lib/documents/editor/schema";
 import { FIXTURES, circular, reportCard } from "@/lib/documents/print/fixtures";
 import { documentWord } from "@/lib/documents/print/word";
@@ -119,7 +120,7 @@ describe("reading Word's own files", () => {
     const kept = await sharp(Buffer.from(src.split(",")[1]!, "base64")).metadata();
     expect(kept.width).toBeLessThanOrEqual(1400);
     expect(read.picturesLeftOut).toBe(1);
-  }, 30_000);
+  }, testLimit(30_000));
 
   it("keeps the words without the pictures when the two together are larger than a document holds", async () => {
     const noise = Buffer.from(Array.from({ length: 700 * 500 * 3 }, (_, i) => (i * 2654435761) % 251));
@@ -138,14 +139,13 @@ describe("reading Word's own files", () => {
     expect(nodes(read.body).some((n) => n.type === "image")).toBe(false);
     expect(read.picturesLeftOut).toBe(1);
     expect(documentText(read.body)).toContain("1000. The school");
-  }, 30_000);
+  }, testLimit(30_000));
 
-  // Packing the 101 MB part takes about a second on GitHub's machines but 29
-  // to 46 seconds on the owner's Mac runner, which runs x86 through Rosetta
-  // (docs/operations.md, "Checks on the Mac"), so this test gets 2 minutes.
+  // Packing the 101 MB part takes about a second on GitHub's machines but up
+  // to 46 seconds on the owner's Mac runner, which testLimit() allows for.
   it("refuses a file that is not a Word file, and a zip that unpacks past the limit", async () => {
     expect(await readWord(new TextEncoder().encode("PTM on 14 November"))).toEqual({ ok: false, problem: "unreadable" });
     expect(await readWord(zipSync({ "notes.txt": new TextEncoder().encode("hello") }))).toEqual({ ok: false, problem: "unreadable" });
     expect(await readWord(zipSync({ "huge.xml": new Uint8Array(101 * 1024 * 1024) }, { level: 9 }))).toEqual({ ok: false, problem: "unreadable" });
-  }, 120_000);
+  }, testLimit(30_000));
 });

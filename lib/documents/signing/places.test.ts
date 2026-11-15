@@ -7,6 +7,7 @@
 import { existsSync } from "node:fs";
 import { PDFArray, PDFDocument, PDFString } from "@cantoo/pdf-lib";
 import { afterAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { SIGNATURE_PLACE_LINK } from "../editor/print-html";
 import { printablePage } from "../print/page";
 import { closePrinter, printPdf } from "../print/pdf";
@@ -135,5 +136,5 @@ describe.runIf(canPrint)("printed for signing", () => {
     );
     const signed = await appendStamp(bytes, stamp, { box: second });
     expect(isPrefix(bytes, signed)).toBe(true);
-  }, 60_000);
+  }, testLimit(60_000));
 });

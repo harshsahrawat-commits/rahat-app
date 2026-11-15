@@ -70,10 +70,11 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
-      # On the Mac each test may take 30 seconds and each setup hook 60,
-      # instead of Vitest's 5 and 10: the slowest tests take about 5 seconds
-      # even on a fast machine, and the Mac also carries the owner's own work.
-      TEST_TIME_LIMITS: ${{ vars.CI_RUNNER == 'mac' && '--testTimeout=30000 --hookTimeout=60000' || '' }}
+      # On the Mac every test time limit is 8 times longer: Vitest's defaults
+      # (vitest.config.mts) and each test's own (testLimit(), lib/test-time.ts).
+      # Under Rosetta, and beside the suite's other heavy tests, a test that
+      # prints or resizes pictures ran 17 to 45 times slower there than here.
+      TEST_TIME_SCALE: ${{ vars.CI_RUNNER == 'mac' && '8' || '1' }}
 
     steps:
       - name: Checkout repository
@@ -132,7 +133,7 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test -- $TEST_TIME_LIMITS
+        run: npm test
 
       - name: Build
         # next build type-checks the whole project again in a worker, which
@@ -173,8 +174,8 @@ jobs:
     env:
       RLS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # As in Quality gates. The slowest RLS test takes nearly 5 seconds even
-      # natively, and one timeout fails the tests after it in its group too.
-      TEST_TIME_LIMITS: ${{ vars.CI_RUNNER == 'mac' && '--testTimeout=30000 --hookTimeout=60000' || '' }}
+      # natively (#838), and one timeout fails the tests after it in its group.
+      TEST_TIME_SCALE: ${{ vars.CI_RUNNER == 'mac' && '8' || '1' }}
 
     steps:
       - name: Checkout repository
@@ -211,4 +212,4 @@ jobs:
           '
 
       - name: RLS integration tests
-        run: npm run test:rls -- $TEST_TIME_LIMITS
+        run: npm run test:rls

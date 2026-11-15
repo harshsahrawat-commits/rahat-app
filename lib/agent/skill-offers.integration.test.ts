@@ -18,6 +18,7 @@
 
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
@@ -179,7 +180,7 @@ dbDescribe("skills from habits: the pattern count and the offer", () => {
       await chatOn(RAO, day, [fridayJob]);
       await chatOn(KHAN, day, [fridayJob]);
     }
-  }, 300_000);
+  }, testLimit(300_000));
 
   afterAll(async () => {
     await db?.end();

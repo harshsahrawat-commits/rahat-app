@@ -24,6 +24,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS } from "../lib/permissions/catalogue";
@@ -966,7 +967,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     await client.connect();
     await applySchema();
     s = await seedAll();
-  }, 30000);
+  }, testLimit(30000));
 
   afterAll(async () => {
     await client?.end();

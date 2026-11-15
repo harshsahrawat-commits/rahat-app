@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { registerSummary } from "@/lib/agent/changes/register";
 import { TASK_BANK } from "@/lib/agent/task-bank";
 import type { AttendanceStatus } from "@/lib/attendance/register";
@@ -54,7 +55,7 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     db = new pg.Client({ connectionString: url });
     await db.connect();
     await db.query(SEED);
-  }, 300_000);
+  }, testLimit(300_000));
 
   afterAll(async () => {
     await db?.end();

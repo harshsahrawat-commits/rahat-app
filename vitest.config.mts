@@ -8,8 +8,17 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
+// Vitest's default limits (5 s a test, 10 s a hook), multiplied by
+// TEST_TIME_SCALE, which only the owner's Mac runner sets. Read here as
+// lib/test-time.ts reads it for a test's own limit; kept in this file so the
+// configuration imports nothing of the application.
+const scale = Number(process.env.TEST_TIME_SCALE);
+const TIME_SCALE = Number.isFinite(scale) && scale >= 1 ? scale : 1;
+
 export default defineConfig({
   test: {
+    testTimeout: 5_000 * TIME_SCALE,
+    hookTimeout: 10_000 * TIME_SCALE,
     // Match `<file>.test.ts` next to the source file. We don't want a separate
     // `__tests__/` directory — colocated tests are faster to navigate and
     // make it obvious which file owns which behavior.

@@ -14,6 +14,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { testLimit } from "@/lib/test-time";
 import { CREST, FIXTURES } from "./fixtures";
 import { printablePage } from "./page";
 import { closePrinter, printPdf } from "./pdf";
@@ -52,7 +53,7 @@ afterAll(async () => {
 
 describe.skipIf(!canPrint)("printing a document to PDF", () => {
   for (const fixture of FIXTURES) {
-    it(`prints ${fixture.name} to ${fixture.pages} A4 pages in Rahat's own embedded fonts`, { timeout: 60_000 }, async () => {
+    it(`prints ${fixture.name} to ${fixture.pages} A4 pages in Rahat's own embedded fonts`, { timeout: testLimit(60_000) }, async () => {
       const body = fixture.body();
       const pdf = await printPdf(await printablePage({ title: fixture.name, body, font: "tinos" }));
       const raw = latin1(pdf);
@@ -80,7 +81,7 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
     });
   }
 
-  it("prints Hindi and the rupee in the Devanagari cut, behind each of the four document fonts", { timeout: 60_000 }, async () => {
+  it("prints Hindi and the rupee in the Devanagari cut, behind each of the four document fonts", { timeout: testLimit(60_000) }, async () => {
     const body = {
       type: "doc",
       content: [{ type: "paragraph", content: [{ type: "text", text: "शुल्क ₹ 150, Fee ₹ 150" }] }],
@@ -98,7 +99,7 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
   // Found in the browser check of pull request 5 (2 November 2026): an empty
   // table row printed as a sliver. A blank line and an empty row keep one
   // line's height, as on the editor's page; measured where each word sits.
-  it.skipIf(!hasPdftotext)("keeps a blank line and an empty table row one line tall", { timeout: 60_000 }, async () => {
+  it.skipIf(!hasPdftotext)("keeps a blank line and an empty table row one line tall", { timeout: testLimit(60_000) }, async () => {
     const para = (text?: string) => (text ? { type: "paragraph", content: [{ type: "text", text }] } : { type: "paragraph" });
     const row = (text?: string) => ({ type: "tableRow", content: [{ type: "tableCell", content: [para(text)] }] });
     /** How far down the page the word "Below" sits, in points. */
@@ -118,7 +119,7 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
     expect(Math.abs((await below(table())) - (await below(table("Ravi"))))).toBeLessThan(1);
   });
 
-  it.skipIf(!hasPdftotext)("prints the school's letterhead at the top, its logos beside the centred name in the two-logo layout", { timeout: 60_000 }, async () => {
+  it.skipIf(!hasPdftotext)("prints the school's letterhead at the top, its logos beside the centred name in the two-logo layout", { timeout: testLimit(60_000) }, async () => {
     const body = { type: "doc", content: [{ type: "letterhead" }, { type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
     const letterhead = { preset: "two_logos" as const, name: "Dev Public School", lines: ["Sector 4, Rohini, Delhi"], logo: CREST, boardLogo: CREST };
     const pdf = await printPdf(await printablePage({ title: "Letter", body, font: "tinos", letterhead }));
@@ -138,7 +139,7 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
     expect(Math.abs((name.xMin + name.xMax) / 2 - 595 / 2)).toBeLessThan(40);
   });
 
-  it("asks nothing of the network, even for a page that tries", { timeout: 60_000 }, async () => {
+  it("asks nothing of the network, even for a page that tries", { timeout: testLimit(60_000) }, async () => {
     let asked = 0;
     const server = createServer((_req, res) => {
       asked += 1;
