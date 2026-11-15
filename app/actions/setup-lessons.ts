@@ -106,6 +106,14 @@ async function sessionDay(
   return day ? { ok: true, day } : { ok: false, error: ENDED };
 }
 
+/** Narrows a lesson update to the lesson while its last day is still the one read. */
+function endsWhereRead<Q extends { is(column: "valid_to", value: null): Q; eq(column: "valid_to", value: string): Q }>(
+  query: Q,
+  validTo: string | null,
+): Q {
+  return validTo === null ? query.is("valid_to", null) : query.eq("valid_to", validTo);
+}
+
 function roomOk(roomId: unknown): roomId is string | null {
   return roomId === null || (typeof roomId === "string" && isUuid(roomId));
 }
@@ -241,16 +249,21 @@ export async function changeLesson(slug: string, lessonId: string, input: Lesson
   } else {
     // Already taught: it ends the day before, and the changed lesson starts
     // that day, to the same last day. The end is taken back if the new
-    // lesson is refused, so the week is never left with a gap.
-    const ended = await actor.supabase
-      .from("lessons")
-      .update({ valid_to: dayBefore(day) })
-      .eq("school_id", actor.schoolId)
-      .eq("id", lesson.id)
+    // lesson is refused, so the week is never left with a gap. The end is
+    // written only while the lesson still ends where it was read, so two
+    // saves at once cannot both end it and leave two lessons in one box.
+    const ended = await endsWhereRead(
+      actor.supabase
+        .from("lessons")
+        .update({ valid_to: dayBefore(day) })
+        .eq("school_id", actor.schoolId)
+        .eq("id", lesson.id),
+      lesson.valid_to,
+    )
       .select("id")
       .maybeSingle();
     if (ended.error) return lessonRefusal(ended.error, "lesson end");
-    if (!ended.data) return { ok: false, error: E.gone };
+    if (!ended.data) return { ok: false, error: E.stale };
 
     const row = await actor.supabase
       .from("lessons")
@@ -272,7 +285,8 @@ export async function changeLesson(slug: string, lessonId: string, input: Lesson
         .from("lessons")
         .update({ valid_to: lesson.valid_to })
         .eq("school_id", actor.schoolId)
-        .eq("id", lesson.id);
+        .eq("id", lesson.id)
+        .eq("valid_to", dayBefore(day));
       if (back.error) console.error("[setup-lessons] taking back a lesson's end failed:", lesson.id, back.error);
       return lessonRefusal(row.error, "changed lesson insert");
     }
@@ -307,7 +321,8 @@ export async function removeLesson(slug: string, lessonId: string): Promise<Setu
   if (!read.ok) return read;
   const { lesson, day } = read;
 
-  // Not taught yet: removed. Already taught: it ends the day before.
+  // Not taught yet: removed. Already taught: it ends the day before, while
+  // it still ends where it was read.
   const removing = lesson.valid_from >= day;
   const row = removing
     ? await actor.supabase
@@ -317,15 +332,24 @@ export async function removeLesson(slug: string, lessonId: string): Promise<Setu
         .eq("id", lesson.id)
         .select("id")
         .maybeSingle()
-    : await actor.supabase
-        .from("lessons")
-        .update({ valid_to: dayBefore(day) })
-        .eq("school_id", actor.schoolId)
-        .eq("id", lesson.id)
+    : await endsWhereRead(
+        actor.supabase
+          .from("lessons")
+          .update({ valid_to: dayBefore(day) })
+          .eq("school_id", actor.schoolId)
+          .eq("id", lesson.id),
+        lesson.valid_to,
+      )
         .select("id")
         .maybeSingle();
-  if (row.error) return lessonRefusal(row.error, removing ? "lesson delete" : "lesson end");
-  if (!row.data) return { ok: false, error: E.gone };
+  if (row.error) {
+    // A lesson not taught yet that a cover names, live or called off, stays
+    // on record (lessons_remove_guard), and it cannot end before its first
+    // day: it comes off once that day has passed.
+    if (removing && setupErrorKind(row.error) === "lesson_has_cover") return { ok: false, error: E.coverOnRecord };
+    return lessonRefusal(row.error, removing ? "lesson delete" : "lesson end");
+  }
+  if (!row.data) return { ok: false, error: removing ? E.gone : E.stale };
 
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,

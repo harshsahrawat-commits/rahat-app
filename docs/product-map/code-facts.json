@@ -13032,7 +13032,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/timetable/page.tsx:70",
+     "at": "app/[school]/admin/timetable/page.tsx:78",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -13042,7 +13042,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes${sessionQuery}",
      "pattern": "/*/admin/classes*",
-     "at": "app/[school]/admin/timetable/page.tsx:166",
+     "at": "app/[school]/admin/timetable/page.tsx:181",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]"
@@ -13052,7 +13052,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/timetable/sections/${s.id}",
      "pattern": "/*/admin/timetable/sections/*",
-     "at": "app/[school]/admin/timetable/page.tsx:181",
+     "at": "app/[school]/admin/timetable/page.tsx:196",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/sections/[sectionId]"
@@ -13062,7 +13062,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/timetable/teachers/${t.id}${sessionQuery}",
      "pattern": "/*/admin/timetable/teachers/**",
-     "at": "app/[school]/admin/timetable/page.tsx:204",
+     "at": "app/[school]/admin/timetable/page.tsx:219",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/teachers/[staffId]"
@@ -13464,12 +13464,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/timetable/page.tsx:50",
+     "at": "app/[school]/admin/timetable/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/timetable/page.tsx:32",
+     "at": "app/[school]/admin/timetable/page.tsx:40",
      "from": "screen"
     },
     {

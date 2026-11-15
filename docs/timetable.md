@@ -96,7 +96,9 @@ and how many rooms the school has. The times are read and shown with
 
 Below them, "The week" lists each Section, Class by Class, with how many boxes
 of its week are set ("12 of 48 periods set"), and everyone on the staff who
-can sign in, but the admin, with their load ("28 periods a week").
+can sign in, but the admin, with their load ("28 periods a week"), together
+with anyone else who still has lessons that week (a teacher whose last day is
+set but not yet reached).
 
 **A Section's week** (`timetable/sections/[sectionId]/`) is a grid of the
 session's periods down and Monday to Saturday across; Saturday is left out
@@ -111,7 +113,11 @@ of staff who can sign in may be chosen instead. The actions
 starts, and none once it has ended, when the week stays as it was. A lesson
 that starts on that day or later is changed or removed in place; one already
 taught ends the day before and, for a change, a new lesson starts that day to
-the same last day (if the new one is refused, the end is taken back). Each is
+the same last day (if the new one is refused, the end is taken back). An end
+is written only while the lesson still ends where the page read it, so two
+saves at once cannot leave two lessons in one box; the second is told the page
+has changed. A lesson not taught yet that a cover names, even one called off,
+stays on record and comes off once its first day has passed. Each is
 recorded in the events ledger (`lesson.added`, `.changed`, `.removed`,
 `.ended`), and the guard's refusals are put into words on the field at fault.
 

@@ -170,6 +170,8 @@ describe("changeLesson", () => {
     });
     expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: ROOM })).toEqual({ ok: true, id: NEW_LESSON });
     expect(callsOf(supabase, "lessons", "update")[0]!.args[0]).toEqual({ valid_to: "2026-11-15" });
+    // Only while it still ends where it was read.
+    expect(callsOf(supabase, "lessons", "eq").map((c) => c.args)).toContainEqual(["valid_to", "2027-01-31"]);
     expect(callsOf(supabase, "lessons", "insert")[0]!.args[0]).toMatchObject({
       teaching_group_id: GROUP,
       staff_id: OTHER_TEACHER,
@@ -192,6 +194,24 @@ describe("changeLesson", () => {
       field: "staff",
     });
     expect(callsOf(supabase, "lessons", "update").map((c) => c.args[0])).toEqual([{ valid_to: "2026-11-15" }, { valid_to: null }]);
+    // The end was written only while the lesson had no last day, and is taken
+    // back only while it is still the end this save wrote.
+    expect(callsOf(supabase, "lessons", "is").map((c) => c.args)).toEqual([["valid_to", null]]);
+    expect(callsOf(supabase, "lessons", "eq").map((c) => c.args)).toContainEqual(["valid_to", "2026-11-15"]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("adds no second lesson when someone else changed or ended it first", async () => {
+    const supabase = setup({
+      "lessons.select": { data: lesson("2026-04-01") },
+      "academic_sessions.select": RUNNING,
+      "lessons.update": { data: null },
+    });
+    expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: ROOM })).toEqual({
+      ok: false,
+      error: "Something here has changed. Reload the page.",
+    });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
@@ -202,7 +222,7 @@ describe("changeLesson", () => {
     setup({ "lessons.select": { data: null } });
     expect(await changeLesson("sunrise", LESSON, { staffId: TEACHER, roomId: null })).toEqual({
       ok: false,
-      error: "This lesson is no longer there. The page has been brought up to date.",
+      error: "This lesson is no longer there. Reload the page.",
     });
     setup({ "lessons.select": { data: lesson("2026-04-01", "2026-11-10") }, "academic_sessions.select": RUNNING });
     expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: null })).toMatchObject({ ok: false });
@@ -229,6 +249,31 @@ describe("removeLesson", () => {
     expect(callsOf(supabase, "lessons", "update")[0]!.args[0]).toEqual({ valid_to: "2026-11-15" });
     expect(callsOf(supabase, "lessons", "delete")).toHaveLength(0);
     expect(mockRecordEvent.mock.calls[1]![1]).toMatchObject({ action: "lesson.ended" });
+  });
+
+  it("keeps on record a lesson not taught yet that a cover names, live or called off", async () => {
+    setup({
+      "lessons.select": { data: lesson("2026-11-16") },
+      "academic_sessions.select": RUNNING,
+      "lessons.delete": { error: { code: "23514", hint: "lesson_has_cover" } },
+    });
+    expect(await removeLesson("sunrise", LESSON)).toEqual({
+      ok: false,
+      error:
+        "A cover was arranged for this lesson, so it stays on record. It can be taken off once its first day has passed, after whoever arranges cover calls off any cover still arranged.",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("ends a lesson only while it still ends where it was read", async () => {
+    const supabase = setup({
+      "lessons.select": { data: lesson("2026-04-01", "2027-01-31") },
+      "academic_sessions.select": RUNNING,
+      "lessons.update": { data: null },
+    });
+    expect(await removeLesson("sunrise", LESSON)).toEqual({ ok: false, error: "Something here has changed. Reload the page." });
+    expect(callsOf(supabase, "lessons", "eq").map((c) => c.args)).toContainEqual(["valid_to", "2027-01-31"]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
   it("keeps a lesson a cover is arranged for", async () => {

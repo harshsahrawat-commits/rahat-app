@@ -104,7 +104,7 @@ describe("addPeriod", () => {
     setup({ "academic_sessions.select": { data: null } });
     expect(await addPeriod("sunrise", SESSION, period)).toEqual({
       ok: false,
-      error: "This session is no longer there. The page has been brought up to date.",
+      error: "This session is no longer there. Reload the page.",
     });
     setup({ "academic_sessions.select": { error: { code: "08006", message: "connection failure" } } });
     expect(await addPeriod("sunrise", SESSION, period)).toEqual({ ok: false, error: COULDNT_REACH });
@@ -154,7 +154,7 @@ describe("updatePeriod and removePeriod", () => {
     setup({ "timetable_periods.select": { data: null } });
     expect(await updatePeriod("sunrise", PERIOD, period)).toEqual({
       ok: false,
-      error: "This period is no longer there. The page has been brought up to date.",
+      error: "This period is no longer there. Reload the page.",
     });
     setup({ "timetable_periods.delete": { data: null } });
     expect(await removePeriod("sunrise", PERIOD)).toMatchObject({ ok: false });
@@ -201,7 +201,7 @@ describe("rooms", () => {
     setup({ "rooms.update": { data: null } });
     expect(await renameRoom("sunrise", ROOM, { name: "Room 12" })).toEqual({
       ok: false,
-      error: "This room is no longer there. The page has been brought up to date.",
+      error: "This room is no longer there. Reload the page.",
     });
   });
 });

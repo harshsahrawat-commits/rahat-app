@@ -5797,7 +5797,7 @@
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/timetable/page.tsx:70"
+     "at": "app/[school]/admin/timetable/page.tsx:78"
     },
     {
      "label": "Session pill",
@@ -5810,20 +5810,20 @@
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:166",
+     "at": "app/[school]/admin/timetable/page.tsx:181",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "the session has bell times and Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:181"
+     "at": "app/[school]/admin/timetable/page.tsx:196"
     },
     {
      "label": "A teacher's name",
      "to": "/[school]/admin/timetable/teachers/[staffId]",
      "when": "the session has bell times",
-     "at": "app/[school]/admin/timetable/page.tsx:204",
+     "at": "app/[school]/admin/timetable/page.tsx:219",
      "toNote": "/[school]/admin/timetable/teachers/<id>?session=<id>"
     },
     {
@@ -5927,7 +5927,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/timetable/page.tsx:50",
+     "at": "app/[school]/admin/timetable/page.tsx:58",
      "text": "const found = await requireAdminSchool(school);"
     },
     {

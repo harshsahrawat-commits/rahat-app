@@ -14,7 +14,15 @@ import { todayInIndia } from "../subjects/logic";
 import { readGroupSections } from "../teaching/read";
 import SessionSwitcher from "../ui/SessionSwitcher";
 import { timetableCopy } from "./copy";
-import { readAdminStaffIds, readLessons, readPeriods, readSaturdayRows, readSessionDates, saturdaysOf } from "./read";
+import {
+  readAdminStaffIds,
+  readLessons,
+  readPeriods,
+  readSaturdayRows,
+  readSessionDates,
+  readStaffNames,
+  saturdaysOf,
+} from "./read";
 import TimetableManager from "./TimetableManager";
 
 // School set-up › Timetable (docs/timetable.md): the bell times of the
@@ -75,12 +83,13 @@ export default async function TimetablePage({
     );
   }
 
-  const [periods, dates, sections, groupSections, staff, admins, saturdayRows] = await Promise.all([
+  const [periods, dates, sections, groupSections, staff, names, admins, saturdayRows] = await Promise.all([
     readPeriods(supabase, found.id, shown.id),
     readSessionDates(supabase, found.id, shown.id),
     readSectionsWithLabels(supabase, found.id, shown.id),
     readGroupSections(supabase, found.id, shown.id),
     readTeachableStaff(supabase, found.id),
+    readStaffNames(supabase, found.id),
     readAdminStaffIds(supabase, found.id),
     readSaturdayRows(supabase, found.id, shown.id),
   ]);
@@ -108,9 +117,15 @@ export default async function TimetablePage({
     if (klass && klass.id === s.classLevelId) klass.sections.push(entry);
     else byClass.push({ id: s.classLevelId, name: s.className, sections: [entry] });
   }
-  const teachers = staff
-    .filter((t) => !admins.has(t.id))
-    .map((t) => ({ ...t, load: filledSlots(lessons.filter((l) => l.staff_id === t.id)) }));
+  // Everyone who can teach, and anyone else who still has lessons this week
+  // (a teacher whose last day is set but not yet reached), so no lesson's
+  // teacher is missing from the loads.
+  const teaching = new Map(staff.map((t) => [t.id, t.name] as const));
+  for (const l of lessons) if (!teaching.has(l.staff_id)) teaching.set(l.staff_id, names.get(l.staff_id) ?? "");
+  const teachers = [...teaching]
+    .filter(([id]) => !admins.has(id))
+    .map(([id, name]) => ({ id, name, load: filledSlots(lessons.filter((l) => l.staff_id === id)) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const w = copy.week;
   const when = !dates

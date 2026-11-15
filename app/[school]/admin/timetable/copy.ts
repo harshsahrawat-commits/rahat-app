@@ -59,8 +59,8 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
           `This overlaps ${name} (${from} to ${to}). One period can end as the next begins; change the other period's times first if they move.`,
         overlapsAnother: "This overlaps another period. One period can end as the next begins.",
         inUse: "Lessons are timetabled in this period, so it stays.",
-        gone: "This period is no longer there. The page has been brought up to date.",
-        sessionGone: "This session is no longer there. The page has been brought up to date.",
+        gone: "This period is no longer there. Reload the page.",
+        sessionGone: "This session is no longer there. Reload the page.",
       },
     },
 
@@ -85,7 +85,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         nameTooLong: `Keep the name to ${FIELD_LIMITS.roomName} letters or fewer.`,
         duplicate: "Your school already has a room with that name.",
         inUse: "Lessons are timetabled in this room, so it stays.",
-        gone: "This room is no longer there. The page has been brought up to date.",
+        gone: "This room is no longer there. Reload the page.",
       },
     },
 
@@ -146,16 +146,18 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       errors: {
         groupRequired: "Choose a subject.",
         teacherRequired: "Choose a teacher.",
-        notInGroup: "That subject is not taught to these children. The page has been brought up to date.",
+        notInGroup: "That subject is not taught to these children. Reload the page.",
         teacherBusy: "This teacher already teaches or covers another lesson in this period.",
         roomBusy: "Another lesson is in this room in this period.",
         childrenBusy: "These children already have a lesson in this period.",
         hasCover: "A cover is arranged for this lesson. Whoever arranges cover calls it off first.",
+        coverOnRecord:
+          "A cover was arranged for this lesson, so it stays on record. It can be taken off once its first day has passed, after whoever arranges cover calls off any cover still arranged.",
         groupClosed: "This group has closed, so it takes no new lessons.",
         teacherAdmin: "The admin's account teaches no lessons. Choose a teacher.",
         teacherLeft: "This teacher has left the school by then.",
-        gone: "This lesson is no longer there. The page has been brought up to date.",
-        stale: "Something here has changed. The page has been brought up to date.",
+        gone: "This lesson is no longer there. Reload the page.",
+        stale: "Something here has changed. Reload the page.",
       },
     },
 
