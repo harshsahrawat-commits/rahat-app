@@ -9,10 +9,11 @@
  * inside one kept as a line break, as a letter's address needs; bulleted
  * and numbered lists, nested by indenting two spaces; tables, the first row
  * a heading row when a "| --- |" line follows it; a divider ("---"); bold,
- * italic and underline (written <u>…</u>). Two lines read back from a
+ * italic and underline (written <u>…</u>). Three lines read back from a
  * document stand for blocks of their own, so what Rahat read it can write
- * again: "[Page break]" and "[The school's letterhead]", alone on a line
- * (./blocks.ts writes them so). Anything else is kept as plain words: no
+ * again: "[Page break]", "[The school's letterhead]" and "[Signature place]"
+ * ("[Signature place, right]" or "[Signature place, centred]" when it is
+ * aligned so), alone on a line (./blocks.ts writes them so). Anything else is kept as plain words: no
  * links, pictures, code or HTML ever come in this way.
  *
  * In the admin's layouts a record's place is written as its key in double
@@ -38,6 +39,7 @@ const newId: MakeId = () => crypto.randomUUID();
 
 const PAGE_BREAK = /^\[page break\]$/i;
 const LETTERHEAD = /^\[the school['’]s letterhead\]$/i;
+const SIGNATURE_PLACE = /^\[signature place(?:,\s*(left|right|cent(?:red?|er(?:ed)?)))?\]$/i;
 const DIVIDER = /^(?:-{3,}|\*{3,}|_{3,})$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^(\s*)[-*+]\s+(.*)$/;
@@ -223,6 +225,14 @@ export function blocksFromMarkdown(markdown: string, id: MakeId = newId): Json[]
       i++;
       continue;
     }
+    const place = SIGNATURE_PLACE.exec(t);
+    if (place) {
+      const side = place[1]?.toLowerCase();
+      const textAlign = side === "right" ? "right" : side?.startsWith("cent") ? "center" : null;
+      blocks.push({ type: "signaturePlace", attrs: textAlign ? { id: id(), textAlign } : { id: id() } });
+      i++;
+      continue;
+    }
     if (DIVIDER.test(t)) {
       blocks.push({ type: "horizontalRule", attrs: { id: id() } });
       i++;
@@ -260,7 +270,7 @@ export function blocksFromMarkdown(markdown: string, id: MakeId = newId): Json[]
     while (i < lines.length) {
       const l = lines[i]!;
       const lt = l.trim();
-      if (!lt || PAGE_BREAK.test(lt) || LETTERHEAD.test(lt) || DIVIDER.test(lt) || HEADING.test(lt) || TABLE_ROW.test(l) || (para.length > 0 && listLine(l))) break;
+      if (!lt || PAGE_BREAK.test(lt) || LETTERHEAD.test(lt) || SIGNATURE_PLACE.test(lt) || DIVIDER.test(lt) || HEADING.test(lt) || TABLE_ROW.test(l) || (para.length > 0 && listLine(l))) break;
       para.push(l);
       i++;
     }

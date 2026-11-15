@@ -57,6 +57,25 @@ describe("the Word download", () => {
     expect(document).toContain('<w:gridCol w:w="600"/>');
   });
 
+  it("writes a signature place as an empty stamp-sized place with its dotted line, aligned as on the page", async () => {
+    const { document } = await open({ type: "doc", content: [{ type: "signaturePlace" }, { type: "signaturePlace", attrs: { textAlign: "right" } }] });
+    expect((document.match(/<w:bottom w:val="dotted"/g) ?? []).length).toBe(2);
+    // The text is 9,638 twips wide and a stamp 250 points (5,000 twips): the rest is indented on the side away from its alignment.
+    expect(document).toMatch(/<w:ind w:right="4638"\/>/);
+    expect(document).toMatch(/<w:ind w:left="4638"\/>/);
+    expect(document).toContain('w:line="620" w:lineRule="exact"');
+  });
+
+  it("writes a signature place in a table cell at the cell's width, with no indent", async () => {
+    const cell = (content: unknown[]) => ({ type: "tableCell", content });
+    const { document } = await open({
+      type: "doc",
+      content: [{ type: "table", content: [{ type: "tableRow", content: [cell([{ type: "signaturePlace" }]), cell([{ type: "paragraph" }])] }] }],
+    });
+    expect(document).toContain('<w:bottom w:val="dotted"');
+    expect(document).not.toMatch(/<w:ind w:(left|right)="4638"\/>/);
+  });
+
   it("names the real font, Mangal for Hindi, and an A4 page with 20 mm margins", async () => {
     const tinos = await open(circular());
     expect(tinos.styles).toContain('w:ascii="Times New Roman"');

@@ -20,14 +20,14 @@
 import { printStack, type DocumentFont } from "../fonts";
 import { printFontFaces } from "../print/print-fonts";
 import { SIGNING_WORDS, signedAtInWords } from "../words";
-import { SIGNATURES_PAGE } from "./pdf";
+import { SIGNATURES_PAGE } from "./sizes";
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 const w = SIGNING_WORDS;
 
 /** How far down a stamp its rule sits (its padding and the signature's height), where an empty place's dotted line goes too. */
-const STAMP_RULE = 31;
+const STAMP_RULE = SIGNATURES_PAGE.stampRule;
 
 async function shell(font: DocumentFont, page: string, css: string, body: string): Promise<string> {
   const faces = await printFontFaces(font);
@@ -76,20 +76,22 @@ export async function stampHtml(d: StampInput): Promise<string> {
 /**
  * The signatures page, added once after the document's own pages when a
  * signer has no box on it: the heading, the document's number and title, and
- * one numbered place for each signer with an outline where the stamp goes,
- * measured as pdf.ts measures the slots.
+ * one numbered place for each signer it is given (signing.ts gives those with
+ * no place of their own in the document) with an outline where the stamp
+ * goes, measured as pdf.ts measures the slots.
  */
 export async function signaturesPageHtml(d: {
   font: DocumentFont;
   number: string;
   title: string;
-  places: readonly { position: number; role: string; name: string | null }[];
+  /** Each line: the signer's place in the signing order, named on its label, and the slot it is drawn in (its position, unless given). */
+  places: readonly { position: number; slot?: number; role: string; name: string | null }[];
 }): Promise<string> {
   const s = SIGNATURES_PAGE;
   const rows = d.places
-    .filter((p) => p.position >= 1 && p.position <= s.slots)
+    .filter((p) => (p.slot ?? p.position) >= 1 && (p.slot ?? p.position) <= s.slots)
     .map((p) => {
-      const top = s.firstSlotTop + (p.position - 1) * s.slotHeight;
+      const top = s.firstSlotTop + ((p.slot ?? p.position) - 1) * s.slotHeight;
       return `<div class="slot" style="top:${top}pt"></div><div class="label" style="top:${top + 4}pt">${escape(
         w.signaturesPage.place(p.position, p.role, p.name),
       )}</div>`;

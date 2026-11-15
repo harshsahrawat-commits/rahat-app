@@ -4359,6 +4359,13 @@
     },
     {
      "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
@@ -5076,6 +5083,13 @@
      "kind": "assign",
      "computed": "home",
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -5847,6 +5861,13 @@
      "kind": "assign",
      "computed": "home",
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -34238,6 +34259,13 @@
      ]
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -38333,6 +38361,13 @@
      "kind": "link",
      "computed": "back.href",
      "at": "app/[school]/notices/[noticeId]/page.tsx:146",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -43226,6 +43261,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -45082,6 +45124,13 @@
      ]
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -45797,6 +45846,13 @@
      "targets": [
       "/[school]/students"
      ]
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -47793,6 +47849,13 @@
      "targets": [
       "/[school]/workspace/[documentId]"
      ]
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -49955,6 +50018,13 @@
      "kind": "link",
      "computed": "yourClass",
      "at": "app/[school]/your-class/report-cards/page.tsx:121",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {

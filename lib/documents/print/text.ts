@@ -9,8 +9,8 @@
  * spaces. A table is one line per row with its cells separated by tabs, so
  * it pastes into a spreadsheet. A field chip is its label in square
  * brackets, as the PDF prints it. The letterhead is the school's name and
- * its lines (lib/documents/look.ts). Pictures, dividers, page breaks and the
- * issue footer's place leave nothing.
+ * its lines (lib/documents/look.ts). Pictures, dividers, page breaks, the
+ * issue footer's place and signature places leave nothing.
  */
 
 import { letterheadText, type LetterheadView } from "../look";

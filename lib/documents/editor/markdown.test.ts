@@ -32,11 +32,37 @@ describe("Rahat's Markdown, made into a document's blocks", () => {
       "",
       "---",
       "[Page break]",
+      "[Signature place]",
       "Principal",
     ].join("\n");
-    expect(kinds(md)).toEqual(["letterhead", "heading", "paragraph", "paragraph", "bulletList", "orderedList", "table", "horizontalRule", "pageBreak", "paragraph"]);
+    expect(kinds(md)).toEqual(["letterhead", "heading", "paragraph", "paragraph", "bulletList", "orderedList", "table", "horizontalRule", "pageBreak", "signaturePlace", "paragraph"]);
     const made = documentFromMarkdown(md, ids());
     expect(made.ok).toBe(true);
+  });
+
+  it("makes a signature place of its own line, aligned as Rahat read it, even straight under a line of words", () => {
+    const blocks = blocksFromMarkdown(
+      "Yours sincerely,\n[Signature place, right]\nPrincipal\n\n[signature place, centred]\n\n[Signature place]\n\n[Signature place, centered]\n\n[Signature place, center]\n\n[Signature place, centre]\n\n[Signature place, left]",
+      ids(),
+    );
+    expect(blocks.map((b) => [b.type, (b.attrs as { textAlign?: string }).textAlign ?? null])).toEqual([
+      ["paragraph", null],
+      ["signaturePlace", "right"],
+      ["paragraph", null],
+      ["signaturePlace", "center"],
+      ["signaturePlace", null],
+      // Both spellings, with or without "-ed".
+      ["signaturePlace", "center"],
+      ["signaturePlace", "center"],
+      ["signaturePlace", "center"],
+      ["signaturePlace", null],
+    ]);
+    // What Rahat reads of a place, it writes back the same.
+    for (const block of blocks.filter((b) => b.type === "signaturePlace")) {
+      const [again] = blocksFromMarkdown(documentBlocks({ type: "doc", content: [block] })[0]!.text, ids());
+      expect(again!.type).toBe("signaturePlace");
+      expect((again!.attrs as { textAlign?: string }).textAlign).toBe((block.attrs as { textAlign?: string }).textAlign);
+    }
   });
 
   it("gives every block a new lasting id, the editor's way", () => {

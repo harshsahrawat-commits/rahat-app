@@ -268,6 +268,9 @@ export async function signDocument(
     if (signer.box) {
       next = await appendStamp(latest, stamp, { box: signer.box });
     } else {
+      // The signatures page lines only the signers with no place in the document, in order, with no gaps.
+      const unplaced = view.signers.filter((s) => !s.box);
+      const slot = unplaced.findIndex((s) => s.id === signer.id) + 1;
       const needsPage = (await signaturesPageOf(latest)) === null;
       const signaturesPage = needsPage
         ? await print(
@@ -275,11 +278,11 @@ export async function signDocument(
               font: look.font,
               number: view.number,
               title: view.title,
-              places: view.signers.map((s) => ({ position: s.position, role: s.role, name: s.name })),
+              places: unplaced.map((s, i) => ({ position: s.position, slot: i + 1, role: s.role, name: s.name })),
             }),
           )
         : null;
-      next = await appendStamp(latest, stamp, { slot: signer.position, signaturesPage });
+      next = await appendStamp(latest, stamp, { slot, signaturesPage });
     }
     const fileId = await fileServerPdf({
       schoolId: view.schoolId,
