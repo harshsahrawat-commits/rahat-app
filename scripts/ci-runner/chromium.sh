@@ -18,8 +18,10 @@ PLAYWRIGHT_VERSION=1.64.1
 export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
 WRAPPER="$HOME/.cache/rahat-chrome"
 
+# Prints the newest Playwright Chromium, or nothing. Before the first install
+# the folder does not exist; `|| true` keeps that from stopping the script.
 find_chrome() {
-  find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/chromium-*/chrome-linux*/chrome' -type f 2>/dev/null | sort | tail -n 1
+  { find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/chromium-*/chrome-linux*/chrome' -type f 2>/dev/null || true; } | sort | tail -n 1
 }
 
 chrome="$(find_chrome)"
