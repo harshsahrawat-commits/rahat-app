@@ -64,7 +64,7 @@ beforeEach(() => {
 describe("markAttendance", () => {
   it("records the child's mark in the school from the address, and never says who marked it", async () => {
     const supabase = setup({ ...placed, "attendance.upsert": { data: { id: "mark-1" } } });
-    expect(await mark({ status: "absent" })).toEqual({ ok: true });
+    expect(await mark({ status: "absent" })).toEqual({ ok: true, markId: "mark-1" });
     expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
     const upsert = callsOf(supabase, "attendance", "upsert")[0]!;
     expect(upsert.args[0]).toEqual({
@@ -118,7 +118,7 @@ describe("markAttendance", () => {
   it("lets whoever said I'll do it on a cover request mark that register today, and only that one (#718)", async () => {
     const covering = { "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] } };
     const supabase = setup({ ...covering, ...placed, "attendance.upsert": { data: { id: "mark-1" } } }, "principal");
-    expect(await mark()).toEqual({ ok: true });
+    expect(await mark()).toEqual({ ok: true, markId: "mark-1" });
     expect(callsOf(supabase, "attendance", "upsert")).toHaveLength(1);
     setup({ ...covering, ...placed }, "principal");
     expect(await mark({ sectionId: id(9) })).toEqual({ ok: false, error: "You don't take this class's attendance." });
@@ -130,7 +130,7 @@ describe("markAttendance", () => {
 
   it("changes today and the six days before it, nothing older and nothing still to come", async () => {
     setup(placed);
-    expect(await mark({ day: "2026-10-02" })).toEqual({ ok: true });
+    expect(await mark({ day: "2026-10-02" })).toEqual({ ok: true, markId: null });
     expect(await mark({ day: "2026-10-01" })).toEqual({ ok: false, error: "Attendance older than 7 days can't be changed." });
     expect(await mark({ day: "2026-10-09" })).toEqual({
       ok: false,

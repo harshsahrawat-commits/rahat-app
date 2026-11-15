@@ -38,6 +38,13 @@ const words = ATTENDANCE_COPY.refusals;
 
 export type AttendanceResult = { ok: true } | { ok: false; error: string };
 
+/**
+ * A mark recorded, with its id: a spoken mark taken back with "undo" where the
+ * child had none goes through takeBackAttendanceMark, which needs it (voice
+ * V5, docs/voice.md, "Speak the register"). Null when the database gave none.
+ */
+export type MarkResult = { ok: true; markId: string | null } | { ok: false; error: string };
+
 type Where = { sectionId: string; studentId: string; day: string };
 
 /** The checks every attendance action makes, in order, before writing. */
@@ -90,7 +97,7 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
 export async function markAttendance(
   slug: string,
   input: Where & { status: string },
-): Promise<AttendanceResult> {
+): Promise<MarkResult> {
   if (!isAttendanceStatus(input.status)) return { ok: false, error: words.badStatus };
   const status: AttendanceStatus = input.status;
   const checked = await check(slug, input);
@@ -143,7 +150,7 @@ export async function markAttendance(
     payload: { section_id: input.sectionId, student_id: input.studentId, day: input.day },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true };
+  return { ok: true, markId: data?.id ?? null };
 }
 
 /** Saves, changes or removes the note beside a child's mark for one day. */
