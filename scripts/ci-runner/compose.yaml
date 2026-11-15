@@ -1,0 +1,86 @@
+# The owner's Mac as the machine that runs Rahat's two required checks
+# ("Quality gates" and "RLS integration") while the repository variable
+# CI_RUNNER is "mac" (.github/workflows/ci.yml). Started on 15 November 2026,
+# when the GitHub Actions budget ran out and the owner chose his Mac over
+# raising it; docs/operations.md, "Checks on the Mac", is the runbook.
+#
+# Two containers in Docker Desktop, on a network of their own:
+#   - runner: GitHub's runner image (Ubuntu 24.04) with a few packages added
+#     (Dockerfile), run as linux/amd64 through Docker Desktop's Rosetta, so a
+#     job runs on x86 Linux as on GitHub's ubuntu-latest and Vercel. The print
+#     tests use Playwright's Chromium there (chromium.sh), because the one
+#     Rahat prints with on Vercel printed blank pages under Rosetta.
+#   - rls-db: a throwaway PostgreSQL 17 for the RLS suite, kept in memory
+#     only. The runner forwards its own localhost:5432 to it (start.sh), as a
+#     job on GitHub reaches its service container on localhost:5432.
+# Neither container publishes a port, mounts Docker's socket or mounts any
+# folder of the Mac (the runner sees only its own start script, read-only).
+# So a job cannot read the owner's files, keys or sign-ins, and nothing here
+# collides with the local stacks (54322 and 3000, 54422 and 3100) or the
+# recording page (3200).
+#
+# Run it from a copy of this folder outside every git checkout, never from a
+# worktree.
+
+name: rahat-ci
+
+services:
+  rls-db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    # A test server only: nothing here needs to survive a crash, so skip the
+    # disk-safety work, and keep the write-ahead log small in memory.
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_wal_size=256MB
+    volumes:
+      # Nothing is written to the Mac's disk: a restart gives a new, empty
+      # server. Capped at 2 GB of Docker Desktop's memory.
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+        tmpfs:
+          size: 2147483648
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  runner:
+    build:
+      context: .
+    image: rahat-ci-runner:local
+    # x86 Linux through Rosetta, as on GitHub's machines and Vercel: both
+    # checks took about 14 minutes on 15 November 2026. RUNNER_PLATFORM=
+    # linux/arm64 in this folder's .env runs natively on Apple silicon, which
+    # should be faster but has not been tried.
+    platform: ${RUNNER_PLATFORM:-linux/amd64}
+    # A ceiling, not a reservation: a job that runs away is stopped here
+    # instead of crowding out the local stacks. The build needs about 4 GB.
+    mem_limit: ${RUNNER_MEMORY_LIMIT:-6g}
+    init: true
+    depends_on:
+      rls-db:
+        condition: service_healthy
+    environment:
+      RUNNER_NAME: rahat-mac
+      REPO_URL: https://github.com/harshsahrawat-commits/rahat-app
+    volumes:
+      # The runner's registration, kept apart from the container so that a
+      # fresh container (a clean machine) stays registered.
+      - runner-state:/home/runner/state
+      - ./start.sh:/opt/rahat-ci/start.sh:ro
+    entrypoint: ["/bin/bash", "/opt/rahat-ci/start.sh"]
+    restart: unless-stopped
+
+volumes:
+  runner-state:

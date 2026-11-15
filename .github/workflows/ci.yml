@@ -16,6 +16,15 @@
 #   - Logic bugs without a test
 #   - Production-only env / deploy issues
 #
+# Where the jobs run: on GitHub's own machines (ubuntu-latest), or on the
+# owner's Mac while the repository variable CI_RUNNER is "mac" (Settings →
+# Secrets and variables → Actions → Variables). The Mac runs GitHub's runner
+# image in Docker, with its own throwaway Postgres in place of the service
+# container (scripts/ci-runner/; docs/operations.md, "Checks on the Mac").
+# Every Mac-only setting below reads that one variable. Deleting it sends both
+# jobs back to GitHub's machines. While it is "mac", a job that stays
+# "Queued" is waiting for the Mac, not failing.
+#
 # `main` is protected by the ruleset recorded in .github/rulesets/main.json, which
 # requires the two jobs below by NAME. Renaming "Quality gates" or
 # "RLS integration" without updating that ruleset leaves every PR waiting on a
@@ -46,8 +55,11 @@ permissions:
 jobs:
   quality-gates:
     name: Quality gates
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The Mac's runner carries the rahat-mac label (scripts/ci-runner/start.sh).
+    # It runs one job at a time beside the owner's own work, so it gets a
+    # longer limit than GitHub's machines.
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
 
     # Placeholder env values for `next build`. The runtime env vars
     # (NEXT_PUBLIC_SUPABASE_URL, ...) aren't actually exercised at build time
@@ -58,6 +70,10 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
+      # On the Mac each test may take 30 seconds and each setup hook 60,
+      # instead of Vitest's 5 and 10: the slowest tests take about 5 seconds
+      # even on a fast machine, and the Mac also carries the owner's own work.
+      TEST_TIME_LIMITS: ${{ vars.CI_RUNNER == 'mac' && '--testTimeout=30000 --hookTimeout=60000' || '' }}
 
     steps:
       - name: Checkout repository
@@ -88,12 +104,21 @@ jobs:
           # `engines` field declares `node: ">=22"`, so this pin sits exactly on
           # the floor the repository already requires.
           node-version: 22
-          cache: npm
+          # Not on the Mac: its runner keeps ~/.npm between jobs, and saving
+          # the 400 MB cache to GitHub over a home connection took 22 minutes.
+          cache: ${{ vars.CI_RUNNER != 'mac' && 'npm' || '' }}
 
       - name: Install dependencies
         # `npm ci` over `npm install`: refuses to mutate package-lock.json,
         # ~2x faster on cache miss, deterministic across runs.
         run: npm ci
+
+      # On the Mac the print tests use Playwright's Chromium
+      # (RAHAT_CHROME_PATH): @sparticuz/chromium printed blank pages under
+      # the Mac's Rosetta, and it has no arm64 build.
+      - name: Give the Mac's runner a Chromium for the print tests
+        if: vars.CI_RUNNER == 'mac'
+        run: scripts/ci-runner/chromium.sh
 
       - name: Typecheck
         # A whole check without the incremental cache needs about 2.3 to 2.7 GB
@@ -107,7 +132,7 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test
+        run: npm test -- $TEST_TIME_LIMITS
 
       - name: Build
         # next build type-checks the whole project again in a worker, which
@@ -120,17 +145,21 @@ jobs:
 
   rls-integration:
     name: RLS integration
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
 
     # A throwaway Postgres for the row-level-security suite. postgres:17 matches
     # the major version of the local stack (`major_version` in
     # supabase/config.toml) and of the hosted project; keep all three together.
     # The suite applies an auth shim plus the real migrations, then asserts
     # cross-tenant isolation.
+    #
+    # On the Mac the image is empty, which GitHub documents as "the service
+    # will not start": the Mac's runner forwards the same localhost:5432 to a
+    # Postgres 17 of its own, and has no Docker inside it to start one.
     services:
       postgres:
-        image: postgres:17
+        image: ${{ vars.CI_RUNNER != 'mac' && 'postgres:17' || '' }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -143,6 +172,9 @@ jobs:
 
     env:
       RLS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # As in Quality gates. The slowest RLS test takes nearly 5 seconds even
+      # natively, and one timeout fails the tests after it in its group too.
+      TEST_TIME_LIMITS: ${{ vars.CI_RUNNER == 'mac' && '--testTimeout=30000 --hookTimeout=60000' || '' }}
 
     steps:
       - name: Checkout repository
@@ -152,10 +184,31 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ vars.CI_RUNNER != 'mac' && 'npm' || '' }}
 
       - name: Install dependencies
         run: npm ci
 
+      # GitHub gives every job a new Postgres; the Mac keeps one server
+      # running between jobs. The suites already make their other databases
+      # afresh and their roles only if missing, so a new `postgres` database
+      # (made from template1) gives this job the same clean start.
+      - name: Start the Mac's test database clean
+        if: vars.CI_RUNNER == 'mac'
+        run: |
+          node -e '
+            const { Client } = require("pg");
+            (async () => {
+              const admin = new Client({ connectionString: "postgresql://postgres:postgres@localhost:5432/template1" });
+              await admin.connect();
+              await admin.query("drop database if exists postgres with (force)");
+              await admin.query("create database postgres");
+              await admin.end();
+            })().catch((error) => {
+              console.error(error.message);
+              process.exit(1);
+            });
+          '
+
       - name: RLS integration tests
-        run: npm run test:rls
+        run: npm run test:rls -- $TEST_TIME_LIMITS
