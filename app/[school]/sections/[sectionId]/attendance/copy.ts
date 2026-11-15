@@ -90,6 +90,8 @@ export const ATTENDANCE_COPY = {
     /** Names said after a status that came before any name, then a different status: either could be theirs. */
     order: (heard: string) => `Heard "${heard}" after another status, so it isn't clear which status is theirs. Tap their marks, or say each name, then its status.`,
     undone: (name: string) => `Took back ${name}'s mark.`,
+    /** "Undo" of a status the child already had: it changed nothing, so nothing is taken back. */
+    unchanged: (name: string, status: string) => `${name} already had ${status}, so there was nothing to take back.`,
     cleared: "Cleared that.",
     nothingToUndo: "There's no spoken mark to take back.",
     notSaved: (name: string, why: string) => `${name}'s mark wasn't saved. ${why}`,

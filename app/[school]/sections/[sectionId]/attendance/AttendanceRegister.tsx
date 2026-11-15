@@ -37,7 +37,7 @@ import {
 } from "@/lib/attendance/register";
 import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ATTENDANCE_COPY as COPY } from "./copy";
-import SpeakRegister, { type Saved } from "./SpeakRegister";
+import SpeakRegister, { type Saved, type Undone } from "./SpeakRegister";
 
 export type RegisterRow = {
   studentId: string;
@@ -167,37 +167,37 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
    * status marked again, or the spoken first mark taken back. `guess` is shown at once, as a tap is, while the row
    * still shows the spoken status; a change made since stays in view until the database answers. In the child's
    * queue, once the spoken save has answered, what the child had before comes from the database's side. Refused
-   * when the mark was changed since (a tap after it; for a first mark the database checks that too), and nothing
-   * when the spoken status was never saved or changed nothing.
+   * when the mark was changed since (a tap after it; for a first mark the database checks that too); nothing to
+   * do when the spoken status was never saved, and unchanged when the child already had it.
    */
-  function restore(studentId: string, spoken: AttendanceStatus, saved: Promise<Saved>, guess: AttendanceStatus | null): Promise<string | null> {
+  function restore(studentId: string, spoken: AttendanceStatus, saved: Promise<Saved>, guess: AttendanceStatus | null): Promise<Undone> {
     const onRow = rowsNow.current.find((r) => r.studentId === studentId)?.status ?? null;
     if (onRow === spoken) setError(studentId, null);
     const mine = show(studentId, onRow !== spoken ? null : guess === null ? NO_MARK : { status: guess, markedBy: myName || null, markedAt: new Date().toISOString() });
     return run(studentId, async () => {
       const { error, markId, before } = await saved;
       try {
-        // The spoken status never reached the register: nothing to put back.
-        if (error) return null;
-        if ((held.current.get(studentId)?.status ?? null) !== spoken) return COPY.speak.changedSince;
-        // The child already had it: the spoken status changed nothing.
-        if (before === spoken) return null;
+        // The spoken status never reached the register: the row is back as it was, with nothing to put back.
+        if (error) return { outcome: "not_saved" };
+        if ((held.current.get(studentId)?.status ?? null) !== spoken) return { outcome: "refused", error: COPY.speak.changedSince };
+        // The child already had it: the spoken status changed nothing, so neither does taking it back.
+        if (before === spoken) return { outcome: "unchanged" };
         if (before === null) {
           const result = markId === null ? null : await takeBackAttendanceMark(slug, { markId }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
           if (result?.ok && result.outcome === "taken_back") {
             held.current.set(studentId, NO_MARK);
-            return null;
+            return { outcome: "taken_back" };
           }
-          return result && !result.ok ? result.error : COPY.speak.changedSince;
+          return { outcome: "refused", error: result && !result.ok ? result.error : COPY.speak.changedSince };
         }
         const mark: Mark = { status: before, markedBy: myName || null, markedAt: new Date().toISOString() };
         const result = await markAttendance(slug, { sectionId, studentId, day, status: before }).catch(() => ({ ok: false as const, error: COPY.refusals.tryAgain }));
         if (result.ok) {
           held.current.set(studentId, mark);
-          return null;
+          return { outcome: "taken_back" };
         }
         setError(studentId, result.error);
-        return result.error;
+        return { outcome: "refused", error: result.error };
       } finally {
         settle(studentId, mine);
       }

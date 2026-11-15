@@ -230,6 +230,8 @@ present" says Rahat marks each child by name. "Undo" puts each child named back 
 does: an earlier mark is marked again, and a first mark is taken back (`takeBackAttendanceMark`, so the database
 allows it only for the teacher's own mark, unchanged and with no note); `markAttendance` returns the mark's id for
 that. A spoken status that was never saved has nothing to take back (nor does "undo" of a question reach the child
-named before it), and one changed since (a tap after it) is left as it is, with "It was changed since. Tap the right
-mark instead." Rahat never answers aloud: what it heard and did
-is written above the rows, newest first.
+named before it); one the child already had changed nothing, so "undo" of it says "... already had Present, so there
+was nothing to take back." and a further "undo" reaches the status before it; and one changed since (a tap after it)
+is left as it is, with "It was changed since. Tap the right mark instead." The row shows the undo at once, and its
+line is written once the register has answered, so it never says a mark was taken back that was not. Rahat never
+answers aloud: what it heard and did is written above the rows, newest first.

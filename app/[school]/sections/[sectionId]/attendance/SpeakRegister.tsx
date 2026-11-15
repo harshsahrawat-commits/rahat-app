@@ -51,6 +51,12 @@ type Line = {
  */
 export type Saved = { error: string | null; markId: string | null; before: AttendanceStatus | null };
 
+/**
+ * What "undo" did for one child: put them back; found the spoken status had changed nothing; found it was never
+ * saved (its own line says so); or was refused, with the reason.
+ */
+export type Undone = { outcome: "taken_back" | "unchanged" | "not_saved" } | { outcome: "refused"; error: string };
+
 type Props = {
   schoolId: string;
   /** The rows to draw (the names on the choice buttons, and the names sent with each piece). */
@@ -61,10 +67,10 @@ type Props = {
   save: (studentId: string, status: AttendanceStatus) => Promise<Saved>;
   /**
    * Puts a child back as they were before a spoken status (the earlier status, or none: the spoken mark taken back),
-   * showing `guess` at once. Nothing when the spoken status was never saved; refused when the mark was changed
-   * since. The error, or null.
+   * showing `guess` at once. Nothing to do when the spoken status was never saved; unchanged when the child already
+   * had it; refused when the mark was changed since.
    */
-  restore: (studentId: string, spoken: AttendanceStatus, saved: Promise<Saved>, guess: AttendanceStatus | null) => Promise<string | null>;
+  restore: (studentId: string, spoken: AttendanceStatus, saved: Promise<Saved>, guess: AttendanceStatus | null) => Promise<Undone>;
 };
 
 function childrenOf(rows: RegisterRow[]): RegisterChild[] {
@@ -130,11 +136,13 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
         any = true;
         const [taken] = spoken.current.splice(at, 1);
         const name = nameOf(studentId);
-        add({ tone: "info", text: S.undone(name) });
-        // Shown at once: what the child had before, once the save has answered; until then, what the row showed.
+        // The row shows at once what the child had before (once the save has answered; until then, what the row
+        // showed). The line waits for the register's answer, so it never says a mark was taken back that was not.
         const guess = taken.answer ? taken.answer.before : taken.shown;
-        void restore(studentId, taken.status, taken.saved, guess).then((error) => {
-          if (error) add({ tone: "problem", text: S.notTakenBack(name, error) });
+        void restore(studentId, taken.status, taken.saved, guess).then((undone) => {
+          if (undone.outcome === "refused") add({ tone: "problem", text: S.notTakenBack(name, undone.error) });
+          else if (undone.outcome === "taken_back") add({ tone: "info", text: S.undone(name) });
+          else if (undone.outcome === "unchanged") add({ tone: "info", text: S.unchanged(name, COPY.statuses[taken.status]) });
         });
       }
       return any;
