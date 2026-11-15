@@ -96,11 +96,17 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
   { kind: "principal", code: "examination_in_charge", label: "Examination in-charge", scope: "none" },
   { kind: "principal", code: "admissions_in_charge", label: "Admissions in-charge", scope: "none" },
   { kind: "principal", code: "discipline_in_charge", label: "Discipline in-charge", scope: "none" },
+  // Who arranges cover for absent teachers, for some Classes or the whole
+  // school; the principal arranges for any Class nobody holds it for
+  // (migration 20261115060000; docs/timetable.md).
+  { kind: "principal", code: "arrangement_in_charge", label: "Arrangement in-charge", scope: "classes" },
   { kind: "teacher", code: "head_of_department", label: "Head of department", scope: "subject" },
   { kind: "teacher", code: "subject_coordinator", label: "Subject coordinator", scope: "subject" },
   { kind: "teacher", code: "house_master", label: "House master or mistress", scope: "none" },
   { kind: "teacher", code: "club_in_charge", label: "Club or activity in-charge", scope: "none" },
   { kind: "teacher", code: "examination_duty", label: "Examination duty", scope: "none" },
+  // The start-of-year reshuffle of children into Sections (#64, migration 20261003180000).
+  { kind: "teacher", code: "section_allotment", label: "Section allotment", scope: "classes" },
 ];
 
 /** The preset a responsibility code is, if any. */

@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-15 at b0a911b
+verified: 2026-11-15 at 3900360
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -34,7 +34,7 @@ Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 20
 | --- | --- | --- | --- |
 | The work under the five: steps 0 to 2, My calendar, and changes to the rules and documents | 56 | None | Nothing: JEV deciding a notice's urgency (decision 6a), the last of it, merged after this count |
 | 1. Memory | 16 | None | Nothing: telling the parent, built with requests after this count (#738, #741, #754, #756; [memory.md](memory.md), section 8) |
-| 2. The Rahat bar | 76 | About 6 | Voice, about 6, its own step. Its wording fixes (#664, #616) merged after this count, in #668 and #673, and passed their paid check on 9 November 2026 |
+| 2. The Rahat bar | 76 | None | Voice, its own step, merged after this count, from 14 to 15 November 2026 ([voice.md](voice.md)); still to come are the voice trial's verdict on Sarvam, the spoken request bank's first paid run and Hindi after English. Its wording fixes (#664, #616) merged after this count, in #668 and #673, and passed their paid check on 9 November 2026 |
 | 3. Requests | 0 | None | Nothing: R0 to R16 merged from 9 to 11 November 2026, after this count, and [communication.md](communication.md) describes them as built; the gate's runs on the Mac and the walkthrough are recorded there once they have run |
 | 4. Habits | 11 | None | Nothing: its document as built, [habits.md](habits.md), replaced its plan after this count (9 November 2026) |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
@@ -177,7 +177,7 @@ not its design.
 | Moving and withdrawing children, with year-end promotion | The screens the database already allows; withdrawing is "Record leaving" on the child's record, built with documents' signing (S3) | `move_student`, `withdraw_student`, `end_enrollment` exist; promotion in one pass for a Class |
 | Attendance across Sections | The principal's and the office's view | The tick exists in the catalogue; a read across Sections |
 | Teaching-group pages | A group's own page | Reads over `teaching_groups` and their assignments |
-| Timetable and substitution | The week's periods; a substitute for an absent teacher | New tables, dated |
+| Timetable and substitution | The week's periods; a substitute for an absent teacher. The owner agreed all eight recommendations on 15 November 2026 (`docs/timetable.md`, "The owner's decisions"): the school enters the week it has, on a grid or from Excel; an "Arrangement in-charge" for some Classes, the principal for the rest, confirms Rahat's suggestions in one tap; a teacher's own "I can't come today" or the in-charge marks her absent; free that period, then knows the class, then fewest covers, at most two a day, never the principal; the substitute, the absent teacher and the Class teacher are told, never parents; a substitute or supervision; covers counted per teacher per month, pay outside Rahat. Still to come, in five pull requests with no database change: School set-up's timetable, the Excel upload, "I can't come today" with the Cover page, telling people, and the principal's counts with the bar's tools | Built 15 November 2026 (migration `20261115060000`): `timetable_periods`, `rooms` and dated `lessons` written by the admin under their guards; the preset responsibility `arrangement_in_charge` with `sections_i_arrange()`; `staff_absences` and `substitutions`, written only through `report_absence`, `withdraw_absence`, `confirm_cover` and `cancel_cover`; the settings `cover_max_a_day`, `cover_principal` and `cover_order`; the first period's substitute in `registers_i_cover()` |
 | Leave | Apply, approve, and what it changes (a substitute, the Class teacher's day duty) | New tables |
 | PTM | Slots, bookings, the day's list | New tables; a notice and a deadline item for families |
 | Clubs, houses and teams | Membership pages; the in-charge's notices | One table of groups with dated memberships (`student_groups`, designed in `docs/school-architecture.md`); the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`); NextGen's four houses load in the loader's second half |
@@ -276,9 +276,11 @@ builds, with what changed on 25 October.
   the note beside a mark (voice V5, likewise); Sarvam's Saaras v4 and its key, checked by
   the voice trial against the two bars (decision 4a, `docs/voice.md`), English
   first and Hindi later; each person's list of names sent with each recording,
-  which also carries "Rahat"; a bank of spoken requests with Indian names, run
-  like the task bank. The plan of record is the voice plan in the project files
-  (`step-6/voice-plan.md`).
+  which also carries "Rahat"; the spoken request bank (voice V6,
+  `lib/agent/spoken-bank.ts`): requests written as Sarvam writes them down, its
+  page half run with `npm test` and the rest through the race's harness,
+  `npm run race:spoken`, not yet run. All of it is built, from the voice plan in
+  the project files (`step-6/voice-plan.md`), and `docs/voice.md` describes it.
 - Gate: the task bank and the race ([the Rahat bar](rahat-bar.md), section 9; the race ran on 7 November 2026). Passed on 7 and 8 November 2026, on the seeded school and on NextGen's data.
 - Changed: the bar replaces the movable bubble (decisions 1 and 13); since
   4 November 2026, the door, chats, the home page's tag, skills from habits, the

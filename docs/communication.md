@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-12 at b46e10c
+verified: 2026-11-15 at 3900360
 ---
 # Requests: people reach each other through Rahat
 
@@ -320,6 +320,13 @@ the register at once only when it can. Rahat's bar agrees with the register
 get today's register card, and can ask who in 4-A is not marked yet today; for
 any other day, or a stretch of days, Rahat says they took 4-A's register on
 for today alone (`lib/agent/tools/register.ts`).
+
+A substitute takes the register too (migration `20261115060000`,
+`docs/timetable.md`): while a Section's Class teacher is away, whoever covers
+the Section's first lesson of the day through a confirmed cover is listed by
+`registers_i_cover()` for that Section today, unless a cover request about that
+Section and day already exists (she already asked someone). The register's
+words for this case come with the timetable's screens.
 
 ### The office and the admin
 

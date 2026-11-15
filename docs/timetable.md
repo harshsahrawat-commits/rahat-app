@@ -1,0 +1,222 @@
+---
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms and each Section's week, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable, "I can't come today", the Cover page, or registers_i_cover()
+kind: living
+verified: 2026-11-15 at 3900360
+---
+# The timetable and cover
+
+At 7:05 on a Tuesday Mrs Sharma, Class teacher of 3-A, has a fever and four
+periods to teach. In most schools a vice principal then reads a printed
+timetable, phones around and writes the day's "arrangement" on the staffroom
+board. With Rahat she says "I can't come today", Rahat lists her periods with
+a suggested teacher for each, the person who arranges cover for Class 3
+confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
+
+This document describes what is built. Its first part, the database, came in
+migration `20261115060000_timetable_and_cover.sql` (its reverse is
+`supabase/reverse/20261115060000_timetable_and_cover.sql`). The screens come in
+the pull requests listed under [Still to build](#still-to-build).
+
+## The owner's decisions
+
+The owner agreed all eight recommendations on 15 November 2026 ("I agree with
+all the recommendations for the eight questions"):
+
+1. Timetable and substitution is group 2's first flow.
+2. The school enters the week it already has, on a grid or by uploading Excel.
+   Rahat building a timetable from rules comes later.
+3. "Arrangement in-charge" is a responsibility the admin gives to several
+   people, each for their own Classes (the primary coordinator for Class 3, the
+   senior coordinator for Class 11), or the whole school. The principal
+   arranges cover for any Class nobody holds. Rahat suggests, the in-charge
+   confirms everything in one tap, and nothing is a cover until it is
+   confirmed.
+4. Rahat learns a teacher is away from her own "I can't come today", or from
+   whoever arranges her cover marking her absent, for a whole day or some
+   periods. The leave flow will feed the same absences later.
+5. Rahat suggests in this order: free that period, then already teaches that
+   Section or that subject, then fewest covers this month. At most two covers a
+   day, and never the principal. The school can change these.
+6. The substitute, the absent teacher and the Section's Class teacher are told.
+   Parents are not.
+7. A cover is a substitute, or supervision (someone sits with the class).
+   Merging, cancelling and swapping periods come later.
+8. Rahat counts covers per teacher each month for the principal. Pay stays
+   outside Rahat.
+
+Carried in from requests' cover (#718): the register cover that exists stays,
+and the substitute for a Section's first period takes its register that day
+while its Class teacher is away, unless she already asked someone to.
+
+Readings taken while building, each easy to change: the admin enters the
+timetable in School set-up (a coordinator editing their own Classes can come
+later); one set of bell times per school per session; every lesson belongs to a
+teaching group; lessons are dated; an absence is one day or a run of days, and
+some periods only for a single day; cover is arranged for today and the next 14
+days; a confirmed cover can be changed or called off and the record keeps both;
+a teacher withdraws her own absence only until cover is confirmed; the reason
+for an absence is never shown to a substitute.
+
+## The week: bell times, rooms and lessons
+
+| Table | What a row is | Who reads | Who writes |
+|---|---|---|---|
+| `timetable_periods` | One period of the school day in one session: a name ("Period 1", "Zero period") and its start and end, in India's time. Periods are ordered by when they start; summer and winter timings change them in place | Every member of staff of the school who has not left | The admin |
+| `rooms` | A room or lab by name, unique in the school whatever its case | The same | The admin |
+| `lessons` | One teaching group taught by one teacher, maybe in one room, in one period of one weekday (1 Monday to 6 Saturday), from one date to another (`valid_from`, `valid_to`) | The same | The admin |
+
+A lesson always belongs to a teaching group, never to a bare Section: a
+subject taught to the whole Section already has a group of its own ("English
+for 3-A"), and an option group the school made ("Sanskrit, Class 9") names the
+Sections it draws from. The lesson's teacher is entered with the week; School
+set-up will fill in the group's teacher from Who teaches what.
+
+Lessons are dated so that a change of timetable in December keeps September's
+week on record: the admin ends the old lesson and adds the new one.
+
+**The guards** (`timetable_periods_guard()`, `lessons_guard()`,
+`lessons_remove_guard()`), each refusal with a hint the screens put into words:
+
+| Hint | Refused |
+|---|---|
+| `period_moves` | Moving a period to another school or session |
+| `period_overlap` | Two periods of one session that overlap |
+| `lesson_moves` | Changing a lesson's school, session, group, period or weekday (end it and add another) |
+| `lesson_started` | Changing the teacher, room or start of a lesson already taught, or deleting it (end it instead) |
+| `lesson_dates` | Rewriting days already on record: a lesson ends yesterday at the earliest, one that ended before then stays ended, and a first day not reached yet moves no earlier than today. A lesson the admin adds may start in the past (the week the school has been teaching) |
+| `lesson_has_cover` | Changing a lesson so that a cover still arranged for it no longer fits: another teacher, a first day after the cover's day or a last day before it; and removing a lesson any cover names. The in-charge calls the cover off first |
+| `lesson_outside_session` | A lesson's dates outside its session |
+| `lesson_group_closed` | A lesson after its group closed |
+| `lesson_teacher_admin` | The admin's account as a lesson's teacher |
+| `lesson_teacher_left` | A lesson after its teacher's last day |
+| `lesson_teacher_busy` | A teacher in two lessons in one period on overlapping dates, or given a lesson in a period they cover another class on one of its days |
+| `lesson_room_busy` | A room holding two groups at once |
+| `lesson_section_busy` | A Section's whole class in two lessons at once. Two groups the school made may share a period of a Section (9-A's Hindi and Sanskrit groups); a whole-Section subject may not join any other lesson of that Section |
+
+## Who arranges cover
+
+The responsibility `arrangement_in_charge` ("Arrangement in-charge") is one of
+the Principal kind's presets (`lib/school/presets.ts`), given on the Staff page
+for some Classes or the whole school, with dates, like any other.
+
+- `sections_i_arrange()` lists the Sections the signed-in person arranges cover
+  for today: those of the Classes their Arrangement in-charge covers (every
+  Section when it names no Class), and, for the principal, those of every Class
+  that no current Arrangement in-charge holds.
+- `schools_i_arrange()` lists the schools where they arrange cover for any
+  Section, or are the principal.
+- `arranges_for_staff()` and `arranges_for_lesson()` answer the same question
+  for one teacher's lessons or one lesson, for the functions below only.
+
+## Absences
+
+`staff_absences`: a member of staff away from one day to the day it ends (at
+most 31 days), the whole day, or chosen periods of a single day; an optional
+reason from a short list (unwell, personal, training, school duty, other);
+whether she said so herself (`self`) or an in-charge did (`in_charge`); and,
+when she is back, `withdrawn_at` and `withdrawn_by`. Nothing is deleted.
+
+Read by the person herself, the admin, and whoever arranges cover anywhere in
+the school (they must know who is away to know who is free); the principal
+always arranges for somewhere, so reads them too. Never by a substitute or a
+colleague as such, and never by a parent.
+
+Written only through these functions, each granted to signed-in people and
+checking inside:
+
+- `report_absence(school, staff, starts, ends, periods, reason, key)`: she
+  herself, or whoever arranges cover for her lessons on those days. Today up to
+  14 days ahead. A second press with the same key returns the same absence,
+  even when both arrive at once. Her own covers still to come in the absence
+  are called off (see Cover).
+  Hints: `absence_not_staff`, `absence_not_yours`, `absence_when`,
+  `absence_after_leaving`, `absence_periods`, `absence_reason`,
+  `absence_already`.
+- `withdraw_absence(absence)`: she is back. She may withdraw her own only while
+  no cover for it is still to come; whoever arranges her cover may at any time,
+  which calls off the covers still to come (`absence_withdrawn`) and keeps
+  those already taught. Hints: `absence_unknown`, `absence_when`,
+  `absence_has_cover`, `absence_not_yours`.
+
+## Cover
+
+`substitutions`: one lesson on one date, the absence it covers, a substitute or
+supervision, the member of staff covering, who confirmed it and when, and, if
+it was called off, when, by whom and why (`changed`, `absence_withdrawn`,
+`substitute_away`, `lesson_ended`, `cancelled`). One live cover per lesson and
+date. Every member of staff reads
+them, as they read the staffroom board; the reason for the absence is not on
+this row.
+
+- `confirm_cover(school, items)`: the in-charge's one tap. Every item is a
+  lesson, a date, a kind and a person; all are saved or none. For each, the
+  person confirming arranges cover for that lesson's Section, the date is today
+  up to 14 days ahead and the lesson falls on it and has not ended, its teacher
+  is away then, and whoever covers is on the staff, not the admin, has not
+  left, is not away and is free: no lesson of their own in that period that
+  day and no other cover then. Reading the absence waits for an "I'm back"
+  pressed at the same moment, and reading the lesson waits for an admin
+  changing it or closing its group at that moment, so no cover is saved for a
+  teacher who is in school or a lesson that has changed. The same person and kind again keeps the row;
+  another replaces it, and the first stays on record as `changed`. A lesson
+  of a group that has closed by that day takes no cover. Hints:
+  `cover_not_staff`, `cover_items`, `cover_lesson_unknown`, `cover_not_yours`,
+  `cover_when`, `cover_lesson_not_that_day`, `cover_past`,
+  `cover_teacher_present`, `cover_kind`, `cover_staff_unknown`,
+  `cover_staff_left`, `cover_staff_away`, `cover_staff_busy`.
+- `cancel_cover(substitution)`: whoever arranges it calls one cover off before
+  its period ends. Hints: `cover_unknown`, `cover_not_yours`, `cover_past`.
+
+If whoever covers is later reported away themselves, `report_absence()` calls
+off their covers still to come in that absence (`substitute_away`), and those
+classes need cover again; the admin cannot give them a lesson in a period they
+cover. When a teaching group closes, however it is closed, the trigger
+`teaching_groups_close_covers` calls off its covers still to come from that
+day (`lesson_ended`, by whoever closed it). A cover by someone whose last day
+has since passed stays on the record, and the Cover page will show that class
+as needing cover.
+
+The database holds only what may never be broken. Rahat's order of suggestion
+(decision 5) lives in the app, read from three school settings
+(`lib/settings/registry.ts`, `school_setting_is_valid()`):
+
+| Setting | Values | Default |
+|---|---|---|
+| `cover_max_a_day` | Most covers Rahat suggests for one person in a day, 1 to 8 | 2 |
+| `cover_principal` | `never`, or `last` (only when nobody else is free) | `never` |
+| `cover_order` | `knows_the_class` (teaches that Section or subject first) or `fewest_covers` (fewest covers this month first), after "free that period" | `knows_the_class` |
+
+## The first period's register
+
+`registers_i_cover()` (requests' cover, `docs/communication.md`, "Cover") also
+lists a Section's register for today to the member of staff whose live cover
+today is that Section's earliest lesson of the weekday, while the lesson's
+teacher is the Section's Class teacher and her absence has not been withdrawn
+(once back, she takes it herself), unless a cover request about that
+Section and day (closed by the register, open or done) already exists. The
+attendance rules then open that register to them for that day, as for anyone
+covering it. No row can raise this until a cover is confirmed, and the register
+screen's words for it ("You said you'd take…") change when the screens arrive.
+
+## Still to build
+
+In the order agreed for this flow, each a pull request with no database
+change:
+
+1. School set-up › Timetable: the bell times, each Section's week on a grid,
+   and a teacher's week to check their load.
+2. Upload the week from Excel, with every row Rahat could not match shown
+   before saving.
+3. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's
+   suggestions (`lib/timetable/`) and Confirm all, and the cover settings in
+   School set-up.
+4. Telling people: the substitute in Waiting for you and the bell, the absent
+   teacher and the Class teacher in For your information, the first period's
+   register, and each teacher's own week.
+5. The principal's "Covers this month" and the Rahat bar's tools.
+
+Not planned: Rahat making the timetable from rules; merging, cancelling or
+swapping periods; paid covers; telling parents; period-wise attendance;
+separate bell times for a wing or shift. Leave, a later flow, will write
+absences through `report_absence()`.

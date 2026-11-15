@@ -35,6 +35,7 @@
     "race:planted": "SKIP_RACE=0 RACE_SET=planted vitest run lib/agent/race.live.test.ts",
     "race:nextgen": "SKIP_RACE=0 RACE_SET=nextgen vitest run lib/agent/race.live.test.ts",
     "race:wording": "SKIP_RACE=0 RACE_SET=wording vitest run lib/agent/race.live.test.ts",
+    "race:spoken": "SKIP_RACE=0 RACE_SET=spoken vitest run lib/agent/race.live.test.ts",
     "gate:rewind": "SKIP_REWIND=0 vitest run lib/agent/rewind.live.test.ts",
     "gate:away": "SKIP_AWAY=0 vitest run lib/agent/away-read.live.test.ts",
     "gate:requests": "SKIP_REQUESTS_GATE=0 vitest run lib/requests/gate.live.test.ts",
