@@ -3818,6 +3818,87 @@ export type Database = {
           },
         ]
       }
+      lessons: {
+        Row: {
+          created_at: string
+          id: string
+          period_id: string
+          room_id: string | null
+          school_id: string
+          session_id: string
+          staff_id: string
+          teaching_group_id: string
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+          weekday: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          period_id: string
+          room_id?: string | null
+          school_id: string
+          session_id: string
+          staff_id: string
+          teaching_group_id: string
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+          weekday: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          period_id?: string
+          room_id?: string | null
+          school_id?: string
+          session_id?: string
+          staff_id?: string
+          teaching_group_id?: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_period_id_session_id_school_id_fkey"
+            columns: ["period_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "timetable_periods"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+          {
+            foreignKeyName: "lessons_room_id_school_id_fkey"
+            columns: ["room_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "lessons_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "lessons_teaching_group_id_session_id_school_id_fkey"
+            columns: ["teaching_group_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+        ]
+      }
       marks: {
         Row: {
           assessment_id: string
@@ -6414,6 +6495,38 @@ export type Database = {
           },
         ]
       }
+      rooms: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rooms_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_settings: {
         Row: {
           created_at: string
@@ -7013,6 +7126,83 @@ export type Database = {
           {
             foreignKeyName: "staff_abilities_staff_id_school_id_fkey"
             columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      staff_absences: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          period_ids: string[] | null
+          reason: string | null
+          reported_by: string
+          request_key: string
+          school_id: string
+          source: string
+          staff_id: string
+          starts_on: string
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          period_ids?: string[] | null
+          reason?: string | null
+          reported_by: string
+          request_key: string
+          school_id: string
+          source: string
+          staff_id: string
+          starts_on: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          period_ids?: string[] | null
+          reason?: string | null
+          reported_by?: string
+          request_key?: string
+          school_id?: string
+          source?: string
+          staff_id?: string
+          starts_on?: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_absences_reported_by_school_id_fkey"
+            columns: ["reported_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_absences_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_absences_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_absences_withdrawn_by_school_id_fkey"
+            columns: ["withdrawn_by", "school_id"]
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
@@ -7661,6 +7851,94 @@ export type Database = {
           },
         ]
       }
+      substitutions: {
+        Row: {
+          absence_id: string
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cancelled_why: string | null
+          confirmed_at: string
+          confirmed_by: string
+          id: string
+          kind: string
+          lesson_id: string
+          on_date: string
+          school_id: string
+          staff_id: string
+        }
+        Insert: {
+          absence_id: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancelled_why?: string | null
+          confirmed_at?: string
+          confirmed_by: string
+          id?: string
+          kind: string
+          lesson_id: string
+          on_date: string
+          school_id: string
+          staff_id: string
+        }
+        Update: {
+          absence_id?: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancelled_why?: string | null
+          confirmed_at?: string
+          confirmed_by?: string
+          id?: string
+          kind?: string
+          lesson_id?: string
+          on_date?: string
+          school_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "substitutions_absence_id_school_id_fkey"
+            columns: ["absence_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_absences"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "substitutions_cancelled_by_school_id_fkey"
+            columns: ["cancelled_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "substitutions_confirmed_by_school_id_fkey"
+            columns: ["confirmed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "substitutions_lesson_id_school_id_fkey"
+            columns: ["lesson_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "substitutions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "substitutions_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       teaching_assignments: {
         Row: {
           created_at: string
@@ -7832,6 +8110,54 @@ export type Database = {
             columns: ["subject_id", "school_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      timetable_periods: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          name: string
+          school_id: string
+          session_id: string
+          starts_at: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          name: string
+          school_id: string
+          session_id: string
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          name?: string
+          school_id?: string
+          session_id?: string
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timetable_periods_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_periods_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -8318,6 +8644,13 @@ export type Database = {
           writer_name: string | null
         }[]
       }
+      // Called only inside the absence and cover functions (no grant to anyone).
+      arranges_for_lesson: { Args: { p_lesson: string }; Returns: boolean }
+      // Called only inside the absence and cover functions (no grant to anyone).
+      arranges_for_staff: {
+        Args: { p_from: string; p_school: string; p_staff: string; p_to: string }
+        Returns: boolean
+      }
       ask_admission_question: {
         Args: { p_code_hash: string; p_question: string; p_reference: string; p_slug: string }
         Returns: string
@@ -8343,6 +8676,7 @@ export type Database = {
       }
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_started: { Args: { p_session: string }; Returns: boolean }
+      cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
       change_layout_draft: {
@@ -8500,6 +8834,7 @@ export type Database = {
         Args: { p_file: string; p_signing: string }
         Returns: undefined
       }
+      confirm_cover: { Args: { p_items: Json; p_school: string }; Returns: string[] }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
@@ -9738,6 +10073,19 @@ export type Database = {
         }
         Returns: string
       }
+      // Kept by hand as nullable: null periods is the whole day, and the reason is optional (migration 20261115060000).
+      report_absence: {
+        Args: {
+          p_ends: string
+          p_key: string
+          p_periods: string[] | null
+          p_reason: string | null
+          p_school: string
+          p_staff: string
+          p_starts: string
+        }
+        Returns: string
+      }
       report_card_term_ok: { Args: { p_term: string; s: string }; Returns: boolean }
       report_cards_may_prepare: { Args: { p_student: string; s: string }; Returns: boolean }
       report_cards_to_show: {
@@ -9856,6 +10204,7 @@ export type Database = {
         Returns: string
       }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
@@ -9868,6 +10217,7 @@ export type Database = {
         Args: { class_name: string; class_short_name: string; section_name: string }
         Returns: string
       }
+      sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
@@ -10286,6 +10636,7 @@ export type Database = {
           status: string
         }[]
       }
+      withdraw_absence: { Args: { p_absence: string }; Returns: undefined }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_request: { Args: { p_request_id: string }; Returns: undefined }
       withdraw_signing: {
