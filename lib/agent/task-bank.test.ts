@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { changeSpec } from "./changes";
 import { NEXTGEN_BANK } from "./nextgen-bank";
+import { SPOKEN_BANK } from "./spoken-bank";
 import { TASK_BANK } from "./task-bank";
 import { wordingSet } from "./wording-bank";
 import { staffTools } from "./tools";
@@ -10,11 +11,12 @@ import { parentTools } from "./tools/parents";
 vi.mock("@/app/actions/memory", () => ({ saveMemoryEntry: vi.fn(), forgetMemoryEntry: vi.fn() }));
 vi.mock("@/app/actions/attendance", () => ({ markAttendance: vi.fn(), takeBackAttendanceMark: vi.fn() }));
 
-/** The race's task bank, NextGen's (nextgen-bank.ts) and the wording set (wording-bank.ts) stay true to the tools and changes Rahat has. */
+/** The race's task bank, NextGen's (nextgen-bank.ts), the wording set (wording-bank.ts) and the spoken request bank (spoken-bank.ts) stay true to the tools and changes Rahat has. */
 describe.each([
   ["the task bank", TASK_BANK],
   ["NextGen's bank", NEXTGEN_BANK],
   ["the wording set", wordingSet("2026-11-06")],
+  ["the spoken request bank", SPOKEN_BANK],
 ])("%s", (_name, bank) => {
   const staff = new Set(staffTools({ db: {} as ServerSupabase, schoolId: "s", slug: "s", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] }, userId: "user-sharma" }).map((t) => t.name));
   const parent = new Set(parentTools({ db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", children: async () => [] }).map((t) => t.name));

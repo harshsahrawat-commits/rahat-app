@@ -123,6 +123,13 @@ export type RaceAnswer = {
    */
   failedAt?: number[];
   cards: { tool: string; proposal: Record<string, unknown> }[];
+  /**
+   * The page Rahat opened in place of an answer, with no model (pages.ts):
+   * only in a set asked as the bar asks, a page first (the spoken bank).
+   */
+  went?: { href: string; title: string } | null;
+  /** The buttons under the answer to the person's own pages (socket.ts, "link"); missing from answers kept before 15 November 2026. */
+  links?: { href: string; title: string }[];
   text: string;
   /** The line Rahat showed in place of its words or after them ("Rahat is taking longer than usual…"); missing from answers kept before 7 November 2026. */
   notice?: string | null;
