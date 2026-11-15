@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-11 at a3eb7df
+verified: 2026-11-15 at f086cab
 ---
 
 # How Rahat understands a school
@@ -555,17 +555,20 @@ names and email addresses.
 Head of department, coordinator, examination duty and house duty all come from
 the school's own list, each with dates. Every school's list starts with
 Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
-school, Examination in-charge, Admissions in-charge and Discipline in-charge
-for the Principal kind; Head of department, Subject coordinator, House master
+school, Examination in-charge, Admissions in-charge, Discipline in-charge and
+Arrangement in-charge (who arranges cover for absent teachers, since
+`20261115060000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
 Sections, since #64: the owner, 3 October 2026). A preset can be renamed or
 stopped (no longer given, still on everyone who held it), never removed. "In
-charge of a part of the school" and Section allotment record the Classes they
-cover, or none for the whole school. The access rule reads them (#64): an
+charge of a part of the school", Arrangement in-charge and Section allotment
+record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
 in-charge sees what the principal sees for those Classes; the examination
 in-charge, and a head of department or subject coordinator for their subject,
-see published marks; Section allotment brings putting children into Sections. Rahat only builds in the responsibility it needs to understand
+see published marks; Section allotment brings putting children into Sections;
+Arrangement in-charge brings arranging cover for those Classes, which the
+principal does for any Class nobody holds. Rahat only builds in the responsibility it needs to understand
 itself: Class teacher (the co-class teacher went with #198).
 
 ## 8. Time and events
@@ -1397,9 +1400,9 @@ their intended shape.
 
 | Later | What it attaches to |
 |---|---|
-| **Timetable and periods** | A period joins a time slot, a teaching group (or a whole Section), a teacher and, where needed, a room |
-| **Substitution** | A replacement teacher for one period on one date; the timetable itself stays as planned |
-| **Rooms and labs** | A room is booked by a period, so the timetable can show where each lesson happens |
+| **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room (`docs/timetable.md`) |
+| **Substitution** | Built (the database) on 15 November 2026: a substitute or supervision for one lesson on one date; the timetable itself stays as planned (`docs/timetable.md`) |
+| **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens (`docs/timetable.md`) |
 | **Houses, clubs and teams** | Their own groups, with dated memberships that cross Classes and Sections |
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
@@ -1778,7 +1781,7 @@ another trigger), and dropped the three helpers.
 | Section | `sections` (`name` null for the unnamed one, `capacity`), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
 | Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
 | Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
-| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
+| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, and the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
 | Designation (post title) | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived; since `20261003120000` also `kind_id`, the kind it belongs to, `built_in_key`, the Rahat preset it came from, fixed once set, and `usual_level_from`/`usual_level_to`, the Class levels it usually teaches), `staff.designation_id` (composite key into the same school). Every school is seeded with the 42 presets of `lib/school/presets.ts` by `seed_default_staff_designations` from the schools trigger. Migrations `20260929120000_staff_kinds_and_designations.sql` and `20261003120000_staff_presets_and_abilities.sql` | 4a, #225 |
 | Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's ten defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts`, used since the access rule (#64, #186), for example by the attendance register; `students_select_school_staff` became `students_select_staff` in the tidy-up ([staff-kinds.md](staff-kinds.md)) | 4a |
 | Responsibility, including Class teacher | `responsibility_assignments` (`staff_id`, `code`, optional `section_id`, `class_level_id` and `subject_id`, `valid_from`, `valid_to`, `note`); the codes are the vocab domain `responsibility`: the global row `class_teacher`, which requires a Section (`class_teacher_needs_section`), and the school's own rows, added from the Staff screen. The global `co_class_teacher` row went in the access rule's tidy-up (#198), which also holds a Section to one Class teacher at a time (`class_teacher_taken`, the Section locked while it checks). One open row per person, code and Section; a row keeps its person, code and Section (`responsibility_moves`) and is ended, never deleted (no delete policy or grant). A person's last day, set or moved earlier, ends their rows and their teaching assignments that run past it (`staff_left_ends_assignments`, a trigger on `staff`, #323). Migrations `20260930120000_teaching_groups_and_responsibilities.sql`, `20261110120000_leavers_assignments_end.sql` | 4b |
@@ -1806,9 +1809,9 @@ Sketches only. Each is confirmed or corrected when it is built.
 
 | Later | Intended shape |
 |---|---|
-| Timetable and periods | `periods` (school, session, name, start and end time, order); `lessons` (period, day, teaching group or Section, teacher, optional room, valid from and to) |
-| Substitution | `substitutions` (lesson, date, the substitute teacher) |
-| Rooms and labs | `rooms` (school, name, kind), referenced by lessons |
+| Timetable and periods | Built as `timetable_periods` (ordered by start time, no order column) and `lessons` (always a teaching group, never a bare Section); `docs/timetable.md` |
+| Substitution | Built as `staff_absences` and `substitutions`; `docs/timetable.md` |
+| Rooms and labs | Built as `rooms` (school, name; no kind yet), named on lessons; `docs/timetable.md` |
 | Houses, clubs and teams | `student_groups` (school, kind, name) with dated memberships; staff duties through `responsibility_assignments` |
 | Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
