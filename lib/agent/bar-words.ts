@@ -96,3 +96,47 @@ export function opensBar(e: { key: string; metaKey: boolean; ctrlKey: boolean; a
 
 /** How the box names the key: "⌘K" on a Mac, "Ctrl K" elsewhere. */
 export const keyName = (mac: boolean) => (mac ? "⌘K" : "Ctrl K");
+
+/**
+ * Speaking to the bar (the voice plan's V4; docs/voice.md, "Speak in the
+ * bar"): a microphone beside the box and in the bar, and a hold of the bar's
+ * key. Rahat never answers aloud (the owner's answer 2a): the words appear in
+ * the field to check, and nothing is asked until the person sends them.
+ */
+export const BAR_VOICE_WORDS = {
+  /** The microphone button's name, beside the box and in the bar. */
+  speak: "Speak to Rahat",
+  listening: "Listening. Your words appear here to check before you send them.",
+  holding: (key: string) => `Listening while you hold ${key}. Let go, then check your words.`,
+  writing: "Writing down what you said…",
+  /** A hold ended while the browser was still opening the microphone: the first time, it asks first. */
+  allowThenHold: (key: string) => `Allow the microphone if your browser asks, then hold ${key} again.`,
+} as const;
+
+/** How long the bar's key is held before Rahat listens: a quick press opens the bar to type, as it always has. */
+export const HOLD_TO_SPEAK_MS = 400;
+
+/**
+ * A Mac sends no K let go while ⌘ is down, but a held K repeats: there a hold
+ * counts only once K repeats, and ends when ⌘ is let go or K stops repeating
+ * for this long (slow repeat settings repeat about every two seconds at most).
+ */
+export const MAC_REPEAT_GAP_MS = 2_000;
+
+/** Whether letting go of this key ends a hold of the bar's key: the K, or ⌘ on a Mac and Ctrl elsewhere (a Mac sends no K let go while ⌘ is down). */
+export function endsHold(e: { key: string }, mac: boolean): boolean {
+  return e.key.toLowerCase() === "k" || e.key === (mac ? "Meta" : "Control");
+}
+
+/**
+ * A field's words with spoken words added after them, a space between, no
+ * longer than the field takes. `replace` when the field's words are all
+ * selected (the question just sent): spoken words take their place, as typing
+ * would.
+ */
+export function addSpoken(text: string, words: string, max: number = MAX_WORDS, replace = false): string {
+  const said = words.replace(/\s+/g, " ").trim();
+  if (said === "") return text;
+  const before = replace ? "" : text.replace(/\s+$/, "");
+  return (before === "" ? said : `${before} ${said}`).slice(0, max);
+}

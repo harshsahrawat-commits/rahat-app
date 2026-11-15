@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-14 at 16046b5
+verified: 2026-11-15 at 3791407
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -270,7 +270,8 @@ builds, with what changed on 25 October.
   the same rule when it is built ("Let my agent work while I'm gone" today).
 - Voice, its own step after the typed bar: the microphone allowed for Rahat's
   own pages (`next.config.ts`, done in voice V2c); "Speak marks" on the test sheet (voice V3,
-  shown only where Sarvam's key is set); Sarvam's Saaras v4 and its key, checked by
+  shown only where Sarvam's key is set); speaking into the bar by its microphone or a hold of
+  the key (voice V4, likewise); Sarvam's Saaras v4 and its key, checked by
   the voice trial against the two bars (decision 4a, `docs/voice.md`), English
   first and Hindi later; each person's list of names sent with each recording,
   which also carries "Rahat"; a bank of spoken requests with Indian names, run
