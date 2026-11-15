@@ -117,9 +117,9 @@ does), a notice's words (above them, with no names), and the note beside a mark 
 note, with the child's name). What she says is added at the end of what the box holds, after a space, or straight
 on in a new line she has started; nothing in the box is read or changed, and nothing is saved until she saves.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being
-written down. Save again once they are in the box."), so a remark is never saved without the end of what was said;
-when nothing is on its way (a pause, or a microphone still opening), the save goes ahead. While a save runs, Speak
-ignores presses, as the page's other buttons do. The note's box is drawn only while the note is open, so closing it
+written down. Try again once they are in the box."), so a remark is never saved, nor a notice sent, without the end
+of what was said; when nothing is on its way (a pause, or a microphone still opening), the save goes ahead. While
+a save runs, Speak ignores presses, as the page's other buttons do. The note's box is drawn only while the note is open, so closing it
 any way stops listening and drops words still on their way. A box that cannot take all
 the words takes the whole words that fit, never half a word, and stops listening ("The box is full, so Rahat
 stopped listening."), dropping words still on their way; changing the box takes that line away. Opening the microphone

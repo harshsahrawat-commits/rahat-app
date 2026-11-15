@@ -23,7 +23,7 @@ export const SPEAK_BOX_WORDS = {
   speak: "Speak",
   hint: "What you say is added at the end of the box.",
   writing: "Writing down what you said…",
-  wait: "Your last words are still being written down. Save again once they are in the box.",
+  wait: "Your last words are still being written down. Try again once they are in the box.",
   full: "The box is full, so Rahat stopped listening.",
 } as const;
 
