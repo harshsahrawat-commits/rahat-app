@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms and each Section's week, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-15 at f892d3b
+verified: 2026-11-15 at 9f6e02f
 ---
 # The timetable and cover
 
