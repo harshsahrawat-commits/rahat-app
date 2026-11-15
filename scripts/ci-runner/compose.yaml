@@ -6,10 +6,9 @@
 #
 # Two containers in Docker Desktop, on a network of their own:
 #   - runner: GitHub's runner image (Ubuntu 24.04) with a few packages added
-#     (Dockerfile), run as linux/amd64 through Docker Desktop's Rosetta, so a
-#     job runs on x86 Linux as on GitHub's ubuntu-latest and Vercel. The print
-#     tests use Playwright's Chromium there (chromium.sh), because the one
-#     Rahat prints with on Vercel printed blank pages under Rosetta.
+#     (Dockerfile), run natively on the Mac's Apple silicon (linux/arm64).
+#     The print tests use Playwright's Chromium there (chromium.sh), because
+#     the one Rahat prints with on Vercel has no arm64 build.
 #   - rls-db: a throwaway PostgreSQL 17 for the RLS suite, kept in memory
 #     only. The runner forwards its own localhost:5432 to it (start.sh), as a
 #     job on GitHub reaches its service container on localhost:5432.
@@ -59,14 +58,20 @@ services:
     build:
       context: .
     image: rahat-ci-runner:local
-    # x86 Linux through Rosetta, as on GitHub's machines and Vercel: both
-    # checks took about 14 minutes on 15 November 2026. RUNNER_PLATFORM=
-    # linux/arm64 in this folder's .env runs natively on Apple silicon, which
-    # should be faster but has not been tried.
-    platform: ${RUNNER_PLATFORM:-linux/amd64}
+    # Native arm64 on Apple silicon: Quality gates took about 4 1/2 minutes
+    # there on 15 November 2026, against 18 1/2 as x86 Linux through Rosetta.
+    # GitHub's machines and Vercel are x86, so a fault that shows only on x86
+    # can pass here. RUNNER_PLATFORM=linux/amd64 in this folder's .env goes
+    # back to Rosetta.
+    platform: ${RUNNER_PLATFORM:-linux/arm64}
     # A ceiling, not a reservation: a job that runs away is stopped here
     # instead of crowding out the local stacks. The build needs about 4 GB.
     mem_limit: ${RUNNER_MEMORY_LIMIT:-6g}
+    # A check uses every core the runner may have for its tests and build,
+    # about 2 minutes of a 4 1/2-minute Quality gates. RUNNER_CPUS=6 in this
+    # folder's .env leaves the rest of the Mac's 10 cores to the owner, for
+    # about a minute more a check; unset or 0 means no cap.
+    cpus: ${RUNNER_CPUS:-0}
     init: true
     depends_on:
       rls-db:
