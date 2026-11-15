@@ -12312,7 +12312,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     it("what each person holds anywhere in the school", async () => {
       expect(await codesOf(ADM)).toEqual(["setup.manage", "staff.manage"]);
-      expect(await codesOf(ACC)).toEqual(["fees.manage"]);
+      // Looking after salaries came to the Accounts kind on 15 November 2026 (20261115220000).
+      expect(await codesOf(ACC)).toEqual(["pay.manage", "fees.manage"]);
       expect(await codesOf(MED)).toEqual(["health.manage"]);
       // Every Teacher tick (she is also a Class teacher since the step-4b block,
       // which brings the published marks of her Section).
@@ -22614,6 +22615,567 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await as(CNS);
         expect(await covers()).toEqual([]);
+      });
+    });
+  });
+
+  describe("salaries: each employee's own payslips, Accounts' month, the principal's count (20261115220000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const ACC1 = "00000000-8888-8888-8888-000000000001"; // Accounts kind, school 1
+    const ACC2 = "00000000-8888-8888-8888-000000000002"; // Accounts kind, school 1, a second clerk
+    const ACCS2 = "00000000-8888-8888-8888-000000000003"; // Accounts kind, school 2
+    const GONE = "00000000-8888-8888-8888-000000000004"; // Teacher, school 1, whose last day was yesterday
+    // The access rule's block above keeps an Accounts clerk in school 1 for the whole suite.
+    const ACC_ABOVE = "00000000-6464-6464-6464-000000000003";
+    const SHA = "a".repeat(64);
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    /** On the owner connection: a sign-in on a school's Accounts kind. */
+    async function onAccounts(uid: string, label: string, school = S1): Promise<string> {
+      await client.query("insert into auth.users (id, email) values ($1, $2)", [uid, `${label}@example.test`]);
+      return insId(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'accounts'), $3, $4)
+         returning id`,
+        [school, uid, label, `${label}@example.test`],
+      );
+    }
+
+    /** Last month (whose pay is recorded) and the first of this month (a pay day never after today). */
+    async function months(): Promise<{ month: string; payday: string; thisMonth: string }> {
+      return one(
+        await client.query<{ month: string; payday: string; thisMonth: string }>(
+          `select (date_trunc('month', ${TODAY}) - interval '1 month')::date::text as month,
+                  date_trunc('month', ${TODAY})::date::text as payday,
+                  date_trunc('month', ${TODAY})::date::text as "thisMonth"`,
+        ),
+      );
+    }
+
+    const LINES = [
+      { label: "Basic pay", amount: 30000, side: "earning" },
+      { label: "HRA", amount: 12000, side: "earning" },
+      { label: "PF", amount: 3600, side: "deduction" },
+      { label: "TDS", amount: 400, side: "deduction" },
+    ];
+    type Row = {
+      staff_id: string;
+      paid_on?: string | null;
+      net?: number | null;
+      gross?: number | null;
+      deductions?: number | null;
+      lines?: unknown;
+      sheet_name?: string | null;
+      sheet_code?: string | null;
+    };
+    const SHEET = "select batch_id, saved, unchanged from record_pay_sheet($1, $2::date, $3, $4, $5, $6::jsonb, $7::jsonb)";
+    const sheet = async (month: string, rows: Row[], key = randomUUID(), school = S1) =>
+      one(
+        await client.query<{ batch_id: string | null; saved: number; unchanged: number }>(SHEET, [
+          school, month, key, "October salaries.xlsx", SHA, JSON.stringify({ name: "B", net: "N" }), JSON.stringify(rows),
+        ]),
+      );
+    const sheetHint = (month: string, rows: unknown, o: { file?: string; sha?: string; layout?: unknown; school?: string } = {}) =>
+      hintFrom(SHEET, [
+        o.school ?? S1, month, randomUUID(), o.file ?? "October salaries.xlsx", o.sha ?? SHA,
+        JSON.stringify(o.layout ?? { name: "B" }), JSON.stringify(rows),
+      ]);
+    const MARK = "select batch_id, saved, unchanged from mark_pay($1, $2::date, $3, $4::jsonb)";
+    const mark = async (month: string, items: { staff_id: string; paid_on: string | null }[], key = randomUUID()) =>
+      one(await client.query<{ batch_id: string | null; saved: number; unchanged: number }>(MARK, [S1, month, key, JSON.stringify(items)]));
+    const markHint = (month: string, items: unknown, school = S1) => hintFrom(MARK, [school, month, randomUUID(), JSON.stringify(items)]);
+    type Slip = { staff_id: string; version: number; paid_on: string | null; net: string | null; adds_up: boolean | null; lines: unknown };
+    const slips = async () =>
+      (
+        await client.query<Slip>(
+          "select staff_id, version, paid_on::text, net::text, adds_up, lines from payslips order by staff_id, month, version",
+        )
+      ).rows;
+    const counts = async (month: string, school = S1) =>
+      one(await client.query<{ on_staff: number; recorded: number; paid: number }>("select * from pay_month_counts($1, $2::date)", [school, month]));
+    const contact = async (month: string, school = S1) =>
+      (await client.query<{ staff_id: string; full_name: string }>("select * from pay_contact($1, $2::date)", [school, month])).rows;
+
+    it("the Accounts kind looks after salaries in every school, and nobody else does by their kind", async () => {
+      const holders = (
+        await client.query<{ school_id: string; built_in_key: string }>(
+          "select school_id, built_in_key from staff_kinds where 'pay.manage' = any(codes) order by school_id",
+        )
+      ).rows;
+      expect(holders).toEqual([
+        { school_id: S1, built_in_key: "accounts" },
+        { school_id: S2, built_in_key: "accounts" },
+      ]);
+      await inTx(async (as) => {
+        await onAccounts(ACC1, "acc1");
+        await as(ACC1);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).toEqual(["pay.manage", "fees.manage"]);
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([{ schools_i_pay: S1 }]);
+        await as(P1);
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([]);
+      });
+    });
+
+    it("Accounts saves a month's sheet; each employee reads only their own payslip, Accounts the school's, and nobody else any", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        await onAccounts(ACC1, "acc1");
+        await onAccounts(ACCS2, "accs2", S2);
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        await as(ACC1);
+        const saved = await sheet(month, [
+          { staff_id: tpri, paid_on: payday, net: 38000, gross: 42000, deductions: 4000, lines: LINES, sheet_name: "Tpri", sheet_code: "E-101" },
+          // Does not add up: the lines make 38,000, the sheet says 35,000.
+          { staff_id: tsec, paid_on: null, net: 35000, lines: LINES },
+        ]);
+        expect(saved.saved).toBe(2);
+        expect(saved.unchanged).toBe(0);
+        expect(saved.batch_id).not.toBeNull();
+        expect((await slips()).map((r) => [r.staff_id, r.version, r.adds_up])).toEqual(
+          [
+            [tpri, 1, true],
+            [tsec, 1, false],
+          ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+        );
+        expect((await client.query("select id from pay_batches")).rows).toHaveLength(1);
+
+        await as(TPRI);
+        const mine = await slips();
+        expect(mine).toEqual([{ staff_id: tpri, version: 1, paid_on: payday, net: "38000.00", adds_up: true, lines: LINES }]);
+        expect((await client.query("select id from pay_batches")).rows).toEqual([]);
+        await as(TSEC);
+        expect((await slips()).map((r) => [r.staff_id, r.paid_on, r.adds_up])).toEqual([[tsec, null, false]]);
+
+        // The principal, the admin, the office, the counsellor, a parent and
+        // the other school's Accounts read no payslip and no save.
+        for (const uid of [P1, ADM, OFF, CNS, GPAR, P2, ACCS2]) {
+          await as(uid);
+          expect(await slips(), uid).toEqual([]);
+          expect((await client.query("select id from pay_batches")).rows, uid).toEqual([]);
+        }
+
+        // The principal's count: numbers only.
+        await as(P1);
+        const c = await counts(month);
+        expect(c.recorded).toBe(2);
+        expect(c.paid).toBe(1);
+        expect(c.on_staff).toBeGreaterThanOrEqual(3);
+        expect(Object.keys(c).sort()).toEqual(["on_staff", "paid", "recorded"]);
+        // Accounts reads the same; nobody else may ask, nor ask about another school.
+        await as(ACC1);
+        expect(await counts(month)).toEqual(c);
+        for (const uid of [ADM, TPRI, OFF, P2]) {
+          await as(uid);
+          expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S1, month]), uid).toBe("pay_not_yours");
+        }
+      });
+    });
+
+    it("payslips and saves are written only through the two functions, and never changed or removed", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        const acc = await onAccounts(ACC1, "acc1");
+        const tpri = await staffOf(TPRI);
+        await as(ACC1);
+        const { batch_id } = await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }]);
+        const slip = await insId("select id from payslips", []);
+        expect((await attempt("update payslips set net = 1 where id = $1", [slip]))?.message).toMatch(/permission denied/i);
+        expect((await attempt("delete from payslips where id = $1", [slip]))?.message).toMatch(/permission denied/i);
+        expect((await attempt("update pay_batches set file_name = 'x' where id = $1", [batch_id]))?.message).toMatch(/permission denied/i);
+        expect((await attempt("delete from pay_batches where id = $1", [batch_id]))?.message).toMatch(/permission denied/i);
+        expect(
+          (await attempt(
+            "insert into pay_batches (school_id, month, source, recorded_by) values ($1, $2::date, 'ticks', $3)",
+            [S1, month, acc],
+          ))?.message,
+        ).toMatch(/permission denied/i);
+        expect(
+          (await attempt(
+            `insert into payslips (school_id, batch_id, staff_id, month, version) values ($1, $2, $3, $4::date, 2)`,
+            [S1, batch_id, tpri, month],
+          ))?.message,
+        ).toMatch(/permission denied/i);
+
+        // Even the owner cannot store lines that are not a payslip's.
+        await as(null);
+        for (const lines of [
+          [{ label: "Basic", amount: -1, side: "earning" }],
+          [{ label: "Basic", amount: 1.005, side: "earning" }],
+          [{ label: "Basic", amount: 10000000, side: "earning" }],
+          [{ label: "Basic", amount: 1, side: "bonus" }],
+          [{ label: " Basic", amount: 1, side: "earning" }],
+          [{ label: "", amount: 1, side: "earning" }],
+          [{ label: "x".repeat(61), amount: 1, side: "earning" }],
+          [{ label: "Basic", amount: "1", side: "earning" }],
+          [{ label: "Basic", amount: 1, side: "earning", note: "extra" }],
+          [{ label: "Basic", amount: 1 }],
+          Array.from({ length: 41 }, (_, i) => ({ label: `Line ${i}`, amount: 1, side: "earning" })),
+          { label: "Basic", amount: 1, side: "earning" },
+        ]) {
+          const err = await attempt(
+            `insert into payslips (school_id, batch_id, staff_id, month, version, lines) values ($1, $2, $3, $4::date, 9, $5::jsonb)`,
+            [S1, batch_id, tpri, month, JSON.stringify(lines)],
+          );
+          expect(err?.code, JSON.stringify(lines)).toBe("23514");
+        }
+      });
+    });
+
+    it("whether a payslip adds up is worked out from its own lines, to the rupee", async () => {
+      await inTx(async (as) => {
+        const { month } = await months();
+        await onAccounts(ACC1, "acc1");
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const p1 = await staffOf(P1);
+        const off = await staffOf(OFF);
+        const cns = await staffOf(CNS);
+        await as(ACC1);
+        await sheet(month, [
+          // 38,000 within a rupee of the lines: adds up.
+          { staff_id: tpri, net: 38000.5, gross: 42000, deductions: 4000, lines: LINES },
+          // The gross the sheet gave is not the lines' sum.
+          { staff_id: tsec, net: 38000, gross: 45000, lines: LINES },
+          // Nothing to check: no net, or no earning lines.
+          { staff_id: p1, net: null, lines: LINES },
+          { staff_id: off, net: 38000, lines: [] },
+          // The total deductions the sheet gave are not the lines' sum.
+          { staff_id: cns, net: 38000, deductions: 5000, lines: LINES },
+        ]);
+        const by = new Map((await slips()).map((r) => [r.staff_id, r.adds_up]));
+        expect(by.get(tpri)).toBe(true);
+        expect(by.get(tsec)).toBe(false);
+        expect(by.get(p1)).toBeNull();
+        expect(by.get(off)).toBeNull();
+        expect(by.get(cns)).toBe(false);
+      });
+    });
+
+    it("a second sheet changes only what changed, every version stays, and the same Save twice saves once and answers the same", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        await onAccounts(ACC1, "acc1");
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        await as(ACC1);
+        const key = randomUUID();
+        const first = await sheet(month, [
+          { staff_id: tpri, paid_on: payday, net: 38000, lines: LINES },
+          { staff_id: tsec, paid_on: null, net: 35000, lines: LINES },
+        ], key);
+        // The same Save pressed again: the same save, nothing new.
+        expect(await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 1, lines: [] }], key)).toEqual({
+          batch_id: first.batch_id,
+          saved: 2,
+          unchanged: 0,
+        });
+        expect(await slips()).toHaveLength(2);
+        // Its key used for another month or by mark_pay is refused.
+        expect(
+          await hintFrom(SHEET, [S1, payday, key, "x.xlsx", SHA, "{}", JSON.stringify([{ staff_id: tpri }])]),
+        ).toBe("pay_key_taken");
+        expect(await hintFrom(MARK, [S1, month, key, JSON.stringify([{ staff_id: tpri, paid_on: payday }])])).toBe("pay_key_taken");
+
+        const secondKey = randomUUID();
+        const second = await sheet(month, [
+          { staff_id: tpri, paid_on: payday, net: 38000, lines: LINES },
+          { staff_id: tsec, paid_on: payday, net: 35000, lines: LINES },
+        ], secondKey);
+        expect(second).toEqual({ batch_id: secondKey, saved: 1, unchanged: 1 });
+        // Pressed again after a lost answer: what the first press did, the one already so included.
+        expect(await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }], secondKey)).toEqual(second);
+        expect((await slips()).map((r) => [r.staff_id, r.version, r.paid_on])).toEqual(
+          [
+            [tpri, 1, payday],
+            [tsec, 1, null],
+            [tsec, 2, payday],
+          ].sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1])),
+        );
+        // A sheet the same as everything in force changes nothing, and is
+        // still a save, so pressing it again later never saves it over a newer one.
+        const thirdKey = randomUUID();
+        const third = await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }], thirdKey);
+        expect(third).toEqual({ batch_id: thirdKey, saved: 0, unchanged: 1 });
+        await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 39000, lines: LINES }]);
+        expect(await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }], thirdKey)).toEqual(third);
+        expect((await slips()).filter((r) => r.staff_id === tpri).map((r) => r.net)).toEqual(["38000.00", "39000.00"]);
+        expect(
+          (await client.query<{ saved: number; unchanged: number }>("select saved, unchanged from pay_batches order by recorded_at, saved desc")).rows,
+        ).toHaveLength(4);
+        // She reads her newest version and the one before.
+        await as(TSEC);
+        expect((await slips()).map((r) => r.version)).toEqual([1, 2]);
+        // Every payslip's save is on record: the check a commit would make, made now.
+        await client.query("set constraints all immediate");
+      });
+    });
+
+    it("ticks: paid on a day, back to not paid yet, keeping the amounts and lines", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        await onAccounts(ACC1, "acc1");
+        const tpri = await staffOf(TPRI);
+        const off = await staffOf(OFF);
+        await as(ACC1);
+        await sheet(month, [{ staff_id: tpri, paid_on: null, net: 38000, gross: 42000, lines: LINES, sheet_name: "Tpri" }]);
+        const ticked = await mark(month, [
+          { staff_id: tpri, paid_on: payday },
+          // No sheet for her: a tick alone, with no amounts.
+          { staff_id: off, paid_on: payday },
+        ]);
+        expect(ticked.saved).toBe(2);
+        const after = await client.query<{ staff_id: string; version: number; paid_on: string | null; net: string | null; gross: string | null; lines: unknown; sheet_name: string | null }>(
+          "select staff_id, version, paid_on::text, net::text, gross::text, lines, sheet_name from payslips order by staff_id, version",
+        );
+        const last = (id: string) => after.rows.filter((r) => r.staff_id === id).at(-1)!;
+        expect(last(tpri)).toEqual({ staff_id: tpri, version: 2, paid_on: payday, net: "38000.00", gross: "42000.00", lines: LINES, sheet_name: "Tpri" });
+        expect(last(off)).toEqual({ staff_id: off, version: 1, paid_on: payday, net: null, gross: null, lines: [], sheet_name: null });
+        expect(one(await client.query<{ source: string; file_name: string | null }>(
+          "select source, file_name from pay_batches where id = $1", [ticked.batch_id],
+        ))).toEqual({ source: "ticks", file_name: null });
+
+        // Ticked by mistake: back to not paid yet, and the tick stays on record.
+        const undone = await mark(month, [{ staff_id: off, paid_on: null }, { staff_id: tpri, paid_on: payday }]);
+        expect(undone).toMatchObject({ saved: 1, unchanged: 1 });
+        expect((await slips()).filter((r) => r.staff_id === off).map((r) => [r.version, r.paid_on])).toEqual([
+          [1, payday],
+          [2, null],
+        ]);
+        // Not paid yet for someone with no payslip says nothing new; pressed twice, the same answer.
+        const cns = await staffOf(CNS);
+        const key = randomUUID();
+        expect(await mark(month, [{ staff_id: cns, paid_on: null }], key)).toEqual({ batch_id: key, saved: 0, unchanged: 1 });
+        expect(await mark(month, [{ staff_id: cns, paid_on: payday }], key)).toEqual({ batch_id: key, saved: 0, unchanged: 1 });
+        expect((await slips()).filter((r) => r.staff_id === cns)).toEqual([]);
+        await client.query("set constraints all immediate");
+      });
+    });
+
+    it("refuses whoever does not look after salaries, and anything that is not a month's pay", async () => {
+      await inTx(async (as) => {
+        const { month, payday, thisMonth } = await months();
+        await onAccounts(ACC1, "acc1");
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const other = await staffOf(P2, S2);
+        const ok = { staff_id: tpri, paid_on: payday, net: 38000, lines: LINES };
+        for (const uid of [TPRI, P1, ADM, OFF, GPAR]) {
+          await as(uid);
+          expect(await sheetHint(month, [ok]), uid).toBe("pay_not_yours");
+          expect(await markHint(month, [{ staff_id: tpri, paid_on: payday }]), uid).toBe("pay_not_yours");
+        }
+        await as(ACC1);
+        // Another school's month.
+        expect(await sheetHint(month, [ok], { school: S2 })).toBe("pay_not_yours");
+        // Months: the first day, never after this month.
+        const next = one(await client.query<{ d: string }>(`select (date_trunc('month', ${TODAY}) + interval '1 month')::date::text as d`)).d;
+        expect(await sheetHint(next, [ok])).toBe("pay_month");
+        expect(await sheetHint(month.replace(/-01$/, "-02"), [ok])).toBe("pay_month");
+        expect(await sheetHint(thisMonth, [{ ...ok, paid_on: null }])).toBe("no error");
+        // A pay day after today, or far from the month.
+        const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
+        expect(await sheetHint(month, [{ ...ok, paid_on: tomorrow }])).toBe("pay_paid_later");
+        expect(await markHint(month, [{ staff_id: tpri, paid_on: tomorrow }])).toBe("pay_paid_later");
+        expect(await sheetHint(month, [{ ...ok, paid_on: "2001-01-01" }])).toBe("pay_paid_on");
+        expect(await sheetHint(month, [{ ...ok, paid_on: "1 November" }])).toBe("pay_paid_on");
+        expect(await sheetHint(month, [{ ...ok, paid_on: "2026-02-30" }])).toBe("pay_paid_on");
+        // People: on this school's staff that month, once each.
+        expect(await sheetHint(month, [{ ...ok, staff_id: other }])).toBe("pay_staff_unknown");
+        expect(await sheetHint(month, [{ ...ok, staff_id: randomUUID() }])).toBe("pay_staff_unknown");
+        expect(await sheetHint(month, [ok, { ...ok, net: 1 }])).toBe("pay_staff_twice");
+        expect(await markHint(month, [{ staff_id: tpri, paid_on: payday }, { staff_id: tpri, paid_on: null }])).toBe("pay_staff_twice");
+        await as(null);
+        const joinedLater = await insId(
+          `insert into staff (school_id, role, kind_id, full_name, joined_on)
+           values ($1, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'support'), 'Joined later', ${TODAY} + 1)
+           returning id`,
+          [S1],
+        );
+        await as(ACC1);
+        expect(await sheetHint(month, [{ ...ok, staff_id: joinedLater }])).toBe("pay_staff_unknown");
+        // Amounts: rupees under a crore, at most two decimals.
+        expect(await sheetHint(month, [{ ...ok, net: 10000000 }])).toBe("pay_amount");
+        expect(await sheetHint(month, [{ ...ok, net: -5 }])).toBe("pay_amount");
+        expect(await sheetHint(month, [{ ...ok, gross: 1.234 }])).toBe("pay_amount");
+        expect(await sheetHint(month, [{ ...ok, deductions: "400" }])).toBe("pay_amount");
+        // Lines, words and the row's own shape.
+        expect(await sheetHint(month, [{ ...ok, lines: [{ label: "PF", amount: 1, side: "tax" }] }])).toBe("pay_lines");
+        expect(await sheetHint(month, [{ ...ok, lines: "Basic" }])).toBe("pay_lines");
+        expect(await sheetHint(month, [{ ...ok, sheet_name: "x".repeat(121) }])).toBe("pay_sheet_words");
+        expect(await sheetHint(month, [{ ...ok, sheet_code: 101 }])).toBe("pay_sheet_words");
+        expect(await sheetHint(month, [{ ...ok, bank_account: "1234" }])).toBe("pay_row");
+        expect(await sheetHint(month, [{ ...ok, staff_id: "nobody" }])).toBe("pay_row");
+        expect(await sheetHint(month, ["Tpri"])).toBe("pay_row");
+        expect(await markHint(month, [{ staff_id: tpri, paid_on: payday, net: 1 }])).toBe("pay_row");
+        // The sheet itself: a name, a fingerprint, its columns, 1 to 2000 rows.
+        expect(await sheetHint(month, [ok], { file: " " })).toBe("pay_file");
+        expect(await sheetHint(month, [ok], { sha: "abc" })).toBe("pay_file");
+        expect(await sheetHint(month, [ok], { layout: ["B"] })).toBe("pay_layout");
+        expect(await sheetHint(month, [])).toBe("pay_rows");
+        expect(await markHint(month, [])).toBe("pay_rows");
+        expect(await sheetHint(month, { staff_id: tsec })).toBe("pay_rows");
+        expect(await hintFrom(SHEET, [S1, month, null, "x.xlsx", SHA, "{}", JSON.stringify([ok])])).toBe("pay_key");
+      });
+    });
+
+    it("an ability given brings salaries, one taken away removes them, only for the whole school, and neither a leaver nor someone not yet joined reads any", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        await onAccounts(ACC1, "acc1");
+        await addStaff(GONE, S1, "teacher", "gone");
+        const gone = await staffOf(GONE);
+        const tpri = await staffOf(TPRI);
+        await as(ACC1);
+        await sheet(month, [
+          { staff_id: tpri, paid_on: payday, net: 38000, lines: LINES },
+          { staff_id: gone, paid_on: payday, net: 30000, lines: [] },
+        ]);
+        await as(null);
+        // Her last day was yesterday, inside or after the month: she no longer reads her payslip.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [gone]);
+        await as(GONE);
+        expect(await slips()).toEqual([]);
+
+        // The admin gives the office salaries: she reads the school's and records.
+        await as(null);
+        await giveAbility(OFF, "pay.manage");
+        await as(OFF);
+        expect(await slips()).toHaveLength(2);
+        expect((await mark(month, [{ staff_id: tpri, paid_on: null }])).saved).toBe(1);
+
+        // And takes them away from the Accounts clerk for the whole school.
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, $2, 'pay.manage', false, 'school', '2026-04-01')`,
+          [S1, await staffOf(ACC1)],
+        );
+        await as(ACC1);
+        expect(await slips()).toEqual([]);
+        expect(await markHint(month, [{ staff_id: tpri, paid_on: payday }])).toBe("pay_not_yours");
+        expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S1, month])).toBe("pay_not_yours");
+
+        // Salaries are given or taken for the whole school, never some Classes
+        // or one Section: the access rule would read "for 4-A" as everyone's pay.
+        await as(null);
+        const section = await insId("select id from sections where school_id = $1 order by id limit 1", [S1]);
+        const classLevel = await insId("select id from class_levels where school_id = $1 order by id limit 1", [S1]);
+        for (const given of [true, false]) {
+          expect(
+            (await attempt(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+               values ($1, $2, 'pay.manage', $3, 'section', $4, '2026-04-01')`,
+              [S1, await staffOf(TSEC), given, section],
+            ))?.code,
+          ).toBe("23514");
+          expect(
+            (await attempt(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+               values ($1, $2, 'pay.manage', $3, 'classes', array[$4::uuid], '2026-04-01')`,
+              [S1, await staffOf(TSEC), given, classLevel],
+            ))?.code,
+          ).toBe("23514");
+        }
+
+        // A clerk added ahead of their joining day, with a sign-in already,
+        // reads no one's pay and records nothing until that day.
+        const early = await onAccounts(ACC2, "acc2");
+        await client.query(`update staff set joined_on = ${TODAY} + 7 where id = $1`, [early]);
+        await as(ACC2);
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([]);
+        expect(await slips()).toEqual([]);
+        expect(await markHint(month, [{ staff_id: tpri, paid_on: payday }])).toBe("pay_not_yours");
+      });
+    });
+
+    it("the count is everyone on the staff on some day of the month, those who never sign in too", async () => {
+      await inTx(async (as) => {
+        const { month } = await months();
+        await onAccounts(ACC1, "acc1");
+        await as(P1);
+        const before = (await counts(month)).on_staff;
+        await as(null);
+        const support = (name: string, joined: string | null, left: string | null) =>
+          insId(
+            `insert into staff (school_id, role, kind_id, full_name, joined_on, left_on)
+             values ($1, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'support'), $2, $3::date, $4::date)
+             returning id`,
+            [S1, name, joined, left],
+          );
+        const guard = await support("Night watchman", "2020-01-01", null);
+        // Left on the month's last day: counted. Left the day before it began, or joins after it: not.
+        await support("Driver who left", null, one(await client.query<{ d: string }>(
+          `select (date_trunc('month', ${TODAY}) - interval '1 day')::date::text as d`,
+        )).d);
+        await support("Left before", null, one(await client.query<{ d: string }>(
+          `select (date_trunc('month', ${TODAY}) - interval '1 month' - interval '1 day')::date::text as d`,
+        )).d);
+        await support("Joins later", one(await client.query<{ d: string }>(`select date_trunc('month', ${TODAY})::date::text as d`)).d, null);
+        await as(ACC1);
+        await mark(month, [{ staff_id: guard, paid_on: month }]);
+        await as(P1);
+        expect(await counts(month)).toEqual({ on_staff: before + 2, recorded: 1, paid: 1 });
+      });
+    });
+
+    it("\"I have not received it\" goes to whoever recorded the month, else the latest to record, else anyone who looks after salaries; never oneself", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        const acc1 = await onAccounts(ACC1, "Arun");
+        const acc2 = await onAccounts(ACC2, "Bela");
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        // Only these two look after salaries in this case (the clerk above
+        // exists only when the whole suite runs).
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           select $1, st.id, 'pay.manage', false, 'school', '2026-04-01' from staff st
+            where st.user_id = $2 and st.school_id = $1`,
+          [S1, ACC_ABOVE],
+        );
+        // Nobody has recorded anything: anyone who looks after salaries, by name.
+        await as(OFF);
+        expect(await contact(month)).toEqual([{ staff_id: acc1, full_name: "Arun" }]);
+
+        await as(ACC1);
+        await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }]);
+        // Arun saved a minute before Bela (one transaction has one now()).
+        await as(null);
+        await client.query("update pay_batches set recorded_at = recorded_at - interval '1 minute' where recorded_by = $1", [acc1]);
+        await as(ACC2);
+        await mark(month, [{ staff_id: tsec, paid_on: payday }]);
+        // Who recorded her own month.
+        await as(TPRI);
+        expect(await contact(month)).toEqual([{ staff_id: acc1, full_name: "Arun" }]);
+        await as(TSEC);
+        expect(await contact(month)).toEqual([{ staff_id: acc2, full_name: "Bela" }]);
+        // No payslip of her own: the latest to record.
+        await as(OFF);
+        expect(await contact(month)).toEqual([{ staff_id: acc2, full_name: "Bela" }]);
+        // Never oneself: the clerk asks the other one.
+        await as(ACC2);
+        expect(await contact(month)).toEqual([{ staff_id: acc1, full_name: "Arun" }]);
+        // Arun no longer looks after salaries: Tpri's question goes to Bela.
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, $2, 'pay.manage', false, 'school', '2026-04-01')`,
+          [S1, acc1],
+        );
+        await as(TPRI);
+        expect(await contact(month)).toEqual([{ staff_id: acc2, full_name: "Bela" }]);
+        // Bela alone, asking about her own pay: nobody else to ask.
+        await as(ACC2);
+        expect(await contact(month)).toEqual([]);
+        // A school with nobody on Rahat who looks after salaries; a parent may not ask.
+        await as(P2);
+        expect(await contact(month, S2)).toEqual([]);
+        await as(GPAR);
+        expect(await hintFrom("select * from pay_contact($1, $2::date)", [S1, month])).toBe("pay_not_staff");
+        await as(TPRI);
+        expect(await hintFrom("select * from pay_contact($1, $2::date)", [S1, payday.replace(/-01$/, "-03")])).toBe("pay_month");
       });
     });
   });

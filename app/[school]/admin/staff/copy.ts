@@ -180,6 +180,7 @@ export function staffCopy(t: Terms) {
       errors: {
         chooseAbility: "Choose the ability.",
         chooseWhere: "Choose where it applies.",
+        wholeSchoolOnly: "This ability is for the whole school, never some of it.",
         chooseClasses: `Choose at least one ${t.Class}.`,
         chooseSection: `Choose the ${t.Section}.`,
         notForAdmin: "The Admin's account does what the Admin kind gives; abilities are for other staff.",

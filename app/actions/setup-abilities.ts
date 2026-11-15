@@ -22,7 +22,7 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { recordEvent } from "@/lib/events";
-import { permission } from "@/lib/permissions/catalogue";
+import { isWholeSchoolOnly, permission } from "@/lib/permissions/catalogue";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
@@ -88,6 +88,11 @@ export async function recordAbility(slug: string, input: AbilityInput): Promise<
   const scope = input?.scope;
   if (scope !== "school" && scope !== "classes" && scope !== "section") {
     return { ok: false, error: copy.abilities.errors.chooseWhere, field: "classLevel" };
+  }
+  // "Look after salaries" reaches every payslip, so it is the whole school's
+  // or no one's (Permission.wholeSchool); the database refuses the rest too.
+  if (scope !== "school" && isWholeSchoolOnly(code)) {
+    return { ok: false, error: copy.abilities.errors.wholeSchoolOnly, field: "classLevel" };
   }
   const classLevelIds = [...new Set(input?.classLevelIds ?? [])];
   if (scope === "classes" && (classLevelIds.length === 0 || classLevelIds.some((id) => !isUuid(id)))) {
