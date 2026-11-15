@@ -113,9 +113,9 @@ jobs:
         # ~2x faster on cache miss, deterministic across runs.
         run: npm ci
 
-      # The print tests launch @sparticuz/chromium, which is built for x64
-      # Linux only; the Mac's arm64 runner prints with Playwright's arm64
-      # Chromium instead (RAHAT_CHROME_PATH), so they still run there.
+      # On the Mac the print tests use Playwright's Chromium
+      # (RAHAT_CHROME_PATH): @sparticuz/chromium printed blank pages under
+      # the Mac's Rosetta, and it has no arm64 build.
       - name: Give the Mac's runner a Chromium for the print tests
         if: vars.CI_RUNNER == 'mac'
         run: scripts/ci-runner/chromium.sh

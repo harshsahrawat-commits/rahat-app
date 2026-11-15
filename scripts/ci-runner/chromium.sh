@@ -2,10 +2,11 @@
 # Gives the Mac runner a Chromium for the print tests (.github/workflows/ci.yml,
 # Quality gates; docs/operations.md, "Checks on the Mac").
 #
-# Rahat prints with @sparticuz/chromium, which is built for x64 Linux only.
-# The Mac's runner is arm64 Linux, so the print tests use Playwright's arm64
-# Chromium instead, through RAHAT_CHROME_PATH, which lib/documents/print/pdf.ts
-# and the print tests already honour. It is installed into the runner's
+# Rahat prints with @sparticuz/chromium. Under the Mac's Rosetta it printed
+# blank pages (15 November 2026), and it has no arm64 build, so on the Mac the
+# print tests use Playwright's Chromium for the runner's own architecture
+# instead, through RAHAT_CHROME_PATH, which lib/documents/print/pdf.ts and the
+# print tests already honour. It is installed into the runner's
 # container on its first job (with the libraries it needs) and kept there for
 # the next jobs, until the container is recreated.
 #
