@@ -1,8 +1,8 @@
 ---
-purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the spoken-marks reader, the voice trial and how to run it, and the decisions behind them
-read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, or the voice trial
+purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the voice trial and how to run it, and the decisions behind them
+read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, or the voice trial
 kind: living
-verified: 2026-11-14 at 586a067
+verified: 2026-11-14 at 53a2864
 ---
 # Rahat's voice
 
@@ -30,8 +30,8 @@ appear on the screen. This file describes what is built. What comes next is in t
 two ways in, both with 16 kHz, 16-bit mono samples: **a piece at a time** (`Transcriber`: one stretch of speech in,
 its words and the seconds billed back), which Rahat's screens use, and **live** (`SpeechService`: samples fed
 100 ms at a time, partial and final words back), which the trial compares it with. `lib/speech/stand-in.ts` has a
-scripted service of each kind for tests. No screen listens yet: the voice trial does, and the speech route
-below is ready for the Speak control.
+scripted service of each kind for tests. The Speak control below is how a page listens; the test sheet shows it
+("Speak marks", section 3).
 
 `lib/speech/pieces.ts` cuts speech into pieces at the teacher's pauses, as the browser will while she speaks: a
 piece ends after 0.7 seconds of quiet (longer than the gap between words), when she lets go of the key or presses
@@ -74,8 +74,32 @@ failed count is logged and the person still gets their words. To read a school's
 connection: `select school_id, model, count(*), sum(seconds), sum(cost_inr) from speech_uses where heard_at >
 now() - interval '7 days' group by 1, 2;`
 
+**The Speak control** (`components/speech/useSpeak.ts` and `SpeakButton.tsx`, with the listening itself in
+`lib/speech/listen.ts`) is a button a page shows: a press opens the microphone, another stops it. An audio worklet
+on Rahat's own address (`public/listener-worklet.js`, which the page's script rule allows as `'self'`) hands
+the page the microphone's samples; they become 16 kHz mono (Chrome hears at 16 kHz itself when asked; another
+browser's 48 or 44.1 kHz is averaged down), are cut at her pauses as above, and each piece goes to the speech route
+with the page's names. The names are tidied first, because the route refuses a whole piece over one bad name: spaces
+tidied, blanks and repeats dropped, each cut to 100 characters at a word (a child's name may be 120 at admission),
+at most 500. The words come back to the page in the order she spoke, even when a later piece is written down first.
+Listening stops by itself when carrying on cannot help (signed out, not this school's, voice not switched on;
+the words she was saying are then not sent to be refused again), after a minute without words the page could use
+(the page says which words were for it, so a microphone left on keeps sending the staff room's talk for a minute at
+most, and the talk still being heard then is not sent), when the microphone goes away, and when the page closes; the
+page shows why in words. While the microphone is opening, a second press cancels. A piece lives in the page only
+until it is sent. Rahat's pages may ask for the microphone (`Permissions-Policy: microphone=(self)` in
+`next.config.ts`); the browser still asks the person first, and no other site shown inside a page may ask.
+
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.
+
+**Spoken requests to the bar.** When the words of a spoken request reach the bar, they are read as a typed
+question is (`docs/rahat-bar.md`, "Going to a page"), with two things a speaker does and a typist does not, in a
+request that asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speaker makes ("umm", "uh")
+and the words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's
+register" opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
+(`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a reply. The thirty requests of the trial's scripts are a test of which ones open a page with no
+model. The bar's own microphone and the hold of ⌘K or Ctrl+K are not built yet (the voice plan's V4).
 
 ## 3. The spoken-marks reader
 
@@ -90,9 +114,25 @@ moves the place, and a correction of an earlier child leaves the place where it 
 and a number ("nil", with a Neel in the Section) is read from what is around it, and guessed neither way when
 it could be both. Where a dictation stands is carried from one stretch to the next (`Dictation`).
 
+**Speak marks on the test sheet** (voice V3; `app/[school]/marks/tests/[testId]/SpeakMarks.tsx`, with the
+reading in `lib/speech/speak-marks.ts`). Above the rows of a test that is still unpublished, the group's teacher
+presses "Speak marks" (the Speak control) and says each child's name and mark. Each piece's words are read over
+the sheet's rows as they stand that moment; a name left at the end of one piece is joined to the next piece's
+words, because she may pause between a name and its mark, but when the joined words name no child and the
+piece's own words name one, the left-over words were talk in the room and the piece is read on its own (never a
+bare mark alone, which could land on the roll-order child). Every mark for one child is saved at once through
+the same `saveMark` a typed mark uses, so it meets the same checks and is put back if refused; nothing reaches
+parents until Publish. "What Rahat heard" lists, newest first and eight at most, the words of the latest piece
+and what each did: a mark saved, a mark refused, "Which child is ...?" with a button for each child it could be,
+a name not on the sheet, a mark taken back (the child gets back whatever the row held before), "Going in roll
+order" and the next child. In roll order the row filled next is tinted and marked "Next". Rahat never answers aloud (answer
+2a). The button shows only on a server with Sarvam's key (`speechIsOn` in `lib/speech/sarvam.ts`), so the live
+site shows nothing until voice is switched on there.
+
 ## 4. The voice trial
 
-Before voice is built into a screen, the trial checks Sarvam against the two bars set on 30 October 2026: on
+Before voice is switched on for schools (Sarvam's key set on the live site), the trial checks Sarvam against the
+two bars set on 30 October 2026: on
 the mark lists, **at least 95 in 100 marks land on the child named without Rahat asking**, and **never a mark on
 the wrong child**.
 
@@ -128,3 +168,27 @@ the wrong child**.
 
 Both paid commands read `SARVAM_API_KEY` from the shell or `.env.local` (the last line counts) and print only its
 length. Neither runs in CI.
+
+## 5. The spoken register
+
+`lib/speech/spoken-register.ts` reads a register called aloud ("Aarav present, Sakshi absent, Riya on leave") into
+statuses for the register's rows, with no model, the way the spoken-marks reader reads marks; no screen uses it yet
+(the voice plan's V5 puts it on the register). It matches each name with the spoken-marks reader's `matchChild`, so
+the same rule holds: a name that fits two children or none marks nobody, and the screen asks. The four statuses are
+the register's own: present ("present"), absent ("absent", "not present"), approved leave ("on leave", "leave",
+"approved leave") and medical leave ("medical leave", "sick leave", "sick"). A roll number names a child too ("roll
+number 8 present", "No. 8 present", "8 present"), as a register is often called by number; "Harsh and Sakshi
+absent" marks both, and so does "8, 21 absent". How long a status holds, said straight after it ("on leave for two
+days", "absent since Monday"), is left out, so the next child is still read. Every child is named: "all present",
+"the rest are present" and a bare "present" mark nobody (`docs/school-architecture.md`: there is no "mark everyone
+present", a teacher calls each child's name), except a bare status straight after a correction ("Riya absent, no,
+present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:
+Riya and Harsh. Present: Sakshi"), where a name belongs to the status before it, not after. So from then on the
+children named between two statuses are marked only when the two are the same, which is right whichever was meant;
+otherwise nobody is marked and the screen asks (an `order` call). Saying those children again with the very next
+status answers it and goes back to reading the name first, and so does taking back the bare status that started it;
+nothing else does, since the words alone never show the teacher has changed order. "No", "sorry", "wrong", "undo"
+and "scratch that" take back what was just heard, all of it when several children were named together, also when
+one of them is still asked about; each "undo" after that reaches one thing further back. A comma the speech service
+writes inside a name does not split it ("Sharma, Priya" is one child), and a name left at the end of one stretch
+waits for its status in the next (`leftover`).

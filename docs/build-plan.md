@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-14 at f209cef
+verified: 2026-11-14 at 16046b5
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -111,9 +111,9 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
 - Three settings exist (`lib/settings/registry.ts`); the validity function
   `school_setting_is_valid` has not been widened since September.
 - The ledger (`events`) is written from thirteen files and read by no screen.
-- The microphone is switched off on every page:
-  `Permissions-Policy: camera=(), microphone=(), geolocation=()`
-  (`next.config.ts:28`).
+- The microphone is allowed for Rahat's own pages only, for the Speak control
+  (voice V2c): `Permissions-Policy: camera=(), microphone=(self), geolocation=()`
+  (`next.config.ts`).
 - Staff who have left read nothing of their old school from the day after
   their last day, and `/app` no longer takes a person's first school (step 0,
   #307 and #312). Since R1, a leaver's last day also ends their Class teacher
@@ -269,7 +269,8 @@ builds, with what changed on 25 October.
   assistant and AI stay off the screens, so the away switch's words change by
   the same rule when it is built ("Let my agent work while I'm gone" today).
 - Voice, its own step after the typed bar: the microphone allowed for Rahat's
-  own pages (`next.config.ts:28`); Sarvam's Saaras v4 and its key, checked by
+  own pages (`next.config.ts`, done in voice V2c); "Speak marks" on the test sheet (voice V3,
+  shown only where Sarvam's key is set); Sarvam's Saaras v4 and its key, checked by
   the voice trial against the two bars (decision 4a, `docs/voice.md`), English
   first and Hindi later; each person's list of names sent with each recording,
   which also carries "Rahat"; a bank of spoken requests with Indian names, run

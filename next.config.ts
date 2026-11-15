@@ -7,8 +7,10 @@ import type { NextConfig } from "next";
 // - nosniff: a file is only ever read as the type the server says it is.
 // - Referrer-Policy: another site learns only that a visitor came from Rahat,
 //   never the page address (which can hold a school's name or a child's id).
-// - Permissions-Policy: no page uses the camera, microphone or location, so a
-//   script that got in cannot ask for them either.
+// - Permissions-Policy: no page uses the camera or location, so a script that
+//   got in cannot ask for them either. The microphone is allowed for Rahat's
+//   own pages only, for the Speak control (docs/voice.md): the browser still
+//   asks the person first, and no other site framed in a page may ask.
 // - X-Frame-Options: no other site may show Rahat inside a frame and trick a
 //   click. SAMEORIGIN, not DENY: it keeps out every other site just the same,
 //   and leaves Rahat free to frame its own pages (printing a document from a
@@ -25,7 +27,7 @@ import type { NextConfig } from "next";
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
 ];
 

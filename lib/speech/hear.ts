@@ -29,8 +29,9 @@ export const SPEECH_WORDS = {
 } as const;
 
 /** The most names a page sends with a piece: a big Section's children and its staff, with room to spare. */
-const MAX_NAMES = 500;
-const MAX_NAME_LENGTH = 100;
+export const MAX_NAMES = 500;
+/** The longest name a piece may carry; the browser shortens longer ones before sending (lib/speech/listen.ts). */
+export const MAX_NAME_LENGTH = 100;
 /** The shortest piece the browser cuts: five loud 20 ms frames (lib/speech/pieces.ts). */
 const MIN_PIECE_SECONDS = 0.1;
 /** A WAV of MAX_PIECE_MS at 16 kHz is about 800 KB; anything far beyond is not a piece. */
