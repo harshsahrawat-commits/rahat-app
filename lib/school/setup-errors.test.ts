@@ -27,13 +27,27 @@ const TIDY_UP_MIGRATION = readFileSync(
 );
 const TIDY_UP_HINTS = ["class_teacher_taken", "designation_kind_mismatch"];
 // The timetable's migration also raises the hints of absences and cover,
-// which their own screens put into words; School set-up reads the bell
-// times' two.
+// which their own screens put into words; School set-up reads those of the
+// bell times and the week of lessons.
 const TIMETABLE_MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations", "20261115060000_timetable_and_cover.sql"),
   "utf8",
 );
-const TIMETABLE_HINTS = ["period_moves", "period_overlap"];
+const TIMETABLE_HINTS = [
+  "period_moves",
+  "period_overlap",
+  "lesson_moves",
+  "lesson_started",
+  "lesson_dates",
+  "lesson_has_cover",
+  "lesson_outside_session",
+  "lesson_group_closed",
+  "lesson_teacher_admin",
+  "lesson_teacher_left",
+  "lesson_teacher_busy",
+  "lesson_room_busy",
+  "lesson_section_busy",
+];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");

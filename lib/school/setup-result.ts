@@ -46,7 +46,8 @@ export type SetupField =
   | "font"
   | "prefix"
   // School set-up › Timetable (docs/timetable.md)
-  | "times";
+  | "times"
+  | "room";
 
 export type SetupResult =
   | { ok: true; id?: string }

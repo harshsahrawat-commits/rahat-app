@@ -1,0 +1,191 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PROSE } from "@/lib/page-frame";
+import { dayInWords } from "@/lib/school/dates";
+import { sectionLabel } from "@/lib/school/labels";
+import { isUuid } from "@/lib/school/sessions";
+import { schoolBySlug } from "@/lib/supabase/access";
+import { createClient } from "@/lib/supabase/server";
+import { readData } from "@/lib/supabase/read-guard";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { changeDay, showsSaturday, standingFrom, teachersOn } from "@/lib/timetable/week";
+import { ADMIN_COPY } from "../../../copy";
+import { isAdminOf, requireAdminSchool } from "../../../guard";
+import { schoolWords } from "../../../school-words";
+import { readTeachableStaff } from "../../../structure-reads";
+import { todayInIndia } from "../../../subjects/logic";
+import { readAssignments } from "../../../teaching/read";
+import { timetableCopy } from "../../copy";
+import { readAdminStaffIds, readLessons, readPeriods, readSaturdayRows, readSessionDates, readStaffNames, saturdaysOf } from "../../read";
+import SectionWeek, { type GroupOption } from "./SectionWeek";
+
+// One Section's week (docs/timetable.md): the session's periods down and
+// Monday to Saturday across, each box holding the lessons that stand from
+// the day a change would start (today while the session runs). Choosing a
+// box sets its lesson in the client component. A Section that is not this
+// school's, or no longer exists, is "not found".
+async function readSection(slug: string, sectionId: string) {
+  const found = await schoolBySlug(slug);
+  if (!found || !isUuid(sectionId)) return null;
+  const supabase = await createClient();
+  const section = readData(
+    await supabase
+      .from("sections")
+      .select("id, name, session_id, class_level_id")
+      .eq("school_id", found.id)
+      .eq("id", sectionId)
+      .maybeSingle(),
+  );
+  if (!section) return null;
+  const klass = readData(
+    await supabase
+      .from("class_levels")
+      .select("name, short_name")
+      .eq("school_id", found.id)
+      .eq("id", section.class_level_id)
+      .maybeSingle(),
+  );
+  if (!klass) return null;
+  return { ...section, label: sectionLabel({ name: klass.name, shortName: klass.short_name }, section.name) };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ school: string; sectionId: string }>;
+}): Promise<Metadata> {
+  const { school, sectionId } = await params;
+  if (!(await isAdminOf(school))) return {};
+  const section = await readSection(school, sectionId);
+  return {
+    title: section
+      ? ADMIN_COPY.titles.forArea(timetableCopy(DEFAULT_TERMS).sectionWeek.title(section.label))
+      : ADMIN_COPY.titles.notFound,
+  };
+}
+
+const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
+
+export default async function SectionWeekPage({ params }: { params: Promise<{ school: string; sectionId: string }> }) {
+  const { school, sectionId } = await params;
+  const found = await requireAdminSchool(school);
+  // A mistyped address is "not found", not a failed read.
+  if (!isUuid(sectionId)) notFound();
+  const section = await readSection(school, sectionId);
+  if (!section) notFound();
+  const { terms } = await schoolWords(found.id);
+  const copy = timetableCopy(terms);
+  const supabase = await createClient();
+  const base = `/${found.slug}/admin`;
+  const sessionId = section.session_id;
+
+  const [dates, periods, roomsRes, groupSectionsRes, staff, admins, names, saturdayRows, assignments] = await Promise.all([
+    readSessionDates(supabase, found.id, sessionId),
+    readPeriods(supabase, found.id, sessionId),
+    supabase.from("rooms").select("id, name").eq("school_id", found.id).order("name"),
+    supabase.from("teaching_group_sections").select("teaching_group_id").eq("school_id", found.id).eq("section_id", sectionId),
+    readTeachableStaff(supabase, found.id),
+    readAdminStaffIds(supabase, found.id),
+    readStaffNames(supabase, found.id),
+    readSaturdayRows(supabase, found.id, sessionId),
+    readAssignments(supabase, found.id),
+  ]);
+  if (!dates) notFound();
+  const rooms = (readData(roomsRes) ?? []).map((r) => ({ id: r.id, name: r.name }));
+  const groupIds = [...new Set((readData(groupSectionsRes) ?? []).map((g) => g.teaching_group_id))];
+
+  const today = todayInIndia();
+  const day = changeDay(today, dates);
+  const shownOn = day ?? dates.endsOn;
+
+  const [groupsRes, lessons] = await Promise.all([
+    groupIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+          .from("teaching_groups")
+          .select("id, kind, name, subject_id, closed_on")
+          .eq("school_id", found.id)
+          .in("id", groupIds),
+    readLessons(supabase, found.id, sessionId, shownOn, { groupIds }),
+  ]);
+  const groupRows = readData(groupsRes) ?? [];
+  const subjectIds = [...new Set(groupRows.map((g) => g.subject_id))];
+  const subjects =
+    subjectIds.length === 0
+      ? []
+      : (readData(await supabase.from("subjects").select("id, name").eq("school_id", found.id).in("id", subjectIds)) ?? []);
+  const subjectName = new Map(subjects.map((s) => [s.id, s.name] as const));
+
+  // A whole-Section group is its subject; a group the school made is named.
+  const labelOf = (g: (typeof groupRows)[number]) => {
+    const subject = subjectName.get(g.subject_id) ?? "";
+    return g.kind === "whole_section" || !g.name ? subject : g.name;
+  };
+  const groupLabel = new Map(groupRows.map((g) => [g.id, labelOf(g)] as const));
+  // The subjects offered for a new lesson: groups still open on the day it starts.
+  const groups: GroupOption[] = groupRows
+    .filter((g) => day !== null && (g.closed_on === null || g.closed_on > day))
+    .map((g) => ({ id: g.id, label: labelOf(g), teacherIds: teachersOn(assignments, g.id, day!) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  const standing = standingFrom(lessons, shownOn);
+  const roomName = new Map(rooms.map((r) => [r.id, r.name] as const));
+  const lessonViews = standing.map((l) => ({
+    id: l.id,
+    periodId: l.period_id,
+    weekday: l.weekday,
+    groupId: l.teaching_group_id,
+    groupLabel: groupLabel.get(l.teaching_group_id) ?? "",
+    staffId: l.staff_id,
+    staffName: names.get(l.staff_id) ?? "",
+    roomId: l.room_id,
+    roomName: l.room_id ? (roomName.get(l.room_id) ?? "") : null,
+    from: l.valid_from > shownOn ? dayInWords(l.valid_from) : null,
+  }));
+  const saturday = showsSaturday(saturdaysOf(saturdayRows, section.class_level_id), standing);
+  const teachers = staff.filter((t) => !admins.has(t.id));
+
+  const w = copy.week;
+  const when =
+    day === null ? w.ended(dates.name) : today < dates.startsOn ? w.fromStart(dayInWords(dates.startsOn) ?? dates.startsOn) : w.fromToday;
+
+  return (
+    <div>
+      <p className="text-[15px]">
+        <Link href={`${base}/timetable?session=${encodeURIComponent(sessionId)}`} className={LINK}>
+          {w.back}
+        </Link>
+      </p>
+      <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
+        {copy.sectionWeek.title(section.label)}
+      </h1>
+      <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.sectionWeek.intro(dates.name)}</p>
+      <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{when}</p>
+
+      {periods.length === 0 ? (
+        <p className="mt-10 text-[15px] text-muted">
+          {w.noPeriods}{" "}
+          <Link href={`${base}/timetable?session=${encodeURIComponent(sessionId)}`} className={LINK}>
+            {copy.title}
+          </Link>
+        </p>
+      ) : (
+        <SectionWeek
+          school={found.slug}
+          sectionId={section.id}
+          sectionLabel={section.label}
+          teachingHref={`${base}/teaching?session=${encodeURIComponent(sessionId)}`}
+          noGroups={copy.sectionWeek.noGroups}
+          editable={day !== null}
+          periods={periods}
+          saturday={saturday}
+          lessons={lessonViews}
+          groups={groups}
+          teachers={teachers}
+          rooms={rooms}
+        />
+      )}
+    </div>
+  );
+}

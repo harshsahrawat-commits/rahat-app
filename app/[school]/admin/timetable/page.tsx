@@ -1,20 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
+import { dayInWords } from "@/lib/school/dates";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { shortTime } from "@/lib/timetable/times";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { changeDay, filledSlots, showsSaturday, standingFrom } from "@/lib/timetable/week";
 import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
-import { readSessions } from "../structure-reads";
+import { schoolWords } from "../school-words";
+import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
+import { todayInIndia } from "../subjects/logic";
+import { readGroupSections } from "../teaching/read";
 import SessionSwitcher from "../ui/SessionSwitcher";
 import { timetableCopy } from "./copy";
+import { readAdminStaffIds, readLessons, readPeriods, readSaturdayRows, readSessionDates, saturdaysOf } from "./read";
 import TimetableManager from "./TimetableManager";
 
 // School set-up › Timetable (docs/timetable.md): the bell times of the
 // session shown (?session=, else the current one), in the order they ring,
-// and the school's rooms, which every session shares. Changes are made by the
-// client component; this server page only reads.
+// and the school's rooms, which every session shares; below them the week,
+// each Section's leading to its grid and each teacher's to their load.
+// Changes are made by the client components; this server page only reads.
 export async function generateMetadata({
   params,
 }: {
@@ -22,11 +29,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { school } = await params;
   return {
-    title: (await isAdminOf(school)) ? ADMIN_COPY.titles.forArea(timetableCopy().title) : undefined,
+    title: (await isAdminOf(school)) ? ADMIN_COPY.titles.forArea(timetableCopy(DEFAULT_TERMS).title) : undefined,
   };
 }
 
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
+const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.3]";
 const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
+const CARD = "flex flex-col rounded-md border border-border bg-surface px-4 py-3 hover:border-edge transition-colors";
 
 export default async function TimetablePage({
   params,
@@ -38,7 +48,8 @@ export default async function TimetablePage({
   const { school } = await params;
   const { session: asked } = await searchParams;
   const found = await requireAdminSchool(school);
-  const copy = timetableCopy();
+  const { terms } = await schoolWords(found.id);
+  const copy = timetableCopy(terms);
   const supabase = await createClient();
   const base = `/${found.slug}/admin`;
 
@@ -64,18 +75,52 @@ export default async function TimetablePage({
     );
   }
 
-  const periodsRes = await supabase
-    .from("timetable_periods")
-    .select("id, name, starts_at, ends_at")
-    .eq("school_id", found.id)
-    .eq("session_id", shown.id)
-    .order("starts_at");
-  const periods = (readData(periodsRes) ?? []).map((p) => ({
-    id: p.id,
-    name: p.name,
-    startsAt: shortTime(p.starts_at),
-    endsAt: shortTime(p.ends_at),
-  }));
+  const [periods, dates, sections, groupSections, staff, admins, saturdayRows] = await Promise.all([
+    readPeriods(supabase, found.id, shown.id),
+    readSessionDates(supabase, found.id, shown.id),
+    readSectionsWithLabels(supabase, found.id, shown.id),
+    readGroupSections(supabase, found.id, shown.id),
+    readTeachableStaff(supabase, found.id),
+    readAdminStaffIds(supabase, found.id),
+    readSaturdayRows(supabase, found.id, shown.id),
+  ]);
+
+  // The week as a change made today would find it: the session's first day
+  // before it starts, its last day once it has ended (to show how it stood).
+  const today = todayInIndia();
+  const day = dates ? (changeDay(today, dates) ?? dates.endsOn) : today;
+  const lessons = standingFrom(await readLessons(supabase, found.id, shown.id, day), day);
+
+  // Each Section's lessons: those of the groups that draw from it.
+  const groupsOf = new Map<string, string[]>();
+  for (const gs of groupSections) {
+    const list = groupsOf.get(gs.section_id);
+    if (list) list.push(gs.teaching_group_id);
+    else groupsOf.set(gs.section_id, [gs.teaching_group_id]);
+  }
+  const byClass: { id: string; name: string; sections: { id: string; label: string; filled: number; total: number }[] }[] = [];
+  for (const s of sections) {
+    const groups = new Set(groupsOf.get(s.id) ?? []);
+    const mine = lessons.filter((l) => groups.has(l.teaching_group_id));
+    const days = showsSaturday(saturdaysOf(saturdayRows, s.classLevelId), mine) ? 6 : 5;
+    const entry = { id: s.id, label: s.label, filled: filledSlots(mine), total: periods.length * days };
+    const klass = byClass.at(-1);
+    if (klass && klass.id === s.classLevelId) klass.sections.push(entry);
+    else byClass.push({ id: s.classLevelId, name: s.className, sections: [entry] });
+  }
+  const teachers = staff
+    .filter((t) => !admins.has(t.id))
+    .map((t) => ({ ...t, load: filledSlots(lessons.filter((l) => l.staff_id === t.id)) }));
+
+  const w = copy.week;
+  const when = !dates
+    ? null
+    : today > dates.endsOn
+      ? w.ended(shown.name)
+      : today < dates.startsOn
+        ? w.fromStart(dayInWords(dates.startsOn) ?? dates.startsOn)
+        : w.fromToday;
+  const sessionQuery = `?session=${encodeURIComponent(shown.id)}`;
 
   return (
     <div>
@@ -99,6 +144,78 @@ export default async function TimetablePage({
       )}
 
       <TimetableManager school={found.slug} session={{ id: shown.id, name: shown.name }} periods={periods} rooms={rooms} />
+
+      <section aria-labelledby="week-heading" className="mt-16">
+        <h2 id="week-heading" className={H2}>
+          {w.heading}
+        </h2>
+        <p className={`mt-3 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{w.intro(shown.name)}</p>
+        {when ? <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{when}</p> : null}
+
+        {periods.length === 0 ? (
+          <p className="mt-6 text-[15px] text-muted">{w.noPeriods}</p>
+        ) : (
+          <div className="mt-8 grid gap-x-16 gap-y-12 @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <section aria-labelledby="week-sections" className="min-w-0">
+              <h3 id="week-sections" className={H3}>
+                {w.sectionsHeading}
+              </h3>
+              {byClass.length === 0 ? (
+                <p className="mt-4 text-[15px] text-muted">
+                  {w.noSections(shown.name)}{" "}
+                  <Link href={`${base}/classes${sessionQuery}`} className={LINK}>
+                    {w.noSectionsLink}
+                  </Link>
+                </p>
+              ) : (
+                <div className="mt-4 flex flex-col gap-5">
+                  {byClass.map((klass) => (
+                    <div key={klass.id}>
+                      <p className="text-[15px] font-medium text-text">{klass.name}</p>
+                      <ul
+                        aria-label={`${klass.name}: ${w.sectionsLabel(shown.name)}`}
+                        className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2"
+                      >
+                        {klass.sections.map((s) => (
+                          <li key={s.id}>
+                            <Link href={`${base}/timetable/sections/${s.id}`} className={CARD}>
+                              <span className="text-[15px] font-medium text-text">{s.label}</span>
+                              <span className="text-[15px] text-muted">{w.filled(s.filled, s.total)}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section aria-labelledby="week-teachers" className="min-w-0">
+              <h3 id="week-teachers" className={H3}>
+                {w.teachersHeading}
+              </h3>
+              {teachers.length === 0 ? (
+                <p className="mt-4 text-[15px] text-muted">{w.noTeachers}</p>
+              ) : (
+                <ul aria-label={w.teachersLabel} className="mt-4 divide-y divide-border rounded-md border border-border bg-bg">
+                  {teachers.map((t) => (
+                    <li key={t.id} className="px-4 py-2 text-[15px]">
+                      <Link href={`${base}/timetable/teachers/${t.id}${sessionQuery}`} className={LINK}>
+                        {t.name}
+                      </Link>
+                      <span className="text-muted">
+                        {" · "}
+                        {w.load(t.load)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

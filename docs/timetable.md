@@ -15,8 +15,8 @@ confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
 
 This document describes what is built. Its first part, the database, came in
 migration `20261115060000_timetable_and_cover.sql` (its reverse is
-`supabase/reverse/20261115060000_timetable_and_cover.sql`). The first screen,
-School set-up › Timetable with the bell times and the rooms, is
+`supabase/reverse/20261115060000_timetable_and_cover.sql`). The first screens,
+School set-up › Timetable with the bell times, the rooms and the week, are
 [described below](#school-set-up--timetable); the rest come in the pull
 requests listed under [Still to build](#still-to-build).
 
@@ -72,7 +72,7 @@ A lesson always belongs to a teaching group, never to a bare Section: a
 subject taught to the whole Section already has a group of its own ("English
 for 3-A"), and an option group the school made ("Sanskrit, Class 9") names the
 Sections it draws from. The lesson's teacher is entered with the week; School
-set-up will fill in the group's teacher from Who teaches what.
+set-up fills in the group's teacher from Who teaches what.
 
 Lessons are dated so that a change of timetable in December keeps September's
 week on record: the admin ends the old lesson and adds the new one.
@@ -93,6 +93,31 @@ period, so it stays."). Each change is recorded in the events ledger
 `.removed`). The Overview's card says how many periods the current session has
 and how many rooms the school has. The times are read and shown with
 `lib/timetable/times.ts`.
+
+Below them, "The week" lists each Section, Class by Class, with how many boxes
+of its week are set ("12 of 48 periods set"), and everyone on the staff who
+can sign in, but the admin, with their load ("28 periods a week").
+
+**A Section's week** (`timetable/sections/[sectionId]/`) is a grid of the
+session's periods down and Monday to Saturday across; Saturday is left out
+when the session's calendar closes every Saturday for that Class and no lesson
+is set on one. Choosing a box opens it beside the grid: its lessons, each with
+Edit (teacher and room) and Remove, and a form to add one. The subjects offered
+are the teaching groups that draw from the Section and are open; choosing one
+fills in its teacher from Who teaches what, listed first, and any other member
+of staff who can sign in may be chosen instead. The actions
+(`app/actions/setup-lessons.ts`) work out the day a change starts with
+`lib/timetable/week.ts`: today while the session runs, its first day before it
+starts, and none once it has ended, when the week stays as it was. A lesson
+that starts on that day or later is changed or removed in place; one already
+taught ends the day before and, for a change, a new lesson starts that day to
+the same last day (if the new one is refused, the end is taken back). Each is
+recorded in the events ledger (`lesson.added`, `.changed`, `.removed`,
+`.ended`), and the guard's refusals are put into words on the field at fault.
+
+**A teacher's week** (`timetable/teachers/[staffId]/`) shows the same grid for
+one teacher, read only, with each lesson's Sections linking to their weeks and
+the load in periods a week.
 
 **The guards** (`timetable_periods_guard()`, `lessons_guard()`,
 `lessons_remove_guard()`), each refusal with a hint the screens put into words:
@@ -223,17 +248,15 @@ screen's words for it ("You said you'd take…") change when the screens arrive.
 In the order agreed for this flow, each a pull request with no database
 change:
 
-1. School set-up › Timetable: each Section's week on a grid, and a teacher's
-   week to check their load. (Its bell times and rooms are built.)
-2. Upload the week from Excel, with every row Rahat could not match shown
+1. Upload the week from Excel, with every row Rahat could not match shown
    before saving.
-3. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's
+2. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's
    suggestions (`lib/timetable/`) and Confirm all, and the cover settings in
    School set-up.
-4. Telling people: the substitute in Waiting for you and the bell, the absent
+3. Telling people: the substitute in Waiting for you and the bell, the absent
    teacher and the Class teacher in For your information, the first period's
    register, and each teacher's own week.
-5. The principal's "Covers this month" and the Rahat bar's tools.
+4. The principal's "Covers this month" and the Rahat bar's tools.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;
