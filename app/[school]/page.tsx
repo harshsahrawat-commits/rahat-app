@@ -148,7 +148,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // whoever arranges it (docs/timetable.md, "The Cover page"). The admin
     // teaches no lesson and arranges no cover.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
-    admin ? null : sectionsIArrange(supabase),
+    admin ? null : sectionsIArrange(supabase, schoolId),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;

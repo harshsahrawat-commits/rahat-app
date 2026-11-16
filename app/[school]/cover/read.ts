@@ -54,9 +54,17 @@ async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ dat
   }
 }
 
-/** The Sections whose cover the person arranges today (sections_i_arrange()). */
-export async function sectionsIArrange(supabase: Supabase): Promise<Set<string>> {
-  return new Set(readData(await supabase.rpc("sections_i_arrange")) ?? []);
+/**
+ * The Sections of this school whose cover the person arranges today.
+ * sections_i_arrange() answers for every school the person works at, so
+ * someone who arranges cover at one school and only teaches at another is
+ * told at the second that others arrange it.
+ */
+export async function sectionsIArrange(supabase: Supabase, schoolId: string): Promise<Set<string>> {
+  const anywhere = new Set(readData(await supabase.rpc("sections_i_arrange")) ?? []);
+  if (anywhere.size === 0) return anywhere;
+  const here = await allPages((a, b) => supabase.from("sections").select("id").eq("school_id", schoolId).order("id").range(a, b));
+  return new Set(here.map((s) => s.id).filter((id) => anywhere.has(id)));
 }
 
 type SessionDates = { id: string; name: string; startsOn: string; endsOn: string };
@@ -344,7 +352,7 @@ export type CoverDayPill = { day: string; away: number };
  */
 export async function readCoverPage(actor: StaffActor, day: string, today: string, calendars: readonly DatedCalendar[]): Promise<CoverPage> {
   const { supabase, schoolId } = actor;
-  const mine = await sectionsIArrange(supabase);
+  const mine = await sectionsIArrange(supabase, schoolId);
   if (mine.size === 0) return { kind: "not_yours" };
   const last = addDays(today, COVER_AHEAD);
   // The latest day an absence marked here may reach, for whom the person may mark.
@@ -421,7 +429,7 @@ export async function readCoverNeeds(actor: StaffActor, today: string, calendars
   const last = addDays(today, COVER_AHEAD);
   const absences = await readAbsences(supabase, schoolId, today, last, { takenBack: true });
   if (absences.length === 0) return [];
-  const mine = await sectionsIArrange(supabase);
+  const mine = await sectionsIArrange(supabase, schoolId);
   if (mine.size === 0) return [];
 
   const days = Array.from({ length: COVER_AHEAD + 1 }, (_, i) => addDays(today, i)).filter((d) =>
