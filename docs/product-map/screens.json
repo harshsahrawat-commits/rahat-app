@@ -1930,15 +1930,40 @@
    "route": "/[school]/salaries/[month]",
    "name": "A month's salaries",
    "area": "Staff",
-   "purpose": "One month for whoever looks after salaries (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
+   "purpose": "One month for whoever looks after salaries (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then the month's sheet to upload, everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
    "shows": [
     "'← Salaries', the heading 'October 2026 salaries' and '52 of 60 recorded, 50 paid'",
+    "'Upload the month's sheet', closed until opened: what it does ('Upload the salary sheet you already keep, as Excel (.xlsx) or CSV, one row a person. … It works out no pay: every amount is your sheet's own.'), 'Download a template' with 'With this month's staff already filled in. Your own sheet works as well.', 'The sheet', 'Paid on (optional)' with its hint, and 'Check the sheet'. Once checked: 'How Rahat read the columns', each heading with what it holds ('Name', 'An earning', 'Not used', …); '12 people to save.', '3 are already so.' and '1 row has no amounts and is left out.'; '2 rows to fix first' with each row's reason ('Row 7: No one on the staff in October 2026 is \"Meena Joshi\". …'); 'Saved as the sheet gives them' for rows that don't add up; and '2 people on the staff are not on the sheet' with their names",
     "Everyone on the staff in the month (joined by its last day, not left before its first), by name, those with no name yet last: a tick box, the name and 'Employee code E-014' when the sheet gave one, 'Paid on 1 November 2026', 'Not paid yet' or 'Nothing recorded', the net pay, 'Does not add up' in red where the database found the figures disagree, and 'See the payslip' for anyone with a record",
     "'Choose everyone on the list' (the box in the heading) and 'Choose everyone not paid yet', with '3 people chosen'",
     "'Paid on', a day from 31 days before the month to today, starting on the 1st of the next month (today, for this month), and 'The day the money went: today or before, never after.'",
     "With nobody on the staff in the month: 'Nobody was on the staff in this month, as Rahat's staff list has it.'"
    ],
    "actions": [
+    {
+     "label": "Download a template",
+     "does": "Downloads 'Salary register, October 2026.xlsx': the headings Rahat reads, and a row for everyone on the staff that month with their name, the employee code their last payslip gave and their email",
+     "calls": "app/actions/pay-sheet.paySheetTemplate",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:173"
+    },
+    {
+     "label": "Check the sheet",
+     "does": "Reads the chosen Excel or CSV file (up to 2 MB) and says what it read, saving nothing: the headings row under any title, each column as the accounts office chose it, as the school's last sheet had it, or as Rahat guesses from the words registers use; each row matched to one person on the staff that month by email, by an employee code an earlier payslip gave, or by the one person of that name, never a guess between two and never a namesake when the email or code names someone who has left; every row it cannot read or match, by its row number; blank rows left out; rows that don't add up; and who on the staff is not on it",
+     "calls": "app/actions/pay-sheet.checkPaySheet",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:187"
+    },
+    {
+     "label": "What a column holds (a list for each heading)",
+     "does": "Changes what Rahat reads a column as, and checks the sheet again; the next month's sheet is read the same way once this one is saved",
+     "calls": "app/actions/pay-sheet.checkPaySheet",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:262"
+    },
+    {
+     "label": "Save the sheet",
+     "does": "Shown only once no row is left to fix. Reads the same file again and saves every row in one go, each person's changed month as a new version and an unchanged one left alone, then '12 payslips saved. 3 were already so.' An empty Paid on keeps the person's paid or not paid as it is, 'Paid on (optional)' gives its day to every row with amounts, and a row with only a day keeps their amounts. The database decides again (record_pay_sheet()): only whoever looks after salaries, a month that has come, each row someone on the staff that month named once, a day not after today and near the month, amounts in rupees; all or nothing, and the same Save pressed twice saves once. The file itself is not kept",
+     "calls": "app/actions/pay-sheet.savePaySheet",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:230"
+    },
     {
      "label": "Choose everyone not paid yet",
      "does": "Ticks the box of everyone on the list not paid yet",
@@ -1963,7 +1988,7 @@
      "label": "← Salaries",
      "to": "/[school]/salaries",
      "when": null,
-     "at": "app/[school]/salaries/[month]/page.tsx:56"
+     "at": "app/[school]/salaries/[month]/page.tsx:59"
     },
     {
      "label": "See the payslip (on a person's row)",
@@ -1988,7 +2013,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/page.tsx:35",
+     "at": "app/[school]/salaries/[month]/page.tsx:37",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -2002,7 +2027,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/page.tsx:36",
+     "at": "app/[school]/salaries/[month]/page.tsx:38",
      "text": "if (!actor) notFound();"
     },
     {
@@ -2011,7 +2036,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
-     "at": "app/[school]/salaries/[month]/page.tsx:34",
+     "at": "app/[school]/salaries/[month]/page.tsx:36",
      "text": "if (!first || first > monthOf(today)) notFound();"
     },
     {

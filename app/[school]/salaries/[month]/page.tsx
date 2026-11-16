@@ -7,13 +7,15 @@ import { monthCounts, monthOf, payDays, salaryRows } from "@/lib/pay/salaries";
 import { readSalaryMonth, salariesForPage } from "@/lib/pay/salaries-reads";
 import { SALARIES_WORDS as words } from "@/lib/pay/salaries-words";
 import TickPaid, { type TickRow } from "./TickPaid";
+import UploadSheet from "./UploadSheet";
 
 // One month on Salaries, for whoever looks after salaries (docs/pay.md;
 // group 2's salary flow, pull request 3; the owner's decisions 2a and 3a of
 // 15 November 2026): "52 of 60 recorded, 50 paid", then everyone on the
 // staff that month (Rahat's own rule, lib/pay/salaries.ts, as the counts and
-// the ticks ask it) with their status, net pay and payslip, and Tick paid
-// for several at once (./TickPaid.tsx).
+// the ticks ask it) with their status, net pay and payslip, Tick paid for
+// several at once (./TickPaid.tsx), and the month's sheet to upload
+// (./UploadSheet.tsx, pull request 4).
 //
 // The address names the month (/salaries/2026-10), up to this month: a
 // month is recorded once it has come (mark_pay()). Only for whoever looks
@@ -39,6 +41,7 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
   const list = salaryRows(staff, slips, first);
   const counts = monthCounts(list);
   const label = monthWords(first);
+  const days = payDays(first, today);
   const rows: TickRow[] = list.map((r) => ({
     staffId: r.staffId,
     name: r.name ?? words.noName,
@@ -62,7 +65,10 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
       {rows.length === 0 ? (
         <p className={`mt-8 rounded-xl border border-border bg-surface p-5 text-[18px] leading-[1.5] text-text ${PROSE}`}>{words.nobody}</p>
       ) : (
-        <TickPaid slug={school} month={monthSlug(first)} rows={rows} days={payDays(first, today)} />
+        <>
+          <UploadSheet slug={school} month={monthSlug(first)} days={days} />
+          <TickPaid slug={school} month={monthSlug(first)} rows={rows} days={days} />
+        </>
       )}
     </div>
   );
