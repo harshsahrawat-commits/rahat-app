@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
 kind: living
-verified: 2026-11-16 at 9e3dfc5
+verified: 2026-11-16 at f0c5810
 ---
 # Salaries
 
@@ -275,8 +275,11 @@ matches as it is; the school's own sheet works as well.
   were already so." A day paid left empty keeps the person's paid or not
   paid as it is, and "Paid on (optional)" gives every row one day for a
   sheet with no such column, for every row with amounts; a row with only a
-  day keeps the amounts and lines in force. So a sheet never undoes a tick
-  by leaving a cell out.
+  day keeps the amounts and lines in force, and a row that gives no
+  employee code or name keeps the ones on that month's payslip in force, as
+  a tick does. So a sheet never undoes a tick, or takes the employee code
+  off a month's payslip, by leaving a cell out. (A month's first record
+  has a code only when its sheet gives one.)
   Each check that reads cleanly gets a new key, and pressing Save again
   after an answer that never came saves once.
 - **The file is not kept.** The save keeps each row, the file's name, its

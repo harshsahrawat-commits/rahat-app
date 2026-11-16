@@ -175,7 +175,17 @@ function chosenRoles(value: FormDataEntryValue | null): Role[] | null {
   return null;
 }
 
-type Slip = { staff_id: string; version: number; paid_on: string | null; net: unknown; gross: unknown; deductions: unknown; lines: unknown };
+type Slip = {
+  staff_id: string;
+  version: number;
+  paid_on: string | null;
+  net: unknown;
+  gross: unknown;
+  deductions: unknown;
+  lines: unknown;
+  sheet_name: string | null;
+  sheet_code: string | null;
+};
 
 /** What the school holds that the sheet is read against. Throws when a read fails. */
 async function schoolFor(actor: Actor, month: string) {
@@ -197,7 +207,7 @@ async function schoolFor(actor: Actor, month: string) {
     allRows<Slip>((from, to) =>
       actor.supabase
         .from("payslips")
-        .select("staff_id, version, paid_on, net, gross, deductions, lines")
+        .select("staff_id, version, paid_on, net, gross, deductions, lines, sheet_name, sheet_code")
         .eq("school_id", actor.schoolId)
         .eq("month", month)
         .order("staff_id")
@@ -400,8 +410,12 @@ async function readSheet(actor: Actor, month: string, form: FormData): Promise<R
       gross: amounts ? r.gross : rupees(slip?.gross as number | string | null),
       deductions: amounts ? r.deductions : rupees(slip?.deductions as number | string | null),
       lines: amounts ? r.lines : payLines(slip?.lines),
-      sheet_name: r.name ? cut(r.name, 120).trim() : null,
-      sheet_code: r.code,
+      // A row that gives no code or name (a sheet of only Name and Paid on,
+      // or amounts by email) keeps the ones on this month's payslip in
+      // force, as a tick does (mark_pay()), so a new version never takes the
+      // employee code off the month's payslip (#852).
+      sheet_name: (r.name ? cut(r.name, 120).trim() : null) || slip?.sheet_name || null,
+      sheet_code: r.code || slip?.sheet_code || null,
     };
     if (amounts && addsUp(row.lines, row.gross, row.deductions, row.net) === false) {
       notes.push({ row: r.row, words: words.doesNotAddUp(r.name ?? r.email ?? r.code ?? "") });
@@ -484,7 +498,8 @@ export async function savePaySheet(slug: string, monthSlugWord: string, key: str
   const read = await readSheet(actor, month, form);
   if (!read.ok) return read;
   if (read.columnError) return { ok: false, error: read.columnError };
-  if (read.problems.length > 0) return { ok: false, error: words.errors.fixFirst(read.problems.length) };
+  // A row can have more than one problem (two amounts it cannot read): count rows, as the screen does.
+  if (read.problems.length > 0) return { ok: false, error: words.errors.fixFirst(new Set(read.problems.map((p) => p.row)).size) };
   if (read.rows.length === 0) return { ok: false, error: words.errors.nothing };
   if (read.rows.length === read.already) return { ok: false, error: words.errors.nothingNew };
 

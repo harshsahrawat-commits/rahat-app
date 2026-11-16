@@ -326,6 +326,38 @@ describe("savePaySheet", () => {
     );
   });
 
+  it("keeps the employee code and name of the payslip in force when the sheet gives none, as a tick does (#852)", async () => {
+    const coded = { ...sunitaSlip, paid_on: null, sheet_name: "Smt. Sunita Sharma", sheet_code: "E-021" };
+    // Only Name and Paid on: the amounts, lines, code and name all stay as they are.
+    let supabase = setup({}, [coded]);
+    await savePaySheet("sunrise", "2026-10", KEY, sheet(["Name,Paid on", "Sunita Sharma,01/11/2026"]));
+    let sent = supabase.callsFor("rpc.record_pay_sheet")[0]!.args[0] as { p_rows: Record<string, unknown>[] };
+    expect(sent.p_rows).toEqual([
+      {
+        staff_id: SUNITA,
+        paid_on: "2026-11-01",
+        net: 38800,
+        gross: 40000,
+        deductions: 1200,
+        lines: sunitaSlip.lines,
+        sheet_name: "Sunita Sharma",
+        sheet_code: "E-021",
+      },
+    ]);
+
+    // Amounts by email, with no name or code column: the code and name in force stay too.
+    supabase = setup({}, [coded]);
+    await savePaySheet("sunrise", "2026-10", KEY, sheet(["Email,Basic,Net pay", "sunita@school.in,41000,41000"]));
+    sent = supabase.callsFor("rpc.record_pay_sheet")[0]!.args[0] as { p_rows: Record<string, unknown>[] };
+    expect(sent.p_rows[0]).toMatchObject({ net: 41000, sheet_name: "Smt. Sunita Sharma", sheet_code: "E-021" });
+
+    // A code the sheet does give is the one saved.
+    supabase = setup({}, [{ ...coded, staff_id: ASHA, sheet_code: "E-001" }]);
+    await savePaySheet("sunrise", "2026-10", KEY, sheet(["Name,Emp code,Paid on", "Asha Verma,E-014,01/11/2026"]));
+    sent = supabase.callsFor("rpc.record_pay_sheet")[0]!.args[0] as { p_rows: Record<string, unknown>[] };
+    expect(sent.p_rows[0]).toMatchObject({ staff_id: ASHA, sheet_name: "Asha Verma", sheet_code: "E-014" });
+  });
+
   it("leaves out a blank row, of someone not paid yet, a vacancy or someone who has left, and never makes it paid with the day for everyone", async () => {
     const supabase = setup({ "rpc.record_pay_sheet": { data: [{ batch_id: KEY, saved: 1, unchanged: 0 }] } });
     const form = sheet(
@@ -395,6 +427,11 @@ describe("savePaySheet", () => {
     expect(await savePaySheet("sunrise", "2026-10", KEY, sheet(["Name,Net pay", "Nobody Here,100", "Asha Verma,abc"]))).toEqual({
       ok: false,
       error: W.errors.fixFirst(2),
+    });
+    // One row with two amounts it cannot read is one row to fix.
+    expect(await savePaySheet("sunrise", "2026-10", KEY, sheet(["Name,Basic,Net pay", "Asha Verma,abc,xyz"]))).toEqual({
+      ok: false,
+      error: W.errors.fixFirst(1),
     });
     expect(await savePaySheet("sunrise", "2026-10", KEY, sheet(["Name,Net pay,Remarks", "Asha Verma,,on leave"]))).toEqual({
       ok: false,
