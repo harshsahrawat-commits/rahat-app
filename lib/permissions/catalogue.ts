@@ -44,6 +44,14 @@ export type Permission = {
    * beside the tick, so the admin is never told a tick works when it cannot.
    */
   notBuilt?: string;
+  /**
+   * Given to one person, or taken from one, for the whole school only: the
+   * admin is never offered some {Classes} or one {Section} for it, and the
+   * database refuses one (staff_abilities_pay_whole_school, migration
+   * 20261115220000), because the access rule reads a given ability as the
+   * whole school's.
+   */
+  wholeSchool?: true;
 };
 
 export const PERMISSIONS = [
@@ -99,6 +107,16 @@ export const PERMISSIONS = [
   },
   // Built for any document from the Workspace (the documents' core, pull request 10); a Section's report cards follow (pull request 11).
   { code: "reports.issue", sentence: "Prepare and issue report cards and certificates." },
+  // Salaries (docs/pay.md; the owner, 15 November 2026): whoever holds it
+  // reads every employee's payslips and records each month, from a sheet or
+  // by ticking people paid; everyone else reads only their own. Held by the
+  // Accounts kind since migration 20261115220000. Staff, not children, so
+  // reach does not apply, and it is given or taken for the whole school only.
+  {
+    code: "pay.manage",
+    sentence: "Look after salaries: see every employee's pay and record each month's.",
+    wholeSchool: true,
+  },
   { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
   {
     code: "transport.manage",
@@ -128,6 +146,12 @@ export function permission(code: string): Permission | null {
 
 export function isPermissionCode(code: string): code is PermissionCode {
   return BY_CODE.has(code);
+}
+
+/** Whether an ability for this code is given or taken for the whole school only (Permission.wholeSchool). */
+export function isWholeSchoolOnly(code: string): boolean {
+  const p = BY_CODE.get(code);
+  return p !== undefined && "wholeSchool" in p;
 }
 
 /** The codes only the Admin kind may hold. */
@@ -162,7 +186,8 @@ export type DefaultKind = {
  * Rahat's ten defaults (the owner, 3 October 2026, #64; "Send notices to
  * parents" added to the Principal, Teacher and Office kinds on 29 October
  * 2026; "Write remarks about children" to the Principal, Teacher and
- * Counsellor kinds on 30 October 2026). The database seeds the same rows into
+ * Counsellor kinds on 30 October 2026; "Look after salaries" to the Accounts
+ * kind on 15 November 2026). The database seeds the same rows into
  * every school (seed_default_staff_kinds), and "Back to Rahat's default" on the Kinds
  * screen writes these codes and reach back.
  *
@@ -249,8 +274,8 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "accounts",
     role: "custom",
     name: "Accounts",
-    description: "Accountant and fee clerk: finds any child and, when fees are built, keeps the fee ledger.",
-    codes: ["fees.manage"],
+    description: "Accountant and fee clerk: looks after salaries, finds any child and, when fees are built, keeps the fee ledger.",
+    codes: ["pay.manage", "fees.manage"],
     reach: "school",
   },
   {

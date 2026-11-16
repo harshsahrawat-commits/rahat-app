@@ -9,6 +9,7 @@ import {
   checkKindCodes,
   defaultKind,
   isPermissionCode,
+  isWholeSchoolOnly,
   permission,
   permissionSentence,
 } from "./catalogue";
@@ -41,7 +42,13 @@ const REMARKS_TICK = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261030150000_remarks_tick_in_default_kinds.sql"),
   "utf8",
 );
-const ADDED_SINCE = ["notices.send", "remarks.write"];
+// Salaries (20261115220000): "Look after salaries", added to the catalogue and
+// to the Accounts kind in one migration, since production held no school.
+const SALARIES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261115220000_salaries.sql"),
+  "utf8",
+);
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage"];
 const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
 
 // Every migration, oldest first, to find the one that defines a function last.
@@ -140,6 +147,13 @@ describe("the permission catalogue", () => {
       expect(permission(code)!.byReach, code).toBe(true);
     }
   });
+
+  it("gives or takes salaries for the whole school only, as the database holds it", () => {
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage"]);
+    expect(isWholeSchoolOnly("health.manage")).toBe(false);
+    expect(isWholeSchoolOnly("no.such")).toBe(false);
+    expect(SALARIES).toMatch(/add constraint staff_abilities_pay_whole_school check \(code <> 'pay\.manage' or scope = 'school'\)/);
+  });
 });
 
 describe("the default kinds", () => {
@@ -200,11 +214,23 @@ describe("the default kinds", () => {
       ),
     ];
     expect(rows.length).toBe(DEFAULT_KINDS.length);
+    // Rewordings since, each from that rewrite's words where the school kept them.
+    const reworded = new Map(
+      [
+        ...SALARIES.matchAll(
+          /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
+        ),
+      ].map(([, to, key, from]) => [key!, { from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }]),
+    );
+    expect([...reworded.keys()]).toEqual(["accounts"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes));
       expect(reach, key).toBe(kind.reach);
-      expect(description!.replace(/''/g, "'"), key).toBe(kind.description);
+      const words = description!.replace(/''/g, "'");
+      const later = reworded.get(key!);
+      if (later) expect(later.from, key).toBe(words);
+      expect(later?.to ?? words, key).toBe(kind.description);
     }
     // Since then, every school's copy of the kinds that hold "Send notices to
     // parents" by default gained it.
@@ -218,6 +244,9 @@ describe("the default kinds", () => {
     expect([...remarks.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
       DEFAULT_KINDS.filter((k) => k.codes.includes("remarks.write")).map((k) => k.key),
     );
+    // And every school's copy of the Accounts kind gained "Look after salaries".
+    const pay = SALARIES.match(/set codes = k\.codes \|\| array\['pay\.manage'\]\s+where k\.built_in_key = '([a-z_]+)'/)?.[1];
+    expect([pay]).toEqual(DEFAULT_KINDS.filter((k) => k.codes.includes("pay.manage")).map((k) => k.key));
   });
 
   it("names the five original kinds, each keeping its own role word", () => {

@@ -9345,7 +9345,7 @@
      "kind": "push",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:95",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:96",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"

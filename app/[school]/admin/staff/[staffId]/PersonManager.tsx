@@ -20,6 +20,7 @@ import { useId, useState } from "react";
 import { recordAbility, endAbility, type AbilityScope } from "@/app/actions/setup-abilities";
 import { assignResponsibility, endResponsibility } from "@/app/actions/setup-responsibilities";
 import { assignTeacher, endAssignment } from "@/app/actions/setup-teaching";
+import { isWholeSchoolOnly } from "@/lib/permissions/catalogue";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import type { Terms } from "@/lib/terms";
@@ -614,6 +615,9 @@ function AbilitiesPart({
   const action = useSetupAction();
   const idBase = useId();
 
+  // An ability for the whole school only (salaries) asks no "Where".
+  const where: AbilityScope = isWholeSchoolOnly(code) ? "school" : scope;
+
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (action.pending) return;
@@ -623,9 +627,9 @@ function AbilitiesPart({
           staffId: person.id,
           code,
           given: given === "give",
-          scope,
-          classLevelIds: scope === "classes" ? classIds : null,
-          sectionId: scope === "section" ? sectionId || null : null,
+          scope: where,
+          classLevelIds: where === "classes" ? classIds : null,
+          sectionId: where === "section" ? sectionId || null : null,
           from,
         }),
       {
@@ -698,19 +702,21 @@ function AbilitiesPart({
               </option>
             ))}
           </SelectField>
-          <ChoiceGroup
-            name={`${idBase}-where`}
-            legend={words.where}
-            options={[
-              { value: "school", label: words.wholeSchool },
-              { value: "classes", label: words.someClasses },
-              { value: "section", label: words.oneSection },
-            ]}
-            value={scope}
-            onChange={(v) => setScope(v === "classes" || v === "section" ? v : "school")}
-            readOnly={action.pending}
-          />
-          {scope === "classes" ? (
+          {isWholeSchoolOnly(code) ? null : (
+            <ChoiceGroup
+              name={`${idBase}-where`}
+              legend={words.where}
+              options={[
+                { value: "school", label: words.wholeSchool },
+                { value: "classes", label: words.someClasses },
+                { value: "section", label: words.oneSection },
+              ]}
+              value={scope}
+              onChange={(v) => setScope(v === "classes" || v === "section" ? v : "school")}
+              readOnly={action.pending}
+            />
+          )}
+          {where === "classes" ? (
             <div className="flex flex-wrap gap-2" role="group" aria-label={copy.add.chooseClasses}>
               {roles.allClasses.map((c) => (
                 <CheckChip
@@ -724,7 +730,7 @@ function AbilitiesPart({
               ))}
             </div>
           ) : null}
-          {scope === "section" ? (
+          {where === "section" ? (
             <SelectField
               id={`${idBase}-section`}
               label={words.section}

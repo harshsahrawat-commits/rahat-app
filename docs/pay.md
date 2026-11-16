@@ -1,0 +1,163 @@
+---
+purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
+read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
+kind: living
+verified: 2026-11-16 at 6b2bbe0
+---
+# Salaries
+
+On the 3rd of the month Mrs Sharma wants to know whether October's salary
+has come. Today she checks her bank app and, if it is missing, walks to the
+accounts office. With Rahat she opens My pay and reads "October: paid on 1
+November, ₹42,000", downloads October's payslip, and, if the money has not
+come, presses "I have not received it", which reaches the accounts office as
+a request it has to answer.
+
+Rahat does not run payroll. The accounts office keeps doing the month in
+whatever it uses today (Tally, a spreadsheet, the bank's file) and gives
+Rahat the result: one sheet a month, or a tick against each person paid.
+Rahat lays each person's row out as a payslip, checks that its lines agree
+with its net, and shows it to that person alone.
+
+## The owner's decisions
+
+Planned with the owner on 15 November 2026 from his idea of that morning,
+"all the employees of a school can also check whether they receive their
+salary or not". His answers, "1. b 2. a 3. a 4. a 5. a":
+
+1. **1b.** Each employee sees one line per month ("October: paid on 1
+   November, ₹42,000", or "not paid yet") and a full payslip, with basic pay,
+   PF and tax lines, to download.
+2. **2a.** The accounts office uploads one sheet a month from what it
+   already uses, or ticks staff as paid on a screen. Rahat calculates no pay
+   and sends no money, so a payslip's lines are the sheet's own.
+3. **3a.** Each employee sees only their own pay. Accounts sees everyone's.
+   The principal sees one tile, "58 of 60 staff paid for October", with no
+   amounts.
+4. **4a.** "I have not received it" reaches Accounts as a tracked request,
+   the way other requests move ([communication.md](communication.md)).
+5. **5a.** Built after timetable and substitution, before leave.
+
+Pay is private, so every pull request of this flow has the reviewer's
+security review, and the flow has its own check on the owner's Mac.
+
+## Who looks after salaries
+
+"Accounts" is a tick in Rahat's permission list, **Look after salaries:
+see every employee's pay and record each month's** (`pay.manage`,
+`lib/permissions/catalogue.ts`; [staff-kinds.md](staff-kinds.md), section
+3). The Accounts kind holds it by default, in Rahat's defaults and in every
+school's copy (migration `20261115220000`). The admin can take it off that
+kind, give it to another kind, or give it to one person (the principal's
+assistant who does salaries in a small school) or take it from one, as with
+every tick. It is about staff, not children, so a kind's reach does not
+change it, and it is given or taken for the whole school only: the admin's
+form asks no "Where" for it, and the database refuses some Classes or one
+Section (`staff_abilities_pay_whole_school`), since a given tick reaches
+every payslip. Someone added ahead of their joining day holds it from that
+day, not before. The Accounts kind's description says it looks after
+salaries, so an admin placing a fee clerk on it knows.
+
+## The records
+
+Migration `20261115220000_salaries.sql` holds two tables, both written only
+through the functions below and never changed afterwards:
+
+- **`pay_batches`**: one save of a month by whoever looks after salaries,
+  with how many people's months it changed and how many it found already
+  so. An uploaded sheet keeps its file's name, its SHA-256 and its columns
+  as Accounts confirmed them (offered again the next month), never the file
+  itself, so a whole school's pay never sits in storage where a broader file
+  rule could reach it. A set of ticks keeps only who and when.
+- **`payslips`**: one version of one person's month: paid on (or null for
+  not paid yet), the net, gross and total deductions as the sheet gave them,
+  the lines (each a label, an amount and a side, earning or deduction, in
+  the sheet's order), the person's name and employee code as the sheet wrote
+  them, and `adds_up`. The first record of a person's month is version 1;
+  a corrected sheet or a tick adds the next, and the highest is the one in
+  force. Every earlier version stays on record.
+
+`adds_up` is a stored column the database works out from the row itself
+(`pay_adds_up()`): the earnings less the deductions are the net, and the
+gross and total deductions, where the sheet gave them, are the lines' sums,
+each to the rupee. It is empty when there is nothing to check (no net, or no
+earning lines). A row that does not add up is saved exactly as the sheet
+gave it, and the screens say "Does not add up"; Rahat never fills in a figure
+the sheet did not give.
+
+The limits, held by the database: a month is its first day and never after
+the current month; a pay day is never after today (so nobody reads "paid"
+before the money has gone), at most a month before the month starts and
+within about a year of it; amounts are rupees with at most two decimals,
+under one crore a month (a bank account number read as an amount is refused);
+at most 40 lines, each label 1 to 60 characters.
+
+## Who reads what
+
+| Who | Reads |
+| --- | --- |
+| Every employee, while on the staff | Their own payslips, every version (`payslips`' rule, through `my_staff_ids()`) |
+| Whoever looks after salaries | Every payslip and every save of the school (`schools_i_pay()`) |
+| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount |
+| The admin, other staff, parents, another school | Nothing but their own (the admin's and other staff's own payslips) |
+
+A leaver can no longer sign in, so reads nothing; Accounts still sees their
+months. "On the staff that month" counts everyone whose joining and leaving
+dates touch the month, those who never sign in (drivers, guards) included,
+since they are paid too.
+
+## Recording a month
+
+- **`record_pay_sheet(school, month, key, file name, SHA-256, columns,
+  rows)`**: a month's sheet, each row already matched to a member of staff on
+  the staff that month. A row the same as the version in force is left
+  alone; every other row becomes that person's next version. All or nothing.
+  Returns the save, how many changed and how many were already so. A sheet
+  that changes nothing is still a save, so pressing it again later can never
+  put it over a newer one.
+- **`mark_pay(school, month, key, ticks)`**: people ticked paid on a day, or
+  back to not paid yet ("ticked by mistake"), each change the person's next
+  version with the amounts and lines of the one in force.
+
+Both need the tick, re-check the person is on the staff that month and
+refuse anyone named twice. One save of a school's month runs at a time, so
+two versions never share a number. A second press of the same Save (the
+same key) waits for the first and returns what it did, its counts included,
+and saves nothing. The refusals carry hints the screens
+put into words: `pay_not_yours`, `pay_not_staff`, `pay_key`, `pay_key_taken`,
+`pay_month`, `pay_file`, `pay_layout`, `pay_rows`, `pay_row`,
+`pay_staff_twice`, `pay_staff_unknown`, `pay_paid_on`, `pay_paid_later`,
+`pay_amount`, `pay_lines`, `pay_sheet_words`.
+
+## "I have not received it"
+
+`pay_contact(school, month)` names whom the signed-in employee asks: whoever
+recorded their payslip in force for that month, if that person still looks
+after salaries; else whoever recorded the school's latest save; else anyone
+who looks after salaries, by name. Never the employee themselves, and nobody
+when no one on Rahat looks after salaries. The screen shows that name before
+sending, and sends a request to that person with `send_request()`, tracked in
+Messages like any other ([communication.md](communication.md)).
+
+## Still to build
+
+In the order of the flow's build (lane B, from 15 November 2026):
+
+1. My pay for every employee: a line per month, the payslip, and Download
+   as PDF.
+2. Salaries for whoever looks after them: each month's numbers, everyone's
+   status, Tick paid, and any person's payslip.
+3. Uploading the month's sheet: Rahat reads the columns by their headings
+   (Basic, HRA, DA, PF, ESI, TDS, Professional tax, Net pay and the like),
+   with no AI model, matches names to the staff list, shows every row it
+   could not match and every row that does not add up, and saves once.
+4. "I have not received it" on My pay; the home page's "For your
+   information" line when a month is paid ("October salary paid on 1
+   November", without the amount, since staffroom screens are shared); the
+   principal's tile; and the Rahat bar's answer to "Has my October salary
+   come?" for the person's own pay.
+
+Not built, and not planned: calculating pay, sending money, tax forms
+(Form 16), loans and advances, bank files, cover counts turned into pay, a
+payslip on the school's letterhead. NextGen's salaries come with the
+loader's second half.
