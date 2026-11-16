@@ -94,97 +94,109 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:132"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:132"
+     "at": "components/app/SideMenu.tsx:137"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:138"
+     "at": "components/app/SideMenu.tsx:143"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:146"
+     "at": "components/app/SideMenu.tsx:151"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:156"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:156"
+     "at": "components/app/SideMenu.tsx:161"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:161"
+     "at": "components/app/SideMenu.tsx:166"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:165"
+     "at": "components/app/SideMenu.tsx:170"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:169"
+     "at": "components/app/SideMenu.tsx:174"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:173"
+     "at": "components/app/SideMenu.tsx:178"
+    },
+    {
+     "label": "Salaries",
+     "to": "/[school]/salaries",
+     "when": "Whoever looks after salaries at the school today (schools_i_pay(); the Accounts kind by default)",
+     "at": "components/app/SideMenu.tsx:183"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:187"
+     "at": "components/app/SideMenu.tsx:197"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:190"
+     "at": "components/app/SideMenu.tsx:200"
+    },
+    {
+     "label": "My pay",
+     "to": "/[school]/pay",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:204"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:193"
+     "at": "components/app/SideMenu.tsx:207"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:198"
+     "at": "components/app/SideMenu.tsx:212"
     }
    ]
   },
@@ -1237,13 +1249,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "Sign out on this device",
@@ -1535,7 +1547,7 @@
    "route": "/[school]/pay",
    "name": "My pay",
    "area": "Staff",
-   "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From 'See my pay' on My details. Only their own pay: whoever looks after salaries will see everyone's on the Salaries page, which is not built yet.",
+   "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From My pay in the side menu, everyone's, and 'See my pay' on My details. Only their own pay: whoever looks after salaries sees everyone's on Salaries.",
    "shows": [
     "'← Back to your home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.'",
     "A card for each month the accounts office recorded, newest first: 'October 2026', 'Paid on 1 November 2026' or 'Not paid yet', the net pay ('₹42,000') when the record has one, 'Does not add up' in red when the database found the lines, the totals and the net disagree, and 'See the payslip'",
@@ -1629,7 +1641,7 @@
      "label": "← My pay",
      "to": "/[school]/pay",
      "when": null,
-     "at": "app/[school]/pay/[month]/page.tsx:74"
+     "at": "app/[school]/pay/[month]/page.tsx:48"
     }
    ],
    "access": [
@@ -1653,7 +1665,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own payslip for a month that has a record; any other month, or an address that is not a month, is not found. Only their own: the page asks for the person's own staff row, even for whoever looks after salaries.",
-     "at": "app/[school]/pay/[month]/page.tsx:62",
+     "at": "app/[school]/pay/[month]/page.tsx:37",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -1677,6 +1689,300 @@
    ],
    "differences": null,
    "asBuilt": "Nothing is recorded on production yet, which holds no school. The PDF needs the packed Chromium and the document fonts, which next.config.ts gives its route."
+  },
+  {
+   "route": "/[school]/salaries",
+   "name": "Salaries",
+   "area": "Staff",
+   "purpose": "Every employee's pay, month by month, for whoever looks after salaries (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026: 'Accounts sees everyone's'). From the side menu's Salaries row, which only they see. Each month leads to its list, where they tick people paid.",
+   "shows": [
+    "'← Back to your home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries sees this page.'",
+    "A card for this month and the month before, then every month with a save, newest first, up to two years: 'October 2026', '52 of 60 recorded, 50 paid' (the database's own pay_month_counts()) or 'Couldn't count this month just now.', and 'Open October 2026'",
+    "'Open another month', a month picker for any month up to this one, with 'Open' and 'Any month up to this one.'; a month that is not one, or one still to come (a browser that draws the picker as a plain box lets anything through), comes back with 'Choose a month up to November 2026, written like 2026-10.' in red"
+   ],
+   "actions": [
+    {
+     "label": "Open (another month)",
+     "does": "Opens the chosen month's list; a month after this one stays on this page",
+     "calls": null,
+     "at": "app/[school]/salaries/page.tsx:95"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Back to your home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/salaries/page.tsx:51"
+    },
+    {
+     "label": "Open October 2026 (on a month's card)",
+     "to": "/[school]/salaries/[month]",
+     "when": null,
+     "at": "app/[school]/salaries/page.tsx:70"
+    },
+    {
+     "label": "Open (another month)",
+     "to": "/[school]/salaries/[month]",
+     "when": "a month up to this one",
+     "at": "app/[school]/salaries/page.tsx:42"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
+     "at": "app/[school]/salaries/page.tsx:31",
+     "text": "const actor = await salariesForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
+     "at": "app/[school]/salaries/page.tsx:32",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Salaries shows only the school of the address, and only to whoever looks after salaries there.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show, and accounts@dev-school.test looks after salaries (supabase/seed.sql, block 10)."
+  },
+  {
+   "route": "/[school]/salaries/[month]",
+   "name": "A month's salaries",
+   "area": "Staff",
+   "purpose": "One month for whoever looks after salaries (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
+   "shows": [
+    "'← Salaries', the heading 'October 2026 salaries' and '52 of 60 recorded, 50 paid'",
+    "Everyone on the staff in the month (joined by its last day, not left before its first), by name, those with no name yet last: a tick box, the name and 'Employee code E-014' when the sheet gave one, 'Paid on 1 November 2026', 'Not paid yet' or 'Nothing recorded', the net pay, 'Does not add up' in red where the database found the figures disagree, and 'See the payslip' for anyone with a record",
+    "'Choose everyone on the list' (the box in the heading) and 'Choose everyone not paid yet', with '3 people chosen'",
+    "'Paid on', a day from 31 days before the month to today, starting on the 1st of the next month (today, for this month), and 'The day the money went: today or before, never after.'",
+    "With nobody on the staff in the month: 'Nobody was on the staff in this month, as Rahat's staff list has it.'"
+   ],
+   "actions": [
+    {
+     "label": "Choose everyone not paid yet",
+     "does": "Ticks the box of everyone on the list not paid yet",
+     "calls": null,
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:168"
+    },
+    {
+     "label": "Tick paid",
+     "does": "Records everyone chosen as paid on the chosen day, each as a new version of their month (a tick for someone with nothing recorded starts their month with no lines); then '2 changes saved. 1 was already so.' The database decides: only whoever looks after salaries at this school, a month that has come, a day not after today and not too far from the month, and only people on the staff that month (mark_pay()), each refusal in words",
+     "calls": "app/actions/pay.tickPay",
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:191"
+    },
+    {
+     "label": "Back to not paid yet",
+     "does": "Puts everyone chosen back to not paid yet, with no day, the same way",
+     "calls": "app/actions/pay.tickPay",
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:194"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Salaries",
+     "to": "/[school]/salaries",
+     "when": null,
+     "at": "app/[school]/salaries/[month]/page.tsx:56"
+    },
+    {
+     "label": "See the payslip (on a person's row)",
+     "to": "/[school]/salaries/[month]/[staffId]",
+     "when": "the person has a record for the month",
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
+     "at": "app/[school]/salaries/[month]/page.tsx:35",
+     "text": "const actor = await salariesForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
+     "at": "app/[school]/salaries/[month]/page.tsx:36",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
+     "at": "app/[school]/salaries/[month]/page.tsx:34",
+     "text": "if (!first || first > monthOf(today)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Salaries shows only the school of the address, and only to whoever looks after salaries there.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show for accounts@dev-school.test (supabase/seed.sql, block 10)."
+  },
+  {
+   "route": "/[school]/salaries/[month]/[staffId]",
+   "name": "A person's month for Accounts",
+   "area": "Staff",
+   "purpose": "One person's month for whoever looks after salaries (docs/pay.md; the owner's decision 3a of 15 November 2026), from 'See the payslip' on the month's list: the payslip in force, drawn as the person sees it on My pay, and under it every earlier record of the month, each with its PDF. The person sees only the newest; the earlier ones stay on record for the accounts office.",
+   "shows": [
+    "'← October 2026 salaries' and the heading 'Asha Verma, October 2026 payslip' ('No name yet' for someone not named)",
+    "The payslip in force exactly as on A month's payslip: paid on or 'Not paid yet', the employee code, the net pay, 'Does not add up' where it applies, the earnings and the deductions with their totals, and 'Download as PDF'",
+    "With nothing recorded for the person that month: 'Nothing is recorded for this person in this month yet. Tick them paid on the month's list, and their payslip starts here.'",
+    "'Earlier records of this month', when there are any: 'Each correction or tick is kept as a new record, and the newest is the one in force. The person sees only the newest; a download of an earlier one says it was replaced.', then a card for each: 'Recorded on 2 November 2026', paid on or 'Not paid yet', the net pay and 'Download as PDF'"
+   ],
+   "actions": [
+    {
+     "label": "Download as PDF (on an earlier record)",
+     "does": "The PDF of that earlier version, printed with 'Not the payslip in force' and the day of the correction at the top, as on A month's payslip",
+     "calls": "GET /api/pay/[payslipId]/pdf",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:82"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← October 2026 salaries",
+     "to": "/[school]/salaries/[month]",
+     "when": null,
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:55"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:30",
+     "text": "const actor = await salariesForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:31",
+     "text": "if (!actor) return null;"
+    },
+    {
+     "people": [
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a month, a month after this one, an id that is not one, or someone who is not on this school's staff (an id from another school included): 'This page doesn't exist.'",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:29",
+     "text": "if (!first || first > monthOf(todayInIndia()) || !isUuid(staffId)) return null;"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Salaries shows only the school of the address, and only to whoever looks after salaries there.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. The payslip and its PDF are the ones My pay shows (app/[school]/pay/PayslipBody.tsx)."
   },
   {
    "route": "/[school]/memory/skills",
@@ -2055,13 +2361,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -2332,13 +2638,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "See what changed (the one-time notice)",
@@ -2501,13 +2807,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -2752,13 +3058,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -2964,13 +3270,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -3194,13 +3500,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -3488,13 +3794,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -3700,13 +4006,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -3938,13 +4244,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -4177,13 +4483,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -4429,13 +4735,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -4633,13 +4939,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -4976,13 +5282,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -5365,13 +5671,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -5587,13 +5893,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -5827,13 +6133,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -6076,13 +6382,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -6273,13 +6579,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -6452,13 +6758,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     }
    ],
    "access": [
@@ -6628,7 +6934,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "Back to your home page",
@@ -8639,7 +8945,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Go to your Rahat home",
@@ -8809,13 +9115,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:147"
     },
     {
      "label": "Go to your home",
@@ -9016,7 +9322,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Back to your home page",

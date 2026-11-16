@@ -7,12 +7,12 @@
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, Messages, the Calendar, and, for those who use
- * them, Your Class, Classes, Marks, Remarks, Notices, Admissions and School
- * set-up. At the
+ * them, Your Class, Classes, Marks, Remarks, Notices, Admissions, Salaries
+ * and School set-up. At the
  * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
  * My memory (everything the person noted; the memory plan, pull
- * request 5), My details, the parent side for someone who is both (never the
- * admin), then Sign out.
+ * request 5), My pay (their own salary; docs/pay.md), My details, the parent
+ * side for someone who is both (never the admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
  * pages themselves still refuse whoever is not theirs.
@@ -28,6 +28,7 @@ import {
   CalendarDays,
   CircleUserRound,
   ClipboardList,
+  Banknote,
   FolderOpen,
   GraduationCap,
   House,
@@ -39,6 +40,7 @@ import {
   School,
   Settings,
   Users,
+  Wallet,
 } from "lucide-react";
 import Bell, { type BellInformation, type BellList } from "./Bell";
 import type { QuickLink } from "@/lib/habits/quick-links";
@@ -83,6 +85,8 @@ type SideMenuProps = {
   writesRemarks: boolean;
   /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
   writesNotices: boolean;
+  /** Someone who looks after salaries (schools_i_pay()): Salaries appears, every employee's pay (docs/pay.md). */
+  looksAfterSalaries: boolean;
   /** Also a parent of a child at a school using Rahat: the parent side appears (#202). */
   isParent: boolean;
   /** The menu was left collapsed on this computer. */
@@ -105,6 +109,7 @@ export default function SideMenu({
   usesMarks,
   writesRemarks,
   writesNotices,
+  looksAfterSalaries,
   isParent,
   startCollapsed,
   bell,
@@ -173,6 +178,11 @@ export default function SideMenu({
               <MenuLink href={`/${school}/admissions`} icon={ClipboardList} move="tilt" label={MENU_COPY.admissions} current={place === "admissions"} />
             </li>
           ) : null}
+          {looksAfterSalaries ? (
+            <li>
+              <MenuLink href={`/${school}/salaries`} icon={Banknote} move="count" label={MENU_COPY.salaries} current={place === "salaries"} />
+            </li>
+          ) : null}
           {isAdmin ? (
             <li>
               <MenuLink href={`/${school}/admin`} icon={Settings} move="turn" label={MENU_COPY.setUp} current={place === "setUp"} />
@@ -188,6 +198,10 @@ export default function SideMenu({
           </li>
           <li>
             <MenuLink href={`/${school}/memory`} icon={BookMarked} move="lift" label={SIGN_OUT_COPY.myMemory} current={place === "memory"} />
+          </li>
+          {/* Everyone's: their own salary, month by month, with each payslip; never anyone else's (docs/pay.md; the owner's 1b and 3a). */}
+          <li>
+            <MenuLink href={`/${school}/pay`} icon={Wallet} move="fill" label={MENU_COPY.myPay} current={place === "pay"} />
           </li>
           <li>
             <MenuLink href={`/${school}/me`} icon={CircleUserRound} move="grow" label={SIGN_OUT_COPY.myDetails} current={place === "me"} />

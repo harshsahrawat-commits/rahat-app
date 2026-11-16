@@ -35,6 +35,7 @@ describe("the side menu's places", () => {
       usesMarks: true,
       writesRemarks: true,
       writesNotices: false,
+      looksAfterSalaries: false,
     });
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
   });
@@ -60,6 +61,16 @@ describe("the side menu's places", () => {
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
   });
 
+  it("gives Salaries to whoever looks after salaries at this school, as the database answers it, and to nobody for another school", async () => {
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["pay.manage"] });
+    expect(await here.reach).toMatchObject({ looksAfterSalaries: true });
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-other"], error: null } }, { role: "custom", codes: ["pay.manage"] });
+    expect(await elsewhere.reach).toMatchObject({ looksAfterSalaries: false });
+    // The tick alone is not the answer: someone added before their joining day holds it but reads nobody's pay.
+    const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
+    expect(await notYet.reach).toMatchObject({ looksAfterSalaries: false });
+  });
+
   it("leaves out only the places whose reads failed", async () => {
     const { reach } = read(
       {
@@ -69,6 +80,7 @@ describe("the side menu's places", () => {
         "rpc.groups_i_see_published": SOME,
         "rpc.groups_i_teach": SOME,
         "rpc.notice_audiences": FAILED,
+        "rpc.schools_i_pay": FAILED,
       },
       { role: "teacher" },
     );
@@ -80,6 +92,7 @@ describe("the side menu's places", () => {
       usesMarks: true,
       writesRemarks: false,
       writesNotices: false,
+      looksAfterSalaries: false,
     });
   });
 });

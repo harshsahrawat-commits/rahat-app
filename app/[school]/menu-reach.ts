@@ -1,7 +1,8 @@
 /**
  * Which of the side menu's places a member of staff has
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
- * Notices, Admissions and School set-up appear only to those who use them.
+ * Notices, Admissions, Salaries and School set-up appear only to those who
+ * use them.
  * The layout draws the menu and the Quick links from it, and Rahat's bar
  * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
  * so the two never disagree.
@@ -33,7 +34,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     isAdmin || codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -59,6 +60,10 @@ export async function readMenuReach(
     // children" and is a Class teacher or teaches a group today, the lists
     // the picker shows (the owner, 30 October 2026).
     supabase.rpc("groups_i_teach"),
+    // Salaries, every employee's pay, for whoever looks after salaries today:
+    // the database's own answer, schools_i_pay(), which the page asks too and
+    // which payslips' read rule keeps (docs/pay.md; the owner's 3a).
+    supabase.rpc("schools_i_pay"),
   ]);
   const held: readonly string[] | null = isAdmin ? null : (codes ?? (read && !read.error ? (read.data ?? []) : null));
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
@@ -71,5 +76,6 @@ export async function readMenuReach(
   const seesResults = !seeing.error && (seeing.data ?? []).length > 0;
   const usesMarks = keepsMarks || (seesResults && !seesClasses);
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices };
+  const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries };
 }

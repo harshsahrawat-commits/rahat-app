@@ -28,7 +28,7 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261110170000_messages_in_the_menu.sql), and the test holds the three
+ * 20261116190000_pay_in_the_menu.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
@@ -43,9 +43,11 @@ export const MENU_PLACES: readonly string[] = [
   "/calendar",
   "/workspace",
   "/admissions",
+  "/salaries",
   "/admin",
   "/chats",
   "/memory",
+  "/pay",
   "/me",
 ];
 
@@ -175,6 +177,8 @@ export type QuickLinkReach = {
   usesMarks: boolean;
   writesRemarks: boolean;
   writesNotices: boolean;
+  /** Whoever looks after salaries (schools_i_pay()): Salaries, every employee's pay (the owner's 3a, 15 November 2026). */
+  looksAfterSalaries: boolean;
 };
 
 /** Which place a screen needs, or null for a screen every member of staff has. */
@@ -190,6 +194,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   // list and "Write a notice" are the Notices place's.
   if (screen === "/notices/[noticeId]") return null;
   if (under("/notices")) return "writesNotices";
+  if (under("/salaries")) return "looksAfterSalaries";
   return null;
 }
 
@@ -232,6 +237,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/me": "My details",
   "/me/habits": "How Rahat arranges your screens",
   "/pay": "My pay",
+  "/salaries": "Salaries",
   "/memory": "My memory",
   "/memory/skills": "Your skills",
   "/chats": "Your chats",

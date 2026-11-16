@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-11-10 at 610c63a
+verified: 2026-11-16 at 9832f9e
 ---
 # Habits: screens that learn each person's usual work
 
@@ -116,8 +116,8 @@ with a bulb, the tag "Suggested", one line ("You open it most afternoons",
 "You open it most Tuesdays", never the hour itself), "Keep", which pins the
 page, and "Remove", which keeps it away for four weeks. Rahat never suggests a
 page the side menu already holds (Home, Your Class, Classes, Students, Marks,
-Remarks, Notices, Calendar, Workspace, Applications, School set-up, Your chats,
-My memory, My details: `MENU_PLACES`), nor the day's register (a Class
+Remarks, Notices, Messages, Calendar, Workspace, Applications, Salaries, School
+set-up, Your chats, My memory, My pay, My details: `MENU_PLACES`), nor the day's register (a Class
 teacher's own waits in "Waiting for you" every morning, and any other is a
 choice in the class chooser); a person may still pin any of them. Each link is
 checked against what the person can open today; one they no longer can is set
@@ -379,7 +379,7 @@ it.
 | 6 | The day's work | Ordered by rules about the work, fixed for the day; habit breaks ties only and never hides an item. Since 31 October 2026 the tie is between items equally urgent and due the same day in "Waiting for you" |
 | 7 | The silent month | Only for the guesses (suggested Quick links, the class chooser by the day, the order); Recent, "Last opened" and remembered choices from the first day |
 | 8 | Pass mark | 80% per person over at least 20 occasions across three weeks, beating plain recency, for anything that changes what leads or what a picker opens on; a suggested Quick link on at least half the days the person opened Rahat in the last three weeks, on at least 5 of them in 3 different weeks |
-| 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000` and Messages by `20261110170000`). A page about one record is suggested only with its record |
+| 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000`, Messages by `20261110170000`, and My pay and Salaries by `20261116190000`). A page about one record is suggested only with its record |
 | 10 | The habits page | Two exits kept apart, "Stop changing my screens" and "Forget everything"; "Put it back" (one change) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits school year as an automated test and a walkthrough on the Mac; real teachers first use habits at the first pilot school (Q4, 31 October 2026) |
 | 12 | Who sees the no-names counts | The Rahat team only; in a small school a count by kind is a count by person |
@@ -572,7 +572,8 @@ the owner's answers Q1 to Q5). Built on 1 November 2026, in this order:
 | #486 | Quick links never suggest a page the side menu holds (migration `20261101230000`) |
 
 Since then the side menu's new places joined that list with the pull requests
-that added them: the Workspace (#494), Classes (#534) and Your chats (#554).
+that added them: the Workspace (#494), Classes (#534), Your chats (#554),
+Messages, and My pay and Salaries (salaries, pull request 3).
 Skills from habits came with the Rahat bar in #601 (migration
 `20261105120000`). This document replaced the plan on 9 November 2026 (#407).
 
