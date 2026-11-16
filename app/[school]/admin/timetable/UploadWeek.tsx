@@ -27,6 +27,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
   const w = timetableCopy(terms).upload;
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
+  const checkButton = useRef<HTMLButtonElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [checked, setChecked] = useState<Checked | null>(null);
   /** Which action's message shows: only the latest one's, so an old save's words never sit beside a new check. */
@@ -111,7 +112,16 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
           forget();
           return { ok: false as const, error: w.errors.fileChanged };
         }
-        return saveTimetableUpload(school, sessionId, data);
+        const result = await saveTimetableUpload(school, sessionId, data);
+        // A refused save leaves only its refusal: the check's "ready to save"
+        // and its Save button would say the opposite (#847). The file stays
+        // chosen, to be checked again once the week or the file is put right,
+        // and the focus goes to Check the file, since Save is gone.
+        if (!result.ok) {
+          setChecked(null);
+          checkButton.current?.focus();
+        }
+        return result;
       },
       { doneMessage: (result) => w.saved(result.saved), onDone: forget },
     );
@@ -150,7 +160,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
           />
         </FieldFrame>
         <div className="flex flex-wrap items-center gap-3">
-          <SecondaryButton type="submit" busy={check.pending || save.pending}>
+          <SecondaryButton ref={checkButton} type="submit" busy={check.pending || save.pending}>
             {check.pending ? w.checking : w.check}
           </SecondaryButton>
           {canSave ? (
