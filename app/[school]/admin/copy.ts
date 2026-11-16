@@ -61,6 +61,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
     {
+      slug: "timetable",
+      title: "Timetable",
+      summary: "The periods of your school day with their bell times, set for each session, and your rooms and labs.",
+      ready: true,
+    },
+    {
       slug: "settings",
       title: "Settings",
       summary: "Your school's name, board and UDISE code, its words for Class and Section, and its pass mark.",
@@ -125,6 +131,9 @@ export const ADMIN_COPY = {
         `${n} of ${total} ${total === 1 ? t.Section : t.Sections} ${total === 1 ? "has" : "have"} a Class teacher`,
       subjectsWithoutTeacher: (n: number) =>
         n === 0 ? "every subject has a teacher" : n === 1 ? "1 subject without a teacher" : `${n} subjects without a teacher`,
+      periodCount: (n: number, session: string) =>
+        n === 0 ? `No bell times for ${session} yet` : n === 1 ? `1 period in ${session}` : `${n} periods in ${session}`,
+      roomCount: (n: number) => (n === 0 ? "no rooms yet" : n === 1 ? "1 room" : `${n} rooms`),
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%`),
       letterhead: (layout: string) => `Letterhead: ${layout}`,
