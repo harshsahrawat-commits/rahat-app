@@ -50,7 +50,8 @@ const nextConfig: NextConfig = {
   // browser and the document fonts, which no import names, so the build's
   // file tracing would leave them behind. So is a Workspace document's page,
   // whose Issue (a server action, which runs as a request to the page that
-  // calls it) prints the issued PDF once (pull request 10). The key is a
+  // calls it) prints the issued PDF once (pull request 10), and so is a
+  // payslip's PDF route (docs/pay.md, pull request 2). The key is a
   // picomatch pattern of the route's path, so its brackets are escaped
   // (Next.js, "output").
   // An uploaded Word file is read by mammoth into HTML and that HTML by
@@ -61,6 +62,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/api/pay/\\[payslipId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as

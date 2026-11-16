@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
 kind: living
-verified: 2026-11-16 at 6b2bbe0
+verified: 2026-11-16 at b463f4c
 ---
 # Salaries
 
@@ -129,6 +129,49 @@ put into words: `pay_not_yours`, `pay_not_staff`, `pay_key`, `pay_key_taken`,
 `pay_staff_twice`, `pay_staff_unknown`, `pay_paid_on`, `pay_paid_later`,
 `pay_amount`, `pay_lines`, `pay_sheet_words`.
 
+## My pay
+
+Every member of staff has **My pay** (`app/[school]/pay/page.tsx`),
+reached from "Your pay" on My details for now: its row in the side menu
+comes with the Salaries page's, in one change to the list of the menu's
+places that habits' nightly Quick links leave out
+(`habits_suggest_links()`), which is a migration. It shows a card for each
+month the accounts office recorded, newest first, with "Paid on 1 November 2026" or
+"Not paid yet", the net pay when the record has one, "Does not add up" in
+red where the database found the lines and the net disagree, and "See the
+payslip". A month with no record is not shown, since Rahat knows only what
+the accounts office recorded; with none at all the page says so.
+
+A month's payslip (`/pay/2026-10`, `app/[school]/pay/[month]/page.tsx`)
+shows the version in force: paid on, the employee code when the sheet gave
+one, the net pay, the earnings and the deductions side by side in the
+sheet's order with their totals, and Download as PDF. A total is the
+sheet's own, or, where the sheet gave none, the sum of the lines it did
+give (`lib/pay/payslip.ts`); Rahat never makes up any other figure. A month
+only ticked paid, with no lines, says so.
+
+Both pages read through `lib/pay/reads.ts`, which asks for the person's own
+staff row in this school, never the database's rule alone: that rule lets
+whoever looks after salaries read the whole school's payslips, and "My pay"
+must stay their own (`app/[school]/pay/pay-pages.test.ts` holds both reads
+to it). My pay reads every version a page at a time, so no month is left off
+however many corrections the months had.
+
+**The PDF.** `GET /api/pay/<payslip id>/pdf` prints that version afresh as
+an A4 payslip with headless Chromium (`lib/pay/print.ts`,
+`lib/documents/print/pdf.ts`): the school's name, the person, the employee
+code, the month, paid on, the lines and totals, the net pay, "Does not add
+up" where it applies, and the day Rahat recorded it, saved as "Payslip,
+October 2026, Asha Verma.pdf". It is not on the school's letterhead. The
+payslip is read through the caller's own client, so the database decides
+who may download it, as it decides who may read it: its owner while on the
+staff, and whoever looks after salaries. One that the caller may not read
+answers as one that is not there, and one person's downloads are kept to
+30 a minute. Nothing is stored. A version a later correction replaced still
+prints, since its address may be kept from before the correction, but with
+a note at the top that it is not the payslip in force and the day the
+correction was recorded.
+
 ## "I have not received it"
 
 `pay_contact(school, month)` names whom the signed-in employee asks: whoever
@@ -143,15 +186,14 @@ Messages like any other ([communication.md](communication.md)).
 
 In the order of the flow's build (lane B, from 15 November 2026):
 
-1. My pay for every employee: a line per month, the payslip, and Download
-   as PDF.
-2. Salaries for whoever looks after them: each month's numbers, everyone's
-   status, Tick paid, and any person's payslip.
-3. Uploading the month's sheet: Rahat reads the columns by their headings
+1. Salaries for whoever looks after them: each month's numbers, everyone's
+   status, Tick paid, and any person's payslip; with the side menu's rows
+   for My pay and Salaries.
+2. Uploading the month's sheet: Rahat reads the columns by their headings
    (Basic, HRA, DA, PF, ESI, TDS, Professional tax, Net pay and the like),
    with no AI model, matches names to the staff list, shows every row it
    could not match and every row that does not add up, and saves once.
-4. "I have not received it" on My pay; the home page's "For your
+3. "I have not received it" on My pay; the home page's "For your
    information" line when a month is paid ("October salary paid on 1
    November", without the amount, since staffroom screens are shared); the
    principal's tile; and the Rahat bar's answer to "Has my October salary

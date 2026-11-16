@@ -4659,6 +4659,139 @@ export type Database = {
           },
         ]
       }
+      pay_batches: {
+        Row: {
+          file_name: string | null
+          file_sha256: string | null
+          id: string
+          layout: Json | null
+          month: string
+          recorded_at: string
+          recorded_by: string
+          saved: number
+          school_id: string
+          source: string
+          unchanged: number
+        }
+        Insert: {
+          file_name?: string | null
+          file_sha256?: string | null
+          id?: string
+          layout?: Json | null
+          month: string
+          recorded_at?: string
+          recorded_by: string
+          saved: number
+          school_id: string
+          source: string
+          unchanged: number
+        }
+        Update: {
+          file_name?: string | null
+          file_sha256?: string | null
+          id?: string
+          layout?: Json | null
+          month?: string
+          recorded_at?: string
+          recorded_by?: string
+          saved?: number
+          school_id?: string
+          source?: string
+          unchanged?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_batches_recorded_by_school_id_fkey"
+            columns: ["recorded_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "pay_batches_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payslips: {
+        Row: {
+          adds_up: boolean | null
+          batch_id: string
+          created_at: string
+          deductions: number | null
+          gross: number | null
+          id: string
+          lines: NonNullable<Json>
+          month: string
+          net: number | null
+          paid_on: string | null
+          school_id: string
+          sheet_code: string | null
+          sheet_name: string | null
+          staff_id: string
+          version: number
+        }
+        Insert: {
+          adds_up?: never
+          batch_id: string
+          created_at?: string
+          deductions?: number | null
+          gross?: number | null
+          id?: string
+          lines?: NonNullable<Json>
+          month: string
+          net?: number | null
+          paid_on?: string | null
+          school_id: string
+          sheet_code?: string | null
+          sheet_name?: string | null
+          staff_id: string
+          version: number
+        }
+        Update: {
+          adds_up?: never
+          batch_id?: string
+          created_at?: string
+          deductions?: number | null
+          gross?: number | null
+          id?: string
+          lines?: NonNullable<Json>
+          month?: string
+          net?: number | null
+          paid_on?: string | null
+          school_id?: string
+          sheet_code?: string | null
+          sheet_name?: string | null
+          staff_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payslips_batch_id_school_id_month_fkey"
+            columns: ["batch_id", "school_id", "month"]
+            isOneToOne: false
+            referencedRelation: "pay_batches"
+            referencedColumns: ["id", "school_id", "month"]
+          },
+          {
+            foreignKeyName: "payslips_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       person_state: {
         Row: {
           created_at: string
@@ -9161,6 +9294,10 @@ export type Database = {
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      mark_pay: {
+        Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
+        Returns: { batch_id: string; saved: number; unchanged: number }[]
+      }
       mark_request_done: { Args: { p_request_id: string }; Returns: undefined }
       // Kept by hand as nullable: "All staff" has no target.
       meeting_audiences: {
@@ -9394,6 +9531,7 @@ export type Database = {
       // Kept by hand as nullable: no staff row in the school, or the person
       // has left it, gives no id (migration 20261003120000).
       my_staff_id: { Args: { s: string }; Returns: string | null }
+      my_staff_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Called only inside the access rule's functions (no grant to anyone).
       my_staffing: {
         Args: Record<PropertyKey, never>
@@ -9767,6 +9905,24 @@ export type Database = {
           uniform: string | null
         }[]
       }
+      pay_adds_up: {
+        Args: { p_deductions: number; p_gross: number; p_lines: Json; p_net: number }
+        Returns: boolean
+      }
+      // Kept by hand: staff.full_name may be empty (a member of staff added by
+      // email alone), which the generator cannot tell of a returned column.
+      pay_contact: {
+        Args: { p_month: string; p_school: string }
+        Returns: { full_name: string | null; staff_id: string }[]
+      }
+      pay_lines_are_valid: { Args: { p: Json }; Returns: boolean }
+      pay_month_counts: {
+        Args: { p_month: string; p_school: string }
+        Returns: { on_staff: number; paid: number; recorded: number }[]
+      }
+      pay_office_today: { Args: { s: string }; Returns: string[] }
+      pay_on_staff: { Args: { p_month: string; p_school: string; p_staff: string }; Returns: boolean }
+      pay_recorder: { Args: { p_key: string; p_month: string; p_school: string }; Returns: string }
       permission_code_is_known: { Args: { code: string }; Returns: boolean }
       pin_page: {
         Args: { p_school_id: string; p_screen: string; p_subject_id?: string; p_subject_kind?: string }
@@ -9954,6 +10110,18 @@ export type Database = {
         Returns: string
       }
       // Rahat's server only (the service role).
+      record_pay_sheet: {
+        Args: {
+          p_file_name: string
+          p_file_sha256: string
+          p_key: string
+          p_layout: Json
+          p_month: string
+          p_rows: Json
+          p_school: string
+        }
+        Returns: { batch_id: string; saved: number; unchanged: number }[]
+      }
       record_server_file: {
         Args: {
           p_content_type: string
@@ -10206,6 +10374,7 @@ export type Database = {
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
+      schools_i_pay: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slides_template: {
