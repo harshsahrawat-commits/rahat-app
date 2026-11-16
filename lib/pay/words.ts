@@ -40,6 +40,72 @@ export const PAY_WORDS = {
   /** On the PDF of a version a later correction replaced. */
   replaced: (day: string) => `Not the payslip in force: the accounts office recorded a correction to this month on ${day}. The month's payslip on My pay is the one that stands.`,
 
+  /**
+   * "I have not received it", under a month's payslip (the owner's 4a of 15
+   * November 2026): it reaches whoever looks after salaries as something to
+   * do in Messages (app/actions/pay-ask.ts).
+   */
+  notReceived: {
+    heading: "If this salary has not reached you",
+    hint: "Tell whoever looks after salaries at your school, here on Rahat. Their answer comes to you in Messages.",
+    button: "I have not received it",
+    finding: "Finding who looks after salaries…",
+    /** pay_contact()'s person when their staff record has no name yet. */
+    someone: "A member of staff",
+    /** Shown before Send, with the name pay_contact() gave. */
+    goesTo: (name: string) => `This goes to ${name}, who looks after salaries at your school. You'll see their answer in Messages.`,
+    noteLabel: "Anything to add (optional)",
+    noteHint: "For example, if your bank account changed.",
+    send: "Send",
+    sending: "Sending…",
+    cancel: "Cancel",
+    close: "Close",
+    /** The request's title in both sides' lists: "October 2026 salary not received". */
+    title: (month: string) => `${month} salary not received`,
+    /** The request's first words, before anything the person adds. */
+    bodyPaid: (month: string, paidOn: string) =>
+      `My payslip for ${month} on Rahat says it was paid on ${paidOn}, but I have not received it.`,
+    bodyNotPaid: (month: string) => `My payslip for ${month} on Rahat says it is not paid yet, and I have not received it.`,
+    // Its refusals.
+    nobody: "Nobody else at your school looks after salaries on Rahat yet, so this can't be sent here. Ask the accounts office in person.",
+    outOfReach: (name: string) => `${name} can't be written to on Rahat today. Ask the accounts office in person.`,
+    /** Whoever looks after salaries changed between the screen and Send: the screen shows the new name, and Send goes again. */
+    changed: (name: string) => `Whoever looks after salaries has changed: this now goes to ${name}. Press Send again to send it to them.`,
+    noteLong: (most: number) => `Keep what you add to ${most} characters.`,
+    gone: "This month's payslip isn't there any more. Go back to My pay.",
+    signIn: "Sign in again to send this.",
+    notStaff: "Only the school's staff can send this.",
+    tryAgain: "Couldn't send it just now. Try again.",
+    loadFailed: "Couldn't find who looks after salaries just now. Try again.",
+  },
+
+  /**
+   * The home page's "For your information" line once a month of the person's
+   * own pay is paid (build order, reading 3): "October salary paid on 1
+   * November", never the amount, since staffroom screens are shared.
+   */
+  info: {
+    what: (month: string, paidOn: string) => `${month} salary paid on ${paidOn}`,
+    detail: (month: string) => `Your payslip for ${month}`,
+    action: "See the payslip",
+  },
+
+  /**
+   * The principal's tile on the home page (the owner's 3a): how many staff
+   * are paid for a month, numbers only, never a name or an amount.
+   */
+  tile: {
+    label: "Salaries",
+    /** "58 of 60" large, then "staff paid for October 2026". */
+    count: (paid: number, onStaff: number) => `${paid} of ${onStaff}`,
+    paidFor: (month: string) => `staff paid for ${month}`,
+    /** How many have a record but are not paid yet, when any. */
+    notPaid: (n: number) => (n === 1 ? "1 recorded, not paid yet" : `${n} recorded, not paid yet`),
+    nothing: (month: string) => `No salaries recorded on Rahat for ${month} yet.`,
+    who: "The accounts office records them on Rahat.",
+    failed: "Couldn't count this month's salaries just now. Reload the page to try again.",
+  },
+
   // The PDF's refusals, which the browser shows as they are.
   signIn: "Sign in to download your payslip.",
   gone: "This payslip isn't there, or isn't yours to download.",

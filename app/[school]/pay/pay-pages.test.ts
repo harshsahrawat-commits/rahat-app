@@ -28,7 +28,8 @@ const reads = stripComments(readFileSync(path.join(root, "lib", "pay", "reads.ts
 describe("My pay and the payslip read only the person's own pay", () => {
   it("every read of payslips in lib/pay/reads.ts is of this school and the person's own staff row", () => {
     const chains = reads.split('.from("payslips")').slice(1);
-    expect(chains.length).toBe(2);
+    // My pay, a month's payslip, and the home page's paid-month line (two reads).
+    expect(chains.length).toBe(4);
     for (const chain of chains) {
       // The chain of the read, up to where it closes: a range or a limit.
       const end = chain.search(/\.(range|limit)\(/);
@@ -49,6 +50,13 @@ describe("My pay and the payslip read only the person's own pay", () => {
       expect(src, name).toMatch(/const actor = await staffForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     });
   }
+
+  it('"I have not received it" checks the month is the person\'s own through lib/pay/reads.ts, never the database\'s rule alone', () => {
+    const ask = stripComments(readFileSync(path.join(root, "app", "actions", "pay-ask.ts"), "utf8"));
+    expect(ask).not.toMatch(/\.from\(\s*["']payslips["']\s*\)/);
+    expect(ask).not.toMatch(/createAdminClient|service_role/);
+    expect(ask).toMatch(/await readMyPayslip\(who\.actor, month\)/);
+  });
 
   it("My pay reads every month the person has; the payslip, the version in force of one", () => {
     expect(pages["My pay"]).toMatch(/await readMyMonths\(actor\)/);

@@ -10,6 +10,9 @@
  * app/[school]/pay/pay-pages.test.ts holds them to it. Accounts' view of
  * everyone is the Salaries page's, with reads of its own.
  *
+ * A third read, readMyPaidNews, gives the home page's "For your
+ * information" line once a month of the person's own pay is paid.
+ *
  * A failed read throws, through readData(), so a page shows "couldn't load"
  * rather than an empty My pay.
  */
@@ -60,5 +63,44 @@ export async function readMyPayslip(actor: Pick<StaffActor, "supabase" | "school
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle(),
+  );
+}
+
+export type PaidNewsRow = Pick<PayslipRow, "month" | "version" | "paid_on" | "created_at">;
+
+/**
+ * For "For your information": every version of each of the person's months
+ * that had a version recorded since a time, newest month first and each
+ * month's highest version (the one in force) first. Every version of those
+ * months, not only the recent ones, so the line can tell when the day paid
+ * in force was first recorded: a correction of an old month that keeps its
+ * day is not news again. A person records a few versions a month at most;
+ * the limits only bound reads the home page makes on every visit.
+ */
+export async function readMyPaidNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<PaidNewsRow[]> {
+  const recent =
+    readData(
+      await actor.supabase
+        .from("payslips")
+        .select("month")
+        .eq("school_id", actor.schoolId)
+        .eq("staff_id", actor.staffId)
+        .gte("created_at", since)
+        .limit(PAGE),
+    ) ?? [];
+  const months = [...new Set(recent.map((r) => r.month))];
+  if (months.length === 0) return [];
+  return (
+    readData(
+      await actor.supabase
+        .from("payslips")
+        .select("month, version, paid_on, created_at")
+        .eq("school_id", actor.schoolId)
+        .eq("staff_id", actor.staffId)
+        .in("month", months)
+        .order("month", { ascending: false })
+        .order("version", { ascending: false })
+        .limit(PAGE),
+    ) ?? []
   );
 }

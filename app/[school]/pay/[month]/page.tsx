@@ -6,6 +6,7 @@ import { readMyPayslip } from "@/lib/pay/reads";
 import { PAY_WORDS as words } from "@/lib/pay/words";
 import { staffForPage } from "@/lib/school/staff-actor";
 import PayslipBody from "../PayslipBody";
+import NotReceived from "./NotReceived";
 
 // One month's payslip for the member of staff it belongs to (docs/pay.md;
 // group 2's salary flow, pull request 2; the owner's decision 1b of 15
@@ -14,7 +15,8 @@ import PayslipBody from "../PayslipBody";
 // totals, the net pay, "Does not add up" where the database found the
 // lines, the totals and the net disagree, and Download as PDF: the body is
 // ../PayslipBody.tsx, which the accounts office's view of anyone's month
-// draws too.
+// draws too. Under it, "I have not received it" (./NotReceived.tsx; the
+// owner's 4a), which reaches whoever looks after salaries in Messages.
 //
 // The address names the month (/pay/2026-10), and the page shows the
 // version in force (the highest). Only the person's OWN payslip, read by
@@ -51,6 +53,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ school
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.payslipTitle(label)}</h1>
       <PayslipBody view={v} />
+      <NotReceived school={school} month={month} />
     </div>
   );
 }
