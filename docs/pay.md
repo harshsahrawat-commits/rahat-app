@@ -138,7 +138,8 @@ places that habits' nightly Quick links leave out
 (`habits_suggest_links()`), which is a migration. It shows a card for each
 month the accounts office recorded, newest first, with "Paid on 1 November 2026" or
 "Not paid yet", the net pay when the record has one, "Does not add up" in
-red where the database found the lines and the net disagree, and "See the
+red where the database found the lines, the totals and the net disagree
+(`pay_adds_up()`), and "See the
 payslip". A month with no record is not shown, since Rahat knows only what
 the accounts office recorded; with none at all the page says so.
 

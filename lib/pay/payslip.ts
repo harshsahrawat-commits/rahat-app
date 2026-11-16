@@ -40,7 +40,7 @@ export type PayslipView = {
   /** The sheet's total deductions, else the deduction lines' sum; null with neither. */
   totalDeductions: number | null;
   net: number | null;
-  /** False only when the database found the lines and the net disagree. */
+  /** False only when the database found the lines, the sheet's totals and the net disagree (pay_adds_up()). */
   addsUp: boolean;
   code: string | null;
   createdAt: string;

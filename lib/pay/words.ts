@@ -33,7 +33,7 @@ export const PAY_WORDS = {
   employeeCode: "Employee code",
   noLines: "The accounts office recorded this month without a payslip's lines, so there is only what is shown above.",
   doesNotAddUp:
-    "These figures don't add up: the earnings less the deductions are not the net pay. Rahat shows them exactly as the accounts office's sheet gave them. If something looks wrong, ask the accounts office.",
+    "These figures don't add up: the lines, the totals and the net pay don't all agree. Rahat shows them exactly as the accounts office's sheet gave them. If something looks wrong, ask the accounts office.",
   download: "Download as PDF",
   preparing: "Preparing the PDF…",
   recordedOn: (day: string) => `Recorded on Rahat on ${day}.`,

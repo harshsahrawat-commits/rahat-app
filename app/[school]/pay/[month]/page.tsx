@@ -11,8 +11,8 @@ import DownloadPayslip from "./DownloadPayslip";
 // group 2's salary flow, pull request 2; the owner's decision 1b of 15
 // November 2026), from a month on My pay: paid on (or not yet), the
 // earnings and the deductions as the accounts office's sheet gave them, the
-// totals, the net pay, "Does not add up" where the database found the lines
-// and the net disagree, and Download as PDF.
+// totals, the net pay, "Does not add up" where the database found the
+// lines, the totals and the net disagree, and Download as PDF.
 //
 // The address names the month (/pay/2026-10), and the page shows the
 // version in force (the highest). Only the person's OWN payslip, read by

@@ -1538,7 +1538,7 @@
    "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From 'See my pay' on My details. Only their own pay: whoever looks after salaries will see everyone's on the Salaries page, which is not built yet.",
    "shows": [
     "'← Back to your home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.'",
-    "A card for each month the accounts office recorded, newest first: 'October 2026', 'Paid on 1 November 2026' or 'Not paid yet', the net pay ('₹42,000') when the record has one, 'Does not add up' in red when the database found the lines and the net disagree, and 'See the payslip'",
+    "A card for each month the accounts office recorded, newest first: 'October 2026', 'Paid on 1 November 2026' or 'Not paid yet', the net pay ('₹42,000') when the record has one, 'Does not add up' in red when the database found the lines, the totals and the net disagree, and 'See the payslip'",
     "Each month's version in force (the highest), so a correction shows in place of the one it replaced",
     "With nothing recorded: 'Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here.'"
    ],
@@ -1611,7 +1611,7 @@
    "shows": [
     "'← My pay', the heading 'October 2026 payslip', 'Paid on 1 November 2026' or 'Not paid yet', and 'Employee code: EMP-014' when the sheet gave one",
     "'Net pay' and the amount, large, when the record has one",
-    "When the database found the lines and the net disagree, a red-edged box: 'Does not add up. These figures don't add up: the earnings less the deductions are not the net pay. Rahat shows them exactly as the accounts office's sheet gave them. If something looks wrong, ask the accounts office.'",
+    "When the database found the lines, the totals and the net disagree, a red-edged box: 'Does not add up. These figures don't add up: the lines, the totals and the net pay don't all agree. Rahat shows them exactly as the accounts office's sheet gave them. If something looks wrong, ask the accounts office.'",
     "'Earnings' and 'Deductions' side by side, each line with its amount in the sheet's order, then 'Gross pay' and 'Total deductions': the sheet's own totals, or the lines' sums where the sheet gave none",
     "A month recorded only by a tick, with no lines: 'The accounts office recorded this month without a payslip's lines, so there is only what is shown above.'",
     "'Download as PDF' ('Preparing the PDF…' while it is made), with any refusal in words under it; then 'Recorded on Rahat on 2 November 2026.'"
