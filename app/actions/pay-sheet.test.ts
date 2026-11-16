@@ -337,14 +337,16 @@ describe("savePaySheet", () => {
         // A vacancy and someone who left: blank, so not rows to fix.
         "Vacant,,,",
         "Gopal Old,,,",
+        // Sunita's register row is worked out by formulas that read 0 until her pay is in.
+        "Sunita Sharma,,0,0",
       ],
       "october.csv",
       { paidOn: "2026-11-01" },
     );
     const check = await checkPaySheet("sunrise", "2026-10", form);
-    expect(check.ok && [check.ready, check.leftOut, check.problems]).toEqual([1, 3, []]);
-    // Ravi is on the sheet, so not missing; Meena and Sunita are.
-    expect(check.ok && check.missing).toEqual({ names: ["Meena Joshi", "Sunita Sharma"], more: 0 });
+    expect(check.ok && [check.ready, check.leftOut, check.problems]).toEqual([1, 4, []]);
+    // Ravi and Sunita are on the sheet, so not missing; Meena is.
+    expect(check.ok && check.missing).toEqual({ names: ["Meena Joshi"], more: 0 });
     await savePaySheet("sunrise", "2026-10", KEY, form);
     const sent = supabase.callsFor("rpc.record_pay_sheet")[0]!.args[0] as { p_rows: { staff_id: string; paid_on: string | null }[] };
     expect(sent.p_rows.map((r) => [r.staff_id, r.paid_on])).toEqual([[ASHA, "2026-11-01"]]);

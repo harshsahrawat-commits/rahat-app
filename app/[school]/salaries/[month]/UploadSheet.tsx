@@ -285,7 +285,7 @@ export default function UploadSheet({ slug, month, days }: { slug: string; month
             {checked.problems.length > 0 ? (
               <section aria-labelledby={`${id}-problems`}>
                 <h3 id={`${id}-problems`} className="text-[18px] font-semibold text-error">
-                  {words.problemsTitle(checked.problems.length)}
+                  {words.problemsTitle(new Set(checked.problems.map((p) => p.row)).size)}
                 </h3>
                 <p className="mt-1 text-[15px] text-muted">{words.problemsHint}</p>
                 <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-bg">

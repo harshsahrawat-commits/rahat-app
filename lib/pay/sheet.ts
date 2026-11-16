@@ -64,9 +64,10 @@ export function cut(words: string, n: number): string {
   return chars.length <= n ? words : chars.slice(0, n).join("");
 }
 
-const GUESSES: Record<string, Role> = {};
+// A Map, so a heading such as "Constructor" never reads a plain object's own properties.
+const GUESSES = new Map<string, Role>();
 function know(role: Role, ...keys: string[]) {
-  for (const k of keys) GUESSES[k] = role;
+  for (const k of keys) GUESSES.set(k, role);
 }
 know("name", "name", "employee name", "staff name", "emp name", "name of employee", "name of the employee", "full name", "employee", "teacher name");
 know("code", "employee code", "emp code", "code", "employee id", "emp id", "staff id", "staff code", "id", "employee no", "emp no", "employee number", "payroll id");
@@ -94,7 +95,7 @@ know(
 export function guessRole(heading: string): Role {
   const key = headingKey(heading);
   if (!key) return "skip";
-  const known = GUESSES[key];
+  const known = GUESSES.get(key);
   if (known) return known;
   if (/\ballowance\b/.test(key)) return "earning";
   if (/\b(deduction|recovery)\b/.test(key)) return "deduction";
@@ -117,7 +118,7 @@ export function findHeadings(rows: string[][]): number | null {
  */
 export function readColumns(headings: string[], remembered: Layout | null, chosen: Role[] | null): Column[] {
   const before = new Map(
-    (remembered?.columns ?? []).map((c) => [headingKey(c.heading), c.role] as const).filter(([key]) => key !== ""),
+    (remembered?.columns ?? []).map((c) => [layoutKey(c.heading), c.role] as const).filter(([key]) => key !== ""),
   );
   const columns: Column[] = [];
   headings.slice(0, SHEET_MAX_COLUMNS).forEach((raw, index) => {
@@ -126,7 +127,15 @@ export function readColumns(headings: string[], remembered: Layout | null, chose
     columns.push({ index, heading, role: guessRole(heading) });
   });
   const usable = chosen && chosen.length === columns.length && chosen.every((r) => (ROLES as readonly string[]).includes(r));
-  return columns.map((c, i) => ({ ...c, role: usable ? chosen![i]! : (before.get(headingKey(c.heading)) ?? c.role) }));
+  return columns.map((c, i) => ({ ...c, role: usable ? chosen![i]! : (before.get(layoutKey(c.heading)) ?? c.role) }));
+}
+
+/**
+ * A heading as a layout keeps it and is looked up by: its key, cut to 60
+ * characters, so a heading longer than that is still found next month.
+ */
+function layoutKey(heading: string): string {
+  return cut(headingKey(heading), 60).trim();
 }
 
 /** The most a layout weighs as JSON: pay_batches takes 8,000 bytes as Postgres writes it, with a space after each colon and comma. */
@@ -139,7 +148,7 @@ const LAYOUT_BYTES = 7000;
  */
 export function layoutOf(sheet: string, headerRow: number, columns: Column[]): Layout {
   let kept = columns
-    .map((c) => ({ heading: cut(headingKey(c.heading), 60).trim(), role: c.role }))
+    .map((c) => ({ heading: layoutKey(c.heading), role: c.role }))
     .filter((c) => c.heading !== "");
   const layout = (): Layout => ({ sheet: cut(sheet, 60), header_row: headerRow, columns: kept });
   const bytes = () => new TextEncoder().encode(JSON.stringify(layout())).length;
@@ -293,9 +302,19 @@ export function readRows(rows: string[][], headings: number, columns: Column[]):
   return { rows: out, problems };
 }
 
-/** Whether a row has anything to save: an amount, a line or a day paid. */
+/**
+ * Whether a row gives any amount: a line, or a gross, total deductions or net
+ * above zero. A register that works its totals out with formulas reads 0, 0
+ * and 0 for someone whose pay is not filled in yet, so a row of zeros gives
+ * no amount, as an empty one does.
+ */
+export function hasAmounts(row: Pick<SheetRow, "gross" | "deductions" | "net" | "lines">): boolean {
+  return row.lines.length > 0 || [row.gross, row.deductions, row.net].some((a) => a !== null && a > 0);
+}
+
+/** Whether a row has anything to save: an amount (hasAmounts) or a day paid. */
 export function hasPay(row: Pick<SheetRow, "paidOn" | "gross" | "deductions" | "net" | "lines">): boolean {
-  return row.paidOn !== null || row.gross !== null || row.deductions !== null || row.net !== null || row.lines.length > 0;
+  return row.paidOn !== null || hasAmounts(row);
 }
 
 /**

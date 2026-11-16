@@ -5,10 +5,11 @@
  * the month's sheet"; group 2's salary flow, pull request 4; the owner's 2a
  * of 15 November 2026). Whoever looks after salaries uploads the sheet the
  * accounts office already keeps; checkPaySheet reads it and says what it
- * read (each column, who each row is, every row to fix, every row that does
- * not add up, who on the staff is not on it); savePaySheet reads the same
- * file again, saves nothing while any row is wrong, and then hands every row
- * to record_pay_sheet() in one go, which saves all of it or none.
+ * read (each column, how many rows are ready to save, every row to fix,
+ * every row that does not add up, who on the staff is not on it);
+ * savePaySheet reads the same file again, saves nothing while any row is
+ * wrong, and then hands every row to record_pay_sheet() in one go, which
+ * saves all of it or none.
  * paySheetTemplate gives a sheet with the month's staff filled in.
  *
  * The file is never stored (the build order's reading 4): the database keeps
@@ -41,6 +42,7 @@ import {
   columnProblems,
   cut,
   findHeadings,
+  hasAmounts,
   hasPay,
   layoutOf,
   readColumns,
@@ -349,9 +351,10 @@ async function readSheet(actor: Actor, month: string, form: FormData): Promise<R
   const named = new Set<string>();
 
   // A row with no amounts and no day of its own (someone not paid yet left
-  // blank on the template, a vacancy, someone who has left) is left out, and
-  // "Paid on (optional)" never makes it paid. It is matched only to know
-  // whether its person is on the sheet; nothing about it is a row to fix.
+  // blank on the template, or left at 0, 0 and 0 by a register's formulas; a
+  // vacancy; someone who has left) is left out, and "Paid on (optional)"
+  // never makes it paid. It is matched only to know whether its person is on
+  // the sheet; nothing about it is a row to fix.
   const blank = (r: SheetRow) => !hasPay(r) && !wrongRows.has(r.row);
   const leftOut = read.rows.filter(blank);
   for (const r of leftOut) {
@@ -388,7 +391,7 @@ async function readSheet(actor: Actor, month: string, form: FormData): Promise<R
     }
     if (wrongRows.has(r.row)) return;
     const slip = school.inForce.get(m.staffId);
-    const amounts = r.net !== null || r.gross !== null || r.deductions !== null || r.lines.length > 0;
+    const amounts = hasAmounts(r);
     const row: SaveRow = {
       staff_id: m.staffId,
       // An empty cell keeps the day as it is; a row with only a day keeps the amounts.

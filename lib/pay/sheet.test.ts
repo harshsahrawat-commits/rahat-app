@@ -4,6 +4,7 @@ import {
   columnProblems,
   findHeadings,
   guessRole,
+  hasAmounts,
   hasPay,
   headingKey,
   layoutOf,
@@ -46,6 +47,9 @@ describe("the headings", () => {
     expect(guessRole("S. No.")).toBe("skip");
     expect(guessRole("Bank account")).toBe("skip");
     expect(guessRole("")).toBe("skip");
+    // A heading that is a plain object's property name is a heading like any other.
+    expect(guessRole("Constructor")).toBe("skip");
+    expect(guessRole("toString")).toBe("skip");
   });
 
   it("finds the headings row under a title, as the first with who and one more heading Rahat knows", () => {
@@ -69,6 +73,10 @@ describe("the headings", () => {
     expect(readColumns(headings, remembered, ["skip", "name", "earning", "deduction", "net"])[3]!.role).toBe("deduction");
     // A choice that does not fit the columns is no choice.
     expect(readColumns(headings, null, ["name"])[1]!.role).toBe("name");
+    // A heading longer than a layout keeps is still found by what it keeps.
+    const longHeading = `Special allowance for ${"extra duty ".repeat(8)}`;
+    const keptLong = layoutOf("Sheet1", 1, [{ index: 0, heading: "Name", role: "name" }, { index: 1, heading: longHeading, role: "deduction" }]);
+    expect(readColumns(["Name", longHeading], keptLong, null).map((c) => c.role)).toEqual(["name", "deduction"]);
     // A remembered heading with no words of its own is no one's.
     const blank = { sheet: "Sheet1", header_row: 1, columns: [{ heading: "₹", role: "net" as const }] };
     expect(readColumns(["Name", "Basic", "मूल वेतन"], blank, null).map((c) => c.role)).toEqual(["name", "earning", "skip"]);
@@ -177,7 +185,11 @@ describe("each person's row", () => {
   it("counts a row as having pay only with an amount, a line or a day paid", () => {
     expect(hasPay({ paidOn: null, gross: null, deductions: null, net: null, lines: [] })).toBe(false);
     expect(hasPay({ paidOn: "2026-11-01", gross: null, deductions: null, net: null, lines: [] })).toBe(true);
-    expect(hasPay({ paidOn: null, gross: null, deductions: null, net: 0, lines: [] })).toBe(true);
+    expect(hasPay({ paidOn: null, gross: null, deductions: null, net: 500, lines: [] })).toBe(true);
+    // A register's formulas read 0, 0 and 0 for someone whose pay is not in yet: no amount.
+    expect(hasPay({ paidOn: null, gross: 0, deductions: 0, net: 0, lines: [] })).toBe(false);
+    expect(hasAmounts({ gross: 0, deductions: 0, net: 0, lines: [] })).toBe(false);
+    expect(hasAmounts({ gross: 0, deductions: 0, net: 0, lines: [{ label: "Basic", amount: 100, side: "earning" }] })).toBe(true);
   });
 });
 

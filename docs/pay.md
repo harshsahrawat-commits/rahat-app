@@ -259,7 +259,10 @@ matches as it is; the school's own sheet works as well.
 - **A blank row is left out**: a row with no amounts and no day of its own
   (someone not paid yet left blank on the template, a vacancy, someone who
   has left) is never a row to fix and is never made paid by "Paid on
-  (optional)"; its person, when it names one, counts as on the sheet.
+  (optional)"; its person, when it names one, counts as on the sheet. A
+  gross, total deductions or net of 0 is no amount, so a register whose
+  formulas read 0, 0 and 0 for someone whose pay is not in yet leaves that
+  row out too, rather than saving them as paid ₹0.
 - **What it says**: how many people are ready to save, how many are already
   so, how many rows have no amounts and are left out, every row to fix,
   "Saved as the sheet gives them" for rows whose lines, totals and net
