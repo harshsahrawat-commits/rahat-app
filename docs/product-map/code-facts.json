@@ -13770,7 +13770,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:213",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:214",
      "from": "screen"
     },
     {
@@ -14395,17 +14395,17 @@
    "actions": [
     {
      "action": "setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:28",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:29",
      "from": "screen"
     },
     {
      "action": "setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:28",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:29",
      "from": "screen"
     },
     {
      "action": "setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:28",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:29",
      "from": "screen"
     },
     {

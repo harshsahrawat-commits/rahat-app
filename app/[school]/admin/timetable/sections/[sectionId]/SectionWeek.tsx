@@ -20,8 +20,9 @@
  * The week takes the whole screen (useWidePage, as the documents' editor
  * does): the side menu folds to its icons and School set-up's list steps
  * aside, so the box's panel sits beside the grid on a 1440-pixel laptop, not
- * under it (#846). A long subject or name wraps inside its box, broken at a
- * hyphen where English allows, never past the box's edge.
+ * under it (#846). A long subject or name wraps inside its box, never past its
+ * edge; only a subject is broken at a hyphen where English allows, never a
+ * person's name.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -145,7 +146,7 @@ export default function SectionWeek({
                           setSaid(null);
                           setFocusLesson(null);
                         }}
-                        className={`flex min-h-[4.5rem] w-full min-w-0 flex-col items-start gap-1 rounded-md border px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                        className={`flex min-h-[4.5rem] w-full flex-col items-start gap-1 rounded-md border px-2 py-1.5 text-left transition-colors cursor-pointer ${
                           pressed ? "border-primary bg-surface" : "border-border bg-bg hover:border-edge"
                         }`}
                       >
@@ -153,8 +154,8 @@ export default function SectionWeek({
                           <span className="text-muted">{S.free}</span>
                         ) : (
                           inBox.map((l) => (
-                            <span key={l.id} className="block max-w-full break-words hyphens-auto leading-[1.35]">
-                              <span className="block font-medium text-text">{l.groupLabel}</span>
+                            <span key={l.id} className="block max-w-full break-words leading-[1.35]">
+                              <span className="block font-medium text-text hyphens-auto">{l.groupLabel}</span>
                               <span className="block text-muted">{l.staffName}</span>
                               {l.roomName ? <span className="block text-muted">{l.roomName}</span> : null}
                             </span>

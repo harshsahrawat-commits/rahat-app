@@ -51,6 +51,8 @@ type Turns = {
   begin: () => number;
   /** Words for the block's own line, from an action whose form or row is gone (an edit closed, a row removed). */
   say: (turn: number, words: string) => void;
+  /** Whether no later action has started since this turn: only then may it move the focus. */
+  isLatest: (turn: number) => boolean;
 };
 
 function useTurns(): Turns & { said: string | null } {
@@ -65,6 +67,7 @@ function useTurns(): Turns & { said: string | null } {
       return count.current;
     },
     say: (turn, words) => setSaid({ turn, words }),
+    isLatest: (turn) => turn === count.current,
     said: said && said.turn === latest ? said.words : null,
   };
 }
@@ -169,9 +172,10 @@ function PeriodRow({
   }, [editing, returnFocus]);
 
   if (editing) {
-    const close = () => {
+    // The focus returns to Edit unless a later action in the block has it.
+    const close = (focus: boolean) => {
       setEditing(false);
-      setReturnFocus(true);
+      setReturnFocus(focus);
     };
     return (
       <div className="py-2">
@@ -185,9 +189,9 @@ function PeriodRow({
           onSubmit={(input) => updatePeriod(school, period.id, input)}
           onDone={(turn) => {
             turns.say(turn, COMMON.saved);
-            close();
+            close(turns.isLatest(turn));
           }}
-          onCancel={close}
+          onCancel={() => close(true)}
         />
       </div>
     );
@@ -226,7 +230,7 @@ function PeriodRow({
             remove.run(() => removePeriod(school, period.id), {
               onDone: () => {
                 turns.say(turn, p.removed(period.name));
-                onRemoved();
+                if (turns.isLatest(turn)) onRemoved();
               },
             });
           }}
@@ -425,9 +429,10 @@ function RoomRow({ school, room, turns, onRemoved }: { school: string; room: Roo
   }, [editing, returnFocus]);
 
   if (editing) {
-    const close = () => {
+    // The focus returns to Edit unless a later action in the block has it.
+    const close = (focus: boolean) => {
       setEditing(false);
-      setReturnFocus(true);
+      setReturnFocus(focus);
     };
     return (
       <div className="py-2">
@@ -441,9 +446,9 @@ function RoomRow({ school, room, turns, onRemoved }: { school: string; room: Roo
           onSubmit={(name) => renameRoom(school, room.id, { name })}
           onDone={(turn) => {
             turns.say(turn, COMMON.saved);
-            close();
+            close(turns.isLatest(turn));
           }}
-          onCancel={close}
+          onCancel={() => close(true)}
         />
       </div>
     );
@@ -471,7 +476,7 @@ function RoomRow({ school, room, turns, onRemoved }: { school: string; room: Roo
             remove.run(() => removeRoom(school, room.id), {
               onDone: () => {
                 turns.say(turn, r.removed(room.name));
-                onRemoved();
+                if (turns.isLatest(turn)) onRemoved();
               },
             });
           }}
