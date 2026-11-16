@@ -22,6 +22,11 @@
  * fails the renames already made are put back, so a save never leaves a
  * school half renamed.
  *
+ * The cover suggestions (docs/timetable.md, "The Cover page") are three more:
+ * the most covers Rahat suggests for one teacher in a day (an empty box is
+ * Rahat's 2, and removes the row), whether it suggests the principal, and
+ * whom it puts first among the free.
+ *
  * The school's details (its name, board and UDISE code) are not settings:
  * they are columns of the school's own row in `schools`, written as the admin
  * (the row's update policy admits the admin, migration 20260627120001:148).
@@ -46,6 +51,7 @@ import {
   type SettingKey,
 } from "@/lib/settings/registry";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
+import { coverCopy } from "@/app/[school]/cover/copy";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
 type Refusal = Extract<SetupResult, { ok: false }>;
@@ -56,6 +62,7 @@ export type ClassWordResult = { ok: true; id?: string; renamed: number } | Refus
 type DbError = { code?: string; message?: string; hint?: string };
 
 const copy = settingsCopy(DEFAULT_TERMS);
+const timetableCover = coverCopy(DEFAULT_TERMS).rules;
 
 function failed(where: string, error: unknown): Refusal {
   console.error(`[setup-settings] ${where} failed:`, error);
@@ -91,7 +98,9 @@ function settingRefusal(error: DbError, key: SettingKey): Refusal {
             ? copy.errors.outOfRange
             : key === "standing_answer_hours"
               ? copy.standingAnswers.errors.outOfRange
-              : copy.errors.notAnOption,
+              : key === "cover_max_a_day"
+                ? timetableCover.maxADayWrong
+                : copy.errors.notAnOption,
         field: "value",
       };
     case "not_admin":
@@ -293,7 +302,7 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  * Rahat's default. Already having none is not a refusal: the school ends up as
  * the admin asked, and the page redraws to show it.
  */
-async function clearSetting(actor: AdminActor, key: "pass_mark_percent" | "standing_answer_hours"): Promise<SetupResult> {
+async function clearSetting(actor: AdminActor, key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day"): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
     .delete()
@@ -387,6 +396,44 @@ export async function saveStandingAnswerHours(slug: string, raw: string): Promis
 }
 
 // ─── the school's details ─────────────────────────────────────────────────────
+
+export type CoverRulesInput = { maxADay: string; principal: string; order: string };
+
+/**
+ * School set-up › Timetable, "Cover suggestions": the three settings saved
+ * together. Every value is checked before anything is written; each is then
+ * its own row, so a write that fails leaves the ones before it saved, and
+ * pressing Save again finishes the rest.
+ */
+export async function saveCoverRules(slug: string, input: CoverRulesInput): Promise<SetupResult> {
+  const max = parseSettingInput("cover_max_a_day", String(input.maxADay ?? ""));
+  if (!max.ok) return { ok: false, error: timetableCover.maxADayWrong, field: "value" };
+  const principal = parseSettingInput("cover_principal", String(input.principal ?? ""));
+  const order = parseSettingInput("cover_order", String(input.order ?? ""));
+  if (!principal.ok || !order.ok || principal.value === null || order.value === null) return inputRefusal("not_an_option");
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (max.value === null) {
+    const cleared = await clearSetting(actor, "cover_max_a_day");
+    if (!cleared.ok) return cleared;
+  } else {
+    const saved = await writeSetting(actor, "cover_max_a_day", max.value);
+    if (!saved.ok) return saved;
+    await recordSetting(actor, saved.id, "school_setting.updated", "cover_max_a_day", max.value);
+  }
+  for (const [key, value] of [
+    ["cover_principal", principal.value],
+    ["cover_order", order.value],
+  ] as const) {
+    const saved = await writeSetting(actor, key, value);
+    if (!saved.ok) return saved;
+    await recordSetting(actor, saved.id, "school_setting.updated", key, value);
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
 
 function detailsRefusal(check: Extract<DetailsCheck, { ok: false }>): Refusal {
   const words = copy.details.errors;

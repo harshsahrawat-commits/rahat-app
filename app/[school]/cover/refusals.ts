@@ -1,0 +1,107 @@
+/**
+ * The database's refusals of an absence or a cover, in the Cover page's own
+ * words. Each hint is raised by report_absence(), withdraw_absence(),
+ * confirm_cover() or cancel_cover() (migration 20261115060000), which hold
+ * the rules that may never be broken; refusals.test.ts keeps this list equal
+ * to the hints that migration raises. A refusal that only an out-of-date page
+ * could send (a lesson or cover no longer there, a kind or reason the form
+ * never offers) asks the person to reload.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import type { CoverCopy } from "./copy";
+
+export const COVER_HINTS = [
+  "absence_not_staff",
+  "absence_not_yours",
+  "absence_when",
+  "absence_after_leaving",
+  "absence_periods",
+  "absence_reason",
+  "absence_already",
+  "absence_unknown",
+  "absence_has_cover",
+  "cover_not_staff",
+  "cover_items",
+  "cover_lesson_unknown",
+  "cover_not_yours",
+  "cover_when",
+  "cover_lesson_not_that_day",
+  "cover_past",
+  "cover_teacher_present",
+  "cover_kind",
+  "cover_staff_unknown",
+  "cover_staff_left",
+  "cover_staff_away",
+  "cover_staff_busy",
+  "cover_unknown",
+] as const;
+
+export type CoverHint = (typeof COVER_HINTS)[number];
+
+type DbError = { code?: string; hint?: string; message?: string } | null;
+
+/** Which refusal it was: a hint of the migration's, two saves meeting at one moment, or anything else. */
+export function coverRefusal(error: DbError): CoverHint | "at_that_moment" | "unknown" {
+  if (!error) return "unknown";
+  const hint = error.hint ?? "";
+  if ((COVER_HINTS as readonly string[]).includes(hint)) return hint as CoverHint;
+  // Two saves for the same people waited for each other and Postgres gave up
+  // on one: pressing again works.
+  if (error.code === "40P01" || error.code === "40001") return "at_that_moment";
+  return "unknown";
+}
+
+/** What the person was doing when the database refused it. */
+export type CoverStep = "report" | "withdraw" | "confirm" | "cancel";
+
+/** The words for a refusal of that step. */
+export function refusalWords(error: DbError, E: CoverCopy["errors"], step: CoverStep): string {
+  const kind = coverRefusal(error);
+  switch (kind) {
+    case "absence_not_staff":
+    case "cover_not_staff":
+      return E.notStaff;
+    case "absence_not_yours":
+      return E.notYoursAbsence;
+    case "absence_when":
+      return step === "withdraw" ? E.absenceOver : E.when;
+    case "absence_after_leaving":
+      return E.afterLeaving;
+    case "absence_periods":
+      return E.periods;
+    case "absence_already":
+      return E.already;
+    case "absence_has_cover":
+      return E.hasCover;
+    case "cover_not_yours":
+      return E.notYoursCover;
+    case "cover_when":
+      return E.coverWhen;
+    case "cover_past":
+      return step === "confirm" ? E.pastChosen : E.past;
+    case "cover_teacher_present":
+      return E.teacherPresent;
+    case "cover_staff_unknown":
+      return E.staffUnknown;
+    case "cover_staff_left":
+      return E.staffLeft;
+    case "cover_staff_away":
+      return E.staffAway;
+    case "cover_staff_busy":
+      return E.staffBusy;
+    case "at_that_moment":
+      return E.atThatMoment;
+    case "absence_reason":
+    case "absence_unknown":
+    case "cover_items":
+    case "cover_lesson_unknown":
+    case "cover_lesson_not_that_day":
+    case "cover_kind":
+    case "cover_unknown":
+      return E.stale;
+    case "unknown":
+      return E.tryAgain;
+  }
+}

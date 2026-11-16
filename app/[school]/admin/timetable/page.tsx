@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { createClient } from "@/lib/supabase/server";
+import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { changeDay, filledSlots, showsSaturday, standingFrom } from "@/lib/timetable/week";
@@ -25,6 +26,7 @@ import {
 } from "./read";
 import TimetableManager from "./TimetableManager";
 import UploadWeek from "./UploadWeek";
+import CoverRules from "./CoverRules";
 
 // School set-up › Timetable (docs/timetable.md): the bell times of the
 // session shown (?session=, else the current one), in the order they ring,
@@ -84,7 +86,7 @@ export default async function TimetablePage({
     );
   }
 
-  const [periods, dates, sections, groupSections, staff, names, admins, saturdayRows] = await Promise.all([
+  const [periods, dates, sections, groupSections, staff, names, admins, saturdayRows, settings] = await Promise.all([
     readPeriods(supabase, found.id, shown.id),
     readSessionDates(supabase, found.id, shown.id),
     readSectionsWithLabels(supabase, found.id, shown.id),
@@ -93,6 +95,7 @@ export default async function TimetablePage({
     readStaffNames(supabase, found.id),
     readAdminStaffIds(supabase, found.id),
     readSaturdayRows(supabase, found.id, shown.id),
+    readSchoolSettings(supabase, found.id),
   ]);
 
   // The week as a change made today would find it: the session's first day
@@ -235,6 +238,12 @@ export default async function TimetablePage({
           <UploadWeek school={found.slug} sessionId={shown.id} terms={terms} />
         ) : null}
       </section>
+
+      <CoverRules
+        school={found.slug}
+        terms={terms}
+        rules={{ maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder }}
+      />
     </div>
   );
 }

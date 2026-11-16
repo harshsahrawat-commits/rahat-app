@@ -1,0 +1,561 @@
+/**
+ * The reads behind cover (docs/timetable.md, "The Cover page"): one day as
+ * the person who arranges cover sees it, the days around it, the item in
+ * "Waiting for you", and a teacher's own "I can't come today". Server-only:
+ * each read goes through the person's own Supabase client, so row security
+ * decides what they see. Absences are read by the person herself, the admin,
+ * the principal and whoever arranges cover in the school (staff_absences_read,
+ * migration 20261115060000); covers, lessons and bell times by all staff.
+ *
+ * A failed read throws (readData), so a page shows "couldn't load" and never
+ * a day with nobody away because the read went wrong.
+ */
+
+import { readData } from "@/lib/supabase/read-guard";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { sectionLabel } from "@/lib/school/labels";
+import { addDays, schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { clockInIndia, momentInIndia } from "@/lib/timetable/times";
+import {
+  buildCoverDay,
+  lessonsOn,
+  needingCover,
+  listedFor,
+  taughtIn,
+  type AbsentTeacher,
+  type DayAbsence,
+  type DayCover,
+  type DayGroup,
+  type DayLesson,
+  type DayPeriod,
+  type DayStaff,
+} from "@/lib/timetable/cover-day";
+import type { CoverRules } from "@/lib/timetable/suggest";
+import { readLessons, readPeriods } from "../admin/timetable/read";
+
+type Supabase = StaffActor["supabase"];
+
+/** Cover is arranged for today and the next 14 days, as confirm_cover() allows. */
+export const COVER_AHEAD = 14;
+
+/** An absence lasts 31 days at most, its first day and 30 more (report_absence()). */
+const LONGEST_ABSENCE = 30;
+
+const PAGE_SIZE = 1000;
+
+/** Every page of a list read, for the lists a big school takes past 1,000 rows. */
+async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let at = 0; ; ) {
+    const got = readData(await page(at, at + PAGE_SIZE - 1)) ?? [];
+    rows.push(...got);
+    if (got.length < PAGE_SIZE) return rows;
+    at += got.length;
+  }
+}
+
+/**
+ * The Sections of this school whose cover the person arranges today.
+ * sections_i_arrange() answers for every school the person works at, so
+ * someone who arranges cover at one school and only teaches at another is
+ * told at the second that others arrange it.
+ */
+export async function sectionsIArrange(supabase: Supabase, schoolId: string): Promise<Set<string>> {
+  const anywhere = new Set(readData(await supabase.rpc("sections_i_arrange")) ?? []);
+  if (anywhere.size === 0) return anywhere;
+  const here = await allPages((a, b) => supabase.from("sections").select("id").eq("school_id", schoolId).order("id").range(a, b));
+  return new Set(here.map((s) => s.id).filter((id) => anywhere.has(id)));
+}
+
+type SessionDates = { id: string; name: string; startsOn: string; endsOn: string };
+
+/** The sessions touching the days from `from` to `to`, the latest start first. */
+async function sessionsBetween(supabase: Supabase, schoolId: string, from: string, to: string): Promise<SessionDates[]> {
+  const rows =
+    readData(
+      await supabase
+        .from("academic_sessions")
+        .select("id, name, starts_on, ends_on")
+        .eq("school_id", schoolId)
+        .lte("starts_on", to)
+        .gte("ends_on", from)
+        .order("starts_on", { ascending: false }),
+    ) ?? [];
+  return rows.map((s) => ({ id: s.id, name: s.name, startsOn: s.starts_on, endsOn: s.ends_on }));
+}
+
+/** The session a day falls in (the latest to start, should two overlap), or null when none covers it. */
+function sessionFor(sessions: readonly SessionDates[], day: string): SessionDates | null {
+  return sessions.find((s) => s.startsOn <= day && day <= s.endsOn) ?? null;
+}
+
+/**
+ * Absences touching the days from `from` to `to`. With `takenBack`, also
+ * those taken back since `from` began in India: a teacher back at 10:05 still
+ * leaves the periods that began before then to cover, as confirm_cover()
+ * reads it.
+ */
+async function readAbsences(
+  supabase: Supabase,
+  schoolId: string,
+  from: string,
+  to: string,
+  { takenBack, staffId }: { takenBack: boolean; staffId?: string },
+): Promise<DayAbsence[]> {
+  const since = new Date(`${from}T00:00:00+05:30`).toISOString();
+  const rows = await allPages((a, b) => {
+    let q = supabase
+      .from("staff_absences")
+      .select("id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, created_at, withdrawn_at")
+      .eq("school_id", schoolId)
+      .lte("starts_on", to)
+      .gte("ends_on", from);
+    q = takenBack ? q.or(`withdrawn_at.is.null,withdrawn_at.gte.${since}`) : q.is("withdrawn_at", null);
+    if (staffId) q = q.eq("staff_id", staffId);
+    return q.order("created_at").order("id").range(a, b);
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    staffId: r.staff_id,
+    startsOn: r.starts_on,
+    endsOn: r.ends_on,
+    periodIds: r.period_ids,
+    reason: r.reason,
+    source: r.source === "in_charge" ? "in_charge" : "self",
+    reportedBy: r.reported_by,
+    createdAt: r.created_at,
+    // A moment the database gave always reads; were it not to, the absence counts as taken back before the day began.
+    withdrawnAt: r.withdrawn_at === null ? null : (momentInIndia(r.withdrawn_at) ?? `${from}T00:00:00.000000`),
+  }));
+}
+
+type LiveCover = DayCover & { onDate: string };
+
+/** Covers not called off, on the days from `from` to `to`. */
+async function readCovers(supabase: Supabase, schoolId: string, from: string, to: string): Promise<LiveCover[]> {
+  const rows = await allPages((a, b) =>
+    supabase
+      .from("substitutions")
+      .select("id, lesson_id, on_date, kind, staff_id")
+      .eq("school_id", schoolId)
+      .is("cancelled_at", null)
+      .gte("on_date", from)
+      .lte("on_date", to)
+      .order("id")
+      .range(a, b),
+  );
+  return rows.map((r) => ({ id: r.id, lessonId: r.lesson_id, onDate: r.on_date, kind: r.kind === "substitute" ? "substitute" : "supervision", staffId: r.staff_id }));
+}
+
+/** The school's staff, past staff included, since a cover may name someone who has since left. */
+async function readStaff(supabase: Supabase, schoolId: string, day: string): Promise<DayStaff[]> {
+  const [people, someClasses] = await Promise.all([
+    allPages((a, b) => supabase.from("staff").select("id, full_name, email, role, left_on").eq("school_id", schoolId).order("id").range(a, b)),
+    // A Principal-kind in-charge of only some Classes is not the principal
+    // here, as schools_i_principal() reads it.
+    allPages((a, b) =>
+      supabase
+        .from("responsibility_assignments")
+        .select("staff_id")
+        .eq("school_id", schoolId)
+        .eq("code", "in_charge")
+        .not("class_level_ids", "is", null)
+        .lte("valid_from", day)
+        .or(`valid_to.is.null,valid_to.gte.${day}`)
+        .order("id")
+        .range(a, b),
+    ),
+  ]);
+  const ofSome = new Set(someClasses.map((r) => r.staff_id));
+  return people.map((s) => ({
+    id: s.id,
+    name: s.full_name ?? s.email ?? "",
+    isAdmin: s.role === "admin",
+    isPrincipal: s.role === "principal" && !ofSome.has(s.id),
+    leftOn: s.left_on,
+  }));
+}
+
+/** The words a day's lessons are shown in: each group's subject or name and its Sections. */
+export type CoverLabels = {
+  /** "3-A" for each Section of the session. */
+  sections: Record<string, string>;
+  /** "English, 3-A" for each teaching group. */
+  lessons: Record<string, string>;
+  /** The subject's name for each teaching group, for "teaches English". */
+  subjects: Record<string, string>;
+  rooms: Record<string, string>;
+};
+
+type SessionData = {
+  session: SessionDates;
+  periods: DayPeriod[];
+  lessons: DayLesson[];
+  groups: DayGroup[];
+  /** Each Section's Class, for the calendar. */
+  classOf: Map<string, string>;
+  labels: CoverLabels;
+};
+
+/** A lesson as the day's reckoning reads it. */
+function dayLesson(l: Awaited<ReturnType<typeof readLessons>>[number]): DayLesson {
+  return {
+    id: l.id,
+    periodId: l.period_id,
+    weekday: l.weekday,
+    groupId: l.teaching_group_id,
+    staffId: l.staff_id,
+    roomId: l.room_id,
+    validFrom: l.valid_from,
+    validTo: l.valid_to,
+  };
+}
+
+/** A list of ids in pieces small enough for one address each. */
+function inPieces<T>(ids: readonly T[], size = 150): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
+  return out;
+}
+
+const NO_LABELS: CoverLabels = { sections: {}, lessons: {}, subjects: {}, rooms: {} };
+
+/**
+ * One session's bell times, its lessons that have not ended before `from`,
+ * and its groups with their Sections; with `words`, also what each is called
+ * (the Cover page shows them; "Waiting for you" only counts).
+ */
+async function readSession(supabase: Supabase, schoolId: string, session: SessionDates, from: string, words: boolean): Promise<SessionData> {
+  const [periods, lessonRows, groupRows, sectionRows, classRows, subjectRows, roomRows] = await Promise.all([
+    readPeriods(supabase, schoolId, session.id),
+    readLessons(supabase, schoolId, session.id, from),
+    allPages((a, b) =>
+      supabase.from("teaching_groups").select("id, kind, name, subject_id, closed_on").eq("school_id", schoolId).eq("session_id", session.id).order("id").range(a, b),
+    ),
+    allPages((a, b) => supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).eq("session_id", session.id).order("id").range(a, b)),
+    words ? allPages((a, b) => supabase.from("class_levels").select("id, name, short_name").eq("school_id", schoolId).order("id").range(a, b)) : [],
+    words ? allPages((a, b) => supabase.from("subjects").select("id, name").eq("school_id", schoolId).order("id").range(a, b)) : [],
+    words ? allPages((a, b) => supabase.from("rooms").select("id, name").eq("school_id", schoolId).order("id").range(a, b)) : [],
+  ]);
+  // The groups' Sections: the links of this session's Sections only.
+  const links = (
+    await Promise.all(
+      inPieces(sectionRows.map((r) => r.id)).map((ids) =>
+        allPages((a, b) =>
+          supabase
+            .from("teaching_group_sections")
+            .select("teaching_group_id, section_id")
+            .eq("school_id", schoolId)
+            .in("section_id", ids)
+            .order("teaching_group_id")
+            .order("section_id")
+            .range(a, b),
+        ),
+      ),
+    )
+  ).flat();
+  const classes = new Map(classRows.map((c) => [c.id, c] as const));
+  const sections: Record<string, string> = {};
+  const classOf = new Map<string, string>();
+  for (const s of sectionRows) {
+    classOf.set(s.id, s.class_level_id);
+    const klass = classes.get(s.class_level_id);
+    if (klass) sections[s.id] = sectionLabel({ name: klass.name, shortName: klass.short_name }, s.name);
+  }
+  const subjectName = new Map(subjectRows.map((s) => [s.id, s.name] as const));
+  const sectionsOf = new Map<string, string[]>();
+  for (const gs of links) sectionsOf.set(gs.teaching_group_id, [...(sectionsOf.get(gs.teaching_group_id) ?? []), gs.section_id]);
+  const lessons: Record<string, string> = {};
+  const subjects: Record<string, string> = {};
+  const groups: DayGroup[] = groupRows.map((g) => {
+    const sectionIds = (sectionsOf.get(g.id) ?? []).sort((a, b) => (sections[a] ?? a).localeCompare(sections[b] ?? b, "en", { numeric: true }));
+    if (words) {
+      const subject = subjectName.get(g.subject_id) ?? "";
+      const what = g.kind === "whole_section" || !g.name ? subject : g.name;
+      const named = sectionIds.flatMap((id) => sections[id] ?? []);
+      lessons[g.id] = named.length > 0 ? `${what}, ${named.join(", ")}` : what;
+      subjects[g.id] = subject;
+    }
+    return { id: g.id, subjectId: g.subject_id, sectionIds, closedOn: g.closed_on };
+  });
+  return {
+    session,
+    periods,
+    lessons: lessonRows.map(dayLesson),
+    groups,
+    classOf,
+    labels: words ? { sections, lessons, subjects, rooms: Object.fromEntries(roomRows.map((r) => [r.id, r.name])) } : NO_LABELS,
+  };
+}
+
+/** The Sections whose Class the school's calendar closes on a day. */
+function closedSectionsOn(calendars: readonly DatedCalendar[], day: string, classOf: ReadonlyMap<string, string>): Set<string> {
+  const closed = new Set<string>();
+  const byClass = new Map<string, boolean>();
+  for (const [section, klass] of classOf) {
+    if (!byClass.has(klass)) byClass.set(klass, schoolDayIn(calendars, day, klass).open);
+    if (!byClass.get(klass)) closed.add(section);
+  }
+  return closed;
+}
+
+function rulesOf(settings: { coverMaxADay: number; coverPrincipal: CoverRules["principal"]; coverOrder: CoverRules["order"] }): CoverRules {
+  return { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
+}
+
+/** The first and last days of the day's month. */
+function monthOf(day: string): { from: string; to: string } {
+  const from = `${day.slice(0, 8)}01`;
+  const next = addDays(`${day.slice(0, 8)}28`, 4);
+  return { from, to: addDays(`${next.slice(0, 8)}01`, -1) };
+}
+
+/**
+ * Whoever teaches in the person's Sections in the session's lessons that
+ * begin by `until`: the teachers whose cover the person arranges
+ * (arranges_for_staff()).
+ */
+function teachersHere(data: SessionData, mine: ReadonlySet<string>, until: string): Set<string> {
+  const groups = new Map(data.groups.map((g) => [g.id, g] as const));
+  return new Set(
+    data.lessons
+      .filter((l) => l.validFrom <= until && (groups.get(l.groupId)?.sectionIds ?? []).some((s) => mine.has(s)))
+      .map((l) => l.staffId),
+  );
+}
+
+export type CoverPage =
+  | { kind: "not_yours" }
+  | { kind: "no_session"; today: string; day: string; days: CoverDayPill[] }
+  | {
+      kind: "day";
+      today: string;
+      day: string;
+      days: CoverDayPill[];
+      session: { id: string; name: string };
+      periods: DayPeriod[];
+      teachers: AbsentTeacher[];
+      /** Every member of staff's name, past staff included. */
+      names: Record<string, string>;
+      labels: CoverLabels;
+      /** The teachers the person may mark absent: those who teach in their Sections. */
+      markable: { id: string; name: string }[];
+    };
+
+/** A day in the strip above the page, with how many teachers in the person's Sections are away then. */
+export type CoverDayPill = { day: string; away: number };
+
+/**
+ * The Cover page for one day, today or one of the next 14. The day's own
+ * session gives its bell times and lessons; the strip of days counts who is
+ * away in the person's Sections, by the lessons of that same session.
+ */
+export async function readCoverPage(actor: StaffActor, day: string, today: string, calendars: readonly DatedCalendar[]): Promise<CoverPage> {
+  const { supabase, schoolId } = actor;
+  const mine = await sectionsIArrange(supabase, schoolId);
+  if (mine.size === 0) return { kind: "not_yours" };
+  const last = addDays(today, COVER_AHEAD);
+  // The latest day an absence marked here may reach, for whom the person may mark.
+  const reach = addDays(last, LONGEST_ABSENCE);
+  const month = monthOf(day);
+  const [sessions, absences, covers, staff, settings] = await Promise.all([
+    sessionsBetween(supabase, schoolId, today, last),
+    readAbsences(supabase, schoolId, today, last, { takenBack: true }),
+    readCovers(supabase, schoolId, month.from < today ? month.from : today, month.to > last ? month.to : last),
+    readStaff(supabase, schoolId, day),
+    readSchoolSettings(supabase, schoolId),
+  ]);
+  // The strip counts as the day's list shows (listedFor()): someone marked
+  // back today only when that took her out of one of her lessons in the
+  // person's Sections, by today's session; an absence is only ever taken back
+  // up to now, so a later day counts only those that stand.
+  const strip = (here: ReadonlySet<string>, todays: SessionData | null): CoverDayPill[] => {
+    const periods = todays?.periods ?? [];
+    const taughtToday = todays ? taughtIn(today, todays.lessons, todays.groups, closedSectionsOn(calendars, today, todays.classOf), mine, periods) : [];
+    return Array.from({ length: COVER_AHEAD + 1 }, (_, i) => {
+      const d = addDays(today, i);
+      const away = new Set(absences.filter((a) => here.has(a.staffId) && listedFor(a, d, d === today ? taughtToday : [], periods)).map((a) => a.staffId));
+      return { day: d, away: away.size };
+    });
+  };
+  const session = sessionFor(sessions, day);
+  const current = sessionFor(sessions, today);
+  if (!session) {
+    // A day in the holidays still shows the strip, counted by today's session.
+    const now = current ? await readSession(supabase, schoolId, current, today, false) : null;
+    return { kind: "no_session", today, day, days: strip(now ? teachersHere(now, mine, last) : new Set(), now) };
+  }
+
+  const data = await readSession(supabase, schoolId, session, today < day ? today : day, true);
+  const here = teachersHere(data, mine, reach);
+  const todays = !current ? null : current.id === session.id ? data : await readSession(supabase, schoolId, current, today, false);
+  const coversThisMonth = new Map<string, number>();
+  for (const c of covers) if (c.onDate >= month.from && c.onDate <= month.to) coversThisMonth.set(c.staffId, (coversThisMonth.get(c.staffId) ?? 0) + 1);
+  const teachers = buildCoverDay({
+    day,
+    now: day === today ? clockInIndia() : null,
+    periods: data.periods,
+    lessons: data.lessons,
+    groups: data.groups,
+    absences: absences.filter((a) => a.startsOn <= day && day <= a.endsOn),
+    covers: covers.filter((c) => c.onDate === day),
+    coversThisMonth,
+    staff,
+    mySections: mine,
+    closedSections: closedSectionsOn(calendars, day, data.classOf),
+    rules: rulesOf(settings),
+  });
+  const markable = staff
+    .filter((s) => here.has(s.id) && !s.isAdmin && (s.leftOn === null || s.leftOn >= today))
+    .map((s) => ({ id: s.id, name: s.name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+  return {
+    kind: "day",
+    today,
+    day,
+    days: strip(here, todays),
+    session: { id: session.id, name: session.name },
+    periods: data.periods,
+    teachers,
+    names: Object.fromEntries(staff.map((s) => [s.id, s.name])),
+    labels: data.labels,
+    markable,
+  };
+}
+
+/** One day's periods still needing cover in the person's Sections, and whose they are. */
+export type CoverNeedDay = { day: string; periods: number; names: string[] };
+
+/**
+ * For "Waiting for you": each day from today on with a period in the
+ * person's Sections that still needs cover. Most of the time nobody is away,
+ * and one read of the absences answers: nothing. Only then does it ask whom
+ * the person arranges for and read the days with someone away.
+ */
+export async function readCoverNeeds(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<CoverNeedDay[]> {
+  const { supabase, schoolId } = actor;
+  const last = addDays(today, COVER_AHEAD);
+  const absences = await readAbsences(supabase, schoolId, today, last, { takenBack: true });
+  if (absences.length === 0) return [];
+  const mine = await sectionsIArrange(supabase, schoolId);
+  if (mine.size === 0) return [];
+
+  const days = Array.from({ length: COVER_AHEAD + 1 }, (_, i) => addDays(today, i)).filter((d) =>
+    absences.some((a) => a.startsOn <= d && d <= a.endsOn),
+  );
+  const [sessions, covers, staff, settings] = await Promise.all([
+    sessionsBetween(supabase, schoolId, today, last),
+    readCovers(supabase, schoolId, today, last),
+    readStaff(supabase, schoolId, today),
+    readSchoolSettings(supabase, schoolId),
+  ]);
+  // Each session is read once, however many of its days have someone away.
+  const read = new Map<string, Promise<SessionData>>();
+  const out: CoverNeedDay[] = [];
+  const names = new Map(staff.map((s) => [s.id, s.name] as const));
+  for (const day of days) {
+    const session = sessionFor(sessions, day);
+    if (!session) continue;
+    if (!read.has(session.id)) read.set(session.id, readSession(supabase, schoolId, session, today, false));
+    const data = await read.get(session.id)!;
+    const need = needingCover(
+      buildCoverDay({
+        day,
+        now: day === today ? clockInIndia() : null,
+        periods: data.periods,
+        lessons: data.lessons,
+        groups: data.groups,
+        absences: absences.filter((a) => a.startsOn <= day && day <= a.endsOn),
+        covers: covers.filter((c) => c.onDate === day),
+        coversThisMonth: new Map(),
+        staff,
+        mySections: mine,
+        closedSections: closedSectionsOn(calendars, day, data.classOf),
+        rules: rulesOf(settings),
+      }),
+    );
+    if (need.periods > 0) out.push({ day, periods: need.periods, names: need.teacherIds.map((id) => names.get(id) ?? "") });
+  }
+  return out;
+}
+
+/** What a teacher's own "I can't come today" needs: their absences still to come, today's bell times, and what they teach in the days ahead. */
+export type MyAbsences = {
+  today: string;
+  /** The bell times of today's session; empty when no session covers today. */
+  periods: DayPeriod[];
+  /**
+   * For each day from today to 14 days on, the lesson the person teaches in
+   * each period ("English, 3-A" by period id), to show beside the period the
+   * form offers for that day.
+   */
+  lessonsByDay: Record<string, Record<string, string>>;
+  /** Their absences from today on that have not been withdrawn, the soonest first. */
+  absences: DayAbsence[];
+  /** Whether they teach any lesson in today's session from today on: only then is the form shown. */
+  teaches: boolean;
+};
+
+/** A few teaching groups with their words ("English, 3-A") and their Sections' Classes, for one teacher's days. */
+async function readGroupLabels(supabase: Supabase, schoolId: string, groupIds: readonly string[]) {
+  const [groupRows, links] = await Promise.all([
+    readData(await supabase.from("teaching_groups").select("id, kind, name, subject_id, closed_on").eq("school_id", schoolId).in("id", [...groupIds])) ?? [],
+    readData(await supabase.from("teaching_group_sections").select("teaching_group_id, section_id").eq("school_id", schoolId).in("teaching_group_id", [...groupIds])) ?? [],
+  ]);
+  const sectionIds = [...new Set(links.map((l) => l.section_id))];
+  const subjectIds = [...new Set(groupRows.map((g) => g.subject_id))];
+  const [sectionRows, classRows, subjectRows] = await Promise.all([
+    sectionIds.length > 0 ? (readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", sectionIds)) ?? []) : [],
+    readData(await supabase.from("class_levels").select("id, name, short_name").eq("school_id", schoolId)) ?? [],
+    subjectIds.length > 0 ? (readData(await supabase.from("subjects").select("id, name").eq("school_id", schoolId).in("id", subjectIds)) ?? []) : [],
+  ]);
+  const classes = new Map(classRows.map((c) => [c.id, c] as const));
+  const classOf = new Map(sectionRows.map((s) => [s.id, s.class_level_id] as const));
+  const sectionName = new Map(
+    sectionRows.flatMap((s) => {
+      const klass = classes.get(s.class_level_id);
+      return klass ? [[s.id, sectionLabel({ name: klass.name, shortName: klass.short_name }, s.name)] as const] : [];
+    }),
+  );
+  const subjectName = new Map(subjectRows.map((s) => [s.id, s.name] as const));
+  const groups = new Map<string, DayGroup>();
+  const labels = new Map<string, string>();
+  for (const g of groupRows) {
+    const sectionIdsOf = links.filter((l) => l.teaching_group_id === g.id && sectionName.has(l.section_id)).map((l) => l.section_id);
+    const what = g.kind === "whole_section" || !g.name ? (subjectName.get(g.subject_id) ?? "") : g.name;
+    const names = sectionIdsOf.map((id) => sectionName.get(id)!).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    labels.set(g.id, names.length > 0 ? `${what}, ${names.join(", ")}` : what);
+    groups.set(g.id, { id: g.id, subjectId: g.subject_id, sectionIds: sectionIdsOf, closedOn: g.closed_on });
+  }
+  return { groups, labels, classOf };
+}
+
+export async function readMyAbsences(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<MyAbsences> {
+  const { supabase, schoolId, staffId } = actor;
+  const last = addDays(today, COVER_AHEAD);
+  const [sessions, found] = await Promise.all([
+    sessionsBetween(supabase, schoolId, today, today),
+    // Every absence starts within 14 days of the day it was said, so none touching today on starts later than that.
+    readAbsences(supabase, schoolId, today, last, { takenBack: false, staffId }),
+  ]);
+  const absences = found.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.createdAt.localeCompare(b.createdAt));
+  const session = sessionFor(sessions, today);
+  if (!session) return { today, periods: [], lessonsByDay: {}, absences, teaches: false };
+  const [periods, lessons] = await Promise.all([
+    readPeriods(supabase, schoolId, session.id),
+    readLessons(supabase, schoolId, session.id, today, { staffId }),
+  ]);
+  const ahead = lessons.filter((l) => l.valid_from <= last).map(dayLesson);
+  const lessonsByDay: Record<string, Record<string, string>> = {};
+  if (ahead.length > 0) {
+    const { groups, labels, classOf } = await readGroupLabels(supabase, schoolId, [...new Set(ahead.map((l) => l.groupId))]);
+    // The session's own bell times name the periods, so the days after it ends are left out.
+    for (let d = today; d <= last && d <= session.endsOn; d = addDays(d, 1)) {
+      const byPeriod: Record<string, string> = {};
+      for (const l of lessonsOn(d, ahead, groups, closedSectionsOn(calendars, d, classOf))) byPeriod[l.periodId] = labels.get(l.groupId) ?? "";
+      if (Object.keys(byPeriod).length > 0) lessonsByDay[d] = byPeriod;
+    }
+  }
+  return { today, periods, lessonsByDay, absences, teaches: lessons.length > 0 };
+}

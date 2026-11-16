@@ -1429,22 +1429,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -2107,22 +2112,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -2797,22 +2807,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -3547,22 +3562,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -4274,22 +4294,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -5004,22 +5029,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -5767,22 +5797,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -6575,22 +6610,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -7329,22 +7369,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -7967,22 +8012,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "screen"
     },
     {
@@ -8710,22 +8760,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -9413,22 +9468,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -10156,22 +10216,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -10921,22 +10986,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -11767,22 +11837,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -12476,22 +12551,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -13215,22 +13295,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -13372,7 +13457,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/timetable/page.tsx:79",
+     "at": "app/[school]/admin/timetable/page.tsx:81",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -13382,7 +13467,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes${sessionQuery}",
      "pattern": "/*/admin/classes*",
-     "at": "app/[school]/admin/timetable/page.tsx:182",
+     "at": "app/[school]/admin/timetable/page.tsx:185",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]"
@@ -13392,7 +13477,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/timetable/sections/${s.id}",
      "pattern": "/*/admin/timetable/sections/*",
-     "at": "app/[school]/admin/timetable/page.tsx:197",
+     "at": "app/[school]/admin/timetable/page.tsx:200",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/sections/[sectionId]"
@@ -13402,7 +13487,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/timetable/teachers/${t.id}${sessionQuery}",
      "pattern": "/*/admin/timetable/teachers/**",
-     "at": "app/[school]/admin/timetable/page.tsx:220",
+     "at": "app/[school]/admin/timetable/page.tsx:223",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/teachers/[staffId]"
@@ -13824,12 +13909,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/timetable/page.tsx:59",
+     "at": "app/[school]/admin/timetable/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/timetable/page.tsx:41",
+     "at": "app/[school]/admin/timetable/page.tsx:43",
      "from": "screen"
     },
     {
@@ -13954,22 +14039,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -14014,6 +14104,11 @@
     }
    ],
    "actions": [
+    {
+     "action": "setup-settings.saveCoverRules",
+     "at": "app/[school]/admin/timetable/CoverRules.tsx:14",
+     "from": "screen"
+    },
     {
      "action": "setup-timetable.addPeriod",
      "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
@@ -14713,22 +14808,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -15442,22 +15542,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -16119,22 +16224,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -16827,22 +16937,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -17548,22 +17663,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -18187,22 +18307,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -18819,22 +18944,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -19440,22 +19570,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -20079,22 +20214,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -20760,22 +20900,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -21409,22 +21554,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -22072,22 +22222,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -22688,22 +22843,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -23329,22 +23489,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -23989,22 +24154,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -24633,22 +24803,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -25282,22 +25457,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "screen"
     },
     {
@@ -25968,22 +26148,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -26600,22 +26785,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -27206,22 +27396,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -27834,22 +28029,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -28472,22 +28672,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -29110,22 +29315,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -29733,22 +29943,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -30356,22 +30571,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -30979,22 +31199,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -31603,22 +31828,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -32321,22 +32551,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -32940,22 +33175,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -33567,22 +33807,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -34196,22 +34441,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -34251,6 +34501,622 @@
     }
    ],
    "actions": [
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/RefusalView.tsx:2",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    }
+   ],
+   "api": [
+    {
+     "route": "/api/rahat/due",
+     "at": "components/app/DueRunner.tsx:31",
+     "from": "layout"
+    },
+    {
+     "route": "/api/habits/links",
+     "at": "components/app/QuickLinks.tsx:63",
+     "from": "layout"
+    },
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    },
+    {
+     "route": "/api/rahat/reminders/act",
+     "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/cover",
+   "file": "app/[school]/cover/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:97",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "assign",
+     "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
+     "at": "components/app/AskRahat.tsx:378",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "chatsHref",
+     "at": "components/app/AskRahat.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:177",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:83",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:111",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:146",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:210",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/QuickLinks.tsx:94",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/QuickLinks.tsx:142",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/RefusalView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}#waiting",
+     "pattern": "/*",
+     "at": "components/app/ReminderBar.tsx:104",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/check",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/SideMenu.tsx:132",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/check",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/your-class",
+     "pattern": "/*/your-class",
+     "at": "components/app/SideMenu.tsx:137",
+     "from": "layout",
+     "targets": [
+      "/[school]/your-class"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/classes",
+     "pattern": "/*/classes",
+     "at": "components/app/SideMenu.tsx:143",
+     "from": "layout",
+     "targets": [
+      "/[school]/classes"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/SideMenu.tsx:147",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/marks",
+     "pattern": "/*/marks",
+     "at": "components/app/SideMenu.tsx:151",
+     "from": "layout",
+     "targets": [
+      "/[school]/marks"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/remarks",
+     "pattern": "/*/remarks",
+     "at": "components/app/SideMenu.tsx:156",
+     "from": "layout",
+     "targets": [
+      "/[school]/remarks"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/notices",
+     "pattern": "/*/notices",
+     "at": "components/app/SideMenu.tsx:161",
+     "from": "layout",
+     "targets": [
+      "/[school]/notices",
+      "/parent/notices"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/messages",
+     "pattern": "/*/messages",
+     "at": "components/app/SideMenu.tsx:166",
+     "from": "layout",
+     "targets": [
+      "/[school]/messages",
+      "/parent/messages"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/calendar",
+     "pattern": "/*/calendar",
+     "at": "components/app/SideMenu.tsx:170",
+     "from": "layout",
+     "targets": [
+      "/[school]/calendar",
+      "/parent/calendar"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/workspace",
+     "pattern": "/*/workspace",
+     "at": "components/app/SideMenu.tsx:174",
+     "from": "layout",
+     "targets": [
+      "/[school]/workspace"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions",
+     "pattern": "/*/admissions",
+     "at": "components/app/SideMenu.tsx:178",
+     "from": "layout",
+     "targets": [
+      "/[school]/admissions"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/salaries",
+     "pattern": "/*/salaries",
+     "at": "components/app/SideMenu.tsx:183",
+     "from": "layout",
+     "targets": [
+      "/[school]/salaries"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/SideMenu.tsx:188",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/chats",
+     "pattern": "/*/chats",
+     "at": "components/app/SideMenu.tsx:197",
+     "from": "layout",
+     "targets": [
+      "/[school]/chats",
+      "/parent/chats"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:200",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/pay",
+     "pattern": "/*/pay",
+     "at": "components/app/SideMenu.tsx:204",
+     "from": "layout",
+     "targets": [
+      "/[school]/pay"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/me",
+     "pattern": "/*/me",
+     "at": "components/app/SideMenu.tsx:207",
+     "from": "layout",
+     "targets": [
+      "/[school]/me",
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "components/app/SideMenu.tsx:212",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:98",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:122",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "link.href",
+     "at": "components/app/rahat-chat.tsx:208",
+     "from": "layout"
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/rahat-chat.tsx:123",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/[school]/cover/page.tsx:74",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/cover/page.tsx:73",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:109",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/classes/read.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/guesses.ts:50",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/information.ts:87",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:97",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:170",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:55",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:122",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:169",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/meeting-slots.ts:27",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/menu-reach.ts:33",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/notices/received.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/notices/received.ts:80",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/quick-links.ts:136",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/quick-links.ts:209",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/reminders.ts:25",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/requests-reads.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/waiting.ts:142",
+     "from": "layout"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:147",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:149",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/workspace/request-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/workspace/request-reads.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/workspace/signing-reads.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/issuer-cards.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/issuer-cards.ts:42",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "cover.reportAbsence",
+     "at": "app/[school]/cover/AbsenceForm.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "cover.cancelCover",
+     "at": "app/[school]/cover/CoverDay.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "cover.confirmCovers",
+     "at": "app/[school]/cover/CoverDay.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "cover.withdrawAbsence",
+     "at": "app/[school]/cover/CoverDay.tsx:21",
+     "from": "screen"
+    },
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
@@ -34812,22 +35678,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -35468,22 +36339,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -36085,22 +36961,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -36681,22 +37562,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -37318,22 +38204,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -37967,22 +38858,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -38637,22 +39533,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -39334,22 +40235,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -40093,22 +40999,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -40860,22 +41771,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -41485,22 +42401,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -42202,22 +43123,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -42858,22 +43784,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -43486,22 +44417,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -43612,7 +44548,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:215",
+     "at": "app/[school]/page.tsx:227",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -43621,9 +44557,19 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/cover",
+     "pattern": "/*/cover",
+     "at": "app/[school]/page.tsx:301",
+     "from": "screen",
+     "targets": [
+      "/[school]/cover"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:350",
+     "at": "app/[school]/page.tsx:406",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -43632,7 +44578,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:397",
+     "at": "app/[school]/page.tsx:453",
      "from": "screen"
     },
     {
@@ -44034,27 +44980,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:103",
+     "at": "app/[school]/page.tsx:108",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:142",
+     "at": "app/[school]/page.tsx:153",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:102",
+     "at": "app/[school]/page.tsx:107",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:105",
+     "at": "app/[school]/page.tsx:110",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:346",
+     "at": "app/[school]/page.tsx:116",
      "from": "screen"
     },
     {
@@ -44089,22 +45035,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "screen"
     },
     {
@@ -44192,6 +45143,16 @@
     {
      "action": "notices.showSchoolNews",
      "at": "app/[school]/SchoolNewsSwitch.tsx:10",
+     "from": "screen"
+    },
+    {
+     "action": "cover.reportAbsence",
+     "at": "app/[school]/cover/AbsenceForm.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "cover.withdrawAbsence",
+     "at": "app/[school]/cover/MyAbsences.tsx:11",
      "from": "screen"
     },
     {
@@ -44755,22 +45716,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -45381,22 +46347,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -45995,22 +46966,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -46623,22 +47599,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -47264,22 +48245,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -47882,22 +48868,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -48516,22 +49507,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -49147,22 +50143,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -49733,22 +50734,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -50355,22 +51361,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -51016,22 +52027,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -51665,22 +52681,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -52313,22 +53334,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -53062,22 +54088,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -53769,22 +54800,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -54392,22 +55428,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -55130,22 +56171,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -55976,22 +57022,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -56721,22 +57772,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
@@ -57355,22 +58411,27 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:136",
+     "at": "app/[school]/waiting.ts:142",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:141",
+     "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:143",
+     "at": "app/[school]/waiting.ts:149",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:144",
+     "at": "app/[school]/waiting.ts:150",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:242",
      "from": "layout"
     },
     {
