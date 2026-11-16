@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
 kind: living
-verified: 2026-11-16 at b463f4c
+verified: 2026-11-16 at 9832f9e
 ---
 # Salaries
 
@@ -131,11 +131,9 @@ put into words: `pay_not_yours`, `pay_not_staff`, `pay_key`, `pay_key_taken`,
 
 ## My pay
 
-Every member of staff has **My pay** (`app/[school]/pay/page.tsx`),
-reached from "Your pay" on My details for now: its row in the side menu
-comes with the Salaries page's, in one change to the list of the menu's
-places that habits' nightly Quick links leave out
-(`habits_suggest_links()`), which is a migration. It shows a card for each
+Every member of staff has **My pay** (`app/[school]/pay/page.tsx`), from
+its row at the foot of the side menu, above My details (a wallet), and from
+"See my pay" on My details. It shows a card for each
 month the accounts office recorded, newest first, with "Paid on 1 November 2026" or
 "Not paid yet", the net pay when the record has one, "Does not add up" in
 red where the database found the lines, the totals and the net disagree
@@ -173,6 +171,53 @@ prints, since its address may be kept from before the correction, but with
 a note at the top that it is not the payslip in force and the day the
 correction was recorded.
 
+## Salaries
+
+Whoever looks after salaries has **Salaries** in the side menu (a banknote,
+after Admissions and before School set-up), shown by the database's own
+answer, `schools_i_pay()` (`app/[school]/menu-reach.ts`). Every page of it
+asks the same first (`salariesForPage()` in `lib/pay/salaries-reads.ts`);
+everyone else, the principal and the admin included, finds it not there.
+The principal's view is one count with no amounts, on the home page (still
+to build).
+
+- **The months** (`app/[school]/salaries/page.tsx`): a card for this month,
+  the one before, and every month with a save, the newest 24, newest first,
+  each with "52 of 60 recorded, 50 paid" from `pay_month_counts()` and
+  "Open October 2026". "Open another month" opens any month up to this one,
+  and says in red when what it was given is not a month or is still to come.
+- **A month** (`/salaries/2026-10`, up to this month): the same three
+  numbers, then everyone on the staff that month (`lib/pay/salaries.ts`,
+  the rule `pay_on_staff()` and `pay_month_counts()` keep: joined by the
+  month's last day and not left before its first) by name, each with the
+  employee code the sheet gave, "Paid on 1 November 2026", "Not paid yet" or
+  "Nothing recorded", "Does not add up" where it applies, the net pay, and
+  "See the payslip" once something is recorded. The school's admin account
+  is a staff row, so it is listed and counted like everyone, as
+  `pay_month_counts()` counts it.
+- **Tick paid** (`app/[school]/salaries/[month]/TickPaid.tsx`,
+  `tickPay()` in `app/actions/pay.ts`): choose people (or "Choose everyone
+  not paid yet"), pick the pay day (the 1st of the next month to start
+  with, never after today, from 31 days before the month up to 400 days
+  after it, as `mark_pay()` takes it) and press "Tick paid", or "Back to
+  not paid yet". Each change is the person's next version with the amounts
+  of the one in force; someone already so is left alone; the page says "2
+  changes saved. 1 was already so." Each save carries a key that names it:
+  sending the same month, people and day again after "Couldn't save just
+  now" keeps the key, so a save that did reach the database is recorded
+  once, and anything else is a new save with a new key.
+- **A person's month** (`/salaries/2026-10/<staff id>`): the payslip in
+  force, drawn as the person sees it on My pay
+  (`app/[school]/pay/PayslipBody.tsx`), with Download as PDF, and under it
+  "Earlier records of this month": every earlier version with the day it was
+  recorded, paid on, the net pay and its PDF, which says on the page that
+  it was replaced.
+
+My pay and Salaries joined the side menu with migration
+`20261116190000_pay_in_the_menu.sql`, which adds them to the list of the
+menu's places that habits' nightly Quick links leave out
+(`habits_suggest_links()`; `MENU_PLACES` in `lib/habits/quick-links.ts`).
+
 ## "I have not received it"
 
 `pay_contact(school, month)` names whom the signed-in employee asks: whoever
@@ -187,14 +232,11 @@ Messages like any other ([communication.md](communication.md)).
 
 In the order of the flow's build (lane B, from 15 November 2026):
 
-1. Salaries for whoever looks after them: each month's numbers, everyone's
-   status, Tick paid, and any person's payslip; with the side menu's rows
-   for My pay and Salaries.
-2. Uploading the month's sheet: Rahat reads the columns by their headings
+1. Uploading the month's sheet: Rahat reads the columns by their headings
    (Basic, HRA, DA, PF, ESI, TDS, Professional tax, Net pay and the like),
    with no AI model, matches names to the staff list, shows every row it
    could not match and every row that does not add up, and saves once.
-3. "I have not received it" on My pay; the home page's "For your
+2. "I have not received it" on My pay; the home page's "For your
    information" line when a month is paid ("October salary paid on 1
    November", without the amount, since staffroom screens are shared); the
    principal's tile; and the Rahat bar's answer to "Has my October salary

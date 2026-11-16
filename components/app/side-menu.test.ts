@@ -65,6 +65,10 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/me", "dev-school")).toBe("me");
     expect(currentPlace("/dev-school/memory", "dev-school")).toBe("memory");
     expect(currentPlace("/dev-school/chats", "dev-school")).toBe("chats");
+    expect(currentPlace("/dev-school/pay", "dev-school")).toBe("pay");
+    expect(currentPlace("/dev-school/pay/2026-10", "dev-school")).toBe("pay");
+    expect(currentPlace("/dev-school/salaries", "dev-school")).toBe("salaries");
+    expect(currentPlace("/dev-school/salaries/2026-10/9f2a", "dev-school")).toBe("salaries");
   });
 
   it("raises Classes on a Section's report cards for whoever issues them, which Classes holds rather than a row of their own", () => {
@@ -170,6 +174,22 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{writesNotices \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/notices`\}/);
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
+    expect(menu).toMatch(/\{looksAfterSalaries \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/salaries`\}/);
+  });
+
+  it("gives whoever looks after salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
+    expect(menu.indexOf("/salaries`")).toBeGreaterThan(menu.indexOf("/admissions`"));
+    expect(menu.indexOf("/salaries`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_pay"\)/);
+    expect(reach).toMatch(/const looksAfterSalaries = !paying\.error && \(paying\.data \?\? \[\]\)\.includes\(schoolId\);/);
+    expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
+  });
+
+  it("gives everyone My pay at the foot, after My memory and before My details", () => {
+    // Not behind a condition: the comment before it is stripped to {}.
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/pay`\}/);
+    expect(menu.indexOf("/pay`")).toBeGreaterThan(menu.indexOf("/memory`"));
+    expect(menu.indexOf("/pay`")).toBeLessThan(menu.indexOf("/me`"));
   });
 
   it("gives the principal and the admin Classes, under Home, in the school's own word for its Classes", () => {
