@@ -50,6 +50,17 @@ describe("recordAbility", () => {
     expect(await recordAbility("sunrise", { ...health, scope: "classes", classLevelIds: [] })).toMatchObject({ ok: false, field: "classLevel" });
     expect(await recordAbility("sunrise", { ...health, scope: "section", sectionId: null })).toMatchObject({ ok: false, field: "section" });
     expect(await recordAbility("sunrise", { ...health, from: "3/10/2026" })).toMatchObject({ ok: false, field: "from" });
+    // Salaries are the whole school's or no one's.
+    const pay = { ...health, code: "pay.manage" };
+    expect(await recordAbility("sunrise", { ...pay, scope: "section", sectionId: SECTION })).toEqual({
+      ok: false,
+      error: "This ability is for the whole school, never some of it.",
+      field: "classLevel",
+    });
+    expect(await recordAbility("sunrise", { ...pay, given: false, scope: "classes", classLevelIds: [CLASS_IV] })).toMatchObject({
+      ok: false,
+      field: "classLevel",
+    });
     expect(mockGateAdmin).not.toHaveBeenCalled();
   });
 

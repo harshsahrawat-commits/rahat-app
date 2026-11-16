@@ -679,3 +679,70 @@ begin
   perform public.habits_nightly();
 end
 $$;
+
+-- 10. Salaries (docs/pay.md; migration 20261115220000): the three months
+--     before this one, each as Arun Accounts Test uploaded it, paid on the
+--     1st of the next month, except last month's for Sunita Teacher Test and
+--     Omkar Office Test, not paid yet. Omkar's last month does not add up
+--     (the sheet's net is 500 short of its lines), so Salaries has one such
+--     row to show. Every amount is made up.
+do $$
+declare
+  s uuid;
+  arun uuid;
+  this_month date := date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date;
+  m date;
+  k int;
+  batch uuid;
+  p record;
+  pf int;
+  net int;
+begin
+  select id into strict s from public.schools where slug = 'dev-school';
+  select id into strict arun from public.staff where school_id = s and email = 'accounts@dev-school.test';
+  for k in reverse 3..1 loop
+    m := (this_month - make_interval(months => k))::date;
+    insert into public.pay_batches
+      (school_id, month, source, file_name, file_sha256, layout, recorded_by, recorded_at, saved, unchanged)
+    values (s, m, 'sheet', to_char(m, 'FMMonth YYYY') || ' salary register.xlsx',
+            encode(sha256(convert_to('dev-school salaries ' || m::text, 'UTF8')), 'hex'),
+            jsonb_build_object('sheet', 'Salary register', 'header_row', 1),
+            arun, m + interval '1 month' - interval '3 days', 7, 0)
+    returning id into batch;
+    for p in
+      select st.id, st.full_name, v.code, v.basic, v.hra, v.tds
+      from (values
+        ('principal@dev-school.test', 'E-001', 60000, 24000, 4500),
+        ('teacher@dev-school.test', 'E-014', 30000, 12000, 400),
+        ('teacher2@dev-school.test', 'E-021', 28000, 11200, 0),
+        ('admin@dev-school.test', 'E-030', 32000, 12800, 600),
+        ('office@dev-school.test', 'E-041', 20000, 8000, 0),
+        ('counsellor@dev-school.test', 'E-052', 26000, 10400, 0),
+        ('accounts@dev-school.test', 'E-060', 22000, 8800, 0)
+      ) as v(email, code, basic, hra, tds)
+      join public.staff st on st.school_id = s and st.email = v.email
+    loop
+      pf := least(1800, p.basic * 12 / 100);
+      net := p.basic + p.hra + 1600 - pf - 200 - p.tds;
+      insert into public.payslips
+        (school_id, batch_id, staff_id, month, version, paid_on, net, gross, deductions, lines, sheet_name, sheet_code)
+      values (
+        s, batch, p.id, m, 1,
+        case when k = 1 and p.code in ('E-021', 'E-041') then null else (m + interval '1 month')::date end,
+        case when k = 1 and p.code = 'E-041' then net - 500 else net end,
+        p.basic + p.hra + 1600,
+        pf + 200 + p.tds,
+        jsonb_build_array(
+          jsonb_build_object('label', 'Basic pay', 'amount', p.basic, 'side', 'earning'),
+          jsonb_build_object('label', 'House rent allowance', 'amount', p.hra, 'side', 'earning'),
+          jsonb_build_object('label', 'Conveyance', 'amount', 1600, 'side', 'earning'),
+          jsonb_build_object('label', 'Provident fund', 'amount', pf, 'side', 'deduction'),
+          jsonb_build_object('label', 'Professional tax', 'amount', 200, 'side', 'deduction'),
+          jsonb_build_object('label', 'Income tax (TDS)', 'amount', p.tds, 'side', 'deduction')
+        ),
+        p.full_name, p.code
+      );
+    end loop;
+  end loop;
+end
+$$;

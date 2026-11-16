@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-15 at 3900360
+verified: 2026-11-16 at 6b2bbe0
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -123,6 +123,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
 | `reports.issue` | Prepare and issue report cards and certificates | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) issues a Workspace document about that child and shows it to the family; holding it anywhere in the school is enough for a document about no child (the documents' core, pull request 10; `documents_may_issue()`, migrations `20261101200000` and `20261103120000`). Everyone else who may edit a Rahat document sends it to them to be issued, and they find it in Waiting for you, issue it or send it back with a note (`20261103140000`). A Section's report cards come with pull request 11 |
+| `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`) |
 | `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
@@ -161,7 +162,7 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health, write remarks, send notices to parents; forms when built | the children they teach or look after |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | details, family, see attendance, see published marks, health, write remarks | every child |
 | Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health | every child |
-| Accounts | Accountant, fee clerk | fees when built | every child |
+| Accounts | Accountant, fee clerk | look after salaries; fees when built | every child |
 | Medical | nurse, doctor | health | every child |
 | Library and laboratory | Librarian, laboratory staff | library when built | every child |
 | Transport | transport in-charge, driver, conductor | transport when built | every child |
