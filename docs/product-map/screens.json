@@ -1532,6 +1532,153 @@
    "asBuilt": "Search and 'Related' read Supermemory (the memory plan, pull request 8), and nothing it answers shows unless the person's own reads returned that row; a page waits for it 3 seconds at most. With no key, out of credit, down or slow, the words are matched in the person's own notes and 'Related' is not offered (no key) or finds nothing. Only a note's current wording is shown, so a match on its older wording alone does not bring it up. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
   },
   {
+   "route": "/[school]/pay",
+   "name": "My pay",
+   "area": "Staff",
+   "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From 'See my pay' on My details. Only their own pay: whoever looks after salaries will see everyone's on the Salaries page, which is not built yet.",
+   "shows": [
+    "'← Back to your home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.'",
+    "A card for each month the accounts office recorded, newest first: 'October 2026', 'Paid on 1 November 2026' or 'Not paid yet', the net pay ('₹42,000') when the record has one, 'Does not add up' in red when the database found the lines, the totals and the net disagree, and 'See the payslip'",
+    "Each month's version in force (the highest), so a correction shows in place of the one it replaced",
+    "With nothing recorded: 'Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "← Back to your home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/pay/page.tsx:34"
+    },
+    {
+     "label": "See the payslip (on a month's card)",
+     "to": "/[school]/pay/[month]",
+     "when": null,
+     "at": "app/[school]/pay/page.tsx:55"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens their own pay, and only their own: the page asks for the person's own staff row, even for whoever looks after salaries, whom the database would let read everyone's.",
+     "at": "app/[school]/pay/page.tsx:26",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own pay is under their own school's address.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months for seven staff show (supabase/seed.sql, block 10)."
+  },
+  {
+   "route": "/[school]/pay/[month]",
+   "name": "A month's payslip",
+   "area": "Staff",
+   "purpose": "One month's payslip for the member of staff it belongs to (docs/pay.md; the owner's decision 1b of 15 November 2026), from a month on My pay: whether and when it was paid, the earnings and the deductions as the accounts office's sheet gave them, the totals and the net pay, and Download as PDF. The address names the month (/pay/2026-10), and the page shows the version in force.",
+   "shows": [
+    "'← My pay', the heading 'October 2026 payslip', 'Paid on 1 November 2026' or 'Not paid yet', and 'Employee code: EMP-014' when the sheet gave one",
+    "'Net pay' and the amount, large, when the record has one",
+    "When the database found the lines, the totals and the net disagree, a red-edged box: 'Does not add up. These figures don't add up: the lines, the totals and the net pay don't all agree. Rahat shows them exactly as the accounts office's sheet gave them. If something looks wrong, ask the accounts office.'",
+    "'Earnings' and 'Deductions' side by side, each line with its amount in the sheet's order, then 'Gross pay' and 'Total deductions': the sheet's own totals, or the lines' sums where the sheet gave none",
+    "A month recorded only by a tick, with no lines: 'The accounts office recorded this month without a payslip's lines, so there is only what is shown above.'",
+    "'Download as PDF' ('Preparing the PDF…' while it is made), with any refusal in words under it; then 'Recorded on Rahat on 2 November 2026.'"
+   ],
+   "actions": [
+    {
+     "label": "Download as PDF",
+     "does": "An A4 PDF of this version of the month, printed afresh from the saved row: the school's name, the person, the employee code, the month, paid on, the earnings and the deductions with their totals, the net pay, 'Does not add up' where it applies, and the day Rahat recorded it; saved as 'Payslip, October 2026, Asha Verma.pdf'. A version a later correction replaced prints with 'Not the payslip in force' and the day of the correction at the top. The payslip is read through the person's own client, so the database decides who may download it: its owner while on the staff, and whoever looks after salaries",
+     "calls": "GET /api/pay/[payslipId]/pdf",
+     "at": "app/[school]/pay/[month]/DownloadPayslip.tsx:24"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← My pay",
+     "to": "/[school]/pay",
+     "when": null,
+     "at": "app/[school]/pay/[month]/page.tsx:74"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens their own payslip for a month that has a record; any other month, or an address that is not a month, is not found. Only their own: the page asks for the person's own staff row, even for whoever looks after salaries.",
+     "at": "app/[school]/pay/[month]/page.tsx:62",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own pay is under their own school's address.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. The PDF needs the packed Chromium and the document fonts, which next.config.ts gives its route."
+  },
+  {
    "route": "/[school]/memory/skills",
    "name": "Your skills",
    "area": "Staff",
@@ -1634,12 +1781,13 @@
    "route": "/[school]/me",
    "name": "My details",
    "area": "Staff",
-   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), \"Let Rahat work while I'm gone\", and the way to how Rahat arranges their screens.",
+   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), \"Let Rahat work while I'm gone\", the way to their pay, and the way to how Rahat arranges their screens.",
    "shows": [
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
     "'Your sign-in email': 'You sign in with <email>.' and 'Change your email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
     "'Your signature': what it is for ('A photo of your handwritten signature on plain white paper, cropped close. …'), the photo Rahat places when they choose it (or 'No photo of your signature yet.'), and 'Choose a photo' or 'Replace the photo' (a PNG or JPEG of up to 5 MB); 'Saving the photo…', then 'Saved. Rahat places this photo when you sign and choose it.'",
+    "'Your pay': 'Your salary month by month, as your school's accounts office records it on Rahat, with each month's payslip to download.' and 'See my pay'",
     "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open…'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember this device' (elsewhere 'To turn this on, sign in on this device with \"Remember this device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
     "'How Rahat arranges your screens': one line on what that page holds, and 'See how Rahat arranges your screens'"
    ],
@@ -1686,20 +1834,26 @@
      "label": "← Back to your home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/me/page.tsx:50"
+     "at": "app/[school]/me/page.tsx:52"
     },
     {
      "label": "See how Rahat arranges your screens",
      "to": "/[school]/me/habits",
      "when": null,
-     "at": "app/[school]/me/page.tsx:85"
+     "at": "app/[school]/me/page.tsx:102"
     },
     {
      "label": "Your scheduled tasks (under Let Rahat work while I'm gone)",
      "to": "/[school]/chats",
      "when": null,
-     "at": "app/[school]/me/page.tsx:71",
+     "at": "app/[school]/me/page.tsx:87",
      "toNote": "?view=scheduled"
+    },
+    {
+     "label": "See my pay (under Your pay)",
+     "to": "/[school]/pay",
+     "when": null,
+     "at": "app/[school]/me/page.tsx:70"
     }
    ],
    "access": [
@@ -1723,7 +1877,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own details.",
-     "at": "app/[school]/me/page.tsx:32",
+     "at": "app/[school]/me/page.tsx:34",
      "text": "const actor = await staffForPage(school);"
     },
     {

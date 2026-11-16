@@ -166,6 +166,7 @@ describe("the pages Quick links can name", () => {
     // A subject's or a test's page of how a Section is doing names the Section and the subject or test, and a
     // Quick link holds one record (hrefFor). Changing one meeting keeps no record of which meeting, as a document,
     // and nor does one conversation in Messages, or one document being signed, which is signed once and done.
+    // A month's payslip is named by the month in its address; My pay holds every month.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -176,6 +177,7 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/messages/[requestId]",
+      "/pay/[month]",
       "/signing/[signingId]",
       "/workspace/[documentId]",
     ]);

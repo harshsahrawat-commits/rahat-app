@@ -208,9 +208,10 @@ export function reachesScreen(screen: string, reach: QuickLinkReach): boolean {
 /**
  * What a screen about no record is called in Quick links: the page's own
  * name, as its tab title has it. A screen not here is not one a person can
- * pin (an admin area whose name is in the address, a page not found). One
- * Workspace document is not pinned either: a visit keeps no record of which
- * document it was (lib/habits/screens.ts names no kind for it).
+ * pin (an admin area whose name is in the address, a page not found, a
+ * month's payslip, named by the month in its address). One Workspace
+ * document is not pinned either: a visit keeps no record of which document
+ * it was (lib/habits/screens.ts names no kind for it).
  */
 export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class": "Your Class",
@@ -230,6 +231,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/workspace": "Workspace",
   "/me": "My details",
   "/me/habits": "How Rahat arranges your screens",
+  "/pay": "My pay",
   "/memory": "My memory",
   "/memory/skills": "Your skills",
   "/chats": "Your chats",
