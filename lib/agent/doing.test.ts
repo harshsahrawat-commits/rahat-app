@@ -49,6 +49,10 @@ describe("Rahat's line for each lookup", () => {
     expect(doingLine("child_results", { child: null, subject: null })).toBe("Reading your child's results…");
     expect(doingLine("my_tests", { group: null })).toBe("Finding your tests…");
     expect(doingLine("application", { application: "Anaya Kapoor" })).toBe("Reading Anaya Kapoor's application…");
+    expect(doingLine("my_pay", { month: "2026-10" }, "2026-11-04")).toBe("Reading your pay for October…");
+    expect(doingLine("my_pay", { month: "2025-12" }, "2026-11-04")).toBe("Reading your pay for December 2025…");
+    expect(doingLine("my_pay", { month: null }, "2026-11-04")).toBe("Reading your pay…");
+    expect(doingLine("my_pay", { month: "2026-13" }, "2026-11-04")).toBe("Reading your pay…");
   });
 
   it("keeps what it repeats to one short line", () => {
