@@ -107,6 +107,10 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
     expect(screenNeeds("/notices/new")).toBe("writesNotices");
     expect(screenNeeds("/notices")).toBe("writesNotices");
+    expect(screenNeeds("/salaries")).toBe("looksAfterSalaries");
+    expect(screenNeeds("/salaries/[month]/[staffId]")).toBe("looksAfterSalaries");
+    // My pay is everyone's own.
+    expect(screenNeeds("/pay")).toBeNull();
     // A notice's own page opens for whoever it reached.
     expect(screenNeeds("/notices/[noticeId]")).toBeNull();
     expect(screenNeeds("/students/[studentId]")).toBeNull();
@@ -124,6 +128,7 @@ describe("reachesScreen", () => {
     usesMarks: false,
     writesRemarks: false,
     writesNotices: false,
+    looksAfterSalaries: false,
   };
   it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
     expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, seesClasses: true })).toBe(true);
@@ -166,7 +171,8 @@ describe("the pages Quick links can name", () => {
     // A subject's or a test's page of how a Section is doing names the Section and the subject or test, and a
     // Quick link holds one record (hrefFor). Changing one meeting keeps no record of which meeting, as a document,
     // and nor does one conversation in Messages, or one document being signed, which is signed once and done.
-    // A month's payslip is named by the month in its address; My pay holds every month.
+    // A month's payslip is named by the month in its address; My pay holds every month. So is a month on
+    // Salaries, and one person's month there names two things; Salaries holds every month.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -178,6 +184,8 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/messages/[requestId]",
       "/pay/[month]",
+      "/salaries/[month]",
+      "/salaries/[month]/[staffId]",
       "/signing/[signingId]",
       "/workspace/[documentId]",
     ]);

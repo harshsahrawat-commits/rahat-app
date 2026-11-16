@@ -36,7 +36,7 @@ import { opensPage, readQuickLinks } from "./quick-links";
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const at = (n: number) => `2026-11-01T08:${String(n).padStart(2, "0")}:00+05:30`;
-const everyone = { isAdmin: false, runsAdmissions: false, isClassTeacher: true, seesClasses: false, usesMarks: true, writesRemarks: false, writesNotices: false };
+const everyone = { isAdmin: false, runsAdmissions: false, isClassTeacher: true, seesClasses: false, usesMarks: true, writesRemarks: false, writesNotices: false, looksAfterSalaries: false };
 
 function db(responses: MockResponses) {
   const mock = createMockSupabase({ user: { id: "t-1" }, responses });

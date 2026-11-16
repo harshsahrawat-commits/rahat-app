@@ -27,8 +27,12 @@ export const MENU_COPY = {
   calendar: "Calendar",
   workspace: "Workspace",
   admissions: "Admissions",
+  /** Every employee's pay, for whoever looks after salaries (docs/pay.md; the owner's 3a, 15 November 2026). */
+  salaries: "Salaries",
   setUp: "School set-up",
   chats: "Your chats",
+  /** The person's own pay, month by month, at the foot above My details (docs/pay.md; the owner's 1b). */
+  myPay: "My pay",
   collapse: "Collapse menu",
   expand: "Expand menu",
 } as const;
@@ -69,9 +73,11 @@ export type MenuPlace =
   | "calendar"
   | "workspace"
   | "admissions"
+  | "salaries"
   | "setUp"
   | "chats"
   | "memory"
+  | "pay"
   | "me";
 
 /**
@@ -96,9 +102,11 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("calendar")) return "calendar";
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
+  if (under("salaries")) return "salaries";
   if (under("admin")) return "setUp";
   if (under("chats")) return "chats";
   if (under("memory")) return "memory";
+  if (under("pay")) return "pay";
   if (under("me")) return "me";
   return null;
 }
@@ -133,7 +141,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * Classes' school rises, added with Classes on 3 November 2026; and Your
  * chats' speech bubbles bob, added with them on 4 November 2026; and
  * Messages' envelope flies up and on, added with requests on 10 November
- * 2026. Once,
+ * 2026; and Salaries' note slides out and My pay's wallet opens a little,
+ * added with salaries on 16 November 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -154,6 +163,8 @@ export const ICON_MOVES = {
   slide: "motion-safe:group-hover/row:translate-x-1",
   talk: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-105",
   fly: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:-rotate-6",
+  count: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:rotate-6",
+  fill: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-110 motion-safe:group-hover/row:rotate-6",
 } as const;
 
 export type IconMove = keyof typeof ICON_MOVES;
