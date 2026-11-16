@@ -55,8 +55,12 @@ describe("Salaries opens only for whoever looks after salaries", () => {
 
   it("Tick paid sends one key for one save: the same month, people and day again keep it, anything else gets a new one", () => {
     const tick = read(here, "[month]", "TickPaid.tsx");
-    expect(tick).toMatch(/const what = JSON\.stringify\(\[month, staffIds, day\]\);\s*if \(attempt\.current\?\.what !== what\) attempt\.current = \{ key: crypto\.randomUUID\(\), what \};/);
+    expect(tick).toMatch(/const what = JSON\.stringify\(\[month, staffIds, day\]\);/);
+    expect(tick).toMatch(/try \{\s*if \(attempt\.current\?\.what !== what\) attempt\.current = \{ key: crypto\.randomUUID\(\), what \};\s*const result = await tickPay\(slug, \{ month, key: attempt\.current\.key, staffIds, paidOn: day \}\);/);
     expect(tick).toMatch(/if \(result\.ok\) \{[\s\S]*?attempt\.current = null;/);
+    // Only the button pressed says it is saving.
+    expect(tick).toMatch(/\{busy === "paid" \? words\.saving : words\.tickPaid\}/);
+    expect(tick).toMatch(/\{busy === "unpaid" \? words\.saving : words\.untick\}/);
   });
 
   it("opens a month only up to this one, and a person only by an id of this school's staff", () => {

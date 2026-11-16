@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MONTHS_LISTED, monthCounts, monthEnd, monthOf, onStaffIn, payDays, previousMonth, salaryMonths, salaryRows, type MonthSlipRow, type StaffRow } from "./salaries";
+import { MONTHS_LISTED, monthCounts, monthEnd, monthOf, onStaffIn, payDayProblem, payDays, previousMonth, salaryMonths, salaryRows, type MonthSlipRow, type StaffRow } from "./salaries";
 
 /**
  * Salaries' rules (docs/pay.md, pull request 3): the months listed, who was
@@ -86,5 +86,15 @@ describe("the pay days Tick paid offers", () => {
 
   it("goes no further than 400 days after the month, as mark_pay() takes it", () => {
     expect(payDays("2024-01-01", "2026-11-16")).toEqual({ min: "2023-12-01", max: "2025-02-04", start: "2024-02-01" });
+  });
+});
+
+describe("a day paid for a month, as mark_pay() and record_pay_sheet() refuse it", () => {
+  it("is not after today, nor more than 31 days before the month, nor more than 400 days after it", () => {
+    expect(payDayProblem("2026-11-01", "2026-10-01", "2026-11-16")).toBeNull();
+    expect(payDayProblem("2026-11-17", "2026-10-01", "2026-11-16")).toBe("later");
+    expect(payDayProblem("2026-08-31", "2026-10-01", "2026-11-16")).toBeNull();
+    expect(payDayProblem("2026-08-30", "2026-10-01", "2026-11-16")).toBe("far");
+    expect(payDayProblem("2025-02-05", "2024-01-01", "2026-11-16")).toBe("far");
   });
 });
