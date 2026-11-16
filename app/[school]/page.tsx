@@ -28,7 +28,12 @@
  *   - "Your responsibilities" (./my-responsibilities.ts): everything they
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
- *     sent to School set-up instead (#404).
+ *     sent to School set-up instead (#404);
+ *   - for the principal only, "Your school at a glance" above the rest: the
+ *     whole school as tiles, never a crowded page (the owner's product rule).
+ *     Today one tile, "58 of 60 staff paid for October 2026", numbers only
+ *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
+ *     2026).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -87,6 +92,7 @@ import { readMyAbsences, sectionsIArrange } from "./cover/read";
 import AbsenceForm from "./cover/AbsenceForm";
 import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
+import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -115,7 +121,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -150,6 +156,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // teaches no lesson and arranges no cover.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
     admin ? null : sectionsIArrange(supabase, schoolId),
+    // The principal's salaries tile; null for everyone else.
+    readPayTile(actor, today),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -233,6 +241,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
         </p>
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
+
+      {payTile ? (
+        <section aria-labelledby="at-a-glance" className="mt-10">
+          <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
+            {words.glance.heading}
+          </h2>
+          <ul className="mt-5 grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[72rem]:grid-cols-3">
+            <PayTileCard tile={payTile} />
+          </ul>
+        </section>
+      ) : null}
 
       {/* Two columns once the page itself is wide enough, not the screen
           (the section is the container): with Rahat's panel open on a
@@ -430,6 +449,25 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
         </section>
       </div>
     </section>
+  );
+}
+
+/**
+ * The principal's salaries tile: the count large, what it counts under it,
+ * and how many are recorded but not paid yet, when any; numbers only. A
+ * failed count says so in place of a number.
+ */
+function PayTileCard({ tile }: { tile: PayTile }) {
+  const t = payTileWords(tile);
+  return (
+    <li className="rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{t.label}</p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+    </li>
   );
 }
 

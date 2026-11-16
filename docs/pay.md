@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
 kind: living
-verified: 2026-11-16 at f0c5810
+verified: 2026-11-16 at b17cf7d
 ---
 # Salaries
 
@@ -178,8 +178,7 @@ after Admissions and before School set-up), shown by the database's own
 answer, `schools_i_pay()` (`app/[school]/menu-reach.ts`). Every page of it
 asks the same first (`salariesForPage()` in `lib/pay/salaries-reads.ts`);
 everyone else, the principal and the admin included, finds it not there.
-The principal's view is one count with no amounts, on the home page (still
-to build).
+The principal's view is one count with no amounts, on the home page (below).
 
 - **The months** (`app/[school]/salaries/page.tsx`): a card for this month,
   the one before, and every month with a save, the newest 24, newest first,
@@ -294,23 +293,68 @@ menu's places that habits' nightly Quick links leave out
 
 ## "I have not received it"
 
-`pay_contact(school, month)` names whom the signed-in employee asks: whoever
-recorded their payslip in force for that month, if that person still looks
-after salaries; else whoever recorded the school's latest save; else anyone
-who looks after salaries, by name. Never the employee themselves, and nobody
-when no one on Rahat looks after salaries. The screen shows that name before
-sending, and sends a request to that person with `send_request()`, tracked in
-Messages like any other ([communication.md](communication.md)).
+Under the person's own payslip for a month (`/pay/2026-10`), "If this
+salary has not reached you" holds **I have not received it**
+(`app/[school]/pay/[month]/NotReceived.tsx`, the actions in
+`app/actions/pay-ask.ts`). Pressing it asks `pay_contact(school, month)`
+whom it would reach and shows the name before anything is sent: "This goes
+to Arun Mehta, who looks after salaries at your school. You'll see their
+answer in Messages." `pay_contact()` names whoever recorded the person's
+payslip in force for that month, if that person still looks after salaries;
+else whoever recorded the school's latest save; else anyone who looks after
+salaries. Never the person themselves; and when nobody else on Rahat looks
+after salaries, the screen says so and to ask the accounts office in person.
+`pay_contact()` picks only people with a Rahat account on the staff today,
+the same people the address book (`request_people()`) lets a member of staff
+write to.
+
+Send asks `pay_contact()` again and sends to whomever it names now, with
+`send_request()`, as **something to do** (a task, so the accounts office can
+say "I'll do it" and Done), titled "October 2026 salary not received", with
+Rahat's words first ("My payslip for October 2026 on Rahat says it was paid
+on 1 November 2026, but I have not received it.", or "... says it is not
+paid yet ...") and anything the person adds beneath, up to 1,500 characters
+(for example, that their bank account changed). A staff id from the screen
+is never the recipient: it only says whom the person saw, and if whoever
+looks after salaries changed in between, nothing is sent and the screen
+shows the new name for Send to go again. The request then lives in Messages
+like any other ([communication.md](communication.md)), and the conversation
+opens on Send. The screen's key makes a second press, or a retry after a
+dropped answer, send one request. It is offered only on a month the person
+has a payslip for, checked by their own staff row (`lib/pay/reads.ts`); a
+month with nothing recorded has no page.
+
+## The home page and the principal's tile
+
+- **For your information.** Once a month of the person's own pay is paid,
+  their home page and the bell's list say "October salary paid on 1
+  November", with "Your payslip for October 2026" and "See the payslip",
+  for 30 days or until they clear it (`lib/waiting/pay-item.ts`, read by
+  `readMyPaidNews()` in `lib/pay/reads.ts`, the person's own payslips by
+  their own staff row). Never the amount, since staffroom screens are
+  shared; the amount is one click away. The item follows the month's
+  payslip in force: a correction that keeps the day paid is the same news
+  (its key is the month and the day), a new day is new news, and a month
+  put back to "not paid yet" has no line.
+- **The principal's tile.** The principal's home page opens with "Your
+  school at a glance", the whole school as tiles (the owner's rule for
+  principals). Its salaries tile says "58 of 60" and "staff paid for October
+  2026", with "1 recorded, not paid yet" when any are, from
+  `pay_month_counts()`: numbers only, never a name or an amount
+  (`lib/pay/tile.ts`). It counts this month once anything is recorded for
+  it, else the month before, since salaries are paid at the start of the
+  next month; with nothing recorded it says "No salaries recorded on Rahat
+  for October 2026 yet." rather than "0 of 60". Only the principal as the
+  database knows them (`schools_i_principal()`) sees it; the accounts office
+  has Salaries, and the admin sees only their own pay. A count that could
+  not be read says so on the tile.
 
 ## Still to build
 
 In the order of the flow's build (lane B, from 15 November 2026):
 
-1. "I have not received it" on My pay; the home page's "For your
-   information" line when a month is paid ("October salary paid on 1
-   November", without the amount, since staffroom screens are shared); the
-   principal's tile; and the Rahat bar's answer to "Has my October salary
-   come?" for the person's own pay.
+1. The Rahat bar's answer to "Has my October salary come?" for the
+   person's own pay.
 
 Not built, and not planned: calculating pay, sending money, tax forms
 (Form 16), loans and advances, bank files, cover counts turned into pay, a
