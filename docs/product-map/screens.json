@@ -6208,7 +6208,7 @@
     "'Bell times': the shown session's periods in the order they ring, each with its name, '8:00 am to 8:40 am' and its length ('40 minutes'), or 'No periods for 2026-27 yet.'",
     "An 'Add a period' form: Name (such as Period 1), Starts and Ends",
     "'Rooms': the school's rooms in name order, the same in every session, or 'No rooms yet.', and an 'Add a room' form",
-    "Plain-words confirmations ('Period 1 added.', 'Saved.') and refusals (a period that overlaps another, named with its times; a period or room lessons use; duplicate names)",
+    "Plain-words confirmations under each list's Add form ('Period 1 added.', 'Saved.' after an edit, 'Room 12 removed.'), only the latest change's, and refusals (a period that overlaps another, named with its times; a period or room lessons use; duplicate names)",
     "'The week': when a change starts ('A change starts today. Days already taught stay on record as they were.', the session's first day before it starts, or that the session has ended), or 'Add the bell times first' with no periods",
     "'Each Section's week': each Class, then a card per Section with '12 of 48 periods set'; with no Sections, 'No Sections in 2026-27 yet.' and a link to Classes and Sections",
     "'Each teacher's week': everyone on the staff who can sign in, but the admin, with '28 periods a week' or 'no lessons yet'",
@@ -6221,55 +6221,55 @@
      "label": "Add period",
      "does": "Adds a period with its name and times to the shown session; one period may end as the next begins, but none may overlap",
      "calls": "app/actions/setup-timetable.addPeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:104"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:138"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a period's name and times in place, with the same overlap check",
      "calls": "app/actions/setup-timetable.updatePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:149"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:189"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes a period; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:184"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:230"
     },
     {
      "label": "Add room",
      "does": "Adds a room or lab the school's lessons can name",
      "calls": "app/actions/setup-timetable.addRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:344"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:407"
     },
     {
      "label": "Edit, then Save (a room)",
      "does": "Renames a room",
      "calls": "app/actions/setup-timetable.renameRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:379"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:446"
     },
     {
      "label": "Remove, then Remove (a room)",
      "does": "After asking, removes a room; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removeRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:403"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:476"
     },
     {
      "label": "Download the template",
      "does": "Downloads 'Timetable 2026-27.xlsx': the Week sheet to fill in and the Lists sheet of the session's periods, Sections, subjects, teachers and rooms",
      "calls": "app/actions/upload-timetable.timetableTemplate",
-     "at": "app/[school]/admin/timetable/UploadWeek.tsx:42"
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:65"
     },
     {
      "label": "Check the file",
      "does": "Reads the chosen Excel or CSV file and lists every row Rahat could not match, with the reason, saving nothing",
      "calls": "app/actions/upload-timetable.checkTimetableUpload",
-     "at": "app/[school]/admin/timetable/UploadWeek.tsx:65"
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:99"
     },
     {
      "label": "Save 12 lessons",
      "does": "Shown only once every row matches: reads the file again and adds every new lesson from the day a change starts, all or none; a clash the database refuses names its row and saves nothing",
      "calls": "app/actions/upload-timetable.saveTimetableUpload",
-     "at": "app/[school]/admin/timetable/UploadWeek.tsx:73"
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:115"
     }
    ],
    "leadsTo": [
@@ -6452,7 +6452,8 @@
    "purpose": "Set a Section's lessons on a grid of the session's periods and weekdays: the subject, who teaches it and in which room.",
    "shows": [
     "'← Back to Timetable', the heading '4-A's week', an intro, and when a change starts (today, the session's first day, or that the session has ended and its week stays as it was)",
-    "A grid: the periods down with their times, Monday to Saturday across (Saturday left out when the calendar closes every Saturday and none has a lesson); each box shows its lessons' subject, teacher and room, or 'Free'",
+    "The page takes the whole screen: the side menu folds to its icons and School set-up's list steps aside, so the chosen box opens beside the grid on a 1440-pixel laptop",
+    "A grid: the periods down with their times, Monday to Saturday across (Saturday left out when the calendar closes every Saturday and none has a lesson); each box shows its lessons' subject, teacher and room, or 'Free', a long name wrapping inside the box",
     "Beside the grid, 'Choose a box of the week to set its lesson.', or the chosen box: 'Monday, Period 1', its lessons with Edit and Remove, and 'Add a lesson here' with Subject, Teacher (those who teach it in Who teaches what first) and Room",
     "With nothing taught to the Section: 'Nothing is taught to this Section yet. Set its subjects, then who teaches them.' with a link to Who teaches what",
     "With no bell times: 'Add the bell times first' with a link to Timetable",
@@ -6465,19 +6466,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:219"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:228"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:288"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:297"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a cover is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:331"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:340"
     }
    ],
    "leadsTo": [
@@ -6499,7 +6500,7 @@
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "nothing is taught to the Section",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:205",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:214",
      "toNote": "/[school]/admin/teaching?session=<id>"
     },
     {

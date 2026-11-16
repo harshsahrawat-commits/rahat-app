@@ -16,10 +16,18 @@
  * lesson already taught comes back from a change as a new lesson (another
  * row), and a removed one has no row left. After a change the focus returns
  * to the changed lesson's Edit, whichever row it is now.
+ *
+ * The week takes the whole screen (useWidePage, as the documents' editor
+ * does): the side menu folds to its icons and School set-up's list steps
+ * aside, so the box's panel sits beside the grid on a 1440-pixel laptop, not
+ * under it (#846). A long subject or name wraps inside its box, never past its
+ * edge; only a subject is broken at a hyphen where English allows, never a
+ * person's name.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
 import { addLesson, changeLesson, removeLesson } from "@/app/actions/setup-lessons";
+import { useWidePage } from "@/components/app/wide-page";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { clockInWords } from "@/lib/timetable/times";
 import { slotKey } from "@/lib/timetable/week";
@@ -84,6 +92,7 @@ export default function SectionWeek({
   const [said, setSaid] = useState<string | null>(null);
   const [focusLesson, setFocusLesson] = useState<string | null>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
+  useWidePage(true);
   const days = copy.week.days.slice(0, saturday ? 6 : 5);
   const slots = new Map<string, LessonView[]>();
   for (const l of lessons) {
@@ -145,8 +154,8 @@ export default function SectionWeek({
                           <span className="text-muted">{S.free}</span>
                         ) : (
                           inBox.map((l) => (
-                            <span key={l.id} className="block leading-[1.35]">
-                              <span className="block font-medium text-text">{l.groupLabel}</span>
+                            <span key={l.id} className="block max-w-full break-words leading-[1.35]">
+                              <span className="block font-medium text-text hyphens-auto">{l.groupLabel}</span>
                               <span className="block text-muted">{l.staffName}</span>
                               {l.roomName ? <span className="block text-muted">{l.roomName}</span> : null}
                             </span>
