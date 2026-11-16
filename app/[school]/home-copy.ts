@@ -26,6 +26,12 @@ export function homeCopy(t: Terms) {
       open: "Open the register",
       none: `No ${t.Sections} are set up for this session yet.`,
     },
+    /**
+     * The principal's summary tiles (the owner's product rule: the principal
+     * sees the whole school as tiles, never a crowded page). Today the
+     * salaries count (lib/pay/tile.ts); the timetable's covers join it.
+     */
+    glance: { heading: "Your school at a glance" },
     /** Your responsibilities (the owner, 26 October 2026): what the person holds today, to check. */
     responsibilities: {
       heading: "Your responsibilities",
