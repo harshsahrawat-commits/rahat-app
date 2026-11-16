@@ -6,7 +6,8 @@
  * check that says which rows match, and one Save once every row does. The
  * file stays in the browser between the check and the save, and the save
  * reads it again on the server (app/actions/upload-timetable.ts), so what is
- * saved is what was checked, as the school stands at that moment.
+ * saved is what was checked, as the school stands at that moment; a file
+ * changed on disk after it was chosen is chosen again.
  */
 
 import { useId, useRef, useState } from "react";
@@ -34,10 +35,28 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
   const check = useSetupAction();
   const save = useSetupAction();
 
-  function form(): FormData {
+  /**
+   * The chosen file as it is now, sent as a copy of its bytes. Chrome will not
+   * read or send a chosen file that changed on disk after it was chosen (put
+   * right in Excel and saved, say), so then this is null and the admin
+   * chooses the file again.
+   */
+  async function form(): Promise<FormData | null> {
     const data = new FormData();
-    if (file) data.set("file", file);
-    return data;
+    if (!file) return data;
+    try {
+      data.set("file", new File([await file.arrayBuffer()], file.name, { type: file.type }));
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Lets the chosen file go, so the next one is chosen afresh. */
+  function forget() {
+    setChecked(null);
+    setFile(null);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   function download() {
@@ -71,7 +90,12 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
         if (!file) return { ok: false as const, error: w.errors.noFile };
         // Refused here too: a server action's body stops at 3 MB, past which no words would come back.
         if (file.size > UPLOAD_MAX_BYTES) return { ok: false as const, error: w.errors.tooBig };
-        return checkTimetableUpload(school, sessionId, form());
+        const data = await form();
+        if (!data) {
+          forget();
+          return { ok: false as const, error: w.errors.fileChanged };
+        }
+        return checkTimetableUpload(school, sessionId, data);
       },
       { onDone: (result) => setChecked({ ready: result.ready, alreadySet: result.alreadySet, problems: result.problems }) },
     );
@@ -80,14 +104,17 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
   function runSave() {
     if (check.pending || save.pending || !file) return;
     setLast("save");
-    save.run(() => saveTimetableUpload(school, sessionId, form()), {
-      doneMessage: (result) => w.saved(result.saved),
-      onDone: () => {
-        setChecked(null);
-        setFile(null);
-        if (fileRef.current) fileRef.current.value = "";
+    save.run(
+      async () => {
+        const data = await form();
+        if (!data) {
+          forget();
+          return { ok: false as const, error: w.errors.fileChanged };
+        }
+        return saveTimetableUpload(school, sessionId, data);
       },
-    });
+      { doneMessage: (result) => w.saved(result.saved), onDone: forget },
+    );
   }
 
   const canSave = checked !== null && checked.problems.length === 0 && checked.ready > 0;

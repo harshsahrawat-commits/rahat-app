@@ -152,6 +152,9 @@ fine). "Check the file" reads it and matches each row with
   (a whole-Section group's subject, or the name of a group the school made),
   and a teacher is named by name or by email; a name copied from the Lists
   sheet, such as "Mathematics (4-A)" or "Sara Khan (sara@…)", matches too;
+  where two of the Section's groups share the name, the row's teacher picks
+  the one they teach that day in Who teaches what, and a row whose teacher
+  teaches neither or both is listed;
 - the room may be left empty;
 - a lesson of a group drawn from several Sections, written under each of
   them as a sheet laid out Section by Section does, is taken once.
@@ -168,7 +171,9 @@ The upload only adds lessons, so a corrected file never puts a second teacher
 in a box or drops a room quietly; changes are made on the Section's week. Save
 appears only once every row
 matches, and the server reads the file again before saving, so a school that
-changed in between saves nothing. Every new lesson goes in one insert from the
+changed in between saves nothing. A file put right and saved again after it
+was chosen is chosen again, since the browser will not read a chosen file that
+has changed on disk. Every new lesson goes in one insert from the
 day a change starts (today while the session runs), so the week takes all of
 them or none: the guard checks each against the week and the file's earlier
 rows, and its refusal, which names the lesson, is turned back into the row

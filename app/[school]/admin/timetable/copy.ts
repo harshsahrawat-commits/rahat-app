@@ -147,6 +147,8 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         subject: (words: string, section: string) => `No subject called "${words}" is taught to ${section}.`,
         teacher: (words: string) => `Nobody on the staff who can teach is called "${words}".`,
         room: (words: string) => `No room is called "${words}".`,
+        sameSubject: (words: string, section: string) =>
+          `Two subjects taught to ${section} are called "${words}", and this teacher does not teach just one of them in Who teaches what. Give the teacher the right one there, then check the file again.`,
         sameName: (words: string) => `Two members of staff are called "${words}". Write the teacher's email instead.`,
         twice: (other: number) => `The same lesson as row ${other}.`,
         teacherTwice: (other: number) => `The same teacher as row ${other}, in the same period of the same day.`,
@@ -160,6 +162,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       errors: {
         noFile: "Choose a file first.",
         notASheet: "Choose an Excel (.xlsx) or CSV file.",
+        fileChanged: "This file changed after you chose it. Choose it again, then check it.",
         tooBig: "This file is larger than 2 MB. A week's timetable is much smaller: save only the timetable in it.",
         unreadable: "Rahat could not read this file. Save it again as an Excel (.xlsx) or CSV file and try once more.",
         noHeader: `The first rows should hold the headings Day, Period, ${t.Section}, Subject, Teacher and Room. Start from the template.`,

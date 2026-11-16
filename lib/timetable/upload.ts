@@ -30,8 +30,12 @@ export type UploadLists = {
   periods: readonly { id: string; name: string }[];
   /** The session's Sections; `className` and `name` let "Class 4 A" match "4-A". */
   sections: readonly { id: string; label: string; className: string; name: string | null }[];
-  /** The teaching groups open on the day the week starts, each with the Sections it draws from. */
-  groups: readonly { id: string; label: string; sectionIds: readonly string[] }[];
+  /**
+   * The teaching groups open on the day the week starts, each with the
+   * Sections it draws from and its teachers that day in Who teaches what,
+   * which tell apart two subjects of one Section that share a name.
+   */
+  groups: readonly { id: string; label: string; sectionIds: readonly string[]; teacherIds: readonly string[] }[];
   /** Who may teach a lesson (never the admin's account). */
   teachers: readonly { id: string; name: string; email: string | null }[];
   rooms: readonly { id: string; name: string }[];
@@ -56,6 +60,11 @@ export type UploadProblem =
   | { row: number; kind: "missing"; column: UploadColumn }
   /** No day, period, Section, subject (taught to that Section), teacher or room by these words. */
   | { row: number; kind: "unknown"; column: UploadColumn; words: string; section?: string }
+  /**
+   * Two subjects taught to the Section share this name (two halves of Hindi,
+   * say), and the row's teacher teaches neither or both in Who teaches what.
+   */
+  | { row: number; kind: "sameSubject"; words: string; section: string }
   /** Two members of staff share this name: the row names one by email instead. */
   | { row: number; kind: "sameName"; words: string }
   /** The same lesson as an earlier row. */
@@ -238,7 +247,7 @@ export function readUploadedWeek(
     // "Mathematics (4-A)", as the template's Lists sheet writes it, names Mathematics.
     let group = taught(words.subject);
     if (group.length === 0) group = taught(words.subject.replace(/\s*\([^()]*\)$/, ""));
-    if (group.length !== 1) {
+    if (group.length === 0) {
       problems.push({ row: at, kind: "unknown", column: "subject", words: words.subject, section: section[0]!.label });
       return;
     }
@@ -255,6 +264,15 @@ export function readUploadedWeek(
     if (teacher.length > 1) {
       problems.push({ row: at, kind: "sameName", words: words.teacher });
       return;
+    }
+    if (group.length > 1) {
+      // Two subjects of the Section by this name: the one this teacher teaches.
+      const theirs = group.filter((g) => g.teacherIds.includes(teacher[0]!.id));
+      if (theirs.length !== 1) {
+        problems.push({ row: at, kind: "sameSubject", words: group[0]!.label, section: section[0]!.label });
+        return;
+      }
+      group = theirs;
     }
     let roomId: string | null = null;
     if (words.room !== "") {

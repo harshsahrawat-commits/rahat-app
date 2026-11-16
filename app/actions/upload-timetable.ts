@@ -21,7 +21,7 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { readSectionsWithLabels } from "@/app/[school]/admin/structure-reads";
 import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
-import { readGroups, readGroupSections } from "@/app/[school]/admin/teaching/read";
+import { readAssignments, readGroups, readGroupSections } from "@/app/[school]/admin/teaching/read";
 import { readLessons, readPeriods, readStaffNames } from "@/app/[school]/admin/timetable/read";
 import { timetableCopy } from "@/app/[school]/admin/timetable/copy";
 import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
@@ -91,6 +91,8 @@ function problemWords(p: UploadProblem, w: Words): string {
           return w.problems.room(p.words);
       }
       return "";
+    case "sameSubject":
+      return w.problems.sameSubject(p.words, p.section);
     case "sameName":
       return w.problems.sameName(p.words);
     case "twice":
@@ -159,11 +161,12 @@ async function sessionDay(supabase: AdminActor["supabase"], schoolId: string, se
 /** The school's names the file is matched against, read as the admin. Throws on a failed read. */
 async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string): Promise<UploadLists> {
   // Read by school and session, never by a list of ids, which a large school's would not fit in a request.
-  const [periods, sections, groups, groupSections, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons] = await Promise.all([
+  const [periods, sections, groups, groupSections, assignments, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons] = await Promise.all([
     readPeriods(supabase, schoolId, sessionId),
     readSectionsWithLabels(supabase, schoolId, sessionId),
     readGroups(supabase, schoolId, sessionId),
     readGroupSections(supabase, schoolId, sessionId),
+    readAssignments(supabase, schoolId),
     supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).is("left_on", null),
     supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
     supabase.from("rooms").select("id, name").eq("school_id", schoolId),
@@ -175,6 +178,14 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
 
   const open = groups.filter((g) => g.closed_on === null || g.closed_on > day);
   const subjectName = new Map((subjectsRes.data ?? []).map((s) => [s.id, s.name] as const));
+  // Each group's teachers on the day, from Who teaches what (an assignment holds from its first day through its last).
+  const teachersOf = new Map<string, Set<string>>();
+  for (const a of assignments) {
+    if (a.valid_from > day || (a.valid_to !== null && a.valid_to < day)) continue;
+    const set = teachersOf.get(a.teaching_group_id) ?? new Set<string>();
+    set.add(a.staff_id);
+    teachersOf.set(a.teaching_group_id, set);
+  }
 
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
   return {
@@ -185,6 +196,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       id: g.id,
       label: g.kind === "whole_section" || !g.name ? (subjectName.get(g.subject_id) ?? "") : g.name,
       sectionIds: groupSections.filter((gs) => gs.teaching_group_id === g.id).map((gs) => gs.section_id),
+      teacherIds: [...(teachersOf.get(g.id) ?? [])],
     })),
     teachers: (staffRes.data ?? [])
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))

@@ -14,10 +14,10 @@ const lists: UploadLists = {
     { id: "nur", label: "Nursery", className: "Nursery", name: null },
   ],
   groups: [
-    { id: "maths-4a", label: "Mathematics", sectionIds: ["4a"] },
-    { id: "maths-4b", label: "Mathematics", sectionIds: ["4b"] },
-    { id: "hindi-4", label: "Hindi group", sectionIds: ["4a", "4b"] },
-    { id: "play-nur", label: "Play", sectionIds: ["nur"] },
+    { id: "maths-4a", label: "Mathematics", sectionIds: ["4a"], teacherIds: ["khan"] },
+    { id: "maths-4b", label: "Mathematics", sectionIds: ["4b"], teacherIds: ["khan"] },
+    { id: "hindi-4", label: "Hindi group", sectionIds: ["4a", "4b"], teacherIds: [] },
+    { id: "play-nur", label: "Play", sectionIds: ["nur"], teacherIds: ["rao"] },
   ],
   teachers: [
     { id: "rao", name: "Mrs. Meena Rao", email: "meena@school.test" },
@@ -129,6 +129,28 @@ describe("readUploadedWeek", () => {
     );
     expect(read.ok && read.lessons.map((l) => l.row)).toEqual([2]);
     expect(read.ok && read.problems).toEqual([{ row: 4, kind: "twice", other: 2 }]);
+  });
+
+  it("tells two subjects of one Section by the same name apart by the row's teacher, and names the row it cannot", () => {
+    const halves: UploadLists = {
+      ...lists,
+      groups: [
+        ...lists.groups,
+        { id: "sanskrit-4a-1", label: "Sanskrit", sectionIds: ["4a"], teacherIds: ["rao"] },
+        { id: "sanskrit-4a-2", label: "Sanskrit", sectionIds: ["4a"], teacherIds: ["khan"] },
+      ],
+    };
+    const read = readUploadedWeek(
+      [
+        HEAD,
+        ["Monday", "Period 1", "4-A", "Sanskrit", "Sara Khan", ""],
+        ["Monday", "Period 2", "4-A", "Sanskrit", "Mrs Meena Rao", ""],
+        ["Tuesday", "Period 1", "4-A", "Sanskrit", "Amit Das (amit.d@school.test)", ""],
+      ],
+      halves,
+    );
+    expect(read.ok && read.lessons.map((l) => l.groupId)).toEqual(["sanskrit-4a-2", "sanskrit-4a-1"]);
+    expect(read.ok && read.problems).toEqual([{ row: 4, kind: "sameSubject", words: "Sanskrit", section: "4-A" }]);
   });
 
   it("never adds a second teacher or drops a room where the week already has the lesson", () => {

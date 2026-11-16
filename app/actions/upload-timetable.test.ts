@@ -59,6 +59,7 @@ const school: MockResponses = {
   "staff_kinds.select": { data: [{ id: KIND, no_sign_in: false }] },
   "rooms.select": { data: [{ id: ROOM, name: "Room 12" }] },
   "lessons.select": paged([]),
+  "teaching_assignments.select": paged([]),
 };
 
 function setup(responses: MockResponses = {}) {
@@ -181,6 +182,55 @@ describe("saveTimetableUpload", () => {
       payload: { lessons: 1, already_set: 0, valid_from: "2026-11-16" },
     });
     expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("tells two subjects of a Section by one name apart by who teaches each today in Who teaches what", async () => {
+    const SPLIT = id(30);
+    const supabase = setup({
+      "teaching_group_sections.select": paged([
+        { teaching_group_id: GROUP, section_id: S4A },
+        { teaching_group_id: SPLIT, section_id: S4A },
+      ]),
+      "teaching_groups.select": paged([
+        { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+        { id: SPLIT, kind: "custom", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-02T00:00:00Z" },
+      ]),
+      // She taught the whole Section until October; the split half is hers now.
+      "teaching_assignments.select": paged([
+        { id: id(31), staff_id: TEACHER, teaching_group_id: SPLIT, valid_from: "2026-11-01", valid_to: null },
+        { id: id(32), staff_id: TEACHER, teaching_group_id: GROUP, valid_from: "2026-04-01", valid_to: "2026-10-31" },
+      ]),
+    });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      saved: 1,
+      alreadySet: 0,
+    });
+    const rows = callsOf(supabase, "lessons", "insert")[0]!.args[0] as Record<string, unknown>[];
+    expect(rows[0]).toMatchObject({ teaching_group_id: SPLIT, staff_id: TEACHER });
+
+    setup({
+      "teaching_group_sections.select": paged([
+        { teaching_group_id: GROUP, section_id: S4A },
+        { teaching_group_id: SPLIT, section_id: S4A },
+      ]),
+      "teaching_groups.select": paged([
+        { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+        { id: SPLIT, kind: "custom", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-02T00:00:00Z" },
+      ]),
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      ready: 0,
+      alreadySet: 0,
+      problems: [
+        {
+          row: 2,
+          words:
+            'Two subjects taught to 4-A are called "Mathematics", and this teacher does not teach just one of them in Who teaches what. Give the teacher the right one there, then check the file again.',
+        },
+      ],
+    });
   });
 
   it("saves nothing while any row does not match, or when every lesson is already set", async () => {
