@@ -5894,7 +5894,7 @@
    "route": "/[school]/admin/timetable",
    "name": "Timetable",
    "area": "School set-up",
-   "purpose": "Set the periods of the school day with their bell times for each session, name the school's rooms and labs once, and open each Section's week or a teacher's.",
+   "purpose": "Set the periods of the school day with their bell times for each session, name the school's rooms and labs once, open each Section's week or a teacher's, and upload the week from Excel.",
    "shows": [
     "Heading 'Timetable' and an intro: the periods of the school day with their bell times, set for each session, and the rooms and labs where lessons happen",
     "With no session: only 'Bell times are set for each academic session. Add your session first.'",
@@ -5906,6 +5906,8 @@
     "'The week': when a change starts ('A change starts today. Days already taught stay on record as they were.', the session's first day before it starts, or that the session has ended), or 'Add the bell times first' with no periods",
     "'Each Section's week': each Class, then a card per Section with '12 of 48 periods set'; with no Sections, 'No Sections in 2026-27 yet.' and a link to Classes and Sections",
     "'Each teacher's week': everyone on the staff who can sign in, but the admin, with '28 periods a week' or 'no lessons yet'",
+    "'Upload from Excel', while the week can still change: what a row holds, 'Download the template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel or CSV file' chooser and 'Check the file'",
+    "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -5944,6 +5946,24 @@
      "does": "After asking, removes a room; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removeRoom",
      "at": "app/[school]/admin/timetable/TimetableManager.tsx:403"
+    },
+    {
+     "label": "Download the template",
+     "does": "Downloads 'Timetable 2026-27.xlsx': the Week sheet to fill in and the Lists sheet of the session's periods, Sections, subjects, teachers and rooms",
+     "calls": "app/actions/upload-timetable.timetableTemplate",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:42"
+    },
+    {
+     "label": "Check the file",
+     "does": "Reads the chosen Excel or CSV file and lists every row Rahat could not match, with the reason, saving nothing",
+     "calls": "app/actions/upload-timetable.checkTimetableUpload",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:65"
+    },
+    {
+     "label": "Save 12 lessons",
+     "does": "Shown only once every row matches: reads the file again and adds every new lesson from the day a change starts, all or none; a clash the database refuses names its row and saves nothing",
+     "calls": "app/actions/upload-timetable.saveTimetableUpload",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:73"
     }
    ],
    "leadsTo": [
@@ -5951,7 +5971,7 @@
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/timetable/page.tsx:78"
+     "at": "app/[school]/admin/timetable/page.tsx:79"
     },
     {
      "label": "Session pill",
@@ -5964,20 +5984,20 @@
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:181",
+     "at": "app/[school]/admin/timetable/page.tsx:182",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "the session has bell times and Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:196"
+     "at": "app/[school]/admin/timetable/page.tsx:197"
     },
     {
      "label": "A teacher's name",
      "to": "/[school]/admin/timetable/teachers/[staffId]",
      "when": "the session has bell times",
-     "at": "app/[school]/admin/timetable/page.tsx:219",
+     "at": "app/[school]/admin/timetable/page.tsx:220",
      "toNote": "/[school]/admin/timetable/teachers/<id>?session=<id>"
     },
     {
@@ -6081,7 +6101,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/timetable/page.tsx:58",
+     "at": "app/[school]/admin/timetable/page.tsx:59",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -6117,7 +6137,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Each session has its own bell times, so summer and winter timings are a change of times here; rooms belong to the school and every session shares them. Lessons on a week grid, absences and cover come in later pull requests of the same flow (docs/timetable.md)."
+   "asBuilt": "Each session has its own bell times, so summer and winter timings are a change of times here; rooms belong to the school and every session shares them. Absences and cover come in later pull requests of the same flow (docs/timetable.md). A file saved from Excel goes in whole or not at all: one row the database refuses saves none of them."
   },
   {
    "route": "/[school]/admin/timetable/sections/[sectionId]",
@@ -6131,6 +6151,7 @@
     "With nothing taught to the Section: 'Nothing is taught to this Section yet. Set its subjects, then who teaches them.' with a link to Who teaches what",
     "With no bell times: 'Add the bell times first' with a link to Timetable",
     "Plain-words refusals on the field at fault: a teacher already teaching or covering then, a room taken, children who already have a lesson then, a cover arranged for the lesson",
+    "Under the box's lessons, 'Saved.' after an edit or 'English taken off.' after a removal; after an edit the focus returns to the lesson's Edit",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -6138,19 +6159,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:201"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:219"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:259"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:288"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a cover is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:289"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:331"
     }
    ],
    "leadsTo": [
@@ -6172,7 +6193,7 @@
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "nothing is taught to the Section",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:187",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:205",
      "toNote": "/[school]/admin/teaching?session=<id>"
     },
     {

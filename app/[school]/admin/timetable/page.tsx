@@ -24,6 +24,7 @@ import {
   saturdaysOf,
 } from "./read";
 import TimetableManager from "./TimetableManager";
+import UploadWeek from "./UploadWeek";
 
 // School set-up › Timetable (docs/timetable.md): the bell times of the
 // session shown (?session=, else the current one), in the order they ring,
@@ -230,6 +231,9 @@ export default async function TimetablePage({
             </section>
           </div>
         )}
+        {periods.length > 0 && dates && changeDay(today, dates) ? (
+          <UploadWeek school={found.slug} sessionId={shown.id} terms={terms} />
+        ) : null}
       </section>
     </div>
   );

@@ -1,0 +1,304 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type CallRecord, type MockResponses, type MockResponseValue } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * Upload from Excel with Supabase, the admin gate, the school's settings and
+ * today's date mocked. The matching itself is tested in
+ * lib/timetable/upload.test.ts and the database's guard in the RLS suite;
+ * here: reading the file, what is saved and how, the row a refusal names,
+ * the events ledger, and the template.
+ */
+
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockToday } = vi.hoisted(() => ({
+  mockGateAdmin: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+  mockRecordEvent: vi.fn(),
+  mockToday: vi.fn(),
+}));
+vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
+vi.mock("@/app/[school]/admin/subjects/logic", () => ({ todayInIndia: mockToday }));
+vi.mock("@/lib/settings/read", () => ({ readSchoolSettings: vi.fn().mockRejectedValue(new Error("not in this test")) }));
+
+import { checkTimetableUpload, saveTimetableUpload, timetableTemplate } from "./upload-timetable";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SESSION = id(1);
+const CLASS4 = id(2);
+const S4A = id(3);
+const GROUP = id(4);
+const SUBJECT = id(5);
+const P1 = id(6);
+const TEACHER = id(7);
+const KIND = id(8);
+const ROOM = id(9);
+
+/** Rows answered a page at a time, as PostgREST would, so a reader that pages stops. */
+function paged(rows: unknown[]): MockResponseValue {
+  return (chain) => {
+    const range = chain.find((c) => c.method === "range");
+    if (!range) return { data: rows };
+    const [from, to] = range.args as [number, number];
+    return { data: rows.slice(from, to + 1) };
+  };
+}
+
+const RUNNING = { data: { id: SESSION, name: "2026-27", starts_on: "2026-04-01", ends_on: "2027-03-31" } };
+const school: MockResponses = {
+  "academic_sessions.select": RUNNING,
+  "timetable_periods.select": { data: [{ id: P1, name: "Period 1", starts_at: "08:00:00", ends_at: "08:40:00" }] },
+  "class_levels.select": { data: [{ id: CLASS4, name: "Class 4", short_name: "4", sort_order: 4 }] },
+  "sections.select": { data: [{ id: S4A, name: "A", class_level_id: CLASS4 }] },
+  "teaching_group_sections.select": paged([{ teaching_group_id: GROUP, section_id: S4A }]),
+  "teaching_groups.select": paged([
+    { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+  ]),
+  "subjects.select": { data: [{ id: SUBJECT, name: "Mathematics" }] },
+  "staff.select": { data: [{ id: TEACHER, full_name: "Sara Khan", email: "sara@school.test", kind_id: KIND, role: "teacher", left_on: null }] },
+  "staff_kinds.select": { data: [{ id: KIND, no_sign_in: false }] },
+  "rooms.select": { data: [{ id: ROOM, name: "Room 12" }] },
+  "lessons.select": paged([]),
+  "teaching_assignments.select": paged([]),
+};
+
+function setup(responses: MockResponses = {}) {
+  const supabase = createMockSupabase({ user: { id: "admin-user" }, responses: { ...school, ...responses } });
+  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: "school-1", slug: "sunrise", staffId: "staff-admin" } });
+  return supabase;
+}
+
+function callsOf(supabase: ReturnType<typeof setup>, table: string, method: string): CallRecord[] {
+  return supabase.callsFor(table).filter((c) => c.method === method);
+}
+
+function csv(lines: string[], name = "week.csv"): FormData {
+  const form = new FormData();
+  form.set("file", new File([lines.join("\n")], name, { type: "text/csv" }));
+  return form;
+}
+
+const HEAD = "Day,Period,Section,Subject,Teacher,Room";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  mockToday.mockReturnValue("2026-11-16");
+});
+
+describe("checkTimetableUpload", () => {
+  it("says how many rows are ready and names each row it could not match, saving nothing", async () => {
+    const supabase = setup();
+    const result = await checkTimetableUpload(
+      "sunrise",
+      SESSION,
+      csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12", "Tuesday,Period 9,4-A,Mathematics,Sara Khan,"]),
+    );
+    expect(result).toEqual({
+      ok: true,
+      ready: 1,
+      alreadySet: 0,
+      problems: [{ row: 3, words: 'No period is called "Period 9" in this session.' }],
+    });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("reads an Excel file's first sheet", async () => {
+    setup();
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet("Week");
+    sheet.addRow(["Day", "Period", "Section", "Subject", "Teacher", "Room"]);
+    sheet.addRow(["Mon", "1", "4 A", "mathematics", "sara@school.test", ""]);
+    const form = new FormData();
+    form.set("file", new File([new Uint8Array(await book.xlsx.writeBuffer())], "week.xlsx"));
+    expect(await checkTimetableUpload("sunrise", SESSION, form)).toEqual({ ok: true, ready: 1, alreadySet: 0, problems: [] });
+  });
+
+  it("asks for a sheet, and refuses a session that has ended", async () => {
+    setup();
+    expect(await checkTimetableUpload("sunrise", SESSION, new FormData())).toEqual({ ok: false, error: "Choose a file first." });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD], "week.pdf"))).toEqual({
+      ok: false,
+      error: "Choose an Excel (.xlsx) or CSV file.",
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv(["Monday,Period 1"]))).toMatchObject({ ok: false });
+    setup({ "academic_sessions.select": { data: { id: SESSION, name: "2025-26", starts_on: "2025-04-01", ends_on: "2026-03-31" } } });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "2025-26 has ended, so its week stays as it was.",
+    });
+    expect(mockGateAdmin).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps reading past blank rows, and refuses a file too large to send before reading it", async () => {
+    setup();
+    const blanks = Array.from({ length: 3100 }, () => "");
+    expect(
+      await checkTimetableUpload("sunrise", SESSION, csv([HEAD, ...blanks, "Monday,Period 9,4-A,Mathematics,Sara Khan,"])),
+    ).toMatchObject({ ok: true, ready: 0, problems: [{ row: 3102 }] });
+    const big = new FormData();
+    big.set("file", new File([new Uint8Array(2 * 1024 * 1024 + 1)], "week.csv", { type: "text/csv" }));
+    expect(await checkTimetableUpload("sunrise", SESSION, big)).toEqual({
+      ok: false,
+      error: "This file is larger than 2 MB. A week's timetable is much smaller: save only the timetable in it.",
+    });
+  });
+
+  it("answers a failed read as Rahat being out of reach, never as a mismatch", async () => {
+    setup({ "rooms.select": { error: { message: "down" } } });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Couldn't reach Rahat just now. Try again.",
+    });
+  });
+});
+
+describe("saveTimetableUpload", () => {
+  it("adds every new lesson in one insert from today, and records it", async () => {
+    const supabase = setup();
+    const result = await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]));
+    expect(result).toEqual({ ok: true, saved: 1, alreadySet: 0 });
+    const inserts = callsOf(supabase, "lessons", "insert");
+    expect(inserts).toHaveLength(1);
+    const rows = inserts[0]!.args[0] as Record<string, unknown>[];
+    expect(rows).toEqual([
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        school_id: "school-1",
+        session_id: SESSION,
+        period_id: P1,
+        weekday: 1,
+        teaching_group_id: GROUP,
+        staff_id: TEACHER,
+        room_id: ROOM,
+        valid_from: "2026-11-16",
+      },
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      action: "timetable.uploaded",
+      entityId: SESSION,
+      payload: { lessons: 1, already_set: 0, valid_from: "2026-11-16" },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("tells two subjects of a Section by one name apart by who teaches each today in Who teaches what", async () => {
+    const SPLIT = id(30);
+    const supabase = setup({
+      "teaching_group_sections.select": paged([
+        { teaching_group_id: GROUP, section_id: S4A },
+        { teaching_group_id: SPLIT, section_id: S4A },
+      ]),
+      "teaching_groups.select": paged([
+        { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+        { id: SPLIT, kind: "custom", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-02T00:00:00Z" },
+      ]),
+      // She taught the whole Section until October; the split half is hers now.
+      "teaching_assignments.select": paged([
+        { id: id(31), staff_id: TEACHER, teaching_group_id: SPLIT, valid_from: "2026-11-01", valid_to: null },
+        { id: id(32), staff_id: TEACHER, teaching_group_id: GROUP, valid_from: "2026-04-01", valid_to: "2026-10-31" },
+      ]),
+    });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      saved: 1,
+      alreadySet: 0,
+    });
+    const rows = callsOf(supabase, "lessons", "insert")[0]!.args[0] as Record<string, unknown>[];
+    expect(rows[0]).toMatchObject({ teaching_group_id: SPLIT, staff_id: TEACHER });
+
+    setup({
+      "teaching_group_sections.select": paged([
+        { teaching_group_id: GROUP, section_id: S4A },
+        { teaching_group_id: SPLIT, section_id: S4A },
+      ]),
+      "teaching_groups.select": paged([
+        { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+        { id: SPLIT, kind: "custom", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-02T00:00:00Z" },
+      ]),
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      ready: 0,
+      alreadySet: 0,
+      problems: [
+        {
+          row: 2,
+          words:
+            "Two subjects taught to 4-A are called \"Mathematics\", and this teacher teaches neither or both of them in Who teaches what, so Rahat can't tell which one this row means. Set this lesson on the Section's week instead, then take this row out.",
+        },
+      ],
+    });
+  });
+
+  it("saves nothing while any row does not match, or when every lesson is already set", async () => {
+    let supabase = setup();
+    expect(
+      await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,", "Monday,Period 1,4-A,Science,Sara Khan,"])),
+    ).toEqual({
+      ok: false,
+      error: "1 row could not be matched. Fix it in the file and check it again; nothing is saved until every row matches.",
+    });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+
+    supabase = setup({
+      "lessons.select": paged([
+        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+      ]),
+    });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Every lesson in this file is already in the week.",
+    });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+  });
+
+  it("names the row the database refused, and saves none of the others", async () => {
+    setup({
+      "lessons.insert": (chain) => {
+        const rows = chain.find((c) => c.method === "insert")!.args[0] as { id: string }[];
+        return {
+          error: {
+            code: "23514",
+            hint: "lesson_teacher_busy",
+            message: `the teacher already teaches or covers another class then (lesson ${rows[1]!.id})`,
+          },
+        };
+      },
+    });
+    const result = await saveTimetableUpload(
+      "sunrise",
+      SESSION,
+      csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,", "Tuesday,Period 1,4-A,Mathematics,Sara Khan,"]),
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: "Row 3: This teacher already teaches or covers another lesson in this period. Nothing was saved.",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("timetableTemplate", () => {
+  it("gives a Week sheet with the headings and a Lists sheet of the school's names", async () => {
+    setup();
+    const result = await timetableTemplate("sunrise", SESSION);
+    expect(result).toMatchObject({ ok: true, name: "Timetable 2026-27.xlsx" });
+    if (!result.ok) return;
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(result.base64, "base64") as unknown as ArrayBuffer);
+    const week = book.getWorksheet("Week")!;
+    expect((week.getRow(1).values as unknown[]).slice(1)).toEqual(["Day", "Period", "Section", "Subject", "Teacher", "Room"]);
+    const lists = book.getWorksheet("Lists")!;
+    const column = (c: number) => lists.getColumn(c).values.slice(1);
+    expect(column(1)).toEqual(["Day", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
+    expect(column(2)).toEqual(["Period", "Period 1"]);
+    expect(column(3)).toEqual(["Section", "4-A"]);
+    expect(column(4)).toEqual(["Subject", "Mathematics (4-A)"]);
+    expect(column(5)).toEqual(["Teacher", "Sara Khan (sara@school.test)"]);
+    expect(column(6)).toEqual(["Room", "Room 12"]);
+  });
+});
