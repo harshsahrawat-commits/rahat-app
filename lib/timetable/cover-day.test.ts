@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceIn, buildCoverDay, isIsoDay, isoWeekday, lessonsOn, needingCover, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
+import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, lessonsOn, needingCover, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
 
 // One day of cover as the Cover page reads it (docs/timetable.md, "The Cover
 // page"). Tuesday 17 November 2026: Mrs Sharma (3-A's English) is away.
@@ -106,10 +106,25 @@ describe("absenceIn", () => {
   });
 
   it("still counts an absence taken back for the periods that began before she said she was back", () => {
-    const back = away("back", "sharma", { withdrawnAt: "2026-11-17T08:45" });
+    const back = away("back", "sharma", { withdrawnAt: "2026-11-17T08:45:00.000000" });
     expect(absenceIn([back], "sharma", TUE, P[1]!)?.id).toBe("back");
     expect(absenceIn([back], "sharma", TUE, P[2]!)).toBeNull();
-    expect(absenceIn([away("early", "sharma", { withdrawnAt: "2026-11-16T18:00" })], "sharma", TUE, P[0]!)).toBeNull();
+    expect(absenceIn([away("early", "sharma", { withdrawnAt: "2026-11-16T18:00:00.000000" })], "sharma", TUE, P[0]!)).toBeNull();
+  });
+
+  it("counts back 40 seconds into a period as too late for it, and back on the minute it begins as in time, as confirm_cover() compares", () => {
+    expect(absenceIn([away("b", "sharma", { withdrawnAt: "2026-11-17T08:40:40.000000" })], "sharma", TUE, P[1]!)?.id).toBe("b");
+    expect(absenceIn([away("b", "sharma", { withdrawnAt: "2026-11-17T08:40:00.000001" })], "sharma", TUE, P[1]!)?.id).toBe("b");
+    expect(absenceIn([away("b", "sharma", { withdrawnAt: "2026-11-17T08:40:00.000000" })], "sharma", TUE, P[1]!)).toBeNull();
+  });
+
+  it("counts a teacher away on a day only when an absence stands or was taken back after one of her periods began", () => {
+    expect(awayOn(away("a", "sharma"), TUE, P)).toBe(true);
+    expect(awayOn(away("a", "sharma"), "2026-11-18", P)).toBe(false);
+    expect(awayOn(away("a", "sharma", { withdrawnAt: "2026-11-17T07:30:00.000000" }), TUE, P)).toBe(false);
+    expect(awayOn(away("a", "sharma", { withdrawnAt: "2026-11-17T08:00:30.000000" }), TUE, P)).toBe(true);
+    // Only Period 3, taken back during Period 2: not away for any of hers.
+    expect(awayOn(away("a", "sharma", { periodIds: ["p3"], withdrawnAt: "2026-11-17T09:00:00.000000" }), TUE, P)).toBe(false);
   });
 });
 
@@ -184,14 +199,14 @@ describe("buildCoverDay", () => {
   });
 
   it("keeps a teacher back mid-morning busy in the periods that began before, and free after", () => {
-    const [t] = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a2", "mehta", { withdrawnAt: "2026-11-17T09:00", createdAt: "2026-11-17T03:00:00Z" })] }));
+    const [t] = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a2", "mehta", { withdrawnAt: "2026-11-17T09:00:00.000000", createdAt: "2026-11-17T03:00:00Z" })] }));
     // Mr Mehta was away until 9:00, so he is away for Period 1 and free for Period 3.
     expect(t!.rows[0]!.choices.map((c) => c.staffId)).not.toContain("mehta");
     expect(t!.rows[2]!.choices.map((c) => c.staffId)).toContain("mehta");
   });
 
   it("drops a teacher who said she was back before the day began", () => {
-    expect(buildCoverDay(input({ absences: [away("a1", "sharma", { withdrawnAt: "2026-11-16T19:00" })] }))).toEqual([]);
+    expect(buildCoverDay(input({ absences: [away("a1", "sharma", { withdrawnAt: "2026-11-16T19:00:00.000000" })] }))).toEqual([]);
   });
 
   it("lists anyone else away who teaches in the person's Sections, with no rows, after those with lessons", () => {

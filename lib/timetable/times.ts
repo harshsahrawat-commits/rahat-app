@@ -42,26 +42,30 @@ export function clockInIndia(now: Date = new Date()): string {
   return `${parts.hour}:${parts.minute}`;
 }
 
-const MINUTE = new Intl.DateTimeFormat("en-GB", {
+const MOMENT = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
+  second: "2-digit",
   hourCycle: "h23",
   timeZone: "Asia/Kolkata",
 });
 
 /**
- * A moment from the database as the day and minute in India,
- * "YYYY-MM-DDTHH:MM", to compare with a day's bell times; null for a value
- * that is not a moment.
+ * A moment from the database as the day and time in India to the
+ * microsecond, "YYYY-MM-DDTHH:MM:SS.ffffff", so it compares with a day's bell
+ * times exactly as Postgres compares them; null for a value that is not a
+ * moment. The fraction of a second is taken from the value itself, since a
+ * JavaScript date keeps only thousandths and India's offset is whole minutes.
  */
-export function minuteInIndia(moment: string): string | null {
+export function momentInIndia(moment: string): string | null {
   const at = new Date(moment);
   if (Number.isNaN(at.getTime())) return null;
-  const parts = Object.fromEntries(MINUTE.formatToParts(at).map((p) => [p.type, p.value]));
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  const parts = Object.fromEntries(MOMENT.formatToParts(at).map((p) => [p.type, p.value]));
+  const fraction = (/T\d{2}:\d{2}:\d{2}\.(\d+)/.exec(moment)?.[1] ?? "").slice(0, 6).padEnd(6, "0");
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}.${fraction}`;
 }
 
 /** Minutes since midnight, for comparing two times. */

@@ -138,7 +138,7 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
                   <span className="text-muted">{` · ${a.source === "self" ? copy.saidSelf : copy.markedBy(names[a.reportedBy] ?? "")}`}</span>
                 </p>
                 {a.withdrawnAt ? (
-                  <p className="text-[16px] text-muted">{copy.back.since(clockInWords(a.withdrawnAt.slice(11)))}</p>
+                  <p className="text-[16px] text-muted">{copy.back.since(clockInWords(a.withdrawnAt.slice(11, 16)))}</p>
                 ) : (
                   <BackAfterAll slug={slug} absenceId={a.id} name={names[t.staffId] ?? ""} words={copy} />
                 )}

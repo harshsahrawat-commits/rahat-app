@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkTime, clockInIndia, clockInWords, endsAfter, lengthInMinutes, minuteInIndia, overlapping, shortTime } from "./times";
+import { checkTime, clockInIndia, clockInWords, endsAfter, lengthInMinutes, momentInIndia, overlapping, shortTime } from "./times";
 
 describe("bell times", () => {
   it("reads a time from a form or the database", () => {
@@ -48,14 +48,15 @@ describe("clockInIndia", () => {
   });
 });
 
-describe("minuteInIndia", () => {
-  it("writes a moment from the database as the day and minute in India", () => {
-    expect(minuteInIndia("2026-11-16T04:35:12.345678+00:00")).toBe("2026-11-16T10:05");
-    expect(minuteInIndia("2026-11-16T19:00:00Z")).toBe("2026-11-17T00:30");
-    expect(minuteInIndia("2026-11-16T10:05:00+05:30")).toBe("2026-11-16T10:05");
+describe("momentInIndia", () => {
+  it("writes a moment from the database as the day and time in India, to the microsecond", () => {
+    expect(momentInIndia("2026-11-16T04:35:12.345678+00:00")).toBe("2026-11-16T10:05:12.345678");
+    expect(momentInIndia("2026-11-16T03:30:40+00:00")).toBe("2026-11-16T09:00:40.000000");
+    expect(momentInIndia("2026-11-16T19:00:00.5Z")).toBe("2026-11-17T00:30:00.500000");
+    expect(momentInIndia("2026-11-16T10:05:00+05:30")).toBe("2026-11-16T10:05:00.000000");
   });
 
   it("gives nothing for a value that is not a moment", () => {
-    expect(minuteInIndia("not a time")).toBeNull();
+    expect(momentInIndia("not a time")).toBeNull();
   });
 });

@@ -44,9 +44,10 @@ export type DayAbsence = {
   reportedBy: string;
   createdAt: string;
   /**
-   * When she said she was back, "YYYY-MM-DDTHH:MM" in India, or null while
-   * the absence stands. Periods that began before then stay hers to cover,
-   * as confirm_cover() reads it.
+   * When she said she was back, "YYYY-MM-DDTHH:MM:SS.ffffff" in India
+   * (momentInIndia()), or null while the absence stands. Periods that began
+   * before then stay hers to cover, as confirm_cover() reads it, to the
+   * microsecond.
    */
   withdrawnAt: string | null;
 };
@@ -146,19 +147,34 @@ export function lessonsOn(
   });
 }
 
-/** Whether an absence takes its teacher out of a period on the day: its days, its periods, and not taken back before the period began. */
+/** When a period begins, written as withdrawnAt is, to compare the two (bell times are whole minutes). */
+function periodBegins(day: string, startsAt: string): string {
+  return `${day}T${startsAt.slice(0, 5)}:00.000000`;
+}
+
+/**
+ * Whether an absence takes its teacher out of a period on the day: its days,
+ * its periods, and not taken back before the period began. Back at 9:00:40
+ * for a 9:00 period is too late for it, as confirm_cover() compares
+ * (withdrawn_at > on_date + starts_at).
+ */
 export function takesOut(a: DayAbsence, day: string, period: Pick<DayPeriod, "id" | "startsAt">): boolean {
   return (
     a.startsOn <= day &&
     day <= a.endsOn &&
     (a.periodIds === null || a.periodIds.includes(period.id)) &&
-    (a.withdrawnAt === null || a.withdrawnAt > `${day}T${period.startsAt}`)
+    (a.withdrawnAt === null || a.withdrawnAt > periodBegins(day, period.startsAt))
   );
 }
 
-/** Whether an absence still counts on the day at all: its days, and not taken back before the day began. */
-export function standsOn(a: DayAbsence, day: string): boolean {
-  return a.startsOn <= day && day <= a.endsOn && (a.withdrawnAt === null || a.withdrawnAt > `${day}T00:00`);
+/**
+ * Whether an absence keeps its teacher away for some of the day: one that
+ * stands, or one taken back after one of the day's periods began. Someone
+ * marked back before her first period is not away that day at all.
+ */
+export function awayOn(a: DayAbsence, day: string, periods: readonly Pick<DayPeriod, "id" | "startsAt">[]): boolean {
+  if (a.startsOn > day || day > a.endsOn) return false;
+  return a.withdrawnAt === null || periods.some((p) => takesOut(a, day, p));
 }
 
 /** The absence that takes someone out of a period on the day, the earliest reported first, as confirm_cover() reads it. */
@@ -273,7 +289,7 @@ export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
     });
   }
   // Every absence of a teacher listed belongs with them, a later one for other periods too.
-  const onDay = [...absences].filter((a) => standsOn(a, day)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const onDay = [...absences].filter((a) => awayOn(a, day, periods)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const a of onDay) {
     const teacher = byTeacher.get(a.staffId);
     if (teacher && !teacher.absences.some((x) => x.id === a.id)) teacher.absences.push(a);
