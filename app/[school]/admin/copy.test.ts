@@ -13,6 +13,7 @@ import { choiceHeading, settingsCopy } from "./settings/copy";
 import { staffCopy } from "./staff/copy";
 import { subjectsCopy } from "./subjects/copy";
 import { teachingCopy } from "./teaching/copy";
+import { timetableCopy } from "./timetable/copy";
 import { welcomeGuideCopy } from "./guide/copy";
 import { documentsCopy } from "./documents/copy";
 
@@ -38,6 +39,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   subjects: subjectsCopy,
   staff: staffCopy,
   teaching: teachingCopy,
+  timetable: timetableCopy,
   settings: settingsCopy,
   documents: documentsCopy,
   guide: welcomeGuideCopy,
@@ -205,6 +207,7 @@ describe("the set-up areas", () => {
       "Subjects",
       "Staff",
       "Who teaches what",
+      "Timetable",
       "Settings",
       "Documents",
       "Welcome guide",
@@ -218,7 +221,18 @@ describe("the set-up areas", () => {
     const ready = setUpAreas(DEFAULT_TERMS)
       .filter((a) => a.ready)
       .map((a) => a.slug);
-    expect(ready).toEqual(["session", "calendar", "classes", "subjects", "staff", "teaching", "settings", "documents", "guide"]);
+    expect(ready).toEqual([
+      "session",
+      "calendar",
+      "classes",
+      "subjects",
+      "staff",
+      "teaching",
+      "timetable",
+      "settings",
+      "documents",
+      "guide",
+    ]);
   });
 
   it("gives each a unique, lowercase address and a one-line summary", () => {

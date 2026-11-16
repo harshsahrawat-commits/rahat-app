@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-15 at 3900360
+verified: 2026-11-15 at 9f6e02f
 ---
 
 # How Rahat understands a school
@@ -1407,9 +1407,9 @@ their intended shape.
 
 | Later | What it attaches to |
 |---|---|
-| **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room (`docs/timetable.md`) |
+| **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room. Each session's bell times and each Section's week are set in School set-up › Timetable (`docs/timetable.md`) |
 | **Substitution** | Built (the database) on 15 November 2026: a substitute or supervision for one lesson on one date; the timetable itself stays as planned (`docs/timetable.md`) |
-| **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens (`docs/timetable.md`) |
+| **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens. The admin names the school's rooms in School set-up › Timetable (`docs/timetable.md`) |
 | **Houses, clubs and teams** | Their own groups, with dated memberships that cross Classes and Sections |
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |

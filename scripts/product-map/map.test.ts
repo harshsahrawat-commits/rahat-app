@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { testLimit } from "@/lib/test-time";
 import { extract, serialize } from "./extract.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -51,9 +52,12 @@ function lineAt(at: string): string | null {
 }
 
 describe("the code facts are the code's", () => {
+  // Reading every screen's code takes about 4 seconds alone and more under the
+  // full suite's load, past Vitest's default 5, so it gets its own limit
+  // (scaled like every other, lib/test-time.ts).
   it("docs/product-map/code-facts.json is what scripts/product-map/extract.mjs reads from the code now", () => {
     expect(readFileSync(FACTS, "utf8"), "Run: node scripts/product-map/extract.mjs").toBe(serialize(extract()));
-  });
+  }, testLimit(30_000));
 });
 
 describe("every screen in the code is on the map, and nothing else", () => {

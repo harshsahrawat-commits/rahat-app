@@ -83,6 +83,21 @@ export const TRIGGER_HINTS = [
   "group_child_not_placed",
   "group_child_exempt",
   "group_child_has_marks",
+  // 20261115060000: the timetable's bell times and the week of lessons
+  // (School set-up › Timetable).
+  "period_moves",
+  "period_overlap",
+  "lesson_moves",
+  "lesson_started",
+  "lesson_dates",
+  "lesson_has_cover",
+  "lesson_outside_session",
+  "lesson_group_closed",
+  "lesson_teacher_admin",
+  "lesson_teacher_left",
+  "lesson_teacher_busy",
+  "lesson_room_busy",
+  "lesson_section_busy",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

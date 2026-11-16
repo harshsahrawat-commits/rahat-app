@@ -253,6 +253,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admin/staff": "Staff",
   "/admin/subjects": "Subjects",
   "/admin/teaching": "Teaching",
+  "/admin/timetable": "Timetable set-up",
 };
 
 /**
@@ -308,6 +309,10 @@ export function titleAbout(screen: string, name: string): string | null {
       return name;
     case "/admin/subjects/[classId]":
       return `Subjects, ${name}`;
+    case "/admin/timetable/sections/[sectionId]":
+      return `Timetable, ${name}`;
+    case "/admin/timetable/teachers/[staffId]":
+      return `${name}'s week`;
     case "/notices/[noticeId]":
       return name;
     default:

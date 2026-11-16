@@ -27,7 +27,8 @@ import { readSetupGaps } from "./setup-gaps";
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
 // Sections, Subjects and Settings; step 4a built Staff; step 4b built Who
-// teaches what; the school calendar flow built Calendar). The lines say where each area stands, with no ticks: the owner
+// teaches what; the school calendar flow built Calendar; timetable and
+// substitution built Timetable). The lines say where each area stands, with no ticks: the owner
 // removed them on 2 October 2026 to keep the page simple (#202).
 //
 // Above them, "Waiting for you": the gaps in the set-up that will cause
@@ -63,7 +64,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -84,6 +85,8 @@ export default async function AdminOverview({
     supabase.from("class_book_lists").select("class_level_id").eq("school_id", found.id),
     // Documents (the documents' core, pull request 7): the letterhead's layout, the font and the prefix.
     supabase.from("document_settings").select("font, number_prefix, letterhead").eq("school_id", found.id).maybeSingle(),
+    // Timetable (docs/timetable.md): the school's rooms, which every session shares.
+    supabase.from("rooms").select("id", { count: "exact", head: true }).eq("school_id", found.id),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -91,6 +94,7 @@ export default async function AdminOverview({
   const subjectCount = readCount(subjectCountRes);
   const staffCount = readCount(staffCountRes);
   const withoutSignIn = readCount(noSignInRes);
+  const roomCount = readCount(roomCountRes);
   const guide = readData(guideRes);
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
@@ -109,8 +113,10 @@ export default async function AdminOverview({
   // The current session's calendar: its Saturdays once started, and its days.
   let calendarSaturdays: string | null = null;
   let calendarDays = 0;
+  // The current session's bell times.
+  let periodCount = 0;
   if (current) {
-    const [termsRes, sectionsRes, classSubjectsRes, gaps, weekRes, daysRes] = await Promise.all([
+    const [termsRes, sectionsRes, classSubjectsRes, gaps, weekRes, daysRes, periodsRes] = await Promise.all([
       supabase
         .from("session_terms")
         .select("id", { count: "exact", head: true })
@@ -137,10 +143,16 @@ export default async function AdminOverview({
         .eq("school_id", found.id)
         .eq("session_id", current.id)
         .is("removed_at", null),
+      supabase
+        .from("timetable_periods")
+        .select("id", { count: "exact", head: true })
+        .eq("school_id", found.id)
+        .eq("session_id", current.id),
     ]);
     termCount = readCount(termsRes);
     calendarSaturdays = readData(weekRes)?.saturdays ?? null;
     calendarDays = readCount(daysRes);
+    periodCount = readCount(periodsRes);
     sectionCount = readCount(sectionsRes);
     classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
     sectionsWithClassTeacher = gaps.sectionsWithClassTeacher;
@@ -194,6 +206,9 @@ export default async function AdminOverview({
               status.subjectsWithoutTeacher(subjectsWithoutTeacher),
             ],
           },
+    timetable: {
+      parts: [current ? status.periodCount(periodCount, current.name) : status.noCurrentSession, status.roomCount(roomCount)],
+    },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)] },
     documents: { parts: [status.letterhead(lookLayout), status.font(DOCUMENT_FONTS[lookFont].name), status.prefix(look?.number_prefix ?? null)] },
     guide: {
