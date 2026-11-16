@@ -48,6 +48,10 @@
  *   - the person's meetings and classes today, theirs and those that invite
  *     them, until each ends, unless they said they can't come (the My
  *     calendar plan, pull request 5; read in ./meeting-slots.ts);
+ *   - for whoever arranges cover, each day from today on with a period in
+ *     their Sections still needing cover, until each is covered or over
+ *     (./cover/waiting-item.ts, read in ./cover/read.ts; the timetable flow,
+ *     pull request 4). One read of the absences answers for everyone else;
  *   - the person's conversations with colleagues, families and the office
  *     whose turn is theirs: a question or something to do waiting for their
  *     answer, a reply waiting for them, something they said they'd do, and
@@ -121,6 +125,8 @@ import { staffReminders } from "./reminders";
 import { staffMeetingSlots } from "./meeting-slots";
 import { staffRequestNews } from "./requests-reads";
 import { slotItem } from "@/lib/my-calendar/soon";
+import { readCoverNeeds } from "./cover/read";
+import { coverWaitingItems } from "./cover/waiting-item";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -137,7 +143,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -158,6 +164,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       return NO_GUESSES;
     }),
     signingsWaitingForMe(slug),
+    coverItems(actor, slug, today, calendars),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -177,7 +184,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
   const fromConversations = prepared.conversations;
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
@@ -228,6 +235,15 @@ async function skillsToAnswer(actor: StaffActor, slug: string): Promise<WaitingI
     people.length > 0 ? (readData(await actor.supabase.from("staff").select("user_id, full_name").eq("school_id", actor.schoolId).in("user_id", people)) ?? []) : [];
   const nameOf = new Map(names.flatMap((n) => (n.user_id && n.full_name ? [[n.user_id, n.full_name] as const] : [])));
   return rows.map((r) => schoolSkillItem(slug, { id: r.id, name: r.name, createdAt: r.created_at, proposedBy: r.proposed_by ? (nameOf.get(r.proposed_by) ?? null) : null }));
+}
+
+/** The days with periods in the person's Sections still needing cover; none for anyone who arranges no cover. */
+async function coverItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
+  if (isAdminRole(actor.role)) return [];
+  const needs = await readCoverNeeds(actor, today, calendars);
+  if (needs.length === 0) return [];
+  const { terms } = await schoolWords(actor.schoolId);
+  return coverWaitingItems(slug, needs, today, terms);
 }
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */

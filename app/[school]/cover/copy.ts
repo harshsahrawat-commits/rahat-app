@@ -1,0 +1,247 @@
+/**
+ * The words of cover (docs/timetable.md): the Cover page for whoever
+ * arranges cover, "I can't come today" on a teacher's home page, the item in
+ * "Waiting for you", and the cover suggestions in School set-up. Plain
+ * apostrophes, sentence case, no exclamation marks. Rahat's own suggestion is
+ * tagged "Rahat" with a one-line reason (the owner's product rule). The
+ * reason for an absence is never shown to whoever covers.
+ */
+
+import { addDays } from "@/lib/calendar/days";
+import type { Terms } from "@/lib/terms";
+
+const WEEKDAY_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
+
+/** "Tuesday 17 November". */
+export function dayNamed(iso: string): string {
+  return WEEKDAY_DAY.format(new Date(`${iso}T00:00:00Z`)).replace(",", "");
+}
+
+/** "Tue 17", for a day's pill. */
+export function dayShort(iso: string): string {
+  return SHORT_DAY.format(new Date(`${iso}T00:00:00Z`)).replace(",", "");
+}
+
+/** "today", "tomorrow" or "on Tuesday 17 November", for a sentence. */
+export function whenSaid(iso: string, today: string): string {
+  if (iso === today) return "today";
+  if (iso === addDays(today, 1)) return "tomorrow";
+  return `on ${dayNamed(iso)}`;
+}
+
+/** "Mrs Sharma", "Mrs Sharma and Mr Mehta", "Mrs Sharma, Mr Mehta and 2 others". */
+export function namesSaid(names: readonly string[]): string {
+  if (names.length <= 2) return names.join(" and ");
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} others`;
+}
+
+/** "Period 2", "Period 2 and Period 3", "Period 1, Period 2 and Period 4". */
+export function listSaid(items: readonly string[]): string {
+  if (items.length <= 2) return items.join(" and ");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** "Today", "Tomorrow" or "Tuesday 17 November", to begin a line. */
+export function daySaid(iso: string, today: string): string {
+  if (iso === today) return "Today";
+  if (iso === addDays(today, 1)) return "Tomorrow";
+  return dayNamed(iso);
+}
+
+/**
+ * When an absence is, in a line: "Today, the whole day", "Tuesday 17
+ * November, Period 2 and Period 3", or "Tomorrow to Friday 20 November".
+ */
+export function absenceSaid(
+  a: { startsOn: string; endsOn: string; periodIds: readonly string[] | null },
+  periodName: (id: string) => string | undefined,
+  today: string,
+): string {
+  if (a.startsOn !== a.endsOn) {
+    const end = a.endsOn === addDays(today, 1) ? "tomorrow" : dayNamed(a.endsOn);
+    return `${daySaid(a.startsOn, today)} to ${end}`;
+  }
+  if (a.periodIds === null) return `${daySaid(a.startsOn, today)}, the whole day`;
+  const names = a.periodIds.flatMap((id) => periodName(id) ?? []);
+  return names.length > 0 ? `${daySaid(a.startsOn, today)}, ${listSaid(names)}` : daySaid(a.startsOn, today);
+}
+
+export const ABSENCE_REASONS = ["unwell", "personal", "training", "school_duty", "other"] as const;
+export type AbsenceReason = (typeof ABSENCE_REASONS)[number];
+
+export function coverCopy(t: Terms) {
+  return {
+    title: "Cover",
+    intro:
+      "Who is away, and who covers their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest covers this month. Nothing is a cover until you confirm it.",
+    notYours: {
+      heading: "Cover is arranged by others here",
+      body: `The Arrangement in-charge of each ${t.Class} arranges its cover, and the principal arranges it for any ${t.Class} without one. Ask the admin if this should be you.`,
+    },
+    noSession: "No session covers this day, so it has no timetable.",
+    noPeriods: "This session has no bell times yet, so there are no periods to cover.",
+    days: {
+      label: "Choose a day",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      away: (n: number) => (n === 1 ? "1 away" : `${n} away`),
+    },
+    awayOn: (day: string) => `Away on ${day}`,
+    nobody: (day: string) => `Nobody is away on ${day} in the ${t.Classes} you arrange cover for.`,
+    wholeDay: "The whole day",
+    periodsAway: (names: readonly string[]) => names.join(", "),
+    reasons: {
+      unwell: "Unwell",
+      personal: "Personal",
+      training: "Training",
+      school_duty: "School duty",
+      other: "Other",
+    } satisfies Record<AbsenceReason, string>,
+    saidSelf: "Said so on Rahat",
+    markedBy: (name: string) => `Marked absent by ${name}`,
+    noLessons: `No lessons in your ${t.Classes} that day.`,
+    back: {
+      button: "Back after all",
+      aria: (name: string) => `Mark ${name} back after all`,
+      question: (name: string) => `Mark ${name} back? Covers of periods still to come are called off.`,
+      confirm: "Mark back",
+      pending: "Marking…",
+      cancel: "Cancel",
+      done: (name: string) => `${name} is marked back.`,
+    },
+    table: {
+      label: (name: string) => `${name}'s lessons`,
+      period: "Period",
+      lesson: "Lesson",
+      cover: "Cover",
+    },
+    times: (from: string, to: string) => `${from} to ${to}`,
+    over: "Over",
+    coveredBy: (name: string, kind: "substitute" | "supervision") =>
+      kind === "substitute" ? `${name}, substitute` : `${name}, supervision`,
+    leftSchool: (name: string) => `${name} has left the school, so this needs cover again.`,
+    choose: {
+      label: (period: string, lesson: string) => `Who covers ${period}, ${lesson}`,
+      none: "No one yet",
+      principal: "principal",
+      full: (n: number) => (n === 1 ? "1 cover that day" : `${n} covers that day`),
+      kindLabel: "As",
+      substitute: "Substitute (teaches the lesson)",
+      supervision: "Supervision (sits with the class)",
+      sameTwice: (name: string, period: string) => `${name} is chosen twice in ${period}. Choose someone else for one of them.`,
+    },
+    change: "Change",
+    keep: "Keep as it was",
+    callOff: {
+      button: "Call off",
+      aria: (period: string, lesson: string) => `Call off the cover for ${period}, ${lesson}`,
+      question: (name: string) => `Call off ${name}'s cover? The class then has no cover.`,
+      confirm: "Call off",
+      pending: "Calling off…",
+      done: "Cover called off.",
+    },
+    rahat: {
+      tag: "Rahat",
+      section: (period: string, section: string) => `Free in ${period}, and teaches ${section}.`,
+      subject: (period: string, subject: string) => `Free in ${period}, and teaches ${subject}.`,
+      fewest: (period: string, n: number) =>
+        n === 0 ? `Free in ${period}, with no covers yet this month.` : `Free in ${period}, with the fewest covers this month (${n}).`,
+      nobody: (period: string) => `Nobody is free in ${period} within the school's cover rules. You may still choose someone.`,
+    },
+    confirm: {
+      button: (n: number) => (n === 1 ? "Confirm 1 cover" : `Confirm ${n} covers`),
+      plain: "Confirm covers",
+      nothing: "Choose someone for a period to confirm a cover.",
+      pending: "Confirming…",
+      hint: "Rahat checks again as you confirm that everyone is free then and not away.",
+      done: (n: number) => (n === 1 ? "1 cover confirmed." : `${n} covers confirmed.`),
+    },
+    mark: {
+      heading: "Mark a teacher absent",
+      hint: "When a teacher tells you instead of Rahat. Today or a day in the next 14 days.",
+      teacher: "Teacher",
+      chooseTeacher: "Choose a teacher",
+      submit: "Mark absent",
+      pending: "Marking…",
+      done: (name: string) => `${name} is marked absent.`,
+    },
+    form: {
+      from: "From",
+      to: "To",
+      toHint: "The same day for one day.",
+      length: "For",
+      wholeDay: "The whole day",
+      somePeriods: "Some periods",
+      somePeriodsOneDay: "Some periods can be chosen for one day only.",
+      periods: "Periods",
+      periodTeaches: (period: string, lesson: string) => `${period} (${lesson})`,
+      reason: "Reason",
+      reasonNone: "Not given",
+      reasonHint: "Seen only by the teacher, whoever arranges cover, the principal and the admin. Never by whoever covers.",
+    },
+    cantCome: {
+      heading: "I can't come today",
+      hint: "Say which days, or which periods today. Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+      submit: "Send",
+      pending: "Sending…",
+      done: "Sent. Whoever arranges cover for your classes can see it now.",
+      yours: "You said you're away",
+      takeBack: "I can come after all",
+      takeBackAria: (when: string) => `I can come after all: ${when}`,
+      takenBack: "Taken back.",
+      covered: "Cover is arranged, so ask whoever arranged it to undo it.",
+    },
+    arrange: "Arrange cover for absent teachers",
+    waiting: {
+      what: (n: number, when: string) => (n === 1 ? `1 period needs cover ${when}` : `${n} periods need cover ${when}`),
+      detail: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} away.`,
+      action: "Arrange cover",
+    },
+    errors: {
+      pickTeacher: "Choose the teacher who is away.",
+      pickDays: "Choose the day, or the first and last days.",
+      pickPeriods: "Choose at least one period.",
+      notStaff: "Only the school's staff can be marked away or arrange cover.",
+      notYoursAbsence: "You don't arrange cover for this teacher's classes on those days.",
+      when: "Choose today or a day in the next 14 days. An absence lasts at most 31 days.",
+      afterLeaving: "This teacher leaves the school before then.",
+      periods: "Choose periods from that day's bell times, for one day only.",
+      already: "Already marked away for some of those days or periods.",
+      hasCover: "Cover is arranged, so ask whoever arranged it to undo it.",
+      notYoursCover: "You don't arrange cover for this class.",
+      coverWhen: "Cover is arranged for today and the next 14 days.",
+      past: "That period is already over.",
+      teacherPresent: "The teacher is no longer away then. Reload the page.",
+      absenceOver: "That absence is already over.",
+      staffUnknown: "Choose someone on the school's staff.",
+      staffLeft: "Someone you chose has left the school by then.",
+      staffAway: "Someone you chose is away then.",
+      staffBusy: "Someone you chose already teaches or covers another class in that period.",
+      atThatMoment: "Someone changed the timetable at that moment. Press Confirm again.",
+      stale: "This page is out of date. Reload it and try again.",
+      tryAgain: "Rahat couldn't save that just now. Try again.",
+      signIn: "Sign in again to do this.",
+    },
+    rules: {
+      heading: "Cover suggestions",
+      intro:
+        "How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges cover confirms every cover.",
+      maxADay: "Most covers Rahat suggests for one teacher in a day",
+      maxADayHint: "A whole number from 1 to 8. Leave it empty for 2.",
+      principal: "The principal",
+      principalNever: "Never suggest the principal",
+      principalLast: "Suggest the principal only when nobody else is free",
+      order: "After someone free, put first",
+      orderKnows: "Someone who already teaches the class or the subject",
+      orderFewest: "Whoever has covered least this month",
+      save: "Save",
+      saving: "Saving…",
+      saved: "Saved.",
+      maxADayWrong: "Write a whole number from 1 to 8, or leave it empty for 2.",
+    },
+  };
+}
+
+export type CoverCopy = ReturnType<typeof coverCopy>;

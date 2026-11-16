@@ -965,7 +965,8 @@
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, Calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
-    "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
+    "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button",
+    "For whoever arranges cover, 'Arrange cover for absent teachers' under Waiting for you; for anyone who teaches, 'I can't come today', folded: 'Say which days, or which periods today. Whoever arranges cover for your classes sees it at once and chooses who covers each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'I can come after all'"
    ],
    "actions": [
     {
@@ -1008,7 +1009,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:236"
+     "at": "app/[school]/page.tsx:247"
     },
     {
      "label": "Class (Choose a class)",
@@ -1051,6 +1052,24 @@
      "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
      "calls": null,
      "at": "app/[school]/error.tsx:45"
+    },
+    {
+     "label": "Send (I can't come today)",
+     "does": "Records that the person is away on those days or periods, with the reason if given; whoever arranges cover for their classes sees it on the Cover page and in Waiting for you",
+     "calls": "app/actions/cover.reportAbsence",
+     "at": "app/[school]/cover/AbsenceForm.tsx:213"
+    },
+    {
+     "label": "I can come after all",
+     "does": "Takes the absence back while no cover of a period still to come is arranged; once one is: 'Cover is arranged, so ask whoever arranged it to undo it.'",
+     "calls": "app/actions/cover.withdrawAbsence",
+     "at": "app/[school]/cover/MyAbsences.tsx:58"
+    },
+    {
+     "label": "Arrange cover (a card in Waiting for you)",
+     "does": "For whoever arranges cover: '2 periods need cover today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Cover page on that day",
+     "calls": null,
+     "at": "components/app/WaitingCard.tsx:98"
     }
    ],
    "leadsTo": [
@@ -1225,7 +1244,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:397"
+     "at": "app/[school]/page.tsx:451"
     },
     {
      "label": "Open the register",
@@ -1237,7 +1256,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:350"
+     "at": "app/[school]/page.tsx:404"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1303,20 +1322,32 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:215",
+     "at": "app/[school]/page.tsx:226",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:361",
+     "at": "app/[school]/page.tsx:415",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
      "label": "Open and sign / Open and complete (a card in Waiting for you)",
      "to": "/[school]/signing/[signingId]",
      "when": "A document sent for signing whose turn is the person's (Open and sign), or, for its sender, one everyone has signed that waits for their tap (Open and complete)",
+     "at": "components/app/WaitingCard.tsx:98"
+    },
+    {
+     "label": "Arrange cover for absent teachers (under Waiting for you)",
+     "to": "/[school]/cover",
+     "when": "The person arranges cover for some Section",
+     "at": "app/[school]/page.tsx:300"
+    },
+    {
+     "label": "Arrange cover (a card in Waiting for you)",
+     "to": "/[school]/cover",
+     "when": "A period in the person's Sections still needs cover",
      "at": "components/app/WaitingCard.tsx:98"
     }
    ],
@@ -1354,7 +1385,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:105",
+     "at": "app/[school]/page.tsx:109",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1366,7 +1397,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:105",
+     "at": "app/[school]/page.tsx:109",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1375,7 +1406,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:142",
+     "at": "app/[school]/waiting.ts:148",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
     }
    ],
@@ -1542,6 +1573,118 @@
    ],
    "differences": null,
    "asBuilt": "Search and 'Related' read Supermemory (the memory plan, pull request 8), and nothing it answers shows unless the person's own reads returned that row; a page waits for it 3 seconds at most. With no key, out of credit, down or slow, the words are matched in the person's own notes and 'Related' is not offered (no key) or finds nothing. Only a note's current wording is shown, so a match on its older wording alone does not bring it up. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
+  },
+  {
+   "route": "/[school]/cover",
+   "name": "Cover",
+   "area": "Staff",
+   "purpose": "Whoever arranges cover sees who is away on a day, today or one of the next 14, and confirms who covers each of their lessons (docs/timetable.md, 'The Cover page'; the owner's decisions of 15 November 2026). The Arrangement in-charge arranges it for their Classes, and the principal for any Class without one. Rahat suggests someone for each period; nothing is a cover until the person confirms it. From 'Arrange cover' in Waiting for you and the link under it on the home page; its side-menu row comes later.",
+   "shows": [
+    "The heading 'Cover' and 'Who is away, and who covers their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest covers this month. Nothing is a cover until you confirm it.'",
+    "A strip of days, 'Today', 'Tomorrow', then 'Thu 19' and on to 14 days ahead, each with '2 away' when teachers in the person's Sections are away then; the day shown is filled",
+    "'Mark a teacher absent', folded: Teacher (those who teach in the person's Sections), From and To (today up to 14 days ahead, at most 31 days), For: 'The whole day' or 'Some periods' (one day only) with the periods to tick, Reason ('Not given', Unwell, Personal, Training, School duty, Other: 'Seen only by the teacher, whoever arranges cover, the principal and the admin. Never by whoever covers.') and 'Mark absent'",
+    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all'",
+    "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the cover: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 covers that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
+    "Under a period that needs cover, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest covers this month (1).', or 'Nobody is free in Period 1 within the school's cover rules. You may still choose someone.'; the choice opens on it",
+    "'Mr Das has left the school, so this needs cover again.' when whoever was to cover it has left",
+    "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
+    "'Confirm 2 covers' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 covers confirmed.' after; a person chosen twice in one period is named before anything is sent",
+    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange cover for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to cover.'",
+    "For anyone who arranges no cover: 'Cover is arranged by others here' and 'The Arrangement in-charge of each Class arranges its cover, and the principal arranges it for any Class without one. Ask the admin if this should be you.'"
+   ],
+   "actions": [
+    {
+     "label": "Mark absent",
+     "does": "Records that the chosen teacher is away on those days or periods, with the reason if given; a second press saves nothing new. Refused when the person does not arrange that teacher's cover, the teacher is already away then, or has left by then",
+     "calls": "app/actions/cover.reportAbsence",
+     "at": "app/[school]/cover/AbsenceForm.tsx:213"
+    },
+    {
+     "label": "Confirm 2 covers",
+     "does": "Saves every chosen cover of the day in one go, all or none; the database checks again that each person is on the staff, free in that period and not away, and a cover changed with 'Change' replaces the one before",
+     "calls": "app/actions/cover.confirmCovers",
+     "at": "app/[school]/cover/CoverDay.tsx:234"
+    },
+    {
+     "label": "Call off (then Call off again to be sure)",
+     "does": "Calls off one cover whose period has not ended; the class then needs cover again",
+     "calls": "app/actions/cover.cancelCover",
+     "at": "app/[school]/cover/CoverDay.tsx:340"
+    },
+    {
+     "label": "Back after all (then Mark back)",
+     "does": "The teacher is back from now: covers of periods still to come are called off, and those already taught stay on record",
+     "calls": "app/actions/cover.withdrawAbsence",
+     "at": "app/[school]/cover/CoverDay.tsx:371"
+    },
+    {
+     "label": "Change / Keep as it was",
+     "does": "Opens a confirmed cover's choice again, to choose someone else on Confirm, or puts it back",
+     "calls": null,
+     "at": "app/[school]/cover/CoverDay.tsx:216"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Today, Tomorrow, Thu 19 … (the strip of days)",
+     "to": "/[school]/cover",
+     "when": null,
+     "at": "app/[school]/cover/page.tsx:51"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever arranges cover sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Cover is arranged by others here'.",
+     "at": "app/[school]/cover/page.tsx:78",
+     "text": "const page = await readCoverPage(actor, day, today, calendars);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The admin arranges no cover, so sees 'Cover is arranged by others here'.",
+     "at": "app/[school]/cover/page.tsx:80",
+     "text": "if (page.kind === \"not_yours\") {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "What each person sees depends on whom they arrange cover for, not on their kind of account.",
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school has a timetable from School set-up › Timetable once its admin enters one; nobody is away until someone says so."
   },
   {
    "route": "/[school]/pay",
@@ -6214,6 +6357,7 @@
     "'Each teacher's week': everyone on the staff who can sign in, but the admin, with '28 periods a week' or 'no lessons yet'",
     "'Upload from Excel', while the week can still change: what a row holds, 'Download the template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel or CSV file' chooser and 'Check the file'",
     "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
+    "'Cover suggestions': 'How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges cover confirms every cover.', 'Most covers Rahat suggests for one teacher in a day' (empty for 2), 'The principal': 'Never suggest the principal' or 'Suggest the principal only when nobody else is free', 'After someone free, put first': 'Someone who already teaches the class or the subject' or 'Whoever has covered least this month', and 'Save'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -6270,6 +6414,12 @@
      "does": "Shown only once every row matches: reads the file again and adds every new lesson from the day a change starts, all or none; a clash the database refuses names its row and saves nothing",
      "calls": "app/actions/upload-timetable.saveTimetableUpload",
      "at": "app/[school]/admin/timetable/UploadWeek.tsx:115"
+    },
+    {
+     "label": "Save (Cover suggestions)",
+     "does": "Saves the three cover settings as the admin; an empty box puts the most a day back to Rahat's 2. A number outside 1 to 8: 'Write a whole number from 1 to 8, or leave it empty for 2.'",
+     "calls": "app/actions/setup-settings.saveCoverRules",
+     "at": "app/[school]/admin/timetable/CoverRules.tsx:88"
     }
    ],
    "leadsTo": [
@@ -6277,7 +6427,7 @@
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/timetable/page.tsx:79"
+     "at": "app/[school]/admin/timetable/page.tsx:81"
     },
     {
      "label": "Session pill",
@@ -6290,20 +6440,20 @@
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:182",
+     "at": "app/[school]/admin/timetable/page.tsx:185",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "the session has bell times and Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:197"
+     "at": "app/[school]/admin/timetable/page.tsx:200"
     },
     {
      "label": "A teacher's name",
      "to": "/[school]/admin/timetable/teachers/[staffId]",
      "when": "the session has bell times",
-     "at": "app/[school]/admin/timetable/page.tsx:220",
+     "at": "app/[school]/admin/timetable/page.tsx:223",
      "toNote": "/[school]/admin/timetable/teachers/<id>?session=<id>"
     },
     {
@@ -6407,7 +6557,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/timetable/page.tsx:59",
+     "at": "app/[school]/admin/timetable/page.tsx:61",
      "text": "const found = await requireAdminSchool(school);"
     },
     {

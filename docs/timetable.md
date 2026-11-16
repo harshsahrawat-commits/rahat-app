@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-16 at 19414a8
+verified: 2026-11-16 at 9832f9e
 ---
 # The timetable and cover
 
@@ -15,10 +15,12 @@ confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
 
 This document describes what is built. Its first part, the database, came in
 migration `20261115060000_timetable_and_cover.sql` (its reverse is
-`supabase/reverse/20261115060000_timetable_and_cover.sql`). The first screens,
+`supabase/reverse/20261115060000_timetable_and_cover.sql`). The screens are
 School set-up › Timetable with the bell times, the rooms, the week and its
-upload from Excel, are [described below](#school-set-up--timetable); the rest
-come in the pull requests listed under [Still to build](#still-to-build).
+upload from Excel ([described below](#school-set-up--timetable)), and
+"I can't come today", "Mark a teacher absent", the Cover page and the cover
+suggestions ([The Cover page](#the-cover-page)); the rest come in the pull
+requests listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -299,6 +301,80 @@ The database holds only what may never be broken. Rahat's order of suggestion
 | `cover_principal` | `never`, or `last` (only when nobody else is free) | `never` |
 | `cover_order` | `knows_the_class` (teaches that Section or subject first) or `fewest_covers` (fewest covers this month first), after "free that period" | `knows_the_class` |
 
+## The Cover page
+
+The screens of absences and cover, with no database change of their own: the
+functions above hold every rule that may never be broken and check them again
+inside each save, so the screens only propose.
+
+- **"I can't come today"** on the home page, folded under "Waiting for you",
+  for anyone on the staff who teaches a lesson in today's session or has an
+  absence still to come (the admin teaches none): From and To (today up to 14
+  days ahead, at most 31 days), the whole day or some periods of one day (each
+  period with the lesson she teaches then, "Period 2 (English, 3-A)"), and a
+  reason from the short list or none. Below it, "You said you're away" lists
+  her absences still to come, each with "I can come after all"
+  (`withdraw_absence()`), refused once a cover of a later period is arranged.
+  `app/[school]/cover/AbsenceForm.tsx` and `MyAbsences.tsx`, read by
+  `readMyAbsences()` in `app/[school]/cover/read.ts`.
+- **The Cover page**, `/<school>/cover` (`app/[school]/cover/page.tsx`), for
+  whoever arranges cover (`sections_i_arrange()`); anyone else reads "Cover is
+  arranged by others here". A strip of days, today and the next 14, says how
+  many teachers in the person's Sections are away on each; `?on=` chooses the
+  day. "Mark a teacher absent" is the same form with a Teacher choice (those
+  who teach in the person's Sections). Then a card for each teacher away that
+  day with a lesson in the person's Sections, in the order the absences were
+  reported, then anyone else away who teaches there, with no rows: their
+  absences ("Today, Period 2 and Period 3", the reason, "Said so on Rahat" or
+  "Marked absent by …") with "Back after all", and a table of their lessons in
+  the order the day runs. Each lesson shows "Over" once its period has ended
+  today, its confirmed cover with "Change" and "Call off", or a choice of
+  everyone free then, as a substitute or supervision, opening on Rahat's
+  suggestion, tagged "Rahat" with its one-line reason. "Confirm 2 covers"
+  saves the day's choices in one `confirm_cover()` call, all or nothing; one
+  person chosen twice in one period is named before anything is sent.
+  `app/[school]/cover/CoverDay.tsx`. Reached from "Arrange cover" in Waiting
+  for you and "Arrange cover for absent teachers" under it; its side-menu row
+  needs a migration of its own (`habits_suggest_links()`), so it comes later.
+  The page can be pinned in Quick links.
+- **Waiting for you**, for whoever arranges cover: one item a day, today or
+  one of the next 14, with a period in their Sections still needing cover ("2
+  periods need cover tomorrow", "Mrs Sharma is away."), due that day, until
+  every period is covered or over (`app/[school]/cover/waiting-item.ts`, read
+  by `readCoverNeeds()`). For everyone else one read of the absences answers,
+  and nobody away answers for everyone.
+- **Cover suggestions** in School set-up › Timetable
+  (`app/[school]/admin/timetable/CoverRules.tsx`, `saveCoverRules()` in
+  `app/actions/setup-settings.ts`): the three settings below, saved together.
+
+What one day shows is worked out in `lib/timetable/cover-day.ts` (pure, with
+its test): the lessons taught that day are those of its weekday within their
+dates, their group not closed, and some Section of the group at school that day
+by the school's calendar (a Class closed on a second Saturday has no lessons
+and its teachers are free). A lesson needs cover when the absence reported
+earliest takes its teacher out of that period, as `confirm_cover()` reads it.
+Whoever may cover is on the staff, not the admin, has not left by that day,
+and teaches in the week or is the principal; free means no lesson of their own
+that day, no other cover, and not away then.
+
+Rahat's suggestion (`lib/timetable/suggest.ts`, pure, with its test) takes the
+periods in the order the day runs: someone free then, never the absent
+teacher; then, by `cover_order`, whoever teaches that Section (and better,
+that Section and the subject) or that subject, or whoever covered least this
+month; then by name. Each suggestion counts against the next, so nobody is put
+forward for two classes in one period or more than `cover_max_a_day` covers in
+the day, counting covers already confirmed. The principal is suggested never,
+or with `cover_principal` set to `last` only when nobody else is free, but is
+always among the choices. A substitute teaches the lesson, so only someone who
+teaches the subject is suggested as one; anyone else supervises. "This month"
+is the covers confirmed and not called off in the day's calendar month.
+
+The database's refusals are put into words in `app/[school]/cover/refusals.ts`;
+its test keeps the list equal to the hints the migration raises. A refusal only
+an out-of-date page could send asks the person to reload. The reason for an
+absence shows only to the teacher, whoever arranges cover, the principal and
+the admin, as the table's row rule allows; whoever covers never reads it.
+
 ## The first period's register
 
 `registers_i_cover()` (requests' cover, `docs/communication.md`, "Cover") also
@@ -313,12 +389,10 @@ screen's words for it ("You said you'd take…") change when the screens arrive.
 
 ## Still to build
 
-In the order agreed for this flow, each a pull request with no database
-change:
+In the order agreed for this flow:
 
-1. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's
-   suggestions (`lib/timetable/`) and Confirm all, and the cover settings in
-   School set-up.
+1. The Cover page's row in the side menu, with its migration
+   (`habits_suggest_links()`).
 2. Telling people: the substitute in Waiting for you and the bell, the absent
    teacher and the Class teacher in For your information, the first period's
    register, and each teacher's own week.

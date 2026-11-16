@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -573,5 +573,51 @@ describe("saveStandingAnswerHours", () => {
   it("puts the database's refusal of the value into the hours' words", async () => {
     setup({ "school_settings.upsert": { error: { code: "23514", message: "violates check constraint" } } });
     expect(await saveStandingAnswerHours("sunrise", "36")).toEqual({ ok: false, error: "The hours must be from 0 to 168.", field: "value" });
+  });
+});
+
+describe("saveCoverRules", () => {
+  const MAX_WRONG = { ok: false, error: "Write a whole number from 1 to 8, or leave it empty for 2.", field: "value" };
+
+  it("checks every value before asking the database anything", async () => {
+    setup();
+    expect(await saveCoverRules("sunrise", { maxADay: "9", principal: "never", order: "knows_the_class" })).toEqual(MAX_WRONG);
+    expect(await saveCoverRules("sunrise", { maxADay: "two", principal: "never", order: "knows_the_class" })).toEqual(MAX_WRONG);
+    expect(await saveCoverRules("sunrise", { maxADay: "2", principal: "always", order: "knows_the_class" })).toMatchObject({ ok: false });
+    expect(await saveCoverRules("sunrise", { maxADay: "2", principal: "never", order: "random" })).toMatchObject({ ok: false });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves the three settings, records each and redraws the school's pages", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-9" }] } });
+    expect(await saveCoverRules("sunrise", { maxADay: " 3 ", principal: "last", order: "fewest_covers" })).toEqual({ ok: true });
+    const written = supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0]);
+    expect(written).toEqual([
+      { school_id: SCHOOL, key: "cover_max_a_day", value: 3 },
+      { school_id: SCHOOL, key: "cover_principal", value: "last" },
+      { school_id: SCHOOL, key: "cover_order", value: "fewest_covers" },
+    ]);
+    expect(mockRecordEvent).toHaveBeenCalledTimes(3);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("puts the most a day back to Rahat's 2 when the box is left empty", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-9" }] }, "school_settings.upsert": { data: [{ id: "set-10" }] } });
+    expect(await saveCoverRules("sunrise", { maxADay: "", principal: "never", order: "knows_the_class" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "delete")).toBe(true);
+    const keys = supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => (c.args[0] as { key: string }).key);
+    expect(keys).toEqual(["cover_principal", "cover_order"]);
+  });
+
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveCoverRules("sunrise", { maxADay: "2", principal: "never", order: "knows_the_class" })).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("puts the database's refusal of the most a day into the box's own words", async () => {
+    setup({ "school_settings.upsert": { error: { code: "23514", message: "violates check constraint" } } });
+    expect(await saveCoverRules("sunrise", { maxADay: "4", principal: "never", order: "knows_the_class" })).toEqual(MAX_WRONG);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkTime, clockInWords, endsAfter, lengthInMinutes, overlapping, shortTime } from "./times";
+import { checkTime, clockInIndia, clockInWords, endsAfter, lengthInMinutes, overlapping, shortTime } from "./times";
 
 describe("bell times", () => {
   it("reads a time from a form or the database", () => {
@@ -37,5 +37,13 @@ describe("bell times", () => {
     expect(overlapping({ startsAt: "07:00", endsAt: "10:00" }, day)?.id).toBe("p1");
     // A period never overlaps itself while it is being changed.
     expect(overlapping({ id: "p2", startsAt: "08:45", endsAt: "09:25" }, day)).toBeNull();
+  });
+});
+
+describe("clockInIndia", () => {
+  it("reads the time of day in India, five and a half hours ahead of UTC, on a 24-hour clock", () => {
+    expect(clockInIndia(new Date("2026-11-17T02:45:00Z"))).toBe("08:15");
+    expect(clockInIndia(new Date("2026-11-17T18:40:00Z"))).toBe("00:10");
+    expect(clockInIndia(new Date("2026-11-17T07:30:00Z"))).toBe("13:00");
   });
 });

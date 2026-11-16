@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import { absenceIn, buildCoverDay, isoWeekday, lessonsOn, needingCover, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
+
+// One day of cover as the Cover page reads it (docs/timetable.md, "The Cover
+// page"). Tuesday 17 November 2026: Mrs Sharma (3-A's English) is away.
+
+const TUE = "2026-11-17";
+const P = [
+  { id: "p1", name: "Period 1", startsAt: "08:00", endsAt: "08:40" },
+  { id: "p2", name: "Period 2", startsAt: "08:40", endsAt: "09:20" },
+  { id: "p3", name: "Period 3", startsAt: "09:20", endsAt: "10:00" },
+];
+const G: DayGroup[] = [
+  { id: "eng3a", subjectId: "english", sectionIds: ["3a"], closedOn: null },
+  { id: "eng5b", subjectId: "english", sectionIds: ["5b"], closedOn: null },
+  { id: "maths3a", subjectId: "maths", sectionIds: ["3a"], closedOn: null },
+  { id: "art", subjectId: "art", sectionIds: ["3a"], closedOn: "2026-11-17" },
+];
+
+function lesson(id: string, staffId: string, groupId: string, periodId: string, over: Partial<DayLesson> = {}): DayLesson {
+  return { id, staffId, groupId, periodId, weekday: 2, roomId: null, validFrom: "2026-04-01", validTo: null, ...over };
+}
+function away(id: string, staffId: string, over: Partial<DayAbsence> = {}): DayAbsence {
+  return { id, staffId, startsOn: TUE, endsOn: TUE, periodIds: null, reason: null, source: "self", reportedBy: staffId, createdAt: "2026-11-17T01:30:00Z", ...over };
+}
+
+function input(over: Partial<CoverDayInput> = {}): CoverDayInput {
+  return {
+    day: TUE,
+    now: null,
+    periods: P,
+    lessons: [
+      lesson("s1", "sharma", "eng3a", "p1"),
+      lesson("s2", "sharma", "eng5b", "p2"),
+      lesson("s3", "sharma", "eng3a", "p3"),
+      lesson("m1", "mehta", "maths3a", "p2"),
+      lesson("r1", "rao", "eng5b", "p1"),
+    ],
+    groups: G,
+    absences: [away("a1", "sharma")],
+    covers: [],
+    coversThisMonth: new Map(),
+    staff: [
+      { id: "sharma", name: "Mrs Sharma", isAdmin: false, isPrincipal: false, leftOn: null },
+      { id: "mehta", name: "Mr Mehta", isAdmin: false, isPrincipal: false, leftOn: null },
+      { id: "rao", name: "Ms Rao", isAdmin: false, isPrincipal: false, leftOn: null },
+      { id: "head", name: "Principal", isAdmin: false, isPrincipal: true, leftOn: null },
+      { id: "admin", name: "Office admin", isAdmin: true, isPrincipal: false, leftOn: null },
+      { id: "clerk", name: "Clerk", isAdmin: false, isPrincipal: false, leftOn: null },
+    ],
+    mySections: new Set(["3a", "5b"]),
+    closedSections: new Set(),
+    rules: { maxADay: 2, principal: "never", order: "knows_the_class" },
+    ...over,
+  };
+}
+
+describe("isoWeekday and lessonsOn", () => {
+  it("reads the day's weekday as Postgres does", () => {
+    expect(isoWeekday(TUE)).toBe(2);
+    expect(isoWeekday("2026-11-22")).toBe(7);
+  });
+
+  it("keeps the lessons of that weekday, within their dates, their group not closed by then", () => {
+    const groups = new Map(G.map((g) => [g.id, g] as const));
+    const got = lessonsOn(
+      TUE,
+      [
+        lesson("a", "x", "eng3a", "p1"),
+        lesson("wed", "x", "eng3a", "p1", { weekday: 3 }),
+        lesson("later", "x", "eng3a", "p1", { validFrom: "2026-11-18" }),
+        lesson("ended", "x", "eng3a", "p1", { validTo: "2026-11-16" }),
+        lesson("closed", "x", "art", "p1"),
+      ],
+      groups,
+    );
+    expect(got.map((l) => l.id)).toEqual(["a"]);
+  });
+
+  it("drops the lessons of a Class the calendar closes that day, unless another of the group's Sections is at school", () => {
+    const groups = new Map([...G, { id: "eng35", subjectId: "english", sectionIds: ["3a", "5b"], closedOn: null }].map((g) => [g.id, g] as const));
+    const got = lessonsOn(TUE, [lesson("a", "x", "eng3a", "p1"), lesson("b", "x", "eng5b", "p2"), lesson("c", "x", "eng35", "p3")], groups, new Set(["3a"]));
+    expect(got.map((l) => l.id)).toEqual(["b", "c"]);
+  });
+});
+
+describe("absenceIn", () => {
+  it("finds the absence that takes someone out of a period, the earliest reported first", () => {
+    const some = away("some", "sharma", { periodIds: ["p2"], createdAt: "2026-11-17T01:00:00Z" });
+    const later = away("later", "sharma", { createdAt: "2026-11-17T02:00:00Z" });
+    expect(absenceIn([later, some], "sharma", TUE, "p2")?.id).toBe("some");
+    expect(absenceIn([later, some], "sharma", TUE, "p1")?.id).toBe("later");
+    expect(absenceIn([some], "sharma", TUE, "p1")).toBeNull();
+    expect(absenceIn([away("x", "sharma", { startsOn: "2026-11-18", endsOn: "2026-11-19" })], "sharma", TUE, "p1")).toBeNull();
+  });
+});
+
+describe("buildCoverDay", () => {
+  it("lists the absent teacher's lessons in the person's Sections, in the order the day runs, each with Rahat's suggestion", () => {
+    const [t, ...rest] = buildCoverDay(input());
+    expect(rest).toEqual([]);
+    expect(t!.staffId).toBe("sharma");
+    expect(t!.absences.map((a) => a.id)).toEqual(["a1"]);
+    expect(t!.rows.map((r) => [r.lessonId, r.status, r.suggestion?.staffId ?? null])).toEqual([
+      // Period 1: Ms Rao teaches 5-B then; Mr Mehta is free and teaches 3-A.
+      ["s1", "needs", "mehta"],
+      // Period 2: Mr Mehta teaches 3-A; Ms Rao is free and teaches English.
+      ["s2", "needs", "rao"],
+      // Period 3: both free; Mr Mehta already has one, Ms Rao one, Mr Mehta knows 3-A.
+      ["s3", "needs", "mehta"],
+    ]);
+    expect(t!.rows[1]!.suggestion).toMatchObject({ kind: "substitute", reason: { knows: "section", sectionId: "5b" } });
+  });
+
+  it("never offers the admin, the absent teacher, or someone off the timetable, and offers the principal as a choice only", () => {
+    const [t] = buildCoverDay(input());
+    const ids = t!.rows[0]!.choices.map((c) => c.staffId);
+    expect(ids).toEqual(["mehta", "head"]);
+    expect(t!.rows[0]!.choices[1]).toMatchObject({ isPrincipal: true });
+  });
+
+  it("leaves out lessons in Sections the person does not arrange", () => {
+    const [t] = buildCoverDay(input({ mySections: new Set(["3a"]) }));
+    expect(t!.rows.map((r) => r.lessonId)).toEqual(["s1", "s3"]);
+  });
+
+  it("covers only the chosen periods of a partial absence", () => {
+    const [t] = buildCoverDay(input({ absences: [away("a1", "sharma", { periodIds: ["p3"] })] }));
+    expect(t!.rows.map((r) => r.lessonId)).toEqual(["s3"]);
+  });
+
+  it("shows a confirmed cover as covered, and counts it against its person's day", () => {
+    const [t] = buildCoverDay(input({ covers: [{ id: "c1", lessonId: "s1", kind: "supervision", staffId: "mehta" }] }));
+    expect(t!.rows[0]).toMatchObject({ status: "covered", cover: { id: "c1" }, suggestion: null });
+    // The current cover stays choosable for its own period.
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toContain("mehta");
+    // Mr Mehta's Period 1 cover counts: in Period 3 he has one, Ms Rao has one (Period 2), and he knows 3-A.
+    expect(t!.rows[2]!.suggestion?.staffId).toBe("mehta");
+    expect(t!.rows[2]!.choices.find((c) => c.staffId === "mehta")?.coversThatDay).toBe(1);
+  });
+
+  it("needs cover again when whoever was to cover it has left by then", () => {
+    const staff = input().staff.map((s) => (s.id === "mehta" ? { ...s, leftOn: "2026-11-16" } : s));
+    const [t] = buildCoverDay(input({ staff, covers: [{ id: "c1", lessonId: "s1", kind: "supervision", staffId: "mehta" }] }));
+    expect(t!.rows[0]).toMatchObject({ status: "needs", coverLeft: "mehta" });
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).not.toContain("mehta");
+  });
+
+  it("marks a period over once it has ended today, with nothing to choose", () => {
+    const [t] = buildCoverDay(input({ now: "08:45" }));
+    expect(t!.rows.map((r) => r.status)).toEqual(["over", "needs", "needs"]);
+    expect(t!.rows[0]!.choices).toEqual([]);
+  });
+
+  it("does not suggest someone who is away themselves", () => {
+    const [t] = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a2", "mehta", { createdAt: "2026-11-17T03:00:00Z" })] }));
+    expect(t!.rows[0]!.suggestion).toBeNull();
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toEqual(["head"]);
+  });
+
+  it("needs no cover for a lesson of a Class the calendar closes that day, and counts its teacher free", () => {
+    const [t] = buildCoverDay(input({ closedSections: new Set(["5b"]) }));
+    // Period 2 (5-B) is not taught; in Period 1 Ms Rao's 5-B lesson is not taught either, so she is free.
+    expect(t!.rows.map((r) => r.lessonId)).toEqual(["s1", "s3"]);
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toContain("rao");
+  });
+
+  it("lists anyone else away who teaches in the person's Sections, with no rows, after those with lessons", () => {
+    const got = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a3", "rao", { periodIds: ["p3"], createdAt: "2026-11-17T00:00:00Z" })] }));
+    expect(got.map((t) => [t.staffId, t.rows.length])).toEqual([
+      ["sharma", 3],
+      ["rao", 0],
+    ]);
+  });
+
+  it("keeps a teacher's second absence that day with her", () => {
+    const got = buildCoverDay(
+      input({ absences: [away("a1", "sharma", { periodIds: ["p1"] }), away("a2", "sharma", { periodIds: ["p3"], createdAt: "2026-11-17T04:00:00Z" })] }),
+    );
+    expect(got).toHaveLength(1);
+    expect(got[0]!.absences.map((a) => a.id)).toEqual(["a1", "a2"]);
+    expect(got[0]!.rows.map((r) => r.lessonId)).toEqual(["s1", "s3"]);
+  });
+});
+
+describe("needingCover", () => {
+  it("counts the periods still needing cover and whose they are", () => {
+    expect(needingCover(buildCoverDay(input({ now: "08:45" })))).toEqual({ periods: 2, teacherIds: ["sharma"] });
+    expect(needingCover(buildCoverDay(input({ absences: [] })))).toEqual({ periods: 0, teacherIds: [] });
+  });
+});

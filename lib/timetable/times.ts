@@ -34,6 +34,14 @@ export function clockInWords(value: string): string {
   return `${hour12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
+const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" });
+
+/** The time of day in India now, "HH:MM", to tell which of today's periods are over. */
+export function clockInIndia(now: Date = new Date()): string {
+  const parts = Object.fromEntries(CLOCK.formatToParts(now).map((p) => [p.type, p.value]));
+  return `${parts.hour}:${parts.minute}`;
+}
+
 /** Minutes since midnight, for comparing two times. */
 function minutes(value: string): number {
   const [h, m] = shortTime(value).split(":").map(Number) as [number, number];
