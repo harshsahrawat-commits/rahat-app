@@ -1,0 +1,354 @@
+/**
+ * One day of cover as the Cover page shows it to the person who arranges
+ * cover (docs/timetable.md, "The Cover page"): each absent teacher whose
+ * lessons that day are taught to a Section the person arranges for, each of
+ * those lessons with its cover or Rahat's suggestion, and whom else the
+ * person may choose. The same reading counts the periods still needing
+ * cover for "Waiting for you" (needingCover).
+ *
+ * The database holds the rules that may never be broken and checks them
+ * again when a cover is confirmed (confirm_cover()); this only reads the day
+ * as the rows stand.
+ *
+ * Pure: no Supabase, no React, so it is tested alone.
+ */
+
+import { choicesFor, suggestCovers, type CoverCandidate, type CoverChoice, type CoverKind, type CoverNeed, type CoverRules, type CoverSuggestion } from "./suggest";
+
+export type DayPeriod = { id: string; name: string; startsAt: string; endsAt: string };
+
+export type DayLesson = {
+  id: string;
+  periodId: string;
+  /** 1 Monday to 6 Saturday. */
+  weekday: number;
+  groupId: string;
+  staffId: string;
+  roomId: string | null;
+  validFrom: string;
+  validTo: string | null;
+};
+
+export type DayGroup = { id: string; subjectId: string; sectionIds: readonly string[]; closedOn: string | null };
+
+export type DayAbsence = {
+  id: string;
+  staffId: string;
+  startsOn: string;
+  endsOn: string;
+  /** Null for the whole day. */
+  periodIds: readonly string[] | null;
+  reason: string | null;
+  source: "self" | "in_charge";
+  /** Who said so: the teacher herself, or whoever marked her absent. */
+  reportedBy: string;
+  createdAt: string;
+  /**
+   * When she said she was back, "YYYY-MM-DDTHH:MM:SS.ffffff" in India
+   * (momentInIndia()), or null while the absence stands. Periods that began
+   * before then stay hers to cover, as confirm_cover() reads it, to the
+   * microsecond.
+   */
+  withdrawnAt: string | null;
+};
+
+export type DayCover = { id: string; lessonId: string; kind: CoverKind; staffId: string };
+
+export type DayStaff = {
+  id: string;
+  name: string;
+  /** The school's admin, who covers nothing. */
+  isAdmin: boolean;
+  isPrincipal: boolean;
+  leftOn: string | null;
+};
+
+/** One absent teacher's lesson on the day, in a Section the person arranges for. */
+export type CoverRow = {
+  lessonId: string;
+  periodId: string;
+  groupId: string;
+  roomId: string | null;
+  /**
+   * covered: a cover is confirmed and stands; needs: nobody covers it yet (or
+   * whoever did has left); over: the period has ended today.
+   */
+  status: "covered" | "needs" | "over";
+  /** The cover that stands, or stood until its period ended. */
+  cover: DayCover | null;
+  /** Whoever was to cover it and has since left the school. */
+  coverLeft: string | null;
+  suggestion: CoverSuggestion | null;
+  choices: CoverChoice[];
+};
+
+export type AbsentTeacher = {
+  staffId: string;
+  /** Their absences that day, the earliest reported first (usually one). */
+  absences: DayAbsence[];
+  /** Their lessons that day in the person's Sections; none for someone with no such lesson that day. */
+  rows: CoverRow[];
+};
+
+export type CoverDayInput = {
+  day: string;
+  /** The time in India now, "HH:MM", when the day is today; null for a later day. */
+  now: string | null;
+  periods: readonly DayPeriod[];
+  /** The session's lessons that have not ended before the day (any weekday). */
+  lessons: readonly DayLesson[];
+  groups: readonly DayGroup[];
+  /** Absences on the day: those that stand, and those taken back that day (withdrawnAt). */
+  absences: readonly DayAbsence[];
+  /** Covers on the day that have not been called off. */
+  covers: readonly DayCover[];
+  /** Covers confirmed for each member of staff in the day's month. */
+  coversThisMonth: ReadonlyMap<string, number>;
+  staff: readonly DayStaff[];
+  /** The Sections the person arranges cover for. */
+  mySections: ReadonlySet<string>;
+  /** Sections whose Class the school's calendar closes on the day: their lessons are not taught. */
+  closedSections: ReadonlySet<string>;
+  rules: CoverRules;
+};
+
+/** A real day written "YYYY-MM-DD": not 2026-11-31, which Date would roll over to 1 December. */
+export function isIsoDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** 1 Monday to 7 Sunday, as Postgres' isodow. */
+export function isoWeekday(day: string): number {
+  const d = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+}
+
+/**
+ * The lessons taught on a day: its weekday, within their dates, their group
+ * not closed by then, and some Section of the group at school that day (a
+ * Class the calendar closes, such as on a second Saturday, has no lessons).
+ */
+export function lessonsOn(
+  day: string,
+  lessons: readonly DayLesson[],
+  groups: ReadonlyMap<string, DayGroup>,
+  closedSections: ReadonlySet<string> = new Set(),
+): DayLesson[] {
+  const weekday = isoWeekday(day);
+  return lessons.filter((l) => {
+    if (l.weekday !== weekday || l.validFrom > day || (l.validTo !== null && l.validTo < day)) return false;
+    const group = groups.get(l.groupId);
+    const closed = group?.closedOn ?? null;
+    if (closed !== null && day >= closed) return false;
+    const sections = group?.sectionIds ?? [];
+    return sections.length === 0 || sections.some((s) => !closedSections.has(s));
+  });
+}
+
+/** When a period begins, written as withdrawnAt is, to compare the two (bell times are whole minutes). */
+function periodBegins(day: string, startsAt: string): string {
+  return `${day}T${startsAt.slice(0, 5)}:00.000000`;
+}
+
+/**
+ * Whether an absence takes its teacher out of a period on the day: its days,
+ * its periods, and not taken back before the period began. Back at 9:00:40
+ * for a 9:00 period is too late for it, as confirm_cover() compares
+ * (withdrawn_at > on_date + starts_at).
+ */
+export function takesOut(a: DayAbsence, day: string, period: Pick<DayPeriod, "id" | "startsAt">): boolean {
+  return (
+    a.startsOn <= day &&
+    day <= a.endsOn &&
+    (a.periodIds === null || a.periodIds.includes(period.id)) &&
+    (a.withdrawnAt === null || a.withdrawnAt > periodBegins(day, period.startsAt))
+  );
+}
+
+/**
+ * Whether an absence keeps its teacher away for some of the day: one that
+ * stands, or one taken back after one of the day's periods began. Someone
+ * marked back before her first period is not away that day at all.
+ */
+export function awayOn(a: DayAbsence, day: string, periods: readonly Pick<DayPeriod, "id" | "startsAt">[]): boolean {
+  if (a.startsOn > day || day > a.endsOn) return false;
+  return a.withdrawnAt === null || periods.some((p) => takesOut(a, day, p));
+}
+
+/** The lessons taught on the day in the given Sections, by the day's bell times, as buildCoverDay() takes them. */
+export function taughtIn(
+  day: string,
+  lessons: readonly DayLesson[],
+  groups: readonly DayGroup[],
+  closedSections: ReadonlySet<string>,
+  sections: ReadonlySet<string>,
+  periods: readonly Pick<DayPeriod, "id">[],
+): DayLesson[] {
+  const byId = new Map(groups.map((g) => [g.id, g] as const));
+  const rung = new Set(periods.map((p) => p.id));
+  return lessonsOn(day, lessons, byId, closedSections).filter(
+    (l) => rung.has(l.periodId) && (byId.get(l.groupId)?.sectionIds ?? []).some((s) => sections.has(s)),
+  );
+}
+
+/**
+ * Whether the day's list shows an absence's teacher to whoever arranges cover
+ * where `taughtHere` is taught (taughtIn()): one that stands always does, with
+ * her lessons there or as anyone else away who teaches there; one taken back
+ * only when it took her out of one of her lessons there that day, as
+ * buildCoverDay() lists her. The strip of days counts by this, so it never
+ * counts someone the list leaves out: back at 8:50 with her only lesson
+ * there in Period 3 is not away for that person.
+ */
+export function listedFor(
+  a: DayAbsence,
+  day: string,
+  taughtHere: readonly DayLesson[],
+  periods: readonly Pick<DayPeriod, "id" | "startsAt">[],
+): boolean {
+  if (a.startsOn > day || day > a.endsOn) return false;
+  if (a.withdrawnAt === null) return true;
+  const period = new Map(periods.map((p) => [p.id, p] as const));
+  return taughtHere.some((l) => {
+    const p = l.staffId === a.staffId ? period.get(l.periodId) : undefined;
+    return p !== undefined && takesOut(a, day, p);
+  });
+}
+
+/** The absence that takes someone out of a period on the day, the earliest reported first, as confirm_cover() reads it. */
+export function absenceIn(
+  absences: readonly DayAbsence[],
+  staffId: string,
+  day: string,
+  period: Pick<DayPeriod, "id" | "startsAt">,
+): DayAbsence | null {
+  return [...absences].filter((a) => a.staffId === staffId && takesOut(a, day, period)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+}
+
+/**
+ * Whoever may cover on the day: on the staff, not the admin, not left, and on
+ * the week's timetable or the principal. Busy is every lesson of theirs that
+ * day as confirm_cover() counts it, a lesson of a Class the calendar closes
+ * included, so Rahat never puts forward someone the save would refuse.
+ */
+function candidatesOn(input: CoverDayInput, scheduled: readonly DayLesson[], groups: ReadonlyMap<string, DayGroup>): CoverCandidate[] {
+  const { day, lessons, absences, covers, staff, coversThisMonth, periods } = input;
+  const periodOf = new Map(lessons.map((l) => [l.id, l.periodId] as const));
+  const teaches = new Set(lessons.map((l) => l.staffId));
+  return staff
+    .filter((s) => !s.isAdmin && (s.leftOn === null || s.leftOn >= day) && (teaches.has(s.id) || s.isPrincipal))
+    .map((s) => {
+      const own = lessons.filter((l) => l.staffId === s.id);
+      const mine = absences.filter((a) => a.staffId === s.id);
+      const out = new Set(periods.filter((p) => mine.some((a) => takesOut(a, day, p))).map((p) => p.id));
+      const away: "all" | Set<string> = periods.length > 0 && out.size === periods.length ? "all" : out;
+      const covering = covers.filter((c) => c.staffId === s.id);
+      return {
+        staffId: s.id,
+        name: s.name,
+        isPrincipal: s.isPrincipal,
+        busy: new Set([
+          ...scheduled.filter((l) => l.staffId === s.id).map((l) => l.periodId),
+          ...covering.flatMap((c) => periodOf.get(c.lessonId) ?? []),
+        ]),
+        away,
+        sections: new Set(own.flatMap((l) => groups.get(l.groupId)?.sectionIds ?? [])),
+        subjects: new Set(own.flatMap((l) => groups.get(l.groupId)?.subjectId ?? [])),
+        coversThisMonth: coversThisMonth.get(s.id) ?? 0,
+        coversThatDay: covering.length,
+      };
+    });
+}
+
+/**
+ * The day for the person who arranges cover: each absent teacher with a
+ * lesson that day in one of their Sections, in the order the absences were
+ * reported, each lesson in the order the day runs; then anyone else away
+ * that day who teaches in those Sections in the week, with no rows, so a
+ * teacher just marked absent on a day she has no lesson there is still seen.
+ */
+export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
+  const { day, now, periods, absences, covers, staff, mySections, rules } = input;
+  const groups = new Map(input.groups.map((g) => [g.id, g] as const));
+  const period = new Map(periods.map((p) => [p.id, p] as const));
+  const leftOn = new Map(staff.map((s) => [s.id, s.leftOn] as const));
+  const scheduled = lessonsOn(day, input.lessons, groups).filter((l) => period.has(l.periodId));
+  const taught = lessonsOn(day, input.lessons, groups, input.closedSections).filter((l) => period.has(l.periodId));
+  const coverOf = new Map(covers.map((c) => [c.lessonId, c] as const));
+  const candidates = candidatesOn(input, scheduled, groups);
+
+  type Draft = { lesson: DayLesson; absence: DayAbsence; status: CoverRow["status"]; cover: DayCover | null; coverLeft: string | null };
+  const drafts: Draft[] = [];
+  for (const lesson of taught) {
+    const absence = absenceIn(absences, lesson.staffId, day, period.get(lesson.periodId)!);
+    if (!absence) continue;
+    if (!(groups.get(lesson.groupId)?.sectionIds ?? []).some((s) => mySections.has(s))) continue;
+    const cover = coverOf.get(lesson.id) ?? null;
+    const left = cover ? (leftOn.get(cover.staffId) ?? null) : null;
+    const coverLeft = cover && left !== null && left < day ? cover.staffId : null;
+    const over = now !== null && period.get(lesson.periodId)!.endsAt <= now;
+    drafts.push({ lesson, absence, cover, coverLeft, status: over ? "over" : cover && !coverLeft ? "covered" : "needs" });
+  }
+
+  const needOf = (d: Draft): CoverNeed => {
+    const g = groups.get(d.lesson.groupId);
+    return {
+      lessonId: d.lesson.id,
+      periodId: d.lesson.periodId,
+      startsAt: period.get(d.lesson.periodId)!.startsAt,
+      teacherId: d.lesson.staffId,
+      sectionIds: g?.sectionIds ?? [],
+      subjectId: g?.subjectId ?? "",
+    };
+  };
+  const suggestions = suggestCovers(drafts.filter((d) => d.status === "needs").map(needOf), candidates, rules);
+
+  const byTeacher = new Map<string, AbsentTeacher>();
+  const order = [...drafts].sort(
+    (a, b) =>
+      a.absence.createdAt.localeCompare(b.absence.createdAt) ||
+      period.get(a.lesson.periodId)!.startsAt.localeCompare(period.get(b.lesson.periodId)!.startsAt) ||
+      a.lesson.id.localeCompare(b.lesson.id),
+  );
+  for (const d of order) {
+    const teacher = byTeacher.get(d.lesson.staffId) ?? { staffId: d.lesson.staffId, absences: [], rows: [] };
+    byTeacher.set(d.lesson.staffId, teacher);
+    if (!teacher.absences.some((a) => a.id === d.absence.id)) teacher.absences.push(d.absence);
+    teacher.rows.push({
+      lessonId: d.lesson.id,
+      periodId: d.lesson.periodId,
+      groupId: d.lesson.groupId,
+      roomId: d.lesson.roomId,
+      status: d.status,
+      cover: d.cover,
+      coverLeft: d.coverLeft,
+      suggestion: d.status === "needs" ? (suggestions.get(d.lesson.id) ?? null) : null,
+      choices: d.status === "over" ? [] : choicesFor(needOf(d), candidates, rules, d.status === "covered" ? d.cover!.staffId : null),
+    });
+  }
+  // Every absence of a teacher listed belongs with them, a later one for other periods too.
+  const onDay = [...absences].filter((a) => awayOn(a, day, periods)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  for (const a of onDay) {
+    const teacher = byTeacher.get(a.staffId);
+    if (teacher && !teacher.absences.some((x) => x.id === a.id)) teacher.absences.push(a);
+  }
+  const teachesHere = new Set(
+    input.lessons.filter((l) => (groups.get(l.groupId)?.sectionIds ?? []).some((s) => mySections.has(s))).map((l) => l.staffId),
+  );
+  const others = new Map<string, AbsentTeacher>();
+  for (const a of onDay) {
+    if (byTeacher.has(a.staffId) || !teachesHere.has(a.staffId) || a.withdrawnAt !== null) continue;
+    const teacher = others.get(a.staffId) ?? { staffId: a.staffId, absences: [], rows: [] };
+    others.set(a.staffId, teacher);
+    teacher.absences.push(a);
+  }
+  return [...byTeacher.values(), ...others.values()];
+}
+
+/** How many of the day's periods still need cover, and whose they are. */
+export function needingCover(day: AbsentTeacher[]): { periods: number; teacherIds: string[] } {
+  const teachers = day.filter((t) => t.rows.some((r) => r.status === "needs"));
+  return { periods: teachers.reduce((n, t) => n + t.rows.filter((r) => r.status === "needs").length, 0), teacherIds: teachers.map((t) => t.staffId) };
+}

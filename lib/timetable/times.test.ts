@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkTime, clockInWords, endsAfter, lengthInMinutes, overlapping, shortTime } from "./times";
+import { checkTime, clockInIndia, clockInWords, endsAfter, lengthInMinutes, momentInIndia, overlapping, shortTime } from "./times";
 
 describe("bell times", () => {
   it("reads a time from a form or the database", () => {
@@ -37,5 +37,26 @@ describe("bell times", () => {
     expect(overlapping({ startsAt: "07:00", endsAt: "10:00" }, day)?.id).toBe("p1");
     // A period never overlaps itself while it is being changed.
     expect(overlapping({ id: "p2", startsAt: "08:45", endsAt: "09:25" }, day)).toBeNull();
+  });
+});
+
+describe("clockInIndia", () => {
+  it("reads the time of day in India, five and a half hours ahead of UTC, on a 24-hour clock", () => {
+    expect(clockInIndia(new Date("2026-11-17T02:45:00Z"))).toBe("08:15");
+    expect(clockInIndia(new Date("2026-11-17T18:40:00Z"))).toBe("00:10");
+    expect(clockInIndia(new Date("2026-11-17T07:30:00Z"))).toBe("13:00");
+  });
+});
+
+describe("momentInIndia", () => {
+  it("writes a moment from the database as the day and time in India, to the microsecond", () => {
+    expect(momentInIndia("2026-11-16T04:35:12.345678+00:00")).toBe("2026-11-16T10:05:12.345678");
+    expect(momentInIndia("2026-11-16T03:30:40+00:00")).toBe("2026-11-16T09:00:40.000000");
+    expect(momentInIndia("2026-11-16T19:00:00.5Z")).toBe("2026-11-17T00:30:00.500000");
+    expect(momentInIndia("2026-11-16T10:05:00+05:30")).toBe("2026-11-16T10:05:00.000000");
+  });
+
+  it("gives nothing for a value that is not a moment", () => {
+    expect(momentInIndia("not a time")).toBeNull();
   });
 });

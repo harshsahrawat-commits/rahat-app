@@ -77,10 +77,15 @@ import { responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
 import { readCalendarNews } from "./calendar-news";
+import { schoolCalendars } from "./calendar-reads";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
 import { staffGuesses } from "./guesses";
 import { readShowsHabitsNotice } from "./me/habits/read";
+import { coverCopy } from "./cover/copy";
+import { readMyAbsences, sectionsIArrange } from "./cover/read";
+import AbsenceForm from "./cover/AbsenceForm";
+import MyAbsences from "./cover/MyAbsences";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -108,7 +113,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid] = await Promise.all([
+  const admin = isAdminRole(actor.role);
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -138,6 +144,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       console.error("[home] what Rahat did could not be read:", e);
       return null;
     }),
+    // "I can't come today" for anyone who teaches, and "Arrange cover" for
+    // whoever arranges it (docs/timetable.md, "The Cover page"). The admin
+    // teaches no lesson and arranges no cover.
+    admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
+    admin ? null : sectionsIArrange(supabase, schoolId),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -147,6 +158,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };
 
   const words = homeCopy(termsFor(settings));
+  const cover = coverCopy(termsFor(settings));
   const myRow = readData(me);
   const role = roleInSchool(
     myRow ? { designation: myRow.staff_designations?.name ?? null, kind: myRow.staff_kinds?.name ?? null } : null,
@@ -282,6 +294,50 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 </div>
               </details>
             ) : null}
+
+            {arranged && arranged.size > 0 ? (
+              <p className="mt-2">
+                <a
+                  href={`/${school}/cover`}
+                  className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                >
+                  {cover.arrange}
+                </a>
+              </p>
+            ) : null}
+
+            {/* "I can't come today": a small action under the list too, so a
+                teacher tells whoever arranges her cover in a few presses. */}
+            {myAbsences && myAbsences.teaches ? (
+              <details className="mt-2">
+                <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                  {cover.cantCome.heading}
+                </summary>
+                <div className="mt-1 max-w-[48rem]">
+                  <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{cover.cantCome.hint}</p>
+                  <AbsenceForm
+                    id="cant-come"
+                    mode="self"
+                    staffId={actor.staffId}
+                    slug={school}
+                    terms={termsFor(settings)}
+                    today={today}
+                    firstDay={today}
+                    periods={myAbsences.periods}
+                    lessonsByDay={myAbsences.lessonsByDay}
+                  />
+                </div>
+              </details>
+            ) : null}
+            {myAbsences && myAbsences.absences.length > 0 ? (
+              <MyAbsences
+                slug={school}
+                terms={termsFor(settings)}
+                today={today}
+                absences={myAbsences.absences}
+                periodNames={Object.fromEntries(myAbsences.periods.map((p) => [p.id, p.name]))}
+              />
+            ) : null}
           </section>
 
           <section aria-labelledby="for-your-information">
@@ -343,7 +399,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           ) : (
             <p className="mt-3 text-text text-[18px] leading-[1.55]">{words.responsibilities.none}</p>
           )}
-          {isAdminRole(actor.role) ? (
+          {admin ? (
             <p className="mt-4 text-muted text-[15px] leading-[1.55]">
               {words.responsibilities.checkAdmin.before}
               <Link
