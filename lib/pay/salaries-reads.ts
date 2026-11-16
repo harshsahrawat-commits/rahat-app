@@ -37,8 +37,8 @@ export const salariesForPage = cache(async (slug: string): Promise<StaffActor | 
   return schools.includes(actor.schoolId) ? actor : null;
 });
 
-/** Every row a query gives, a page at a time. */
-async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+/** Every row a query gives, a page at a time; a failed page throws (readData). */
+export async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const got = readData(await page(from, from + PAGE - 1)) ?? [];

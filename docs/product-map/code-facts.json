@@ -49870,7 +49870,7 @@
      "kind": "link",
      "written": "/${school}/salaries",
      "pattern": "/*/salaries",
-     "at": "app/[school]/salaries/[month]/page.tsx:56",
+     "at": "app/[school]/salaries/[month]/page.tsx:59",
      "from": "screen",
      "targets": [
       "/[school]/salaries"
@@ -50240,12 +50240,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/page.tsx:34",
+     "at": "app/[school]/salaries/[month]/page.tsx:36",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/page.tsx:36",
+     "at": "app/[school]/salaries/[month]/page.tsx:38",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/actions/pay-sheet.ts:372",
      "from": "screen"
     },
     {
@@ -50413,6 +50418,26 @@
     {
      "action": "pay.tickPay",
      "at": "app/[school]/salaries/[month]/TickPaid.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "pay-sheet.checkPaySheet",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "pay-sheet.paySheetTemplate",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "pay-sheet.savePaySheet",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "pay-sheet.SheetCheck",
+     "at": "app/[school]/salaries/[month]/UploadSheet.tsx:21",
      "from": "screen"
     },
     {

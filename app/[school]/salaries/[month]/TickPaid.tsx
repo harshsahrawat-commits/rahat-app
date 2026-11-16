@@ -51,7 +51,8 @@ export default function TickPaid({
   // database) keep it, so the database records the save once; anything else
   // is a new save with a new key. A save that answered is over.
   const attempt = useRef<{ key: string; what: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Which button's save is in hand: both refuse a press, the pressed one says so.
+  const [busy, setBusy] = useState<"paid" | "unpaid" | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const dayId = useId();
 
@@ -77,12 +78,11 @@ export default function TickPaid({
     const staffIds = [...chosen].sort();
     const day = paid ? paidOn : null;
     const what = JSON.stringify([month, staffIds, day]);
-    if (attempt.current?.what !== what) attempt.current = { key: crypto.randomUUID(), what };
-    const key = attempt.current.key;
-    setBusy(true);
+    setBusy(paid ? "paid" : "unpaid");
     setSaid(null);
     try {
-      const result = await tickPay(slug, { month, key, staffIds, paidOn: day });
+      if (attempt.current?.what !== what) attempt.current = { key: crypto.randomUUID(), what };
+      const result = await tickPay(slug, { month, key: attempt.current.key, staffIds, paidOn: day });
       if (result.ok) {
         setSaid({ ok: true, text: words.saved(result.changed, result.already) });
         setChosen(new Set());
@@ -93,7 +93,7 @@ export default function TickPaid({
     } catch {
       setSaid({ ok: false, text: words.couldntSave });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -188,11 +188,11 @@ export default function TickPaid({
             className="min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           />
         </label>
-        <Button type="button" busy={busy} onClick={() => void save(true)}>
-          {busy ? words.saving : words.tickPaid}
+        <Button type="button" busy={busy !== null} onClick={() => void save(true)}>
+          {busy === "paid" ? words.saving : words.tickPaid}
         </Button>
-        <Button type="button" variant="secondary" busy={busy} onClick={() => void save(false)}>
-          {words.untick}
+        <Button type="button" variant="secondary" busy={busy !== null} onClick={() => void save(false)}>
+          {busy === "unpaid" ? words.saving : words.untick}
         </Button>
         <p id={`${dayId}-hint`} className="w-full text-[15px] text-muted">
           {words.paidOnHint}

@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
 kind: living
-verified: 2026-11-16 at 9832f9e
+verified: 2026-11-16 at 9e3dfc5
 ---
 # Salaries
 
@@ -213,6 +213,74 @@ to build).
   recorded, paid on, the net pay and its PDF, which says on the page that
   it was replaced.
 
+### Uploading the month's sheet
+
+On a month of Salaries, "Upload the month's sheet"
+(`app/[school]/salaries/[month]/UploadSheet.tsx`, the actions in
+`app/actions/pay-sheet.ts`) takes the salary sheet the accounts office
+already keeps, as Excel (.xlsx, its first visible sheet) or CSV, up to 2 MB
+and 2,000 people. "Download a template" gives a register with the headings
+Rahat reads and a row for everyone on the staff that month, with their
+name, email and the employee code their last payslip gave, so every row
+matches as it is; the school's own sheet works as well.
+
+- **Check the sheet** reads the file and saves nothing
+  (`lib/pay/sheet.ts`). The headings row is the first of the top 15 with a
+  column naming who (a name, an email or an employee code) and one more
+  heading Rahat knows, so a register's title lines above it are fine. No
+  model reads the sheet: each heading is matched to the words salary
+  registers use (Basic, HRA, DA, PF, ESI, TDS, Professional tax, Gross, Total
+  deductions, Net pay, Paid on and the like; any "… allowance" is an
+  earning, any "… deduction" or "… recovery" a deduction), anything else is
+  "Not used", and the accounts office can change what any column holds,
+  which checks the sheet again. One column at most holds each of who, the
+  day paid and the three totals, and at most 40 columns are earnings and
+  deductions, as a payslip holds. A merged cell's words count once, empty
+  rows and a "Total" row are left out, and a run of a thousand empty rows
+  ends the sheet.
+- **Amounts and days** are read as registers write them: "₹42,000",
+  "1,23,456.50", "Rs. 900/-", to the paisa; "01/11/2026", "1-11-2026",
+  "1 Nov 2026", day first as Indian schools write it. Each earning or
+  deduction above zero is a line, labelled with its heading; a zero or an
+  empty cell makes no line. Rahat works out no figure: the totals and the
+  net are the sheet's own.
+- **Who each row is** (`lib/pay/match.ts`): someone on the staff that month
+  named by the row's email, by an employee code an earlier payslip gave one
+  person only (a code of digits alone compared without its leading zeros,
+  which Excel drops), or by the one person of that name (without titles such
+  as Smt. or Dr., dots, case or extra spaces). An email or a code of someone
+  who has left still names them, so such a row is never passed to a
+  namesake still on the staff. A row whose name, email and code point to
+  different people, a name two people share with nothing to say which, a
+  name, email or code of no one on the staff that month, and a second row
+  for the same person are each a row to fix, named by its row number with
+  the reason, as is an amount or a day Rahat cannot read, a day paid after
+  today or far from the month, and a row with amounts but no one.
+- **A blank row is left out**: a row with no amounts and no day of its own
+  (someone not paid yet left blank on the template, a vacancy, someone who
+  has left) is never a row to fix and is never made paid by "Paid on
+  (optional)"; its person, when it names one, counts as on the sheet.
+- **What it says**: how many people are ready to save, how many are already
+  so, how many rows have no amounts and are left out, every row to fix,
+  "Saved as the sheet gives them" for rows whose lines, totals and net
+  disagree (as `pay_adds_up()` decides, to the rupee), and who on the staff
+  that month is not on the sheet (ten by name and how many more).
+- **Save the sheet** appears once no row is left to fix. It reads the same
+  file again, against the school as it stands then, and hands every row to
+  `record_pay_sheet()` in one go: all or nothing, a changed row the person's
+  next version and an unchanged one left alone, then "12 payslips saved. 3
+  were already so." A day paid left empty keeps the person's paid or not
+  paid as it is, and "Paid on (optional)" gives every row one day for a
+  sheet with no such column, for every row with amounts; a row with only a
+  day keeps the amounts and lines in force. So a sheet never undoes a tick
+  by leaving a cell out.
+  Each check that reads cleanly gets a new key, and pressing Save again
+  after an answer that never came saves once.
+- **The file is not kept.** The save keeps each row, the file's name, its
+  SHA-256 and the columns as each heading's words with what they held, so
+  next month's sheet is read the same way (the accounts office's choice
+  first, then the last sheet's, then Rahat's guess).
+
 My pay and Salaries joined the side menu with migration
 `20261116190000_pay_in_the_menu.sql`, which adds them to the list of the
 menu's places that habits' nightly Quick links leave out
@@ -232,11 +300,7 @@ Messages like any other ([communication.md](communication.md)).
 
 In the order of the flow's build (lane B, from 15 November 2026):
 
-1. Uploading the month's sheet: Rahat reads the columns by their headings
-   (Basic, HRA, DA, PF, ESI, TDS, Professional tax, Net pay and the like),
-   with no AI model, matches names to the staff list, shows every row it
-   could not match and every row that does not add up, and saves once.
-2. "I have not received it" on My pay; the home page's "For your
+1. "I have not received it" on My pay; the home page's "For your
    information" line when a month is paid ("October salary paid on 1
    November", without the amount, since staffroom screens are shared); the
    principal's tile; and the Rahat bar's answer to "Has my October salary

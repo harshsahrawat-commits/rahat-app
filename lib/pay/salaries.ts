@@ -144,3 +144,15 @@ export function payDays(month: string, today: string): { min: string; max: strin
   const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
   return { min: addDays(month, -31), max, start: next <= max ? next : max };
 }
+
+/**
+ * What is wrong with a day paid for a month, as mark_pay() and
+ * record_pay_sheet() refuse it: "later" after today, "far" before 31 days
+ * ahead of the month or more than 400 days after its first day; null when
+ * the day will do.
+ */
+export function payDayProblem(paidOn: string, month: string, today: string): "later" | "far" | null {
+  if (paidOn > today) return "later";
+  if (paidOn < addDays(month, -31) || paidOn > addDays(month, 400)) return "far";
+  return null;
+}
