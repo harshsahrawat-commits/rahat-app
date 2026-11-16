@@ -27,6 +27,7 @@ import AbsenceForm from "./AbsenceForm";
 import CoverDay from "./CoverDay";
 import { coverCopy, dayNamed, dayShort } from "./copy";
 import { COVER_AHEAD, readCoverPage, type CoverDayPill } from "./read";
+import { CoverVoice, VoiceLine } from "./voice";
 
 export const metadata: Metadata = { title: `${coverCopy(DEFAULT_TERMS).title} — Rahat` };
 
@@ -97,7 +98,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
       {page.kind === "no_session" ? (
         <p className="mt-8 text-[18px] text-text">{copy.noSession}</p>
       ) : (
-        <>
+        <CoverVoice key={day}>
           <details className="mt-8">
             <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
               {copy.mark.heading}
@@ -109,6 +110,8 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
           </details>
 
           <h2 className="mt-10 font-heading text-[26px] font-semibold text-text">{copy.awayOn(dayNamed(day))}</h2>
+          {/* Where Call off and Back after all speak, since the row or card they were in goes (#856). */}
+          <VoiceLine className="mt-3" />
           {page.periods.length === 0 ? (
             <p className="mt-3 text-[18px] text-text">{copy.noPeriods}</p>
           ) : page.teachers.length === 0 ? (
@@ -125,7 +128,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
               labels={page.labels}
             />
           )}
-        </>
+        </CoverVoice>
       )}
     </div>
   );
