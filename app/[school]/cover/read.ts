@@ -68,6 +68,21 @@ export async function sectionsIArrange(supabase: Supabase, schoolId: string): Pr
   return new Set(here.map((s) => s.id).filter((id) => anywhere.has(id)));
 }
 
+/**
+ * Whether the person arranges cover for some Section of this school today:
+ * sectionsIArrange()'s question with a yes or no, for the side menu and the
+ * home page, which ask it on every page and need no list. One Section of
+ * theirs found at this school answers.
+ */
+export async function arrangesCoverAt(supabase: Supabase, schoolId: string): Promise<boolean> {
+  const anywhere = readData(await supabase.rpc("sections_i_arrange")) ?? [];
+  if (anywhere.length === 0) return false;
+  const found = await Promise.all(
+    inPieces(anywhere).map(async (ids) => readData(await supabase.from("sections").select("id").eq("school_id", schoolId).in("id", ids).limit(1)) ?? []),
+  );
+  return found.some((rows) => rows.length > 0);
+}
+
 type SessionDates = { id: string; name: string; startsOn: string; endsOn: string };
 
 /** The sessions touching the days from `from` to `to`, the latest start first. */

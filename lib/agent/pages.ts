@@ -63,6 +63,7 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/messages/new", words: ["new message", "write a message"] },
   { screen: "/calendar", words: ["calendar", "my calendar", "school calendar", "holiday list"] },
   { screen: "/workspace", words: ["workspace"] },
+  { screen: "/cover", words: ["cover", "cover page", "arrange cover", "substitutions"] },
   { screen: "/memory", words: ["memory", "my memory", "diary", "my diary"] },
   { screen: "/me", words: ["my details", "my profile"] },
   { screen: "/admissions", words: ["admissions", "applications"] },

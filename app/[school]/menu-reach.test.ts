@@ -36,6 +36,7 @@ describe("the side menu's places", () => {
       writesRemarks: true,
       writesNotices: false,
       looksAfterSalaries: false,
+      arrangesCover: false,
     });
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
   });
@@ -71,6 +72,28 @@ describe("the side menu's places", () => {
     expect(await notYet.reach).toMatchObject({ looksAfterSalaries: false });
   });
 
+  it("gives Cover to whoever arranges cover for a Section of this school, and not for a Section of another school of theirs", async () => {
+    const arranges = { data: ["section-here"], error: null };
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": arranges, "sections.select": SOME }, { role: "teacher" });
+    expect(await here.reach).toMatchObject({ arrangesCover: true });
+    // Asked of this school's Sections among theirs.
+    const asked = here.db.callsFor("sections").map((c) => [c.method, ...c.args]);
+    expect(asked).toContainEqual(["eq", "school_id", "school-dev"]);
+    expect(asked).toContainEqual(["in", "id", ["section-here"]]);
+    // An in-charge at another school who only teaches here: none of this school's Sections are theirs.
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": arranges, "sections.select": NONE }, { role: "teacher" });
+    expect(await elsewhere.reach).toMatchObject({ arrangesCover: false });
+    const nobody = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": NONE }, { role: "principal" });
+    expect(await nobody.reach).toMatchObject({ arrangesCover: false });
+    expect(nobody.db.calls.some((c) => c.table === "sections")).toBe(false);
+    // The admin is asked like anyone: one who holds the Arrangement in-charge
+    // reaches the Cover page, so the menu shows it; one who does not, does not.
+    const adminInCharge = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": arranges, "sections.select": SOME }, { role: "admin" });
+    expect(await adminInCharge.reach).toMatchObject({ arrangesCover: true });
+    const admin = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": NONE }, { role: "admin" });
+    expect(await admin.reach).toMatchObject({ arrangesCover: false });
+  });
+
   it("leaves out only the places whose reads failed", async () => {
     const { reach } = read(
       {
@@ -81,6 +104,7 @@ describe("the side menu's places", () => {
         "rpc.groups_i_teach": SOME,
         "rpc.notice_audiences": FAILED,
         "rpc.schools_i_pay": FAILED,
+        "rpc.sections_i_arrange": FAILED,
       },
       { role: "teacher" },
     );
@@ -93,6 +117,7 @@ describe("the side menu's places", () => {
       writesRemarks: false,
       writesNotices: false,
       looksAfterSalaries: false,
+      arrangesCover: false,
     });
   });
 });

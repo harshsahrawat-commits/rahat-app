@@ -69,6 +69,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/pay/2026-10", "dev-school")).toBe("pay");
     expect(currentPlace("/dev-school/salaries", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/salaries/2026-10/9f2a", "dev-school")).toBe("salaries");
+    expect(currentPlace("/dev-school/cover", "dev-school")).toBe("cover");
   });
 
   it("raises Classes on a Section's report cards for whoever issues them, which Classes holds rather than a row of their own", () => {
@@ -175,6 +176,14 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
     expect(menu).toMatch(/\{looksAfterSalaries \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/salaries`\}/);
+  });
+
+  it("gives whoever arranges cover at this school Cover, after Workspace and before Admissions, as the Cover page answers it", () => {
+    expect(menu).toMatch(/\{arrangesCover \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/cover`\}/);
+    expect(menu.indexOf("/cover`")).toBeGreaterThan(menu.indexOf("/workspace`"));
+    expect(menu.indexOf("/cover`")).toBeLessThan(menu.indexOf("/admissions`"));
+    expect(reach).toMatch(/arrangesCoverAt\(supabase, schoolId\)/);
+    expect(layouts[0]).toMatch(/arrangesCover=\{arrangesCover\}/);
   });
 
   it("gives whoever looks after salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
