@@ -111,7 +111,12 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
           forget();
           return { ok: false as const, error: w.errors.fileChanged };
         }
-        return saveTimetableUpload(school, sessionId, data);
+        const result = await saveTimetableUpload(school, sessionId, data);
+        // A refused save leaves only its refusal: the check's "ready to save"
+        // and its Save button would say the opposite (#847). The file stays
+        // chosen, to be checked again once the week or the file is put right.
+        if (!result.ok) setChecked(null);
+        return result;
       },
       { doneMessage: (result) => w.saved(result.saved), onDone: forget },
     );

@@ -207,7 +207,7 @@ export default async function TeacherWeekPage({
                           inBox.map((l) => {
                             const info = groupInfo.get(l.teaching_group_id);
                             return (
-                              <span key={l.id} className="block leading-[1.35]">
+                              <span key={l.id} className="block max-w-full break-words hyphens-auto leading-[1.35]">
                                 <span className="block font-medium text-text">{info?.label ?? ""}</span>
                                 {(info?.sectionIds ?? []).map((sid) => (
                                   <Link key={sid} href={`${base}/timetable/sections/${sid}`} className={`${LINK} mr-2`}>

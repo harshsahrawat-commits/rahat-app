@@ -11,6 +11,11 @@
  * opening an edit form focuses its first field; saving or cancelling returns
  * to the Edit button; adding keeps the focus in the emptied form, so periods
  * can be added in a run; removing moves the focus to the list's heading.
+ *
+ * Each block shows only its latest action's words (#847): a change saved in
+ * an edit form, which closes, says "Saved." where the Add messages show, and
+ * a new action clears whatever an earlier one said, a refused draft's message
+ * in the Add form included.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -39,6 +44,30 @@ const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] track
 const COMMON = ADMIN_COPY.common;
 const copy = timetableCopy();
 const TIME_WIDTH = "w-full sm:w-[9.5rem]";
+
+/** A block's turns: every action takes the next number as it starts, and only the latest one's words show. */
+type Turns = {
+  latest: number;
+  begin: () => number;
+  /** Words for the block's own line, from an action whose form or row is gone (an edit closed, a row removed). */
+  say: (turn: number, words: string) => void;
+};
+
+function useTurns(): Turns & { said: string | null } {
+  const count = useRef(0);
+  const [latest, setLatest] = useState(0);
+  const [said, setSaid] = useState<{ turn: number; words: string } | null>(null);
+  return {
+    latest,
+    begin: () => {
+      count.current += 1;
+      setLatest(count.current);
+      return count.current;
+    },
+    say: (turn, words) => setSaid({ turn, words }),
+    said: said && said.turn === latest ? said.words : null,
+  };
+}
 
 export default function TimetableManager({
   school,
@@ -72,6 +101,7 @@ function PeriodsBlock({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
+  const turns = useTurns();
   const p = copy.periods;
 
   return (
@@ -86,7 +116,7 @@ function PeriodsBlock({
         <ul aria-label={p.listLabel(session.name)} className="mt-5 divide-y divide-border rounded-md border border-border bg-bg">
           {periods.map((period) => (
             <li key={period.id} className="px-4 py-2">
-              <PeriodRow school={school} session={session} period={period} onRemoved={() => heading.current?.focus()} />
+              <PeriodRow school={school} session={session} period={period} turns={turns} onRemoved={() => heading.current?.focus()} />
             </li>
           ))}
         </ul>
@@ -101,9 +131,11 @@ function PeriodsBlock({
           submitLabel={p.submit}
           pendingLabel={p.adding}
           clearOnDone
+          turns={turns}
           onSubmit={(input) => addPeriod(school, session.id, input)}
           doneMessage={(input) => p.added(input.name.trim())}
         />
+        <FormMessage done={turns.said} />
       </div>
     </section>
   );
@@ -113,15 +145,18 @@ function PeriodRow({
   school,
   session,
   period,
+  turns,
   onRemoved,
 }: {
   school: string;
   session: { id: string; name: string };
   period: PeriodView;
+  turns: Turns;
   onRemoved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [returnFocus, setReturnFocus] = useState(false);
+  const [removeTurn, setRemoveTurn] = useState(0);
   const editButton = useRef<HTMLButtonElement>(null);
   const remove = useSetupAction();
   const p = copy.periods;
@@ -146,8 +181,12 @@ function PeriodRow({
           submitLabel={COMMON.save}
           pendingLabel={COMMON.saving}
           autoFocus
+          turns={turns}
           onSubmit={(input) => updatePeriod(school, period.id, input)}
-          onDone={close}
+          onDone={(turn) => {
+            turns.say(turn, COMMON.saved);
+            close();
+          }}
           onCancel={close}
         />
       </div>
@@ -180,8 +219,17 @@ function PeriodRow({
           pendingLabel={COMMON.removing}
           cancelLabel={COMMON.cancel}
           pending={remove.pending}
-          error={remove.error}
-          onConfirm={() => remove.run(() => removePeriod(school, period.id), { onDone: onRemoved })}
+          error={removeTurn === turns.latest ? remove.error : null}
+          onConfirm={() => {
+            const turn = turns.begin();
+            setRemoveTurn(turn);
+            remove.run(() => removePeriod(school, period.id), {
+              onDone: () => {
+                turns.say(turn, p.removed(period.name));
+                onRemoved();
+              },
+            });
+          }}
         />
       </div>
     </div>
@@ -195,6 +243,7 @@ function PeriodForm({
   pendingLabel,
   autoFocus,
   clearOnDone,
+  turns,
   onSubmit,
   onDone,
   onCancel,
@@ -207,8 +256,10 @@ function PeriodForm({
   autoFocus?: boolean;
   /** Empty the form after a save and keep the focus in it (adding in a run). */
   clearOnDone?: boolean;
+  turns: Turns;
   onSubmit: (input: PeriodInput) => Promise<SetupResult>;
-  onDone?: () => void;
+  /** After a save, with the save's turn, for words said in the block once this form closes. */
+  onDone?: (turn: number) => void;
   onCancel?: () => void;
   doneMessage?: (input: PeriodInput) => string;
 }) {
@@ -216,9 +267,13 @@ function PeriodForm({
   const [startsAt, setStartsAt] = useState(initial?.startsAt ?? "");
   const [endsAt, setEndsAt] = useState(initial?.endsAt ?? "");
   const [field, setField] = useState<"name" | "times" | null>(null);
+  const [turn, setTurn] = useState(0);
   const nameRef = useRef<HTMLInputElement>(null);
   const startRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
+  // Only the block's latest action speaks: an earlier one's words, and its field marks, step back.
+  const latest = turn === turns.latest;
+  const error = latest ? action.error : null;
   const f = copy.periods.fields;
 
   useEffect(() => {
@@ -229,6 +284,8 @@ function PeriodForm({
     e.preventDefault();
     if (action.pending) return;
     const input = { name, startsAt, endsAt };
+    const mine = turns.begin();
+    setTurn(mine);
     setField(null);
     action.run(
       async () => {
@@ -241,7 +298,7 @@ function PeriodForm({
         return result;
       },
       {
-        doneMessage: doneMessage ? doneMessage(input) : clearOnDone ? undefined : COMMON.saved,
+        doneMessage: doneMessage?.(input),
         onDone: () => {
           if (clearOnDone) {
             setName("");
@@ -249,7 +306,7 @@ function PeriodForm({
             setEndsAt("");
             nameRef.current?.focus();
           }
-          onDone?.();
+          onDone?.(mine);
         },
       },
     );
@@ -267,7 +324,7 @@ function PeriodForm({
           onChange={(e) => setName(e.target.value)}
           readOnly={action.pending}
           autoComplete="off"
-          error={field === "name" ? action.error : null}
+          error={field === "name" ? error : null}
           width="w-full sm:w-[12rem]"
           frameClassName="w-full sm:w-auto"
         />
@@ -279,7 +336,7 @@ function PeriodForm({
           value={startsAt}
           onChange={(e) => setStartsAt(e.target.value)}
           readOnly={action.pending}
-          error={field === "times" ? action.error : null}
+          error={field === "times" ? error : null}
           width={TIME_WIDTH}
           frameClassName="w-full sm:w-auto"
         />
@@ -290,7 +347,7 @@ function PeriodForm({
           value={endsAt}
           onChange={(e) => setEndsAt(e.target.value)}
           readOnly={action.pending}
-          aria-invalid={field === "times" ? true : undefined}
+          aria-invalid={field === "times" && latest ? true : undefined}
           width={TIME_WIDTH}
           frameClassName="w-full sm:w-auto"
         />
@@ -305,7 +362,7 @@ function PeriodForm({
           </TextButton>
         ) : null}
       </div>
-      <FormMessage error={field ? null : action.error} done={action.done} />
+      <FormMessage error={field ? null : error} done={latest ? action.done : null} />
     </form>
   );
 }
@@ -315,6 +372,7 @@ function PeriodForm({
 function RoomsBlock({ school, rooms }: { school: string; rooms: RoomView[] }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
+  const turns = useTurns();
   const r = copy.rooms;
 
   return (
@@ -329,7 +387,7 @@ function RoomsBlock({ school, rooms }: { school: string; rooms: RoomView[] }) {
         <ul aria-label={r.listLabel} className="mt-5 divide-y divide-border rounded-md border border-border bg-bg">
           {rooms.map((room) => (
             <li key={room.id} className="px-4 py-2">
-              <RoomRow school={school} room={room} onRemoved={() => heading.current?.focus()} />
+              <RoomRow school={school} room={room} turns={turns} onRemoved={() => heading.current?.focus()} />
             </li>
           ))}
         </ul>
@@ -341,17 +399,20 @@ function RoomsBlock({ school, rooms }: { school: string; rooms: RoomView[] }) {
           submitLabel={r.submit}
           pendingLabel={r.adding}
           clearOnDone
+          turns={turns}
           onSubmit={(name) => addRoom(school, { name })}
           doneMessage={(name) => r.added(name.trim())}
         />
+        <FormMessage done={turns.said} />
       </div>
     </section>
   );
 }
 
-function RoomRow({ school, room, onRemoved }: { school: string; room: RoomView; onRemoved: () => void }) {
+function RoomRow({ school, room, turns, onRemoved }: { school: string; room: RoomView; turns: Turns; onRemoved: () => void }) {
   const [editing, setEditing] = useState(false);
   const [returnFocus, setReturnFocus] = useState(false);
+  const [removeTurn, setRemoveTurn] = useState(0);
   const editButton = useRef<HTMLButtonElement>(null);
   const remove = useSetupAction();
   const r = copy.rooms;
@@ -376,8 +437,12 @@ function RoomRow({ school, room, onRemoved }: { school: string; room: RoomView; 
           submitLabel={COMMON.save}
           pendingLabel={COMMON.saving}
           autoFocus
+          turns={turns}
           onSubmit={(name) => renameRoom(school, room.id, { name })}
-          onDone={close}
+          onDone={(turn) => {
+            turns.say(turn, COMMON.saved);
+            close();
+          }}
           onCancel={close}
         />
       </div>
@@ -399,8 +464,17 @@ function RoomRow({ school, room, onRemoved }: { school: string; room: RoomView; 
           pendingLabel={COMMON.removing}
           cancelLabel={COMMON.cancel}
           pending={remove.pending}
-          error={remove.error}
-          onConfirm={() => remove.run(() => removeRoom(school, room.id), { onDone: onRemoved })}
+          error={removeTurn === turns.latest ? remove.error : null}
+          onConfirm={() => {
+            const turn = turns.begin();
+            setRemoveTurn(turn);
+            remove.run(() => removeRoom(school, room.id), {
+              onDone: () => {
+                turns.say(turn, r.removed(room.name));
+                onRemoved();
+              },
+            });
+          }}
         />
       </div>
     </div>
@@ -414,6 +488,7 @@ function RoomForm({
   pendingLabel,
   autoFocus,
   clearOnDone,
+  turns,
   onSubmit,
   onDone,
   onCancel,
@@ -425,15 +500,20 @@ function RoomForm({
   pendingLabel: string;
   autoFocus?: boolean;
   clearOnDone?: boolean;
+  turns: Turns;
   onSubmit: (name: string) => Promise<SetupResult>;
-  onDone?: () => void;
+  /** After a save, with the save's turn, for words said in the block once this form closes. */
+  onDone?: (turn: number) => void;
   onCancel?: () => void;
   doneMessage?: (name: string) => string;
 }) {
   const [name, setName] = useState(initial ?? "");
   const [nameError, setNameError] = useState(false);
+  const [turn, setTurn] = useState(0);
   const nameRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
+  const latest = turn === turns.latest;
+  const error = latest ? action.error : null;
 
   useEffect(() => {
     if (autoFocus) nameRef.current?.focus();
@@ -443,6 +523,8 @@ function RoomForm({
     e.preventDefault();
     if (action.pending) return;
     const typed = name;
+    const mine = turns.begin();
+    setTurn(mine);
     setNameError(false);
     action.run(
       async () => {
@@ -454,13 +536,13 @@ function RoomForm({
         return result;
       },
       {
-        doneMessage: doneMessage ? doneMessage(typed) : clearOnDone ? undefined : COMMON.saved,
+        doneMessage: doneMessage?.(typed),
         onDone: () => {
           if (clearOnDone) {
             setName("");
             nameRef.current?.focus();
           }
-          onDone?.();
+          onDone?.(mine);
         },
       },
     );
@@ -477,7 +559,7 @@ function RoomForm({
         onChange={(e) => setName(e.target.value)}
         readOnly={action.pending}
         autoComplete="off"
-        error={nameError ? action.error : null}
+        error={nameError ? error : null}
         width={WIDTH.name}
       />
       <div className="flex flex-wrap items-center gap-3">
@@ -490,7 +572,7 @@ function RoomForm({
           </TextButton>
         ) : null}
       </div>
-      <FormMessage error={nameError ? null : action.error} done={action.done} />
+      <FormMessage error={nameError ? null : error} done={latest ? action.done : null} />
     </form>
   );
 }

@@ -13656,37 +13656,37 @@
    "actions": [
     {
      "action": "setup-timetable.addPeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-timetable.addRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-timetable.removePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-timetable.removeRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-timetable.renameRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-timetable.updatePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-timetable.PeriodInput",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:17",
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:22",
      "from": "screen"
     },
     {
@@ -13770,7 +13770,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:205",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:213",
      "from": "screen"
     },
     {
@@ -14395,17 +14395,17 @@
    "actions": [
     {
      "action": "setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:22",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:28",
      "from": "screen"
     },
     {
      "action": "setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:22",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:28",
      "from": "screen"
     },
     {
      "action": "setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:22",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:28",
      "from": "screen"
     },
     {

@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-16 at b463f4c
+verified: 2026-11-16 at 19414a8
 ---
 # The timetable and cover
 
@@ -88,8 +88,10 @@ or removed; a room is added, renamed or removed. The actions
 a new time would overlap ("This overlaps Period 2 (8:40 am to 9:20 am)…")
 before the database's own guard is reached, and put each refusal into words:
 a period or room that lessons use stays ("Lessons are timetabled in this
-period, so it stays."). Each change is recorded in the events ledger
-(`timetable_period.added`, `.changed`, `.removed`; `room.added`, `.renamed`,
+period, so it stays."). Under each list's Add form only the latest change
+speaks: "Period 1 added.", "Saved." after an edit, "Room 12 removed.", or the
+latest refusal, so an earlier message never sits beside a later change. Each
+change is recorded in the events ledger (`timetable_period.added`, `.changed`, `.removed`; `room.added`, `.renamed`,
 `.removed`). The Overview's card says how many periods the current session has
 and how many rooms the school has. The times are read and shown with
 `lib/timetable/times.ts`.
@@ -100,9 +102,12 @@ can sign in, but the admin, with their load ("28 periods a week"), together
 with anyone else who still has lessons that week (a teacher whose last day is
 set but not yet reached).
 
-**A Section's week** (`timetable/sections/[sectionId]/`) is a grid of the
-session's periods down and Monday to Saturday across; Saturday is left out
-when the session's calendar closes every Saturday for that Class and no lesson
+**A Section's week** (`timetable/sections/[sectionId]/`) takes the whole
+screen, as the documents' editor does: the side menu folds to its icons and
+School set-up's list steps aside, so the chosen box opens beside the grid on a
+1440-pixel laptop. It is a grid of the session's periods down and Monday to
+Saturday across, a long subject or name wrapping inside its box; Saturday is
+left out when the session's calendar closes every Saturday for that Class and no lesson
 is set on one. Choosing a box opens it beside the grid: its lessons, each with
 Edit (teacher and room) and Remove, and a form to add one. The subjects offered
 are the teaching groups that draw from the Section and are open; choosing one
@@ -178,8 +183,9 @@ day a change starts (today while the session runs), so the week takes all of
 them or none: the guard checks each against the week and the file's earlier
 rows, and its refusal, which names the lesson, is turned back into the row
 ("Row 14: This teacher already teaches or covers another lesson in this
-period. Nothing was saved."). A saved file is recorded in the events ledger
-as `timetable.uploaded` on the session, with the lessons it added.
+period. Nothing was saved."); the check's "ready to save" and its Save button
+then go, and the file stays chosen to be checked again. A saved file is
+recorded in the events ledger as `timetable.uploaded` on the session, with the lessons it added.
 
 **The guards** (`timetable_periods_guard()`, `lessons_guard()`,
 `lessons_remove_guard()`), each refusal with a hint the screens put into words:
