@@ -22,7 +22,7 @@ import { cancelCover, confirmCovers, withdrawAbsence } from "@/app/actions/cover
 import type { AbsentTeacher, CoverRow, DayPeriod } from "@/lib/timetable/cover-day";
 import type { CoverKind, CoverSuggestion } from "@/lib/timetable/suggest";
 import type { Terms } from "@/lib/terms";
-import { clockInWords } from "@/lib/timetable/times";
+import { clockInIndia, clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons";
 import { FormMessage } from "../admin/ui/fields";
 import { useSetupAction } from "../admin/ui/useSetupAction";
@@ -108,6 +108,11 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
     if (items.length === 0) return confirm.setError(copy.confirm.nothing);
     const clash = twice();
     if (clash) return confirm.setError(clash);
+    // A period that ended while the page was open is no longer the person's to cover.
+    if (day === today) {
+      const now = clockInIndia();
+      if (items.some((i) => (period.get(i.row.periodId)?.endsAt ?? "") <= now)) return confirm.setError(copy.errors.pastChosen);
+    }
     const n = items.length;
     confirm.run(
       () => confirmCovers(slug, items.map((i) => ({ lessonId: i.row.lessonId, onDate: day, kind: i.choice.kind, staffId: i.choice.staffId }))),
@@ -132,7 +137,11 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
                   {a.reason ? <span className="text-muted">{` · ${copy.reasons[a.reason as keyof typeof copy.reasons] ?? ""}`}</span> : null}
                   <span className="text-muted">{` · ${a.source === "self" ? copy.saidSelf : copy.markedBy(names[a.reportedBy] ?? "")}`}</span>
                 </p>
-                <BackAfterAll slug={slug} absenceId={a.id} name={names[t.staffId] ?? ""} words={copy} />
+                {a.withdrawnAt ? (
+                  <p className="text-[16px] text-muted">{copy.back.since(clockInWords(a.withdrawnAt.slice(11)))}</p>
+                ) : (
+                  <BackAfterAll slug={slug} absenceId={a.id} name={names[t.staffId] ?? ""} words={copy} />
+                )}
               </li>
             ))}
           </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceIn, buildCoverDay, isoWeekday, lessonsOn, needingCover, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
+import { absenceIn, buildCoverDay, isIsoDay, isoWeekday, lessonsOn, needingCover, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
 
 // One day of cover as the Cover page reads it (docs/timetable.md, "The Cover
 // page"). Tuesday 17 November 2026: Mrs Sharma (3-A's English) is away.
@@ -21,7 +21,7 @@ function lesson(id: string, staffId: string, groupId: string, periodId: string, 
   return { id, staffId, groupId, periodId, weekday: 2, roomId: null, validFrom: "2026-04-01", validTo: null, ...over };
 }
 function away(id: string, staffId: string, over: Partial<DayAbsence> = {}): DayAbsence {
-  return { id, staffId, startsOn: TUE, endsOn: TUE, periodIds: null, reason: null, source: "self", reportedBy: staffId, createdAt: "2026-11-17T01:30:00Z", ...over };
+  return { id, staffId, startsOn: TUE, endsOn: TUE, periodIds: null, reason: null, source: "self", reportedBy: staffId, createdAt: "2026-11-17T01:30:00Z", withdrawnAt: null, ...over };
 }
 
 function input(over: Partial<CoverDayInput> = {}): CoverDayInput {
@@ -84,14 +84,32 @@ describe("isoWeekday and lessonsOn", () => {
   });
 });
 
+describe("isIsoDay", () => {
+  it("takes only a real day", () => {
+    expect(isIsoDay("2026-11-17")).toBe(true);
+    expect(isIsoDay("2026-11-31")).toBe(false);
+    expect(isIsoDay("2026-02-29")).toBe(false);
+    expect(isIsoDay("2028-02-29")).toBe(true);
+    expect(isIsoDay("17-11-2026")).toBe(false);
+    expect(isIsoDay(null)).toBe(false);
+  });
+});
+
 describe("absenceIn", () => {
   it("finds the absence that takes someone out of a period, the earliest reported first", () => {
     const some = away("some", "sharma", { periodIds: ["p2"], createdAt: "2026-11-17T01:00:00Z" });
     const later = away("later", "sharma", { createdAt: "2026-11-17T02:00:00Z" });
-    expect(absenceIn([later, some], "sharma", TUE, "p2")?.id).toBe("some");
-    expect(absenceIn([later, some], "sharma", TUE, "p1")?.id).toBe("later");
-    expect(absenceIn([some], "sharma", TUE, "p1")).toBeNull();
-    expect(absenceIn([away("x", "sharma", { startsOn: "2026-11-18", endsOn: "2026-11-19" })], "sharma", TUE, "p1")).toBeNull();
+    expect(absenceIn([later, some], "sharma", TUE, P[1]!)?.id).toBe("some");
+    expect(absenceIn([later, some], "sharma", TUE, P[0]!)?.id).toBe("later");
+    expect(absenceIn([some], "sharma", TUE, P[0]!)).toBeNull();
+    expect(absenceIn([away("x", "sharma", { startsOn: "2026-11-18", endsOn: "2026-11-19" })], "sharma", TUE, P[0]!)).toBeNull();
+  });
+
+  it("still counts an absence taken back for the periods that began before she said she was back", () => {
+    const back = away("back", "sharma", { withdrawnAt: "2026-11-17T08:45" });
+    expect(absenceIn([back], "sharma", TUE, P[1]!)?.id).toBe("back");
+    expect(absenceIn([back], "sharma", TUE, P[2]!)).toBeNull();
+    expect(absenceIn([away("early", "sharma", { withdrawnAt: "2026-11-16T18:00" })], "sharma", TUE, P[0]!)).toBeNull();
   });
 });
 
@@ -158,11 +176,22 @@ describe("buildCoverDay", () => {
     expect(t!.rows[0]!.choices.map((c) => c.staffId)).toEqual(["head"]);
   });
 
-  it("needs no cover for a lesson of a Class the calendar closes that day, and counts its teacher free", () => {
+  it("needs no cover for a lesson of a Class the calendar closes that day, but counts its teacher busy, as confirm_cover() does", () => {
     const [t] = buildCoverDay(input({ closedSections: new Set(["5b"]) }));
-    // Period 2 (5-B) is not taught; in Period 1 Ms Rao's 5-B lesson is not taught either, so she is free.
+    // Period 2 (5-B) is not taught; Ms Rao's 5-B lesson in Period 1 still makes her busy then.
     expect(t!.rows.map((r) => r.lessonId)).toEqual(["s1", "s3"]);
-    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toContain("rao");
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).not.toContain("rao");
+  });
+
+  it("keeps a teacher back mid-morning busy in the periods that began before, and free after", () => {
+    const [t] = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a2", "mehta", { withdrawnAt: "2026-11-17T09:00", createdAt: "2026-11-17T03:00:00Z" })] }));
+    // Mr Mehta was away until 9:00, so he is away for Period 1 and free for Period 3.
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).not.toContain("mehta");
+    expect(t!.rows[2]!.choices.map((c) => c.staffId)).toContain("mehta");
+  });
+
+  it("drops a teacher who said she was back before the day began", () => {
+    expect(buildCoverDay(input({ absences: [away("a1", "sharma", { withdrawnAt: "2026-11-16T19:00" })] }))).toEqual([]);
   });
 
   it("lists anyone else away who teaches in the person's Sections, with no rows, after those with lessons", () => {

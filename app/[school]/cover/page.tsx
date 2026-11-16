@@ -20,6 +20,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import { isIsoDay } from "@/lib/timetable/cover-day";
 import { schoolWords } from "../admin/school-words";
 import { schoolCalendars } from "../calendar-reads";
 import AbsenceForm from "./AbsenceForm";
@@ -34,7 +35,7 @@ const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-
 
 /** The day the address asks for, kept to today and the next 14 days. */
 function dayOf(on: string | string[] | undefined, today: string): string {
-  const asked = typeof on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : today;
+  const asked = isIsoDay(on) ? on : today;
   return asked < today || asked > addDays(today, COVER_AHEAD) ? today : asked;
 }
 

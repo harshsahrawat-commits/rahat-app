@@ -24,7 +24,7 @@ import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../admi
 import { useSetupAction } from "../admin/ui/useSetupAction";
 import { ABSENCE_REASONS, coverCopy } from "./copy";
 
-export type FormPeriod = { id: string; name: string; startsAt: string; endsAt: string; lesson?: string | null };
+export type FormPeriod = { id: string; name: string; startsAt: string; endsAt: string };
 
 type Props = {
   slug: string;
@@ -35,6 +35,8 @@ type Props = {
   firstDay: string;
   /** The bell times of that day's session. */
   periods: readonly FormPeriod[];
+  /** What the teacher teaches in each period, by day and period id, to show beside the periods of the day chosen. */
+  lessonsByDay?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Unique on the page, for the fields' ids. */
   id: string;
 } & (
@@ -55,7 +57,7 @@ function newKey(): string {
 }
 
 export default function AbsenceForm(props: Props) {
-  const { slug, terms, today, firstDay, periods, id } = props;
+  const { slug, terms, today, firstDay, periods, lessonsByDay, id } = props;
   const copy = coverCopy(terms);
   const f = copy.form;
   const [teacher, setTeacher] = useState(props.mode === "self" ? props.staffId : "");
@@ -179,6 +181,7 @@ export default function AbsenceForm(props: Props) {
           <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {periods.map((p) => {
               const checked = picked.includes(p.id);
+              const lesson = lessonsByDay?.[from]?.[p.id];
               return (
                 <li key={p.id}>
                   <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-md border border-edge bg-bg px-3 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-offset-2">
@@ -189,7 +192,7 @@ export default function AbsenceForm(props: Props) {
                       className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
                     />
                     <span className="min-w-0 text-[15px] leading-[1.45] text-text">
-                      {p.lesson ? f.periodTeaches(p.name, p.lesson) : p.name}
+                      {lesson ? f.periodTeaches(p.name, lesson) : p.name}
                       <span className="block text-muted">{copy.times(clockInWords(p.startsAt), clockInWords(p.endsAt))}</span>
                     </span>
                   </label>

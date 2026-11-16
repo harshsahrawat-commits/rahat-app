@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-16 at 9832f9e
+verified: 2026-11-16 at 9c1f25d
 ---
 # The timetable and cover
 
@@ -326,13 +326,15 @@ inside each save, so the screens only propose.
   day with a lesson in the person's Sections, in the order the absences were
   reported, then anyone else away who teaches there, with no rows: their
   absences ("Today, Period 2 and Period 3", the reason, "Said so on Rahat" or
-  "Marked absent by …") with "Back after all", and a table of their lessons in
-  the order the day runs. Each lesson shows "Over" once its period has ended
+  "Marked absent by …") with "Back after all", or "Back since 10:05 am" for
+  one taken back that day, and a table of their lessons in the order the day
+  runs. Each lesson shows "Over" once its period has ended
   today, its confirmed cover with "Change" and "Call off", or a choice of
   everyone free then, as a substitute or supervision, opening on Rahat's
   suggestion, tagged "Rahat" with its one-line reason. "Confirm 2 covers"
   saves the day's choices in one `confirm_cover()` call, all or nothing; one
-  person chosen twice in one period is named before anything is sent.
+  person chosen twice in one period, or a period that ended while the page was
+  open, is named before anything is sent.
   `app/[school]/cover/CoverDay.tsx`. Reached from "Arrange cover" in Waiting
   for you and "Arrange cover for absent teachers" under it; its side-menu row
   needs a migration of its own (`habits_suggest_links()`), so it comes later.
@@ -351,11 +353,15 @@ What one day shows is worked out in `lib/timetable/cover-day.ts` (pure, with
 its test): the lessons taught that day are those of its weekday within their
 dates, their group not closed, and some Section of the group at school that day
 by the school's calendar (a Class closed on a second Saturday has no lessons
-and its teachers are free). A lesson needs cover when the absence reported
-earliest takes its teacher out of that period, as `confirm_cover()` reads it.
-Whoever may cover is on the staff, not the admin, has not left by that day,
-and teaches in the week or is the principal; free means no lesson of their own
-that day, no other cover, and not away then.
+to cover). A lesson needs cover when the absence reported earliest takes its
+teacher out of that period, as `confirm_cover()` reads it: an absence taken
+back counts for the periods that began before she said she was back, so a
+teacher back at 10:05 still leaves her 9:40 period to cover and is free from
+the next. Whoever may cover is on the staff, not the admin, has not left by
+that day, and teaches in the week or is the principal; free means no lesson of
+their own in that period by the timetable (a teacher of a Class the calendar
+closes is still counted busy, as `confirm_cover()` counts her), no other
+cover, and not away then.
 
 Rahat's suggestion (`lib/timetable/suggest.ts`, pure, with its test) takes the
 periods in the order the day runs: someone free then, never the absent

@@ -110,6 +110,7 @@ export function coverCopy(t: Terms) {
       pending: "Marking…",
       cancel: "Cancel",
       done: (name: string) => `${name} is marked back.`,
+      since: (time: string) => `Back since ${time}`,
     },
     table: {
       label: (name: string) => `${name}'s lessons`,
@@ -213,6 +214,7 @@ export function coverCopy(t: Terms) {
       notYoursCover: "You don't arrange cover for this class.",
       coverWhen: "Cover is arranged for today and the next 14 days.",
       past: "That period is already over.",
+      pastChosen: "A period you chose is already over. Reload the page to see the periods still to cover.",
       teacherPresent: "The teacher is no longer away then. Reload the page.",
       absenceOver: "That absence is already over.",
       staffUnknown: "Choose someone on the school's staff.",

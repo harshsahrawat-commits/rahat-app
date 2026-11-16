@@ -33,4 +33,9 @@ describe("cover refusals", () => {
     expect(refusalWords({ hint: "absence_when" }, E, "withdraw")).toBe(E.absenceOver);
     expect(refusalWords({ hint: "absence_when" }, E, "report")).toBe(E.when);
   });
+
+  it("tells whoever confirms that a chosen period ended to reload, and whoever calls one off only that it is over", () => {
+    expect(refusalWords({ hint: "cover_past" }, E, "confirm")).toBe(E.pastChosen);
+    expect(refusalWords({ hint: "cover_past" }, E, "cancel")).toBe(E.past);
+  });
 });

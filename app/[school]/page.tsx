@@ -77,6 +77,7 @@ import { responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
 import { readCalendarNews } from "./calendar-news";
+import { schoolCalendars } from "./calendar-reads";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
 import { staffGuesses } from "./guesses";
@@ -146,7 +147,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "I can't come today" for anyone who teaches, and "Arrange cover" for
     // whoever arranges it (docs/timetable.md, "The Cover page"). The admin
     // teaches no lesson and arranges no cover.
-    admin ? null : readMyAbsences(actor, today),
+    admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
     admin ? null : sectionsIArrange(supabase),
   ]);
   if (!waiting || !information || !notices) notFound();
@@ -323,6 +324,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                     today={today}
                     firstDay={today}
                     periods={myAbsences.periods}
+                    lessonsByDay={myAbsences.lessonsByDay}
                   />
                 </div>
               </details>

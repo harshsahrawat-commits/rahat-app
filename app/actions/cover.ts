@@ -24,17 +24,12 @@ import { refusalWords } from "@/app/[school]/cover/refusals";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import { isUuid } from "@/lib/school/sessions";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import { isIsoDay as isDay } from "@/lib/timetable/cover-day";
 import type { CoverKind } from "@/lib/timetable/suggest";
 
 const E = coverCopy(DEFAULT_TERMS).errors;
 
 export type CoverResult = { ok: true } | { ok: false; error: string };
-
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-function isDay(value: unknown): value is string {
-  return typeof value === "string" && ISO_DAY.test(value) && !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime());
-}
 
 async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: string }> {
   const result = await staffForAction(slug);

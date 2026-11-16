@@ -1009,7 +1009,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:247"
+     "at": "app/[school]/page.tsx:248"
     },
     {
      "label": "Class (Choose a class)",
@@ -1057,7 +1057,7 @@
      "label": "Send (I can't come today)",
      "does": "Records that the person is away on those days or periods, with the reason if given; whoever arranges cover for their classes sees it on the Cover page and in Waiting for you",
      "calls": "app/actions/cover.reportAbsence",
-     "at": "app/[school]/cover/AbsenceForm.tsx:213"
+     "at": "app/[school]/cover/AbsenceForm.tsx:216"
     },
     {
      "label": "I can come after all",
@@ -1244,7 +1244,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:451"
+     "at": "app/[school]/page.tsx:453"
     },
     {
      "label": "Open the register",
@@ -1256,7 +1256,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:404"
+     "at": "app/[school]/page.tsx:406"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1322,14 +1322,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:226",
+     "at": "app/[school]/page.tsx:227",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:415",
+     "at": "app/[school]/page.tsx:417",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1342,7 +1342,7 @@
      "label": "Arrange cover for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges cover for some Section",
-     "at": "app/[school]/page.tsx:300"
+     "at": "app/[school]/page.tsx:301"
     },
     {
      "label": "Arrange cover (a card in Waiting for you)",
@@ -1385,7 +1385,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:109",
+     "at": "app/[school]/page.tsx:110",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1397,7 +1397,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:109",
+     "at": "app/[school]/page.tsx:110",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1583,12 +1583,12 @@
     "The heading 'Cover' and 'Who is away, and who covers their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest covers this month. Nothing is a cover until you confirm it.'",
     "A strip of days, 'Today', 'Tomorrow', then 'Thu 19' and on to 14 days ahead, each with '2 away' when teachers in the person's Sections are away then; the day shown is filled",
     "'Mark a teacher absent', folded: Teacher (those who teach in the person's Sections), From and To (today up to 14 days ahead, at most 31 days), For: 'The whole day' or 'Some periods' (one day only) with the periods to tick, Reason ('Not given', Unwell, Personal, Training, School duty, Other: 'Seen only by the teacher, whoever arranges cover, the principal and the admin. Never by whoever covers.') and 'Mark absent'",
-    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all'",
+    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need cover",
     "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the cover: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 covers that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
     "Under a period that needs cover, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest covers this month (1).', or 'Nobody is free in Period 1 within the school's cover rules. You may still choose someone.'; the choice opens on it",
     "'Mr Das has left the school, so this needs cover again.' when whoever was to cover it has left",
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
-    "'Confirm 2 covers' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 covers confirmed.' after; a person chosen twice in one period is named before anything is sent",
+    "'Confirm 2 covers' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 covers confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods still to cover.'), is named before anything is sent",
     "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange cover for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to cover.'",
     "For anyone who arranges no cover: 'Cover is arranged by others here' and 'The Arrangement in-charge of each Class arranges its cover, and the principal arranges it for any Class without one. Ask the admin if this should be you.'"
    ],
@@ -1597,31 +1597,31 @@
      "label": "Mark absent",
      "does": "Records that the chosen teacher is away on those days or periods, with the reason if given; a second press saves nothing new. Refused when the person does not arrange that teacher's cover, the teacher is already away then, or has left by then",
      "calls": "app/actions/cover.reportAbsence",
-     "at": "app/[school]/cover/AbsenceForm.tsx:213"
+     "at": "app/[school]/cover/AbsenceForm.tsx:216"
     },
     {
      "label": "Confirm 2 covers",
      "does": "Saves every chosen cover of the day in one go, all or none; the database checks again that each person is on the staff, free in that period and not away, and a cover changed with 'Change' replaces the one before",
      "calls": "app/actions/cover.confirmCovers",
-     "at": "app/[school]/cover/CoverDay.tsx:234"
+     "at": "app/[school]/cover/CoverDay.tsx:243"
     },
     {
      "label": "Call off (then Call off again to be sure)",
      "does": "Calls off one cover whose period has not ended; the class then needs cover again",
      "calls": "app/actions/cover.cancelCover",
-     "at": "app/[school]/cover/CoverDay.tsx:340"
+     "at": "app/[school]/cover/CoverDay.tsx:349"
     },
     {
      "label": "Back after all (then Mark back)",
      "does": "The teacher is back from now: covers of periods still to come are called off, and those already taught stay on record",
      "calls": "app/actions/cover.withdrawAbsence",
-     "at": "app/[school]/cover/CoverDay.tsx:371"
+     "at": "app/[school]/cover/CoverDay.tsx:380"
     },
     {
      "label": "Change / Keep as it was",
      "does": "Opens a confirmed cover's choice again, to choose someone else on Confirm, or puts it back",
      "calls": null,
-     "at": "app/[school]/cover/CoverDay.tsx:216"
+     "at": "app/[school]/cover/CoverDay.tsx:225"
     }
    ],
    "leadsTo": [
@@ -1629,7 +1629,7 @@
      "label": "Today, Tomorrow, Thu 19 … (the strip of days)",
      "to": "/[school]/cover",
      "when": null,
-     "at": "app/[school]/cover/page.tsx:51"
+     "at": "app/[school]/cover/page.tsx:52"
     }
    ],
    "access": [
@@ -1652,7 +1652,7 @@
      ],
      "result": "opens",
      "note": "Whoever arranges cover sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Cover is arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:78",
+     "at": "app/[school]/cover/page.tsx:79",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
     {
@@ -1661,7 +1661,7 @@
      ],
      "result": "opens",
      "note": "The admin arranges no cover, so sees 'Cover is arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:80",
+     "at": "app/[school]/cover/page.tsx:81",
      "text": "if (page.kind === \"not_yours\") {"
     },
     {

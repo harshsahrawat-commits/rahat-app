@@ -80,7 +80,7 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
     case "cover_when":
       return E.coverWhen;
     case "cover_past":
-      return E.past;
+      return step === "confirm" ? E.pastChosen : E.past;
     case "cover_teacher_present":
       return E.teacherPresent;
     case "cover_staff_unknown":
