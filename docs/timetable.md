@@ -1,8 +1,8 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms and each Section's week, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable, "I can't come today", the Cover page, or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-15 at 9f6e02f
+verified: 2026-11-16 at b463f4c
 ---
 # The timetable and cover
 
@@ -16,9 +16,9 @@ confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
 This document describes what is built. Its first part, the database, came in
 migration `20261115060000_timetable_and_cover.sql` (its reverse is
 `supabase/reverse/20261115060000_timetable_and_cover.sql`). The first screens,
-School set-up › Timetable with the bell times, the rooms and the week, are
-[described below](#school-set-up--timetable); the rest come in the pull
-requests listed under [Still to build](#still-to-build).
+School set-up › Timetable with the bell times, the rooms, the week and its
+upload from Excel, are [described below](#school-set-up--timetable); the rest
+come in the pull requests listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -120,10 +120,66 @@ has changed. A lesson not taught yet that a cover names, even one called off,
 stays on record and comes off once its first day has passed. Each is
 recorded in the events ledger (`lesson.added`, `.changed`, `.removed`,
 `.ended`), and the guard's refusals are put into words on the field at fault.
+"Saved." and "English taken off." are said under the box's lessons, since a
+changed lesson already taught comes back as a new row and a removed one has
+none, and after a change the focus returns to the lesson's Edit.
 
 **A teacher's week** (`timetable/teachers/[staffId]/`) shows the same grid for
 one teacher, read only, with each lesson's Sections linking to their weeks and
 the load in periods a week.
+
+**Upload from Excel**, under "The week" while the session's week can still
+change, enters the week a school already keeps in a spreadsheet. The template
+(`timetableTemplate` in `app/actions/upload-timetable.ts`) is a "Week" sheet
+with six headings, Day, Period, Section (in the school's own word), Subject,
+Teacher and Room, every cell set to text so "4-A" never becomes a date, and a
+"Lists" sheet of the session's periods, Sections, subjects with the Sections
+each is taught to, teachers with their emails, and rooms. The admin fills in
+one row a lesson and chooses the file (Excel `.xlsx`, its first visible sheet,
+or CSV; at most 2 MB, which the browser checks before sending, since a server
+action's body stops at 3 MB, and 3,000 lessons; blank rows between them are
+fine). "Check the file" reads it and matches each row with
+`lib/timetable/upload.ts`:
+
+- the headings may sit below a title, in any order, among the first ten rows;
+  a Class column may hold the whole Section ("4-A") or sit beside a Section
+  column ("4" and "A");
+- names match whatever their case, spaces, dots and dashes ("4 a", "4-A" and
+  "Class 4 A" are one Section); a period may be named by its number ("3",
+  "P3") when only one period's name carries it; a day by its name, its short
+  name or 1 to 6;
+- the subject is the name of a teaching group that draws from that Section
+  (a whole-Section group's subject, or the name of a group the school made),
+  and a teacher is named by name or by email; a name copied from the Lists
+  sheet, such as "Mathematics (4-A)" or "Sara Khan (sara@…)", matches too;
+  where two of the Section's groups share the name, the row's teacher picks
+  the one they teach that day in Who teaches what, and a row whose teacher
+  teaches neither or both is listed, to be set on the Section's week instead;
+- the room may be left empty;
+- a lesson of a group drawn from several Sections, written under each of
+  them as a sheet laid out Section by Section does, is taken once.
+
+Every row that does not match is listed with its row number and the reason
+("No period is called "Period 9" in this session.", "Two members of staff are
+called "Amit Das". Write the teacher's email instead."), and so are a row that
+repeats an earlier one and a teacher given two rows in one period of one day
+(one group's two teachers in one box stay, as on the grid). A row already in
+the week, teacher and room alike, is counted and left as it is. A row that
+disagrees with the week is listed too: another teacher where the subject
+already has its lesson in that period, or the same lesson in another room.
+The upload only adds lessons, so a corrected file never puts a second teacher
+in a box or drops a room quietly; changes are made on the Section's week. Save
+appears only once every row
+matches, and the server reads the file again before saving, so a school that
+changed in between saves nothing. A file put right and saved again after it
+was chosen is chosen again, since the browser will not read a chosen file that
+has changed on disk. Every new lesson goes in one insert from the
+day a change starts (today while the session runs), so the week takes all of
+them or none: the guard checks each against the week and the file's earlier
+rows, and its refusal, which names the lesson, is turned back into the row
+("Row 14: This teacher already teaches or covers another lesson in this
+period. Nothing was saved."). A saved file is recorded in the events ledger
+as `timetable.uploaded` on the session, with the lessons it added.
 
 **The guards** (`timetable_periods_guard()`, `lessons_guard()`,
 `lessons_remove_guard()`), each refusal with a hint the screens put into words:
@@ -254,15 +310,13 @@ screen's words for it ("You said you'd take…") change when the screens arrive.
 In the order agreed for this flow, each a pull request with no database
 change:
 
-1. Upload the week from Excel, with every row Rahat could not match shown
-   before saving.
-2. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's
+1. "I can't come today", "Mark absent", the in-charge's Cover page with Rahat's
    suggestions (`lib/timetable/`) and Confirm all, and the cover settings in
    School set-up.
-3. Telling people: the substitute in Waiting for you and the bell, the absent
+2. Telling people: the substitute in Waiting for you and the bell, the absent
    teacher and the Class teacher in For your information, the first period's
    register, and each teacher's own week.
-4. The principal's "Covers this month" and the Rahat bar's tools.
+3. The principal's "Covers this month" and the Rahat bar's tools.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;
