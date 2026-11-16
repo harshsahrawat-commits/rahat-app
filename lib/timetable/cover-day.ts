@@ -177,6 +177,46 @@ export function awayOn(a: DayAbsence, day: string, periods: readonly Pick<DayPer
   return a.withdrawnAt === null || periods.some((p) => takesOut(a, day, p));
 }
 
+/** The lessons taught on the day in the given Sections, by the day's bell times, as buildCoverDay() takes them. */
+export function taughtIn(
+  day: string,
+  lessons: readonly DayLesson[],
+  groups: readonly DayGroup[],
+  closedSections: ReadonlySet<string>,
+  sections: ReadonlySet<string>,
+  periods: readonly Pick<DayPeriod, "id">[],
+): DayLesson[] {
+  const byId = new Map(groups.map((g) => [g.id, g] as const));
+  const rung = new Set(periods.map((p) => p.id));
+  return lessonsOn(day, lessons, byId, closedSections).filter(
+    (l) => rung.has(l.periodId) && (byId.get(l.groupId)?.sectionIds ?? []).some((s) => sections.has(s)),
+  );
+}
+
+/**
+ * Whether the day's list shows an absence's teacher to whoever arranges cover
+ * where `taughtHere` is taught (taughtIn()): one that stands always does, with
+ * her lessons there or as anyone else away who teaches there; one taken back
+ * only when it took her out of one of her lessons there that day, as
+ * buildCoverDay() lists her. The strip of days counts by this, so it never
+ * counts someone the list leaves out: back at 8:50 with her only lesson
+ * there in Period 3 is not away for that person.
+ */
+export function listedFor(
+  a: DayAbsence,
+  day: string,
+  taughtHere: readonly DayLesson[],
+  periods: readonly Pick<DayPeriod, "id" | "startsAt">[],
+): boolean {
+  if (a.startsOn > day || day > a.endsOn) return false;
+  if (a.withdrawnAt === null) return true;
+  const period = new Map(periods.map((p) => [p.id, p] as const));
+  return taughtHere.some((l) => {
+    const p = l.staffId === a.staffId ? period.get(l.periodId) : undefined;
+    return p !== undefined && takesOut(a, day, p);
+  });
+}
+
 /** The absence that takes someone out of a period on the day, the earliest reported first, as confirm_cover() reads it. */
 export function absenceIn(
   absences: readonly DayAbsence[],

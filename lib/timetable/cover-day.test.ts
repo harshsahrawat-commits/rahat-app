@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, lessonsOn, needingCover, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
+import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, lessonsOn, listedFor, needingCover, taughtIn, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
 
 // One day of cover as the Cover page reads it (docs/timetable.md, "The Cover
 // page"). Tuesday 17 November 2026: Mrs Sharma (3-A's English) is away.
@@ -125,6 +125,35 @@ describe("absenceIn", () => {
     expect(awayOn(away("a", "sharma", { withdrawnAt: "2026-11-17T08:00:30.000000" }), TUE, P)).toBe(true);
     // Only Period 3, taken back during Period 2: not away for any of hers.
     expect(awayOn(away("a", "sharma", { periodIds: ["p3"], withdrawnAt: "2026-11-17T09:00:00.000000" }), TUE, P)).toBe(false);
+  });
+});
+
+describe("taughtIn and listedFor", () => {
+  const lessons = input().lessons;
+
+  it("takes the day's lessons in the given Sections, by the day's bell times", () => {
+    expect(taughtIn(TUE, lessons, G, new Set(), new Set(["5b"]), P).map((l) => l.id)).toEqual(["s2", "r1"]);
+    expect(taughtIn(TUE, lessons, G, new Set(["5b"]), new Set(["5b"]), P)).toEqual([]);
+    expect(taughtIn(TUE, lessons, G, new Set(), new Set(["5b"]), P.slice(1)).map((l) => l.id)).toEqual(["s2"]);
+  });
+
+  it("counts someone marked back only when that took her out of one of her lessons in the person's Sections, as the day's list shows her", () => {
+    // Whoever arranges 5-B, where Mrs Sharma teaches only in Period 2 (8:40).
+    const fiveB = new Set(["5b"]);
+    const here = taughtIn(TUE, lessons, G, new Set(), fiveB, P);
+    const backAt = (at: string) => away("a1", "sharma", { withdrawnAt: `2026-11-17T${at}.000000` });
+    // Back at 8:30: Period 1 had begun, but not her 5-B lesson.
+    expect(listedFor(backAt("08:30:00"), TUE, here, P)).toBe(false);
+    expect(buildCoverDay(input({ absences: [backAt("08:30:00")], mySections: fiveB }))).toEqual([]);
+    // Back at 8:45: her 5-B lesson had begun.
+    expect(listedFor(backAt("08:45:00"), TUE, here, P)).toBe(true);
+    expect(buildCoverDay(input({ absences: [backAt("08:45:00")], mySections: fiveB })).map((t) => t.staffId)).toEqual(["sharma"]);
+  });
+
+  it("counts an absence that stands on its days, and nobody taken back on a later day", () => {
+    expect(listedFor(away("a", "sharma"), TUE, [], P)).toBe(true);
+    expect(listedFor(away("a", "sharma"), "2026-11-18", [], P)).toBe(false);
+    expect(listedFor(away("a", "sharma", { endsOn: "2026-11-18", withdrawnAt: "2026-11-17T09:00:00.000000" }), "2026-11-18", [], P)).toBe(false);
   });
 });
 

@@ -357,8 +357,10 @@ to cover). A lesson needs cover when the absence reported earliest takes its
 teacher out of that period, as `confirm_cover()` reads it: an absence taken
 back counts for the periods that began before she said she was back, to the
 second, so a teacher back at 10:05 still leaves her 9:40 period to cover and
-is free from the next, and the strip of days counts her away that day only
-if one of her periods had begun. Whoever may cover is on the staff, not the admin, has not left by
+is free from the next. The strip of days counts as the day's list shows
+(`listedFor()`): someone marked back counts only when that took her out of one
+of her lessons in the person's Sections, so back at 8:50 with her only lesson
+there in Period 3 is not counted. Whoever may cover is on the staff, not the admin, has not left by
 that day, and teaches in the week or is the principal; free means no lesson of
 their own in that period by the timetable (a teacher of a Class the calendar
 closes is still counted busy, as `confirm_cover()` counts her), no other
