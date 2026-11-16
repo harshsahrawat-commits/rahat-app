@@ -148,7 +148,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         teacher: (words: string) => `Nobody on the staff who can teach is called "${words}".`,
         room: (words: string) => `No room is called "${words}".`,
         sameSubject: (words: string, section: string) =>
-          `Two subjects taught to ${section} are called "${words}", and this teacher does not teach just one of them in Who teaches what. Give the teacher the right one there, then check the file again.`,
+          `Two subjects taught to ${section} are called "${words}", and this teacher teaches neither or both of them in Who teaches what, so Rahat can't tell which one this row means. Set this lesson on the ${t.Section}'s week instead, then take this row out.`,
         sameName: (words: string) => `Two members of staff are called "${words}". Write the teacher's email instead.`,
         twice: (other: number) => `The same lesson as row ${other}.`,
         teacherTwice: (other: number) => `The same teacher as row ${other}, in the same period of the same day.`,

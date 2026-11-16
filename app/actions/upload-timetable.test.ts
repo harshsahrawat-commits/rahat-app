@@ -227,7 +227,7 @@ describe("saveTimetableUpload", () => {
         {
           row: 2,
           words:
-            'Two subjects taught to 4-A are called "Mathematics", and this teacher does not teach just one of them in Who teaches what. Give the teacher the right one there, then check the file again.',
+            "Two subjects taught to 4-A are called \"Mathematics\", and this teacher teaches neither or both of them in Who teaches what, so Rahat can't tell which one this row means. Set this lesson on the Section's week instead, then take this row out.",
         },
       ],
     });

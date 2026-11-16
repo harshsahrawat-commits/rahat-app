@@ -154,7 +154,7 @@ fine). "Check the file" reads it and matches each row with
   sheet, such as "Mathematics (4-A)" or "Sara Khan (sara@…)", matches too;
   where two of the Section's groups share the name, the row's teacher picks
   the one they teach that day in Who teaches what, and a row whose teacher
-  teaches neither or both is listed;
+  teaches neither or both is listed, to be set on the Section's week instead;
 - the room may be left empty;
 - a lesson of a group drawn from several Sections, written under each of
   them as a sheet laid out Section by Section does, is taken once.
