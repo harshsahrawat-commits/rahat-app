@@ -109,11 +109,12 @@ describe("next.config server actions — room for a whole document", () => {
 // so a key with unescaped brackets matches nothing and the function ships
 // without Chromium.
 describe("next.config file tracing — the PDF printer", () => {
-  it("gives the download route and a Workspace document's page (Issue prints there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
+  it("gives the download route, a Workspace document's page (Issue prints there) and a payslip's PDF route the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
     const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
     for (const [route, file] of [
       ["/api/documents/[documentId]/download", "route.ts"],
       ["/[school]/workspace/[documentId]", "page.tsx"],
+      ["/api/pay/[payslipId]/pdf", "route.ts"],
     ] as const) {
       expect(existsSync(path.join(ROOT, "app", route, file)), route).toBe(true);
       const includes = Object.entries(nextConfig.outputFileTracingIncludes ?? {})
