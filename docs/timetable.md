@@ -454,8 +454,9 @@ items, read once per request for both lists (`news-reads.ts`). Parents are not
 told, and nobody is told of a cover they confirmed or called off themselves.
 A cover still standing on a day the school calendar closed after it was
 confirmed makes no item, as on My calendar; the cover itself stays in the
-database (#868). A cover called off still tells why, even once its lesson is
-not taught that day (its group closed).
+database (#868). Called off on such a day, it makes none either, since there
+was nothing to cover, unless it was called off because its group closed:
+whoever covered it is still told why.
 
 - **Whoever covers, on the day**: in "Waiting for you" and the bell, from the
   day's start until the period ends, as today's meetings are: "Cover Period 2,

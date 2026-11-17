@@ -169,4 +169,13 @@ describe("a lesson the school does not teach that day", () => {
       ["cover-off:c1", "Your cover of Period 2, English, 3-A on Thursday 19 November is called off", "The lesson's group has closed."],
     ]);
   });
+
+  it("tells nobody a cover was called off for any other reason on such a day, as when the one covering is then away or it changed", () => {
+    const away = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "rao", cancelledWhy: "substitute_away" });
+    expect(news([away], { me: "sharma" })).toEqual({ waiting: [], information: [] });
+    const changed = row({ id: "c1", onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "changed" });
+    const again = row({ id: "c2", onDate: "2026-11-19", taught: false, kind: "supervision", confirmedAt: "2026-11-17T04:00:00Z" });
+    expect(news([changed, again])).toEqual({ waiting: [], information: [] });
+    expect(news([changed, again], { me: "sharma" })).toEqual({ waiting: [], information: [] });
+  });
 });
