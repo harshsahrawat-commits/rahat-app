@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-17 at 43f1811
+verified: 2026-11-17 at 634cf19
 ---
 # The timetable and cover
 
@@ -260,7 +260,10 @@ checking inside, and by the leave functions for an approved leave
   no cover for it is still to come; whoever arranges her cover may at any time,
   which calls off the covers still to come (`absence_withdrawn`) and keeps
   those already taught. Hints: `absence_unknown`, `absence_when`,
-  `absence_has_cover`, `absence_not_yours`.
+  `absence_has_cover`, `absence_not_yours`. An absence her approved leave made
+  (source `leave`) is withdrawn only by her or whoever approves her leave, as
+  ending the leave, with the leave's hints `leave_not_yours` and
+  `leave_has_cover` (replaced in `20261117060000`; `docs/leave.md`).
 
 ## Cover
 

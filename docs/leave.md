@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
 kind: living
-verified: 2026-11-17 at 43f1811
+verified: 2026-11-17 at 634cf19
 ---
 # Staff leave
 
@@ -145,7 +145,10 @@ checking inside:
 - `withdraw_leave(leave)`: she takes back an application nobody has decided.
 - `decide_leave(leave, approve, reason)`: whoever approves her leave today
   approves or declines; the first to decide settles it. A reason goes only with
-  a decline.
+  a decline. Approving checks again what `apply_leave()` checked: a sick day's
+  leave made while hers waited already counts that day (`leave_overlap`), and
+  a standing absence is refused (`leave_already_away`), so one day never counts
+  twice.
 - `cancel_leave(leave)`: she or her approver cancels an approved leave that has
   not started.
 - `leave_back_today(leave)`: she or her approver says she is back today; the
@@ -158,6 +161,11 @@ Cover page), since one absence may have made several leaves
 (`leave_sick_day`). Once cover is arranged for days still to come, she cancels
 or ends her leave herself only if she arranges her own cover, as
 `withdraw_absence()` asks; otherwise her approver does (`leave_has_cover`).
+The same rule holds when the absence an approved leave made is withdrawn
+("Back after all" on the Cover page): this migration replaces
+`withdraw_absence()` so that such an absence ends only by her or whoever
+approves her leave (`leave_not_yours`), never by whoever arranges her cover
+alone, since withdrawing it ends the leave (`staff_absences_end_leave`).
 - `set_leave_staff_days(school, staff, type, year_starts_on, days,
   taken_before)`: the admin only.
 
@@ -188,7 +196,9 @@ Two triggers on `staff_absences` carry the rest:
   school's order that still has the day (or the half day) left in that day's
   leave year, else it is leave without pay. Days in a row from one type make
   one leave (`source` `emergency`, approved by nobody). Some periods of a day
-  count half a day. An absence reported for a later day makes no leave.
+  count half a day. A day an approved leave of hers already counts (she came
+  back after the day began and is away again) is left as it is, and no leave
+  made here spans it. An absence reported for a later day makes no leave.
 - `staff_absences_end_leave`, when an absence is withdrawn ("I'm back"): the
   leave it made or came from stops counting from her return (the day she came
   back, or the next day when that day's first period had begun), and a leave
@@ -240,9 +250,11 @@ In order, each its own pull request:
    and Cancel, the approver's "To decide", Waiting for you and the bell, and
    For your information.
 3. What leave changes (no database change): "What's happening in school", the
-   principal's tile, My calendar, "on leave" on the Cover page, "I can't come
-   today" for a later day sent as an application, and Accounts' count on
-   Salaries.
+   principal's tile, My calendar, "on leave" on the Cover page and its words
+   for `leave_not_yours` and `leave_has_cover` when a leave's absence is taken
+   back there (`app/[school]/cover/refusals.ts` knows only the absence and
+   cover hints today), "I can't come today" for a later day sent as an
+   application, and Accounts' count on Salaries.
 4. The plan for a long leave by rules, for her Leave approver and the
    Arrangement in-charge, and the Rahat bar's tools. A model joins only after
    it is named, discussed with the owner and tested (decision B).

@@ -56,7 +56,9 @@
 --      leave_without_pay_days(); staff_on_leave() for every member of staff.
 --   §7 apply_leave(), withdraw_leave(), decide_leave(), cancel_leave() and
 --      leave_back_today(), the only ways in, and set_leave_staff_days() for
---      the admin.
+--      the admin. withdraw_absence() is replaced so that an absence a leave
+--      made is withdrawn only as the leave is ended: by herself or her
+--      approver, never by someone who only arranges her cover.
 --   §8 Two triggers on staff_absences: an absence reported for the same
 --      day, not for training or school duty and not made by a leave, becomes
 --      leave by itself (decision 3); an absence withdrawn ("I'm back") gives
@@ -79,8 +81,10 @@
 -- responsibilities, which the deployed Staff page offers like any other; and
 -- two triggers on staff_absences. The first writes only to staff_leaves when
 -- an absence is reported, and the second only to staff_leaves when one is
--- withdrawn, so report_absence() and withdraw_absence() answer exactly as
--- before. staff_absences' two checks are widened, never narrowed: a row
+-- withdrawn, so report_absence() answers exactly as before.
+-- withdraw_absence() is replaced, and answers exactly as before for every
+-- absence but one a leave made, and none exists until this migration's
+-- functions make one. staff_absences' two checks are widened, never narrowed: a row
 -- with the source 'leave' is written only by this migration's functions,
 -- which no deployed screen calls, and the deployed Cover page reads any
 -- source it does not know as "self" (app/[school]/cover/read.ts). Nothing
@@ -1042,6 +1046,17 @@ begin
         using errcode = 'check_violation', hint = 'leave_when';
     end if;
     perform 1 from public.staff st where st.id = v_l.staff_id for no key update;
+    -- As apply_leave() checks: a sick day's leave may have come since she
+    -- applied, and one day never counts twice.
+    if exists (
+      select 1 from public.staff_leaves o
+      where o.staff_id = v_l.staff_id and o.school_id = v_l.school_id and o.id <> v_l.id
+        and o.state in ('applied', 'approved')
+        and daterange(o.starts_on, least(o.ends_on, coalesce(o.back_on - 1, o.ends_on)), '[]') && daterange(v_l.starts_on, v_l.ends_on, '[]')
+    ) then
+      raise exception 'already on leave, or waiting for leave, on some of those days'
+        using errcode = 'check_violation', hint = 'leave_overlap';
+    end if;
     if exists (
       select 1 from public.staff_absences a
       where a.staff_id = v_l.staff_id and a.school_id = v_l.school_id and a.withdrawn_at is null
@@ -1189,6 +1204,90 @@ $$;
 revoke execute on function public.leave_back_today(uuid) from public, anon;
 grant execute on function public.leave_back_today(uuid) to authenticated;
 
+-- "Back after all" on the Cover page withdraws an absence. An absence her
+-- approved leave made ends that leave (staff_absences_end_leave below), so
+-- it is withdrawn only as the leave is ended: by herself or whoever approves
+-- her leave, as leave_end_check() says, and never by someone who only
+-- arranges her cover. Every other absence is withdrawn exactly as
+-- 20261115060000 made it: by herself while no cover of a period still to
+-- come is arranged, or by whoever arranges her cover at any time.
+create or replace function public.withdraw_absence(p_absence uuid) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_a record;
+  v_me uuid;
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_now timestamp := now() at time zone 'Asia/Kolkata';
+  v_arranges boolean;
+  v_covered boolean;
+  v_leave uuid;
+begin
+  -- The caller is on the absence's school's staff before its row is locked.
+  select public.my_staff_id(a.school_id) into v_me from public.staff_absences a where a.id = p_absence;
+  if v_me is null then
+    raise exception 'no such absence'
+      using errcode = 'check_violation', hint = 'absence_unknown';
+  end if;
+  select a.* into v_a from public.staff_absences a where a.id = p_absence for update;
+  if v_a.withdrawn_at is not null then
+    return;
+  end if;
+  if v_a.ends_on < v_today then
+    raise exception 'that absence is over'
+      using errcode = 'check_violation', hint = 'absence_when';
+  end if;
+
+  if v_a.source = 'leave' then
+    select l.id into v_leave from public.staff_leaves l
+    where l.absence_id = v_a.id and l.school_id = v_a.school_id
+    limit 1;
+    if v_leave is null then
+      raise exception 'you do not arrange this teacher''s cover'
+        using errcode = 'insufficient_privilege', hint = 'absence_not_yours';
+    end if;
+    perform public.leave_end_check(v_leave, v_me);
+  else
+    v_arranges := public.arranges_for_staff(v_a.school_id, v_a.staff_id, greatest(v_a.starts_on, v_today), v_a.ends_on);
+    select exists (
+      select 1 from public.substitutions s
+      join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
+      join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+      where s.absence_id = v_a.id and s.cancelled_at is null
+        and s.on_date + tp.starts_at > v_now
+    ) into v_covered;
+
+    if v_a.staff_id = v_me and not v_arranges then
+      if v_covered then
+        raise exception 'cover is already arranged; ask whoever arranged it'
+          using errcode = 'check_violation', hint = 'absence_has_cover';
+      end if;
+    elsif not v_arranges then
+      raise exception 'you do not arrange this teacher''s cover'
+        using errcode = 'insufficient_privilege', hint = 'absence_not_yours';
+    end if;
+  end if;
+
+  update public.substitutions s
+     set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'absence_withdrawn'
+    from public.lessons l
+    join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+   where l.id = s.lesson_id and l.school_id = s.school_id
+     and s.absence_id = v_a.id and s.cancelled_at is null
+     and s.on_date + tp.starts_at > v_now;
+
+  update public.staff_absences
+     set withdrawn_at = now(), withdrawn_by = v_me
+   where id = v_a.id;
+end;
+$$;
+revoke execute on function public.withdraw_absence(uuid) from public, anon;
+grant execute on function public.withdraw_absence(uuid) to authenticated;
+comment on function public.withdraw_absence(uuid) is
+  'She is back from now: by herself while no cover of a later period is arranged, or by whoever arranges her cover at any time, cancelling the covers still to come. Covers already taught stay and count. An absence her approved leave made is withdrawn only by herself or whoever approves her leave, as ending the leave (leave_end_check()).';
+
 -- The admin sets one person's days of one yearly type for a leave year, and
 -- the days they took before the school used Rahat.
 create or replace function public.set_leave_staff_days(
@@ -1243,7 +1342,8 @@ grant execute on function public.set_leave_staff_days(uuid, uuid, uuid, date, nu
 -- it is taken from the first paid type in the school's order that still has
 -- the day (or half day) left in its leave year, else it is leave without pay.
 -- Days in a row from one type make one leave. Some periods of a day count
--- half a day. An absence reported for a later day is planned, not a sick
+-- half a day. A day an approved leave of hers already counts is left as it
+-- is. An absence reported for a later day is planned, not a sick
 -- day: the screens send it to apply_leave() as an application.
 create or replace function public.staff_absences_make_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -1272,49 +1372,52 @@ begin
   while v_day <= new.ends_on loop
     if public.school_open_on(new.school_id, v_day) then
       v_type := null;
-      v_yr := public.leave_year_start(new.school_id, v_day);
-      for v_t in
-        select t.id, coalesce(sd.days, t.days) as allowed, coalesce(sd.taken_before, 0) as before
-        from public.leave_types t
-        left join public.leave_staff_days sd
-          on sd.leave_type_id = t.id and sd.staff_id = new.staff_id and sd.year_starts_on = v_yr
-        where t.school_id = new.school_id and t.emergency_order is not null and t.retired_at is null
-        order by t.emergency_order
-      loop
-        -- What is left of a type in a leave year, counted once and then kept
-        -- as this absence's days are taken from it.
-        v_key := v_t.id::text || ':' || v_yr::text;
-        if not v_left_of ? v_key then
-          select v_t.allowed - v_t.before - coalesce(sum(c.amount), 0) into v_left
-          from public.leave_counted_days(new.school_id, new.staff_id, v_yr, public.leave_year_end(new.school_id, v_yr)) c
-          where c.leave_type_id = v_t.id;
-          v_left_of := v_left_of || jsonb_build_object(v_key, v_left);
-        end if;
-        v_left := (v_left_of ->> v_key)::numeric;
-        if v_left >= v_amount then
-          v_type := v_t.id;
-          v_left_of := v_left_of || jsonb_build_object(v_key, v_left - v_amount);
-          exit;
-        end if;
-      end loop;
-      v_type := coalesce(v_type, v_unpaid);
-      if v_type is not null then
-        if v_run_type is not distinct from v_type and v_run_start is not null then
-          v_run_end := v_day;
-        else
-          if v_run_start is not null then
-            insert into public.staff_leaves
-              (school_id, staff_id, leave_type_id, starts_on, ends_on, half, source, state,
-               applied_by, decided_at, absence_id, request_key)
-            values
-              (new.school_id, new.staff_id, v_run_type, v_run_start, v_run_end,
-               case when new.period_ids is not null then 'periods' end, 'emergency', 'approved',
-               new.reported_by, now(), new.id, gen_random_uuid());
+      -- A day an approved leave of hers already counts (she came back after
+      -- the day began, and is away again) is not counted twice, and ends the
+      -- run of days before it, so no leave made here spans it.
+      if not exists (select 1 from public.leave_counted_days(new.school_id, new.staff_id, v_day, v_day)) then
+        v_yr := public.leave_year_start(new.school_id, v_day);
+        for v_t in
+          select t.id, coalesce(sd.days, t.days) as allowed, coalesce(sd.taken_before, 0) as before
+          from public.leave_types t
+          left join public.leave_staff_days sd
+            on sd.leave_type_id = t.id and sd.staff_id = new.staff_id and sd.year_starts_on = v_yr
+          where t.school_id = new.school_id and t.emergency_order is not null and t.retired_at is null
+          order by t.emergency_order
+        loop
+          -- What is left of a type in a leave year, counted once and then kept
+          -- as this absence's days are taken from it.
+          v_key := v_t.id::text || ':' || v_yr::text;
+          if not v_left_of ? v_key then
+            select v_t.allowed - v_t.before - coalesce(sum(c.amount), 0) into v_left
+            from public.leave_counted_days(new.school_id, new.staff_id, v_yr, public.leave_year_end(new.school_id, v_yr)) c
+            where c.leave_type_id = v_t.id;
+            v_left_of := v_left_of || jsonb_build_object(v_key, v_left);
           end if;
-          v_run_type := v_type;
-          v_run_start := v_day;
-          v_run_end := v_day;
+          v_left := (v_left_of ->> v_key)::numeric;
+          if v_left >= v_amount then
+            v_type := v_t.id;
+            v_left_of := v_left_of || jsonb_build_object(v_key, v_left - v_amount);
+            exit;
+          end if;
+        end loop;
+        v_type := coalesce(v_type, v_unpaid);
+      end if;
+      if v_type is not null and v_run_start is not null and v_run_type = v_type then
+        v_run_end := v_day;
+      else
+        if v_run_start is not null then
+          insert into public.staff_leaves
+            (school_id, staff_id, leave_type_id, starts_on, ends_on, half, source, state,
+             applied_by, decided_at, absence_id, request_key)
+          values
+            (new.school_id, new.staff_id, v_run_type, v_run_start, v_run_end,
+             case when new.period_ids is not null then 'periods' end, 'emergency', 'approved',
+             new.reported_by, now(), new.id, gen_random_uuid());
         end if;
+        v_run_type := v_type;
+        v_run_start := case when v_type is null then null else v_day end;
+        v_run_end := v_run_start;
       end if;
     end if;
     v_day := v_day + 1;

@@ -1,8 +1,8 @@
 -- Reverse of migration 20261117060000_staff_leave.sql: drops the two
 -- triggers on staff_absences, every function and the three tables the
--- migration added; puts back staff_absences' two checks and its comment as
--- 20261115060000 made them, seed_default_responsibilities() as 20261115060000
--- made it and schools_seed_staff_kinds() as 20261003120000 made it; and
+-- migration added; puts back staff_absences' two checks and its comment,
+-- withdraw_absence() and seed_default_responsibilities() as 20261115060000
+-- made them and schools_seed_staff_kinds() as 20261003120000 made it; and
 -- removes the Leave approver preset from every school's list with everyone's
 -- assignments of it.
 --
@@ -24,6 +24,72 @@ drop trigger staff_absences_end_leave on public.staff_absences;
 drop function public.staff_absences_end_leave();
 drop trigger staff_absences_make_leave on public.staff_absences;
 drop function public.staff_absences_make_leave();
+
+-- As 20261115060000 made it, so nothing calls leave_end_check(), dropped below.
+create or replace function public.withdraw_absence(p_absence uuid) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_a record;
+  v_me uuid;
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_now timestamp := now() at time zone 'Asia/Kolkata';
+  v_arranges boolean;
+  v_covered boolean;
+begin
+  -- The caller is on the absence's school's staff before its row is locked.
+  select public.my_staff_id(a.school_id) into v_me from public.staff_absences a where a.id = p_absence;
+  if v_me is null then
+    raise exception 'no such absence'
+      using errcode = 'check_violation', hint = 'absence_unknown';
+  end if;
+  select a.* into v_a from public.staff_absences a where a.id = p_absence for update;
+  if v_a.withdrawn_at is not null then
+    return;
+  end if;
+  if v_a.ends_on < v_today then
+    raise exception 'that absence is over'
+      using errcode = 'check_violation', hint = 'absence_when';
+  end if;
+
+  v_arranges := public.arranges_for_staff(v_a.school_id, v_a.staff_id, greatest(v_a.starts_on, v_today), v_a.ends_on);
+  select exists (
+    select 1 from public.substitutions s
+    join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
+    join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+    where s.absence_id = v_a.id and s.cancelled_at is null
+      and s.on_date + tp.starts_at > v_now
+  ) into v_covered;
+
+  if v_a.staff_id = v_me and not v_arranges then
+    if v_covered then
+      raise exception 'cover is already arranged; ask whoever arranged it'
+        using errcode = 'check_violation', hint = 'absence_has_cover';
+    end if;
+  elsif not v_arranges then
+    raise exception 'you do not arrange this teacher''s cover'
+      using errcode = 'insufficient_privilege', hint = 'absence_not_yours';
+  end if;
+
+  update public.substitutions s
+     set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'absence_withdrawn'
+    from public.lessons l
+    join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+   where l.id = s.lesson_id and l.school_id = s.school_id
+     and s.absence_id = v_a.id and s.cancelled_at is null
+     and s.on_date + tp.starts_at > v_now;
+
+  update public.staff_absences
+     set withdrawn_at = now(), withdrawn_by = v_me
+   where id = v_a.id;
+end;
+$$;
+revoke execute on function public.withdraw_absence(uuid) from public, anon;
+grant execute on function public.withdraw_absence(uuid) to authenticated;
+comment on function public.withdraw_absence(uuid) is
+  'She is back from now: by herself while no cover of a later period is arranged, or by whoever arranges her cover at any time, cancelling the covers still to come. Covers already taught stay and count.';
 
 drop function public.set_leave_staff_days(uuid, uuid, uuid, date, numeric, numeric);
 drop function public.leave_back_today(uuid);

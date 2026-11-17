@@ -23538,6 +23538,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           decline_reason: "Exams that week",
         });
 
+        // A sick day's leave made while hers waited already counts that day:
+        // it is not approved over it, so one day never counts twice.
+        await as(null);
+        const g = await openOnOrAfter(addDays(d, 9));
+        await as(TPRI);
+        const waiting = await apply(p.tpri, p.casual, g, g);
+        await as(null);
+        await client.query(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, decided_at, request_key)
+           values ($1, $2, $3, $4, $4, 'emergency', 'approved', $2, now(), gen_random_uuid())`,
+          [S1, p.tpri, p.casual, g],
+        );
+        await as(VP);
+        expect(await decideHint(waiting, true)).toBe("leave_overlap");
+        await decide(waiting, false, "Already away that day");
+        await as(TPRI);
+
         // The form's rules: when, half a day, the note, the type, the key, whose.
         const x = addDays(d, 20);
         expect(await applyHint(p.tpri, p.casual, addDays(today, -1), addDays(today, -1))).toBe("leave_when");
@@ -23676,10 +23693,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).rows.map((r) => r.id);
         await as(TPRI);
         expect(await hintFrom("select cancel_leave($1)", [covered])).toBe("leave_has_cover");
-        await as(VP);
-        await client.query("select cancel_leave($1)", [covered]);
+        // Its absence ends only as the leave does: not by whoever arranges
+        // her cover alone (the principal here, who does not approve her leave).
         await as(null);
-        expect((await leaveRow(covered)).state).toBe("cancelled");
+        const coveredAbsence = (await leaveRow(covered)).absence_id;
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_absence($1)", [coveredAbsence])).toBe("leave_has_cover");
+        await as(P1);
+        expect(await hintFrom("select withdraw_absence($1)", [coveredAbsence])).toBe("leave_not_yours");
+        await as(VP);
+        await client.query("select withdraw_absence($1)", [coveredAbsence]);
+        await as(null);
+        expect(await leaveRow(covered)).toMatchObject({ state: "cancelled", ended_by: p.vp });
         expect(one(await client.query("select cancelled_why from substitutions where id = $1", [sub])).cancelled_why).toBe("absence_withdrawn");
       });
     });
@@ -23933,6 +23958,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await counted(staff, backOn, addDays(today, 2)), staff).toBe(0);
           expect(await counted(staff, addDays(today, -2), addDays(backOn, -1)), staff).toBe(await openBetween(addDays(today, -2), addDays(backOn, -1)));
         }
+
+        // A day an approved leave of hers already counts is not counted
+        // twice, and no leave made here spans it.
+        const h1 = await openOnOrAfter(addDays(today, -20));
+        const h2 = await openOnOrAfter(addDays(h1, 1));
+        const h3 = await openOnOrAfter(addDays(h2, 1));
+        await client.query(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, decided_by, decided_at, request_key)
+           values ($1, $2, $3, $4, $4, 'recorded', 'approved', $5, $5, now(), gen_random_uuid())`,
+          [S1, p.p1, p.medical, h2, p.vp],
+        );
+        const around = await insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
+           values ($1, $2, $3, $4, 'unwell', 'in_charge', $5, gen_random_uuid()) returning id`,
+          [S1, p.p1, h1, h3, p.vp],
+        );
+        expect((await made(around)).map((l) => [l.starts_on, l.ends_on])).toEqual([[h1, h1], [h3, h3]]);
+        expect(await counted(p.p1, h1, h3)).toBe(3);
       });
     });
 
