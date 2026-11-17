@@ -196,9 +196,12 @@ Two triggers on `staff_absences` carry the rest:
   school's order that still has the day (or the half day) left in that day's
   leave year, else it is leave without pay. Days in a row from one type make
   one leave (`source` `emergency`, approved by nobody). Some periods of a day
-  count half a day. A day an approved leave of hers already counts (she came
-  back after the day began and is away again) is left as it is, and no leave
-  made here spans it. An absence reported for a later day makes no leave.
+  count half a day. What an approved leave of hers already counts of a day
+  (she came back after the day began and is away again) is not counted
+  again: a day counted in full is left as it is, a day counted half takes
+  only the other half (a leave of half a day, `half` `periods`), and no leave
+  made here spans either. An absence reported for a later day makes no
+  leave.
 - `staff_absences_end_leave`, when an absence is withdrawn ("I'm back"): the
   leave it made or came from stops counting from her return (the day she came
   back, or the next day when that day's first period had begun), and a leave

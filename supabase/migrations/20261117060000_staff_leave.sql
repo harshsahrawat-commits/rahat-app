@@ -1342,17 +1342,22 @@ grant execute on function public.set_leave_staff_days(uuid, uuid, uuid, date, nu
 -- it is taken from the first paid type in the school's order that still has
 -- the day (or half day) left in its leave year, else it is leave without pay.
 -- Days in a row from one type make one leave. Some periods of a day count
--- half a day. A day an approved leave of hers already counts is left as it
--- is. An absence reported for a later day is planned, not a sick
--- day: the screens send it to apply_leave() as an application.
+-- half a day. What an approved leave of hers already counts of a day is not
+-- counted again: a day counted in full is left as it is, and a day counted
+-- half takes only the other half. An absence reported for a later day is
+-- planned, not a sick day: the screens send it to apply_leave() as an
+-- application.
 create or replace function public.staff_absences_make_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_day date;
   v_amount numeric := case when new.period_ids is null then 1.0 else 0.5 end;
+  v_need numeric;
+  v_half text;
   v_type uuid;
   v_unpaid uuid;
   v_run_type uuid;
+  v_run_half text;
   v_run_start date;
   v_run_end date;
   v_left_of jsonb := '{}';
@@ -1372,10 +1377,15 @@ begin
   while v_day <= new.ends_on loop
     if public.school_open_on(new.school_id, v_day) then
       v_type := null;
-      -- A day an approved leave of hers already counts (she came back after
-      -- the day began, and is away again) is not counted twice, and ends the
-      -- run of days before it, so no leave made here spans it.
-      if not exists (select 1 from public.leave_counted_days(new.school_id, new.staff_id, v_day, v_day)) then
+      -- What an approved leave of hers already counts of the day (she came
+      -- back after it began, and is away again) is not counted twice: a day
+      -- counted in full is left as it is, and a day counted half takes only
+      -- the other half. Either ends the run of days before it, so no leave
+      -- made here spans it.
+      select least(v_amount, 1.0 - coalesce(sum(c.amount), 0)) into v_need
+      from public.leave_counted_days(new.school_id, new.staff_id, v_day, v_day) c;
+      v_half := case when v_need < 1.0 then 'periods' end;
+      if v_need > 0 then
         v_yr := public.leave_year_start(new.school_id, v_day);
         for v_t in
           select t.id, coalesce(sd.days, t.days) as allowed, coalesce(sd.taken_before, 0) as before
@@ -1395,15 +1405,17 @@ begin
             v_left_of := v_left_of || jsonb_build_object(v_key, v_left);
           end if;
           v_left := (v_left_of ->> v_key)::numeric;
-          if v_left >= v_amount then
+          if v_left >= v_need then
             v_type := v_t.id;
-            v_left_of := v_left_of || jsonb_build_object(v_key, v_left - v_amount);
+            v_left_of := v_left_of || jsonb_build_object(v_key, v_left - v_need);
             exit;
           end if;
         end loop;
         v_type := coalesce(v_type, v_unpaid);
       end if;
-      if v_type is not null and v_run_start is not null and v_run_type = v_type then
+      -- Whole days in a row from one type make one leave; half a day is a leave of its own.
+      if v_type is not null and v_run_start is not null and v_run_type = v_type
+         and v_half is null and v_run_half is null then
         v_run_end := v_day;
       else
         if v_run_start is not null then
@@ -1412,10 +1424,11 @@ begin
              applied_by, decided_at, absence_id, request_key)
           values
             (new.school_id, new.staff_id, v_run_type, v_run_start, v_run_end,
-             case when new.period_ids is not null then 'periods' end, 'emergency', 'approved',
+             v_run_half, 'emergency', 'approved',
              new.reported_by, now(), new.id, gen_random_uuid());
         end if;
         v_run_type := v_type;
+        v_run_half := v_half;
         v_run_start := case when v_type is null then null else v_day end;
         v_run_end := v_run_start;
       end if;
@@ -1428,7 +1441,7 @@ begin
        applied_by, decided_at, absence_id, request_key)
     values
       (new.school_id, new.staff_id, v_run_type, v_run_start, v_run_end,
-       case when new.period_ids is not null then 'periods' end, 'emergency', 'approved',
+       v_run_half, 'emergency', 'approved',
        new.reported_by, now(), new.id, gen_random_uuid());
   end if;
   return null;

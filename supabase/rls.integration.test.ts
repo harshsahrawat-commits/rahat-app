@@ -23809,7 +23809,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, s.sess1, name, from, to],
           );
         const pa = await period("Period 7", "13:00", "13:40");
-        await period("Period 8", "13:40", "14:20");
+        const pb = await period("Period 8", "13:40", "14:20");
         const at = (time: string) => `${today} ${time}+05:30`;
         const begun = async (school: string, time: string) =>
           one(await client.query<{ b: boolean }>("select school_day_begun($1, $2::timestamptz) as b", [school, at(time)])).b;
@@ -23976,6 +23976,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect((await made(around)).map((l) => [l.starts_on, l.ends_on])).toEqual([[h1, h1], [h3, h3]]);
         expect(await counted(p.p1, h1, h3)).toBe(3);
+
+        // A day counted half already takes only the other half: some periods,
+        // then the others; some periods, then the whole day.
+        const k1 = await openOnOrAfter(addDays(today, -40));
+        const k2 = await openOnOrAfter(addDays(k1, 1));
+        const awayOn = (day: string, periods: string[] | null) =>
+          insId(
+            `insert into staff_absences (school_id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, request_key)
+             values ($1, $2, $3, $3, $4::uuid[], 'unwell', 'in_charge', $5, gen_random_uuid()) returning id`,
+            [S1, p.tsec, day, periods, p.p1],
+          );
+        await awayOn(k1, [pa]);
+        expect(await counted(p.tsec, k1, k1)).toBe(0.5);
+        const others = await awayOn(k1, [pb]);
+        expect((await made(others)).map((l) => [l.starts_on, l.half])).toEqual([[k1, "periods"]]);
+        expect(await counted(p.tsec, k1, k1)).toBe(1);
+        await awayOn(k2, [pa]);
+        const wholeDay = await awayOn(k2, null);
+        expect((await made(wholeDay)).map((l) => [l.starts_on, l.ends_on, l.half])).toEqual([[k2, k2, "periods"]]);
+        expect(await counted(p.tsec, k1, k2)).toBe(2);
+        expect(await made(await awayOn(k2, [pb]))).toEqual([]);
       });
     });
 
