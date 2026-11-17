@@ -21,6 +21,7 @@ const NONE: QuickLinkReach = {
   writesRemarks: false,
   writesNotices: false,
   looksAfterSalaries: false,
+  arrangesCover: false,
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
 const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
@@ -52,6 +53,12 @@ describe("going to a page with no model", () => {
     expect(await match("the calendar", NONE)).toMatchObject({ screen: "/calendar", title: "Calendar" });
     expect(await match("open my calendar", NONE)).toMatchObject({ screen: "/calendar", title: "Calendar" });
     expect(await match("open marks", TEACHER)).toMatchObject({ screen: "/marks", title: "Marks" });
+  });
+
+  it("opens Cover only for whoever arranges cover, as the side menu shows it", async () => {
+    expect(await match("open cover", { ...NONE, arrangesCover: true })).toEqual({ screen: "/cover", href: "/dev-school/cover", title: "Cover" });
+    expect(await match("arrange cover", { ...NONE, arrangesCover: true })).toMatchObject({ screen: "/cover" });
+    expect(await match("open cover", NONE)).toBeNull();
   });
 
   it("opens a Section's own pages for whoever reaches them", async () => {

@@ -7,8 +7,8 @@
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, Messages, the Calendar, and, for those who use
- * them, Your Class, Classes, Marks, Remarks, Notices, Admissions, Salaries
- * and School set-up. At the
+ * them, Your Class, Classes, Marks, Remarks, Notices, Cover, Admissions,
+ * Salaries and School set-up. At the
  * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
  * My memory (everything the person noted; the memory plan, pull
  * request 5), My pay (their own salary; docs/pay.md), My details, the parent
@@ -39,6 +39,7 @@ import {
   NotebookPen,
   School,
   Settings,
+  UserRoundCheck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -87,6 +88,8 @@ type SideMenuProps = {
   writesNotices: boolean;
   /** Someone who looks after salaries (schools_i_pay()): Salaries appears, every employee's pay (docs/pay.md). */
   looksAfterSalaries: boolean;
+  /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
+  arrangesCover: boolean;
   /** Also a parent of a child at a school using Rahat: the parent side appears (#202). */
   isParent: boolean;
   /** The menu was left collapsed on this computer. */
@@ -110,6 +113,7 @@ export default function SideMenu({
   writesRemarks,
   writesNotices,
   looksAfterSalaries,
+  arrangesCover,
   isParent,
   startCollapsed,
   bell,
@@ -173,6 +177,11 @@ export default function SideMenu({
           <li>
             <MenuLink href={`/${school}/workspace`} icon={FolderOpen} move="open" label={MENU_COPY.workspace} current={place === "workspace"} />
           </li>
+          {arrangesCover ? (
+            <li>
+              <MenuLink href={`/${school}/cover`} icon={UserRoundCheck} move="step" label={MENU_COPY.cover} current={place === "cover"} />
+            </li>
+          ) : null}
           {runsAdmissions ? (
             <li>
               <MenuLink href={`/${school}/admissions`} icon={ClipboardList} move="tilt" label={MENU_COPY.admissions} current={place === "admissions"} />

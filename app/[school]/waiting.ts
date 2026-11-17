@@ -237,9 +237,12 @@ async function skillsToAnswer(actor: StaffActor, slug: string): Promise<WaitingI
   return rows.map((r) => schoolSkillItem(slug, { id: r.id, name: r.name, createdAt: r.created_at, proposedBy: r.proposed_by ? (nameOf.get(r.proposed_by) ?? null) : null }));
 }
 
-/** The days with periods in the person's Sections still needing cover; none for anyone who arranges no cover. */
+/**
+ * The days with periods in the person's Sections still needing cover; none for
+ * anyone who arranges no cover. The admin is asked like anyone, as the side
+ * menu and the Cover page ask: one who holds the Arrangement in-charge is told.
+ */
 async function coverItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
-  if (isAdminRole(actor.role)) return [];
   const needs = await readCoverNeeds(actor, today, calendars);
   if (needs.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);

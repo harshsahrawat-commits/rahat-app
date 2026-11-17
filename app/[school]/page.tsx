@@ -88,7 +88,7 @@ import { staffWaiting } from "./waiting";
 import { staffGuesses } from "./guesses";
 import { readShowsHabitsNotice } from "./me/habits/read";
 import { coverCopy } from "./cover/copy";
-import { readMyAbsences, sectionsIArrange } from "./cover/read";
+import { arrangesCoverAt, readMyAbsences } from "./cover/read";
 import AbsenceForm from "./cover/AbsenceForm";
 import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
@@ -153,9 +153,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     }),
     // "I can't come today" for anyone who teaches, and "Arrange cover" for
     // whoever arranges it (docs/timetable.md, "The Cover page"). The admin
-    // teaches no lesson and arranges no cover.
+    // teaches no lesson; whether they arrange cover is the database's answer,
+    // as the Cover page and the side menu ask it.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
-    admin ? null : sectionsIArrange(supabase, schoolId),
+    arrangesCoverAt(supabase, schoolId),
     // The principal's salaries tile; null for everyone else.
     readPayTile(actor, today),
   ]);
@@ -315,7 +316,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               </details>
             ) : null}
 
-            {arranged && arranged.size > 0 ? (
+            {arranged ? (
               <p className="mt-2">
                 <a
                   href={`/${school}/cover`}

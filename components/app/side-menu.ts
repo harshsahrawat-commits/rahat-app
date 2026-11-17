@@ -26,6 +26,8 @@ export const MENU_COPY = {
   /** Two tabs: My calendar and the School calendar (app/[school]/calendar/page.tsx). */
   calendar: "Calendar",
   workspace: "Workspace",
+  /** Who is away and who covers their classes, for whoever arranges cover (docs/timetable.md; the owner's 3a, 15 November 2026). */
+  cover: "Cover",
   admissions: "Admissions",
   /** Every employee's pay, for whoever looks after salaries (docs/pay.md; the owner's 3a, 15 November 2026). */
   salaries: "Salaries",
@@ -71,6 +73,7 @@ export type MenuPlace =
   | "notices"
   | "messages"
   | "calendar"
+  | "cover"
   | "workspace"
   | "admissions"
   | "salaries"
@@ -100,6 +103,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("notices")) return "notices";
   if (under("messages")) return "messages";
   if (under("calendar")) return "calendar";
+  if (under("cover")) return "cover";
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
   if (under("salaries")) return "salaries";
@@ -142,7 +146,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * chats' speech bubbles bob, added with them on 4 November 2026; and
  * Messages' envelope flies up and on, added with requests on 10 November
  * 2026; and Salaries' note slides out and My pay's wallet opens a little,
- * added with salaries on 16 November 2026. Once,
+ * added with salaries on 16 November 2026; and Cover's person with a tick
+ * steps up, added with cover the same day. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -165,6 +170,7 @@ export const ICON_MOVES = {
   fly: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:-rotate-6",
   count: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:rotate-6",
   fill: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-110 motion-safe:group-hover/row:rotate-6",
+  step: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-105",
 } as const;
 
 export type IconMove = keyof typeof ICON_MOVES;
