@@ -3,6 +3,7 @@ import { schoolDayIn, type CalendarDay, type DatedCalendar } from "@/lib/calenda
 import type { FoundReminder } from "@/lib/reminders/view";
 import type { WaitingItem } from "@/lib/waiting/items";
 import { hasOwn, hourWords, monthDayWords, myCalendarDays, readOn, readView, shortWords, shownRange, weekHours, weekWords, type MyCalendarFacts, type ShownDay } from "./build";
+import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import type { MeetingSeries } from "./meetings";
 
 const india = (day: string, clock: string) => new Date(`${day}T${clock}:00+05:30`);
@@ -316,5 +317,53 @@ describe("the readability fixes of #642", () => {
     const [first, second] = on(days, "2026-11-12").timed;
     expect(first).toMatchObject({ kind: "reminder", every: "Every day at 8 am" });
     expect(second).toMatchObject({ kind: "reminder", every: null });
+  });
+});
+
+describe("a teacher's lessons and covers on the calendar (docs/timetable.md, \"A teacher's own week\")", () => {
+  function slot(over: Partial<TeachingSlot> & Pick<TeachingSlot, "key" | "day">): TeachingSlot {
+    return {
+      lessonId: "l1",
+      period: "Period 2",
+      startsAt: "08:40",
+      endsAt: "09:20",
+      what: "English, 3-A",
+      room: "Room 12",
+      role: "teach",
+      coverKind: null,
+      teacher: null,
+      away: false,
+      coveredBy: null,
+      ...over,
+    };
+  }
+  const teaching: TeachingSlot[] = [
+    slot({ key: "lesson:l1:2026-11-12", day: "2026-11-12" }),
+    slot({ key: "lesson:l1:2026-11-13", day: "2026-11-13", away: true, coveredBy: { name: "Ms Rao", kind: "substitute" } }),
+    slot({ key: "cover:c1", day: "2026-11-13", lessonId: "l9", period: "Period 4", startsAt: "10:20", endsAt: "11:00", what: "Maths, 4-A", room: null, role: "cover", coverKind: "supervision", teacher: "Mr Mehta" }),
+  ];
+
+  it("puts each lesson in the week's hours at its bell time, with its period, times and room", () => {
+    const days = myCalendarDays(week, facts({ teaching }));
+    const thu = days.find((d) => d.day === "2026-11-12")!;
+    expect(thu.timed).toEqual([
+      expect.objectContaining({ kind: "lesson", at: "08:40", label: "8:40 am, Period 2", what: "English, 3-A", times: "8:40 am to 9:20 am", room: "Room 12", when: "Thursday, 12 November 2026, 8:40 am to 9:20 am" }),
+    ]);
+    const fri = days.find((d) => d.day === "2026-11-13")!;
+    expect(fri.timed.map((e) => e.label)).toEqual(["8:40 am, Period 2, you're away", "10:20 am, Period 4, cover"]);
+    expect(hasOwn(days)).toBe(true);
+  });
+
+  it("keeps a cover and a lesson the person is away for in the month, and leaves the lessons they simply teach out", () => {
+    const days = myCalendarDays(shownRange("month", "2026-11-12"), facts({ teaching }));
+    expect(days.find((d) => d.day === "2026-11-12")!.timed).toEqual([]);
+    expect(days.find((d) => d.day === "2026-11-13")!.timed.map(shortWords)).toEqual(["8:40 am Away: English, 3-A", "10:20 am Cover: Maths, 4-A"]);
+  });
+
+  it("puts a lesson before a meeting at the same time, and leaves days outside the view out", () => {
+    const at = slot({ key: "lesson:l1:2026-11-14", day: "2026-11-14", startsAt: "16:00", endsAt: "16:40" });
+    const sat = myCalendarDays(week, facts({ teaching: [at, slot({ key: "lesson:l1:2026-11-30", day: "2026-11-30" })], meetings: [meeting()] })).find((d) => d.day === "2026-11-14")!;
+    expect(sat.timed.map((e) => e.kind)).toEqual(["lesson", "meeting"]);
+    expect(myCalendarDays(week, facts({ teaching: [slot({ key: "lesson:l1:2026-11-30", day: "2026-11-30" })] })).every((d) => d.timed.length === 0)).toBe(true);
   });
 });

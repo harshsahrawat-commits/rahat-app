@@ -244,6 +244,16 @@ function entryWords(e: CalendarEntry): Record<string, unknown> {
       return { taskRahatRuns: e.what, at: clockWords(e.at ?? "00:00"), when: e.every };
     case "deadline":
       return { deadline: e.what, ...(e.detail ? { detail: e.detail } : {}), ...(e.urgent ? { urgent: true } : {}) };
+    case "lesson":
+      return {
+        lesson: e.what,
+        period: e.period,
+        times: e.times,
+        ...(e.room ? { room: e.room } : {}),
+        ...(e.role === "cover" ? { coversFor: e.teacher, how: e.coverKind } : {}),
+        ...(e.away ? { away: true } : {}),
+        ...(e.coveredBy ? { coveredBy: e.coveredBy.name, how: e.coveredBy.kind } : {}),
+      };
     case "meeting":
       return {
         meeting: e.what,

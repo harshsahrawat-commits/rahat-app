@@ -1,8 +1,8 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, a teacher's lessons on My calendar, or registers_i_cover()
 kind: living
-verified: 2026-11-17 at 43f1811
+verified: 2026-11-17 at 634cf19
 ---
 # The timetable and cover
 
@@ -19,8 +19,9 @@ migration `20261115060000_timetable_and_cover.sql` (its reverse is
 School set-up › Timetable with the bell times, the rooms, the week and its
 upload from Excel ([described below](#school-set-up--timetable)), and
 "I can't come today", "Mark a teacher absent", the Cover page and the cover
-suggestions ([The Cover page](#the-cover-page)); the rest come in the pull
-requests listed under [Still to build](#still-to-build).
+suggestions ([The Cover page](#the-cover-page)), and each teacher's lessons and
+covers on My calendar ([A teacher's own week](#a-teachers-own-week)); the rest
+come in the pull requests listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -393,6 +394,34 @@ an out-of-date page could send asks the person to reload. The reason for an
 absence shows only to the teacher, whoever arranges cover, the principal and
 the admin, as the table's row rule allows; whoever covers never reads it.
 
+## A teacher's own week
+
+Each teacher's lessons are on their own My calendar (`docs/my-calendar.md`),
+with no database change: lessons, covers and bell times are read by all staff,
+and a teacher's absences by the teacher herself. `readMyLessons()` in
+`app/[school]/cover/read.ts` reads, for the days shown, her lessons in the
+sessions touching them, the covers of them that stand, the lessons of others
+she covers and her own absences; `teachingSlots()` in
+`lib/timetable/my-lessons.ts` lays them out day by day.
+
+- **Her own lessons**, at each period's bell time on the weekdays they fall on,
+  by the session that day is in: "8:40 am, Period 2", "English, 3-A", the times
+  and the room. A day the school calendar closes the lesson's Classes, a group
+  that has closed, and a day outside every session have none.
+- **A lesson she is away for**, dashed: "8:40 am, Period 2, you're away", and
+  "Ms Rao covers" once a cover stands; its card says "Ms Rao teaches it for
+  you" (or "sits with the class"), or that nobody covers it yet. A period that
+  began before she said she was back stays away, as `confirm_cover()` reads it.
+- **A lesson she covers**, with a coloured edge: "10:20 am, Period 4, cover",
+  "Maths, 4-A", "For Mr Mehta"; its card says whether she teaches the lesson
+  or sits with the class. A cover called off is gone.
+
+The month keeps the covers and the lessons she is away for, and leaves out the
+lessons she simply teaches, which would fill every day alike; the week shows
+them all. The admin teaches no lesson, so nothing is read for them. The Rahat
+bar's calendar read (`my_calendar`) leaves lessons out until the bar's
+timetable tools ([Still to build](#still-to-build)).
+
 ## The first period's register
 
 `registers_i_cover()` (requests' cover, `docs/communication.md`, "Cover") also
@@ -410,9 +439,11 @@ screen's words for it ("You said you'd take…") change when the screens arrive.
 In the order agreed for this flow:
 
 1. Telling people: the substitute in Waiting for you and the bell, the absent
-   teacher and the Class teacher in For your information, the first period's
-   register, and each teacher's own week.
-2. The principal's "Covers this month" and the Rahat bar's tools.
+   teacher and the Class teacher in For your information, and the first
+   period's register. Each teacher's own week is built
+   ([A teacher's own week](#a-teachers-own-week)).
+2. The principal's "Covers this month" and the Rahat bar's tools, among them
+   lessons in the bar's calendar read.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;

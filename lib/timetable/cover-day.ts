@@ -13,6 +13,7 @@
  * Pure: no Supabase, no React, so it is tested alone.
  */
 
+import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { choicesFor, suggestCovers, type CoverCandidate, type CoverChoice, type CoverKind, type CoverNeed, type CoverRules, type CoverSuggestion } from "./suggest";
 
 export type DayPeriod = { id: string; name: string; startsAt: string; endsAt: string };
@@ -145,6 +146,17 @@ export function lessonsOn(
     const sections = group?.sectionIds ?? [];
     return sections.length === 0 || sections.some((s) => !closedSections.has(s));
   });
+}
+
+/** The Sections whose Class the school's calendar closes on a day. */
+export function closedSectionsOn(calendars: readonly DatedCalendar[], day: string, classOf: ReadonlyMap<string, string>): Set<string> {
+  const closed = new Set<string>();
+  const byClass = new Map<string, boolean>();
+  for (const [section, klass] of classOf) {
+    if (!byClass.has(klass)) byClass.set(klass, schoolDayIn(calendars, day, klass).open);
+    if (!byClass.get(klass)) closed.add(section);
+  }
+  return closed;
 }
 
 /** When a period begins, written as withdrawnAt is, to compare the two (bell times are whole minutes). */

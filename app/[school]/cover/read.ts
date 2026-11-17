@@ -14,11 +14,12 @@
 import { readData } from "@/lib/supabase/read-guard";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
-import { addDays, schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
+import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { clockInIndia, momentInIndia } from "@/lib/timetable/times";
 import {
   buildCoverDay,
+  closedSectionsOn,
   lessonsOn,
   needingCover,
   listedFor,
@@ -32,6 +33,7 @@ import {
   type DayStaff,
 } from "@/lib/timetable/cover-day";
 import type { CoverRules } from "@/lib/timetable/suggest";
+import { teachingSlots, type TeachingSlot } from "@/lib/timetable/my-lessons";
 import { readLessons, readPeriods } from "../admin/timetable/read";
 
 type Supabase = StaffActor["supabase"];
@@ -304,17 +306,6 @@ async function readSession(supabase: Supabase, schoolId: string, session: Sessio
   };
 }
 
-/** The Sections whose Class the school's calendar closes on a day. */
-function closedSectionsOn(calendars: readonly DatedCalendar[], day: string, classOf: ReadonlyMap<string, string>): Set<string> {
-  const closed = new Set<string>();
-  const byClass = new Map<string, boolean>();
-  for (const [section, klass] of classOf) {
-    if (!byClass.has(klass)) byClass.set(klass, schoolDayIn(calendars, day, klass).open);
-    if (!byClass.get(klass)) closed.add(section);
-  }
-  return closed;
-}
-
 function rulesOf(settings: { coverMaxADay: number; coverPrincipal: CoverRules["principal"]; coverOrder: CoverRules["order"] }): CoverRules {
   return { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
 }
@@ -573,4 +564,75 @@ export async function readMyAbsences(actor: StaffActor, today: string, calendars
     }
   }
   return { today, periods, lessonsByDay, absences, teaches: lessons.length > 0 };
+}
+
+/**
+ * The person's own lessons and covers from `from` to `to`, for My calendar
+ * (lib/timetable/my-lessons.ts; docs/timetable.md, "A teacher's own week"):
+ * their lessons in the sessions touching the days, the covers of them that
+ * stand, the lessons of others they cover, and their own absences. Lessons,
+ * covers, bell times and names are read by all staff, absences by the person
+ * herself (staff_absences_read).
+ */
+export async function readMyLessons(actor: StaffActor, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<TeachingSlot[]> {
+  const { supabase, schoolId, staffId } = actor;
+  /** The covers that stand on the days. */
+  function coversBetween() {
+    return supabase.from("substitutions").select("id, lesson_id, on_date, kind, staff_id").eq("school_id", schoolId).is("cancelled_at", null).gte("on_date", from).lte("on_date", to);
+  }
+  const [sessions, absences, theirCovers] = await Promise.all([
+    sessionsBetween(supabase, schoolId, from, to),
+    readAbsences(supabase, schoolId, from, to, { takenBack: true, staffId }),
+    allPages((a, b) => coversBetween().eq("staff_id", staffId).order("id").range(a, b)),
+  ]);
+  if (sessions.length === 0) return [];
+  const bySession = await Promise.all(
+    sessions.map(async (s) => {
+      const [periods, lessons] = await Promise.all([readPeriods(supabase, schoolId, s.id), readLessons(supabase, schoolId, s.id, from, { staffId })]);
+      return { session: { id: s.id, startsOn: s.startsOn, endsOn: s.endsOn, periods }, lessons: lessons.filter((l) => l.valid_from <= to).map((l) => ({ ...dayLesson(l), sessionId: s.id })) };
+    }),
+  );
+  const own = bySession.flatMap((s) => s.lessons);
+  const ownIds = new Set(own.map((l) => l.id));
+  const otherIds = [...new Set(theirCovers.map((c) => c.lesson_id))].filter((id) => !ownIds.has(id));
+  const [coversOfMine, others] = await Promise.all([
+    Promise.all(inPieces([...ownIds]).map((ids) => allPages((a, b) => coversBetween().in("lesson_id", ids).order("id").range(a, b)))).then((p) => p.flat()),
+    Promise.all(
+      inPieces(otherIds).map(
+        async (ids) =>
+          readData(
+            await supabase
+              .from("lessons")
+              .select("id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to")
+              .eq("school_id", schoolId)
+              .in("id", ids),
+          ) ?? [],
+      ),
+    ).then((p) => p.flat().map((l) => ({ ...dayLesson(l), sessionId: l.session_id }))),
+  ]);
+  const lessons = [...own, ...others];
+  if (lessons.length === 0) return [];
+  const covers = [...new Map([...theirCovers, ...coversOfMine].map((c) => [c.id, c] as const)).values()];
+  const roomIds = [...new Set(lessons.flatMap((l) => (l.roomId ? [l.roomId] : [])))];
+  const peopleIds = [...new Set([...covers.map((c) => c.staff_id), ...lessons.map((l) => l.staffId)])];
+  const [{ groups, labels, classOf }, rooms, people] = await Promise.all([
+    readGroupLabels(supabase, schoolId, [...new Set(lessons.map((l) => l.groupId))]),
+    roomIds.length > 0 ? (readData(await supabase.from("rooms").select("id, name").eq("school_id", schoolId).in("id", roomIds)) ?? []) : [],
+    readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", peopleIds)) ?? [],
+  ]);
+  return teachingSlots({
+    staffId,
+    from,
+    to,
+    sessions: bySession.map((s) => s.session),
+    lessons,
+    groups,
+    classOf,
+    calendars,
+    covers: covers.map((c) => ({ id: c.id, lessonId: c.lesson_id, onDate: c.on_date, kind: c.kind === "substitute" ? "substitute" : "supervision", staffId: c.staff_id })),
+    absences,
+    lessonWords: Object.fromEntries(labels),
+    rooms: Object.fromEntries(rooms.map((r) => [r.id, r.name])),
+    names: Object.fromEntries(people.map((p) => [p.id, p.full_name ?? p.email ?? ""])),
+  });
 }
