@@ -31,9 +31,11 @@
  *     sent to School set-up instead (#404);
  *   - for the principal only, "Your school at a glance" above the rest: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today one tile, "58 of 60 staff paid for October 2026", numbers only
+ *     Today two tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
- *     2026).
+ *     2026), and "Covers this month", "14 covers in November 2026, by 6
+ *     teachers", with the way to each teacher's count (./cover/month-read.ts;
+ *     docs/timetable.md; the owner's decision 8a of 15 November 2026).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -93,6 +95,8 @@ import AbsenceForm from "./cover/AbsenceForm";
 import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
+import { readCoversTile, type CoversTile } from "./cover/month-read";
+import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -121,7 +125,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -159,6 +163,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     arrangesCoverAt(supabase, schoolId),
     // The principal's salaries tile; null for everyone else.
     readPayTile(actor, today),
+    // The principal's "Covers this month" (docs/timetable.md); null for everyone else.
+    readCoversTile(actor, today, () => schoolCalendars(schoolId)),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -243,13 +249,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {payTile ? (
+      {payTile || coversTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
           </h2>
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[72rem]:grid-cols-3">
-            <PayTileCard tile={payTile} />
+            {payTile ? <PayTileCard tile={payTile} /> : null}
+            {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
           </ul>
         </section>
       ) : null}
@@ -468,6 +475,34 @@ function PayTileCard({ tile }: { tile: PayTile }) {
         {t.line}
       </p>
       {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The principal's "Covers this month" tile: the month's covers large, how
+ * many teachers took them under it, how many are still to come, and the
+ * way to each teacher's count; numbers only. A failed count says so in place
+ * of a number.
+ */
+function CoversTileCard({ tile, school }: { tile: CoversTile; school: string }) {
+  const t = coverTileWords(tile);
+  return (
+    <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{t.label}</p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+      {t.failed ? null : (
+        <a
+          href={`/${school}/cover/month`}
+          className="mt-2 inline-flex min-h-[44px] items-center self-start text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+        >
+          {COVER_MONTH_WORDS.tile.see}
+        </a>
+      )}
     </li>
   );
 }
