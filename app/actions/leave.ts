@@ -29,8 +29,12 @@ import { isIsoDay as isDay } from "@/lib/timetable/cover-day";
 
 const E = LEAVE_COPY.errors;
 
-/** `approved` is left out when an application was saved but where it stands could not be read back. */
-export type LeaveResult = { ok: true; approved?: boolean } | { ok: false; error: string };
+/**
+ * `approved` is left out when an application was saved but where it stands
+ * could not be read back. `leaveId` is the leave applied for or recorded,
+ * for the Rahat bar's Undo (lib/agent/changes/leave-run.ts).
+ */
+export type LeaveResult = { ok: true; approved?: boolean; leaveId?: string } | { ok: false; error: string };
 
 async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: string }> {
   const result = await staffForAction(slug);
@@ -99,10 +103,10 @@ export async function applyLeave(slug: string, input: LeaveInput): Promise<Leave
       .eq("staff_id", staffId)
       .maybeSingle();
     // Saved, but where it stands could not be read back: neither "sent" nor "approved" is promised.
-    if (readError || !row) return { ok: true };
-    return { ok: true, approved: row.state === "approved" };
+    if (readError || !row) return { ok: true, leaveId: data };
+    return { ok: true, approved: row.state === "approved", leaveId: data };
   }
-  return { ok: true, approved: step === "record" };
+  return { ok: true, approved: step === "record", ...(typeof data === "string" ? { leaveId: data } : {}) };
 }
 
 /** "Take back": her application, before anyone decides. */

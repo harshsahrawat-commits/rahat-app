@@ -42,6 +42,7 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   find_child: [{ name: "Aarav" }, { name: "Diya" }],
   kinds_of_account: [{ kind: null, person: null }, { kind: "Teacher", person: null }, { kind: null, person: "Sunita Teacher Test" }],
   // The seed records the three months before the month it runs in: October 2026 when it runs in November.
+  my_leave: [{}],
   my_pay: [{ month: null }, { month: "2026-10" }],
   my_scheduled_tasks: [{}],
   my_skills: [{}],
@@ -67,6 +68,7 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   session_calendar: [{ session: null, from: null, to: null }],
   skill_versions: [{ skill: "Friday absences", whose: null }],
   test_marks: [{ testId: "de000000-0000-4000-8000-0000000000e2" }],
+  who_is_on_leave: [{ from: null, to: null }, { from: "2026-11-01", to: "2026-11-30" }],
   who_teaches_what: [{ session: null, section: null, teacher: null, group: null }, { session: null, section: "4-A", teacher: null, group: null }],
 };
 

@@ -13,6 +13,12 @@
  * page's "I can't come today" sends (lib/agent/changes/cover.ts). Nothing is
  * sent until they press Approve.
  *
+ * A later day away is leave, as on the home page's form, when the school
+ * offers a kind of leave: Rahat proposes the Leave page's application for it
+ * instead (apply_for_leave, ./leave.ts; the coordinator's decision of 17
+ * November 2026 for the leave flow's pull request 5). Until then a later day
+ * was a plain absence here.
+ *
  * "Arrange cover" (`arrange_cover`): whoever arranges cover asks Rahat to
  * cover a day, and Rahat proposes a cover for each period still needing one
  * in the Classes they arrange for: the Cover page's own suggestion
@@ -47,6 +53,7 @@ import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import { CARD_WAITING, dayInWords } from "../cards";
 import { ARRANGE_CARD_WORDS, ARRANGE_COVER_TOOL, ArrangeCover, arrangeCoverChange, COVERS_ON_A_CARD } from "../changes/arrange-cover";
 import { absenceWhen, LESSONS_NAMED, REPORT_ABSENCE_TOOL, ReportAbsence, reportAbsenceChange } from "../changes/cover";
+import { APPLY_LEAVE_TOOL } from "../changes/leave";
 import { clockInIndia, clockWords, dateWords } from "../schedule";
 import { findSection, noSuchSection, type StaffToolContext } from "./context";
 import { personNamed } from "./setup-teaching";
@@ -146,7 +153,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const reportAbsence: RahatTool<Input> = {
     name: REPORT_ABSENCE_TOOL,
     does: "draft",
-    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today or a day in the next ${AHEAD} days, for the whole day or only some periods of one day, or for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell for a day or some periods. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
+    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
     input: z.object({
       from: z.iso.date().nullable().describe("The first day they can't come, YYYY-MM-DD; null for today"),
       to: z.iso.date().nullable().describe("The last day they can't come, YYYY-MM-DD; null when it is one day"),
@@ -164,12 +171,21 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       const to = input.to ?? from;
       if (to < from) return no("The last day comes before the first.", "Days the wrong way round");
       if (from < ctx.today) return no(`${dayNamed(from)} has passed. An absence is told from today on.`, "A day that has passed");
-      if (from > addDays(ctx.today, AHEAD) || daysBetween(from, to) > LONGEST) return no(C.errors.when, "Too far ahead or too long");
-      if (input.periods !== null && from !== to) return no(C.form.somePeriodsOneDay, "Periods for several days");
 
       const [staffId, calendars] = await Promise.all([reads.me(ctx), reads.calendars(ctx)]);
       if (!staffId) return no("This person has no staff record at this school.", "No staff record");
       const mine = await reads.absences(ctx, staffId, calendars);
+      // A later day away is leave, as on the home page's form (AbsenceForm.tsx), when the school offers a kind of
+      // leave: however far ahead, and for half a day rather than some periods.
+      if (from > ctx.today && mine.leaveTypes.length > 0) {
+        return no(
+          `${dayNamed(from)} is a later day, and a later day away is leave at this school: propose it with ${APPLY_LEAVE_TOOL} (the kind of leave, the days, half a day if so), which goes to whoever approves their leave. "${C.cantCome.heading}" is for today.`,
+          "A later day is leave",
+          { useInstead: APPLY_LEAVE_TOOL, kinds: mine.leaveTypes.map((t) => t.name) },
+        );
+      }
+      if (from > addDays(ctx.today, AHEAD) || daysBetween(from, to) > LONGEST) return no(C.errors.when, "Too far ahead or too long");
+      if (input.periods !== null && from !== to) return no(C.form.somePeriodsOneDay, "Periods for several days");
       if (!mine.teaches) {
         return no(`This person teaches no lesson this session, so no class of theirs needs cover and "${C.cantCome.heading}" is not on their home page.`, "Teaches no lesson");
       }

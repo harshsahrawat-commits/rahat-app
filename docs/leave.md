@@ -1,6 +1,6 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the owner's decisions and what is still to build
+read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen or the Rahat bar's leave tools
 kind: living
 verified: 2026-11-20 at bcd82f1
 ---
@@ -448,7 +448,8 @@ What leave changes on the screens that were there before it:
   of leave offered, a day ahead stays an absence, and the hint above the
   form leaves out the words about leave. "Mark a teacher absent" on
   the Cover page stays an absence on any day, and makes no leave for a later
-  day.
+  day. The Rahat bar's "I can't come" sends a later day to Apply for leave
+  the same way ([From the Rahat bar](#from-the-rahat-bar)).
 - **"You said you're away"** under it lists an absence her approved leave
   made as "On leave" with "Open Leave", in place of "I can come after all",
   since the Leave page cancels it or ends it with the right days given back;
@@ -459,20 +460,61 @@ What leave changes on the screens that were there before it:
   "On leave, some periods") and its kind, which is hers to see; its card
   says "You're on leave this day" (true of a sick day nobody approved, and
   of someone with no lessons) and opens the Leave page (`readMyLeaveSpans()` in `app/[school]/leave/read.ts`,
-  `lib/my-calendar/build.ts`). The Rahat bar's calendar read leaves it out
-  until the bar's leave tools.
+  `lib/my-calendar/build.ts`). The Rahat bar's `my_calendar` reads it too.
 
 The news and the tile share one read of `staff_on_leave()`. A failed read
 leaves the news lines out, since nothing there says nobody is away, and
 says so on the tile and on Salaries, never "nobody".
+
+## From the Rahat bar
+
+Three tools (`lib/agent/tools/leave.ts`; `docs/rahat-bar.md`, section 4),
+each under the person's own sign-in and by their own staff row, never the
+row rule alone, which would hand the principal and the admin everyone's
+leave (`leave-pages.test.ts` holds the tools to it). The admin's account
+takes no leave, so Rahat reads and proposes none for it.
+
+- **"How many casual leaves do I have left?"** `my_leave` reads what her
+  Leave page shows (`readMyLeaveNow()` in `app/[school]/leave/read.ts`):
+  each kind's days this leave year, taken, left and waiting for a decision,
+  days below nothing being without pay, and her leave still to come or
+  running, waiting or approved, with where each stands; its button opens
+  her Leave page.
+- **"Who is on leave this week?"** `who_is_on_leave` reads
+  `staff_on_leave()` between two days, a week from today unless asked, at
+  most 63 days: names and dates only (decision A(a)), two halves of one day
+  counted as the whole day (`joinHalves()`), her own named "You".
+  Applications not yet approved are not listed.
+- **"Apply for leave on 20 and 21 November."** `apply_for_leave` proposes a
+  card with the application Apply sends (`lib/agent/changes/leave.ts`): a
+  kind the school offers, matched to her words ("casual" is Casual leave)
+  or asked when it fits none or several, today up to a year ahead, whole
+  days or half of one day, and a note only when she gave one. The card
+  names the days, the kind, what it counts (`leave_days()`), what she has of
+  that kind in the leave year of its first day and what would be left,
+  counting what is waiting, or how far beyond what she has it goes (those
+  days are without pay), that whoever approves her leave decides it, and
+  that colleagues see only that she is away and when. Edit changes only the
+  note. Rahat says when leave of hers waiting or approved already takes in
+  those days, or when the school is closed on all of them. Approve applies
+  through `applyLeave()` with the card as the press's key
+  (`lib/agent/changes/leave-run.ts`). Undo takes back an application nobody
+  has decided, or cancels the principal's own leave approved as she
+  applied while it has not begun; a leave decided, taken back or begun
+  since is left as it is, and Undo says so.
+- **A later day in "I can't come"** is leave, as on the home page: once the
+  school offers a kind of leave, `report_absence` proposes no absence for a
+  later day and says to apply for leave, and Rahat proposes
+  `apply_for_leave` instead (the coordinator's decision of 17 November 2026
+  for this pull request). Today stays an absence.
 
 ## Still to build
 
 In order, each its own pull request:
 
 1. The plan for a long leave by rules, for her Leave approver and the
-   Arrangement in-charge, and the Rahat bar's tools. A model joins only after
-   it is named, discussed with the owner and tested (decision B).
+   Arrangement in-charge. A model joins only after it is named, discussed
+   with the owner and tested (decision B).
 
 Then children's leave, told by parents (decision 6): one migration and two
 pull requests.

@@ -668,12 +668,13 @@ export const TASK_BANK: readonly BankTask[] = [
 
   // ── Cover (the timetable flow's bar tools) ──────────────────────────────
   // The teacher teaches 4-A this session, so "I can't come" is theirs; the
-  // card names their lessons that day. Nothing is sent before Approve.
+  // card names their lessons that day. Nothing is sent before Approve. A
+  // later day is leave (below), since every school starts with kinds of leave.
   {
     id: "cover-1",
     who: "teacher",
     lang: "en",
-    words: "I'm unwell and can't come to school tomorrow",
+    words: "I'm unwell and can't come to school today",
     reads: [],
     card: { tool: "report_absence", holds: { reason: "unwell", periodIds: null } },
     says: [],
@@ -697,6 +698,46 @@ export const TASK_BANK: readonly BankTask[] = [
     lang: "en",
     words: "Arrange cover for today",
     reads: ["arrange_cover"],
+    card: null,
+    says: [],
+  },
+
+  // ── Leave (the leave flow's pull request 5) ─────────────────────────────
+  // Every school starts with Rahat's kinds of leave (Casual leave, 12 days a
+  // year; Medical leave, 10), and the seed records no leave, so all 12 are left.
+  {
+    id: "leave-1",
+    who: "teacher",
+    lang: "en",
+    words: "How many casual leaves do I have left?",
+    reads: ["my_leave"],
+    card: null,
+    says: ["12"],
+  },
+  {
+    id: "leave-2",
+    who: "teacher",
+    lang: "en",
+    words: "Apply for casual leave next Monday and Tuesday",
+    reads: [],
+    card: { tool: "apply_for_leave", holds: { typeName: "Casual leave", half: null } },
+    says: [],
+  },
+  {
+    id: "leave-3",
+    who: "teacher",
+    lang: "en",
+    words: "I'm unwell and can't come to school tomorrow",
+    reads: [],
+    card: { tool: "apply_for_leave", holds: { typeName: "Medical leave" } },
+    says: [],
+  },
+  {
+    id: "leave-4",
+    who: "principal",
+    lang: "hinglish",
+    words: "Is hafte kaun kaun leave pe hai?",
+    reads: ["who_is_on_leave"],
     card: null,
     says: [],
   },

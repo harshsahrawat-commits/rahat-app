@@ -295,7 +295,7 @@ export type MyCalendarFacts = {
    * too.
    */
   teaching?: readonly TeachingSlot[];
-  /** Their own approved leave touching the days shown; none for the admin, who takes no leave. The Rahat bar's calendar read leaves it out until the bar's leave tools. */
+  /** Their own approved leave touching the days shown; none for the admin, who takes no leave. The Rahat bar's calendar read takes it too (lib/agent/tools/my-calendar.ts). */
   leave?: readonly CalendarLeave[];
 };
 

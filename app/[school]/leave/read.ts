@@ -149,6 +149,57 @@ export async function readLeaveTypeChoices(supabase: Supabase, schoolId: string)
   return (await schoolTypes(supabase, schoolId)).filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name }));
 }
 
+/** A kind of leave the school offers today, with the days it counts, for the Rahat bar's Apply card (lib/agent/tools/leave.ts). */
+export type LeaveKind = LeaveTypeChoice & { counts: "school_days" | "all_days" };
+
+export async function readLeaveKinds(supabase: Supabase, schoolId: string): Promise<LeaveKind[]> {
+  return (await schoolTypes(supabase, schoolId))
+    .filter((t) => t.retired_at === null)
+    .map((t) => ({ id: t.id, name: t.name, counts: t.counts === "all_days" ? "all_days" : "school_days" }));
+}
+
+/** Her days left this leave year, and her leave not yet over, waiting or approved, for the Rahat bar. */
+export type MyLeaveNow = {
+  year: { startsOn: string; endsOn: string } | null;
+  balances: LeaveBalance[];
+  /** Waiting for a decision or approved, and not over by today, first day first. */
+  soon: LeaveView[];
+};
+
+/**
+ * The Rahat bar's read of the person's own leave ("How many casual leaves
+ * do I have left?"): the Leave page's days left and her leave still to come,
+ * by her own staff row, never the row rule alone.
+ */
+export async function readMyLeaveNow(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string): Promise<MyLeaveNow> {
+  const { supabase, schoolId, staffId } = actor;
+  const [types, balancesRes, soonRes] = await Promise.all([
+    schoolTypes(supabase, schoolId),
+    supabase.rpc("leave_balances", { p_school: schoolId, p_staff: staffId, p_day: today }),
+    supabase
+      .from("staff_leaves")
+      .select(LEAVE_COLUMNS)
+      .eq("school_id", schoolId)
+      .eq("staff_id", staffId)
+      .gte("ends_on", today)
+      .in("state", ["applied", "approved"])
+      .order("starts_on")
+      .limit(50),
+  ]);
+  const balanceRows = readData(balancesRes) ?? [];
+  const typeName = new Map(types.map((t) => [t.id, t.name] as const));
+  const soon = (readData(soonRes) ?? [])
+    .flatMap((r) => leaveView(r, (id) => typeName.get(id) ?? "Leave", () => null) ?? [])
+    // Back before today: what is left of it is over.
+    .filter((v) => v.backOn === null || v.backOn > today);
+  const first = balanceRows[0];
+  return {
+    year: first ? { startsOn: first.year_starts_on, endsOn: first.year_ends_on } : null,
+    balances: balanceRows.filter((b) => !b.retired).flatMap((b) => balanceFrom(b) ?? []),
+    soon,
+  };
+}
+
 /** One approved leave of the person's own, for My calendar (lib/my-calendar/build.ts): its kind is theirs to see. */
 export type MyLeaveSpan = Pick<LeaveView, "id" | "typeName" | "startsOn" | "endsOn" | "half" | "backOn">;
 

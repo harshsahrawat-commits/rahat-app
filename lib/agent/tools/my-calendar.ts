@@ -40,7 +40,8 @@ import { addDays, daysBetween, schoolDayIn, type DatedCalendar } from "@/lib/cal
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { closedWhy } from "@/lib/calendar/words";
 import { marksCalendar } from "@/lib/marks/sheet";
-import { myCalendarDays, weekWords, type CalendarEntry, type MyCalendarFacts, type ShownRange } from "@/lib/my-calendar/build";
+import { readMyLeaveSpans } from "@/app/[school]/leave/read";
+import { myCalendarDays, weekWords, type CalendarEntry, type CalendarLeave, type MyCalendarFacts, type ShownRange } from "@/lib/my-calendar/build";
 import { firstWeeklyDay, linkOk, MEETING_AUDIENCES, MEETING_FORM_WORDS, MEETING_LIMITS, reachesFamilies, tidyLink, type MeetingAudience } from "@/lib/my-calendar/meeting-form";
 import { dayCancelled, dayTimes, lastDay, meetingDays, meetingFromRow, seriesOver, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { MY_CALENDAR_WORDS } from "@/lib/my-calendar/words";
@@ -88,6 +89,8 @@ export type MyCalendarReads = {
   meetings(ctx: StaffToolContext): Promise<MeetingSeries[]>;
   /** A teacher's own lessons and covers on the days, as My calendar reads them (readMyLessons()); none for the admin. */
   teaching(ctx: StaffToolContext, from: string, to: string): Promise<TeachingSlot[]>;
+  /** Their own approved leave touching the days asked, by their own staff row (readMyLeaveSpans()); never read for the admin, who takes no leave. */
+  leave(ctx: StaffToolContext, from: string, to: string): Promise<CalendarLeave[]>;
   /** The school's calendars, for the closed days and the session's last day. */
   calendars(ctx: StaffToolContext): Promise<DatedCalendar[]>;
   /** The groups the person may invite (meeting_audiences()). */
@@ -155,6 +158,10 @@ export const REAL_MY_CALENDAR_READS: MyCalendarReads = {
     ]);
     const staffId = readData(me)?.id;
     return staffId ? readMyLessons({ supabase: ctx.db, schoolId: ctx.schoolId, staffId }, from, to, calendars) : [];
+  },
+  async leave(ctx, from, to) {
+    const me = readData(await ctx.db.from("staff").select("id").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle());
+    return me ? readMyLeaveSpans({ supabase: ctx.db, schoolId: ctx.schoolId, staffId: me.id }, from, to) : [];
   },
   calendars: (ctx) => readSchoolCalendars(ctx.db, ctx.schoolId),
   async audiences(ctx) {
@@ -384,15 +391,20 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
   const myCalendar: RahatTool<{ from: string; to: string }> = {
     name: "my_calendar",
     does: "read",
-    description: `This person's own calendar between two dates, at most ${MY_CALENDAR_SPAN} days apart, day by day, as My calendar shows it: the days the school is closed and why, the School calendar's exam weeks, PTMs and events, their reminders, their promises with a date, the tasks Rahat runs for them, their deadlines (notices to act on, tests' marks to enter), their meetings and classes, those they set up and those a colleague invited them to, with the times, the joining link's service, the room, who set each up, a day cancelled, and for their own whom it invites and who can't come, and a teacher's lessons at their periods' times with the room, a lesson they are away for and who covers it, and a colleague's lesson they cover. Over more than 7 days their ordinary lessons are left out, as the month leaves them out; ask for a week or less to list every lesson. Days with nothing are left out, and Sundays are closed and not listed. Nobody else's calendar can be read, the principal's and the admin's included.`,
+    description: `This person's own calendar between two dates, at most ${MY_CALENDAR_SPAN} days apart, day by day, as My calendar shows it: the days the school is closed and why, the School calendar's exam weeks, PTMs and events, their own approved leave (its kind is theirs to see), their reminders, their promises with a date, the tasks Rahat runs for them, their deadlines (notices to act on, tests' marks to enter), their meetings and classes, those they set up and those a colleague invited them to, with the times, the joining link's service, the room, who set each up, a day cancelled, and for their own whom it invites and who can't come, and a teacher's lessons at their periods' times with the room, a lesson they are away for and who covers it, and a colleague's lesson they cover. Over more than 7 days their ordinary lessons are left out, as the month leaves them out; ask for a week or less to list every lesson. Days with nothing are left out, and Sundays are closed and not listed. Nobody else's calendar can be read, the principal's and the admin's included.`,
     input: z.object({ from: z.iso.date().describe("The first day, YYYY-MM-DD"), to: z.iso.date().describe("The last day, YYYY-MM-DD") }),
     async run({ from, to }) {
       if (to < from) return { output: { notRead: "The second date comes before the first." }, line: "Dates the wrong way round" };
       if (daysBetween(from, to) > MY_CALENDAR_SPAN) return { output: { notRead: `Ask for at most ${MY_CALENDAR_SPAN} days at a time.` }, line: "Too many days" };
       const now = reads.now();
-      const [facts, meetings, teaching] = await Promise.all([reads.facts(ctx, now), reads.meetings(ctx), reads.teaching(ctx, from, to)]);
+      const [facts, meetings, teaching, leave] = await Promise.all([
+        reads.facts(ctx, now),
+        reads.meetings(ctx),
+        reads.teaching(ctx, from, to),
+        ctx.who.admin ? [] : reads.leave(ctx, from, to),
+      ]);
       const range = stretch(from, to);
-      const days = myCalendarDays(range, { ...facts, meetings, teaching });
+      const days = myCalendarDays(range, { ...facts, meetings, teaching, leave });
       let count = 0;
       const listed = days.flatMap((d) => {
         const closed = d.allDay.find((e) => e.kind === "school" && e.closed);

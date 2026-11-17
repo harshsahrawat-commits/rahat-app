@@ -513,10 +513,13 @@ sign-in, and each change is a card the person approves.
 - **"I can't come"** (`lib/agent/tools/cover.ts`, `report_absence`; the card
   in `lib/agent/changes/cover.ts`, its server half in `cover-run.ts`). A
   teacher tells Rahat they can't come, and the card is the absence their home
-  page's "I can't come today" sends: today or a day in the next 14, the whole
-  day or some periods of one day, named as the person names them ("Period 3",
-  "3") against today's bell times, or several days up to 31, with a reason
-  only when they gave one. The card says when, the reason, the lessons that
+  page's "I can't come today" sends: today, the whole day or some periods,
+  named as the person names them ("Period 3", "3") against today's bell
+  times, or from today for several days up to 31, with a reason only when
+  they gave one. A later day away is leave, as on the home page, so Rahat
+  proposes the Leave page's application for it instead (`apply_for_leave`,
+  `docs/leave.md`, "From the Rahat bar"); only when the school offers no
+  kind of leave is a day in the next 14 an absence here. The card says when, the reason, the lessons that
   will need cover (eight by name, the rest counted), any cover of their own
   that `report_absence()` calls off, and "Whoever arranges cover for your
   classes sees it at once and chooses who covers each one." Edit changes only

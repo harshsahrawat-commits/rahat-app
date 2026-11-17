@@ -55,7 +55,7 @@ describe("applyLeave", () => {
 
   it("applies for herself by her own staff row, never one the page sent, then redraws", async () => {
     const supabase = setup({ "rpc.apply_leave": { data: LEAVE }, "staff_leaves.select": { data: { state: "applied" } } });
-    expect(await applyLeave("sunrise", { ...MINE, note: "  Sister's wedding  " })).toEqual({ ok: true, approved: false });
+    expect(await applyLeave("sunrise", { ...MINE, note: "  Sister's wedding  " })).toEqual({ ok: true, approved: false, leaveId: LEAVE });
     expect(supabase.callsFor("rpc.apply_leave")[0]!.args[0]).toEqual({
       p_school: SCHOOL,
       p_staff: SHARMA,
@@ -76,17 +76,18 @@ describe("applyLeave", () => {
     expect(await applyLeave("sunrise", { ...MINE, startsOn: "2026-11-20", endsOn: "2026-11-20", half: "second" })).toEqual({
       ok: true,
       approved: true,
+      leaveId: LEAVE,
     });
   });
 
   it("promises neither sent nor approved when where it stands cannot be read back", async () => {
     setup({ "rpc.apply_leave": { data: LEAVE }, "staff_leaves.select": { error: { message: "down" } } });
-    expect(await applyLeave("sunrise", MINE)).toEqual({ ok: true });
+    expect(await applyLeave("sunrise", MINE)).toEqual({ ok: true, leaveId: LEAVE });
   });
 
   it("records leave for the person an approver chose", async () => {
     const supabase = setup({ "rpc.apply_leave": { data: LEAVE } });
-    expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toEqual({ ok: true, approved: true });
+    expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toEqual({ ok: true, approved: true, leaveId: LEAVE });
     expect(supabase.callsFor("rpc.apply_leave")[0]!.args[0]).toMatchObject({ p_staff: MEHTA });
     expect(supabase.callsFor("staff_leaves")).toEqual([]);
   });
