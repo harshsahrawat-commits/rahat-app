@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, a teacher's lessons on My calendar, or registers_i_cover()
 kind: living
-verified: 2026-11-17 at 634cf19
+verified: 2026-11-17 at 033f51b
 ---
 # The timetable and cover
 
@@ -293,6 +293,26 @@ day (`lesson_ended`, by whoever closed it). A cover by someone whose last day
 has since passed stays on the record, and the Cover page will show that class
 as needing cover.
 
+### Counting covers
+
+A holiday the school adds to its calendar after a cover was confirmed calls
+off nothing: the cover stays on the record, and should the holiday be taken
+back it stands as it was (#868, settled this way on 17 November 2026, with no
+database change). But a lesson the school does not teach that day is no duty,
+so its cover is not counted. `coversTaught()` (`lib/timetable/cover-count.ts`,
+pure, with its test) keeps the covers whose lesson is taught on the cover's day
+by the calendar (`lessonsOn()`), and `readCountedCovers()` in
+`app/[school]/cover/read.ts` reads each cover's lesson, group and Sections,
+whatever session they belong to. Rahat's "fewest covers this month" counts
+these, and so does its most covers a day for one person (`cover_max_a_day`).
+A cover whose lesson could not be read is counted, since only a lesson known
+not to be taught that day leaves the count. Such a cover still makes its
+person busy in its period, since `confirm_cover()` counts every cover that
+stands, and the Cover page and My calendar leave it out. On a
+day closed for only some Classes, the in-charge cannot see it to call it off:
+it keeps its person out of that period's choices for the Classes still at
+school.
+
 The database holds only what may never be broken. Rahat's order of suggestion
 (decision 5) lives in the app, read from three school settings
 (`lib/settings/registry.ts`, `school_setting_is_valid()`):
@@ -386,7 +406,9 @@ the day, counting covers already confirmed. The principal is suggested never,
 or with `cover_principal` set to `last` only when nobody else is free, but is
 always among the choices. A substitute teaches the lesson, so only someone who
 teaches the subject is suggested as one; anyone else supervises. "This month"
-is the covers confirmed and not called off in the day's calendar month.
+is the covers confirmed and not called off in the day's calendar month, and a
+person's covers in the day are theirs that day, each of a lesson taught on its
+day ([Counting covers](#counting-covers)).
 
 The database's refusals are put into words in `app/[school]/cover/refusals.ts`;
 its test keeps the list equal to the hints the migration raises. A refusal only
